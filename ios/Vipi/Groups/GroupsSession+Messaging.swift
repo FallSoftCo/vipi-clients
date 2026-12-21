@@ -113,25 +113,15 @@ extension GroupsSession {
         }
         return id
     }
-    private func handleV2SendFailure(
+    @discardableResult
+    func handleV2SendFailure(
         _ failure: ServiceFailure, value: GroupMessage, roster: GroupSnapshot
-    ) async throws {
-        var terminal = value
-        if failure.code == "chat_features_unavailable"
-            || (failure.status == 409 && failure.code == "group_request_conflict")
-        {
-            terminal.delivery = .failed
-        } else if [
-            "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
-            "group_member_unavailable"
-        ].contains(failure.code) {
-            terminal.delivery = .membershipChanged
-        } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
-            terminal.delivery = .identityChanged
-        }
-        if terminal.delivery != value.delivery {
-            try await saveMessageOffMainActor(terminal)
+    ) async throws -> Bool {
+        let outcome = try await applyV2SendFailureOffMainActor(failure, fallback: value)
+        if outcome.didUpdate {
             try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
+            revision += 1
+        } else if outcome.alreadyAccepted {
             revision += 1
         }
         if failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch" {
@@ -139,6 +129,7 @@ extension GroupsSession {
                 try? put(synced)
             }
         }
+        return outcome.alreadyAccepted
     }
 
     private func markDepartedQueuedIfNeeded(_ value: GroupMessage) async {
@@ -153,16 +144,22 @@ extension GroupsSession {
     func retry(_ value: GroupMessage, mentionUserIDs: [UUID] = [], suppressTransientNotice: Bool = false) async {
         _ = await perform(suppressTransientNotice: suppressTransientNotice) {
             guard !closed else { throw CancellationError() }
-            guard isActive(value.groupID), var roster = snapshot(value.groupID), roster.role(for: account) != nil else {
-                await markDepartedQueuedIfNeeded(value)
+            let persisted = try await messageOffMainActor(value.groupID, value.id)
+            if let persisted, persisted.delivery != .queued && persisted.delivery != .failed {
+                return true
+            }
+            let current = persisted ?? value
+            guard isActive(current.groupID), var roster = snapshot(current.groupID), roster.role(for: account) != nil
+            else {
+                await markDepartedQueuedIfNeeded(current)
                 throw GroupsFailure.notMember
             }
             let now = ServerClock.shared.effectiveServerNowMs()
-            guard now < value.createdAt + MessageJournal.ttl else {
-                var expired = value
+            guard now < current.createdAt + MessageJournal.ttl else {
+                var expired = current
                 expired.delivery = .expired
-                try store.saveMessage(expired)
-                try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
+                try await saveMessageOffMainActor(expired)
+                try? v2.clearPendingBroadcast(groupID: current.groupID, messageID: current.id)
                 revision += 1
                 return false
             }
@@ -172,24 +169,26 @@ extension GroupsSession {
                     try put(roster)
                 }
                 do {
-                    _ = try await v2.sendBroadcastMessage(value, roster: roster, mentionUserIDs: mentionUserIDs)
+                    _ = try await v2.sendBroadcastMessage(current, roster: roster, mentionUserIDs: mentionUserIDs)
                 } catch let failure as ServiceFailure {
-                    try await handleV2SendFailure(failure, value: value, roster: roster)
+                    if try await handleV2SendFailure(failure, value: current, roster: roster) {
+                        return true
+                    }
                     throw failure
                 }
                 revision += 1
                 return true
             }
-            let saved = try await pendingV1FanoutOffMainActor(value.groupID, value.id)
+            let saved = try await pendingV1FanoutOffMainActor(current.groupID, current.id)
             let fanout: GroupFanout
             if let saved {
                 fanout = saved
             }  // Exact immutable retry, even after an uncertain acceptance.
             else {
-                roster = try await api.detail(value.groupID)
+                roster = try await api.detail(current.groupID)
                 try put(roster)
-                guard roster.epoch == value.epoch else {
-                    var changed = value
+                guard roster.epoch == current.epoch else {
+                    var changed = current
                     changed.delivery = .membershipChanged
                     try await saveMessageOffMainActor(changed)
                     revision += 1
@@ -199,13 +198,13 @@ extension GroupsSession {
                     guard !identityReview(member.user_id) else { throw GroupsFailure.identityChanged }
                     try await preparePeer(member.user_id)
                 }
-                fanout = try await prepareV1FanoutOffMainActor(value, roster: roster, now: now)
+                fanout = try await prepareV1FanoutOffMainActor(current, roster: roster, now: now)
             }
             do {
                 let response = try await api.send(fanout)
                 try await acceptV1FanoutOffMainActor(response, fanout: fanout)
             } catch let failure as ServiceFailure {
-                var terminal = value
+                var terminal = current
                 if failure.code == "chat_features_unavailable" {
                     terminal.delivery = .failed
                 } else if [
@@ -215,7 +214,7 @@ extension GroupsSession {
                 } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
                     terminal.delivery = .identityChanged
                 }
-                if terminal.delivery != value.delivery {
+                if terminal.delivery != current.delivery {
                     try await saveMessageOffMainActor(terminal)
                     revision += 1
                 }
@@ -264,6 +263,7 @@ extension GroupsSession {
             let queued = await queuedMessagesOffMainActor(for: activeIDs, account: account, limit: 50)
             for message in queued {
                 guard !closed, !Task.isCancelled else { return }
+                if inFlightSendTasks[message.id] != nil { continue }
                 await retry(message, suppressTransientNotice: true)
             }
         } while syncGroupsAgain && !closed && !Task.isCancelled

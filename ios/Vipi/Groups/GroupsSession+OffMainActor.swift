@@ -322,8 +322,7 @@ extension GroupsSession {
                 } else if group.title.isEmpty {
                     group.title = String(localized: "Encrypted group")
                 }
-                try store.save(group)
-                return group
+                return try store.save(group)
             }
             let resolvedInvitations = rawInvitations.map {
                 Self.resolveInvitationOffMain(
@@ -444,6 +443,65 @@ extension GroupsSession {
                 throw CancellationError()
             }
             try cryptoBox.value.accepted(responseBox.value, fanout: fanoutBox.value)
+        }
+    }
+
+    func messageOffMainActor(_ groupID: UUID, _ id: UUID) async throws -> GroupMessage? {
+        let store = self.store
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        return try await runner.run(expectedGeneration: generation) {
+            let isCurrent: @Sendable () -> Bool = {
+                !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+            }
+            guard isCurrent() else { throw CancellationError() }
+            return try store.vault.readTransaction(shouldAbort: { !isCurrent() }) {
+                guard isCurrent() else { throw CancellationError() }
+                return try store.messageInTransaction(groupID, id: id)
+            }
+        }
+    }
+
+    func applyV2SendFailureOffMainActor(
+        _ failure: ServiceFailure, fallback: GroupMessage
+    ) async throws -> (didUpdate: Bool, alreadyAccepted: Bool) {
+        let store = self.store
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        return try await runner.run(expectedGeneration: generation) {
+            let isCurrent: @Sendable () -> Bool = {
+                !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+            }
+            guard isCurrent() else { throw CancellationError() }
+            return try store.vault.transaction(shouldAbort: { !isCurrent() }) {
+                guard isCurrent() else { throw CancellationError() }
+                let persisted = try store.messageInTransaction(fallback.groupID, id: fallback.id)
+                let base = persisted ?? fallback
+                if base.delivery == .accepted || base.delivery == .received {
+                    let isConflict = failure.status == 409 && failure.code == "group_request_conflict"
+                    return (didUpdate: false, alreadyAccepted: isConflict)
+                }
+                var terminal = base
+                if failure.code == "chat_features_unavailable"
+                    || (failure.status == 409 && failure.code == "group_request_conflict")
+                {
+                    terminal.delivery = .failed
+                } else if [
+                    "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
+                    "group_member_unavailable"
+                ].contains(failure.code) {
+                    terminal.delivery = .membershipChanged
+                } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
+                    terminal.delivery = .identityChanged
+                }
+                guard terminal.delivery != base.delivery else {
+                    return (didUpdate: false, alreadyAccepted: false)
+                }
+                try store.saveMessageInTransaction(terminal)
+                return (didUpdate: true, alreadyAccepted: false)
+            }
         }
     }
 

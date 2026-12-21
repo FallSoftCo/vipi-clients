@@ -75,11 +75,14 @@ final class GroupsStore: @unchecked Sendable {
     func saveActiveIDsInTransaction(_ ids: Set<UUID>) throws {
         try vault.put("group-active", "ids", encoder.encode(Array(ids)))
     }
-    func save(_ value: GroupSnapshot) throws {
+    @discardableResult
+    func save(_ value: GroupSnapshot) throws -> GroupSnapshot {
         try vault.transaction { try saveInTransaction(value) }
     }
-    func saveInTransaction(_ value: GroupSnapshot) throws {
+    @discardableResult
+    func saveInTransaction(_ value: GroupSnapshot) throws -> GroupSnapshot {
         try value.validate()
+        var effective = value
         if let bytes = try vault.get("group-roster", key(value.id)) {
             let old = try decoder.decode(GroupSnapshot.self, from: bytes)
             guard
@@ -87,11 +90,17 @@ final class GroupsStore: @unchecked Sendable {
                     from: old.effectiveProtocolVersion, to: value.effectiveProtocolVersion)
             else { throw GroupsFailure.invalidResponse }
             guard value.epoch >= old.epoch else { throw GroupsFailure.membershipChanged }
+            if value.isCompactSummary && !old.isCompactSummary && old.epoch == value.epoch {
+                effective.members = old.members
+                effective.invitations = old.invitations
+                effective.join_requests = old.join_requests
+            }
         }
-        try vault.put("group-roster", key(value.id), encoder.encode(value))
-        for person in value.members {
-            try vault.put("group-member", key(value.id) + "/" + key(person.id), encoder.encode(person))
+        try vault.put("group-roster", key(effective.id), encoder.encode(effective))
+        for person in effective.members {
+            try vault.put("group-member", key(effective.id) + "/" + key(person.id), encoder.encode(person))
         }
+        return effective
     }
     func cachedMember(_ group: UUID, person: UUID) throws -> GroupMember? {
         try vault.readTransaction {

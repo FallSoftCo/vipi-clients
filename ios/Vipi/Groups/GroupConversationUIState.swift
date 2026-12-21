@@ -67,6 +67,7 @@ import VipiCore
     // MARK: - Scroll & Navigation
     var followingLatest = true
     var scrolling = false
+    var userScrolling = false
     var scrollToLatestRevision = 0
     var conversationActive = false
     var pendingDrawerJumpID: UUID?

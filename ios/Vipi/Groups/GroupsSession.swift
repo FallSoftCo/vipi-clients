@@ -456,15 +456,15 @@ import os
             value.title = cached
         }
         try value.validate()
-        try store.save(value)
-        groups.removeAll { $0.id == value.id }
-        groups.append(value)
-        departedGroups.removeAll { $0.id == value.id }
+        let saved = try store.save(value)
+        groups.removeAll { $0.id == saved.id }
+        groups.append(saved)
+        departedGroups.removeAll { $0.id == saved.id }
         try store.saveActiveIDs(Set(groups.map(\.id)))
-        if unbootstrappedCache[value.id] == nil {
-            unbootstrappedCache[value.id] =
+        if unbootstrappedCache[saved.id] == nil {
+            unbootstrappedCache[saved.id] =
                 (try? store.vault.readTransaction {
-                    try membership.currentInTransaction(value.id) == nil
+                    try membership.currentInTransaction(saved.id) == nil
                 }) ?? false
         }
         revision += 1

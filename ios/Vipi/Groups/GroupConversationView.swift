@@ -500,13 +500,13 @@ struct GroupConversationView: View {
                             outgoing: message.sender == groups.account
                         )
                     }
-                    Color.clear.frame(height: 8).id("group-bottom")
+                    Color.clear.frame(height: 52).id("group-bottom")
                 }
                 .animation(
                     ui.animateMessageInsertions ? (reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth) : nil,
                     value: messages.map(\.id)
                 )
-                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 26)
+                .padding(.horizontal, 18).padding(.top, 10)
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -520,20 +520,10 @@ struct GroupConversationView: View {
                     state.chatReading.setCornerArmingMessage(nil)
                 }
             }
-            .onScrollGeometryChange(for: CGSize.self) { geometry in
-                let remaining =
-                    geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y
-                    - geometry.visibleRect.height
-                return CGSize(width: geometry.visibleRect.height, height: remaining)
+            .onScrollGeometryChange(for: GroupScrollGeometry.self) { geometry in
+                GroupScrollGeometry(geometry)
             } action: { old, new in
-                updateGroupFollowingLatest(nearBottom: new.height <= 44)
-                if abs(old.width - new.width) > 0.5, ui.followingLatest, !ui.scrolling, !messages.isEmpty {
-                    Task { @MainActor in
-                        await Task.yield()
-                        guard ui.followingLatest, !ui.scrolling, !messages.isEmpty else { return }
-                        proxy.scrollTo("group-bottom", anchor: .bottom)
-                    }
-                }
+                handleGroupScrollGeometryChange(old: old, new: new, proxy: proxy)
             }
             .onChange(of: messages.map(\.id)) { oldIDs, newIDs in
                 guard ui.animateMessageInsertions, !ui.followingLatest else { return }
@@ -572,25 +562,39 @@ struct GroupConversationView: View {
             }
         }
     }
+    private func handleGroupScrollGeometryChange(
+        old: GroupScrollGeometry, new: GroupScrollGeometry, proxy: ScrollViewProxy
+    ) {
+        updateGroupFollowingLatest(nearBottom: new.remaining <= 44)
+        if new.didResize(from: old), ui.followingLatest, !ui.scrolling, !messages.isEmpty {
+            Task { @MainActor in
+                await Task.yield()
+                guard ui.followingLatest, !ui.scrolling, !messages.isEmpty else { return }
+                proxy.scrollTo("group-bottom", anchor: .bottom)
+            }
+        }
+    }
     private func applyGroupScrollPhase(_ phase: ScrollPhase) {
         let nextScrolling = phase.isScrolling
         if ui.scrolling != nextScrolling { ui.scrolling = nextScrolling }
+        let nextUserScrolling = phase == .interacting || phase == .decelerating
+        if ui.userScrolling != nextUserScrolling { ui.userScrolling = nextUserScrolling }
     }
     private func updateGroupFollowingLatest(nearBottom: Bool) {
-        if ui.scrolling || nearBottom {
+        if ui.userScrolling || nearBottom {
             if ui.followingLatest != nearBottom { ui.followingLatest = nearBottom }
             if nearBottom && !ui.unseenIncoming.isEmpty { ui.unseenIncoming.removeAll() }
             ui.jumpBack.clearIfReached(visibleMessageIDs: ui.visibleMessages, nearBottom: nearBottom)
         }
     }
     private func scrollToNewest(_ proxy: ScrollViewProxy, oldLastID: UUID?, newLastID: UUID?) {
-        guard let newLastID, ui.followingLatest else { return }
+        guard newLastID != nil, ui.followingLatest else { return }
         if oldLastID != nil && ui.animateMessageInsertions {
             withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                 proxy.scrollTo("group-bottom", anchor: .bottom)
             }
         } else {
-            proxy.scrollTo(newLastID, anchor: .bottom)
+            proxy.scrollTo("group-bottom", anchor: .bottom)
         }
     }
     @ViewBuilder private var conversationFooter: some View {
@@ -792,5 +796,25 @@ struct GroupConversationView: View {
 
     private func warmGroupImmersion(_ items: [GroupMessage]) {
         ui.immersion.warm(items.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.renderID, text: $0.text) })
+    }
+}
+
+private struct GroupScrollGeometry: Equatable {
+    let visibleHeight: CGFloat
+    let contentHeight: CGFloat
+    let bottomInset: CGFloat
+    let remaining: CGFloat
+
+    init(_ geometry: ScrollGeometry) {
+        visibleHeight = geometry.visibleRect.height
+        contentHeight = geometry.contentSize.height
+        bottomInset = geometry.contentInsets.bottom
+        remaining = contentHeight + bottomInset - geometry.contentOffset.y - visibleHeight
+    }
+
+    func didResize(from old: GroupScrollGeometry) -> Bool {
+        abs(old.visibleHeight - visibleHeight) > 0.5
+            || abs(old.contentHeight - contentHeight) > 0.5
+            || abs(old.bottomInset - bottomInset) > 0.5
     }
 }
