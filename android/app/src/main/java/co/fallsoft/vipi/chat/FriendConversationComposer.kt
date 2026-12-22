@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.auth.effectiveGuestOutboundCount
+import co.fallsoft.vipi.auth.shouldShowGuestCapCard
 import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -104,6 +106,10 @@ internal data class FriendComposerState(
     val downloadsEnabled: Boolean = true,
     val error: String?,
     val bubbleFailures: Collection<String> = emptyList(),
+    val localGuestOutgoingCount: Int = 0,
+    val showAddDeveloperPrompt: Boolean = false,
+    val addDeveloperBusy: Boolean = false,
+    val addDeveloperError: String? = null,
 )
 
 internal data class FriendComposerLayout(
@@ -126,6 +132,45 @@ internal data class FriendComposerInputActions(
     val onSendText: (FullMessageTranslation?, Boolean) -> Unit,
 )
 
+internal val DEFAULT_GUEST_NOOP: () -> Unit = {}
+
+private fun mergeComposerGuestHooks(
+    state: FriendComposerState,
+    navActions: FriendComposerNavActions,
+    guestHooks: FriendConversationGuestHooks,
+): Pair<FriendComposerState, FriendComposerNavActions> {
+    val mergedState =
+        state.copy(
+            showAddDeveloperPrompt =
+                state.showAddDeveloperPrompt || guestHooks.showAddDeveloperPrompt,
+            addDeveloperBusy = state.addDeveloperBusy || guestHooks.addDeveloperBusy,
+            addDeveloperError = state.addDeveloperError ?: guestHooks.addDeveloperError,
+        )
+    val mergedNav =
+        navActions.copy(
+            onRequestGuestClaim =
+                if (navActions.onRequestGuestClaim !== DEFAULT_GUEST_NOOP)
+                    navActions.onRequestGuestClaim
+                else guestHooks.onRequestGuestClaim,
+            onGuestStartFresh =
+                if (navActions.onGuestStartFresh !== DEFAULT_GUEST_NOOP)
+                    navActions.onGuestStartFresh
+                else guestHooks.onGuestStartFresh,
+            onGuestExpiredSignIn =
+                if (navActions.onGuestExpiredSignIn !== DEFAULT_GUEST_NOOP)
+                    navActions.onGuestExpiredSignIn
+                else guestHooks.onGuestExpiredSignIn,
+            onAddDeveloper =
+                if (navActions.onAddDeveloper !== DEFAULT_GUEST_NOOP) navActions.onAddDeveloper
+                else guestHooks.onAddDeveloper,
+            onSkipAddDeveloper =
+                if (navActions.onSkipAddDeveloper !== DEFAULT_GUEST_NOOP)
+                    navActions.onSkipAddDeveloper
+                else guestHooks.onSkipAddDeveloper,
+        )
+    return mergedState to mergedNav
+}
+
 @Immutable
 internal data class FriendComposerNavActions(
     val onNotificationPermission: () -> Unit,
@@ -135,6 +180,11 @@ internal data class FriendComposerNavActions(
     val onBack: () -> Unit,
     val onBeforeSpeak: () -> Unit = {},
     val onOpenTabSplit: (() -> Unit)? = null,
+    val onRequestGuestClaim: () -> Unit = DEFAULT_GUEST_NOOP,
+    val onGuestStartFresh: () -> Unit = DEFAULT_GUEST_NOOP,
+    val onGuestExpiredSignIn: () -> Unit = DEFAULT_GUEST_NOOP,
+    val onAddDeveloper: () -> Unit = DEFAULT_GUEST_NOOP,
+    val onSkipAddDeveloper: () -> Unit = DEFAULT_GUEST_NOOP,
 )
 
 @Composable
@@ -190,7 +240,23 @@ internal fun FriendConversationComposer(
     val onShowSecurityNumber = navActions.onShowSecurityNumber
     val onBack = navActions.onBack
     val onBeforeSpeak = navActions.onBeforeSpeak
-    val onOpenTabSplit = navActions.onOpenTabSplit
+    val (effectiveState, effectiveNav) =
+        mergeComposerGuestHooks(state, navActions, LocalFriendConversationGuestHooks.current)
+    val onOpenTabSplit = effectiveNav.onOpenTabSplit
+    val showGuestCap =
+        shouldShowGuestCapCard(
+            isGuest = chat.isGuest,
+            serverCount = chat.guestOutboundCount,
+            localNonFailedOutgoingCount = state.localGuestOutgoingCount,
+            cap = chat.guestOutboundCap,
+            serverCapReached = chat.guestCapReached,
+        )
+    val guestMeterCount =
+        effectiveGuestOutboundCount(
+            serverCount = chat.guestOutboundCount,
+            localNonFailedOutgoingCount = state.localGuestOutgoingCount,
+            cap = chat.guestOutboundCap,
+        )
     val context = LocalContext.current
     val motionEnabled = rememberVipiMotionEnabled()
     var quietArmed by remember(peer) { mutableStateOf(false) }
@@ -328,6 +394,15 @@ internal fun FriendConversationComposer(
                     Text(stringResource(R.string.security_review_changed_action))
                 }
         }
+        FriendComposerGuestHeader(
+            chat = chat,
+            state = effectiveState,
+            guestMeterCount = guestMeterCount,
+            navActions = effectiveNav,
+        )
+        if (chat.guestExpired || showGuestCap) {
+            return@Column
+        }
         if (blocked)
             Row(
                 Modifier.fillMaxWidth().padding(16.dp).testTag("conversation-blocked"),
@@ -348,7 +423,7 @@ internal fun FriendConversationComposer(
                 onBlock = { requestDialogs?.confirmBlockRequest = true },
             )
         else {
-            if (!voiceActive) {
+            if (!voiceActive && !chat.isGuest) {
                 PeerQuietHoursWhisperPill(
                     status = peerLocalTime,
                     peerName = peerName,
@@ -372,86 +447,14 @@ internal fun FriendConversationComposer(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!voiceActive) {
-                    if (onOpenTabSplit != null) {
-                        TabSplitAttachMenuButton(
-                            enabled = loaded && chat.ready && peer !in chat.peersNeedingRecovery,
-                            onSplitTab = onOpenTabSplit,
-                            onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
-                            onSharedChecklist =
-                                plans?.let { p -> { p.showCreateChecklist = true } },
-                            onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
-                        )
-                    }
-                    if (photoRepository != null) {
-                        key(chat, photoOwner, peer) {
-                            MediaComposer(
-                                photoRepository,
-                                chat.name(peer),
-                                text,
-                                loaded &&
-                                    chat.ready &&
-                                    peer !in chat.peersNeedingRecovery &&
-                                    !messageTooLong,
-                                checkPeer = { chat.requirePeerMedia(peer) },
-                                send = { manifest, editedCaption, committed ->
-                                    val preparedCaption =
-                                        captionLensController.consumePreparedForSend(editedCaption)
-                                    if (preparedCaption != null) {
-                                        translation?.stagePreparedTranslation(
-                                            editedCaption,
-                                            preparedCaption,
-                                        )
-                                    }
-                                    sendMedia(manifest, editedCaption, committed)
-                                },
-                                onError = { onErrorChange(ChatSession.explanation(context, it)) },
-                                captionInput = {
-                                    caption,
-                                    onCaptionChange,
-                                    captionEnabled,
-                                    captionModifier ->
-                                    LiveComposerLensInput(
-                                        text = caption,
-                                        onTextChange = onCaptionChange,
-                                        controller = captionLensController,
-                                        speech = speech,
-                                        speechTarget = target,
-                                        modifier = captionModifier,
-                                        conversationKey = Pair(peer, "media-caption"),
-                                        onBeforeSpeak = onBeforeSpeak,
-                                        enabled = captionEnabled,
-                                        placeholder = {
-                                            Text(
-                                                stringResource(R.string.media_caption_hint),
-                                                color = Color.White.copy(alpha = 0.65f),
-                                            )
-                                        },
-                                        maxLines = 4,
-                                        shape = RoundedCornerShape(24.dp),
-                                        colors =
-                                            OutlinedTextFieldDefaults.colors(
-                                                focusedTextColor = Color.White,
-                                                unfocusedTextColor = Color.White,
-                                                cursorColor = Color.White,
-                                                focusedContainerColor =
-                                                    Color(0xFF1F2429).copy(alpha = 0.9f),
-                                                unfocusedContainerColor =
-                                                    Color(0xFF1F2429).copy(alpha = 0.85f),
-                                                focusedBorderColor =
-                                                    Color.White.copy(alpha = 0.35f),
-                                                unfocusedBorderColor =
-                                                    Color.White.copy(alpha = 0.18f),
-                                            ),
-                                        practiceInkColor = VipiPalettes.Dark.practiceInk,
-                                        practiceTintColor = VipiPalettes.Dark.practiceFill,
-                                        highlightFillColor =
-                                            VipiPalettes.Dark.practiceFill.copy(alpha = 0.72f),
-                                        speakerActiveColor = VipiPalettes.Dark.action,
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    FriendComposerLeadingAttachments(
+                        composerContext = composerContext,
+                        state = effectiveState,
+                        captionLensController = captionLensController,
+                        inputActions = inputActions,
+                        navActions = effectiveNav,
+                        plans = plans,
+                    )
                     LiveComposerLensInput(
                         text = text,
                         onTextChange = { value ->
@@ -499,7 +502,8 @@ internal fun FriendConversationComposer(
                         colors = vipiTextFieldColors(),
                     )
                 }
-                val showSend = !voiceActive && (text.isNotBlank() || photoRepository == null)
+                val showSend =
+                    chat.isGuest || (!voiceActive && (text.isNotBlank() || photoRepository == null))
                 AnimatedContent(
                     targetState = showSend,
                     modifier = if (voiceActive) Modifier.fillMaxWidth() else Modifier,
@@ -576,6 +580,138 @@ internal fun FriendConversationComposer(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FriendComposerGuestHeader(
+    chat: ChatSession,
+    state: FriendComposerState,
+    guestMeterCount: Int,
+    navActions: FriendComposerNavActions,
+) {
+    if (state.showAddDeveloperPrompt) {
+        GuestAddDeveloperCard(
+            busy = state.addDeveloperBusy,
+            errorMessage = state.addDeveloperError,
+            onAdd = navActions.onAddDeveloper,
+            onSkip = navActions.onSkipAddDeveloper,
+        )
+    }
+    if (chat.guestExpired) {
+        GuestExpiredRecoveryCard(
+            onStartFresh = navActions.onGuestStartFresh,
+            onSignIn = navActions.onGuestExpiredSignIn,
+        )
+    } else if (
+        shouldShowGuestCapCard(
+            isGuest = chat.isGuest,
+            serverCount = chat.guestOutboundCount,
+            localNonFailedOutgoingCount = state.localGuestOutgoingCount,
+            cap = chat.guestOutboundCap,
+            serverCapReached = chat.guestCapReached,
+        )
+    ) {
+        GuestCapReachedCard(
+            cap = chat.guestOutboundCap,
+            onSaveAccount = navActions.onRequestGuestClaim,
+        )
+    } else if (chat.isGuest) {
+        GuestMessageMeterStrip(
+            count = guestMeterCount,
+            cap = chat.guestOutboundCap,
+            onSaveAccount = navActions.onRequestGuestClaim,
+        )
+    }
+}
+
+@Composable
+private fun FriendComposerLeadingAttachments(
+    composerContext: FriendComposerContext,
+    state: FriendComposerState,
+    captionLensController: LiveComposerLensController,
+    inputActions: FriendComposerInputActions,
+    navActions: FriendComposerNavActions,
+    plans: CollabPlanSheetState?,
+) {
+    val chat = composerContext.chat
+    if (chat.isGuest) {
+        GuestRestrictedAttachButton(onClaim = navActions.onRequestGuestClaim)
+        return
+    }
+    val context = LocalContext.current
+    val peer = composerContext.peer
+    val photoRepository = composerContext.photoRepository
+    val onOpenTabSplit = navActions.onOpenTabSplit
+    if (onOpenTabSplit != null) {
+        TabSplitAttachMenuButton(
+            enabled = state.loaded && chat.ready && peer !in chat.peersNeedingRecovery,
+            onSplitTab = onOpenTabSplit,
+            onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
+            onSharedChecklist = plans?.let { p -> { p.showCreateChecklist = true } },
+            onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
+        )
+    }
+    if (photoRepository != null) {
+        key(chat, composerContext.photoOwner, peer) {
+            MediaComposer(
+                photoRepository,
+                chat.name(peer),
+                state.text,
+                state.loaded &&
+                    chat.ready &&
+                    peer !in chat.peersNeedingRecovery &&
+                    !state.messageTooLong,
+                checkPeer = { chat.requirePeerMedia(peer) },
+                send = { manifest, editedCaption, committed ->
+                    val preparedCaption =
+                        captionLensController.consumePreparedForSend(editedCaption)
+                    if (preparedCaption != null) {
+                        composerContext.translation?.stagePreparedTranslation(
+                            editedCaption,
+                            preparedCaption,
+                        )
+                    }
+                    inputActions.sendMedia(manifest, editedCaption, committed)
+                },
+                onError = { inputActions.onErrorChange(ChatSession.explanation(context, it)) },
+                captionInput = { caption, onCaptionChange, captionEnabled, captionModifier ->
+                    LiveComposerLensInput(
+                        text = caption,
+                        onTextChange = onCaptionChange,
+                        controller = captionLensController,
+                        speech = composerContext.speech,
+                        speechTarget = composerContext.target,
+                        modifier = captionModifier,
+                        conversationKey = Pair(peer, "media-caption"),
+                        onBeforeSpeak = navActions.onBeforeSpeak,
+                        enabled = captionEnabled,
+                        placeholder = {
+                            Text(
+                                stringResource(R.string.media_caption_hint),
+                                color = Color.White.copy(alpha = 0.65f),
+                            )
+                        },
+                        maxLines = 4,
+                        shape = RoundedCornerShape(24.dp),
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                cursorColor = Color.White,
+                                focusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.9f),
+                                unfocusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.85f),
+                                focusedBorderColor = Color.White.copy(alpha = 0.35f),
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
+                            ),
+                        practiceInkColor = VipiPalettes.Dark.practiceInk,
+                        practiceTintColor = VipiPalettes.Dark.practiceFill,
+                        highlightFillColor = VipiPalettes.Dark.practiceFill.copy(alpha = 0.72f),
+                        speakerActiveColor = VipiPalettes.Dark.action,
+                    )
+                },
+            )
         }
     }
 }

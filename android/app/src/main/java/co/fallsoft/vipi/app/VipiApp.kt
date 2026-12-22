@@ -144,6 +144,7 @@ private fun VipiAppContent(model: VipiModel) {
         session?.ready,
         session?.needsReauthentication,
         model.authentication.userID,
+        model.authentication.isGuest,
         model.deletion.active,
     ) {
         model.ensurePushRegistered()
@@ -167,6 +168,7 @@ private fun VipiAppContent(model: VipiModel) {
         model.continueInvitation()
     }
     VipiInvitationDialogs(model)
+    VipiGuestDialogs(model)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val syncScope = rememberCoroutineScope()
     DisposableEffect(model) {
@@ -342,46 +344,8 @@ private fun VipiAppContent(model: VipiModel) {
                                 }
                             target.screen == Screen.CONVERSATION &&
                                 activeChat != null &&
-                                peer != null -> {
-                                val ref = ConversationRef.Direct(peer)
-                                val voiceContext = androidx.compose.ui.platform.LocalContext.current
-                                val voiceMotion = co.fallsoft.vipi.ui.rememberVipiMotionEnabled()
-                                val voicePlayback =
-                                    co.fallsoft.vipi.media.rememberVoiceNotePlaybackController(
-                                        peer,
-                                        voiceContext,
-                                        voiceMotion,
-                                    )
-                                androidx.compose.runtime.CompositionLocalProvider(
-                                    co.fallsoft.vipi.media.LocalVoiceNotePlaybackController provides
-                                        voicePlayback
-                                ) {
-                                    FriendConversationScreen(
-                                        activeChat,
-                                        peer,
-                                        model.knownLanguage,
-                                        animateBackground = model.animateConversationBackground,
-                                        waterClock = waterClock,
-                                        onConversationLanguage = {
-                                            model.selectConversationLanguage(ref, it)
-                                        },
-                                        onUseDefaultConversationLanguage = {
-                                            model.useDefaultConversationLanguage(ref)
-                                        },
-                                        onImmersionMode = model::selectImmersionMode,
-                                        notificationEducation = model.replyNotificationEducation,
-                                        onNotificationPermission =
-                                            model::notificationPermissionChanged,
-                                        downloadsEnabled = model.translationFactory == null,
-                                        pendingJumpMessageId = model.pendingJumpMessageId,
-                                        onConsumeJumpMessage = {
-                                            model.pendingJumpMessageId = null
-                                        },
-                                    ) {
-                                        model.back()
-                                    }
-                                }
-                            }
+                                peer != null ->
+                                FriendConversationRoute(model, activeChat, peer, waterClock)
                             else -> {
                                 val onboarding =
                                     target.screen in
@@ -478,12 +442,99 @@ private fun VipiAppContent(model: VipiModel) {
 }
 
 @Composable
+private fun FriendConversationRoute(
+    model: VipiModel,
+    activeChat: co.fallsoft.vipi.chat.ChatSession,
+    peer: UUID,
+    waterClock: co.fallsoft.vipi.ui.WaterClock,
+) {
+    val ref = ConversationRef.Direct(peer)
+    val voiceContext = androidx.compose.ui.platform.LocalContext.current
+    val voiceMotion = co.fallsoft.vipi.ui.rememberVipiMotionEnabled()
+    val voicePlayback =
+        co.fallsoft.vipi.media.rememberVoiceNotePlaybackController(peer, voiceContext, voiceMotion)
+    val devAddScope = rememberCoroutineScope()
+    var devAddBusy by remember(peer) { mutableStateOf(false) }
+    var devAddError by remember(peer) { mutableStateOf<String?>(null) }
+    val guestHooks =
+        co.fallsoft.vipi.chat.FriendConversationGuestHooks(
+            onRequestGuestClaim = { model.showGuestClaimSheet = true },
+            onGuestStartFresh = {
+                devAddScope.launch { startFreshAfterGuestExpired(model, openSignIn = false) }
+            },
+            onGuestExpiredSignIn = {
+                devAddScope.launch { startFreshAfterGuestExpired(model, openSignIn = true) }
+            },
+            showAddDeveloperPrompt = model.promptAddDeveloperAfterClaim && !activeChat.isGuest,
+            addDeveloperBusy = devAddBusy,
+            addDeveloperError = devAddError,
+            onAddDeveloper = {
+                if (!devAddBusy) {
+                    devAddBusy = true
+                    devAddError = null
+                    devAddScope.launch {
+                        try {
+                            val person =
+                                activeChat.find(co.fallsoft.vipi.chat.DeveloperContactPolicy.HANDLE)
+                            if (person.id in activeChat.blockedPeers) {
+                                devAddError =
+                                    voiceContext.getString(R.string.developer_contact_blocked)
+                            } else {
+                                model.promptAddDeveloperAfterClaim = false
+                                model.openConversation(person.id)
+                            }
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            devAddError =
+                                co.fallsoft.vipi.chat.DeveloperContactPolicy.errorMessage(
+                                    voiceContext,
+                                    failure,
+                                )
+                        } finally {
+                            devAddBusy = false
+                        }
+                    }
+                }
+            },
+            onSkipAddDeveloper = { model.promptAddDeveloperAfterClaim = false },
+        )
+    CompositionLocalProvider(
+        co.fallsoft.vipi.media.LocalVoiceNotePlaybackController provides voicePlayback,
+        co.fallsoft.vipi.chat.LocalFriendConversationGuestHooks provides guestHooks,
+    ) {
+        FriendConversationScreen(
+            activeChat,
+            peer,
+            model.knownLanguage,
+            animateBackground = model.animateConversationBackground,
+            waterClock = waterClock,
+            onConversationLanguage = { model.selectConversationLanguage(ref, it) },
+            onUseDefaultConversationLanguage = { model.useDefaultConversationLanguage(ref) },
+            onImmersionMode = model::selectImmersionMode,
+            notificationEducation = model.replyNotificationEducation,
+            onNotificationPermission = model::notificationPermissionChanged,
+            downloadsEnabled = model.translationFactory == null,
+            pendingJumpMessageId = model.pendingJumpMessageId,
+            onConsumeJumpMessage = { model.pendingJumpMessageId = null },
+        ) {
+            model.back()
+        }
+    }
+}
+
+@Composable
 private fun DeleteAccountDestination(
     model: VipiModel,
     activeChat: co.fallsoft.vipi.chat.ChatSession?,
 ) {
-    if (activeChat != null) DeleteAccountScreen { model.beginDeletion() }
-    else AccountUnavailableFallback(model)
+    val isGuest = model.authentication.isGuest || activeChat?.isGuest == true
+    val canDeleteGuest = isGuest && model.resolveDeletionTarget() != null
+    if (activeChat != null || canDeleteGuest) {
+        DeleteAccountScreen(isGuest = isGuest) { model.beginDeletion() }
+    } else {
+        AccountUnavailableFallback(model)
+    }
 }
 
 @Composable

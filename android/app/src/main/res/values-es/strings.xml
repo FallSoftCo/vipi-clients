@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">Los límites de batería de Android retrasaron las comprobaciones de mensajes en segundo plano. Permite el uso de batería sin restricciones para Vipi para recibir respuestas a tiempo.</string>
     <string name="battery_guidance_action" formatted="false">Ajustes de batería</string>
     <string name="battery_guidance_dismiss" formatted="false">Descartar</string>
+    <string name="guest_try_it_now" formatted="false">Pruébalo ahora</string>
+    <string name="guest_start_chatting" formatted="false">Empezar a chatear</string>
+    <string name="guest_save_account" formatted="false">Guardar tu cuenta</string>
+    <string name="guest_save_account_short" formatted="false">Guardar cuenta</string>
+    <string name="guest_save_account_detail" formatted="false">Regístrate para conservar este chat, enviar fotos y notas de voz, llamar y añadir amigos. Tus mensajes siguen cifrados en este dispositivo.</string>
+    <string name="guest_message_meter">%1$d de %2$d</string>
+    <string name="guest_cap_reached_title">Has enviado tus %1$d mensajes gratis</string>
+    <string name="guest_cap_reached_body" formatted="false">Guarda tu cuenta para seguir respondiendo. Aún puedes leer los mensajes entrantes aquí.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">Esperando a tu amigo</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">La invitación aún no está lista. Quédate aquí y lo comprobaremos de nuevo, o reintenta ahora.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Invitación no disponible</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Este enlace de invitación caducó o no se puede usar. Puedes probar Vipi con @rjuniyer (desarrollador) o iniciar sesión.</string>
+    <string name="guest_try_with_developer" formatted="false">Probar con @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Inicia sesión para unirte a un grupo.</string>
+    <string name="guest_collision_title" formatted="false">La cuenta ya existe</string>
+    <string name="guest_collision_body" formatted="false">Ese correo ya tiene una cuenta de Vipi. Inicia sesión en esa cuenta (se descartará este chat de invitado) o elige otro correo para conservarlo.</string>
+    <string name="guest_collision_use_existing" formatted="false">Iniciar sesión en la cuenta existente</string>
+    <string name="guest_collision_use_another" formatted="false">Usar otro correo</string>
+    <string name="guest_expired_title" formatted="false">Sesión caducada</string>
+    <string name="guest_expired_body" formatted="false">Esta sesión temporal caducó. Empieza un chat nuevo o inicia sesión para continuar.</string>
+    <string name="guest_start_fresh" formatted="false">Empezar de nuevo</string>
+    <string name="guest_add_developer_title" formatted="false">¿Añadir a @rjuniyer (desarrollador) para practicar?</string>
+    <string name="guest_add_developer_body" formatted="false">Sigue chateando con tu amigo aquí o añade a @rjuniyer cuando quieras para practicar idiomas.</string>
+    <string name="guest_add_developer_action" formatted="false">Añadir</string>
+    <string name="guest_add_developer_skip" formatted="false">Omitir</string>
+    <string name="guest_text_only_notice" formatted="false">Guarda tu cuenta para enviar fotos, notas de voz, llamadas o crear grupos.</string>
+    <string name="guest_settings_section_note" formatted="false">Estás en una sesión temporal de invitado. Guarda tu cuenta en cualquier momento para conservar este chat y sus claves.</string>
+    <string name="guest_delete_screen_note" formatted="false">Esto elimina tu cuenta temporal de invitado al instante sin volver a iniciar sesión.</string>
+    <string name="guest_error_cap_reached" formatted="false">Ya enviaste todos tus mensajes de invitado. Guarda tu cuenta para seguir chateando.</string>
+    <string name="guest_error_expired" formatted="false">Tu sesión temporal de invitado caducó. Empieza un chat nuevo o inicia sesión.</string>
+    <string name="guest_error_text_only" formatted="false">Los chats de invitado solo admiten texto. Guarda tu cuenta para fotos y notas de voz.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Las llamadas de voz requieren una cuenta completa. Guarda tu cuenta para llamar.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Los chats de invitado se limitan a esta conversación. Guarda tu cuenta para escribir a otras personas.</string>
+    <string name="guest_error_full_account_required" formatted="false">Guarda tu cuenta para usar esta función.</string>
+    <string name="guest_error_account_required" formatted="false">Esta acción solo está disponible para sesiones temporales de invitado.</string>
+    <string name="guest_error_unavailable" formatted="false">El chat de invitado no está disponible ahora mismo. Inicia sesión para continuar.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Ya existe una cuenta con ese inicio de sesión.</string>
+    <string name="guest_error_attestation_failed" formatted="false">No pudimos verificar este dispositivo. Inténtalo de nuevo o inicia sesión.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">Esperando a que tu amigo termine de configurar la invitación.</string>
 </resources>

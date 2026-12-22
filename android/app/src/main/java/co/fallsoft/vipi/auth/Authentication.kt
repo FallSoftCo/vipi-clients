@@ -107,7 +107,9 @@ internal constructor(
     internal val application: Context
         get() = requireNotNull(appContextOrNull)
 
-    class SignInRequired : Exception("Sign-in required")
+    open class SignInRequired : Exception("Sign-in required")
+
+    class GuestExpired : SignInRequired()
 
     private val callback = "co.fallsoft.vipi://auth/callback"
     private val coordinator: StoreCoordinator by
@@ -154,6 +156,20 @@ internal constructor(
             _userID = value
         }
 
+    var isGuest by
+        mutableStateOf(
+            if (deferInitialSessionRead) false
+            else GuestSessionStore.isPersistedGuestSession(records)
+        )
+        internal set
+
+    var guestExpired by mutableStateOf(false)
+        internal set
+
+    internal var guestSessionApi: GuestSessionApi = GuestSessionApi()
+    internal var guestClaimHandler: (suspend (JSONObject, String, IdentityAuthority) -> Boolean)? =
+        null
+
     internal fun readPersistedSessionUserIdOrNull(): String? = readPersistedSessionUserId(records)
 
     internal fun applyDeferredInitialUserId(persistedUserId: String?) {
@@ -161,6 +177,7 @@ internal constructor(
         deferredSessionReadActive = false
         if (!initialUserModified && _userID == null) {
             _userID = persistedUserId
+            isGuest = GuestSessionStore.isPersistedGuestSession(records)
         }
     }
 
@@ -187,9 +204,11 @@ internal constructor(
         get() {
             // Observe successful same-user reauthentication/activation as well.
             signInRevision
+            if (isGuest) return false
             return runCatching {
                     records.read("session")?.let {
-                        IdentityAuthority.read(it) == IdentityAuthority.VIPI_PRODUCTION &&
+                        !GuestSessionStore.isGuestSessionRecord(it) &&
+                            IdentityAuthority.read(it) == IdentityAuthority.VIPI_PRODUCTION &&
                             it.getString("userID") == userID
                     } == true
                 }
@@ -249,6 +268,7 @@ internal constructor(
         sourceLink: IdentityLinkIntent? = null,
         forceFreshPrompt: Boolean = provider == SignInProvider.EMAIL,
         loginHint: String? = null,
+        guestClaim: Boolean = false,
     ) {
         val start = PublicClient.create(authority.clientID).getAuthorizationUrlWithPkce(callback)
         val pending =
@@ -259,6 +279,7 @@ internal constructor(
                     .put("createdAt", System.currentTimeMillis())
                     .put("expectedUser", expectedUser)
             )
+        if (guestClaim) pending.put("guestClaim", true)
         link?.let { pending.put("link", it.json()) }
         sourceLink?.let { pending.put("sourceLink", it.json()) }
         writeRecordRecoveringKeyStore("pending-sign-in", pending)
@@ -292,26 +313,32 @@ internal constructor(
         expectedUser: String? = null,
         provider: SignInProvider = SignInProvider.EMAIL,
         loginHint: String? = null,
+        forceFreshPrompt: Boolean = provider == SignInProvider.EMAIL,
     ) {
         if (busy) return
         error = null
         try {
             val saved = readSessionRecoveringKeyStore()
+            val savedIsGuest = saved != null && GuestSessionStore.isGuestSessionRecord(saved)
+            val claimGuest = savedIsGuest && expectedUser == null
             val authority =
-                IdentityAuthority.forSignIn(
-                    saved?.let { IdentityAuthority.read(it) },
-                    expectedUser != null,
-                    BuildConfig.WORKOS_CLIENT_ID,
-                )
+                if (savedIsGuest) IdentityAuthority.configured(BuildConfig.WORKOS_CLIENT_ID)
+                else
+                    IdentityAuthority.forSignIn(
+                        saved?.let { IdentityAuthority.read(it) },
+                        expectedUser != null,
+                        BuildConfig.WORKOS_CLIENT_ID,
+                    )
             if (saved != null) require(saved.getString("userID") == userID)
-            val boundUser = expectedUser ?: userID
+            val boundUser = if (claimGuest) null else (expectedUser ?: userID)
             launchSignIn(
                 context,
                 authority,
                 boundUser,
                 provider,
-                forceFreshPrompt = provider == SignInProvider.EMAIL,
+                forceFreshPrompt = forceFreshPrompt || provider == SignInProvider.EMAIL,
                 loginHint = loginHint,
+                guestClaim = claimGuest,
             )
         } catch (failure: Exception) {
             logAuthWarn("sign_in_launch_failed:${failure.javaClass.simpleName}")
@@ -354,17 +381,29 @@ internal constructor(
         }
     }
 
+    private suspend fun dispatchGuestClaimCallback(
+        result: JSONObject,
+        resultUser: String,
+        authority: IdentityAuthority,
+    ) {
+        val handler = guestClaimHandler
+        if (handler == null) {
+            error = appContext.getString(R.string.auth_verify_failed)
+        } else {
+            handler(result, resultUser, authority)
+        }
+    }
+
+    private fun isValidAuthCallbackUri(uri: Uri): Boolean =
+        uri.scheme == "co.fallsoft.vipi" &&
+            uri.host == "auth" &&
+            uri.path == "/callback" &&
+            uri.port == -1 &&
+            uri.userInfo == null &&
+            uri.fragment == null
+
     private suspend fun consumeSignIn(uri: Uri): IdentityLinkIntent? {
-        if (
-            uri.scheme != "co.fallsoft.vipi" ||
-                uri.host != "auth" ||
-                uri.path != "/callback" ||
-                uri.port != -1 ||
-                uri.userInfo != null ||
-                uri.fragment != null ||
-                busy
-        )
-            return null
+        if (!isValidAuthCallbackUri(uri) || busy) return null
         busy = true
         error = null
         var stage = "pending-state"
@@ -426,6 +465,10 @@ internal constructor(
                     IdentityLinkJournal(intent, sessionRecord(result, resultUser, authority))
                 records.write("pending-identity-link", journal.json())
                 finishFallsoftLink(journal, started)
+                return null
+            }
+            if (pending.optBoolean("guestClaim", false) || isGuest) {
+                dispatchGuestClaimCallback(result, resultUser, authority)
                 return null
             }
             if (pending.has("expectedUser") && pending.getString("expectedUser") != resultUser) {
@@ -545,7 +588,8 @@ internal constructor(
                             val gen = generation
                             val rev = coordinator.tokenRevision.get()
                             val saved = records.read("session") ?: throw SignInRequired()
-                            val auth = IdentityAuthority.read(saved)
+                            val savedIsGuest = GuestSessionStore.isGuestSessionRecord(saved)
+                            val auth = if (savedIsGuest) null else IdentityAuthority.read(saved)
                             if (
                                 saved.getString("userID") != expectedUser ||
                                     (userID != null && userID != expectedUser)
@@ -573,7 +617,7 @@ internal constructor(
     private data class Snapshot(
         val started: UUID,
         val current: JSONObject,
-        val authority: IdentityAuthority,
+        val authority: IdentityAuthority?,
         val token: String,
     )
 
@@ -590,13 +634,17 @@ internal constructor(
                             val gen = generation
                             val saved = records.read("session") ?: return@synchronized null
                             val auth =
-                                suspendRunCatching { IdentityAuthority.read(saved) }
-                                    .onFailure { failure ->
-                                        logAuthWarn(
-                                            "refresh_authority_invalid:${failure.javaClass.simpleName}"
-                                        )
-                                    }
-                                    .getOrNull() ?: return@synchronized null
+                                if (GuestSessionStore.isGuestSessionRecord(saved)) {
+                                    null
+                                } else {
+                                    suspendRunCatching { IdentityAuthority.read(saved) }
+                                        .onFailure { failure ->
+                                            logAuthWarn(
+                                                "refresh_authority_invalid:${failure.javaClass.simpleName}"
+                                            )
+                                        }
+                                        .getOrNull() ?: return@synchronized null
+                                }
                             if (
                                 saved.getString("userID") != expectedUser ||
                                     (userID != null && userID != expectedUser)
@@ -644,12 +692,67 @@ internal constructor(
         }
     }
 
+    private suspend fun refreshGuestSessionLocked(
+        started: UUID,
+        expectedUser: String,
+    ): JSONObject {
+        val currentGuest = GuestSessionStore.load(records)
+        if (currentGuest == null || currentGuest.subject != expectedUser) throw GuestExpired()
+        val outcome =
+            try {
+                guestSessionApi.refreshSession(currentGuest)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (generation != started) throw SignInRequired()
+                throw failure
+            }
+        return when (outcome) {
+            is GuestRefreshOutcome.Refreshed ->
+                synchronized(coordinator.sessionStateLock) {
+                    if (
+                        generation != started ||
+                            records.read("session") == null ||
+                            (userID != null && userID != expectedUser)
+                    ) {
+                        throw SignInRequired()
+                    }
+                    val updated =
+                        currentGuest.copy(
+                            accessToken = outcome.accessToken,
+                            accessExpiresAtIso = outcome.expiresAtIso,
+                            expiresAtIso = outcome.guestExpiresAtIso,
+                        )
+                    GuestSessionStore.save(records, updated)
+                    val next = GuestSessionStore.buildSessionJson(updated, clockMs())
+                    records.write("session", next)
+                    recordRefreshTimestamp(outcome.accessToken)
+                    val rev = coordinator.tokenRevision.incrementAndGet()
+                    cachedToken.set(
+                        CachedAccessToken(started, rev, expectedUser, outcome.accessToken)
+                    )
+                    next
+                }
+            GuestRefreshOutcome.Expired -> {
+                guestExpired = true
+                throw GuestExpired()
+            }
+            GuestRefreshOutcome.AccountDeleted -> throw SignInRequired()
+            is GuestRefreshOutcome.Failed ->
+                if (outcome.code == "device_revoked") throw SignInRequired()
+                else throw ExchangeFailure(outcome.status)
+        }
+    }
+
     private suspend fun refreshSessionLocked(
         started: UUID,
         expectedUser: String,
-        authority: IdentityAuthority,
+        authority: IdentityAuthority?,
         current: JSONObject,
     ): JSONObject {
+        if (authority == null) {
+            return refreshGuestSessionLocked(started, expectedUser)
+        }
         val refreshToken =
             current
                 .takeIf { !it.isNull("refreshToken") }
@@ -806,9 +909,81 @@ internal constructor(
         )
     }
 
+    internal fun activateGuestSession(record: GuestSessionRecord) {
+        synchronized(coordinator.sessionStateLock) {
+            val nextGen = UUID.randomUUID()
+            generation = nextGen
+            val sessionJson = GuestSessionStore.buildSessionJson(record, clockMs())
+            GuestSessionStore.save(records, record)
+            records.write("session", sessionJson)
+            recordRefreshTimestamp(record.accessToken)
+            val rev = coordinator.tokenRevision.incrementAndGet()
+            cachedToken.set(CachedAccessToken(nextGen, rev, record.subject, record.accessToken))
+            userID = record.subject
+            isGuest = true
+            guestExpired = false
+            signInRevision++
+        }
+        onKeepAliveChanged(false)
+    }
+
+    internal fun commitClaimedGuestSession(
+        workOsUser: String,
+        nextRecord: JSONObject,
+        guestSubject: String,
+    ) {
+        synchronized(coordinator.sessionStateLock) {
+            val nextGen = UUID.randomUUID()
+            generation = nextGen
+            records.write("session", nextRecord)
+            GuestSessionStore.remove(records)
+            val access = nextRecord.getString("accessToken")
+            recordRefreshTimestamp(access)
+            val rev = coordinator.tokenRevision.incrementAndGet()
+            cachedToken.set(CachedAccessToken(nextGen, rev, workOsUser, access))
+            userID = workOsUser
+            isGuest = false
+            guestExpired = false
+            signInRevision++
+            val oldHash = sha256Hex(guestSubject)
+            runCatching { records.remove("profile-$oldHash") }
+        }
+        onKeepAliveChanged(true)
+    }
+
+    internal fun commitExistingAccountOverGuest(
+        workOsUser: String,
+        nextRecord: JSONObject,
+        guestSubject: String,
+    ) {
+        synchronized(coordinator.sessionStateLock) {
+            val nextGen = UUID.randomUUID()
+            generation = nextGen
+            records.write("session", nextRecord)
+            GuestSessionStore.remove(records)
+            records.remove("pending-sign-in")
+            val access = nextRecord.getString("accessToken")
+            recordRefreshTimestamp(access)
+            val rev = coordinator.tokenRevision.incrementAndGet()
+            cachedToken.set(CachedAccessToken(nextGen, rev, workOsUser, access))
+            userID = workOsUser
+            isGuest = false
+            guestExpired = false
+            signInRevision++
+            val oldHash = sha256Hex(guestSubject)
+            runCatching { records.remove("profile-$oldHash") }
+        }
+        onKeepAliveChanged(true)
+    }
+
+    private fun sha256Hex(value: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
     internal fun isCurrentAccount(expected: String): Boolean = runCatching {
         records.read("session")?.let {
-            IdentityAuthority.read(it)
+            if (!GuestSessionStore.isGuestSessionRecord(it)) IdentityAuthority.read(it)
             it.getString("userID") == expected
         } == true
     }
@@ -833,7 +1008,7 @@ internal constructor(
                 records
                     .read("session")
                     ?.takeIf {
-                        IdentityAuthority.read(it)
+                        if (!GuestSessionStore.isGuestSessionRecord(it)) IdentityAuthority.read(it)
                         it.optString("userID") == expectedUser
                     }
                     ?.optString("accessToken")
@@ -874,9 +1049,12 @@ internal constructor(
             coordinator.lastRefreshEpochMs.set(0L)
             coordinator.lastSkewedRefresh.set(null)
             records.remove("session")
+            records.remove(GuestSessionStore.RECORD_NAME)
             records.remove("pending-sign-in")
             records.remove("pending-identity-link")
             userID = null
+            isGuest = false
+            guestExpired = false
             suggestedDisplayName = null
             signInRevision++
         }
@@ -1004,7 +1182,7 @@ internal constructor(
 
         internal fun readPersistedSessionUserId(records: PrivateRecords): String? = runCatching {
             records.read("session")?.let {
-                IdentityAuthority.read(it)
+                if (!GuestSessionStore.isGuestSessionRecord(it)) IdentityAuthority.read(it)
                 it.getString("userID")
             }
         }

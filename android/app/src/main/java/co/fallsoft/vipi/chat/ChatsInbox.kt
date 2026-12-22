@@ -84,6 +84,88 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
+private fun GuestInboxMeterSlot(
+    model: VipiModel,
+    chat: ChatSession?,
+    needsRecovery: Boolean,
+    needsSignIn: Boolean,
+) {
+    val isGuest = model.authentication.isGuest || chat?.isGuest == true
+    if (!isGuest || needsRecovery || needsSignIn || chat?.guestExpired == true) return
+    GuestMessageMeterStrip(
+        count = chat?.guestOutboundCount ?: 0,
+        cap = chat?.guestOutboundCap ?: co.fallsoft.vipi.auth.GuestProtocol.OUTBOUND_MESSAGE_CAP,
+        onSaveAccount = { model.showGuestClaimSheet = true },
+    )
+}
+
+@Composable
+private fun GuestInboxExpiredSlot(
+    model: VipiModel,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    GuestExpiredRecoveryCard(
+        onStartFresh = {
+            scope.launch {
+                co.fallsoft.vipi.app.startFreshAfterGuestExpired(model, openSignIn = false)
+            }
+        },
+        onSignIn = {
+            scope.launch {
+                co.fallsoft.vipi.app.startFreshAfterGuestExpired(model, openSignIn = true)
+            }
+        },
+    )
+}
+
+private fun isInboxLoading(
+    userID: String?,
+    needsRecovery: Boolean,
+    needsSignIn: Boolean,
+    chat: ChatSession?,
+    ready: Boolean,
+    chatError: String?,
+): Boolean =
+    userID != null &&
+        !needsRecovery &&
+        !needsSignIn &&
+        chat?.guestExpired != true &&
+        (!ready || chatError != null)
+
+@Composable
+private fun rememberInboxGroupRows(
+    activeGroups: List<GroupSnapshot>,
+    summaries: Map<UUID, Pair<GroupMessage?, Int>>,
+): List<InboxGroup> =
+    remember(activeGroups, summaries) {
+        activeGroups.map { group ->
+            InboxGroup(group, summaries[group.id]?.first, summaries[group.id]?.second ?: 0)
+        }
+    }
+
+@Composable
+private fun rememberSortedInboxRows(
+    acceptedThreads: List<ChatThread>,
+    groupRows: List<InboxGroup>,
+): List<InboxEntry> =
+    remember(acceptedThreads, groupRows) {
+        (acceptedThreads.map { InboxEntry.Direct(it) } + groupRows).sortedWith(
+            compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
+        )
+    }
+
+@Composable
+private fun rememberInboxVisibleRows(
+    rows: List<InboxEntry>,
+    searchQuery: String,
+    matchedKeys: Set<String>?,
+): List<InboxEntry> =
+    remember(rows, searchQuery, matchedKeys) {
+        if (searchQuery.isBlank() || matchedKeys == null) rows
+        else rows.filter { it.key in matchedKeys }
+    }
+
+@Composable
 internal fun ChatsInbox(
     model: VipiModel,
     listState: LazyListState,
@@ -122,18 +204,8 @@ internal fun ChatsInbox(
                 }
         }
     }
-    val groupRows =
-        remember(activeGroups, summaries) {
-            activeGroups.map { group ->
-                InboxGroup(group, summaries[group.id]?.first, summaries[group.id]?.second ?: 0)
-            }
-        }
-    val rows =
-        remember(acceptedThreads, groupRows) {
-            (acceptedThreads.map { InboxEntry.Direct(it) } + groupRows).sortedWith(
-                compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
-            )
-        }
+    val groupRows = rememberInboxGroupRows(activeGroups, summaries)
+    val rows = rememberSortedInboxRows(acceptedThreads, groupRows)
     val matchedKeys =
         rememberInboxMatchedKeys(
             chat = chat,
@@ -144,11 +216,7 @@ internal fun ChatsInbox(
             activeGroups = activeGroups,
             summaries = summaries,
         )
-    val visibleRows =
-        remember(rows, searchQuery, matchedKeys) {
-            val keys = matchedKeys
-            if (searchQuery.isBlank() || keys == null) rows else rows.filter { it.key in keys }
-        }
+    val visibleRows = rememberInboxVisibleRows(rows, searchQuery, matchedKeys)
     val groupIds = remember(groupRows) { groupRows.map { it.group.id } }
     val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
     val groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0)
@@ -156,14 +224,25 @@ internal fun ChatsInbox(
     val ready = chat?.ready == true
     val needsRecovery = chat?.needsDeviceRecovery == true
     val needsSignIn = chat?.needsReauthentication == true
+    val isGuest = model.authentication.isGuest || chat?.isGuest == true
     val loading =
-        model.authentication.userID != null &&
+        isInboxLoading(
+            model.authentication.userID,
+            needsRecovery,
+            needsSignIn,
+            chat,
+            ready,
+            model.chatError,
+        )
+    val newChat: () -> Unit = {
+        if (isGuest) model.showGuestClaimSheet = true else model.navigate(Screen.NEW_CHAT)
+    }
+    val canCompose =
+        ready &&
             !needsRecovery &&
             !needsSignIn &&
-            (!ready || model.chatError != null)
-    val newChat = { model.navigate(Screen.NEW_CHAT) }
-    val canCompose =
-        ready && !needsRecovery && !needsSignIn && chat.userID == model.authentication.userID
+            !isGuest &&
+            chat.userID == model.authentication.userID
     val canInvite = canCompose && chat.profile != null
     val inviteTitle = stringResource(R.string.nav_invite)
     var inviteBusy by remember { mutableStateOf(false) }
@@ -267,6 +346,7 @@ internal fun ChatsInbox(
                             model.feedbackSession,
                             onVisibilityChanged = { showingFeedbackSurvey = it },
                         )
+                    GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
@@ -290,7 +370,9 @@ internal fun ChatsInbox(
                         listState = listState,
                         bottomPadding = listBottomPadding,
                     ) { emptyMinHeight ->
-                        if (chat != null && needsRecovery)
+                        if (chat != null && chat.guestExpired)
+                            item("guest-expired") { GuestInboxExpiredSlot(model, scope) }
+                        else if (chat != null && needsRecovery)
                             item("recovery") {
                                 Box(Modifier.padding(20.dp)) {
                                     DeviceRecoveryCard(chat) {

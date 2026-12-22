@@ -1429,4 +1429,43 @@
     <string name="battery_guidance_body" formatted="false">이 기기의 Android 배터리 제한으로 인해 백그라운드 메시지 확인이 지연되었습니다. 답장을 제때 받을 수 있도록 Vipi의 배터리 사용 제한을 해제하세요.</string>
     <string name="battery_guidance_action" formatted="false">배터리 설정</string>
     <string name="battery_guidance_dismiss" formatted="false">닫기</string>
+    <string name="guest_try_it_now" formatted="false">지금 체험하기</string>
+    <string name="guest_start_chatting" formatted="false">채팅 시작하기</string>
+    <string name="guest_save_account" formatted="false">계정 저장하기</string>
+    <string name="guest_save_account_short" formatted="false">계정 저장</string>
+    <string name="guest_save_account_detail" formatted="false">가입하여 이 대화를 보관하고 사진·음성 메시지, 통화, 친구 추가를 이용하세요. 메시지는 이 기기에서 계속 암호화됩니다.</string>
+    <string name="guest_message_meter">%1$d / %2$d</string>
+    <string name="guest_cap_reached_title">무료 메시지 %1$d개를 모두 보냈습니다</string>
+    <string name="guest_cap_reached_body" formatted="false">계속 답장하려면 계정을 저장하세요. 받은 메시지는 여기서 계속 읽을 수 있습니다.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">친구를 기다리는 중</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">친구의 초대가 아직 준비되지 않았습니다. 잠시 기다리거나 다시 시도해 주세요.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">초대를 사용할 수 없음</string>
+    <string name="guest_invite_unavailable_body" formatted="false">이 초대 링크가 만료되었거나 사용할 수 없습니다. @rjuniyer(개발자)와 체험하거나 로그인할 수 있습니다.</string>
+    <string name="guest_try_with_developer" formatted="false">@rjuniyer 와 체험하기</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">그룹 채팅에 참여하려면 로그인하세요.</string>
+    <string name="guest_collision_title" formatted="false">계정이 이미 존재합니다</string>
+    <string name="guest_collision_body" formatted="false">이 이메일로 등록된 Vipi 계정이 이미 있습니다. 기존 계정으로 로그인(이 게스트 채팅은 삭제됨)하거나 다른 이메일을 선택해 대화를 유지하세요.</string>
+    <string name="guest_collision_use_existing" formatted="false">기존 계정으로 로그인</string>
+    <string name="guest_collision_use_another" formatted="false">다른 이메일 사용</string>
+    <string name="guest_expired_title" formatted="false">세션 만료됨</string>
+    <string name="guest_expired_body" formatted="false">이 임시 세션이 만료되었습니다. 새 채팅을 시작하거나 로그인해 계속하세요.</string>
+    <string name="guest_start_fresh" formatted="false">새로 시작</string>
+    <string name="guest_add_developer_title" formatted="false">연습용으로 @rjuniyer(개발자)를 추가할까요?</string>
+    <string name="guest_add_developer_body" formatted="false">여기서 친구와 계속 대화하거나 언제든 @rjuniyer 를 추가해 언어를 연습할 수 있습니다.</string>
+    <string name="guest_add_developer_action" formatted="false">추가</string>
+    <string name="guest_add_developer_skip" formatted="false">건너뛰기</string>
+    <string name="guest_text_only_notice" formatted="false">사진, 음성 메시지, 통화, 그룹을 사용하려면 계정을 저장하세요.</string>
+    <string name="guest_settings_section_note" formatted="false">임시 게스트 세션으로 대화 중입니다. 언제든 계정을 저장해 대화와 키를 유지하세요.</string>
+    <string name="guest_delete_screen_note" formatted="false">다시 로그인하지 않고 이 임시 게스트 계정을 즉시 삭제합니다.</string>
+    <string name="guest_error_cap_reached" formatted="false">게스트 메시지를 모두 보냈습니다. 계속 대화하려면 계정을 저장하세요.</string>
+    <string name="guest_error_expired" formatted="false">임시 게스트 세션이 만료되었습니다. 새 채팅을 시작하거나 로그인하세요.</string>
+    <string name="guest_error_text_only" formatted="false">게스트 채팅은 텍스트만 지원합니다. 사진과 음성은 계정을 저장하세요.</string>
+    <string name="guest_error_calls_disabled" formatted="false">음성 통화는 정식 계정이 필요합니다. 계정을 저장해 통화하세요.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">게스트 채팅은 이 대화로 제한됩니다. 다른 사람과 대화하려면 계정을 저장하세요.</string>
+    <string name="guest_error_full_account_required" formatted="false">이 기능을 사용하려면 계정을 저장하세요.</string>
+    <string name="guest_error_account_required" formatted="false">이 작업은 임시 게스트 세션에서만 가능합니다.</string>
+    <string name="guest_error_unavailable" formatted="false">지금은 게스트 채팅을 사용할 수 없습니다. 로그인하여 계속하세요.</string>
+    <string name="guest_error_account_already_exists" formatted="false">해당 로그인 계정이 이미 존재합니다.</string>
+    <string name="guest_error_attestation_failed" formatted="false">이 기기를 확인할 수 없습니다. 다시 시도하거나 로그인하세요.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">친구가 초대 설정을 마칠 때까지 기다리는 중입니다.</string>
 </resources>

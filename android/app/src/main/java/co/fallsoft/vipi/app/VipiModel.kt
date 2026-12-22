@@ -21,6 +21,8 @@ import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.AccountDeletionService
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.auth.GuestProtocol
+import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.backup.HistoryTransferFiles
@@ -261,6 +263,73 @@ internal constructor(
         get() = languageDownloadsSetup.value
 
     internal var pendingDeveloperChat by mutableStateOf(false)
+    internal var showGuestClaimSheet by mutableStateOf(false)
+    internal var guestStarting by mutableStateOf(false)
+    internal var guestAwaitingInviter by mutableStateOf(false)
+    internal var guestInviteUnavailableCode by mutableStateOf<String?>(null)
+    internal var guestNotice by mutableStateOf<String?>(null)
+    internal var pendingClaimCollision by
+        mutableStateOf<co.fallsoft.vipi.auth.GuestClaimCollision?>(null)
+    internal var promptAddDeveloperAfterClaim by mutableStateOf(false)
+    internal var pendingGuestInitialPeer: UUID? = null
+    internal var pendingClaimPreservePeer: UUID? = null
+
+    internal val accountTier: co.fallsoft.vipi.auth.AccountTier
+        get() =
+            co.fallsoft.vipi.auth.resolveAccountTier(
+                userId = authentication.userID,
+                guestRecord = co.fallsoft.vipi.auth.GuestSessionStore.load(authentication.records),
+            )
+
+    internal fun setChatForGuestTransition(next: ChatSession?) {
+        chat = next
+    }
+
+    private fun clearChatCallbacks(target: ChatSession?) {
+        target?.onPushRegistrationRetired = null
+        target?.onVaultOpened = null
+        target?.onGuestExpired = null
+        target?.onGuestCapReached = null
+        target?.onGuestClaimRequested = null
+    }
+
+    private fun requestGuestClaimIfCurrent(callbackUserId: String) {
+        if (authentication.isGuest && authentication.userID == callbackUserId) {
+            showGuestClaimSheet = true
+        }
+    }
+
+    private fun routeOpenedAccount(openingAccount: Boolean, preserveRestored: Boolean) {
+        val guestInitialPeer = pendingGuestInitialPeer
+        val claimPreservePeer = pendingClaimPreservePeer
+        when {
+            guestInitialPeer != null && authentication.isGuest -> {
+                pendingGuestInitialPeer = null
+                selectedPeer = guestInitialPeer
+                inboxGroup = null
+                pendingJumpMessageId = null
+                chat?.activateConversation(ConversationRef.Direct(guestInitialPeer))
+                navigate(Screen.CONVERSATION)
+            }
+            claimPreservePeer != null && openingAccount && !authentication.isGuest -> {
+                pendingClaimPreservePeer = null
+                selectedPeer = claimPreservePeer
+                inboxGroup = null
+                pendingJumpMessageId = null
+                chat?.activateConversation(ConversationRef.Direct(claimPreservePeer))
+                navigate(Screen.CONVERSATION)
+            }
+            openingAccount && !preserveRestored -> {
+                selectedPeer = null
+                inboxGroup = null
+                pendingJumpMessageId = null
+                navigate(Screen.HOME)
+            }
+            preserveRestored && screen == Screen.CONVERSATION -> {
+                selectedPeer?.let { chat?.activateConversation(ConversationRef.Direct(it)) }
+            }
+        }
+    }
 
     internal var guideReturnScreen: Screen? = null
     internal val replayingGuide: Boolean
@@ -337,6 +406,7 @@ internal constructor(
         prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION
 
     init {
+        wireGuestClaimHandler(this)
         if (onboardingNeedsWelcomeStep) {
             prefs
                 .edit()
@@ -552,8 +622,7 @@ internal constructor(
 
     internal suspend fun activateChats() {
         if (deletion.active) {
-            chat?.onPushRegistrationRetired = null
-            chat?.onVaultOpened = null
+            clearChatCallbacks(chat)
             chat?.let(DeliverySessions::delete)
             chat = null
             lastPushAttemptKey = null
@@ -570,8 +639,7 @@ internal constructor(
                 if (shouldClearPendingDeveloperChatOnOpen(previousUser, userID)) {
                     pendingDeveloperChat = false
                 }
-                chat?.onPushRegistrationRetired = null
-                chat?.onVaultOpened = null
+                clearChatCallbacks(chat)
                 chat?.let(DeliverySessions::release)
                 lastPushAttemptKey = null
                 lastPushAttemptMonoMs = 0L
@@ -592,18 +660,14 @@ internal constructor(
                 lastPushAttemptMonoMs = 0L
                 ensurePushRegistered()
             }
+            chat?.onGuestExpired = { applyGuestExpiredIfCurrent(authentication, userID) }
+            chat?.onGuestClaimRequested = { requestGuestClaimIfCurrent(userID) }
             // Preserve SavedStateHandle destination across cold process death for the same account;
-            // navigate fresh account openings to HOME.
+            // navigate fresh account openings to HOME, guest opens straight to their allowed peer,
+            // and in-place guest claims seamlessly preserve the open thread.
             val preserveRestored = shouldPreserveRestoredNav(openingAccount)
             restoredNavConsumed = true
-            if (openingAccount && !preserveRestored) {
-                selectedPeer = null
-                inboxGroup = null
-                pendingJumpMessageId = null
-                navigate(Screen.HOME)
-            } else if (preserveRestored && screen == Screen.CONVERSATION) {
-                selectedPeer?.let { chat?.activateConversation(ConversationRef.Direct(it)) }
-            }
+            routeOpenedAccount(openingAccount, preserveRestored)
             chat!!.configureTranslations(
                 knownLanguage,
                 targetLanguage,
@@ -696,9 +760,9 @@ internal constructor(
     ) = queueReminderNotificationNavigation(conversationType, targetId, messageId, account)
 
     internal fun ensurePushRegistered() {
-        if (deletion.active) return
+        if (deletion.active || authentication.isGuest) return
         val current = chat ?: return
-        if (current.userID != authentication.userID) return
+        if (current.userID != authentication.userID || current.isGuest) return
         applyPendingNotificationPreviews(current)
         val device = current.eventDevice()?.id ?: return
         val appContext: Context = getApplication()
@@ -824,6 +888,15 @@ internal constructor(
     internal fun clearAccountUiState(signedOutUser: String? = authentication.userID) {
         clearPendingNotificationPreviews()
         pendingDeveloperChat = false
+        showGuestClaimSheet = false
+        guestStarting = false
+        guestAwaitingInviter = false
+        guestInviteUnavailableCode = null
+        guestNotice = null
+        pendingClaimCollision = null
+        promptAddDeveloperAfterClaim = false
+        pendingGuestInitialPeer = null
+        pendingClaimPreservePeer = null
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
         chatError = null
@@ -857,20 +930,28 @@ internal constructor(
         mediaComposerHost.discardAndClose()
     }
 
+    internal fun resolveDeletionTarget(): Pair<UUID, String>? =
+        resolveAccountDeletionTarget(
+            chatUserId = chat?.userID,
+            chatProfileId = chat?.profile?.id,
+            chatNeedsProfile = chat?.needsProfile == true,
+            chatIsGuest = chat?.isGuest == true,
+            authIsGuest = authentication.isGuest,
+            authUserId = authentication.userID,
+            records = authentication.records,
+        )
+
     internal fun beginDeletion() {
-        val current = requireNotNull(chat)
-        check(current.profile != null || current.needsProfile)
-        val account = current.profile?.id ?: UUID.randomUUID()
-        val deletedUser = current.userID
-        deletion.begin(account, current.userID) {
+        val current = chat
+        val (account, deletedUser) = checkNotNull(resolveDeletionTarget())
+        deletion.begin(account, deletedUser) {
             if (workflow == null) PushDelivery.cancel(getApplication())
             else workflow.cancelPush(getApplication())
             VoiceNotePlaybackController.stopAndClearCurrent()
             NotePlayback.stopAndClearCurrent()
             VoiceCallController.onAccountSignedOutIfInitialized()
-            current.onPushRegistrationRetired = null
-            current.onVaultOpened = null
-            DeliverySessions.delete(current)
+            current?.let(::clearChatCallbacks)
+            current?.let(DeliverySessions::delete)
             chat = null
             clearAccountUiState(deletedUser)
         }
@@ -913,8 +994,7 @@ internal constructor(
             }
         } finally {
             if (authentication.generation == startedGeneration) {
-                chat?.onPushRegistrationRetired = null
-                chat?.onVaultOpened = null
+                clearChatCallbacks(chat)
                 chat?.let(DeliverySessions::release)
                 chat = null
                 clearAccountUiState(activeUser)
@@ -937,6 +1017,26 @@ internal constructor(
         val activeChat = chat
         val activeUser = activeChat?.userID ?: authentication.userID
         val activeDevice = activeChat?.eventDevice()
+        val guestRecord =
+            if (authentication.isGuest || activeChat?.isGuest == true) {
+                co.fallsoft.vipi.auth.GuestSessionStore.load(authentication.records)
+            } else null
+        if (guestRecord != null) {
+            clearChatCallbacks(activeChat)
+            if (workflow == null) PushDelivery.cancel(getApplication())
+            else workflow.cancelPush(getApplication())
+            VoiceNotePlaybackController.stopAndClearCurrent()
+            NotePlayback.stopAndClearCurrent()
+            VoiceCallController.onAccountSignedOutIfInitialized()
+            activeChat?.let(DeliverySessions::delete)
+            chat = null
+            clearAccountUiState(activeUser)
+            val app = getApplication<Application>().applicationContext
+            eraseLocalGuestVault(app, guestRecord.userId, guestRecord.subject)
+            authentication.signOutLocally()
+            navigate(Screen.WELCOME)
+            return
+        }
         val capturedToken = activeUser?.let { authentication.peekCurrentAccessToken(it) }
         if (
             workflow == null && activeUser != null && activeDevice != null && capturedToken != null
@@ -1106,3 +1206,46 @@ internal fun shouldClearPendingDeveloperChatOnOpen(
     previousUser: String?,
     nextUser: String,
 ): Boolean = previousUser != null && previousUser != nextUser
+
+internal fun applyGuestExpiredIfCurrent(
+    authentication: Authentication,
+    callbackUserId: String,
+): Boolean {
+    if (authentication.isGuest && authentication.userID == callbackUserId) {
+        authentication.guestExpired = true
+        return true
+    }
+    return false
+}
+
+internal fun resolveAccountDeletionTarget(
+    chatUserId: String?,
+    chatProfileId: UUID?,
+    chatNeedsProfile: Boolean,
+    chatIsGuest: Boolean,
+    authIsGuest: Boolean,
+    authUserId: String?,
+    records: PrivateRecords,
+): Pair<UUID, String>? {
+    if (chatUserId != null && (chatProfileId != null || chatNeedsProfile)) {
+        return (chatProfileId ?: UUID.randomUUID()) to chatUserId
+    }
+    if (!authIsGuest && !chatIsGuest) return null
+    val storedGuest = GuestSessionStore.load(records)
+    val subject = chatUserId ?: storedGuest?.subject ?: authUserId ?: return null
+    val accountId =
+        chatProfileId
+            ?: storedGuest?.userId
+            ?: subject
+                .takeIf(GuestSessionStore::isGuestUserId)
+                ?.removePrefix(GuestProtocol.SUBJECT_PREFIX)
+                ?.let { raw ->
+                    try {
+                        UUID.fromString(raw)
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                }
+            ?: return null
+    return accountId to subject
+}

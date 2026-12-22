@@ -971,6 +971,22 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
     return completed
 }
 
+private fun recordGuestOutboundIfPresent(session: ChatSession, response: JSONObject) {
+    if (
+        session.isGuest &&
+            response.has("guest_outbound_count") &&
+            !response.isNull("guest_outbound_count")
+    ) {
+        session.recordGuestOutboundCount(
+            count = response.getInt("guest_outbound_count"),
+            cap = response.optInt("guest_outbound_cap", session.guestOutboundCap),
+        )
+    }
+}
+
+private fun shouldHaltEnvelopeDelivery(error: ServiceFailure): Boolean =
+    error.status == 429 || error.code == "guest_cap_reached"
+
 private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCore): Boolean {
     var completed = true
     val store = requireNotNull(sessionVault)
@@ -990,6 +1006,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                 } ?: continue
             val response =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
+            recordGuestOutboundIfPresent(this, response)
             val state = response.getString("state")
             val acceptedAtMs = ServerClock.parsePositiveOptionalLong(response, "accepted_at_ms")
             if (state == "identity_changed") markPeerRecoveryNeeded(envelope.recipient)
@@ -1023,7 +1040,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             } else {
                 completed = false
             }
-            if (error.status == 429) break
+            if (shouldHaltEnvelopeDelivery(error)) break
         } catch (error: MissingCiphertextException) {
             withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, "failed") }
             setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))

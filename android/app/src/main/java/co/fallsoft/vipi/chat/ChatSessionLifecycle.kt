@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessageVault
@@ -454,11 +455,33 @@ internal suspend fun ChatSession.applyServerProfile(response: JSONObject) {
     val account = ChatProfile.parse(response)
     openVaultMutex.withLock { openAccountVaultOffMain(this, account) }
     nextUsernameChangeAt = parseOptionalInstant(response.optString("next_username_change_at", ""))
+    if (response.has("is_guest")) {
+        if (response.optBoolean("is_guest", false)) {
+            val updatedGuest = GuestSessionStore.applyMeFields(sessionRecords, userID, response)
+            if (updatedGuest != null) {
+                applyGuestRecordState(updatedGuest)
+            } else {
+                isGuest = true
+                if (
+                    response.has("guest_outbound_count") && !response.isNull("guest_outbound_count")
+                ) {
+                    guestOutboundCount = response.getInt("guest_outbound_count").coerceAtLeast(0)
+                }
+                if (response.has("guest_outbound_cap") && !response.isNull("guest_outbound_cap")) {
+                    guestOutboundCap = response.getInt("guest_outbound_cap").coerceAtLeast(1)
+                }
+                guestCapReached = guestOutboundCount >= guestOutboundCap
+            }
+        } else {
+            applyGuestRecordState(null)
+            GuestSessionStore.remove(sessionRecords)
+        }
+    }
     groupProtocolChecked = true
     // A cached contact/profile or a lenient JSON string conversion cannot negotiate the wire
     // protocol.
     val protocol = response.opt("group_protocol_version")
-    val protocolInt = (protocol as? Number)?.toInt() ?: 0
+    val protocolInt = if (isGuest) 0 else ((protocol as? Number)?.toInt() ?: 0)
     val groupSession = requireNotNull(groups)
     groupSession.serverProtocolVersion = protocolInt
     groupSession.remoteAvailable = protocolInt >= 1
@@ -623,6 +646,8 @@ internal fun isActionableSessionError(error: Exception): Boolean =
                     "account_restricted",
                     "account_suspended",
                     "account_deleted",
+                    "guest_expired",
+                    "guest_cap_reached",
                 ))
 
 internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
@@ -799,6 +824,19 @@ internal suspend fun ChatSession.performSessionRequest(
         currentCoroutineContext().ensureActive()
         result
     } catch (error: Exception) {
+        if (
+            error is Authentication.GuestExpired ||
+                (error is ServiceFailure && error.code == "guest_expired")
+        ) {
+            markGuestExpiredFromServer()
+            ensureSessionOpen()
+            throw error
+        }
+        if (error is ServiceFailure && error.code == "guest_cap_reached") {
+            markGuestCapReachedFromServer()
+            ensureSessionOpen()
+            throw error
+        }
         if (
             error is ServiceFailure &&
                 error.code in

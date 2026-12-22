@@ -74,6 +74,7 @@ internal fun SettingsView(model: VipiModel) {
     var linkError by remember { mutableStateOf<String?>(null) }
     val chat = model.chat
     val profile = chat?.profile
+    val isGuest = model.authentication.isGuest || chat?.isGuest == true
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val appearanceTitle =
         when (model.appearance) {
@@ -83,7 +84,7 @@ internal fun SettingsView(model: VipiModel) {
         }
     var appearancePicker by rememberSaveable { mutableStateOf(false) }
     var editingUsername by rememberSaveable { mutableStateOf(false) }
-    if (profile != null) {
+    if (profile != null && !isGuest) {
         Column {
             Row(
                 Modifier.fillMaxWidth(),
@@ -128,7 +129,7 @@ internal fun SettingsView(model: VipiModel) {
         SettingsAction(stringResource(R.string.nav_help), Modifier.testTag("settings-help")) {
             model.navigate(Screen.HELP)
         }
-        if (profile != null)
+        if (profile != null && !isGuest)
             SettingsAction(stringResource(R.string.backup_title)) {
                 model.navigate(Screen.BACKUP)
             }
@@ -311,7 +312,18 @@ internal fun shouldShowSettingsSignOut(
     userID: String?,
     hasProfile: Boolean,
     hasChat: Boolean,
-): Boolean = userID != null || hasProfile || hasChat
+    deletionLoadFailed: Boolean = false,
+): Boolean = userID != null || hasProfile || hasChat || deletionLoadFailed
+
+internal fun shouldShowSettingsSaveAccount(isGuest: Boolean): Boolean = isGuest
+
+internal fun shouldShowSettingsDeleteAccount(
+    userID: String?,
+    hasProfile: Boolean,
+    hasChat: Boolean,
+    isGuest: Boolean = false,
+    deletionLoadFailed: Boolean = false,
+): Boolean = hasProfile || (isGuest && (userID != null || hasChat || deletionLoadFailed))
 
 @Composable
 private fun SettingsAccountSection(
@@ -319,17 +331,43 @@ private fun SettingsAccountSection(
     chat: ChatSession?,
     profile: co.fallsoft.vipi.chat.ChatProfile?,
 ) {
+    val isGuest = model.authentication.isGuest || chat?.isGuest == true
+    val deletionLoadFailed = model.deletion.loadFailed
+    val showSaveAccount = shouldShowSettingsSaveAccount(isGuest = isGuest)
     val showSignOut =
         shouldShowSettingsSignOut(
             userID = model.authentication.userID,
             hasProfile = profile != null,
             hasChat = chat != null,
+            deletionLoadFailed = deletionLoadFailed,
         )
-    if (!showSignOut) return
+    val showDeleteAccount =
+        shouldShowSettingsDeleteAccount(
+            userID = model.authentication.userID,
+            hasProfile = profile != null,
+            hasChat = chat != null,
+            isGuest = isGuest,
+            deletionLoadFailed = deletionLoadFailed,
+        )
+    if (!showSaveAccount && !showSignOut && !showDeleteAccount) return
     val context = LocalContext.current
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     SettingsGroup(stringResource(R.string.settings_account)) {
-        if (profile != null && chat != null && model.authentication.canLinkFallsoft) {
+        if (showSaveAccount) {
+            SettingsAction(
+                stringResource(R.string.guest_save_account),
+                Modifier.testTag("settings-guest-save-account"),
+                enabled = !model.signingOut && !model.authentication.busy,
+            ) {
+                model.showGuestClaimSheet = true
+            }
+            Text(
+                stringResource(R.string.guest_settings_section_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+            )
+        }
+        if (profile != null && chat != null && !isGuest && model.authentication.canLinkFallsoft) {
             SettingsAction(
                 stringResource(R.string.fallsoft_link_title),
                 Modifier.testTag("fallsoft-link-start"),
@@ -353,8 +391,12 @@ private fun SettingsAccountSection(
                 model.signOutFromOnboarding()
             }
         }
-        if (profile != null) {
-            SettingsAction(stringResource(R.string.deletion_action), destructive = true) {
+        if (showDeleteAccount) {
+            SettingsAction(
+                stringResource(R.string.deletion_action),
+                Modifier.testTag("settings-delete-account"),
+                destructive = true,
+            ) {
                 model.navigate(Screen.DELETE_ACCOUNT)
             }
         }

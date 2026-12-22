@@ -1429,4 +1429,43 @@
     <string name="battery_guidance_body" formatted="false">この端末の Android のバッテリー制限により、バックグラウンドでのメッセージ確認が遅れました。返信をすぐに受け取れるよう、Vipi のバッテリー使用を制限なしに設定してください。</string>
     <string name="battery_guidance_action" formatted="false">バッテリー設定</string>
     <string name="battery_guidance_dismiss" formatted="false">閉じる</string>
+    <string name="guest_try_it_now" formatted="false">今すぐ試す</string>
+    <string name="guest_start_chatting" formatted="false">チャットを始める</string>
+    <string name="guest_save_account" formatted="false">アカウントを保存</string>
+    <string name="guest_save_account_short" formatted="false">保存</string>
+    <string name="guest_save_account_detail" formatted="false">登録すると、このチャットを保持し、写真・音声メッセージの送信、通話、友だち追加が使えます。メッセージはこの端末で暗号化されたままです。</string>
+    <string name="guest_message_meter">%1$d / %2$d</string>
+    <string name="guest_cap_reached_title">無料の%1$d通を送信しました</string>
+    <string name="guest_cap_reached_body" formatted="false">返信を続けるにはアカウントを保存してください。受信メッセージは引き続きここで読めます。</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">友だちを待っています</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">招待の準備がまだ完了していません。このままお待ちいただくか、もう一度お試しください。</string>
+    <string name="guest_invite_unavailable_title" formatted="false">招待を利用できません</string>
+    <string name="guest_invite_unavailable_body" formatted="false">この招待リンクは期限切れか利用できません。@rjuniyer（開発者）と試すか、サインインしてください。</string>
+    <string name="guest_try_with_developer" formatted="false">@rjuniyer と試す</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">グループチャットに参加するにはサインインしてください。</string>
+    <string name="guest_collision_title" formatted="false">アカウントが既に存在します</string>
+    <string name="guest_collision_body" formatted="false">このメールアドレスには既にVipiアカウントがあります。既存アカウントにサインイン（このゲストチャットは破棄されます）するか、別のメールアドレスを選んでこのチャットを保持できます。</string>
+    <string name="guest_collision_use_existing" formatted="false">既存アカウントにサインイン</string>
+    <string name="guest_collision_use_another" formatted="false">別のメールアドレスを使う</string>
+    <string name="guest_expired_title" formatted="false">セッション期限切れ</string>
+    <string name="guest_expired_body" formatted="false">この一時セッションは期限切れになりました。新しいチャットを始めるかサインインしてください。</string>
+    <string name="guest_start_fresh" formatted="false">やり直す</string>
+    <string name="guest_add_developer_title" formatted="false">@rjuniyer（開発者）を追加して練習しますか？</string>
+    <string name="guest_add_developer_body" formatted="false">このまま友だちとチャットできます。いつでも @rjuniyer を追加して言語を練習できます。</string>
+    <string name="guest_add_developer_action" formatted="false">追加</string>
+    <string name="guest_add_developer_skip" formatted="false">スキップ</string>
+    <string name="guest_text_only_notice" formatted="false">写真・音声・通話・グループを使うにはアカウントを保存してください。</string>
+    <string name="guest_settings_section_note" formatted="false">一時ゲストセッションでチャット中です。いつでもアカウントを保存してチャットと鍵を保持できます。</string>
+    <string name="guest_delete_screen_note" formatted="false">再ログインなしでこの一時ゲストアカウントをすぐに削除します。</string>
+    <string name="guest_error_cap_reached" formatted="false">ゲストメッセージの上限に達しました。続けるにはアカウントを保存してください。</string>
+    <string name="guest_error_expired" formatted="false">一時ゲストセッションが期限切れになりました。新しいチャットを始めるかサインインしてください。</string>
+    <string name="guest_error_text_only" formatted="false">ゲストチャットはテキストのみです。写真や音声にはアカウントを保存してください。</string>
+    <string name="guest_error_calls_disabled" formatted="false">音声通話には本登録アカウントが必要です。アカウントを保存してください。</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">ゲストチャットはこの会話専用です。他の人と話すにはアカウントを保存してください。</string>
+    <string name="guest_error_full_account_required" formatted="false">この機能を使うにはアカウントを保存してください。</string>
+    <string name="guest_error_account_required" formatted="false">この操作は一時ゲストセッション専用です。</string>
+    <string name="guest_error_unavailable" formatted="false">現在ゲストチャットを利用できません。サインインしてください。</string>
+    <string name="guest_error_account_already_exists" formatted="false">そのログイン情報のアカウントは既に存在します。</string>
+    <string name="guest_error_attestation_failed" formatted="false">この端末を確認できませんでした。再試行するかサインインしてください。</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">友だちが招待を完了するのを待っています。</string>
 </resources>

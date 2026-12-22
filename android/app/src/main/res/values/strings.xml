@@ -1521,4 +1521,43 @@
     <string name="battery_guidance_body" formatted="false">Android battery limits delayed background message checks on this device. Allow unrestricted battery use for Vipi so replies arrive promptly.</string>
     <string name="battery_guidance_action" formatted="false">Battery settings</string>
     <string name="battery_guidance_dismiss" formatted="false">Dismiss</string>
+    <string name="guest_try_it_now" formatted="false">Try it now</string>
+    <string name="guest_start_chatting" formatted="false">Start chatting</string>
+    <string name="guest_save_account" formatted="false">Save your account</string>
+    <string name="guest_save_account_short" formatted="false">Save account</string>
+    <string name="guest_save_account_detail" formatted="false">Sign up to keep this chat, send photos and voice notes, make calls, and add friends. Your messages stay encrypted on this device.</string>
+    <string name="guest_message_meter">%1$d of %2$d</string>
+    <string name="guest_cap_reached_title">You’ve sent your %1$d free messages</string>
+    <string name="guest_cap_reached_body" formatted="false">Save your account to keep replying. You can still read incoming messages here.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">Waiting for your friend</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">Your friend’s invite isn’t ready yet. Stay here and we’ll check again, or retry now.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Invite unavailable</string>
+    <string name="guest_invite_unavailable_body" formatted="false">This invite link has expired or can’t be used. You can try Vipi with @rjuniyer (developer) or sign in.</string>
+    <string name="guest_try_with_developer" formatted="false">Try with @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Sign in to join a group chat.</string>
+    <string name="guest_collision_title" formatted="false">Account already exists</string>
+    <string name="guest_collision_body" formatted="false">That email already has a Vipi account. Sign in to that account (this guest chat will be discarded), or choose another email to keep this chat.</string>
+    <string name="guest_collision_use_existing" formatted="false">Sign in to existing account</string>
+    <string name="guest_collision_use_another" formatted="false">Use another email</string>
+    <string name="guest_expired_title" formatted="false">Session expired</string>
+    <string name="guest_expired_body" formatted="false">This temporary session expired. Start a new chat or sign in to continue.</string>
+    <string name="guest_start_fresh" formatted="false">Start fresh</string>
+    <string name="guest_add_developer_title" formatted="false">Add @rjuniyer (developer) to practice?</string>
+    <string name="guest_add_developer_body" formatted="false">Keep chatting with your friend here, or add @rjuniyer anytime to practice languages.</string>
+    <string name="guest_add_developer_action" formatted="false">Add</string>
+    <string name="guest_add_developer_skip" formatted="false">Skip</string>
+    <string name="guest_text_only_notice" formatted="false">Save your account to send photos, voice notes, calls, or start groups.</string>
+    <string name="guest_settings_section_note" formatted="false">You’re chatting in a temporary guest session. Save your account anytime to keep this chat and keys.</string>
+    <string name="guest_delete_screen_note" formatted="false">This deletes your temporary guest account immediately without requiring another sign-in.</string>
+    <string name="guest_error_cap_reached" formatted="false">You’ve sent all your guest messages. Save your account to keep chatting.</string>
+    <string name="guest_error_expired" formatted="false">Your temporary guest session expired. Start a new chat or sign in.</string>
+    <string name="guest_error_text_only" formatted="false">Guest chats support text only. Save your account for photos and voice notes.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Voice calls require a full account. Save your account to call.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Guest chats are limited to this conversation. Save your account to message others.</string>
+    <string name="guest_error_full_account_required" formatted="false">Save your account to use this feature.</string>
+    <string name="guest_error_account_required" formatted="false">This action is only available for temporary guest sessions.</string>
+    <string name="guest_error_unavailable" formatted="false">Guest chat isn’t available right now. Sign in to continue.</string>
+    <string name="guest_error_account_already_exists" formatted="false">An account with that sign-in already exists.</string>
+    <string name="guest_error_attestation_failed" formatted="false">We couldn’t verify this device. Please try again or sign in.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">Waiting for your friend to finish setting up their invite.</string>
 </resources>

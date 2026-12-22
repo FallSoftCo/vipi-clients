@@ -36,7 +36,126 @@ import kotlinx.coroutines.launch
 internal data class SavedFriend(val id: UUID, val name: String, val username: String?)
 
 @Composable
+private fun GuestNewChatNotice(model: VipiModel) {
+    Scaffold { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            TopBar(model)
+            Text(
+                stringResource(R.string.guest_text_only_notice),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { model.showGuestClaimSheet = true },
+                modifier =
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("new-chat-guest-claim"),
+            ) {
+                Text(stringResource(R.string.guest_save_account))
+            }
+        }
+    }
+}
+
+@Composable
 internal fun NewChatView(model: VipiModel) {
+    if (model.authentication.isGuest) {
+        GuestNewChatNotice(model)
+        return
+    }
+    NewChatActiveView(model)
+}
+
+private suspend fun performNewChatLookup(
+    context: android.content.Context,
+    active: ChatSession,
+    exact: String,
+    current: () -> Boolean,
+    open: (UUID) -> Unit,
+    onError: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    try {
+        val result = active.find(exact)
+        if (current() && result.id in active.blockedPeers)
+            onError(context.getString(R.string.new_chat_unavailable))
+        else open(result.id)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        if (current()) onError(ChatSession.explanation(context, failure))
+    } finally {
+        onDone()
+    }
+}
+
+@Composable
+private fun NewChatInviteFooter(model: VipiModel, onOpenContacts: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            InviteFriendButton(model)
+            TextButton(onClick = onOpenContacts) {
+                Text(stringResource(R.string.new_chat_phone_contacts))
+            }
+        }
+        Text(
+            stringResource(R.string.new_chat_privacy),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NewChatGroupsActions(
+    chat: ChatSession,
+    current: () -> Boolean,
+    openGroups: (Boolean) -> Unit,
+) {
+    Column {
+        NewGroupAction { if (current()) openGroups(true) }
+        if (chat.groups?.remoteAvailable == true)
+            TextButton(
+                onClick = { if (current()) openGroups(false) },
+                modifier = Modifier.testTag("open-groups"),
+            ) {
+                Text(stringResource(R.string.groups_and_invitations))
+            }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.lazy.LazyItemScope.SavedFriendRow(
+    friend: SavedFriend,
+    motionEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("saved-friend-${friend.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ContactAvatar(friend.name, friend.id)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(friend.name, style = MaterialTheme.typography.bodyLarge)
+            friend.username?.let {
+                Text(
+                    "@$it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewChatActiveView(model: VipiModel) {
     val chat =
         model.chat?.takeIf {
             it.userID == model.authentication.userID && it.ready && !it.needsReauthentication
@@ -89,16 +208,7 @@ internal fun NewChatView(model: VipiModel) {
             error = null
             keyboard?.hide()
             scope.launch {
-                try {
-                    val result = active.find(exact)
-                    if (current() && result.id in active.blockedPeers)
-                        error = context.getString(R.string.new_chat_unavailable)
-                    else open(result.id)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    if (current()) error = ChatSession.explanation(context, failure)
-                } finally {
+                performNewChatLookup(context, active, exact, ::current, ::open, { error = it }) {
                     busy = false
                 }
             }
@@ -144,20 +254,8 @@ internal fun NewChatView(model: VipiModel) {
                     }
                     if (chat?.groups != null)
                         item {
-                            Column {
-                                NewGroupAction {
-                                    if (current()) model.openGroups(create = true, query = query)
-                                }
-                                if (chat.groups?.remoteAvailable == true)
-                                    TextButton(
-                                        onClick = {
-                                            if (current())
-                                                model.openGroups(create = false, query = query)
-                                        },
-                                        modifier = Modifier.testTag("open-groups"),
-                                    ) {
-                                        Text(stringResource(R.string.groups_and_invitations))
-                                    }
+                            NewChatGroupsActions(chat, current = ::current) { create ->
+                                model.openGroups(create = create, query = query)
                             }
                         }
                     if (chat == null)
@@ -182,23 +280,9 @@ internal fun NewChatView(model: VipiModel) {
                             }
                         }
                         item {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    InviteFriendButton(model)
-                                    TextButton(
-                                        onClick = {
-                                            keyboard?.hide()
-                                            contactsOpen = true
-                                        }
-                                    ) {
-                                        Text(stringResource(R.string.new_chat_phone_contacts))
-                                    }
-                                }
-                                Text(
-                                    stringResource(R.string.new_chat_privacy),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            NewChatInviteFooter(model) {
+                                keyboard?.hide()
+                                contactsOpen = true
                             }
                         }
                         item {
@@ -223,26 +307,7 @@ internal fun NewChatView(model: VipiModel) {
                                 )
                             }
                         items(matches, key = { it.id }) { friend ->
-                            Row(
-                                vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())
-                                    .heightIn(min = 56.dp)
-                                    .clickable(role = Role.Button) { open(friend.id) }
-                                    .testTag("saved-friend-${friend.id}"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                ContactAvatar(friend.name, friend.id)
-                                Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                                    Text(friend.name, style = MaterialTheme.typography.bodyLarge)
-                                    friend.username?.let {
-                                        Text(
-                                            "@$it",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
+                            SavedFriendRow(friend, motionEnabled) { open(friend.id) }
                         }
                     }
                 }

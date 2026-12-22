@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">Android-Akkubeschränkungen haben Hintergrundprüfungen für Nachrichten auf diesem Gerät verzögert. Erlaube unbegrenzte Akkunutzung für Vipi, damit Antworten pünktlich ankommen.</string>
     <string name="battery_guidance_action" formatted="false">Akkueinstellungen</string>
     <string name="battery_guidance_dismiss" formatted="false">Schließen</string>
+    <string name="guest_try_it_now" formatted="false">Jetzt testen</string>
+    <string name="guest_start_chatting" formatted="false">Chat starten</string>
+    <string name="guest_save_account" formatted="false">Konto speichern</string>
+    <string name="guest_save_account_short" formatted="false">Konto speichern</string>
+    <string name="guest_save_account_detail" formatted="false">Registriere dich, um diesen Chat zu behalten, Fotos und Sprachnachrichten zu senden, zu telefonieren und Freunde hinzuzufügen. Deine Nachrichten bleiben auf diesem Gerät verschlüsselt.</string>
+    <string name="guest_message_meter">%1$d von %2$d</string>
+    <string name="guest_cap_reached_title">Du hast deine %1$d kostenlosen Nachrichten gesendet</string>
+    <string name="guest_cap_reached_body" formatted="false">Speichere dein Konto, um weiter zu antworten. Eingehende Nachrichten kannst du hier weiterhin lesen.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">Warten auf deinen Freund</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">Die Einladung ist noch nicht bereit. Bleib hier – wir prüfen es erneut, oder versuche es jetzt.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Einladung nicht verfügbar</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Dieser Einladungslink ist abgelaufen oder ungültig. Du kannst Vipi mit @rjuniyer (Entwickler) testen oder dich anmelden.</string>
+    <string name="guest_try_with_developer" formatted="false">Mit @rjuniyer testen</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Melde dich an, um einem Gruppenchat beizutreten.</string>
+    <string name="guest_collision_title" formatted="false">Konto existiert bereits</string>
+    <string name="guest_collision_body" formatted="false">Für diese E-Mail existiert bereits ein Vipi-Konto. Melde dich dort an (dieser Gast-Chat wird verworfen), oder wähle eine andere E-Mail, um diesen Chat zu behalten.</string>
+    <string name="guest_collision_use_existing" formatted="false">Bei vorhandenem Konto anmelden</string>
+    <string name="guest_collision_use_another" formatted="false">Andere E-Mail verwenden</string>
+    <string name="guest_expired_title" formatted="false">Sitzung abgelaufen</string>
+    <string name="guest_expired_body" formatted="false">Diese temporäre Sitzung ist abgelaufen. Starte einen neuen Chat oder melde dich an.</string>
+    <string name="guest_start_fresh" formatted="false">Neu starten</string>
+    <string name="guest_add_developer_title" formatted="false">@rjuniyer (Entwickler) zum Üben hinzufügen?</string>
+    <string name="guest_add_developer_body" formatted="false">Chatte hier weiter mit deinem Freund oder füge @rjuniyer jederzeit zum Sprachenlernen hinzu.</string>
+    <string name="guest_add_developer_action" formatted="false">Hinzufügen</string>
+    <string name="guest_add_developer_skip" formatted="false">Überspringen</string>
+    <string name="guest_text_only_notice" formatted="false">Speichere dein Konto für Fotos, Sprachnachrichten, Anrufe und Gruppen.</string>
+    <string name="guest_settings_section_note" formatted="false">Du chattest in einer temporären Gastsitzung. Speichere dein Konto jederzeit, um Chat und Schlüssel zu behalten.</string>
+    <string name="guest_delete_screen_note" formatted="false">Dadurch wird dein temporäres Gastkonto sofort ohne erneute Anmeldung gelöscht.</string>
+    <string name="guest_error_cap_reached" formatted="false">Du hast alle Gastnachrichten gesendet. Speichere dein Konto, um weiterzuchatten.</string>
+    <string name="guest_error_expired" formatted="false">Deine temporäre Gastsitzung ist abgelaufen. Starte einen neuen Chat oder melde dich an.</string>
+    <string name="guest_error_text_only" formatted="false">Gastchats unterstützen nur Text. Speichere dein Konto für Fotos und Sprachnachrichten.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Sprachanrufe erfordern ein vollständiges Konto. Speichere dein Konto zum Anrufen.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Gastchats sind auf diese Unterhaltung beschränkt. Speichere dein Konto, um anderen zu schreiben.</string>
+    <string name="guest_error_full_account_required" formatted="false">Speichere dein Konto, um diese Funktion zu nutzen.</string>
+    <string name="guest_error_account_required" formatted="false">Diese Aktion ist nur für temporäre Gastsitzungen verfügbar.</string>
+    <string name="guest_error_unavailable" formatted="false">Gastchat ist derzeit nicht verfügbar. Melde dich an, um fortzufahren.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Ein Konto mit dieser Anmeldung existiert bereits.</string>
+    <string name="guest_error_attestation_failed" formatted="false">Dieses Gerät konnte nicht bestätigt werden. Versuche es erneut oder melde dich an.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">Warten, bis dein Freund die Einladung fertiggestellt hat.</string>
 </resources>

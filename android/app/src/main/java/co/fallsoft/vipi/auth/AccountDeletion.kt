@@ -113,19 +113,27 @@ internal interface DeletionTransport {
 
 internal class AccountDeletionService(
     private val authentication: Authentication,
+    private val endpoint: String = "https://api.mambovipi.app",
     private val requestMe: suspend (String) -> JSONObject = { userId ->
-        ServiceClient(authentication, userId).request("GET", "/v1/me")
+        ServiceClient(authentication, userId, endpoint = endpoint).request("GET", "/v1/me")
     },
 ) : DeletionTransport {
     private val http = VipiHttpClients.apiClient
+    private val normalizedEndpoint = endpoint.trimEnd('/')
 
-    override suspend fun submit(record: DeletionRecord) =
-        ServiceClient(authentication, record.userID)
+    override suspend fun submit(record: DeletionRecord): JSONObject {
+        val guestDevice =
+            if (GuestSessionStore.isGuestUserId(record.userID)) {
+                GuestSessionStore.loadDeviceCredential(authentication.records, record.userID)
+            } else null
+        return ServiceClient(authentication, record.userID, endpoint = endpoint)
             .request(
                 "DELETE",
                 "/v1/me",
                 JSONObject().put("account_id", record.account).put("receipt_secret", record.secret),
+                device = guestDevice,
             )
+    }
 
     override suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
         try {
@@ -135,13 +143,18 @@ internal class AccountDeletionService(
             else DeletionProbeResult.ACCOUNT_GONE
         } catch (cancel: CancellationException) {
             throw cancel
+        } catch (_: Authentication.GuestExpired) {
+            if (GuestSessionStore.isGuestUserId(record.userID)) DeletionProbeResult.ACCOUNT_GONE
+            else DeletionProbeResult.NEEDS_SIGN_IN
         } catch (_: Authentication.SignInRequired) {
             DeletionProbeResult.NEEDS_SIGN_IN
         } catch (failure: ServiceFailure) {
             when {
                 failure.status in setOf(404, 410) ||
-                    (failure.status == 403 && failure.code == "account_deleted") ->
-                    DeletionProbeResult.ACCOUNT_GONE
+                    (failure.status == 403 && failure.code == "account_deleted") ||
+                    (GuestSessionStore.isGuestUserId(record.userID) &&
+                        failure.status == 401 &&
+                        failure.code == "guest_expired") -> DeletionProbeResult.ACCOUNT_GONE
                 failure.status == 401 ||
                     failure.code in setOf("sign_in_required", "recent_sign_in_required") ->
                     DeletionProbeResult.NEEDS_SIGN_IN
@@ -155,7 +168,7 @@ internal class AccountDeletionService(
         withContext(Dispatchers.IO) {
             val request =
                 Request.Builder()
-                    .url("https://api.mambovipi.app/v1/account-deletions/${record.account}")
+                    .url("$normalizedEndpoint/v1/account-deletions/${record.account}")
                     .header("Authorization", "Deletion ${record.secret}")
                     .header("Accept", "application/json")
                     .build()
@@ -295,18 +308,25 @@ internal class AccountDeletion(
         } else signOut(record.userID)
     }
 
+    private fun isExpiredGuestFailure(record: DeletionRecord, error: Throwable): Boolean =
+        GuestSessionStore.isGuestUserId(record.userID) &&
+            (error is Authentication.GuestExpired ||
+                (error is ServiceFailure && error.status == 401 && error.code == "guest_expired"))
+
+    private fun completeConfirmedDeletion(record: DeletionRecord) {
+        val completed = record.copy(phase = DeletionRecord.Phase.COMPLETED)
+        store.save(completed)
+        pending = completed
+        terminalRecoveryAvailable = false
+        eraseIfConfirmed()
+    }
+
     private suspend fun recoverViaAccountProbe(
         record: DeletionRecord,
         originalError: ServiceFailure,
     ) {
         when (service.probeAccount(record)) {
-            DeletionProbeResult.ACCOUNT_GONE -> {
-                val completed = record.copy(phase = DeletionRecord.Phase.COMPLETED)
-                store.save(completed)
-                pending = completed
-                terminalRecoveryAvailable = false
-                eraseIfConfirmed()
-            }
+            DeletionProbeResult.ACCOUNT_GONE -> completeConfirmedDeletion(record)
             DeletionProbeResult.ACCOUNT_ACTIVE -> {
                 if (
                     record.phase == DeletionRecord.Phase.PREPARED &&
@@ -384,6 +404,11 @@ internal class AccountDeletion(
             notice = R.string.deletion_interrupted
             throw error
         } catch (error: Exception) {
+            val current = pending
+            if (current != null && isExpiredGuestFailure(current, error)) {
+                completeConfirmedDeletion(current)
+                return
+            }
             if (
                 error is Authentication.SignInRequired ||
                     (error is ServiceFailure &&
@@ -519,6 +544,7 @@ internal class AccountDeletion(
             records.remove("profile-$digest")
             records.remove("outgoing-invitations")
             records.remove("pending-invitation")
+            records.remove(GuestSessionStore.RECORD_NAME)
             Authentication.markForceFreshAuthNextSignIn(context)
             Authentication.clearWebViewLocalData(context)
         }

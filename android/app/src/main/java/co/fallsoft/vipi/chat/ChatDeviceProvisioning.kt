@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 internal fun ChatSession.scheduleChatFeaturesRefresh() {
+    if (isGuest) return
     val device = eventDevice() ?: return
     val now = android.os.SystemClock.elapsedRealtime()
     if (chatFeatureDevice == device.id && now < nextChatFeatureRefresh) return
@@ -44,6 +45,7 @@ internal fun ChatSession.scheduleChatFeaturesRefresh() {
 }
 
 internal fun ChatSession.scheduleMediaRegistration() {
+    if (isGuest) return
     val device = eventDevice() ?: return
     if (sessionMediaTransport == null || registeringMedia || registeredMediaDevice == device.id)
         return

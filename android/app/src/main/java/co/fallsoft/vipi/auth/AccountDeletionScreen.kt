@@ -18,7 +18,7 @@ import co.fallsoft.vipi.R
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DeleteAccountScreen(onDelete: () -> Unit) {
+internal fun DeleteAccountScreen(isGuest: Boolean = false, onDelete: () -> Unit) {
     val context = LocalContext.current
     var confirm by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -27,9 +27,15 @@ internal fun DeleteAccountScreen(onDelete: () -> Unit) {
         fontSize = 32.sp,
         modifier = Modifier.semantics { heading() },
     )
-    Text(stringResource(R.string.deletion_screen_summary))
-    Text(stringResource(R.string.deletion_fallsoft_retained))
-    Text(stringResource(R.string.deletion_other_copies_remain_note))
+    Text(
+        stringResource(
+            if (isGuest) R.string.guest_delete_screen_note else R.string.deletion_screen_summary
+        )
+    )
+    if (!isGuest) {
+        Text(stringResource(R.string.deletion_fallsoft_retained))
+        Text(stringResource(R.string.deletion_other_copies_remain_note))
+    }
     Button(
         onClick = { confirm = true },
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),

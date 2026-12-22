@@ -135,6 +135,10 @@ internal fun DirectCallHeaderButton(
     }
 
     fun requestAndStartCall() {
+        if (chat.isGuest) {
+            chat.onGuestClaimRequested?.invoke()
+            return
+        }
         val granted =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED

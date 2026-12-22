@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "advance_trigger": "message_cap",
+  "guest_outbound_message_cap": 4,
+  "guest_ttl_hours": 168,
+  "guest_jwt_ttl_seconds": 3600,
+  "guest_max_ciphertext_bytes": 16384,
+  "guest_default_peer_username": "rjuniyer",
+  "authority": "vipi-guest",
+  "issuer": "vipi-guest",
+  "subject_prefix": "guest:",
+  "username_prefix": "g_",
+  "origins": [
+    "invite",
+    "organic"
+  ],
+  "attestation_modes": [
+    "off",
+    "monitor",
+    "enforce"
+  ],
+  "endpoints": {
+    "create_session": {
+      "method": "POST",
+      "path": "/v1/guest/sessions",
+      "status": 201,
+      "draft_status": 202
+    },
+    "refresh_session": {
+      "method": "POST",
+      "path": "/v1/guest/sessions/refresh",
+      "status": 200
+    },
+    "claim_account": {
+      "method": "POST",
+      "path": "/v1/guest/claim",
+      "status": 200
+    }
+  },
+  "me_fields": {
+    "always": [
+      "is_guest"
+    ],
+    "when_guest": [
+      "guest_origin",
+      "guest_allowed_peer_id",
+      "guest_outbound_count",
+      "guest_outbound_cap",
+      "guest_expires_at"
+    ]
+  },
+  "claim_response_fields": [
+    "id",
+    "username",
+    "display_name",
+    "is_guest",
+    "prompt_add_developer",
+    "claimed_in_place"
+  ],
+  "rate_limits": {
+    "guest_session_global_limit_per_min": 600,
+    "guest_organic_global_limit_per_hour": 300,
+    "guest_session_ip_limit_per_min": 20,
+    "guest_session_ip_limit_per_hour": 60,
+    "guest_organic_ip_limit_per_day": 20,
+    "guest_refresh_ip_limit_per_min": 30,
+    "guest_refresh_device_limit_per_min": 20,
+    "guest_claim_ip_limit_per_min": 20,
+    "guest_claim_guest_limit_per_10m": 10
+  },
+  "error_codes": [
+    "account_already_exists",
+    "account_deleted",
+    "account_deletion_pending",
+    "account_restricted",
+    "attestation_failed",
+    "attestation_not_configured",
+    "awaiting_inviter",
+    "device_registration_conflict",
+    "device_revoked",
+    "fallsoft_sign_in_required",
+    "full_account_required",
+    "guest_account_required",
+    "guest_calls_disabled",
+    "guest_cap_reached",
+    "guest_expired",
+    "guest_peer_not_allowed",
+    "guest_text_only",
+    "guest_unavailable",
+    "invalid_request",
+    "invite_unavailable",
+    "person_not_found",
+    "recent_sign_in_required",
+    "service_not_available",
+    "sign_in_required",
+    "too_many_requests",
+    "username_unavailable"
+  ]
+}

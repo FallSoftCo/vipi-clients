@@ -1429,4 +1429,43 @@
     <string name="battery_guidance_body" formatted="false">此设备上的 Android 电池限制延迟了后台消息检查。请允许 Vipi 不受限制地使用电池，以便及时收到回复。</string>
     <string name="battery_guidance_action" formatted="false">电池设置</string>
     <string name="battery_guidance_dismiss" formatted="false">关闭</string>
+    <string name="guest_try_it_now" formatted="false">立即体验</string>
+    <string name="guest_start_chatting" formatted="false">开始聊天</string>
+    <string name="guest_save_account" formatted="false">保存账号</string>
+    <string name="guest_save_account_short" formatted="false">保存账号</string>
+    <string name="guest_save_account_detail" formatted="false">注册即可保留此聊天、发送图片和语音、进行通话并添加好友。您的消息将继续在此设备上加密。</string>
+    <string name="guest_message_meter">%1$d / %2$d</string>
+    <string name="guest_cap_reached_title">您已发送 %1$d 条免费消息</string>
+    <string name="guest_cap_reached_body" formatted="false">保存账号以继续回复。您仍可在此阅读新收到的消息。</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">正在等待好友</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">好友的邀请尚未就绪。请留在此处稍后自动重试，或立即重试。</string>
+    <string name="guest_invite_unavailable_title" formatted="false">邀请不可用</string>
+    <string name="guest_invite_unavailable_body" formatted="false">此邀请链接已过期或无法使用。您可以先与 @rjuniyer（开发者）体验 Vipi，或直接登录。</string>
+    <string name="guest_try_with_developer" formatted="false">与 @rjuniyer 体验</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">请登录以加入群聊。</string>
+    <string name="guest_collision_title" formatted="false">账号已存在</string>
+    <string name="guest_collision_body" formatted="false">该邮箱已绑定 Vipi 账号。您可以登录该账号（此访客聊天将被丢弃），或换用其他邮箱以保留此聊天。</string>
+    <string name="guest_collision_use_existing" formatted="false">登录已有账号</string>
+    <string name="guest_collision_use_another" formatted="false">使用其他邮箱</string>
+    <string name="guest_expired_title" formatted="false">会话已过期</string>
+    <string name="guest_expired_body" formatted="false">此临时会话已过期。请开始新聊天或登录以继续。</string>
+    <string name="guest_start_fresh" formatted="false">重新开始</string>
+    <string name="guest_add_developer_title" formatted="false">添加 @rjuniyer（开发者）一起练习？</string>
+    <string name="guest_add_developer_body" formatted="false">您可以继续在这里与好友聊天，或随时添加 @rjuniyer 练习语言。</string>
+    <string name="guest_add_developer_action" formatted="false">添加</string>
+    <string name="guest_add_developer_skip" formatted="false">跳过</string>
+    <string name="guest_text_only_notice" formatted="false">保存账号即可发送图片、语音、拨打电话或创建群聊。</string>
+    <string name="guest_settings_section_note" formatted="false">您当前处于临时访客会话。随时保存账号即可保留此聊天和密钥。</string>
+    <string name="guest_delete_screen_note" formatted="false">此操作会立即删除临时访客账号，无需再次登录。</string>
+    <string name="guest_error_cap_reached" formatted="false">您的访客消息已用完。保存账号以继续聊天。</string>
+    <string name="guest_error_expired" formatted="false">您的临时访客会话已过期。请开始新聊天或登录。</string>
+    <string name="guest_error_text_only" formatted="false">访客聊天仅支持文字。保存账号即可发送图片和语音。</string>
+    <string name="guest_error_calls_disabled" formatted="false">语音通话需要正式账号。保存账号即可通话。</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">访客聊天仅限于此对话。保存账号即可联系其他人。</string>
+    <string name="guest_error_full_account_required" formatted="false">保存账号即可使用此功能。</string>
+    <string name="guest_error_account_required" formatted="false">此操作仅适用于临时访客会话。</string>
+    <string name="guest_error_unavailable" formatted="false">访客聊天暂时不可用。请登录以继续。</string>
+    <string name="guest_error_account_already_exists" formatted="false">使用该登录方式的账号已存在。</string>
+    <string name="guest_error_attestation_failed" formatted="false">无法验证此设备。请重试或登录。</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">正在等待好友完成邀请设置。</string>
 </resources>

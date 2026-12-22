@@ -4,6 +4,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 
 internal enum class MagicAuthStartResult {
     CODE_SENT,
@@ -59,6 +60,21 @@ internal suspend fun Authentication.requestMagicAuthCode(
     }
 }
 
+private suspend fun dispatchMagicGuestClaim(
+    auth: Authentication,
+    result: JSONObject,
+    resultUser: String,
+    authority: IdentityAuthority,
+): Boolean {
+    val handler = auth.guestClaimHandler
+    if (handler == null) {
+        auth.error =
+            auth.appContextOrNull?.getString(R.string.auth_verify_failed) ?: "Verification failed"
+        return false
+    }
+    return handler(result, resultUser, authority)
+}
+
 internal suspend fun Authentication.verifyMagicAuthCode(
     email: String,
     code: String,
@@ -83,6 +99,9 @@ internal suspend fun Authentication.verifyMagicAuthCode(
         val result = serviceClientFactory().verifyMagicAuth(normalizedEmail, normalizedCode)
         val resultUser = result.getString("user_id")
         val authority = IdentityAuthority.configured(result.getString("client_id"))
+        if (isGuest && expectedUser == null) {
+            return dispatchMagicGuestClaim(this, result, resultUser, authority)
+        }
         val boundUser = expectedUser ?: userID
         if (boundUser != null && boundUser != resultUser) {
             error =

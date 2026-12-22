@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">I limiti della batteria di Android hanno ritardato il controllo dei messaggi in background. Consenti l’uso senza restrizioni della batteria per Vipi affinché le risposte arrivino subito.</string>
     <string name="battery_guidance_action" formatted="false">Impostazioni batteria</string>
     <string name="battery_guidance_dismiss" formatted="false">Chiudi</string>
+    <string name="guest_try_it_now" formatted="false">Prova ora</string>
+    <string name="guest_start_chatting" formatted="false">Inizia a chattare</string>
+    <string name="guest_save_account" formatted="false">Salva il tuo account</string>
+    <string name="guest_save_account_short" formatted="false">Salva account</string>
+    <string name="guest_save_account_detail" formatted="false">Registrati per conservare questa chat, inviare foto e vocali, chiamare e aggiungere amici. I messaggi restano crittografati su questo dispositivo.</string>
+    <string name="guest_message_meter">%1$d di %2$d</string>
+    <string name="guest_cap_reached_title">Hai inviato i tuoi %1$d messaggi gratuiti</string>
+    <string name="guest_cap_reached_body" formatted="false">Salva il tuo account per continuare a rispondere. Puoi comunque leggere i messaggi ricevuti qui.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">In attesa del tuo amico</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">L’invito non è ancora pronto. Resta qui per ricontrollare oppure riprova ora.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Invito non disponibile</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Questo link di invito è scaduto o non è utilizzabile. Puoi provare Vipi con @rjuniyer (sviluppatore) o accedere.</string>
+    <string name="guest_try_with_developer" formatted="false">Prova con @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Accedi per unirti a una chat di gruppo.</string>
+    <string name="guest_collision_title" formatted="false">Account già esistente</string>
+    <string name="guest_collision_body" formatted="false">Questa email ha già un account Vipi. Accedi a quell’account (questa chat ospite verrà eliminata) oppure scegli un’altra email per conservarla.</string>
+    <string name="guest_collision_use_existing" formatted="false">Accedi all’account esistente</string>
+    <string name="guest_collision_use_another" formatted="false">Usa un’altra email</string>
+    <string name="guest_expired_title" formatted="false">Sessione scaduta</string>
+    <string name="guest_expired_body" formatted="false">Questa sessione temporanea è scaduta. Inizia una nuova chat o accedi per continuare.</string>
+    <string name="guest_start_fresh" formatted="false">Ricomincia</string>
+    <string name="guest_add_developer_title" formatted="false">Aggiungere @rjuniyer (sviluppatore) per esercitarti?</string>
+    <string name="guest_add_developer_body" formatted="false">Continua a chattare qui con il tuo amico oppure aggiungi @rjuniyer quando vuoi per praticare le lingue.</string>
+    <string name="guest_add_developer_action" formatted="false">Aggiungi</string>
+    <string name="guest_add_developer_skip" formatted="false">Salta</string>
+    <string name="guest_text_only_notice" formatted="false">Salva il tuo account per foto, messaggi vocali, chiamate e gruppi.</string>
+    <string name="guest_settings_section_note" formatted="false">Stai usando una sessione ospite temporanea. Salva il tuo account in qualsiasi momento per tenere questa chat e le chiavi.</string>
+    <string name="guest_delete_screen_note" formatted="false">Questo elimina subito il tuo account ospite temporaneo senza un nuovo accesso.</string>
+    <string name="guest_error_cap_reached" formatted="false">Hai inviato tutti i tuoi messaggi ospite. Salva il tuo account per continuare.</string>
+    <string name="guest_error_expired" formatted="false">La tua sessione ospite temporanea è scaduta. Inizia una nuova chat o accedi.</string>
+    <string name="guest_error_text_only" formatted="false">Le chat ospite supportano solo testo. Salva il tuo account per foto e vocali.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Le chiamate vocali richiedono un account completo. Salva il tuo account per chiamare.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Le chat ospite sono limitate a questa conversazione. Salva il tuo account per scrivere ad altri.</string>
+    <string name="guest_error_full_account_required" formatted="false">Salva il tuo account per usare questa funzione.</string>
+    <string name="guest_error_account_required" formatted="false">Questa azione è disponibile solo per le sessioni ospite temporanee.</string>
+    <string name="guest_error_unavailable" formatted="false">La chat ospite non è disponibile ora. Accedi per continuare.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Esiste già un account con questo accesso.</string>
+    <string name="guest_error_attestation_failed" formatted="false">Impossibile verificare questo dispositivo. Riprova o accedi.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">In attesa che il tuo amico completi l’invito.</string>
 </resources>

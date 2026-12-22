@@ -83,11 +83,25 @@ private enum class MagicAuthStep {
     CODE,
 }
 
+private fun shouldCloseAccountSheet(
+    userID: String?,
+    isGuest: Boolean,
+    saveGuestAccount: Boolean,
+): Boolean = userID != null && (!saveGuestAccount || !isGuest)
+
+private fun accountSheetCopyRes(saveGuestAccount: Boolean, signIn: Boolean): Pair<Int, Int> =
+    when {
+        saveGuestAccount -> R.string.guest_save_account to R.string.guest_save_account_detail
+        signIn -> R.string.inbox_sign_in to R.string.mambo_account_detail
+        else -> R.string.mambo_account_title to R.string.mambo_account_detail
+    }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MamboAccountSheet(
     model: VipiModel,
     signIn: Boolean,
+    saveGuestAccount: Boolean = false,
     onDismiss: () -> Unit,
     onContinueWithoutAccount: () -> Unit,
 ) {
@@ -120,8 +134,16 @@ internal fun MamboAccountSheet(
         }
     }
 
-    LaunchedEffect(model.authentication.userID) {
-        if (model.authentication.userID != null) onDismiss()
+    LaunchedEffect(model.authentication.userID, model.authentication.isGuest) {
+        if (
+            shouldCloseAccountSheet(
+                model.authentication.userID,
+                model.authentication.isGuest,
+                saveGuestAccount,
+            )
+        ) {
+            onDismiss()
+        }
     }
     val authError = model.authentication.error
     var lastAuthError by remember { mutableStateOf(authError) }
@@ -145,10 +167,9 @@ internal fun MamboAccountSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            val (titleRes, detailRes) = accountSheetCopyRes(saveGuestAccount, signIn)
             Text(
-                stringResource(
-                    if (signIn) R.string.inbox_sign_in else R.string.mambo_account_title
-                ),
+                stringResource(titleRes),
                 fontSize = 27.sp,
                 lineHeight = 33.sp,
                 fontWeight = FontWeight.Bold,
@@ -156,7 +177,7 @@ internal fun MamboAccountSheet(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(R.string.mambo_account_detail),
+                stringResource(detailRes),
                 fontSize = 17.sp,
                 lineHeight = 25.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

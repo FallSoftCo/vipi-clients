@@ -112,6 +112,20 @@ private fun buildFriendTopBarMenuActions(
     )
 }
 
+internal data class FriendConversationGuestHooks(
+    val onRequestGuestClaim: () -> Unit = {},
+    val onGuestStartFresh: () -> Unit = {},
+    val onGuestExpiredSignIn: () -> Unit = {},
+    val showAddDeveloperPrompt: Boolean = false,
+    val addDeveloperBusy: Boolean = false,
+    val addDeveloperError: String? = null,
+    val onAddDeveloper: () -> Unit = {},
+    val onSkipAddDeveloper: () -> Unit = {},
+)
+
+internal val LocalFriendConversationGuestHooks =
+    androidx.compose.runtime.compositionLocalOf { FriendConversationGuestHooks() }
+
 @Composable
 internal fun FriendConversationScreen(
     chat: ChatSession,
@@ -454,7 +468,8 @@ internal fun FriendConversationScreen(
                     )
                 }
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
-            val artifactsEnabled = drawerAllowed && !blocked
+            val artifactsEnabled = drawerAllowed && !blocked && !chat.isGuest
+            val localGuestOutgoingCount = rememberLocalGuestOutgoingCount(messages, chat.isGuest)
             val imeVisible by
                 remember(keyboardInsets, viewDensity) {
                     derivedStateOf { keyboardInsets.getBottom(viewDensity) > 0 }
@@ -575,6 +590,7 @@ internal fun FriendConversationScreen(
                                     downloadsEnabled,
                                     error,
                                     bubbleFailures,
+                                    localGuestOutgoingCount,
                                 ),
                                 FriendComposerLayout(
                                     metrics.compact,
@@ -763,6 +779,18 @@ private fun DirectChatModeStrip(
         Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
     )
 }
+
+@Composable
+private fun rememberLocalGuestOutgoingCount(messages: List<ChatItem>, isGuest: Boolean): Int =
+    remember(messages, isGuest) {
+        if (!isGuest) 0
+        else
+            messages.count {
+                !it.features.isNonTimelineEvent &&
+                    it.outgoing &&
+                    it.state !in setOf("failed", "expired")
+            }
+    }
 
 private fun hasStandaloneSpeechError(
     speech: co.fallsoft.vipi.speech.SpeechPlayback,

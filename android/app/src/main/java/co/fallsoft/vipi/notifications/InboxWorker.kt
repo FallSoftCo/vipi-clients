@@ -16,12 +16,14 @@ import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
+import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.resolveCallCancelUnknownSenders
 import co.fallsoft.vipi.chat.runCallCancelFastPath
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -38,12 +40,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal fun isPushRegistrationAllowed(
     messagesAllowed: Boolean,
     incomingCallsAllowed: Boolean,
-): Boolean = messagesAllowed || incomingCallsAllowed
+    isGuest: Boolean = false,
+): Boolean = !isGuest && (messagesAllowed || incomingCallsAllowed)
 
 internal fun isPushRegistrationAllowed(context: Context): Boolean =
     isPushRegistrationAllowed(
         messagesAllowed = PushDelivery.allowed(context),
         incomingCallsAllowed = PushDelivery.incomingCallAllowed(context),
+        isGuest = GuestSessionStore.isPersistedGuestSession(PrivateRecords(context)),
     )
 
 internal fun shouldRetryWhenSessionNotReady(

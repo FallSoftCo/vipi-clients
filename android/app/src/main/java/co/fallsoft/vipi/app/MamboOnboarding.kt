@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.GuestAwaitingInviterCard
 import co.fallsoft.vipi.immersion.BundledImmersionExample
 import co.fallsoft.vipi.immersion.DownloadFailure
 import co.fallsoft.vipi.immersion.DownloadPair
@@ -64,6 +66,7 @@ import co.fallsoft.vipi.ui.rememberWaterClock
 import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiPressScale
 import co.fallsoft.vipi.ui.vipiStepTransition
+import kotlinx.coroutines.launch
 
 internal const val VIPI_HOME_URL = "https://mambovipi.app"
 
@@ -251,36 +254,65 @@ private fun MamboNamePage(
     onContinue: () -> Unit,
     onSignIn: (() -> Unit)?,
 ) {
+    val scope = rememberCoroutineScope()
     val invitedUsername = model.invitationUsername
+    val isGroupInvite = model.pendingInvitation?.isGroup == true
     val hasInvitation = invitedUsername != null || model.pendingInvitation != null
+    val compactLandscape = LocalConfiguration.current.screenHeightDp < 500
     var lastInvited by remember { mutableStateOf(invitedUsername) }
     if (invitedUsername != null) lastInvited = invitedUsername
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+    val primaryGuestStart: () -> Unit = {
+        scope.launch { startGuestSessionFlow(model, forceOrganic = !hasInvitation) }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = if (compactLandscape) 20.dp else 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    if (compactLandscape) 8.dp else 14.dp,
+                    if (compactLandscape) Alignment.Top else Alignment.CenterVertically,
+                ),
         ) {
-            Text(
-                text = stringResource(R.string.mambo_heading),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag("mambo-eyebrow"),
-            )
+            if (!compactLandscape) {
+                Text(
+                    text = stringResource(R.string.mambo_heading),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("mambo-eyebrow"),
+                )
+            }
             OnboardingCopy(
                 stringResource(R.string.mambo_hero_headline),
                 stringResource(R.string.mambo_hero_subtitle),
-                titleSize = 32.sp,
+                titleSize = if (compactLandscape) 24.sp else 32.sp,
                 titleTag = "mambo-name-title",
             )
-            OnboardingHeroChatCard()
-            Text(
-                text = stringResource(R.string.mambo_meaning),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            OnboardingHeroChatCard(compact = compactLandscape)
+            if (!compactLandscape) {
+                Text(
+                    text = stringResource(R.string.mambo_meaning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (model.guestAwaitingInviter) {
+                GuestAwaitingInviterCard(
+                    busy = model.guestStarting,
+                    onRetry = { scope.launch { startGuestSessionFlow(model) } },
+                    onSignIn = { onSignIn?.invoke() },
+                )
+            }
+            model.guestNotice?.let { notice ->
+                Text(
+                    text = notice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("mambo-guest-notice"),
+                )
+            }
             AnimatedVisibility(
-                visible = hasInvitation,
+                visible = hasInvitation && !model.guestAwaitingInviter,
                 enter = VipiMotion.bannerEnter(motionEnabled),
                 exit = VipiMotion.bannerExit(motionEnabled),
             ) {
@@ -290,14 +322,18 @@ private fun MamboNamePage(
                     modifier = Modifier.fillMaxWidth().testTag("mambo-invitation-banner"),
                 ) {
                     Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        Modifier.padding(if (compactLandscape) 12.dp else 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         val activeInvited = invitedUsername ?: lastInvited
                         Text(
-                            if (activeInvited != null)
-                                stringResource(R.string.mambo_invite_ready_user, activeInvited)
-                            else stringResource(R.string.mambo_invite_ready),
+                            when {
+                                isGroupInvite ->
+                                    stringResource(R.string.guest_group_invite_sign_in_notice)
+                                activeInvited != null ->
+                                    stringResource(R.string.mambo_invite_ready_user, activeInvited)
+                                else -> stringResource(R.string.mambo_invite_ready)
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                         )
@@ -313,49 +349,114 @@ private fun MamboNamePage(
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        if (hasInvitation && onSignIn != null) {
-            val signInInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = onSignIn,
-                interactionSource = signInInteraction,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .vipiPressScale(signInInteraction, motionEnabled = motionEnabled)
-                        .testTag("mambo-invitation-sign-in"),
-                shape = RoundedCornerShape(18.dp),
-            ) {
-                Text(
-                    stringResource(R.string.inbox_sign_in),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
+            if (compactLandscape) {
+                Spacer(Modifier.height(4.dp))
+                MamboNameActions(
+                    model = model,
+                    hasInvitation = hasInvitation,
+                    isGroupInvite = isGroupInvite,
+                    compact = true,
+                    motionEnabled = motionEnabled,
+                    onContinue = onContinue,
+                    onSignIn = onSignIn,
+                    onStartGuest = primaryGuestStart,
                 )
+                Spacer(Modifier.height(8.dp))
             }
-            TextButton(
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-continue"),
-            ) {
-                Text(stringResource(R.string.mambo_see_how_it_works))
-            }
-        } else {
-            PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
-            if (onSignIn != null)
-                TextButton(
-                    onClick = onSignIn,
-                    modifier =
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-sign-in"),
-                ) {
-                    Text(stringResource(R.string.inbox_sign_in))
-                }
         }
-        Spacer(Modifier.height(12.dp))
+        if (!compactLandscape) {
+            Spacer(Modifier.height(10.dp))
+            MamboNameActions(
+                model = model,
+                hasInvitation = hasInvitation,
+                isGroupInvite = isGroupInvite,
+                compact = false,
+                motionEnabled = motionEnabled,
+                onContinue = onContinue,
+                onSignIn = onSignIn,
+                onStartGuest = primaryGuestStart,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 
 @Composable
-private fun OnboardingHeroChatCard() {
+private fun MamboNameActions(
+    model: VipiModel,
+    hasInvitation: Boolean,
+    isGroupInvite: Boolean,
+    compact: Boolean,
+    motionEnabled: Boolean,
+    onContinue: () -> Unit,
+    onSignIn: (() -> Unit)?,
+    onStartGuest: () -> Unit,
+) {
+    if (isGroupInvite && onSignIn != null) {
+        val signInInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = onSignIn,
+            interactionSource = signInInteraction,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = if (compact) 48.dp else 56.dp)
+                    .vipiPressScale(signInInteraction, motionEnabled = motionEnabled)
+                    .testTag("mambo-invitation-sign-in"),
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            Text(
+                stringResource(R.string.inbox_sign_in),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        TextButton(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("mambo-continue"),
+        ) {
+            Text(stringResource(R.string.mambo_see_how_it_works))
+        }
+    } else if (model.authentication.userID == null) {
+        Box(
+            Modifier.fillMaxWidth()
+                .testTag(if (hasInvitation) "mambo-start-invite-guest" else "mambo-try-now")
+        ) {
+            PrimaryButton(
+                title =
+                    stringResource(
+                        if (hasInvitation) R.string.guest_start_chatting
+                        else R.string.guest_try_it_now
+                    ),
+                busy = model.guestStarting,
+                onClick = onStartGuest,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            TextButton(
+                onClick = onContinue,
+                modifier = Modifier.heightIn(min = 44.dp).testTag("mambo-continue"),
+            ) {
+                Text(stringResource(R.string.mambo_see_how_it_works))
+            }
+            if (onSignIn != null) {
+                TextButton(
+                    onClick = onSignIn,
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("mambo-sign-in"),
+                ) {
+                    Text(stringResource(R.string.inbox_sign_in))
+                }
+            }
+        }
+    } else {
+        PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
+    }
+}
+
+@Composable
+private fun OnboardingHeroChatCard(compact: Boolean = false) {
     val palette = vipiPalette()
     val mayaText = stringResource(R.string.mambo_hero_maya_message)
     val mayaWord = stringResource(R.string.mambo_hero_maya_word)
@@ -387,8 +488,8 @@ private fun OnboardingHeroChatCard() {
         modifier = Modifier.fillMaxWidth().testTag("mambo-hero-chat"),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(if (compact) 10.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(0.88f).align(Alignment.Start),

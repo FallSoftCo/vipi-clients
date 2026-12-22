@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">Les restrictions de batterie d’Android ont retardé la vérification des messages en arrière-plan. Autorisez une utilisation sans restriction de la batterie pour Vipi afin de recevoir les réponses rapidement.</string>
     <string name="battery_guidance_action" formatted="false">Paramètres de batterie</string>
     <string name="battery_guidance_dismiss" formatted="false">Fermer</string>
+    <string name="guest_try_it_now" formatted="false">Essayer maintenant</string>
+    <string name="guest_start_chatting" formatted="false">Commencer à discuter</string>
+    <string name="guest_save_account" formatted="false">Enregistrer votre compte</string>
+    <string name="guest_save_account_short" formatted="false">Enregistrer</string>
+    <string name="guest_save_account_detail" formatted="false">Inscrivez-vous pour garder cette discussion, envoyer des photos et messages vocaux, appeler et ajouter des amis. Vos messages restent chiffrés sur cet appareil.</string>
+    <string name="guest_message_meter">%1$d sur %2$d</string>
+    <string name="guest_cap_reached_title">Vous avez envoyé vos %1$d messages gratuits</string>
+    <string name="guest_cap_reached_body" formatted="false">Enregistrez votre compte pour continuer à répondre. Vous pouvez toujours lire les messages reçus ici.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">En attente de votre ami</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">L’invitation n’est pas encore prête. Restez ici pour une nouvelle vérification ou réessayez.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Invitation indisponible</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Ce lien d’invitation a expiré ou est invalide. Vous pouvez essayer Vipi avec @rjuniyer (développeur) ou vous connecter.</string>
+    <string name="guest_try_with_developer" formatted="false">Essayer avec @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Connectez-vous pour rejoindre un groupe.</string>
+    <string name="guest_collision_title" formatted="false">Ce compte existe déjà</string>
+    <string name="guest_collision_body" formatted="false">Cet e-mail possède déjà un compte Vipi. Connectez-vous à ce compte (cette discussion invité sera supprimée) ou choisissez un autre e-mail pour la conserver.</string>
+    <string name="guest_collision_use_existing" formatted="false">Se connecter au compte existant</string>
+    <string name="guest_collision_use_another" formatted="false">Utiliser un autre e-mail</string>
+    <string name="guest_expired_title" formatted="false">Session expirée</string>
+    <string name="guest_expired_body" formatted="false">Cette session temporaire a expiré. Démarrez une nouvelle discussion ou connectez-vous.</string>
+    <string name="guest_start_fresh" formatted="false">Recommencer</string>
+    <string name="guest_add_developer_title" formatted="false">Ajouter @rjuniyer (développeur) pour pratiquer ?</string>
+    <string name="guest_add_developer_body" formatted="false">Continuez à discuter avec votre ami ici, ou ajoutez @rjuniyer à tout moment pour pratiquer.</string>
+    <string name="guest_add_developer_action" formatted="false">Ajouter</string>
+    <string name="guest_add_developer_skip" formatted="false">Passer</string>
+    <string name="guest_text_only_notice" formatted="false">Enregistrez votre compte pour envoyer des photos, vocaux, appels ou créer des groupes.</string>
+    <string name="guest_settings_section_note" formatted="false">Vous discutez dans une session invité temporaire. Enregistrez votre compte à tout moment pour garder la discussion et vos clés.</string>
+    <string name="guest_delete_screen_note" formatted="false">Ceci supprime immédiatement votre compte invité temporaire sans nouvelle connexion.</string>
+    <string name="guest_error_cap_reached" formatted="false">Vous avez envoyé tous vos messages invité. Enregistrez votre compte pour continuer.</string>
+    <string name="guest_error_expired" formatted="false">Votre session invité temporaire a expiré. Démarrez une nouvelle discussion ou connectez-vous.</string>
+    <string name="guest_error_text_only" formatted="false">Les discussions invité prennent en charge le texte uniquement. Enregistrez votre compte pour les photos et vocaux.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Les appels vocaux nécessitent un compte complet. Enregistrez votre compte pour appeler.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Les discussions invité sont limitées à cette conversation. Enregistrez votre compte pour écrire à d’autres personnes.</string>
+    <string name="guest_error_full_account_required" formatted="false">Enregistrez votre compte pour utiliser cette fonctionnalité.</string>
+    <string name="guest_error_account_required" formatted="false">Cette action est réservée aux sessions invité temporaires.</string>
+    <string name="guest_error_unavailable" formatted="false">La discussion invité est indisponible pour le moment. Connectez-vous pour continuer.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Un compte associé à cet identifiant existe déjà.</string>
+    <string name="guest_error_attestation_failed" formatted="false">Impossible de vérifier cet appareil. Réessayez ou connectez-vous.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">En attente que votre ami termine son invitation.</string>
 </resources>

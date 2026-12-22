@@ -101,12 +101,12 @@ internal class ForegroundInboxEvents(
                                 .header("X-Vipi-Group-Protocol", "2")
                                 .build()
                         val ended = connection(request, signals)
-                        if (ended.code in setOf(403, 4403)) {
+                        val closeAction = classifyCloseCode(ended.code)
+                        if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
                             val confirmedRevoked =
                                 try {
-                                    if (verifyDeviceRevoked != null) {
-                                        verifyDeviceRevoked()
-                                    } else {
+                                    if (verifyDeviceRevoked != null) verifyDeviceRevoked()
+                                    else {
                                         synchronize()
                                         false
                                     }
@@ -123,8 +123,8 @@ internal class ForegroundInboxEvents(
                             }
                             if (device() == null) break
                         }
-                        if (ended.code in setOf(1003, 1008)) break
-                        if (ended.code in setOf(401, 4401)) rejected = token
+                        if (closeAction == CloseAction.STOP_TERMINAL) break
+                        if (closeAction == CloseAction.REFRESH_TOKEN_OR_STOP) rejected = token
                         val healthyDisconnect = ended.openedForMs >= HEALTHY_SESSION_MS
                         failures = if (healthyDisconnect) 0 else (failures + 1).coerceAtMost(6)
                         val delayMs =
@@ -284,7 +284,25 @@ internal class ForegroundInboxEvents(
 
     override fun close() = stop()
 
+    internal enum class CloseAction {
+        VERIFY_DEVICE_REVOKED,
+        REFRESH_TOKEN_OR_STOP,
+        STOP_TERMINAL,
+        RECONNECT,
+    }
+
     companion object {
+        internal fun classifyCloseCode(code: Int): CloseAction =
+            when (code) {
+                403,
+                4403 -> CloseAction.VERIFY_DEVICE_REVOKED
+                401,
+                4401 -> CloseAction.REFRESH_TOKEN_OR_STOP
+                1003,
+                1008 -> CloseAction.STOP_TERMINAL
+                else -> CloseAction.RECONNECT
+            }
+
         internal const val HEALTHY_SESSION_MS = 30_000L
         internal const val HEALTHY_SPREAD_MIN_MS = 2_000L
         internal const val HEALTHY_SPREAD_MAX_MS = 15_000L

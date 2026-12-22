@@ -434,13 +434,22 @@ internal fun isSessionFatalSendFailure(error: ServiceFailure): Boolean =
                 "device_registration_conflict",
                 "sign_in_required",
                 "recent_sign_in_required",
+                "guest_expired",
             )
 
 internal fun terminalSendState(error: ServiceFailure): String? =
     when {
         error.status == 410 && error.code == "message_expired" -> "expired"
         error.status == 413 || error.code == "media_too_large" -> "failed"
-        error.status == 403 && error.code == "call_conversation_required" -> "failed"
+        error.status == 403 &&
+            error.code in
+                setOf(
+                    "call_conversation_required",
+                    "guest_cap_reached",
+                    "guest_peer_not_allowed",
+                    "guest_text_only",
+                    "guest_calls_disabled",
+                ) -> "failed"
         error.status == 404 && error.code == "recipient_unavailable" -> "failed"
         error.status == 409 &&
             error.code in

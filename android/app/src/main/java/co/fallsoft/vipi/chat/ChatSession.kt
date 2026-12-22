@@ -8,6 +8,9 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.GuestOrigin
+import co.fallsoft.vipi.auth.GuestProtocol
+import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.backup.HistoryBackupCodec
 import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.crypto.DraftPersistenceDebouncer
@@ -295,6 +298,97 @@ internal class ChatSession(
     var recoveryNeedsSignIn by mutableStateOf(false)
         internal set
 
+    var isGuest by mutableStateOf(GuestSessionStore.isGuestUserId(userID))
+        internal set
+
+    var guestOrigin by mutableStateOf<GuestOrigin?>(null)
+        internal set
+
+    var guestAllowedPeerId by mutableStateOf<UUID?>(null)
+        internal set
+
+    var guestOutboundCount by mutableStateOf(0)
+        internal set
+
+    var guestOutboundCap by mutableStateOf(GuestProtocol.OUTBOUND_MESSAGE_CAP)
+        internal set
+
+    var guestExpiresAtIso by mutableStateOf<String?>(null)
+        internal set
+
+    var guestExpired by mutableStateOf(false)
+        internal set
+
+    var guestCapReached by mutableStateOf(false)
+        internal set
+
+    internal var onGuestExpired: (() -> Unit)? = null
+    internal var onGuestCapReached: (() -> Unit)? = null
+    internal var onGuestClaimRequested: (() -> Unit)? = null
+
+    internal fun applyGuestRecordState(record: co.fallsoft.vipi.auth.GuestSessionRecord?) {
+        if (record == null) {
+            isGuest = false
+            guestOrigin = null
+            guestAllowedPeerId = null
+            guestOutboundCount = 0
+            guestOutboundCap = GuestProtocol.OUTBOUND_MESSAGE_CAP
+            guestExpiresAtIso = null
+            guestCapReached = false
+            return
+        }
+        isGuest = true
+        guestOrigin = record.origin
+        guestAllowedPeerId = record.allowedPeerId
+        guestOutboundCount = record.outboundCount
+        guestOutboundCap = record.outboundCap
+        guestExpiresAtIso = record.expiresAtIso
+        guestCapReached = record.capReached
+    }
+
+    internal fun recordGuestOutboundCount(count: Int, cap: Int = guestOutboundCap) {
+        if (!isGuest) return
+        val safeCap = if (cap > 0) cap else guestOutboundCap
+        val safeCount = count.coerceAtLeast(0)
+        guestOutboundCap = safeCap
+        guestOutboundCount = maxOf(guestOutboundCount, safeCount)
+        if (guestOutboundCount >= safeCap) {
+            guestCapReached = true
+            onGuestCapReached?.invoke()
+        }
+        GuestSessionStore.updateOutboundCount(sessionRecords, userID, guestOutboundCount, safeCap)
+    }
+
+    internal fun markGuestCapReachedFromServer() {
+        if (!isGuest) return
+        guestOutboundCount = guestOutboundCap
+        guestCapReached = true
+        GuestSessionStore.updateOutboundCount(
+            sessionRecords,
+            userID,
+            guestOutboundCap,
+            guestOutboundCap,
+        )
+        onGuestCapReached?.invoke()
+    }
+
+    internal fun markGuestExpiredFromServer() {
+        if (isSessionClosed) return
+        PushDelivery.clearPosted(appContext)
+        guestExpired = true
+        ready = false
+        needsReauthentication = false
+        reauthRequiresInteractiveSignIn = false
+        onGuestExpired?.invoke()
+    }
+
+    internal fun countLocalGuestOutgoing(peer: UUID): Int =
+        sessionHistory?.messages(peer, limit = 32)?.count {
+            !it.features.isNonTimelineEvent &&
+                it.outgoing &&
+                it.state !in setOf("failed", "expired")
+        } ?: 0
+
     internal var syncAgain = false
     internal var callCancelFastPathActive = false
     var lastSyncComplete = false
@@ -364,6 +458,9 @@ internal class ChatSession(
                     .joinToString("") { "%02x".format(it) }
 
     init {
+        if (isGuest) {
+            applyGuestRecordState(GuestSessionStore.load(sessionRecords))
+        }
         if (!deferVaultOpen) {
             try {
                 sessionRecords.read(profileCacheKey)?.let {
@@ -1073,6 +1170,9 @@ internal class ChatSession(
         incomingBannerObservers.clear()
         onPushRegistrationRetired = null
         onVaultOpened = null
+        onGuestExpired = null
+        onGuestCapReached = null
+        onGuestClaimRequested = null
         peerNotices = emptyMap()
         sessionTranslations.close()
         isSessionClosed = true

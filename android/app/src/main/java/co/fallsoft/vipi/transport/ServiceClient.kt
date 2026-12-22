@@ -488,7 +488,8 @@ internal class ServiceClient(
 
     private companion object {
         const val MAX_COOLDOWN_WAIT_MS = 30_000L
-        val NON_REFRESHABLE_401_ERRORS = setOf("device_revoked", "recent_sign_in_required")
+        val NON_REFRESHABLE_401_ERRORS =
+            setOf("device_revoked", "recent_sign_in_required", "guest_expired")
         val QUOTA_CAP_429_ERRORS =
             setOf(
                 "report_limit_reached",

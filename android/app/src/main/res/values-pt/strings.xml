@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">Os limites de bateria do Android atrasaram a verificação de mensagens em segundo plano neste aparelho. Permita o uso irrestrito de bateria para o Vipi para receber respostas rapidamente.</string>
     <string name="battery_guidance_action" formatted="false">Configurações de bateria</string>
     <string name="battery_guidance_dismiss" formatted="false">Dispensar</string>
+    <string name="guest_try_it_now" formatted="false">Experimentar agora</string>
+    <string name="guest_start_chatting" formatted="false">Começar a conversar</string>
+    <string name="guest_save_account" formatted="false">Salvar sua conta</string>
+    <string name="guest_save_account_short" formatted="false">Salvar conta</string>
+    <string name="guest_save_account_detail" formatted="false">Cadastre-se para manter esta conversa, enviar fotos e áudios, fazer ligações e adicionar amigos. Suas mensagens continuam criptografadas neste dispositivo.</string>
+    <string name="guest_message_meter">%1$d de %2$d</string>
+    <string name="guest_cap_reached_title">Você enviou suas %1$d mensagens grátis</string>
+    <string name="guest_cap_reached_body" formatted="false">Salve sua conta para continuar respondendo. Você ainda pode ler as mensagens recebidas aqui.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">Aguardando seu amigo</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">O convite ainda não está pronto. Fique aqui para verificar de novo ou tente agora.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Convite indisponível</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Este link de convite expirou ou não pode ser usado. Você pode experimentar o Vipi com @rjuniyer (desenvolvedor) ou entrar.</string>
+    <string name="guest_try_with_developer" formatted="false">Experimentar com @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Entre para participar de um grupo.</string>
+    <string name="guest_collision_title" formatted="false">A conta já existe</string>
+    <string name="guest_collision_body" formatted="false">Esse e-mail já tem uma conta Vipi. Entre nessa conta (esta conversa de convidado será descartada) ou escolha outro e-mail para mantê-la.</string>
+    <string name="guest_collision_use_existing" formatted="false">Entrar na conta existente</string>
+    <string name="guest_collision_use_another" formatted="false">Usar outro e-mail</string>
+    <string name="guest_expired_title" formatted="false">Sessão expirada</string>
+    <string name="guest_expired_body" formatted="false">Esta sessão temporária expirou. Inicie uma nova conversa ou entre para continuar.</string>
+    <string name="guest_start_fresh" formatted="false">Começar de novo</string>
+    <string name="guest_add_developer_title" formatted="false">Adicionar @rjuniyer (desenvolvedor) para praticar?</string>
+    <string name="guest_add_developer_body" formatted="false">Continue conversando com seu amigo aqui ou adicione @rjuniyer quando quiser para praticar idiomas.</string>
+    <string name="guest_add_developer_action" formatted="false">Adicionar</string>
+    <string name="guest_add_developer_skip" formatted="false">Pular</string>
+    <string name="guest_text_only_notice" formatted="false">Salve sua conta para enviar fotos, áudios, chamadas ou criar grupos.</string>
+    <string name="guest_settings_section_note" formatted="false">Você está em uma sessão temporária de convidado. Salve sua conta quando quiser para manter esta conversa e suas chaves.</string>
+    <string name="guest_delete_screen_note" formatted="false">Isso exclui sua conta temporária de convidado imediatamente sem novo login.</string>
+    <string name="guest_error_cap_reached" formatted="false">Você enviou todas as mensagens de convidado. Salve sua conta para continuar.</string>
+    <string name="guest_error_expired" formatted="false">Sua sessão temporária de convidado expirou. Inicie uma nova conversa ou entre.</string>
+    <string name="guest_error_text_only" formatted="false">Conversas de convidado aceitam apenas texto. Salve sua conta para fotos e áudios.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Ligações de voz exigem uma conta completa. Salve sua conta para ligar.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Conversas de convidado são limitadas a este chat. Salve sua conta para falar com outras pessoas.</string>
+    <string name="guest_error_full_account_required" formatted="false">Salve sua conta para usar este recurso.</string>
+    <string name="guest_error_account_required" formatted="false">Esta ação está disponível apenas para sessões temporárias de convidado.</string>
+    <string name="guest_error_unavailable" formatted="false">O chat de convidado não está disponível agora. Entre para continuar.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Já existe uma conta com esse login.</string>
+    <string name="guest_error_attestation_failed" formatted="false">Não foi possível verificar este dispositivo. Tente novamente ou entre.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">Aguardando seu amigo concluir o convite.</string>
 </resources>

@@ -1499,4 +1499,43 @@
     <string name="battery_guidance_body" formatted="false">تسببت قيود البطارية في Android في تأخير فحص الرسائل في الخلفية على هذا الجهاز. اسمح باستخدام البطارية دون قيود لتطبيق Vipi لتصل الردود سريعاً.</string>
     <string name="battery_guidance_action" formatted="false">إعدادات البطارية</string>
     <string name="battery_guidance_dismiss" formatted="false">إغلاق</string>
+    <string name="guest_try_it_now" formatted="false">جرّب الآن</string>
+    <string name="guest_start_chatting" formatted="false">ابدأ الدردشة</string>
+    <string name="guest_save_account" formatted="false">احفظ حسابك</string>
+    <string name="guest_save_account_short" formatted="false">حفظ الحساب</string>
+    <string name="guest_save_account_detail" formatted="false">سجّل للاحتفاظ بهذه المحادثة وإرسال الصور والرسائل الصوتية وإجراء المكالمات وإضافة الأصدقاء. تبقى رسائلك مشفّرة على هذا الجهاز.</string>
+    <string name="guest_message_meter">%1$d من %2$d</string>
+    <string name="guest_cap_reached_title">لقد أرسلت رسائلك المجانية (%1$d)</string>
+    <string name="guest_cap_reached_body" formatted="false">احفظ حسابك لمتابعة الرد. لا يزال بإمكانك قراءة الرسائل الواردة هنا.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">في انتظار صديقك</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">دعوة صديقك ليست جاهزة بعد. ابقَ هنا وسنتحقق مرة أخرى، أو أعد المحاولة الآن.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">الدعوة غير متاحة</string>
+    <string name="guest_invite_unavailable_body" formatted="false">انتهت صلاحية رابط الدعوة أو لا يمكن استخدامه. يمكنك تجربة Vipi مع @rjuniyer (المطور) أو تسجيل الدخول.</string>
+    <string name="guest_try_with_developer" formatted="false">جرّب مع @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">سجّل الدخول للانضمام إلى دردشة جماعية.</string>
+    <string name="guest_collision_title" formatted="false">الحساب موجود بالفعل</string>
+    <string name="guest_collision_body" formatted="false">هذا البريد الإلكتروني مرتبط بالفعل بحساب Vipi. سجّل الدخول إليه (سيُحذف سجل الضيف)، أو اختر بريدًا آخر للاحتفاظ بهذه المحادثة.</string>
+    <string name="guest_collision_use_existing" formatted="false">تسجيل الدخول إلى الحساب الحالي</string>
+    <string name="guest_collision_use_another" formatted="false">استخدام بريد إلكتروني آخر</string>
+    <string name="guest_expired_title" formatted="false">انتهت الجلسة</string>
+    <string name="guest_expired_body" formatted="false">انتهت صلاحية هذه الجلسة المؤقتة. ابدأ محادثة جديدة أو سجّل الدخول للمتابعة.</string>
+    <string name="guest_start_fresh" formatted="false">البدء من جديد</string>
+    <string name="guest_add_developer_title" formatted="false">هل تريد إضافة @rjuniyer (المطور) للتدريب؟</string>
+    <string name="guest_add_developer_body" formatted="false">تابع الدردشة مع صديقك هنا، أو أضف @rjuniyer في أي وقت للتدريب على اللغات.</string>
+    <string name="guest_add_developer_action" formatted="false">إضافة</string>
+    <string name="guest_add_developer_skip" formatted="false">تخطي</string>
+    <string name="guest_text_only_notice" formatted="false">احفظ حسابك لإرسال الصور والرسائل الصوتية والمكالمات أو إنشاء مجموعات.</string>
+    <string name="guest_settings_section_note" formatted="false">أنت تستخدم جلسة ضيف مؤقتة. احفظ حسابك في أي وقت للاحتفاظ بهذه المحادثة ومفاتيحها.</string>
+    <string name="guest_delete_screen_note" formatted="false">يؤدي هذا إلى حذف حساب الضيف المؤقت فورًا دون الحاجة إلى تسجيل دخول آخر.</string>
+    <string name="guest_error_cap_reached" formatted="false">لقد أرسلت جميع رسائل الضيف. احفظ حسابك لمتابعة الدردشة.</string>
+    <string name="guest_error_expired" formatted="false">انتهت صلاحية جلسة الضيف المؤقتة. ابدأ محادثة جديدة أو سجّل الدخول.</string>
+    <string name="guest_error_text_only" formatted="false">دردشات الضيف تدعم النصوص فقط. احفظ حسابك للصور والرسائل الصوتية.</string>
+    <string name="guest_error_calls_disabled" formatted="false">المكالمات الصوتية تتطلب حسابًا كاملاً. احفظ حسابك لإجراء المكالمات.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">دردشات الضيف مقتصرة على هذه المحادثة. احفظ حسابك لمراسلة الآخرين.</string>
+    <string name="guest_error_full_account_required" formatted="false">احفظ حسابك لاستخدام هذه الميزة.</string>
+    <string name="guest_error_account_required" formatted="false">هذا الإجراء متاح فقط لجلسات الضيف المؤقتة.</string>
+    <string name="guest_error_unavailable" formatted="false">دردشة الضيف غير متاحة حاليًا. سجّل الدخول للمتابعة.</string>
+    <string name="guest_error_account_already_exists" formatted="false">يوجد حساب مسجّل بهذا العنوان بالفعل.</string>
+    <string name="guest_error_attestation_failed" formatted="false">تعذّر التحقق من هذا الجهاز. حاول مرة أخرى أو سجّل الدخول.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">في انتظار صديقك لإنهاء إعداد دعوته.</string>
 </resources>

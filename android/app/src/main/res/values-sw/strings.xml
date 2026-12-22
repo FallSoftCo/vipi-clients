@@ -1443,4 +1443,43 @@
     <string name="battery_guidance_body" formatted="false">Vikomo vya betri vya Android vilichelewesha ukaguzi wa ujumbe chinichini kwenye kifaa hiki. Ruhusu Vipi itumie betri bila vizuizi ili majibu yafike haraka.</string>
     <string name="battery_guidance_action" formatted="false">Mipangilio ya betri</string>
     <string name="battery_guidance_dismiss" formatted="false">Funga</string>
+    <string name="guest_try_it_now" formatted="false">Jaribu sasa</string>
+    <string name="guest_start_chatting" formatted="false">Anza kupiga soga</string>
+    <string name="guest_save_account" formatted="false">Hifadhi akaunti yako</string>
+    <string name="guest_save_account_short" formatted="false">Hifadhi akaunti</string>
+    <string name="guest_save_account_detail" formatted="false">Jisajili ili uhifadhi soga hii, utume picha na ujumbe wa sauti, upige simu na uongeze marafiki. Ujumbe wako unabaki umesimbwa kwa njia fiche kwenye kifaa hiki.</string>
+    <string name="guest_message_meter">%1$d kati ya %2$d</string>
+    <string name="guest_cap_reached_title">Umetuma ujumbe wako %1$d wa bure</string>
+    <string name="guest_cap_reached_body" formatted="false">Hifadhi akaunti yako ili uendelee kujibu. Bado unaweza kusoma ujumbe unaoingia hapa.</string>
+    <string name="guest_awaiting_inviter_title" formatted="false">Unamsubiri rafiki yako</string>
+    <string name="guest_awaiting_inviter_body" formatted="false">Mwaliko wa rafiki yako haujawa tayari. Kaa hapa tutaangalia tena, au jaribu sasa.</string>
+    <string name="guest_invite_unavailable_title" formatted="false">Mwaliko haupatikani</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Kiungo hiki cha mwaliko kimeisha muda au hakiwezi kutumika. Unaweza kujaribu Vipi na @rjuniyer (msanidi) au ingia.</string>
+    <string name="guest_try_with_developer" formatted="false">Jaribu na @rjuniyer</string>
+    <string name="guest_group_invite_sign_in_notice" formatted="false">Ingia ili ujiunge na kikundi.</string>
+    <string name="guest_collision_title" formatted="false">Akaunti tayari ipo</string>
+    <string name="guest_collision_body" formatted="false">Barua pepe hii tayari ina akaunti ya Vipi. Ingia kwenye akaunti hiyo (soga hii ya mgeni itafutwa), au chagua barua pepe nyingine ili uhifadhi soga hii.</string>
+    <string name="guest_collision_use_existing" formatted="false">Ingia kwenye akaunti iliyopo</string>
+    <string name="guest_collision_use_another" formatted="false">Tumia barua pepe nyingine</string>
+    <string name="guest_expired_title" formatted="false">Kipindi kimeisha muda</string>
+    <string name="guest_expired_body" formatted="false">Kipindi hiki cha muda kimeisha. Anza soga mpya au ingia ili kuendelea.</string>
+    <string name="guest_start_fresh" formatted="false">Anza upya</string>
+    <string name="guest_add_developer_title" formatted="false">Ongeza @rjuniyer (msanidi) kufanya mazoezi?</string>
+    <string name="guest_add_developer_body" formatted="false">Endelea kupiga soga na rafiki yako hapa, au ongeza @rjuniyer wakati wowote kufanya mazoezi ya lugha.</string>
+    <string name="guest_add_developer_action" formatted="false">Ongeza</string>
+    <string name="guest_add_developer_skip" formatted="false">Ruka</string>
+    <string name="guest_text_only_notice" formatted="false">Hifadhi akaunti yako ili utume picha, ujumbe wa sauti, simu au kuanzisha vikundi.</string>
+    <string name="guest_settings_section_note" formatted="false">Unapiga soga katika kipindi cha muda cha mgeni. Hifadhi akaunti yako wakati wowote ili uhifadhi soga hii na funguo.</string>
+    <string name="guest_delete_screen_note" formatted="false">Hii inafuta akaunti yako ya muda ya mgeni mara moja bila kuhitaji kuingia tena.</string>
+    <string name="guest_error_cap_reached" formatted="false">Umetuma ujumbe wote wa mgeni. Hifadhi akaunti yako ili uendelee.</string>
+    <string name="guest_error_expired" formatted="false">Kipindi chako cha muda cha mgeni kimeisha. Anza soga mpya au ingia.</string>
+    <string name="guest_error_text_only" formatted="false">Soga za mgeni zinaauni maandishi pekee. Hifadhi akaunti yako kwa picha na sauti.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Simu za sauti zinahitaji akaunti kamili. Hifadhi akaunti yako ili kupiga simu.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Soga za mgeni zimefungwa kwa mazungumzo haya pekee. Hifadhi akaunti yako ili uwasiliane na wengine.</string>
+    <string name="guest_error_full_account_required" formatted="false">Hifadhi akaunti yako ili utumie kipengele hiki.</string>
+    <string name="guest_error_account_required" formatted="false">Kitendo hiki kinapatikana kwa vipindi vya muda vya mgeni pekee.</string>
+    <string name="guest_error_unavailable" formatted="false">Soga ya mgeni haipatikani sasa. Ingia ili kuendelea.</string>
+    <string name="guest_error_account_already_exists" formatted="false">Akaunti yenye kuingia huko tayari ipo.</string>
+    <string name="guest_error_attestation_failed" formatted="false">Hatukuweza kuthibitisha kifaa hiki. Jaribu tena au ingia.</string>
+    <string name="guest_error_awaiting_inviter" formatted="false">Unamsubiri rafiki yako amalize kuweka mwaliko wake.</string>
 </resources>

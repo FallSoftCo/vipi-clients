@@ -598,6 +598,72 @@ internal object VipiErrorCopy {
             "Unblock this person to send a new message.",
             isTerminal = true,
         )
+    private val guestCapReached =
+        VipiErrorDescriptor(
+            R.string.guest_error_cap_reached,
+            "You’ve sent all your guest messages. Save your account to keep chatting.",
+            isTerminal = true,
+        )
+    private val guestExpired =
+        VipiErrorDescriptor(
+            R.string.guest_error_expired,
+            "Your temporary guest session expired. Start a new chat or sign in.",
+            isTerminal = true,
+        )
+    private val guestTextOnly =
+        VipiErrorDescriptor(
+            R.string.guest_error_text_only,
+            "Guest chats support text only. Save your account for photos and voice notes.",
+            isTerminal = true,
+        )
+    private val guestCallsDisabled =
+        VipiErrorDescriptor(
+            R.string.guest_error_calls_disabled,
+            "Voice calls require a full account. Save your account to call.",
+            isTerminal = true,
+        )
+    private val guestPeerNotAllowed =
+        VipiErrorDescriptor(
+            R.string.guest_error_peer_not_allowed,
+            "Guest chats are limited to this conversation. Save your account to message others.",
+            isTerminal = true,
+        )
+    private val fullAccountRequired =
+        VipiErrorDescriptor(
+            R.string.guest_error_full_account_required,
+            "Save your account to use this feature.",
+            isTerminal = true,
+        )
+    private val guestAccountRequired =
+        VipiErrorDescriptor(
+            R.string.guest_error_account_required,
+            "This action is only available for temporary guest sessions.",
+            isTerminal = true,
+        )
+    private val guestUnavailable =
+        VipiErrorDescriptor(
+            R.string.guest_error_unavailable,
+            "Guest chat isn’t available right now. Sign in to continue.",
+            isTerminal = true,
+        )
+    private val accountAlreadyExists =
+        VipiErrorDescriptor(
+            R.string.guest_error_account_already_exists,
+            "An account with that sign-in already exists.",
+            isTerminal = true,
+        )
+    private val attestationFailed =
+        VipiErrorDescriptor(
+            R.string.guest_error_attestation_failed,
+            "We couldn’t verify this device. Please try again or sign in.",
+            isTerminal = true,
+        )
+    private val awaitingInviter =
+        VipiErrorDescriptor(
+            R.string.guest_error_awaiting_inviter,
+            "Waiting for your friend to finish setting up their invite.",
+            isTerminal = false,
+        )
 
     /** Canonical table of real `vipi-backend` and existing client error codes. */
     val mappedBackendCodes: Map<String, VipiErrorDescriptor> =
@@ -659,6 +725,19 @@ internal object VipiErrorCopy {
             "invalid_email" to invalidEmail,
             "invalid_magic_code" to invalidMagicCode,
             "contact_blocked" to contactBlocked,
+            // Guest pre-auth E2EE chat
+            "guest_unavailable" to guestUnavailable,
+            "full_account_required" to fullAccountRequired,
+            "guest_account_required" to guestAccountRequired,
+            "guest_peer_not_allowed" to guestPeerNotAllowed,
+            "guest_text_only" to guestTextOnly,
+            "guest_calls_disabled" to guestCallsDisabled,
+            "guest_cap_reached" to guestCapReached,
+            "guest_expired" to guestExpired,
+            "account_already_exists" to accountAlreadyExists,
+            "attestation_not_configured" to guestUnavailable,
+            "attestation_failed" to attestationFailed,
+            "awaiting_inviter" to awaitingInviter,
             // Groups (v1 & v2)
             "group_epoch_changed" to groupChanged,
             "group_recipients_changed" to groupChanged,
