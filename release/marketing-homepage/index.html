@@ -20,12 +20,13 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=3e5a829f87e4" />
-    <link rel="stylesheet" href="/scene-animations.css?v=c07e68aae132" />
+    <link rel="stylesheet" href="/home.css?v=5dfc8552dce8" />
+    <link rel="stylesheet" href="/scene-animations.css?v=a487591746c1" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=91d819d788e5" />
-    <link rel="modulepreload" href="/film-engine.js?v=c7b7ce16ecf7" />
-    <script type="module" src="/home.js?v=fe806e3f70b1"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=1d47454cd261" />
+    <link rel="modulepreload" href="/scene-choreography.js" />
+    <link rel="modulepreload" href="/film-engine.js?v=ba96d3ad3359" />
+    <script type="module" src="/home.js?v=d1df9835fb88"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -54,7 +55,7 @@
 
           <!-- Beat 0: Morning Hero Frame (scene-00-hero.svg framing calm center) -->
           <div class="layer layer--title" id="ly-title">
-            <div class="svg-slot hero-art-slot" id="slot-hero" data-svg-src="/assets/scenes/scene-00-hero.svg?v=b6516394a1ab" aria-hidden="true"></div>
+            <div class="svg-slot hero-art-slot" id="slot-hero" data-svg-src="/assets/scenes/scene-00-hero.svg?v=3d31bbb5ff33" aria-hidden="true"></div>
             <div class="hero-copy">
               <h1 id="headline">Fluency with friends.</h1>
               <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
@@ -76,7 +77,7 @@
           <!-- Beat 1: True 30° Isometric Morning Writing Desk (scene-01-compose-desk.svg) + live typing pill -->
           <div class="layer layer--compose" id="ly-compose">
             <div class="desk-wrap" id="pc-maya">
-              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=4d82b34e7905" aria-hidden="true"></div>
+              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=41e1a4135def" aria-hidden="true"></div>
               <div class="live-compose-pill">
                 <span class="cp-meta">Maya · French</span>
                 <span class="cp-text"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
@@ -89,19 +90,21 @@
           <!-- Beats 2, 3, 10: Natural Earth 110m Globe + Antique Brass Armillary Overlay (scene-02-globe-fx.svg) -->
           <div class="layer layer--globe" id="ly-globe">
             <canvas id="film-globe-canvas" width="1440" height="900" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
-            <div class="svg-slot globe-fx-slot" id="slot-globe-fx" data-svg-src="/assets/scenes/scene-02-globe-fx.svg?v=11b2c1b055b2" aria-hidden="true"></div>
+            <div class="svg-slot globe-fx-slot" id="slot-globe-fx" data-svg-src="/assets/scenes/scene-02-globe-fx.svg?v=8eb3fc4f580f" aria-hidden="true"></div>
           </div>
 
           <!-- Beat 4a & 4b: True 30° Isometric City Island -> True 30° Isometric Townhouse Window Portal -->
           <div class="layer layer--portal" id="ly-portal" aria-hidden="true">
-            <div class="svg-slot iso-city-slot" id="iso-city-rig" data-svg-src="/assets/scenes/scene-04a-iso-city.svg?v=de235b09e26b"></div>
-            <div class="svg-slot iso-home-slot" id="portal-home-rig" data-svg-src="/assets/scenes/scene-04b-iso-home.svg?v=00b5c2ec036b"></div>
+            <div class="svg-slot iso-city-slot" id="iso-city-rig" data-svg-src="/assets/scenes/scene-04a-iso-city.svg?v=5d5e56617bee"></div>
+            <div class="svg-slot iso-home-slot" id="portal-home-rig" data-svg-src="/assets/scenes/scene-04b-iso-home.svg?v=01fabf647948"></div>
           </div>
+          <div class="portal-curtain portal-curtain-l" id="portal-curtain-l" aria-hidden="true"></div>
+          <div class="portal-curtain portal-curtain-r" id="portal-curtain-r" aria-hidden="true"></div>
 
           <!-- Beats 5, 6, 7, 8: True 30° Isometric Room Diorama (scene-05) + Reader & Golden Brain (scene-07) + Phone + Voice Studio PiP (scene-06) -->
           <div class="layer layer--room" id="ly-room">
-            <div class="svg-slot iso-room-slot" id="room-backdrop" data-svg-src="/assets/scenes/scene-05-iso-room.svg?v=3b724b19a22b" aria-hidden="true"></div>
-            <div class="svg-slot reader-brain-slot" id="profile-rig" data-svg-src="/assets/scenes/scene-07-reader-brain.svg?v=292bd359c47a" aria-hidden="true"></div>
+            <div class="svg-slot iso-room-slot" id="room-backdrop" data-svg-src="/assets/scenes/scene-05-iso-room.svg?v=61ec4d86d6ac" aria-hidden="true"></div>
+            <div class="svg-slot reader-brain-slot" id="profile-rig" data-svg-src="/assets/scenes/scene-07-reader-brain.svg?v=096a84064b29" aria-hidden="true"></div>
 
             <div class="phone-deck-3d" id="phone-deck">
               <div class="phone-chassis">
@@ -135,6 +138,13 @@
                 </div>
               </div>
 
+              <!-- Flat-matte inline sound-wave bridge linking phone to Voice Studio PiP -->
+              <svg class="voice-bridge" id="voice-bridge" viewBox="0 0 32 48" aria-hidden="true">
+                <path class="bridge-wave" d="M2 24 C8 14, 14 34, 20 24 S28 18, 30 24" />
+                <path class="bridge-wave bridge-wave--soft" d="M2 16 C10 10, 18 22, 30 16" />
+                <path class="bridge-wave bridge-wave--soft" d="M2 32 C10 38, 18 26, 30 32" />
+                <circle class="bridge-node" cx="16" cy="24" r="2.8" />
+              </svg>
               <!-- Studio Voice Recording Booth PiP (scene-06-voice-studio.svg + working audio controls!) -->
               <div class="pip-card" id="f-pip-card">
                 <div class="svg-slot voice-studio-slot" id="slot-voice-studio" data-svg-src="/assets/scenes/scene-06-voice-studio.svg?v=3fd7d408e4bb" aria-hidden="true"></div>

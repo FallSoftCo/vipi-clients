@@ -28,13 +28,6 @@
     stroke-linecap: round;
   }
 /* Gentle alive architectural motion */
-  @keyframes tramGlide {
-    0%, 100% { transform: translate(0px, 0px); }
-    25% { transform: translate(-48.5px, 28.0px); }
-    50% { transform: translate(0px, 0px); }
-    75% { transform: translate(64.1px, -37.0px); }
-  }
-.sc-04a #anim-tram { animation: tramGlide 16s ease-in-out infinite; }
 @keyframes rippleDriftA {
     0%, 100% { transform: translate(0px, 0px); opacity: 0.45; }
     50% { transform: translate(12.1px, 7.0px); opacity: 0.85; }
@@ -80,7 +73,7 @@
     100% { transform: translate(280px, -60px); }
   }
 .sc-04a #anim-cloud-shadow { animation: cloudDrift 28s linear infinite alternate; }
-@media (prefers-reduced-motion: reduce) {.sc-04a #anim-tram, .sc-04a #anim-ripple line, .sc-04a #anim-ripple ellipse, .sc-04a #anim-city-beacon .beacon-ring, .sc-04a #anim-city-beacon .beacon-pin, .sc-04a #anim-smoke-city circle, .sc-04a #anim-cloud-shadow {
+@media (prefers-reduced-motion: reduce) {.sc-04a #anim-ripple line, .sc-04a #anim-ripple ellipse, .sc-04a #anim-city-beacon .beacon-ring, .sc-04a #anim-city-beacon .beacon-pin, .sc-04a #anim-smoke-city circle, .sc-04a #anim-cloud-shadow {
       animation: none !important;
     }
 

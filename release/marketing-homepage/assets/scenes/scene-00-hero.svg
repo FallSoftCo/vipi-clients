@@ -97,8 +97,10 @@
   
 </style>
 
-  <!-- Bottom horizon orbital arcs & subtle astrolabe bead markers (strictly below y=620 in center) -->
-  <g id="horizon-arcs" fill="none">
+  <!-- Depth plane: deep horizon orbital arcs & route nodes (subtle parallax) -->
+  <g id="hero-plane-arc">
+    <!-- Bottom horizon orbital arcs & subtle astrolabe bead markers (strictly below y=620 in center) -->
+    <g id="horizon-arcs" fill="none">
     <!-- Whisper corner rising curves framing floating vignettes -->
     <path d="M-20 622 Q 210 648 384 736" stroke="var(--ink-soft)" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 6" stroke-linecap="round"/>
     <path d="M1460 622 Q 1230 648 1056 736" stroke="var(--ink-soft)" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 6" stroke-linecap="round"/>
@@ -149,9 +151,12 @@
       <circle cx="282" cy="566" r="2"/>
       <circle cx="1158" cy="574" r="2.1"/>
     </g>
+    </g>
   </g>
 
-  <!-- Subtle left dawn companion glow arcs peeking delicately from upper-left margin -->
+  <!-- Depth plane: sky (dawn glow, sun, clouds, birds — slowest parallax) -->
+  <g id="hero-plane-sky">
+    <!-- Subtle left dawn companion glow arcs peeking delicately from upper-left margin -->
   <g id="dawn-arc-left" opacity="0.86">
     <circle cx="-18" cy="176" r="126" fill="none" stroke="var(--gold-shade)" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="3 6"/>
     <circle cx="-18" cy="176" r="96" fill="var(--coral)" opacity="0.14"/>
@@ -209,6 +214,17 @@
     <path d="M1148 181 H1201 A6 6 0 0 1 1198 184 H1148 Z" fill="var(--wall-shade)" opacity="0.58"/>
   </g>
 
+  <!-- Soft bird silhouettes near left rooftop -->
+  <g id="anim-bird-1" fill="none" stroke="var(--ink)" stroke-opacity="0.62" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M242 269 Q 250 261 257 268 Q 264 259 274 265"/>
+  </g>
+  <g id="anim-bird-2" fill="none" stroke="var(--ink)" stroke-opacity="0.48" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 220 Q 204 214 210 219 Q 216 212 224 217"/>
+  </g>
+  </g>
+
+  <!-- Depth plane: left rooftop home + waving friend + left ribbon (drifts left/up) -->
+  <g id="hero-plane-left">
   <!-- Animated woven calligraphic speech ribbon drifting up gracefully from balcony window (clear of chimney & cloud!) -->
   <g id="anim-ribbon-l">
     <!-- Twin soft silk streamer (mint + sage whisper contour) -->
@@ -231,14 +247,6 @@
     <circle cx="116" cy="308" r="1.4" fill="var(--berry)" opacity="0.64"/>
     <circle cx="144" cy="272" r="1.35" fill="var(--sage)" opacity="0.65"/>
     <circle cx="170" cy="231" r="1.25" fill="var(--gold-shade)" opacity="0.72"/>
-  </g>
-
-  <!-- Soft bird silhouettes near left rooftop -->
-  <g id="anim-bird-1" fill="none" stroke="var(--ink)" stroke-opacity="0.62" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M242 269 Q 250 261 257 268 Q 264 259 274 265"/>
-  </g>
-  <g id="anim-bird-2" fill="none" stroke="var(--ink)" stroke-opacity="0.48" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M198 220 Q 204 214 210 219 Q 216 212 224 217"/>
   </g>
 
   <!-- LEFT EDGE VIGNETTE: Charming floating isometric rooftop cluster -->
@@ -384,6 +392,47 @@
       <!-- Scalloped awning valance edge -->
       <path d="M66,494 Q71,499 75,498.5 Q80,504 84,503 Q89,508 93,507.5 Q98,512.5 102,512 Q107,517.5 112,517" fill="none" class="ink-fine"/>
 
+      <!-- Friend standing on balcony deck behind wrought-iron railing, waving across to cafe & texting -->
+      <g id="hero-rooftop-friend">
+        <!-- Trousers tucked behind front coping & railing (layered outer ink stroke, zero center seam!) -->
+        <path d="M113,456 L112.5,472 M119,456 L119.5,474" fill="none" stroke="var(--ink)" stroke-width="4.9" stroke-linecap="round"/>
+        <path d="M113,456 L112.5,472 M119,456 L119.5,474" fill="none" stroke="var(--wood-left)" stroke-width="3.0" stroke-linecap="round"/>
+        <!-- Tiny grounded shoes resting on balcony deck behind railing base -->
+        <ellipse cx="113.2" cy="472.2" rx="2.5" ry="1.3" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.8"/>
+        <ellipse cx="120.2" cy="474.1" rx="2.5" ry="1.3" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.8"/>
+        <!-- Raised right arm waving joyfully toward the right cafe terrace (clear of door mullion!) -->
+        <path d="M119.8,445.5 Q124.5,440 125.8,430.5" fill="none" stroke="var(--ink)" stroke-width="4.7" stroke-linecap="round"/>
+        <path d="M119.8,445.5 Q124.5,440 125.8,430.5" fill="none" stroke="var(--berry)" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- Waving hand + delicate motion whisper ticks -->
+        <circle cx="126.1" cy="429.2" r="2.2" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.9"/>
+        <path d="M129.4,425.8 Q131.2,427.6 130.6,429.8 M123.3,425.2 Q121.6,426.8 121.9,428.8" fill="none" stroke="var(--gold-shade)" stroke-width="0.95" stroke-linecap="round" stroke-opacity="0.85"/>
+        <!-- Warm berry knit sweater torso -->
+        <path d="M110.8,445 C111.5,442.8 119.5,442.8 120.4,445 L121.2,457.5 Q116,459.4 110.8,457.5 Z" fill="var(--berry)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round"/>
+        <!-- Cream knit collar trim -->
+        <path d="M113.4,444 Q116.2,446.2 119,444" fill="none" stroke="var(--sun-glint)" stroke-width="1.35" stroke-linecap="round"/>
+        <!-- Left arm bent holding tiny glowing smartphone (layered outer ink!) -->
+        <path d="M111.6,446.2 Q108,450.5 112.4,452.2" fill="none" stroke="var(--ink)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M111.6,446.2 Q108,450.5 112.4,452.2" fill="none" stroke="var(--berry)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="113" cy="452" r="1.85" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.8"/>
+        <!-- Tiny tilted glowing smartphone + soft chime halo -->
+        <circle cx="114.8" cy="448.2" r="4.8" fill="var(--gold-lit)" opacity="0.24"/>
+        <rect x="112.3" y="446" width="4.1" height="5.8" rx="0.9" transform="rotate(-18 114.35 448.9)" fill="var(--gold-lit)" stroke="var(--ink)" stroke-width="0.85"/>
+        <circle cx="114.35" cy="448.2" r="0.7" fill="var(--berry)" opacity="0.82"/>
+        <!-- Seamless neck tucked cleanly behind chin & sweater collar -->
+        <path d="M114.8,441.5 H117.8 V444.5 H114.8 Z" fill="var(--wood-top)"/>
+        <path d="M114.8,441.5 V444.2 M117.8,441.5 V444.2" fill="none" stroke="var(--ink)" stroke-width="0.85" stroke-linecap="round"/>
+        <!-- Expressive head facing right -->
+        <circle cx="116.6" cy="437.6" r="4.7" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="1.0"/>
+        <!-- High bun & warm chestnut hair sweep -->
+        <circle cx="111.6" cy="434.1" r="2.7" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.9"/>
+        <path d="M112,438.2 C111.4,433.4 115.4,431.2 120.2,434.2 C118.2,433.7 115,434.4 113.8,437.2 C113.5,438.2 112.8,439 112,438.2 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.88" stroke-linejoin="round"/>
+        <!-- Warm eye & smile looking right toward the cafe -->
+        <circle cx="119" cy="437.1" r="0.72" fill="var(--ink)"/>
+        <path d="M117.9,439.5 Q119.3,440.5 120.4,439.3" fill="none" stroke="var(--ink)" stroke-width="0.78" stroke-linecap="round"/>
+        <!-- Subtle greeting spark dot above waving hand, clear of golden window frame -->
+        <circle cx="126.2" cy="422.4" r="1.15" fill="var(--berry)" opacity="0.78"/>
+      </g>
+
       <!-- Delicate wrought-iron balcony railing -->
       <g fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round">
         <path d="M80,458 V443 M94,465 V450 M108,472 V457 M122,479 V464 M137,471.5 V456.5 M150,465 V450"/>
@@ -408,7 +457,10 @@
       <circle cx="137" cy="458" r="3.4" fill="var(--sage-mid)" class="ink-fine"/>
     </g>
   </g>
+  </g>
 
+  <!-- Depth plane: right cafe terrace + friends + flying envelope + right ribbon (drifts right/up) -->
+  <g id="hero-plane-right">
   <!-- Animated gentle companion woven calligraphic ribbon drifting up right side (clears cloud bottom cleanly!) -->
   <g id="anim-ribbon-r">
     <path d="M1326 356 C 1364 334, 1374 294, 1334 268 C 1300 246, 1290 232, 1316 218" fill="none" stroke="var(--mint)" stroke-width="12" stroke-linecap="round" opacity="0.68"/>
@@ -577,6 +629,36 @@
       <ellipse cx="1261" cy="498" rx="9" ry="4.5" fill="var(--coral)" class="ink-md"/>
     </g>
 
+    <!-- Friend 1 seated at back-left cafe chair, leaning warmly into conversation -->
+    <g id="hero-cafe-friend-l">
+      <!-- Seated trousers tucked beneath the table edge (layered outer ink stroke, zero center seam!) -->
+      <path d="M1260,496.5 Q1268,497 1269.5,503 L1268,517" fill="none" stroke="var(--ink)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1260,496.5 Q1268,497 1269.5,503 L1268,517" fill="none" stroke="var(--terra-shade)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1263.5,497.5 Q1271.5,498.5 1272.5,504.5 L1271.5,515.5" fill="none" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1263.5,497.5 Q1271.5,498.5 1272.5,504.5 L1271.5,515.5" fill="none" stroke="var(--terra-shade)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Tiny dark shoes grounded on travertine terrace -->
+      <ellipse cx="1269.2" cy="518" rx="3.1" ry="1.6" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.85"/>
+      <ellipse cx="1272.7" cy="516.5" rx="2.9" ry="1.5" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.85"/>
+      <!-- Far right arm lifted warmly mid-story gesturing toward Friend 2 -->
+      <path d="M1264.5,475.5 Q1269.5,476.8 1272.4,479.8" fill="none" stroke="var(--ink)" stroke-width="4.8" stroke-linecap="round"/>
+      <path d="M1264.5,475.5 Q1269.5,476.8 1272.4,479.8" fill="none" stroke="var(--gold)" stroke-width="2.9" stroke-linecap="round"/>
+      <circle cx="1273.1" cy="480" r="1.9" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.85"/>
+      <!-- Warm gold knit sweater torso -->
+      <path d="M1255.8,476 C1256.8,472 1265.2,472 1266.2,476 L1265.6,496 Q1260,498.8 1255.4,495.5 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.05" stroke-linejoin="round"/>
+      <!-- Subtle knit collar rim -->
+      <path d="M1258.2,473.6 Q1261.2,476.1 1264.2,473.6" fill="none" stroke="var(--berry)" stroke-width="1.3" stroke-linecap="round"/>
+      <!-- Seamless neck tucked cleanly behind chin & collar -->
+      <path d="M1259.6,469 H1263.2 V473.6 H1259.6 Z" fill="var(--coral)"/>
+      <path d="M1259.6,469 V473.2 M1263.2,469 V473.2" fill="none" stroke="var(--ink)" stroke-width="0.85" stroke-linecap="round"/>
+      <!-- Smiling head facing right toward Friend 2 -->
+      <circle cx="1262.4" cy="464.5" r="5.3" fill="var(--coral)" stroke="var(--ink)" stroke-width="1.0"/>
+      <!-- Soft chestnut bob hair framing back & brow -->
+      <path d="M1256.9,466.8 C1255.6,460.2 1261.4,457.1 1266.8,460.6 C1264.1,460.4 1260.7,461.4 1259.4,465.2 C1258.9,466.6 1258.8,468.2 1258.4,469.6 C1257.1,469.5 1256.4,468.1 1256.9,466.8 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <!-- Tiny eye & warm smile looking across table -->
+      <circle cx="1265.1" cy="464" r="0.78" fill="var(--ink)"/>
+      <path d="M1263.8,466.8 Q1265.5,467.9 1266.7,466.4" fill="none" stroke="var(--ink)" stroke-width="0.82" stroke-linecap="round"/>
+    </g>
+
     <!-- Little round isometric bistro table + tiny espresso cup + steam -->
     <g id="cafe-bistro-table">
       <ellipse cx="1285" cy="524" rx="22" ry="9" fill="var(--shadow-ink)" opacity="0.13"/>
@@ -601,6 +683,13 @@
       </g>
     </g>
 
+    <!-- Friend 1 near arm resting warmly on top of tabletop beside espresso cup (layered outer ink!) -->
+    <g id="hero-cafe-friend-l-arm">
+      <path d="M1258.5,476.5 Q1261.5,485.5 1271.5,487.5" fill="none" stroke="var(--ink)" stroke-width="5.1" stroke-linecap="round"/>
+      <path d="M1258.5,476.5 Q1261.5,485.5 1271.5,487.5" fill="none" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="1272.2" cy="487.5" r="2.1" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.88"/>
+    </g>
+
     <!-- Front-right bentwood café chair (refined symmetrical Thonet hoop!) -->
     <g id="cafe-chair-r">
       <ellipse cx="1312" cy="536" rx="10" ry="4.5" fill="var(--shadow-ink)" opacity="0.12"/>
@@ -611,5 +700,44 @@
       <path d="M1310,519 C 1310,498 1323,499 1319,520" fill="none" stroke="var(--ink)" stroke-width="1.05" stroke-linecap="round"/>
       <ellipse cx="1311" cy="521" rx="9" ry="4.5" fill="var(--mint)" class="ink-md"/>
     </g>
+
+    <!-- Friend 2 seated at front-right cafe chair, chatting over coffee & checking a phone note -->
+    <g id="hero-cafe-friend-r">
+      <!-- Seated trousers tucked forward-left toward travertine floor (layered outer ink stroke, zero center seam!) -->
+      <path d="M1309,519.5 Q1299.5,517 1297.5,522.5 L1296.5,534" fill="none" stroke="var(--ink)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1309,519.5 Q1299.5,517 1297.5,522.5 L1296.5,534" fill="none" stroke="var(--wood-left)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1311.5,521 Q1302.5,519.5 1301.2,524.5 L1300.8,536" fill="none" stroke="var(--ink)" stroke-width="5.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1311.5,521 Q1302.5,519.5 1301.2,524.5 L1300.8,536" fill="none" stroke="var(--wood-left)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Tiny dark shoes on terrace deck -->
+      <ellipse cx="1295.4" cy="534.5" rx="3.1" ry="1.6" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.85"/>
+      <ellipse cx="1299.6" cy="536.6" rx="3" ry="1.55" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.85"/>
+      <!-- Sage sweater torso in warm 3/4 rear-side pose facing Friend 1 -->
+      <path d="M1302.2,497.5 C1303,493.2 1311.2,493 1312.6,497.2 L1314.8,518.5 Q1309,522 1303.6,518.2 Z" fill="var(--sage)" stroke="var(--ink)" stroke-width="1.05" stroke-linejoin="round"/>
+      <!-- Soft curved coral scarf/collar wrap -->
+      <path d="M1303.2,495.8 Q1307.8,499.4 1312.0,495.8" fill="none" stroke="var(--coral)" stroke-width="1.75" stroke-linecap="round"/>
+      <!-- Near arm lifted slightly holding phone clearly above yellow postcard (layered outer ink!) -->
+      <path d="M1304,497.5 Q1299.2,498.5 1295.6,491.8" fill="none" stroke="var(--ink)" stroke-width="5.1" stroke-linecap="round"/>
+      <path d="M1304,497.5 Q1299.2,498.5 1295.6,491.8" fill="none" stroke="var(--sage)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="1295.1" cy="491" r="2.0" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.88"/>
+      <!-- Tiny glowing smartphone lifted clearly off postcard with chime dot -->
+      <circle cx="1292.6" cy="486.8" r="4.5" fill="var(--gold-lit)" opacity="0.22"/>
+      <rect x="1290.6" y="483.8" width="4.2" height="6.2" rx="0.9" transform="rotate(20 1292.7 486.9)" fill="var(--gold-lit)" stroke="var(--ink)" stroke-width="0.85"/>
+      <circle cx="1292.6" cy="486.5" r="0.72" fill="var(--berry)" opacity="0.85"/>
+      <!-- Seamless neck tucked cleanly behind chin & collar -->
+      <path d="M1304.8,489.6 H1308.4 V494.6 H1304.8 Z" fill="var(--wood-top)"/>
+      <path d="M1304.8,489.6 V494.2 M1308.4,489.6 V494.2" fill="none" stroke="var(--ink)" stroke-width="0.85" stroke-linecap="round"/>
+      <!-- Expressive head turned up-left toward Friend 1 -->
+      <circle cx="1305.5" cy="485.8" r="5.3" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="1.0"/>
+      <!-- Textured dark chestnut hair hugging back/top of head -->
+      <path d="M1301.4,483.4 C1304,478.8 1311.2,479.8 1311.4,485.8 C1311.6,488.8 1309.4,491.1 1307.2,490.6 C1307.4,488.4 1307.2,485.6 1305.2,484 C1304,483.1 1302.6,483.4 1301.4,483.4 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <!-- Tiny eye & smile looking up-left at Friend 1 -->
+      <circle cx="1302.6" cy="485.5" r="0.78" fill="var(--ink)"/>
+      <path d="M1301.4,488.2 Q1302.8,489.2 1304.1,488" fill="none" stroke="var(--ink)" stroke-width="0.8" stroke-linecap="round"/>
+      <!-- Whisper conversation sparkle dots rising gently between the two friends -->
+      <circle cx="1291.5" cy="474" r="1.25" fill="var(--berry)" opacity="0.75"/>
+      <circle cx="1295.5" cy="469.5" r="1.05" fill="var(--gold-shade)" opacity="0.8"/>
+      <path d="M1288.2,471.5 Q1290.5,468.5 1293,470.5" fill="none" stroke="var(--ink-soft)" stroke-opacity="0.48" stroke-width="0.9" stroke-linecap="round"/>
+    </g>
+  </g>
   </g>
 </svg>

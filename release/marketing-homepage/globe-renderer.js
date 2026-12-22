@@ -37,36 +37,110 @@ function projectVec(v, cosLat0, sinLat0, cosLam0, sinLam0, lift = 1) {
   return [rz * lift, -(cosLat0 * ry - sinLat0 * rx) * lift, sinLat0 * ry + cosLat0 * rx];
 }
 
+function arcLift(t) { return 1 + Math.sin(t * Math.PI) * 0.105; }
+
+function evalArcPoint(av, bv, t, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0) {
+  const tt = Math.max(0, Math.min(1, t));
+  const [x, y, z] = projectVec(slerpVec(av, bv, tt), cosLat0, sinLat0, cosLam0, sinLam0, arcLift(tt));
+  return [cx + x * R, cy + y * R, z];
+}
+
+function evalArcTangent(av, bv, t, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0) {
+  const eps = 0.008;
+  const [x0, y0] = evalArcPoint(av, bv, t - eps, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+  const [x1, y1] = evalArcPoint(av, bv, t + eps, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+  return Math.hypot(x1 - x0, y1 - y0) < 1e-6 ? 0 : Math.atan2(y1 - y0, x1 - x0);
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawCourierEnvelope(ctx, px, py, z, angleRad, scale, pulsePhase, pal, arcColor, sealColor) {
+  const pulse = 1 + 0.065 * Math.sin(pulsePhase * Math.PI * 2);
+  const haloPulse = 1 + 0.24 * Math.sin(pulsePhase * Math.PI * 2);
+  let drawAngle = angleRad;
+  if (drawAngle > Math.PI * 0.5) drawAngle -= Math.PI;
+  else if (drawAngle < -Math.PI * 0.5) drawAngle += Math.PI;
+
+  ctx.save();
+  ctx.translate(px, py);
+  // Soft flat-matte pulse halo & fine dashed echo ring
+  ctx.beginPath(); ctx.arc(0, 0, 17.5 * scale * haloPulse, 0, Math.PI * 2);
+  ctx.fillStyle = arcColor; ctx.globalAlpha = 0.16; ctx.fill();
+  ctx.globalAlpha = 0.44; ctx.setLineDash([2.5, 3.2]);
+  ctx.strokeStyle = arcColor; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.arc(0, 0, 15.8 * scale * (0.96 + 0.06 * pulse), 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+  ctx.rotate(drawAngle);
+  const depthScale = 0.88 + 0.16 * Math.max(0, Math.min(1, z));
+  ctx.scale(scale * depthScale * pulse, scale * depthScale * pulse);
+
+  const hw = 12, hh = 8;
+  // Flat-matte offset shadow & rounded paper body
+  roundRectPath(ctx, -hw + 1.5, -hh + 1.9, hw * 2, hh * 2, 2.5);
+  ctx.fillStyle = pal.envShadow; ctx.fill();
+  roundRectPath(ctx, -hw, -hh, hw * 2, hh * 2, 2.5);
+  ctx.fillStyle = pal.envPaper; ctx.fill();
+
+  // Warm bottom inner fold facet & crease hairlines
+  ctx.beginPath(); ctx.moveTo(-hw + 1, hh - 0.8); ctx.lineTo(0, -0.5); ctx.lineTo(hw - 1, hh - 0.8); ctx.closePath();
+  ctx.fillStyle = pal.envFold; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-hw + 1.2, hh - 1.1); ctx.lineTo(-2.6, 0.2); ctx.moveTo(hw - 1.2, hh - 1.1); ctx.lineTo(2.6, 0.2);
+  ctx.strokeStyle = pal.envCrease; ctx.lineWidth = 0.85; ctx.lineCap = 'round'; ctx.stroke();
+  roundRectPath(ctx, -hw, -hh, hw * 2, hh * 2, 2.5);
+  ctx.strokeStyle = pal.envInk; ctx.lineWidth = 1.35; ctx.stroke();
+
+  // Upper folded gold flap + flat lit top highlight
+  ctx.beginPath(); ctx.moveTo(-hw + 0.9, -hh + 0.9); ctx.lineTo(hw - 0.9, -hh + 0.9); ctx.lineTo(0, 2.0); ctx.closePath();
+  ctx.fillStyle = pal.envFlap; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-hw + 2.4, -hh + 1.45); ctx.lineTo(hw - 2.4, -hh + 1.45);
+  ctx.lineTo(hw - 4.4, -hh + 3.2); ctx.lineTo(-hw + 4.4, -hh + 3.2); ctx.closePath();
+  ctx.fillStyle = pal.envFlapLit; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-hw + 0.8, -hh + 1.0); ctx.lineTo(0, 2.1); ctx.lineTo(hw - 0.8, -hh + 1.0);
+  ctx.strokeStyle = pal.envInk; ctx.lineWidth = 1.15; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // Circular plum/sage wax seal perched at flap apex
+  const sy = 1.3;
+  ctx.beginPath(); ctx.arc(0.5, sy + 0.8, 4.7, 0, Math.PI * 2); ctx.fillStyle = pal.envShadow; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, sy, 4.7, 0, Math.PI * 2);
+  ctx.fillStyle = sealColor; ctx.fill(); ctx.strokeStyle = pal.envInk; ctx.lineWidth = 1.0; ctx.stroke();
+
+  // Miniature padlock shackle, brass body, keyhole & crisp glint
+  ctx.beginPath(); ctx.arc(0, sy - 0.5, 1.55, Math.PI, 0, false);
+  ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; ctx.stroke();
+  roundRectPath(ctx, -2.3, sy - 0.5, 4.6, 3.6, 0.8);
+  ctx.fillStyle = pal.lockBody; ctx.fill(); ctx.strokeStyle = pal.envInk; ctx.lineWidth = 0.72; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, sy + 1.05, 0.65, 0, Math.PI * 2); ctx.fillStyle = pal.envInk; ctx.fill();
+  ctx.beginPath(); ctx.arc(-2.5, sy - 2.3, 0.68, 0, Math.PI * 2);
+  ctx.fillStyle = pal.lockGlint; ctx.globalAlpha = 0.9; ctx.fill();
+  ctx.restore();
+}
+
 const PALETTES = {
   light: {
-    ocean: '#EFE4CC',
-    oceanRim: '#2E1D2C',
-    graticule: 'rgba(46, 29, 44, 0.10)',
-    land: '#E1D3B9',
-    landStroke: 'rgba(46, 29, 44, 0.34)',
-    hl: ['', '#F5CC6B', '#C9DEC0', '#EEAE9B'],
-    arcSingle: '#8D3652',
-    arcGroup: '#2E6F53',
-    pulseBg: '#2E6F53',
-    pulseFg: '#FFF8ED',
-    pinA: '#8D3652',
-    pinB: '#2E6F53',
-    glow: 'rgba(245, 204, 107, 0.30)',
+    ocean: '#EFE4CC', oceanRim: '#2E1D2C', graticule: 'rgba(46, 29, 44, 0.10)',
+    land: '#E1D3B9', landStroke: 'rgba(46, 29, 44, 0.34)', hl: ['', '#F5CC6B', '#C9DEC0', '#EEAE9B'],
+    arcSingle: '#8D3652', arcGroup: '#2E6F53', pulseBg: '#2E6F53', pulseFg: '#FFF8ED',
+    pinA: '#8D3652', pinB: '#2E6F53', glow: 'rgba(245, 204, 107, 0.30)',
+    envPaper: '#FFFDF8', envInk: '#2E1D2C', envFlap: '#F5CC6B', envFlapLit: '#FFE588',
+    envFold: 'rgba(245, 204, 107, 0.24)', envCrease: 'rgba(46, 29, 44, 0.34)', envShadow: 'rgba(46, 29, 44, 0.18)',
+    sealSingle: '#8D3652', sealGroup: '#2E6F53', lockBody: '#F5CC6B', lockGlint: '#FFFDF8',
   },
   dark: {
-    ocean: '#281F29',
-    oceanRim: '#F5CC6B',
-    graticule: 'rgba(247, 236, 224, 0.09)',
-    land: '#3A2E3C',
-    landStroke: 'rgba(247, 236, 224, 0.25)',
-    hl: ['', '#E6BC5A', '#4D8067', '#CF8C78'],
-    arcSingle: '#F49AAE',
-    arcGroup: '#73C59E',
-    pulseBg: '#73C59E',
-    pulseFg: '#1B141C',
-    pinA: '#F49AAE',
-    pinB: '#73C59E',
-    glow: 'rgba(245, 204, 107, 0.24)',
+    ocean: '#281F29', oceanRim: '#F5CC6B', graticule: 'rgba(247, 236, 224, 0.09)',
+    land: '#3A2E3C', landStroke: 'rgba(247, 236, 224, 0.25)', hl: ['', '#E6BC5A', '#4D8067', '#CF8C78'],
+    arcSingle: '#F49AAE', arcGroup: '#73C59E', pulseBg: '#73C59E', pulseFg: '#1B141C',
+    pinA: '#F49AAE', pinB: '#73C59E', glow: 'rgba(245, 204, 107, 0.24)',
+    envPaper: '#F7ECE0', envInk: '#221723', envFlap: '#F5CC6B', envFlapLit: '#FFF0AA',
+    envFold: 'rgba(230, 188, 90, 0.28)', envCrease: 'rgba(34, 23, 35, 0.38)', envShadow: 'rgba(12, 8, 13, 0.34)',
+    sealSingle: '#A63A5D', sealGroup: '#2E6F53', lockBody: '#FFE588', lockGlint: '#FFF8ED',
   },
 };
 
@@ -145,6 +219,22 @@ export class VipiGlobe {
     const phi0 = lat * DEG;
     const [x, y, z] = projectPoint(ll[0], ll[1], Math.cos(phi0), Math.sin(phi0), lam0);
     return [this.vw * 0.5 + x * R, this.vh * 0.48 + y * R, z];
+  }
+
+  // Returns viewport-space [px, py, z, angleRad] along the elevated great-circle arc
+  projectArcPoint(fromName, toName, t, lon, lat, radiusScale = 1) {
+    const cx = this.vw * 0.5, cy = this.vh * 0.48;
+    const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
+    if (!aLL || !bLL) return [cx, cy, 1, 0];
+    const tt = Math.max(0, Math.min(1, t));
+    const R = this.baseRadius() * radiusScale;
+    const lam0 = lon * DEG, phi0 = lat * DEG;
+    const cosLat0 = Math.cos(phi0), sinLat0 = Math.sin(phi0);
+    const cosLam0 = Math.cos(lam0), sinLam0 = Math.sin(lam0);
+    const av = lonLatToVec(aLL[0], aLL[1]), bv = lonLatToVec(bLL[0], bLL[1]);
+    const [px, py, z] = evalArcPoint(av, bv, tt, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+    const angleRad = evalArcTangent(av, bv, tt, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+    return [px, py, z, angleRad];
   }
 
   draw(state) {
@@ -249,50 +339,99 @@ export class VipiGlobe {
       ctx.stroke();
     }
 
-    const drawArc = (fromName, toName, prog, color, wAdj = 0, showDot = true, phase = 0) => {
+    const zoomEnv = Math.max(0.8, Math.min(1.42, Math.pow(state.radiusScale || 1, 0.35)));
+    const dashBase = state.arcDashOffset !== undefined ? state.arcDashOffset : null;
+    const envelopes = [];
+
+    const traceArc = (av, bv, tStart, tEnd, steps) => {
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i <= steps; i += 1) {
+        const t = tStart + (tEnd - tStart) * (i / steps);
+        const [px, py, z] = evalArcPoint(av, bv, t, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+        if (z > -0.15) {
+          if (!pen) { ctx.moveTo(px, py); pen = true; }
+          else ctx.lineTo(px, py);
+        } else pen = false;
+      }
+      ctx.stroke();
+    };
+
+    const drawArc = (fromName, toName, prog, color, wAdj = 0, showEnv = true, phase = 0, sealColor = pal.sealSingle, sizeMult = 1) => {
       if (prog <= 0.005) return;
       const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
       if (!aLL || !bLL) return;
       const av = lonLatToVec(aLL[0], aLL[1]), bv = lonLatToVec(bLL[0], bLL[1]);
-      const steps = 42, maxStep = Math.floor(steps * Math.min(1, prog));
+      const progC = Math.min(1, prog);
+      const dashOff = dashBase !== null ? dashBase : phase * 26;
+      const lw = Math.max(1.2, 2.5 + wAdj);
+
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(1.2, 2.5 + wAdj);
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      let pen = false, head = null;
-      for (let i = 0; i <= maxStep; i += 1) {
-        const t = i / steps;
-        const v = slerpVec(av, bv, t);
-        const lift = 1 + Math.sin(t * Math.PI) * 0.105;
-        const [x, y, z] = projectVec(v, cosLat0, sinLat0, cosLam0, sinLam0, lift);
-        if (z > -0.15) {
-          const px = cx + x * R, py = cy + y * R;
-          if (!pen) { ctx.moveTo(px, py); pen = true; }
-          else ctx.lineTo(px, py);
-          head = [px, py];
-        } else pen = false;
+      ctx.strokeStyle = color;
+      // Subtle solid under-track so path stays legible across continents
+      ctx.setLineDash([]);
+      ctx.lineWidth = lw;
+      ctx.globalAlpha = showEnv ? 0.28 : 0.22;
+      traceArc(av, bv, 0, progC, 48);
+
+      // Animated growing dashed trail behind the flying envelope
+      ctx.setLineDash(showEnv ? [7.5, 6.5] : [4.5, 6]);
+      ctx.lineDashOffset = -dashOff;
+      ctx.lineWidth = showEnv ? Math.max(1.4, lw - 0.1) : Math.max(1.0, 1.5 + wAdj);
+      ctx.globalAlpha = showEnv ? 0.9 : 0.54;
+      traceArc(av, bv, 0, progC, 48);
+
+      // Solid wake + graduated motion dots directly behind each courier envelope
+      ctx.setLineDash([]);
+      if (showEnv && progC > 0.06) {
+        const wakeStart = Math.max(0, progC - 0.15);
+        ctx.lineWidth = lw + 0.3;
+        ctx.globalAlpha = 0.85;
+        traceArc(av, bv, wakeStart, progC, 12);
+        [0.08, 0.135, 0.19].forEach((lag, idx) => {
+          const dt = progC - lag;
+          if (dt <= 0.02) return;
+          const [dx, dy, dz] = evalArcPoint(av, bv, dt, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+          if (dz > -0.12) {
+            ctx.beginPath(); ctx.arc(dx, dy, 2.9 - idx * 0.55, 0, Math.PI * 2);
+            ctx.fillStyle = idx === 0 ? pal.envFlap : color;
+            ctx.globalAlpha = 0.82 - idx * 0.18; ctx.fill();
+          }
+        });
       }
-      ctx.stroke();
+      ctx.globalAlpha = 1;
+
       const [ax, ay, az] = projectVec(av, cosLat0, sinLat0, cosLam0, sinLam0, 1);
-      if (az > 0) { ctx.beginPath(); ctx.arc(cx + ax * R, cy + ay * R, 4.5, 0, Math.PI * 2); ctx.fillStyle = pal.pinA; ctx.fill(); }
-      if (prog > 0.92) {
-        const [bx, by, bz] = projectVec(bv, cosLat0, sinLat0, cosLam0, sinLam0, 1);
-        if (bz > 0) { ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 5.5, 0, Math.PI * 2); ctx.fillStyle = pal.pinB; ctx.fill(); }
+      if (az > 0) {
+        ctx.beginPath(); ctx.arc(cx + ax * R, cy + ay * R, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = pal.pinA; ctx.fill();
+        ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.0; ctx.stroke();
       }
-      if (showDot && head) {
-        const pulse = 1 + 0.35 * Math.sin(phase * Math.PI * 2);
-        ctx.beginPath(); ctx.arc(head[0], head[1], 11 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = color; ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(head[0], head[1], 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = pal.pulseBg; ctx.fill();
-        ctx.strokeStyle = pal.pulseFg; ctx.lineWidth = 1.6; ctx.stroke();
+      const [bx, by, bz] = projectVec(bv, cosLat0, sinLat0, cosLam0, sinLam0, 1);
+      if (showEnv && bz > 0 && progC > 0.45) {
+        ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 7.8 + 1.6 * Math.sin(phase * Math.PI * 2), 0, Math.PI * 2);
+        ctx.strokeStyle = pal.pinB; ctx.globalAlpha = 0.38; ctx.lineWidth = 1.25; ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (progC > 0.92 && bz > 0) {
+        ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = pal.pinB; ctx.fill();
+        ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.1; ctx.stroke();
       }
       ctx.restore();
+
+      if (showEnv) {
+        const [hx, hy, hz] = evalArcPoint(av, bv, progC, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+        if (hz > -0.12) {
+          const ang = evalArcTangent(av, bv, progC, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
+          envelopes.push([hx, hy, hz, ang, zoomEnv * sizeMult, phase, color, sealColor]);
+        }
+      }
     };
 
     if (state.arcProgress > 0.01) {
-      drawArc('nyc', state.targetCity || 'tokyo', state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3);
+      drawArc('nyc', state.targetCity || 'tokyo', state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3, pal.sealSingle, 1.16);
     }
     const gf = state.groupFanout || 0;
     if (gf > 0.01) {
@@ -303,8 +442,17 @@ export class VipiGlobe {
         });
       }
       GROUP_TARGETS.forEach((city, i) => {
-        drawArc('nyc', city, Math.max(0, Math.min(1, (gf - i * 0.08) / 0.65)), i % 2 === 0 ? pal.arcSingle : pal.arcGroup, 0.6, true, gf * 4 + i * 0.22);
+        const isEven = i % 2 === 0;
+        drawArc(
+          'nyc', city, Math.max(0, Math.min(1, (gf - i * 0.08) / 0.65)),
+          isEven ? pal.arcSingle : pal.arcGroup, 0.6, true, gf * 4 + i * 0.22,
+          isEven ? pal.sealSingle : pal.sealGroup, 0.9,
+        );
       });
     }
+    // Render all courier envelopes on top so no arc line slashes across a seal
+    envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
+      drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
+    });
   }
 }

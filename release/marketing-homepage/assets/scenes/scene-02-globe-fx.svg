@@ -62,7 +62,9 @@
       fill: var(--ink);
     }
 .sc-02 .glyph-lat {
-      font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+      font-family: Georgia, "Noto Serif", "Times New Roman", serif;
+      font-size: 20.5px;
+      font-weight: 500;
     }
 .sc-02 .glyph-cjk {
       font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", "Noto Serif CJK KR", "Hiragino Mincho ProN", "Yu Gothic", serif;
@@ -277,95 +279,99 @@
     </g>
   </g>
 
-  <!-- Layer 6: Multilingual Script Medallions (far left & right orbital edges) -->
-  <g id="anim-pill-1" class="anim-anchor" style="transform-origin:118px 224px;">
-    <g transform="translate(118 224) rotate(-5)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="27.3" y1="10.4" x2="42.0" y2="16.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="44.5" cy="16.0" r="1.8" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="-19.5" cy="0" r="3.6" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="5.5" y="6.5" class="pill-glyph glyph-cjk">あ</text>
+  <!-- Layer 6: Multilingual Script Medallions (far left & right orbital edges, clustered for lateral parallax) -->
+  <g id="pill-cluster-l">
+    <g id="anim-pill-1" class="anim-anchor" style="transform-origin:118px 224px;">
+      <g transform="translate(118 224) rotate(-5)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="27.3" y1="10.4" x2="42.0" y2="16.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="44.5" cy="16.0" r="1.8" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="-19.5" cy="0" r="3.6" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="5.5" y="6.5" class="pill-glyph glyph-cjk">あ</text>
+      </g>
+    </g>
+    <g id="anim-pill-2" class="anim-anchor" style="transform-origin:92px 376px;">
+      <g transform="translate(92 376) rotate(3)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="27.3" y1="-2.0" x2="42.0" y2="-3.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="44.5" cy="-3.0" r="1.8" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--mint)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="19.5" cy="0" r="3.6" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="-5.5" y="7.0" class="pill-glyph glyph-lat">ñ</text>
+      </g>
+    </g>
+    <g id="anim-pill-5" class="anim-anchor" style="transform-origin:242px 122px;">
+      <g transform="translate(242 122) rotate(5)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="22.1" y1="15.6" x2="34.0" y2="24.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="36.5" cy="24.0" r="1.8" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-25.6" y="-14.0" width="56" height="34" rx="17.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-28.0" y="-17.0" width="56" height="34" rx="17.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="-15.5" cy="0" r="3.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="5.5" y="5.0" class="pill-glyph glyph-lat">ç</text>
+      </g>
     </g>
   </g>
-  <g id="anim-pill-2" class="anim-anchor" style="transform-origin:92px 376px;">
-    <g transform="translate(92 376) rotate(3)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="27.3" y1="-2.0" x2="42.0" y2="-3.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="44.5" cy="-3.0" r="1.8" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--mint)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="19.5" cy="0" r="3.6" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="-5.5" y="5.8" class="pill-glyph glyph-lat">ñ</text>
+  <g id="pill-cluster-r">
+    <g id="anim-pill-3" class="anim-anchor" style="transform-origin:1094px 336px;">
+      <g transform="translate(1094 336) rotate(-3)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="-27.3" y1="2.6" x2="-42.0" y2="4.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="-44.5" cy="4.0" r="1.8" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="-19.5" cy="0" r="3.6" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="5.5" y="5.2" class="pill-glyph glyph-ar">ع</text>
+      </g>
     </g>
-  </g>
-  <g id="anim-pill-3" class="anim-anchor" style="transform-origin:1094px 336px;">
-    <g transform="translate(1094 336) rotate(-3)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="-27.3" y1="2.6" x2="-42.0" y2="4.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="-44.5" cy="4.0" r="1.8" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="-19.5" cy="0" r="3.6" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="5.5" y="5.2" class="pill-glyph glyph-ar">ع</text>
+    <g id="anim-pill-4" class="anim-anchor" style="transform-origin:1068px 496px;">
+      <g transform="translate(1068 496) rotate(4)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="-27.3" y1="-10.4" x2="-42.0" y2="-16.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="-44.5" cy="-16.0" r="1.8" fill="var(--gold-shade)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--mint)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="19.5" cy="0" r="3.6" fill="var(--gold-shade)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="-5.5" y="6.6" class="pill-glyph glyph-dev">स</text>
+      </g>
     </g>
-  </g>
-  <g id="anim-pill-4" class="anim-anchor" style="transform-origin:1068px 496px;">
-    <g transform="translate(1068 496) rotate(4)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="-27.3" y1="-10.4" x2="-42.0" y2="-16.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="-44.5" cy="-16.0" r="1.8" fill="var(--gold-shade)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-29.6" y="-16.0" width="64" height="38" rx="19.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-32.0" y="-19.0" width="64" height="38" rx="19.0" fill="var(--mint)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="19.5" cy="0" r="3.6" fill="var(--gold-shade)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="-5.5" y="6.6" class="pill-glyph glyph-dev">स</text>
-    </g>
-  </g>
-  <g id="anim-pill-5" class="anim-anchor" style="transform-origin:242px 122px;">
-    <g transform="translate(242 122) rotate(5)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="22.1" y1="15.6" x2="34.0" y2="24.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="36.5" cy="24.0" r="1.8" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-25.6" y="-14.0" width="56" height="34" rx="17.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-28.0" y="-17.0" width="56" height="34" rx="17.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="-15.5" cy="0" r="3.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="5.5" y="4.6" class="pill-glyph glyph-lat">ç</text>
-    </g>
-  </g>
-  <g id="anim-pill-6" class="anim-anchor" style="transform-origin:950px 626px;">
-    <g transform="translate(950 626) rotate(-4)">
-      <!-- Tiny cartographic tether dot toward globe orbit -->
-      <line x1="-23.4" y1="-14.3" x2="-36.0" y2="-22.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
-      <circle cx="-38.5" cy="-22.0" r="1.8" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7"/>
-      <!-- Flat matte offset shadow -->
-      <rect x="-26.6" y="-14.0" width="58" height="34" rx="17.0" fill="var(--ink)" opacity="0.10"/>
-      <!-- Matte pill body with fine ink stroke -->
-      <rect x="-29.0" y="-17.0" width="58" height="34" rx="17.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
-      <!-- Delicate inner accent dot -->
-      <circle cx="16.5" cy="0" r="3.6" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.9"/>
-      <!-- Crisp script glyph -->
-      <text x="-5.5" y="6.5" class="pill-glyph glyph-cjk">한</text>
+    <g id="anim-pill-6" class="anim-anchor" style="transform-origin:950px 626px;">
+      <g transform="translate(950 626) rotate(-4)">
+        <!-- Tiny cartographic tether dot toward globe orbit -->
+        <line x1="-23.4" y1="-14.3" x2="-36.0" y2="-22.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
+        <circle cx="-38.5" cy="-22.0" r="1.8" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7"/>
+        <!-- Flat matte offset shadow -->
+        <rect x="-26.6" y="-14.0" width="58" height="34" rx="17.0" fill="var(--ink)" opacity="0.10"/>
+        <!-- Matte pill body with fine ink stroke -->
+        <rect x="-29.0" y="-17.0" width="58" height="34" rx="17.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.65"/>
+        <!-- Delicate inner accent dot -->
+        <circle cx="16.5" cy="0" r="3.6" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Crisp script glyph -->
+        <text x="-5.5" y="6.5" class="pill-glyph glyph-cjk">한</text>
+      </g>
     </g>
   </g>
 

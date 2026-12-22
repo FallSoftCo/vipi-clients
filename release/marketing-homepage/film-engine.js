@@ -1,11 +1,6 @@
-/* Master 13-Beat Scroll Film Engine — inline SVG scene loader + ambient animation gating + continuous camera motion */
-import { VipiGlobe } from './globe-renderer.js?v=91d819d788e5';
-
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const seg = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
-const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const lerp = (a, b, t) => a + (b - a) * t;
-const logZoom = (s0, s1, t) => s0 * Math.pow(s1 / s0, clamp01(t));
+/* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
+import { VipiGlobe } from './globe-renderer.js?v=1d47454cd261';
+import { createChoreographer, clamp01, seg, easeIO, lerp, showEl } from './scene-choreography.js';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -32,15 +27,6 @@ function scramble(from, to, t) {
     else out += HEX_POOL[(i * 7 + Math.floor(k * 23)) % HEX_POOL.length];
   }
   return out;
-}
-
-function showEl(el, vis, op, tf) {
-  if (!el) return;
-  el.style.visibility = vis ? 'visible' : 'hidden';
-  el.style.opacity = clamp01(op).toFixed(3);
-  el.style.pointerEvents = vis && op > 0.5 ? 'auto' : 'none';
-  el.classList.toggle('is-paused', !vis);
-  if (tf !== undefined) el.style.transform = tf;
 }
 
 function syncFullBleedSvgFraming() {
@@ -123,12 +109,13 @@ export function initFilm(clips = {}) {
   const groupIsoSlot = document.getElementById('slot-group-iso');
   const lyPhoto = document.getElementById('ly-photo');
   const photoWrap = document.getElementById('photo-imm-wrap');
-  const photoTags = [...document.querySelectorAll('.f-obj-box, .f-obj-tag')];
   const lyFinale = document.getElementById('ly-finale');
   const slotCafe = document.getElementById('slot-cafe');
   const finaleCta = document.getElementById('finale-cta');
 
-  const globe = new VipiGlobe(document.getElementById('film-globe-canvas'));
+  const choreo = createChoreographer();
+  const globeCanvas = document.getElementById('film-globe-canvas');
+  const globe = new VipiGlobe(globeCanvas);
   const params = new URLSearchParams(location.search);
   const snap = params.get('snap') === '1';
   const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
@@ -194,101 +181,88 @@ export function initFilm(clips = {}) {
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.035));
     if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.935);
 
-    // === 0: Hero morning frame ===
-    const tFly = easeIO(seg(p, 0.018, 0.072));
-    showEl(lyTitle, p < 0.082, 1 - seg(tFly, 0.25, 0.88), `translate3d(0, ${lerp(0, -vh * 0.14, tFly).toFixed(1)}px, 0) scale(${logZoom(1, 1.18, tFly).toFixed(3)})`);
+    // === 0: Hero Pull-Back & Multi-Plane Parallax Split ===
+    choreo.hero(lyTitle, p, vh);
 
-    // === Globe state (Beats 2-3 & Beat 10) ===
+    // === Globe state (Beats 2-3 eastward orbital pan & Beat 10 wide pull-out) ===
     const gPhase1 = p < 0.5;
-    let gLon = -55, gLat = 24, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gOp = 0;
-    if (gPhase1 && p > 0.145 && p < 0.352) {
+    let gLon = -68, gLat = 34, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gOp = 0;
+    let gSweep = 0, gDir = 1, gPanX = 0;
+    if (gPhase1 && p > 0.148 && p < 0.352) {
       gVis = true;
-      const enter = easeIO(seg(p, 0.145, 0.19));
-      const dive = easeIO(seg(p, 0.295, 0.348));
-      gLon = lerp(-55, cfg.destLon, easeIO(seg(p, 0.18, 0.335)));
-      gLat = lerp(28, cfg.destLat, easeIO(seg(p, 0.18, 0.335)));
-      gRScale = logZoom(0.65, 1.0, enter) * logZoom(1.0, 4.2, dive);
-      gHl = easeIO(seg(p, 0.175, 0.235));
-      gArc = easeIO(seg(p, 0.23, 0.295));
-      gOp = enter * (1 - seg(dive, 0.65, 1));
-    } else if (!gPhase1 && p > 0.805 && p < 0.905) {
+      const enter = easeIO(seg(p, 0.155, 0.212));
+      const pan = easeIO(seg(p, 0.215, 0.325));
+      const dive = easeIO(seg(p, 0.305, 0.350));
+      gArc = easeIO(seg(p, 0.215, 0.305));
+      gLon = lerp(-68, cfg.destLon, pan);
+      gLat = lerp(34, cfg.destLat, pan);
+      const arcPt = globe.projectArcPoint?.('nyc', cfg.city, gArc, gLon, gLat, 1);
+      gPanX = Array.isArray(arcPt)
+        ? Math.max(-42, Math.min(42, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
+        : lerp(32, -34, pan) * (1 - dive);
+      gRScale = lerp(0.68, 1.0, enter) * lerp(1.0, 2.35, dive);
+      gHl = easeIO(seg(p, 0.175, 0.240));
+      gOp = enter * (1 - seg(dive, 0.68, 1));
+      gSweep = pan;
+      gDir = 1;
+    } else if (!gPhase1 && p > 0.812 && p < 0.904) {
       gVis = true;
-      const enter = easeIO(seg(p, 0.805, 0.835));
-      const dive = easeIO(seg(p, 0.868, 0.902));
-      gLon = lerp(-35, -3.7, easeIO(seg(p, 0.812, 0.896)));
-      gLat = lerp(26, 40.4, easeIO(seg(p, 0.812, 0.896)));
-      gRScale = logZoom(0.65, 1.0, enter) * logZoom(1.0, 3.6, dive);
+      const enter = easeIO(seg(p, 0.812, 0.842));
+      const pull = easeIO(seg(p, 0.818, 0.864));
+      const dive = easeIO(seg(p, 0.872, 0.902));
+      gLon = lerp(12, -32, pull);
+      gLat = lerp(22, 36, pull);
+      gRScale = lerp(1.18, 0.92, pull) * lerp(1.0, 1.85, dive);
       gHl = 1;
       gFan = easeIO(seg(p, 0.822, 0.872));
       gEx = easeIO(seg(p, 0.832, 0.878));
-      gOp = enter * (1 - seg(dive, 0.62, 1));
+      gOp = enter * (1 - seg(dive, 0.65, 1));
+      gSweep = pull;
+      gDir = -1;
+      gPanX = lerp(-28, 22, pull) * (1 - dive);
     }
     showEl(lyGlobe, gVis, gOp);
     if (gVis) {
+      if (globeCanvas) globeCanvas.style.transform = `translate3d(${gPanX.toFixed(1)}px, 0, 0)`;
       globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
-      const fxScale = (globe.baseRadius() / 200) * Math.min(1.85, gRScale);
-      const fxFade = gRScale > 1.35 ? 1 - seg(gRScale, 1.35, 2.6) : 1;
-      showEl(globeFxSlot, gVis, fxFade, `scale(${fxScale.toFixed(3)})`);
-    } else {
-      showEl(globeFxSlot, false, 0);
     }
+    choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir);
 
-    // === 1: True 30° Isometric Morning Desk (scene-01) ===
-    const cRise = easeIO(seg(p, 0.04, 0.088));
-    const cShrink = easeIO(seg(p, 0.145, 0.19));
-    let cX = 0, cY = lerp(vh * 0.2, 0, cRise), cS = logZoom(0.76, 1.0, cRise);
-    if (cShrink > 0) {
-      const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
-      cX = lerp(0, px - vw * 0.5, cShrink);
-      cY = lerp(0, py - vh * 0.5, cShrink);
-      cS *= logZoom(1.0, 0.08, cShrink);
-    }
-    showEl(lyCompose, p > 0.036 && p < 0.195, cRise * (1 - seg(cShrink, 0.72, 1)));
-    if (pcMaya) pcMaya.style.transform = `translate3d(${cX.toFixed(1)}px, ${cY.toFixed(1)}px, 0) scale(${cS.toFixed(3)})`;
-    const typedN = Math.round(seg(p, 0.075, 0.132) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= 0.135 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= 0.07 && p < 0.135 ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.135 && p <= 0.148 ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < 0.136 ? 'Typing in English' : 'Sent · Locked on device';
+    // === 1 & 1->2: Lateral Desk Enter + Scroll-Scrubbed Launch + Zoom-Out to NYC ===
+    choreo.desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale);
+    const typedN = Math.round(seg(p, 0.072, 0.130) * MSG_TEXT.length);
+    if (momTyped) momTyped.textContent = p >= 0.132 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+    if (momCaret) momCaret.style.opacity = p >= 0.070 && p < 0.132 ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.128 && p <= 0.145 ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < 0.132 ? 'Typing in English' : 'Sent · Locked on device';
 
-    // === 4a & 4b: True 30° Isometric City Island -> Townhouse Window Dive ===
-    const portVis = p > 0.32 && p < 0.468;
-    showEl(lyPortal, portVis, 1);
-    if (portVis) {
-      const cp = seg(p, 0.32, 0.405);
-      showEl(isoCityRig, cp > 0 && cp < 1, Math.sin(cp * Math.PI), `translate(-50%, -50%) scale(${logZoom(0.55, 2.5, easeIO(cp)).toFixed(3)})`);
-      const hp = seg(p, 0.376, 0.462);
-      showEl(homeRig, hp > 0 && hp < 1, Math.min(1, hp * 3.5) * (1 - seg(hp, 0.72, 1)), `translate(-50%, -50%) scale(${logZoom(0.45, 3.1, easeIO(hp)).toFixed(3)})`);
-    } else {
-      showEl(isoCityRig, false, 0); showEl(homeRig, false, 0);
-    }
+    // === 4a & 4b: Canal Dolly Pan (Scrubbed Tram) -> Window Portal Dive (Parting Curtains) ===
+    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh);
 
-    // === 5 -> 8: True 30° Isometric Room + Reader/Golden Brain + Phone + Voice Studio PiP ===
+    // === 5 -> 8: Room Lateral Pan + Sound-Wave Bridge + Zoom-Out Brain + Whip-Pan Right ===
     const roomVis = p > 0.435 && p < 0.768;
-    const roomIn = easeIO(seg(p, 0.435, 0.462));
-    const roomOut = easeIO(seg(p, 0.735, 0.765));
+    const roomIn = easeIO(seg(p, 0.435, 0.460));
+    const roomOut = easeIO(seg(p, 0.736, 0.764));
     showEl(lyRoom, roomVis, roomIn * (1 - roomOut));
     if (roomVis) {
-      const dollyOut = easeIO(seg(p, 0.59, 0.628)) * (1 - easeIO(seg(p, 0.675, 0.708)));
-      const pipOpen = easeIO(seg(p, 0.515, 0.548)) * (1 - easeIO(seg(p, 0.585, 0.608)));
-      const push = easeIO(seg(p, 0.695, 0.732));
+      const dollyOut = easeIO(seg(p, 0.595, 0.632)) * (1 - easeIO(seg(p, 0.674, 0.706)));
+      const pipOpen = easeIO(seg(p, 0.520, 0.556)) * (1 - easeIO(seg(p, 0.584, 0.606)));
+      const push = easeIO(seg(p, 0.694, 0.732));
+      choreo.roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut);
 
-      showEl(roomBackdrop, true, lerp(0.55, 1, dollyOut), `translate(-50%, -50%) scale(${lerp(1.06, 0.98, dollyOut).toFixed(3)})`);
-      showEl(profileRig, dollyOut > 0.02, dollyOut, `translate(-50%, -50%) scale(${logZoom(1.12, 0.96, dollyOut).toFixed(3)})`);
+      const dX = mobile ? 0 : lerp(0, -184, pipOpen);
+      const dY = mobile ? lerp(0, -138, pipOpen) : 0;
+      const dS = lerp(1.0, 0.88, pipOpen) * lerp(1.0, 0.36, dollyOut);
+      showEl(phoneDeck, dollyOut < 0.96, 1 - seg(dollyOut, 0.18, 0.72), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
 
-      const dX = mobile ? 0 : lerp(0, -172, pipOpen);
-      const dY = mobile ? lerp(0, -128, pipOpen) : 0;
-      const dS = logZoom(1.0, 0.85, pipOpen) * logZoom(1.0, 0.35, dollyOut);
-      showEl(phoneDeck, dollyOut < 0.95, 1 - seg(dollyOut, 0.2, 0.75), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
+      if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 108).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = (1 - push * 0.65).toFixed(3); }
+      if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 108).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = Math.min(1, push * 1.45).toFixed(3); }
 
-      if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 104).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = (1 - push * 0.6).toFixed(3); }
-      if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 104).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = Math.min(1, push * 1.4).toFixed(3); }
-
-      const pipTf = mobile
-        ? `translate3d(-50%, 0, 0) scale(${lerp(0.86, 1, pipOpen).toFixed(3)})`
-        : `translate3d(0, -50%, 0) scale(${lerp(0.88, 1, pipOpen).toFixed(3)})`;
-      showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.4), pipTf);
-      if (tapRing) { const tp = seg(p, 0.505, 0.535); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
+      const pipSlide = mobile
+        ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)`
+        : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
+      showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
+      if (tapRing) { const tp = seg(p, 0.510, 0.540); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       if (recBubble) {
         if (p < 0.468) {
@@ -308,47 +282,30 @@ export function initFilm(clips = {}) {
           if (recState) recState.textContent = 'Hold any message to read the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = easeIO(seg(p, 0.685, 0.708)).toFixed(3);
+      if (reactChip) reactChip.style.opacity = easeIO(seg(p, 0.684, 0.706)).toFixed(3);
       if (grpVn) {
-        const vp = easeIO(seg(p, 0.70, 0.728));
+        const vp = easeIO(seg(p, 0.700, 0.726));
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = easeIO(seg(p, 0.715, 0.742)); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
-      if (grpSend) grpSend.classList.toggle('is-ready', p >= 0.735);
+      if (grpPhoto) { const ph = easeIO(seg(p, 0.712, 0.738)); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpSend) {
+        const sPop = easeIO(seg(p, 0.734, 0.752));
+        grpSend.classList.toggle('is-ready', p >= 0.732);
+        grpSend.style.transform = `translate3d(0, ${lerp(0, -18, sPop).toFixed(1)}px, 0) scale(${lerp(1, 0.92, sPop).toFixed(3)})`;
+      }
     } else {
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
-    // === 9: True 30° Isometric 4-Device Group Fan-Out (scene-08) ===
-    const gIsoVis = p > 0.742 && p < 0.822;
-    const gIsoOp = Math.min(1, seg(p, 0.742, 0.768) * 1.4) * (1 - seg(p, 0.798, 0.822));
-    showEl(lyGroupIso, gIsoVis, gIsoOp);
-    if (gIsoVis) showEl(groupIsoSlot, true, 1, `scale(${logZoom(0.84, 1.06, seg(p, 0.742, 0.82)).toFixed(3)})`);
-    else showEl(groupIsoSlot, false, 0);
+    // === 9: Vertical Crane-Up + Path-Driven Packets + Waking Phones ===
+    choreo.groupIso(lyGroupIso, groupIsoSlot, p, vh);
 
-    // === 11: Tactile Flat-Lay Photo & Menu Immersion (scene-11 + real .webp photos) ===
-    const phVis = p > 0.885 && p < 0.955;
-    const phIn = easeIO(seg(p, 0.885, 0.912));
-    const phOut = easeIO(seg(p, 0.938, 0.955));
-    showEl(lyPhoto, phVis, phIn * (1 - phOut));
-    if (phVis) {
-      if (photoWrap) photoWrap.style.transform = `scale(${logZoom(0.82, 1.0, phIn).toFixed(3)})`;
-      photoTags.forEach((el, i) => { el.style.opacity = easeIO(seg(p, 0.896 + (i % 4) * 0.003, 0.912 + (i % 4) * 0.003)).toFixed(3); });
-    }
+    // === 11: Diagonal Tilt-Down + Brass Loupe Tracking + Table Match-Cut ===
+    choreo.flatlay(lyPhoto, photoWrap, p, vw, vh, mobile);
 
-    // === 12: GRAND FINALE — Full Sunlit Shared Multicultural Café Room (scene-12) ===
-    const finVis = p > 0.935;
-    const finIn = easeIO(seg(p, 0.935, 0.972));
-    showEl(lyFinale, finVis, finIn);
-    if (finVis) {
-      showEl(slotCafe, true, 1, `scale(${lerp(1.06, 1.0, finIn).toFixed(3)})`);
-      if (finIn > 0.35) { lyFinale.classList.add('is-active'); slotCafe?.classList.add('is-active'); }
-      if (finaleCta) { finaleCta.style.opacity = easeIO(seg(p, 0.955, 0.988)).toFixed(3); finaleCta.style.transform = `translate3d(-50%, ${lerp(20, 0, seg(p, 0.955, 0.988)).toFixed(1)}px, 0)`; }
-    } else {
-      lyFinale?.classList.remove('is-active'); slotCafe?.classList.remove('is-active');
-      showEl(slotCafe, false, 0);
-    }
+    // === 12: Pull-Back & Lift-Up Match-Cut into Shared Café Room ===
+    choreo.finale(lyFinale, slotCafe, finaleCta, p);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {
@@ -359,7 +316,7 @@ export function initFilm(clips = {}) {
   }));
   langBtns.forEach((b) => b.addEventListener('click', () => { activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
 
-  Promise.all([globe.load(), hydrateSceneSvgs()]).then(() => { updateLangUI(); render(smoothP); });
+  Promise.all([globe.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;

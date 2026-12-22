@@ -180,8 +180,8 @@
       stroke: var(--synapse-core);
       stroke-width: 0.82;
       stroke-linecap: round;
-      stroke-dasharray: 6.5 4.2;
-      stroke-dashoffset: 1.5;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 0;
       opacity: 0.98;
     }
 .sc-07 .synapse-node {
@@ -190,17 +190,6 @@
       stroke-width: 0.36;
     }
 .sc-07 .spark { transform-box: fill-box; transform-origin: center; }
-@keyframes ringPulse {
-      0%, 100% { transform: scale(0.97); opacity: 0.72; }
-      50% { transform: scale(1.06); opacity: 0.28; }
-    }
-@keyframes ringPulseOuter {
-      0%, 100% { transform: scale(0.98); opacity: 0.46; }
-      50% { transform: scale(1.07); opacity: 0.16; }
-    }
-@keyframes synapseFlow {
-      to { stroke-dashoffset: -21.4; }
-    }
 @keyframes screenBreath {
       0%, 100% { opacity: 0.96; }
       50% { opacity: 1; }
@@ -213,13 +202,6 @@
       0%, 100% { transform: translateY(0px); opacity: 0.52; }
       50% { transform: translateY(-6px); opacity: 0.22; }
     }
-.sc-07 #anim-xray-ring-1 { animation: ringPulse 4.6s ease-in-out infinite; }
-.sc-07 #anim-xray-ring-2 { animation: ringPulseOuter 6.4s ease-in-out infinite -1.6s; }
-.sc-07 #anim-synapse-1 .synapse-core { animation: synapseFlow 3.2s linear infinite; }
-.sc-07 #anim-synapse-2 .synapse-core { animation: synapseFlow 3.8s linear infinite -0.7s; }
-.sc-07 #anim-synapse-3 .synapse-core { animation: synapseFlow 2.8s linear infinite -0.4s; }
-.sc-07 #anim-synapse-4 .synapse-core { animation: synapseFlow 3.4s linear infinite -1.1s; }
-.sc-07 #anim-synapse-5 .synapse-core { animation: synapseFlow 4.0s linear infinite -1.6s; }
 .sc-07 #anim-screen-glow { animation: screenBreath 3.6s ease-in-out infinite; }
 .sc-07 #anim-spark-1 { animation: sparkDrift 4.4s ease-in-out infinite; }
 .sc-07 #anim-spark-2 { animation: sparkDrift 5.0s ease-in-out infinite -0.8s; }
@@ -231,7 +213,7 @@
 .sc-07 #anim-spark-8 { animation: sparkDrift 3.7s ease-in-out infinite -2.5s; }
 .sc-07 .steam-wisp { animation: steamRise 4.2s ease-in-out infinite; }
 .sc-07 .steam-wisp--b { animation-delay: -2.0s; }
-@media (prefers-reduced-motion: reduce) {.sc-07 #anim-xray-ring-1, .sc-07 #anim-xray-ring-2, .sc-07 .synapse-core, .sc-07 #anim-screen-glow, .sc-07 .spark, .sc-07 .steam-wisp {
+@media (prefers-reduced-motion: reduce) {.sc-07 #anim-screen-glow, .sc-07 .spark, .sc-07 .steam-wisp {
         animation: none !important;
       }
 
@@ -478,23 +460,23 @@
           <!-- 6d. 5 CRISP OVERLAID ANIMATED NEURAL SYNAPSE PATHS (#anim-synapse-1..5) -->
           <g id="anim-synapse-1">
             <path class="synapse-aura" d="M28 13.8 C26.6 8.2 20.6 6.2 14.5 7.4 C10.4 8.2 7.2 10.6 5.6 13.8"/>
-            <path class="synapse-core" d="M28 13.8 C26.6 8.2 20.6 6.2 14.5 7.4 C10.4 8.2 7.2 10.6 5.6 13.8"/>
+            <path class="synapse-core" pathLength="100" d="M28 13.8 C26.6 8.2 20.6 6.2 14.5 7.4 C10.4 8.2 7.2 10.6 5.6 13.8"/>
           </g>
           <g id="anim-synapse-2">
             <path class="synapse-aura" d="M31.6 18.8 C26.6 18 21.8 17.6 17.2 18.8 C12.4 20 7.6 19.6 4 17"/>
-            <path class="synapse-core" d="M31.6 18.8 C26.6 18 21.8 17.6 17.2 18.8 C12.4 20 7.6 19.6 4 17"/>
+            <path class="synapse-core" pathLength="100" d="M31.6 18.8 C26.6 18 21.8 17.6 17.2 18.8 C12.4 20 7.6 19.6 4 17"/>
           </g>
           <g id="anim-synapse-3">
             <path class="synapse-aura" d="M12.8 11.2 C10.2 13.2 8.2 15.8 7 18.8 C6 21.4 7.8 24.4 11.6 24.8"/>
-            <path class="synapse-core" d="M12.8 11.2 C10.2 13.2 8.2 15.8 7 18.8 C6 21.4 7.8 24.4 11.6 24.8"/>
+            <path class="synapse-core" pathLength="100" d="M12.8 11.2 C10.2 13.2 8.2 15.8 7 18.8 C6 21.4 7.8 24.4 11.6 24.8"/>
           </g>
           <g id="anim-synapse-4">
             <path class="synapse-aura" d="M18.4 8.2 C17.6 11.6 19 14.8 17.6 18.6 C16.4 21.6 16.8 23.6 19.6 24.4"/>
-            <path class="synapse-core" d="M18.4 8.2 C17.6 11.6 19 14.8 17.6 18.6 C16.4 21.6 16.8 23.6 19.6 24.4"/>
+            <path class="synapse-core" pathLength="100" d="M18.4 8.2 C17.6 11.6 19 14.8 17.6 18.6 C16.4 21.6 16.8 23.6 19.6 24.4"/>
           </g>
           <g id="anim-synapse-5">
             <path class="synapse-aura" d="M27.6 13.6 C29.8 17.2 28.4 21.6 25 23.4 C22 24.8 19.2 24.2 16.4 22.8"/>
-            <path class="synapse-core" d="M27.6 13.6 C29.8 17.2 28.4 21.6 25 23.4 C22 24.8 19.2 24.2 16.4 22.8"/>
+            <path class="synapse-core" pathLength="100" d="M27.6 13.6 C29.8 17.2 28.4 21.6 25 23.4 C22 24.8 19.2 24.2 16.4 22.8"/>
           </g>
 
           <circle class="synapse-node" cx="18" cy="18.5" r="1.08"/>

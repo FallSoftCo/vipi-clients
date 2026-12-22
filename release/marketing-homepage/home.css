@@ -106,6 +106,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .layer--portal { z-index: 7; }
 .iso-city-slot { position: absolute; left: 50%; top: 44%; width: min(840px, 92vw, calc((100svh - 175px) * 1.56)); aspect-ratio: 1280 / 820; will-change: transform, opacity; }
 .iso-home-slot { position: absolute; left: 50%; top: 46%; width: min(720px, 90vw, calc((100svh - 175px) * 1.31)); aspect-ratio: 1100 / 840; will-change: transform, opacity; }
+.portal-curtain { position: absolute; top: 0; bottom: 0; width: 52%; z-index: 14; background: var(--surface-alt); pointer-events: none; visibility: hidden; opacity: 0; will-change: transform, opacity; }
+.portal-curtain-l { left: 0; border-right: 3px solid var(--ink); }
+.portal-curtain-r { right: 0; border-left: 3px solid var(--ink); }
 
 /* Beats 5–8: True 30° Isometric Room + Reader/Brain + Phone + Voice Studio PiP */
 .layer--room { z-index: 10; }
@@ -138,8 +141,12 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .grp-photo img { width: 100%; height: 100%; object-fit: cover; }
 .grp-send { position: absolute; right: 0.5rem; bottom: 0.5rem; }
 
-/* Voice Studio PiP card pairing scene-06-voice-studio.svg + audio bar */
-.pip-card { position: absolute; left: calc(100% + 18px); top: 50%; width: 356px; padding: 0.7rem; border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
+/* Voice Studio PiP card pairing scene-06-voice-studio.svg + sound-wave bridge */
+.voice-bridge { position: absolute; left: calc(100% - 2px); top: 50%; width: 32px; height: 48px; margin-top: -24px; pointer-events: none; opacity: 0; z-index: 2; }
+.voice-bridge .bridge-wave { fill: none; stroke: var(--berry); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; }
+.voice-bridge .bridge-wave--soft { stroke: var(--sage); stroke-width: 1.8; }
+.voice-bridge .bridge-node { fill: var(--gold); stroke: var(--ink); stroke-width: 1.2; }
+.pip-card { position: absolute; left: calc(100% + 28px); top: 50%; width: 356px; padding: 0.7rem; border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
 .voice-studio-slot { width: 100%; aspect-ratio: 560 / 360; border-radius: 0.85rem; overflow: hidden; margin-bottom: 0.55rem; }
 .pip-body { padding: 0 0.25rem 0.1rem; }
 .pip-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
@@ -241,7 +248,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .iso-city-slot, .iso-home-slot, .iso-room-slot { top: 43%; width: 96vw; }
   .reader-brain-slot { top: 46%; width: 70vw; }
   .layer--group-iso, .layer--photo { padding-bottom: 6.5rem; }
-  .pip-card { left: 50%; top: calc(100% + 12px); width: min(334px, 90vw); transform-origin: center top; }
+  .voice-bridge { left: 50%; top: calc(100% - 2px); width: 48px; height: 22px; margin: 0 0 0 -24px; transform: rotate(90deg); }
+  .pip-card { left: 50%; top: calc(100% + 18px); width: min(334px, 90vw); transform-origin: center top; }
   .phone-screen--nav { height: 222px; }
   .cafe-finale-slot { display: flex; align-items: center; padding-bottom: 14svh; }
   .cafe-finale-slot > svg { height: auto; max-height: 76svh; }
@@ -260,7 +268,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .film-runway { height: auto; }
   .film-stage { position: static; height: auto; overflow: visible; padding-top: 4rem; }
   .layer { position: relative; visibility: visible !important; opacity: 1 !important; transform: none !important; pointer-events: auto !important; padding-block: 2.2rem; }
-  .film-rail, .film-caption, .scroll-hint, .caret { display: none; }
+  .film-rail, .film-caption, .scroll-hint, .caret, .portal-curtain { display: none; }
+  .voice-bridge .bridge-wave { stroke-dashoffset: 0 !important; }
   .cafe-finale-slot > svg { height: auto; }
   .finale-cta { position: relative; left: auto; bottom: auto; transform: none; margin: 1rem auto 0; }
 }
