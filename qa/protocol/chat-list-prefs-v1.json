@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "max_pinned": 5,
+  "unpin_on_archive": true,
+  "dm_vault_kind": "conversation-list-prefs",
+  "group_prefs_fields": {
+    "pinned_at_ms": "int64_optional",
+    "archived": "bool_default_false",
+    "manual_unread": "bool_default_false"
+  },
+  "sort_order": [
+    "non_archived_pinned_by_pinned_at_desc_then_key_asc",
+    "non_archived_unpinned_by_timestamp_desc_then_key_asc"
+  ],
+  "pin_cases": [
+    {
+      "name": "pin_first_chat",
+      "existing_pinned": 0,
+      "already_pinned": false,
+      "archived": false,
+      "allowed": true,
+      "reason": "ok"
+    },
+    {
+      "name": "pin_fifth_chat",
+      "existing_pinned": 4,
+      "already_pinned": false,
+      "archived": false,
+      "allowed": true,
+      "reason": "ok"
+    },
+    {
+      "name": "reject_sixth_pin",
+      "existing_pinned": 5,
+      "already_pinned": false,
+      "archived": false,
+      "allowed": false,
+      "reason": "pin_limit_reached"
+    },
+    {
+      "name": "unpin_always_allowed_at_cap",
+      "existing_pinned": 5,
+      "already_pinned": true,
+      "archived": false,
+      "allowed": true,
+      "reason": "ok"
+    },
+    {
+      "name": "pin_archived_unarchives_first",
+      "existing_pinned": 2,
+      "already_pinned": false,
+      "archived": true,
+      "allowed": true,
+      "reason": "unarchive_and_pin"
+    }
+  ],
+  "sort_cases": [
+    {
+      "name": "pinned_desc_then_unpinned_desc_archived_excluded",
+      "items": [
+        { "key": "d", "timestamp_ms": 500, "pinned_at_ms": null, "archived": false },
+        { "key": "a", "timestamp_ms": 100, "pinned_at_ms": 900, "archived": false },
+        { "key": "c", "timestamp_ms": 300, "pinned_at_ms": 950, "archived": false },
+        { "key": "b", "timestamp_ms": 999, "pinned_at_ms": null, "archived": true },
+        { "key": "e", "timestamp_ms": 500, "pinned_at_ms": null, "archived": false }
+      ],
+      "expected_main_keys": ["c", "a", "d", "e"],
+      "expected_archived_keys": ["b"]
+    },
+    {
+      "name": "pinned_tie_breaks_by_key_asc",
+      "items": [
+        { "key": "z", "timestamp_ms": 100, "pinned_at_ms": 700, "archived": false },
+        { "key": "m", "timestamp_ms": 50, "pinned_at_ms": 700, "archived": false }
+      ],
+      "expected_main_keys": ["m", "z"],
+      "expected_archived_keys": []
+    }
+  ],
+  "auto_unarchive_cases": [
+    {
+      "name": "incoming_unmuted_unarchives",
+      "archived": true,
+      "is_incoming": true,
+      "is_new_message": true,
+      "is_silent": false,
+      "is_muted": false,
+      "expected_archived": false
+    },
+    {
+      "name": "incoming_muted_stays_archived",
+      "archived": true,
+      "is_incoming": true,
+      "is_new_message": true,
+      "is_silent": false,
+      "is_muted": true,
+      "expected_archived": true
+    },
+    {
+      "name": "incoming_silent_stays_archived",
+      "archived": true,
+      "is_incoming": true,
+      "is_new_message": true,
+      "is_silent": true,
+      "is_muted": false,
+      "expected_archived": true
+    },
+    {
+      "name": "incoming_duplicate_stays_archived",
+      "archived": true,
+      "is_incoming": true,
+      "is_new_message": false,
+      "is_silent": false,
+      "is_muted": false,
+      "expected_archived": true
+    },
+    {
+      "name": "outgoing_stays_archived",
+      "archived": true,
+      "is_incoming": false,
+      "is_new_message": true,
+      "is_silent": false,
+      "is_muted": false,
+      "expected_archived": true
+    }
+  ],
+  "unread_badge_cases": [
+    {
+      "name": "unmuted_real_unread",
+      "real_unread": 3,
+      "manual_unread": false,
+      "muted": false,
+      "archived": false,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 3
+    },
+    {
+      "name": "unmuted_manual_unread_only",
+      "real_unread": 0,
+      "manual_unread": true,
+      "muted": false,
+      "archived": false,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 1
+    },
+    {
+      "name": "unmuted_real_and_manual_no_double_count",
+      "real_unread": 3,
+      "manual_unread": true,
+      "muted": false,
+      "archived": false,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 3
+    },
+    {
+      "name": "muted_real_unread_zero_badge",
+      "real_unread": 3,
+      "manual_unread": false,
+      "muted": true,
+      "archived": false,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 0
+    },
+    {
+      "name": "muted_manual_unread_zero_badge",
+      "real_unread": 0,
+      "manual_unread": true,
+      "muted": true,
+      "archived": false,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 0
+    },
+    {
+      "name": "archived_unmuted_unread_zero_badge",
+      "real_unread": 2,
+      "manual_unread": false,
+      "muted": false,
+      "archived": true,
+      "expected_shows_unread": true,
+      "expected_badge_contribution": 0
+    },
+    {
+      "name": "clean_read_chat",
+      "real_unread": 0,
+      "manual_unread": false,
+      "muted": false,
+      "archived": false,
+      "expected_shows_unread": false,
+      "expected_badge_contribution": 0
+    }
+  ],
+  "filter_modes": [
+    "all",
+    "unread",
+    "groups"
+  ],
+  "filter_cases": [
+    {
+      "name": "all_excludes_archived",
+      "filter": "all",
+      "items": [
+        { "key": "dm1", "is_group": false, "real_unread": 0, "manual_unread": false, "archived": false },
+        { "key": "dm2", "is_group": false, "real_unread": 2, "manual_unread": false, "archived": true },
+        { "key": "g1", "is_group": true, "real_unread": 0, "manual_unread": true, "archived": false }
+      ],
+      "expected_keys": ["dm1", "g1"]
+    },
+    {
+      "name": "unread_includes_real_and_manual_excludes_archived",
+      "filter": "unread",
+      "items": [
+        { "key": "dm1", "is_group": false, "real_unread": 0, "manual_unread": false, "archived": false },
+        { "key": "dm2", "is_group": false, "real_unread": 1, "manual_unread": false, "archived": false },
+        { "key": "dm3", "is_group": false, "real_unread": 0, "manual_unread": true, "archived": true },
+        { "key": "g1", "is_group": true, "real_unread": 0, "manual_unread": true, "archived": false }
+      ],
+      "expected_keys": ["dm2", "g1"]
+    },
+    {
+      "name": "groups_excludes_dm_and_archived",
+      "filter": "groups",
+      "items": [
+        { "key": "dm1", "is_group": false, "real_unread": 1, "manual_unread": false, "archived": false },
+        { "key": "g1", "is_group": true, "real_unread": 0, "manual_unread": false, "archived": false },
+        { "key": "g2", "is_group": true, "real_unread": 0, "manual_unread": false, "archived": true }
+      ],
+      "expected_keys": ["g1"]
+    }
+  ]
+}

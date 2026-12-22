@@ -253,7 +253,10 @@ struct GroupConversationView: View {
             }
             .onChange(of: messages) { _, value in warmGroupImmersion(value) }
             .onChange(of: messages) { _, _ in
-                if scenePhase == .active { groups.markRead(groupID, visible: ui.visibleMessages) }
+                if scenePhase == .active {
+                    groups.markRead(groupID, visible: ui.visibleMessages)
+                    chat.scheduleBadgeReconciliation(sceneActive: true)
+                }
             }
             .onChange(of: scenePhase) { _, phase in handleGroupScenePhaseChanged(phase) }
             .onDisappear { handleGroupDisappear() }
@@ -275,6 +278,7 @@ struct GroupConversationView: View {
                 ui.restoreNotificationFocus = false
             }
             groups.markRead(groupID, visible: ui.visibleMessages)
+            chat.scheduleBadgeReconciliation(sceneActive: true)
             ui.foregroundResumeTask?.cancel()
             ui.foregroundResumeTask = Task { @MainActor in
                 await PushNotifications.shared.refresh()
@@ -395,6 +399,10 @@ struct GroupConversationView: View {
             )
         }
         guard !Task.isCancelled, !groups.closed, let loadedDraft else { return }
+        if scenePhase == .active, groups.cachedPreferences(groupID).manual_unread {
+            groups.markRead(groupID, visible: ui.visibleMessages)
+            chat.scheduleBadgeReconciliation(sceneActive: true)
+        }
         if ui.text.isEmpty { ui.text = loadedDraft.text }
         if ui.actionDraft.reply == nil && ui.actionDraft.preview == nil {
             ui.actionDraft.restore(loadedDraft.features)

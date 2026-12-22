@@ -353,6 +353,9 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
     static let maxExplicitUnreadIDs = 256
 
     var muted = false
+    var pinned_at_ms: Int64? = nil
+    var archived = false
+    var manual_unread = false
     /// Monotonic read watermark: any received message with `(createdAt, id)` at or before this
     /// cursor is considered read unless explicitly tracked in `explicitUnreadIDs`.
     var lastReadTimestamp: Int64? = nil
@@ -368,12 +371,15 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
     var draft = ""
 
     private enum CodingKeys: String, CodingKey {
-        case muted, lastReadTimestamp, lastReadMessageID, outOfOrderReadIDs, explicitUnreadIDs, draft, readIDs,
-            pendingLegacyReads
+        case muted, pinned_at_ms, archived, manual_unread, lastReadTimestamp, lastReadMessageID,
+            outOfOrderReadIDs, explicitUnreadIDs, draft, readIDs, pendingLegacyReads
     }
 
     init(
         muted: Bool = false,
+        pinned_at_ms: Int64? = nil,
+        archived: Bool = false,
+        manual_unread: Bool = false,
         lastReadTimestamp: Int64? = nil,
         lastReadMessageID: UUID? = nil,
         outOfOrderReadIDs: Set<UUID> = [],
@@ -381,6 +387,9 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
         draft: String = ""
     ) {
         self.muted = muted
+        self.pinned_at_ms = pinned_at_ms
+        self.archived = archived
+        self.manual_unread = manual_unread
         self.lastReadTimestamp = lastReadTimestamp
         self.lastReadMessageID = lastReadMessageID
         self.outOfOrderReadIDs = Self.bounded(outOfOrderReadIDs)
@@ -391,6 +400,9 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         muted = try c.decodeIfPresent(Bool.self, forKey: .muted) ?? false
+        pinned_at_ms = try c.decodeIfPresent(Int64.self, forKey: .pinned_at_ms)
+        archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
+        manual_unread = try c.decodeIfPresent(Bool.self, forKey: .manual_unread) ?? false
         lastReadTimestamp = try c.decodeIfPresent(Int64.self, forKey: .lastReadTimestamp)
         lastReadMessageID = try c.decodeIfPresent(UUID.self, forKey: .lastReadMessageID)
         let decodedOutOfOrder = try c.decodeIfPresent([UUID].self, forKey: .outOfOrderReadIDs) ?? []
@@ -412,6 +424,9 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(muted, forKey: .muted)
+        try c.encodeIfPresent(pinned_at_ms, forKey: .pinned_at_ms)
+        try c.encode(archived, forKey: .archived)
+        try c.encode(manual_unread, forKey: .manual_unread)
         try c.encodeIfPresent(lastReadTimestamp, forKey: .lastReadTimestamp)
         try c.encodeIfPresent(lastReadMessageID, forKey: .lastReadMessageID)
         let boundedOut = Self.bounded(outOfOrderReadIDs)
@@ -426,6 +441,15 @@ struct GroupLocalPreferences: Codable, Equatable, Sendable {
             try c.encode(legacyReadIDs.sorted { $0.uuidString < $1.uuidString }, forKey: .pendingLegacyReads)
         }
         try c.encode(draft, forKey: .draft)
+    }
+
+    var chatListPrefs: ChatListPrefs {
+        ChatListPrefs(
+            muted: muted,
+            pinned_at_ms: pinned_at_ms,
+            archived: archived,
+            manual_unread: manual_unread
+        )
     }
 
     func isRead(id: UUID, createdAt: Int64) -> Bool {

@@ -1,7 +1,7 @@
 import Foundation
 import VipiCore
 
-enum HomeDestination: Hashable { case friend(UUID), group(UUID) }
+enum HomeDestination: Hashable { case friend(UUID), group(UUID), archived }
 
 enum InboxConversation: Identifiable {
     case friend(ChatThread)
@@ -30,8 +30,35 @@ enum InboxConversation: Identifiable {
 
     var timestamp: Int64? {
         switch self {
-        case .friend(let thread): thread.latest?.createdAt
+        case .friend(let thread): thread.latest.map { $0.serverAcceptedAtMs ?? $0.createdAt }
         case .group(_, let summary): summary?.latest?.timestamp
+        }
+    }
+
+    var sortStorageKey: String {
+        switch self {
+        case .friend(let thread): ConversationRef.direct(thread.peer).storageKey
+        case .group(let group, _): ConversationRef.group(group.id).storageKey
+        }
+    }
+
+    var isGroup: Bool {
+        if case .group = self { return true }
+        return false
+    }
+
+    var realUnreadCount: Int {
+        switch self {
+        case .friend(let thread): max(0, thread.unread)
+        case .group(_, let summary): max(0, summary?.unread ?? 0)
+        }
+    }
+
+    @MainActor
+    func listPrefs(chat: ChatSession) -> ChatListPrefs {
+        switch self {
+        case .friend(let thread): chat.chatListPrefs(for: thread.peer)
+        case .group(let group, _): chat.groupListPrefs(for: group.id)
         }
     }
 

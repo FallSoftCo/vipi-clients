@@ -51,9 +51,17 @@ extension ChatSession {
         try history?.messages(peer: peer, before: before) ?? []
     }
     func markRead(_ peer: UUID) throws {
-        guard threads.contains(where: { $0.peer == peer && $0.unread > 0 }) else { return }
+        let hasRealUnread = threads.contains(where: { $0.peer == peer && $0.unread > 0 })
+        let hasManualUnread = chatListPrefs(for: peer).manual_unread
+        guard hasRealUnread || hasManualUnread else { return }
         try history?.markRead(peer)
+        if hasManualUnread {
+            var updated = chatListPrefs(for: peer)
+            updated.manual_unread = false
+            applyLocalDirectPrefs(peer: peer, updated)
+        }
         try reload()
+        scheduleBadgeReconciliation()
     }
     func compose(_ peer: UUID) throws -> String { try history?.composeDraft(peer) ?? "" }
     func saveCompose(_ text: String, peer: UUID) throws { try history?.saveComposeDraft(text, peer: peer) }
@@ -603,7 +611,7 @@ extension ChatSession {
         if outcome == .sent {
             let visibleIDs = Self.collectGroupQuickReplyReadIDs(
                 groups: groups, groupID: groupID, account: groups.account, localMessageID: localMessageID)
-            if !visibleIDs.isEmpty {
+            if !visibleIDs.isEmpty || groups.preferences(groupID).manual_unread {
                 groups.markRead(groupID, visible: visibleIDs)
             }
         }

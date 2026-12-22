@@ -3,7 +3,8 @@ import VipiCore
 
 private struct InboxTimestamp: View {
     let milliseconds: Int64
-    let unread: Int
+    let showsUnread: Bool
+    var isMuted = false
     private var date: Date { Date(timeIntervalSince1970: Double(milliseconds) / 1000) }
     private var dateText: String {
         if Calendar.current.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
@@ -18,8 +19,67 @@ private struct InboxTimestamp: View {
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
     var body: some View {
-        Text(dateText).font(.caption).foregroundStyle(unread > 0 ? VipiDesign.highlight : VipiDesign.secondary)
+        Text(dateText).font(.caption)
+            .foregroundStyle(showsUnread && !isMuted ? VipiDesign.highlight : VipiDesign.secondary)
             .lineLimit(1).accessibilityLabel(date.formatted(date: .complete, time: .shortened))
+    }
+}
+
+private struct InboxStatusIcons: View {
+    let isPinned: Bool
+    let isMuted: Bool
+    var isArchived = false
+
+    var body: some View {
+        if isPinned || isMuted || isArchived {
+            HStack(spacing: 4) {
+                if isArchived {
+                    Image(systemName: "archivebox")
+                        .font(.caption2)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .accessibilityLabel(Text("Archived"))
+                }
+                if isMuted {
+                    Image(systemName: "bell.slash.fill")
+                        .font(.caption2)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .accessibilityLabel(Text("Muted"))
+                }
+                if isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.caption2)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .accessibilityLabel(Text("Pinned"))
+                }
+            }
+        }
+    }
+}
+
+private struct InboxUnreadIndicator: View {
+    let realUnread: Int
+    let manualUnread: Bool
+    let isMuted: Bool
+
+    var body: some View {
+        let badgeBackground = isMuted ? VipiPalette.color(.subdued) : VipiDesign.highlight
+        let badgeForeground = isMuted ? VipiDesign.secondary : VipiDesign.onHighlight
+        if realUnread > 0 {
+            InboxUnreadBadge(
+                count: realUnread,
+                backgroundColor: badgeBackground,
+                foregroundColor: badgeForeground,
+                accessibilityLabelText: String(localized: "\(realUnread) unread messages")
+            )
+            .vipiBadgePopTransition()
+        } else if manualUnread {
+            Circle()
+                .fill(isMuted ? VipiDesign.secondary.opacity(0.65) : VipiDesign.highlight)
+                .frame(width: 11, height: 11)
+                .frame(minWidth: 20, minHeight: 24)
+                .accessibilityLabel(Text("Unread"))
+                .vipiBadgePopTransition()
+        }
     }
 }
 
@@ -27,27 +87,37 @@ struct HomeGroupInboxRow: View {
     let group: GroupSnapshot
     let summary: GroupInboxSummary?
     let groups: GroupsSession
+    var listPrefs = ChatListPrefs()
     @Environment(\.dynamicTypeSize) private var textSize
     private var unread: Int { summary?.unread ?? 0 }
+    private var showsUnread: Bool {
+        ChatListRules.showsUnread(realUnread: unread, manualUnread: listPrefs.manual_unread)
+    }
     var body: some View {
         HStack(spacing: 14) {
             ContactAvatar(peer: group.id, name: group.title, size: 46, isGroup: true)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(group.title).font(.body.weight(unread > 0 ? .semibold : .medium))
+                    Text(group.title).font(.body.weight(showsUnread ? .semibold : .medium))
                         .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                         .layoutPriority(1)
                     ConversationStreakBadge(
                         vault: groups.store.vault, scope: .group, id: group.id, revision: groups.revision)
                     Spacer(minLength: 0)
+                    InboxStatusIcons(
+                        isPinned: listPrefs.isPinned, isMuted: listPrefs.muted, isArchived: listPrefs.archived)
                     if !textSize.isAccessibilitySize, let latest = summary?.latest {
-                        InboxTimestamp(milliseconds: latest.timestamp, unread: unread).fixedSize()
+                        InboxTimestamp(
+                            milliseconds: latest.timestamp, showsUnread: showsUnread, isMuted: listPrefs.muted
+                        )
+                        .fixedSize()
                     }
                 }
                 if textSize.isAccessibilitySize, let latest = summary?.latest {
-                    InboxTimestamp(milliseconds: latest.timestamp, unread: unread)
+                    InboxTimestamp(
+                        milliseconds: latest.timestamp, showsUnread: showsUnread, isMuted: listPrefs.muted)
                 }
-                HStack(alignment: .top) {
+                HStack(alignment: .top, spacing: 6) {
                     Group {
                         if let line = summary?.latest?.line, !line.isEmpty {
                             Text(verbatim: line)
@@ -55,22 +125,18 @@ struct HomeGroupInboxRow: View {
                             Text("\(group.effectiveMemberCount) people")
                         }
                     }
-                    .font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                    .font(.subheadline.weight(showsUnread ? .medium : .regular))
+                    .foregroundStyle(showsUnread ? VipiDesign.ink : VipiDesign.secondary)
                     .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentTransition(.opacity)
                     .vipiAnimation(
                         VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: summary?.latest?.line
                     )
-                    if unread > 0 {
-                        InboxUnreadBadge(
-                            count: unread,
-                            accessibilityLabelText: String(localized: "\(unread) unread messages")
-                        )
-                        .vipiBadgePopTransition()
-                    }
+                    InboxUnreadIndicator(
+                        realUnread: unread, manualUnread: listPrefs.manual_unread, isMuted: listPrefs.muted)
                 }
-                .vipiBadgePopAnimation(visible: unread > 0, value: unread)
+                .vipiBadgePopAnimation(visible: showsUnread, value: showsUnread ? max(1, unread) : 0)
             }
         }.padding(.vertical, 14).contentShape(Rectangle()).accessibilityElement(children: .combine)
     }
@@ -83,22 +149,30 @@ struct HomeConversationRow: View {
     let name: String
     var thread: ChatThread
     var callMeRecord: CallMeActiveRecord? = nil
+    var listPrefs = ChatListPrefs()
     let owner: ConversationImmersion?
     let expectedPair: TranslationPair
     @Environment(\.dynamicTypeSize) private var textSize
+    private var showsUnread: Bool {
+        ChatListRules.showsUnread(realUnread: thread.unread, manualUnread: listPrefs.manual_unread)
+    }
     @ViewBuilder private var timestamp: some View {
-        if let latest = thread.latest { InboxTimestamp(milliseconds: latest.createdAt, unread: thread.unread) }
+        if let latest = thread.latest {
+            InboxTimestamp(milliseconds: latest.createdAt, showsUnread: showsUnread, isMuted: listPrefs.muted)
+        }
     }
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: jpeg)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(name).font(.body.weight(thread.unread > 0 ? .semibold : .medium))
+                    Text(name).font(.body.weight(showsUnread ? .semibold : .medium))
                         .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                         .layoutPriority(1)
                     ConversationStreakBadge(vault: vault, scope: .direct, id: thread.peer, revision: revision)
                     Spacer(minLength: 0)
+                    InboxStatusIcons(
+                        isPinned: listPrefs.isPinned, isMuted: listPrefs.muted, isArchived: listPrefs.archived)
                     if !textSize.isAccessibilitySize { timestamp.fixedSize(horizontal: true, vertical: false) }
                 }
                 if textSize.isAccessibilitySize { timestamp }
@@ -107,21 +181,17 @@ struct HomeConversationRow: View {
                     if let latest = thread.latest {
                         if latest.outgoing { MessageDeliveryMark(state: latest.state) }
                         HomeMessagePreview(
-                            owner: owner, message: latest, expectedPair: expectedPair, unread: thread.unread > 0
+                            owner: owner, message: latest, expectedPair: expectedPair, unread: showsUnread
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         Text("Start a conversation").font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if thread.unread > 0 {
-                        InboxUnreadBadge(
-                            count: thread.unread,
-                            accessibilityLabelText: String(localized: "\(thread.unread) unread messages")
-                        )
-                        .vipiBadgePopTransition()
-                    }
+                    InboxUnreadIndicator(
+                        realUnread: thread.unread, manualUnread: listPrefs.manual_unread, isMuted: listPrefs.muted)
                 }
-                .vipiBadgePopAnimation(visible: thread.unread > 0, value: thread.unread)
+                .vipiBadgePopAnimation(visible: showsUnread, value: showsUnread ? max(1, thread.unread) : 0)
             }
         }.padding(.vertical, 14).contentShape(Rectangle())
             .accessibilityElement(children: .combine)

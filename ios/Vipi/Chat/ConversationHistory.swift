@@ -162,7 +162,7 @@ final class ConversationHistory: @unchecked Sendable {
     /// Called inside the SAME transaction as draft/ratchet/decryption changes.
     static func record(
         _ vault: MessageVault, kind: String, id: UUID, peer: UUID, createdAt: Int64,
-        unread: Bool = false, serverAcceptedAtMs: Int64? = nil
+        unread: Bool = false, serverAcceptedAtMs: Int64? = nil, silent: Bool = false
     ) throws {
         let key = index(peer: peer, createdAt: createdAt, id: id), peerKey = peer.uuidString.lowercased()
         if kind == "incoming" {
@@ -183,7 +183,20 @@ final class ConversationHistory: @unchecked Sendable {
         } else {
             summary.latestDisplay = summary.latestDisplay ?? key
         }
-        if existing == nil && unread { summary.unread += 1 }
+        if existing == nil && unread && kind == "incoming" && !silent {
+            summary.unread += 1
+            var prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
+            if ChatListRules.shouldAutoUnarchive(
+                archived: prefs.archived,
+                isIncoming: true,
+                isNewMessage: true,
+                isSilent: silent,
+                isMuted: prefs.muted
+            ) {
+                prefs.archived = false
+                try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
+            }
+        }
         try vault.put("thread", peerKey, JSONEncoder().encode(summary))
     }
 
@@ -394,17 +407,22 @@ final class ConversationHistory: @unchecked Sendable {
         }
         return results
     }
-    /// Returns the total unread count across all non-blocked direct conversation threads.
+    /// Returns the total unread badge contribution across all non-blocked direct threads.
     static func totalUnreadCountInTransaction(_ vault: MessageVault) throws -> Int {
         let decoder = JSONDecoder()
         var total = 0
         for peerKey in try vault.ids("thread") {
             guard try vault.get("blocked", peerKey) == nil,
                 let data = try vault.get("thread", peerKey),
-                let summary = try? decoder.decode(Summary.self, from: data),
-                summary.unread > 0
+                let summary = try? decoder.decode(Summary.self, from: data)
             else { continue }
-            total += summary.unread
+            let prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peerKey: peerKey)
+            total += ChatListRules.badgeContribution(
+                realUnread: max(0, summary.unread),
+                manualUnread: prefs.manual_unread,
+                muted: prefs.muted,
+                archived: prefs.archived
+            )
         }
         return total
     }
@@ -412,10 +430,18 @@ final class ConversationHistory: @unchecked Sendable {
         try vault.transaction {
             if let isCurrent, !isCurrent() { throw CancellationError() }
             let key = peer.uuidString.lowercased()
-            guard let data = try vault.get("thread", key) else { return }
-            var value = try JSONDecoder().decode(Summary.self, from: data)
-            value.unread = 0
-            try vault.put("thread", key, JSONEncoder().encode(value))
+            if let data = try vault.get("thread", key) {
+                var value = try JSONDecoder().decode(Summary.self, from: data)
+                if value.unread != 0 {
+                    value.unread = 0
+                    try vault.put("thread", key, JSONEncoder().encode(value))
+                }
+            }
+            var prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
+            if prefs.manual_unread {
+                prefs.manual_unread = false
+                try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
+            }
         }
     }
     func composeDraft(_ peer: UUID) throws -> String {

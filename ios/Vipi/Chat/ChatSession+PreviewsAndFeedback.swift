@@ -88,6 +88,7 @@ extension ChatSession {
             ?? (UIApplication.shared.applicationState == .active && UIApplication.shared.isProtectedDataAvailable)
         guard ready, !closed, !needsReauthentication,
             !blockedPeers.contains(peer), !changedIdentities.contains(peer),
+            !isDirectMuted(peer),
             voiceCalls?.activeCall == nil, isActive
         else { return }
         if !isTrustedLive(peer) {

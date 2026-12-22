@@ -276,6 +276,8 @@ struct AuthenticatedChatProfile: Decodable {
     var translationMode = ImmersionMode.incremental
     var activeConversation: ConversationRef?
     var conversationLanguages: [String: String] = [:]
+    var directListPrefs: [UUID: ChatListPrefs] = [:]
+    @ObservationIgnored var badgeReconcileTask: Task<Void, Never>?
     var translationGeneration = 0
     @ObservationIgnored var messageObservers: [UUID: (ChatMessageArrival) -> Void] = [:]
     var blockVersions: [UUID: Int] = [:]

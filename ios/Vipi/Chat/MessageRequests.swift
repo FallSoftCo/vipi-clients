@@ -374,6 +374,7 @@ enum MessageRequests {
         try vault.remove("notification-shown", peerKey)
         try vault.remove("sealed-sender-name", peerKey)
         try vault.remove("conversation-language", directStorageKey)
+        try vault.remove(ChatListRules.dmVaultKind, directStorageKey)
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
         try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
         try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
@@ -579,6 +580,7 @@ extension ChatSession {
         if conversationLanguages.removeValue(forKey: directKey) != nil {
             translationGeneration += 1
         }
+        directListPrefs.removeValue(forKey: peer)
         if incomingPreview?.peer == peer { incomingPreview = nil }
         let peerString = peer.uuidString.lowercased()
         UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
@@ -599,6 +601,7 @@ extension ChatSession {
         acceptedPeers.remove(peer)
         pendingRequestPeers.remove(peer)
         try reload()
+        scheduleBadgeReconciliation()
     }
 
     func blockAndDeleteMessageRequest(

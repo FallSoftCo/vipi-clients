@@ -249,6 +249,7 @@ targets:
       - path: Vipi/Auth/DeviceCredential.swift
       - path: Vipi/Crypto/SecurityNumber.swift
       - path: Vipi/Chat/ConversationHistory.swift
+      - path: Vipi/Chat/ChatListPreferences.swift
       - path: Vipi/Chat/ConversationStreak.swift
       - path: Vipi/Chat/ChatMediaDrawerStore.swift
       - path: Vipi/Chat/MessageRequests.swift
@@ -314,6 +315,8 @@ targets:
       - path: ../qa/protocol/arabic-immersion-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/multilang-immersion-vectors-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/chat-list-prefs-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

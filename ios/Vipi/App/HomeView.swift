@@ -33,6 +33,13 @@ struct HomeView: View {
     @State private var path: [HomeDestination] = []
     @State private var searchQuery = ""
     @State private var searchState = HomeInboxSearchState()
+    @State private var filterMode: ChatListFilterMode = .all
+    @State private var selectionMode = false
+    @State private var selectedIDs: Set<HomeDestination> = []
+    @State private var openSwipeID: HomeDestination?
+    @State private var showPinLimitNotice = false
+    @State private var pendingDestructive: [InboxConversation] = []
+    @State private var showDestructiveConfirm = false
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
     @State private var bannerBridge = ForegroundBannerBridge()
@@ -61,13 +68,29 @@ struct HomeView: View {
         let joined = groups.groups.filter { $0.role(for: groups.account) != nil }
         return (direct + joined.map { .group($0, groups.inboxSummaries[$0.id]) }).sorted(by: InboxConversation.order)
     }
-    private func filteredInbox(from base: [InboxConversation], searching: Bool) -> [InboxConversation] {
-        guard searching, let chat else { return base }
-        let matches =
-            searchState.matched
-            ?? HomeInboxSearch.quickMatchingDestinations(
-                query: searchQuery, conversations: base, chat: chat, groups: groupSession)
-        return base.filter { matches.contains($0.id) }
+    private func splitAndSortInbox(from all: [InboxConversation]) -> (main: [InboxConversation], archivedCount: Int) {
+        InboxListLayout.splitAndSort(all: all, chat: chat)
+    }
+    private func filteredInbox(from main: [InboxConversation], searching: Bool) -> [InboxConversation] {
+        guard let chat else { return main }
+        if searching {
+            let matches =
+                searchState.matched
+                ?? HomeInboxSearch.quickMatchingDestinations(
+                    query: searchQuery, conversations: main, chat: chat, groups: groupSession)
+            return main.filter { matches.contains($0.id) }
+        }
+        if chat.isGuestAccount || filterMode == .all { return main }
+        return main.filter { item in
+            let prefs = item.listPrefs(chat: chat)
+            return ChatListRules.matchesFilter(
+                filterMode,
+                isGroup: item.isGroup,
+                realUnread: item.realUnreadCount,
+                manualUnread: prefs.manual_unread,
+                archived: prefs.archived
+            )
+        }
     }
     private var inbox: [InboxConversation] { buildInbox(accepted: partitionedThreads().accepted) }
     private var isSearchingInbox: Bool { !BilingualSearchMatcher.tokens(in: searchQuery).isEmpty }
@@ -174,9 +197,13 @@ struct HomeView: View {
     var body: some View {
         let partitioned = partitionedThreads()
         let requests = partitioned.requests
-        let baseInbox = buildInbox(accepted: partitioned.accepted)
+        let allInbox = buildInbox(accepted: partitioned.accepted)
+        let split = splitAndSortInbox(from: allInbox)
+        let baseInbox = split.main
+        let archivedCount = split.archivedCount
         let searching = isSearchingInbox
-        let conversations = filteredInbox(from: baseInbox, searching: searching)
+        let conversations = filteredInbox(from: searching ? allInbox : baseInbox, searching: searching)
+        let selectedRows = conversations.filter { selectedIDs.contains($0.id) }
         NavigationStack(path: $path) {
             ZStack {
                 ConversationWaterScene(
@@ -229,6 +256,8 @@ struct HomeView: View {
                             }
                             .vipiBannerTransition()
                         }
+                        inboxListHeader(
+                            chat: chat, baseInbox: baseInbox, searching: searching, archivedCount: archivedCount)
                         if let chat, !conversations.isEmpty {
                             if showsPopulatedNotification {
                                 PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
@@ -236,35 +265,20 @@ struct HomeView: View {
                             }
                             LazyVStack(spacing: 0) {
                                 ForEach(conversations) { conversation in
-                                    NavigationLink(value: conversation.id) {
-                                        switch conversation {
-                                        case .friend(let thread):
-                                            let ref = ConversationRef.direct(thread.peer)
-                                            HomeConversationRow(
-                                                vault: chat.feedbackVault, revision: chat.revision,
-                                                jpeg: chat.cachedAvatar(thread.peer), name: chat.name(thread.peer),
-                                                thread: thread,
-                                                callMeRecord: chat.activeCallMeRecord(for: thread.peer),
-                                                owner: chat.translationFor(ref),
-                                                expectedPair: .init(
-                                                    source: state.knownLanguage, target: chat.targetLanguage(ref)))
-                                        case .group(let group, let summary):
-                                            if let groups = groupSession {
-                                                HomeGroupInboxRow(group: group, summary: summary, groups: groups)
-                                            }
-                                        }
-                                    }.buttonStyle(.plain).accessibilityIdentifier(conversation.accessibilityID)
+                                    inboxSwipeRow(conversation, chat: chat)
                                 }
                             }
                             .vipiInboxReorderAnimation(ids: conversations.map(\.id))
-                            if chat.ready, chat.profile != nil, !searching, !chat.isGuestAccount {
+                            if chat.ready, chat.profile != nil, !searching, !selectionMode, !chat.isGuestAccount {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
-                        } else if chat != nil, !baseInbox.isEmpty, searching {
-                            ContentUnavailableView.search(text: searchQuery)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 32)
-                                .accessibilityIdentifier("inbox-search-empty")
+                        } else if hasInboxEmptyFallback(
+                            chat: chat, allInbox: allInbox, baseInbox: baseInbox, searching: searching,
+                            archivedCount: archivedCount)
+                        {
+                            inboxEmptyFallback(
+                                chat: chat, allInbox: allInbox, baseInbox: baseInbox, searching: searching,
+                                archivedCount: archivedCount)
                         } else if chat == nil && state.guestMode {
                             VStack(alignment: .center, spacing: 20) {
                                 Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
@@ -352,7 +366,7 @@ struct HomeView: View {
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .modifier(
                 ConditionalInboxSearchable(
-                    enabled: chat != nil && (!baseInbox.isEmpty || searching),
+                    enabled: chat != nil && (!allInbox.isEmpty || searching),
                     text: $searchQuery
                 )
             )
@@ -520,18 +534,23 @@ struct HomeView: View {
                 }
             }
             .onChange(of: PushNotifications.shared.inboxPresentation, initial: true) { _, _ in presentInboxIfReady() }
+            .modifier(
+                HomeChatListModifiers(
+                    chat: chat,
+                    groupSession: groupSession,
+                    baseInboxIsEmpty: baseInbox.isEmpty,
+                    visibleIDs: conversations.map(\.id),
+                    selectedRows: selectedRows,
+                    selectionMode: $selectionMode,
+                    selectedIDs: $selectedIDs,
+                    filterMode: $filterMode,
+                    showPinLimitNotice: $showPinLimitNotice,
+                    pendingDestructive: $pendingDestructive,
+                    showDestructiveConfirm: $showDestructiveConfirm
+                )
+            )
             .navigationDestination(for: HomeDestination.self) { destination in
-                switch destination {
-                case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer).id(peer) }
-                case .group(let id):
-                    if let chat, let groups = groupSession {
-                        GroupConversationView(groups: groups, groupID: id, people: chat.groupCandidates, chat: chat) {
-                            peer in
-                            path.append(.friend(peer))
-                        }
-                        .id(id)
-                    }
-                }
+                homeDestinationView(destination)
             }
             .task(id: "\(groupSession?.account.uuidString ?? "")/\(groupSession?.revision ?? 0)") {
                 await groupSession?.refreshInboxSummaries()
@@ -588,6 +607,7 @@ struct HomeView: View {
                 chat?.leftForeground()
             }
             if phase == .active {
+                chat?.scheduleBadgeReconciliation(sceneActive: true)
                 Task {
                     await PushNotifications.shared.refresh()
                     await chat?.retryFundingResponse()
@@ -890,6 +910,120 @@ struct HomeView: View {
             query: requestedQuery, conversations: inbox, chat: chat, groups: groupSession)
         guard !Task.isCancelled, searchState.isCurrent(generation), searchQuery == requestedQuery else { return }
         searchState.apply(matches, for: generation)
+    }
+    @ViewBuilder private func inboxListHeader(
+        chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool, archivedCount: Int
+    ) -> some View {
+        if let chat, !chat.isGuestAccount, !searching {
+            if !baseInbox.isEmpty {
+                HomeInboxFilterBar(filterMode: $filterMode, selectionMode: $selectionMode) {
+                    selectedIDs.removeAll()
+                }
+            }
+            if showPinLimitNotice {
+                PinLimitNoticeBanner { showPinLimitNotice = false }.vipiBannerTransition()
+            }
+            if archivedCount > 0 {
+                ArchivedChatsRow(count: archivedCount) {
+                    (selectionMode, selectedIDs) = (false, [])
+                    path.append(.archived)
+                }
+            }
+        }
+    }
+    private func hasInboxEmptyFallback(
+        chat: ChatSession?, allInbox: [InboxConversation], baseInbox: [InboxConversation], searching: Bool,
+        archivedCount: Int
+    ) -> Bool {
+        guard chat != nil else { return false }
+        if !allInbox.isEmpty && searching { return true }
+        if !baseInbox.isEmpty && !searching { return true }
+        return archivedCount > 0 && !searching
+    }
+    @ViewBuilder private func inboxEmptyFallback(
+        chat: ChatSession?, allInbox: [InboxConversation], baseInbox: [InboxConversation], searching: Bool,
+        archivedCount: Int
+    ) -> some View {
+        if chat != nil, !allInbox.isEmpty, searching {
+            ContentUnavailableView.search(text: searchQuery)
+                .frame(maxWidth: .infinity).padding(.vertical, 32)
+                .accessibilityIdentifier("inbox-search-empty")
+        } else if chat != nil, !baseInbox.isEmpty, !searching {
+            let emptyKey: LocalizedStringKey = filterMode == .unread ? "No unread chats" : "No group chats"
+            ContentUnavailableView {
+                Label(emptyKey, systemImage: filterMode == .unread ? "tray" : "person.3")
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 32)
+            .accessibilityIdentifier("inbox-filter-empty")
+        } else if chat != nil, archivedCount > 0, !searching {
+            ContentUnavailableView {
+                Label("All chats are archived", systemImage: "archivebox")
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 32)
+        }
+    }
+    @ViewBuilder private func homeDestinationView(_ destination: HomeDestination) -> some View {
+        switch destination {
+        case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer).id(peer) }
+        case .group(let id):
+            if let chat, let groups = groupSession {
+                GroupConversationView(groups: groups, groupID: id, people: chat.groupCandidates, chat: chat) { peer in
+                    path.append(.friend(peer))
+                }
+                .id(id)
+            }
+        case .archived:
+            if let chat {
+                ArchivedChatsView(chat: chat) { dest in path.append(dest) }
+            }
+        }
+    }
+    private func inboxSwipeRow(_ conversation: InboxConversation, chat: ChatSession) -> some View {
+        let prefs = conversation.listPrefs(chat: chat)
+        let showsUnread = ChatListRules.showsUnread(
+            realUnread: conversation.realUnreadCount, manualUnread: prefs.manual_unread)
+        let actions = InboxRowActions(
+            isPinned: prefs.isPinned, isMuted: prefs.muted, isArchived: prefs.archived, showsUnread: showsUnread,
+            isGroup: conversation.isGroup, isGuest: chat.isGuestAccount,
+            onOpen: { path.append(conversation.id) },
+            onTogglePin: {
+                if InboxListLayout.togglePin(conversation, chat: chat) == .pinLimitReached { showPinLimitNotice = true }
+            },
+            onToggleRead: { InboxListLayout.toggleRead(conversation, markUnread: !showsUnread, chat: chat) },
+            onToggleMute: {
+                InboxListLayout.toggleMute(conversation, muted: !prefs.muted, chat: chat)
+            },
+            onToggleArchive: {
+                InboxListLayout.toggleArchive(conversation, archived: !prefs.archived, chat: chat)
+            },
+            onRequestDestructive: {
+                pendingDestructive = [conversation]
+                showDestructiveConfirm = true
+            }
+        )
+        return HomeInboxSwipeRow(
+            id: conversation.id, accessibilityID: conversation.accessibilityID, selectionMode: selectionMode,
+            isSelected: selectedIDs.contains(conversation.id),
+            onToggleSelect: {
+                if !selectedIDs.insert(conversation.id).inserted { selectedIDs.remove(conversation.id) }
+            },
+            openSwipeID: $openSwipeID, actions: actions
+        ) {
+            switch conversation {
+            case .friend(let thread):
+                let ref = ConversationRef.direct(thread.peer)
+                HomeConversationRow(
+                    vault: chat.feedbackVault, revision: chat.revision, jpeg: chat.cachedAvatar(thread.peer),
+                    name: chat.name(thread.peer), thread: thread,
+                    callMeRecord: chat.activeCallMeRecord(for: thread.peer), listPrefs: prefs,
+                    owner: chat.translationFor(ref),
+                    expectedPair: .init(source: state.knownLanguage, target: chat.targetLanguage(ref)))
+            case .group(let group, let summary):
+                if let groups = groupSession {
+                    HomeGroupInboxRow(group: group, summary: summary, groups: groups, listPrefs: prefs)
+                }
+            }
+        }
     }
     private func presentInboxIfReady() {
         guard chat?.ready == true, let request = PushNotifications.shared.inboxPresentation else { return }

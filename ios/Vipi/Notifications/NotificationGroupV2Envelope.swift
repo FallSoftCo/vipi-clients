@@ -59,7 +59,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
 
     // MARK: - Canonical Vault Mirror Records (Match GroupsStore / GroupsModels JSON Byte-for-Byte)
 
-    private struct StoredRoster: Decodable {
+    struct StoredRoster: Decodable {
         struct Member: Decodable { let user_id: UUID }
         let id: UUID
         let title: String
@@ -101,9 +101,12 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         var done: Bool
     }
 
-    private struct StoredPreferences: Codable {
+    struct StoredPreferences: Codable, Equatable {
         static let maxExplicitUnreadIDs = 256
         var muted: Bool = false
+        var pinned_at_ms: Int64? = nil
+        var archived: Bool = false
+        var manual_unread: Bool = false
         var lastReadTimestamp: Int64? = nil
         var lastReadMessageID: UUID? = nil
         var outOfOrderReadIDs: [UUID]? = nil
@@ -111,6 +114,67 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         var pendingLegacyReads: [UUID]? = nil
         var readIDs: [UUID]? = nil
         var draft: String = ""
+
+        private enum CodingKeys: String, CodingKey {
+            case muted, pinned_at_ms, archived, manual_unread, lastReadTimestamp, lastReadMessageID,
+                outOfOrderReadIDs, explicitUnreadIDs, pendingLegacyReads, readIDs, draft
+        }
+
+        init(
+            muted: Bool = false,
+            pinned_at_ms: Int64? = nil,
+            archived: Bool = false,
+            manual_unread: Bool = false,
+            lastReadTimestamp: Int64? = nil,
+            lastReadMessageID: UUID? = nil,
+            outOfOrderReadIDs: [UUID]? = nil,
+            explicitUnreadIDs: [UUID]? = nil,
+            pendingLegacyReads: [UUID]? = nil,
+            readIDs: [UUID]? = nil,
+            draft: String = ""
+        ) {
+            self.muted = muted
+            self.pinned_at_ms = pinned_at_ms
+            self.archived = archived
+            self.manual_unread = manual_unread
+            self.lastReadTimestamp = lastReadTimestamp
+            self.lastReadMessageID = lastReadMessageID
+            self.outOfOrderReadIDs = outOfOrderReadIDs
+            self.explicitUnreadIDs = explicitUnreadIDs
+            self.pendingLegacyReads = pendingLegacyReads
+            self.readIDs = readIDs
+            self.draft = draft
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            muted = try c.decodeIfPresent(Bool.self, forKey: .muted) ?? false
+            pinned_at_ms = try c.decodeIfPresent(Int64.self, forKey: .pinned_at_ms)
+            archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
+            manual_unread = try c.decodeIfPresent(Bool.self, forKey: .manual_unread) ?? false
+            lastReadTimestamp = try c.decodeIfPresent(Int64.self, forKey: .lastReadTimestamp)
+            lastReadMessageID = try c.decodeIfPresent(UUID.self, forKey: .lastReadMessageID)
+            outOfOrderReadIDs = try c.decodeIfPresent([UUID].self, forKey: .outOfOrderReadIDs)
+            explicitUnreadIDs = try c.decodeIfPresent([UUID].self, forKey: .explicitUnreadIDs)
+            pendingLegacyReads = try c.decodeIfPresent([UUID].self, forKey: .pendingLegacyReads)
+            readIDs = try c.decodeIfPresent([UUID].self, forKey: .readIDs)
+            draft = try c.decodeIfPresent(String.self, forKey: .draft) ?? ""
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(muted, forKey: .muted)
+            try c.encodeIfPresent(pinned_at_ms, forKey: .pinned_at_ms)
+            try c.encode(archived, forKey: .archived)
+            try c.encode(manual_unread, forKey: .manual_unread)
+            try c.encodeIfPresent(lastReadTimestamp, forKey: .lastReadTimestamp)
+            try c.encodeIfPresent(lastReadMessageID, forKey: .lastReadMessageID)
+            try c.encodeIfPresent(outOfOrderReadIDs, forKey: .outOfOrderReadIDs)
+            try c.encodeIfPresent(explicitUnreadIDs, forKey: .explicitUnreadIDs)
+            try c.encodeIfPresent(pendingLegacyReads, forKey: .pendingLegacyReads)
+            try c.encodeIfPresent(readIDs, forKey: .readIDs)
+            try c.encode(draft, forKey: .draft)
+        }
 
         func isRead(id: UUID, createdAt: Int64) -> Bool {
             if explicitUnreadIDs?.contains(id) == true { return false }
@@ -137,7 +201,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         }
     }
 
-    private struct StoredGroupMessage: Codable {
+    struct StoredGroupMessage: Codable {
         let id: UUID
         let groupID: UUID
         let epoch: Int
@@ -194,15 +258,23 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> PreviewCard? {
-        try previewWithDropReason(
-            grant: grant,
-            vault: vault,
-            device: device,
-            trustRoots: trustRoots,
-            nowMs: nowMs,
-            onStage: onStage,
-            checkGrant: checkGrant
-        ).card
+        do {
+            return try previewWithDropReason(
+                grant: grant,
+                vault: vault,
+                device: device,
+                trustRoots: trustRoots,
+                nowMs: nowMs,
+                onStage: onStage,
+                checkGrant: checkGrant
+            ).card
+        } catch is ChatNotificationSuppression {
+            return nil
+        }
+    }
+
+    private static func isMutedDropReason(_ reason: String?) -> Bool {
+        reason == "group_prefs_muted" || reason == "group_push_muted"
     }
 
     func previewWithDropReason(
@@ -220,11 +292,22 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
         onStage?("check_base")
         let initialCheck = try vault.readTransaction {
-            try Self.validateGroupAccessInTransaction(
+            let check = try Self.validateGroupAccessInTransaction(
                 groupID: group_id, acceptedAt: accepted_at, grant: grant, vault: vault,
                 device: device, checkGrant: checkGrant)
+            let mutedBadge =
+                Self.isMutedDropReason(check.dropReason)
+                ? (try? Self.totalUnreadCountInTransaction(vault, account: grant.account))
+                : nil
+            return (context: check.context, dropReason: check.dropReason, mutedBadge: mutedBadge)
         }
-        guard let context = initialCheck.context else { return (nil, initialCheck.dropReason) }
+        guard let context = initialCheck.context else {
+            if Self.isMutedDropReason(initialCheck.dropReason) {
+                throw ChatNotificationSuppression.muted(
+                    badgeCount: initialCheck.mutedBadge, didCommitNewMessage: false)
+            }
+            return (nil, initialCheck.dropReason)
+        }
 
         let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
         guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
@@ -234,73 +317,117 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         var serverSenderNameByID: [UUID: String] = [:]
         if already_delivered != true && !messages.isEmpty {
             onStage?("receive")
-            let ordered = messages.sorted { ($0.seq, $0.id.uuidString) < ($1.seq, $1.id.uuidString) }
-            for item in ordered {
-                if let name = item.sender_display_name, !name.isEmpty {
-                    serverSenderNameByID[item.sender_id] = name
-                }
-                let itemResult = try decryptOrQuarantineItem(
-                    item, roster: context.roster, approvedIDs: context.approvedIDs,
-                    grant: grant, vault: vault, device: device, core: core,
-                    nowMs: effectiveNowMs, checkGrant: checkGrant)
-                if itemResult.inserted { committedNew = true }
-                if item.message_id == broadcast_id, let reason = itemResult.dropReason {
-                    targetDropReason = reason
-                }
-            }
+            let batch = try decryptBatch(
+                context: context, grant: grant, vault: vault, device: device, core: core,
+                nowMs: effectiveNowMs, checkGrant: checkGrant)
+            committedNew = batch.committedNew
+            targetDropReason = batch.targetDropReason
+            serverSenderNameByID = batch.senderNames
         }
 
         onStage?("build_card")
-        return try vault.transaction {
+        var deferredMutedBadge: Int? = nil
+        let resolution: (card: PreviewCard?, dropReason: String?) = try vault.transaction {
             let recheck = try Self.validateGroupAccessInTransaction(
                 groupID: group_id, acceptedAt: accepted_at, grant: grant, vault: vault,
                 device: device, checkGrant: checkGrant)
-            guard let checked = recheck.context else { return (nil, recheck.dropReason) }
-            let groupKey = group_id.uuidString.lowercased()
-            let broadcastKey = broadcast_id.uuidString.lowercased()
-            guard let msgBytes = try vault.get("group-message", groupKey + "/" + broadcastKey),
-                let saved = try? JSONDecoder().decode(StoredGroupMessage.self, from: msgBytes),
-                saved.groupID == group_id, saved.id == broadcast_id
-            else { return (nil, targetDropReason ?? "group_msg_missing") }
-            guard saved.delivery == "received" else { return (nil, "group_msg_not_received") }
-            guard saved.sender != grant.account else { return (nil, "group_msg_from_self") }
-            guard !saved.isNonTimelineEvent else { return (nil, "group_msg_non_timeline") }
-            guard saved.silent != true else { return (nil, "group_msg_silent") }
-            guard checked.approvedIDs.contains(saved.sender) else { return (nil, "group_sender_not_approved") }
-
-            let senderKey = saved.sender.uuidString.lowercased()
-            guard try vault.get("blocked", senderKey) == nil else { return (nil, "group_sender_blocked") }
-            guard !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)) else {
-                return (nil, "group_sender_identity_changed")
+            guard let checked = recheck.context else {
+                if Self.isMutedDropReason(recheck.dropReason) {
+                    deferredMutedBadge = try? Self.totalUnreadCountInTransaction(vault, account: grant.account)
+                }
+                return (nil, recheck.dropReason)
             }
-
-            if already_delivered == true, checked.preferences.isRead(id: saved.id, createdAt: saved.createdAt) {
-                return (nil, "group_already_read")
-            }
-            guard let previewBody = Self.previewBody(for: saved) else { return (nil, "group_empty_preview_body") }
-            let groupTitle = Self.resolveGroupTitleInTransaction(roster: checked.roster, vault: vault)
-            let senderName = try Self.resolveGroupSenderNameInTransaction(
-                vault: vault, groupKey: groupKey, senderKey: senderKey,
-                serverDisplayName: serverSenderNameByID[saved.sender])
-
-            let shownKey = "group:" + groupKey
-            let fingerprint = Data(broadcastKey.utf8)
-            let repeated = try vault.get("notification-shown", shownKey) == fingerprint
-            if !repeated { try vault.put("notification-shown", shownKey, fingerprint) }
-
-            let badge = try Self.totalUnreadCountInTransaction(vault, account: grant.account)
-            return (
-                PreviewCard(
-                    groupID: group_id,
-                    messageID: broadcast_id,
-                    title: groupTitle,
-                    body: "\(senderName): \(previewBody)",
-                    repeated: repeated,
-                    didCommitNewMessage: committedNew,
-                    badgeCount: badge),
-                nil
-            )
+            return try buildCardInTransaction(
+                checked: checked, grant: grant, vault: vault, committedNew: committedNew,
+                targetDropReason: targetDropReason, serverSenderNameByID: serverSenderNameByID)
         }
+        if Self.isMutedDropReason(resolution.dropReason) {
+            throw ChatNotificationSuppression.muted(
+                badgeCount: deferredMutedBadge, didCommitNewMessage: committedNew)
+        }
+        return resolution
+    }
+
+    private func decryptBatch(
+        context: ValidatedGroupContext,
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        core: MessagingCore,
+        nowMs: Int64,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> (committedNew: Bool, targetDropReason: String?, senderNames: [UUID: String]) {
+        var committedNew = false
+        var targetDropReason: String? = nil
+        var senderNames: [UUID: String] = [:]
+        for item in messages.sorted(by: { ($0.seq, $0.id.uuidString) < ($1.seq, $1.id.uuidString) }) {
+            if let name = item.sender_display_name, !name.isEmpty {
+                senderNames[item.sender_id] = name
+            }
+            let itemResult = try decryptOrQuarantineItem(
+                item, roster: context.roster, approvedIDs: context.approvedIDs,
+                grant: grant, vault: vault, device: device, core: core,
+                nowMs: nowMs, checkGrant: checkGrant)
+            if itemResult.inserted { committedNew = true }
+            if item.message_id == broadcast_id, let reason = itemResult.dropReason {
+                targetDropReason = reason
+            }
+        }
+        return (committedNew, targetDropReason, senderNames)
+    }
+
+    private func buildCardInTransaction(
+        checked: ValidatedGroupContext,
+        grant: NotificationGrant,
+        vault: MessageVault,
+        committedNew: Bool,
+        targetDropReason: String?,
+        serverSenderNameByID: [UUID: String]
+    ) throws -> (card: PreviewCard?, dropReason: String?) {
+        let groupKey = group_id.uuidString.lowercased()
+        let broadcastKey = broadcast_id.uuidString.lowercased()
+        guard let msgBytes = try vault.get("group-message", groupKey + "/" + broadcastKey),
+            let saved = try? JSONDecoder().decode(StoredGroupMessage.self, from: msgBytes),
+            saved.groupID == group_id, saved.id == broadcast_id
+        else { return (nil, targetDropReason ?? "group_msg_missing") }
+        guard saved.delivery == "received" else { return (nil, "group_msg_not_received") }
+        guard saved.sender != grant.account else { return (nil, "group_msg_from_self") }
+        guard !saved.isNonTimelineEvent else { return (nil, "group_msg_non_timeline") }
+        guard saved.silent != true else { return (nil, "group_msg_silent") }
+        guard checked.approvedIDs.contains(saved.sender) else { return (nil, "group_sender_not_approved") }
+
+        let senderKey = saved.sender.uuidString.lowercased()
+        guard try vault.get("blocked", senderKey) == nil else { return (nil, "group_sender_blocked") }
+        guard !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)) else {
+            return (nil, "group_sender_identity_changed")
+        }
+
+        if already_delivered == true, checked.preferences.isRead(id: saved.id, createdAt: saved.createdAt) {
+            return (nil, "group_already_read")
+        }
+        guard let previewBody = Self.previewBody(for: saved) else { return (nil, "group_empty_preview_body") }
+        let groupTitle = Self.resolveGroupTitleInTransaction(roster: checked.roster, vault: vault)
+        let senderName = try Self.resolveGroupSenderNameInTransaction(
+            vault: vault, groupKey: groupKey, senderKey: senderKey,
+            serverDisplayName: serverSenderNameByID[saved.sender])
+
+        let shownKey = "group:" + groupKey
+        let fingerprint = Data(broadcastKey.utf8)
+        let repeated = try vault.get("notification-shown", shownKey) == fingerprint
+        if !repeated { try vault.put("notification-shown", shownKey, fingerprint) }
+
+        let badge = try Self.totalUnreadCountInTransaction(vault, account: grant.account)
+        return (
+            PreviewCard(
+                groupID: group_id,
+                messageID: broadcast_id,
+                title: groupTitle,
+                body: "\(senderName): \(previewBody)",
+                repeated: repeated,
+                didCommitNewMessage: committedNew,
+                badgeCount: badge),
+            nil
+        )
     }
 
     // MARK: - Group Access & Decryption Helpers
@@ -490,7 +617,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         return true
     }
 
-    private static func persistGroupMessageInTransaction(
+    static func persistGroupMessageInTransaction(
         _ message: StoredGroupMessage,
         item: Item,
         roster: StoredRoster,
@@ -503,6 +630,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let msgKey = message.id.uuidString.lowercased()
         let rowKey = groupKey + "/" + msgKey
         let isSilentPatch = message.isNonTimelineEvent
+        let wasExisting = try vault.get("group-message", rowKey) != nil
 
         if try vault.get("group-history-meta", groupKey) == nil,
             try vault.pageIDs("group-message", prefix: groupKey + "/", before: nil, limit: 1).isEmpty
@@ -521,7 +649,9 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             try ChatMediaDrawerStore.indexGroupFieldsInTransaction(
                 vault, groupID: roster.id, messageID: message.id, timestampMs: message.createdAt,
                 senderID: message.sender, text: message.text, features: message.features)
-            try recordExplicitUnreadIfNeededInTransaction(vault, groupKey: groupKey, message: message, encoder: encoder)
+            try updatePreferencesOnIncomingInTransaction(
+                vault, groupKey: groupKey, roster: roster, message: message,
+                isNewMessage: !wasExisting, encoder: encoder)
             if let seq = message.broadcastSeq {
                 let metaKey = "group-latest-seq:" + groupKey
                 let shouldReplace: Bool
@@ -570,29 +700,47 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         }
     }
 
-    private static func recordExplicitUnreadIfNeededInTransaction(
+    private static func updatePreferencesOnIncomingInTransaction(
         _ vault: MessageVault,
         groupKey: String,
+        roster: StoredRoster,
         message: StoredGroupMessage,
+        isNewMessage: Bool,
         encoder: JSONEncoder
     ) throws {
         var prefs =
             try vault.get("group-preferences", groupKey).flatMap {
                 try? JSONDecoder().decode(StoredPreferences.self, from: $0)
             } ?? StoredPreferences()
-        guard prefs.isAtOrBeforeWatermark(id: message.id, createdAt: message.createdAt),
+        var prefsChanged = false
+        let isMuted = prefs.muted || roster.resolvedPushLevel == .muted
+        if ChatListRules.shouldAutoUnarchive(
+            archived: prefs.archived,
+            isIncoming: message.sender != vault.account && message.delivery == "received",
+            isNewMessage: isNewMessage,
+            isSilent: message.silent == true,
+            isMuted: isMuted
+        ) {
+            prefs.archived = false
+            prefsChanged = true
+        }
+        if prefs.isAtOrBeforeWatermark(id: message.id, createdAt: message.createdAt),
             prefs.outOfOrderReadIDs?.contains(message.id) != true,
             prefs.pendingLegacyReads?.contains(message.id) != true,
             prefs.readIDs?.contains(message.id) != true
-        else { return }
-        var explicit = Set(prefs.explicitUnreadIDs ?? [])
-        explicit.insert(message.id)
-        if explicit.count > StoredPreferences.maxExplicitUnreadIDs {
-            explicit = Set(
-                explicit.sorted { $0.uuidString < $1.uuidString }.suffix(StoredPreferences.maxExplicitUnreadIDs))
+        {
+            var explicit = Set(prefs.explicitUnreadIDs ?? [])
+            explicit.insert(message.id)
+            if explicit.count > StoredPreferences.maxExplicitUnreadIDs {
+                explicit = Set(
+                    explicit.sorted { $0.uuidString < $1.uuidString }.suffix(StoredPreferences.maxExplicitUnreadIDs))
+            }
+            prefs.explicitUnreadIDs = explicit.sorted { $0.uuidString < $1.uuidString }
+            prefsChanged = true
         }
-        prefs.explicitUnreadIDs = explicit.sorted { $0.uuidString < $1.uuidString }
-        try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+        if prefsChanged {
+            try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+        }
     }
 
     static func quarantineInTransaction(
@@ -757,6 +905,17 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         return total
     }
 
+    private static func isRosterPushMutedInTransaction(
+        _ vault: MessageVault,
+        groupKey: String,
+        decoder: JSONDecoder
+    ) -> Bool {
+        guard let bytes = try? vault.get("group-roster", groupKey),
+            let roster = try? decoder.decode(StoredRoster.self, from: bytes)
+        else { return false }
+        return roster.resolvedPushLevel == .muted
+    }
+
     private static func unreadCountForGroupInTransaction(
         _ vault: MessageVault,
         groupID: UUID,
@@ -768,7 +927,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             try vault.get("group-preferences", groupKey).flatMap {
                 try? decoder.decode(StoredPreferences.self, from: $0)
             } ?? StoredPreferences()
-        guard !prefs.muted else { return 0 }
+        let isMuted = prefs.muted || isRosterPushMutedInTransaction(vault, groupKey: groupKey, decoder: decoder)
+        guard !isMuted && !prefs.archived else { return 0 }
         var count = 0
         var counted = Set<UUID>()
         let historyDone =
@@ -811,7 +971,12 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 else { continue }
                 count += 1
             }
-            return count
+            return ChatListRules.badgeContribution(
+                realUnread: count,
+                manualUnread: prefs.manual_unread,
+                muted: isMuted,
+                archived: prefs.archived
+            )
         }
         let page = try vault.pageIDs("group-message", prefix: groupKey + "/", before: nil, limit: 64)
         for rowKey in page {
@@ -823,6 +988,11 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             else { continue }
             count += 1
         }
-        return count
+        return ChatListRules.badgeContribution(
+            realUnread: count,
+            manualUnread: prefs.manual_unread,
+            muted: isMuted,
+            archived: prefs.archived
+        )
     }
 }

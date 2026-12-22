@@ -7,6 +7,10 @@ enum CallNotificationSuppression: Error, Equatable, Sendable {
     case nonOfferSignal
 }
 
+enum ChatNotificationSuppression: Error, Equatable, Sendable {
+    case muted(badgeCount: Int?, didCommitNewMessage: Bool)
+}
+
 struct NotificationEnvelope: Decodable {
     /// Tolerates modest forward device clock skew when comparing server `accepted_at` against
     /// local `NotificationConsent.since`, while still excluding genuine pre-consent history.
@@ -270,6 +274,11 @@ struct NotificationEnvelope: Decodable {
                 )
             } catch let suppression as CallNotificationSuppression {
                 throw suppression
+            } catch let suppression as ChatNotificationSuppression {
+                if case .muted(let badge, _) = suppression {
+                    throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: false)
+                }
+                throw suppression
             } catch {
                 return (nil, "fallback_build_card_rejected")
             }
@@ -332,6 +341,11 @@ struct NotificationEnvelope: Decodable {
         if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
         let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
         let blocked = try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)
+        let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: targetPeer)
+        if listPrefs.muted {
+            let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)
+            throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: true)
+        }
         if !trusted && !blocked {
             return DirectPreviewCard(
                 sender: String(localized: "Vipi"), body: String(localized: "New message request"),

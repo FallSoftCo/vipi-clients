@@ -134,6 +134,8 @@ struct InboxUnreadBadge: View {
     var font: Font = .caption.weight(.semibold)
     var horizontalPadding: CGFloat = 7
     var minSize: CGFloat = 24
+    var backgroundColor: Color = VipiDesign.highlight
+    var foregroundColor: Color = VipiDesign.onHighlight
     var accessibilityLabelText: String? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -143,10 +145,10 @@ struct InboxUnreadBadge: View {
             .font(font)
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(count)))
-            .foregroundStyle(VipiDesign.onHighlight)
+            .foregroundStyle(foregroundColor)
             .padding(.horizontal, horizontalPadding)
             .frame(minWidth: minSize, minHeight: minSize)
-            .background(VipiDesign.highlight, in: Capsule())
+            .background(backgroundColor, in: Capsule())
             .fixedSize()
             .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: count)
 

@@ -30,6 +30,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         case decryptedDM = "decrypted_dm"
         case decryptedGroup = "decrypted_group"
         case suppressedCall = "suppressed_call"
+        case suppressedMuted = "suppressed_muted"
         case callUrgencyFallback = "call_urgency_fallback"
         case fallback
     }
@@ -298,6 +299,18 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             Self.logger.notice(
                 "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
             finish(invocationID: invocationID, suppressedCall: true, outcome: .suppressedCall, reason: errLabel)
+        } catch let suppression as ChatNotificationSuppression {
+            switch suppression {
+            case .muted(let badge, let didCommit):
+                if didCommit { onVaultCommitted() }
+                finish(
+                    invocationID: invocationID,
+                    suppressedMuted: true,
+                    mutedBadgeCount: badge,
+                    outcome: .suppressedMuted,
+                    reason: "conversation_muted"
+                )
+            }
         } catch {
             let errLabel = Self.classifyNonPIIError(error)
             Self.logger.notice(
@@ -544,6 +557,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         invocationID: UUID,
         card: Display? = nil,
         suppressedCall: Bool = false,
+        suppressedMuted: Bool = false,
+        mutedBadgeCount: Int? = nil,
         outcome: FinishOutcome = .fallback,
         reason: String = "unspecified"
     ) {
@@ -576,6 +591,19 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 ]
             }
             result = display
+        } else if suppressedMuted,
+            let display = pending.original.mutableCopy() as? UNMutableNotificationContent
+        {
+            display.title = ""
+            display.body = String(localized: "You have a new message.")
+            display.categoryIdentifier = ""
+            display.sound = nil
+            display.interruptionLevel = .passive
+            if let badge = mutedBadgeCount, badge >= 0 {
+                display.badge = NSNumber(value: badge)
+            }
+            result = display
+            resolvedOutcome = .suppressedMuted
         } else if suppressedCall,
             pending.isCallUrgency || pending.original.body == "You have a new message.",
             let display = pending.original.mutableCopy() as? UNMutableNotificationContent

@@ -251,19 +251,19 @@ import os
     }
     func handleMemoryWarning(activeGroupID: UUID? = nil) {
         let liveGroupIDs = Set(groups.map(\.id))
+        let retainedGroupIDs = Set((groups + departedGroups).map(\.id))
         unbootstrappedCache = unbootstrappedCache.filter { liveGroupIDs.contains($0.key) }
+        preferencesCache = preferencesCache.filter { retainedGroupIDs.contains($0.key) }
         if let activeGroupID {
             messageCache = messageCache.filter { $0.key == activeGroupID }
             messageCacheOrder = messageCache[activeGroupID] != nil ? [activeGroupID] : []
             unreadCache = unreadCache.filter { $0.key == activeGroupID }
-            preferencesCache = preferencesCache.filter { $0.key == activeGroupID }
             inboxSummaries = inboxSummaries.filter { $0.key == activeGroupID }
             inboxVersions = inboxVersions.filter { $0.key == activeGroupID }
         } else {
             messageCache.removeAll()
             messageCacheOrder.removeAll()
             unreadCache.removeAll()
-            preferencesCache.removeAll()
             inboxSummaries.removeAll()
             inboxVersions.removeAll()
         }
@@ -303,6 +303,11 @@ import os
     func recentMessages(_ id: UUID, limit: Int = 25) -> [GroupMessage] {
         Array(historyPage(id, before: nil, limit: limit).messages.reversed())
     }
+    /// Pure in-memory preference lookup safe for `View.body` (zero SQLite reads).
+    func cachedPreferences(_ id: UUID) -> GroupLocalPreferences {
+        _ = revision
+        return preferencesCache[id] ?? .init()
+    }
     func preferences(_ id: UUID) -> GroupLocalPreferences {
         _ = revision
         if let cached = preferencesCache[id] { return cached }
@@ -324,7 +329,8 @@ import os
         guard !closed else { return }
         do {
             let prefs = try store.preferences(id)
-            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
+            let hasManual = prefs.manual_unread
+            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual else { return }
             var eligible: Set<UUID> = []
             for msgID in visible {
                 guard let msg = try store.message(id, id: msgID),
@@ -333,7 +339,7 @@ import os
                 else { continue }
                 eligible.insert(msgID)
             }
-            guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
+            guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual else { return }
             try store.markRead(id, visible: eligible)
             if let refreshed = try? store.preferences(id) {
                 recordPreferencesWrite(id, refreshed)
@@ -343,12 +349,84 @@ import os
             revision += 1
         } catch { notice = Self.explanation(error) }
     }
+    func markAllRead(_ id: UUID) {
+        guard !closed else { return }
+        do {
+            try store.markAllRead(id)
+            if let refreshed = try? store.preferences(id) {
+                recordPreferencesWrite(id, refreshed)
+            } else {
+                invalidatePreferencesCache(id)
+            }
+            revision += 1
+        } catch { notice = Self.explanation(error) }
+    }
+    func applyLocalPushLevel(_ id: UUID, _ level: GroupPushLevel) {
+        guard !closed else { return }
+        if let idx = groups.firstIndex(where: { $0.id == id }) {
+            var updated = groups[idx]
+            updated.push_level = level.rawValue
+            if let saved = try? store.save(updated) {
+                groups[idx] = saved
+            } else {
+                groups[idx] = updated
+            }
+        } else if let idx = departedGroups.firstIndex(where: { $0.id == id }) {
+            var updated = departedGroups[idx]
+            updated.push_level = level.rawValue
+            departedGroups[idx] = updated
+        }
+    }
     func setMuted(_ id: UUID, _ muted: Bool) {
+        guard !closed else { return }
         do {
             let updated = try store.updatePreferences(id) { $0.muted = muted }
             recordPreferencesWrite(id, updated)
             revision += 1
         } catch { notice = Self.explanation(error) }
+    }
+    func setArchived(_ id: UUID, _ archived: Bool) {
+        guard !closed else { return }
+        do {
+            let updated = try store.updatePreferences(id) { prefs in
+                var listPrefs = prefs.chatListPrefs
+                ChatListRules.applyArchive(to: &listPrefs, archived: archived)
+                prefs.archived = listPrefs.archived
+                prefs.pinned_at_ms = listPrefs.pinned_at_ms
+            }
+            recordPreferencesWrite(id, updated)
+            revision += 1
+        } catch { notice = Self.explanation(error) }
+    }
+    func setManualUnread(_ id: UUID, _ unread: Bool) {
+        guard !closed else { return }
+        do {
+            let updated = try store.updatePreferences(id) { $0.manual_unread = unread }
+            recordPreferencesWrite(id, updated)
+            revision += 1
+        } catch { notice = Self.explanation(error) }
+    }
+    @discardableResult
+    func togglePin(_ id: UUID, existingPinnedCount: Int, nowMs: Int64) -> ChatListPinDecision {
+        guard !closed else { return .ok }
+        var decision: ChatListPinDecision = .ok
+        do {
+            let updated = try store.updatePreferences(id) { prefs in
+                var listPrefs = prefs.chatListPrefs
+                decision = ChatListRules.applyPinToggle(
+                    to: &listPrefs,
+                    existingPinned: existingPinnedCount,
+                    nowMs: nowMs
+                )
+                prefs.pinned_at_ms = listPrefs.pinned_at_ms
+                prefs.archived = listPrefs.archived
+            }
+            if decision != .pinLimitReached {
+                recordPreferencesWrite(id, updated)
+                revision += 1
+            }
+        } catch { notice = Self.explanation(error) }
+        return decision
     }
     func saveDraft(_ id: UUID, _ value: String) {
         do {
@@ -466,6 +544,9 @@ import os
                 (try? store.vault.readTransaction {
                     try membership.currentInTransaction(saved.id) == nil
                 }) ?? false
+        }
+        if preferencesCache[saved.id] == nil {
+            preferencesCache[saved.id] = (try? store.preferences(saved.id)) ?? .init()
         }
         revision += 1
     }

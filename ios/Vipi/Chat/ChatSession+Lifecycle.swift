@@ -24,6 +24,21 @@ extension ChatSession {
                         return self.groups?.messageOriginal(message.id, group: message.groupID)
                     }
                 }
+                if let groups = self.groups,
+                    message.sender != groups.account, message.delivery == .received,
+                    !message.isNonTimelineEvent, message.silent != true,
+                    !self.isInBackground, !self.backgroundGate.isInBackground
+                {
+                    let pushMuted = groups.snapshot(message.groupID)?.resolvedPushLevel == .muted
+                    if var prefs = groups.preferencesCache[message.groupID]
+                        ?? (try? groups.store.preferences(message.groupID)),
+                        prefs.archived && !prefs.muted && !pushMuted
+                    {
+                        prefs.archived = false
+                        groups.recordPreferencesWrite(message.groupID, prefs)
+                        groups.revision += 1
+                    }
+                }
                 self.offerGroupPreview(message)
             },
             blockedPeersProvider: { [weak self] in self?.blockedPeers ?? [] },
@@ -79,9 +94,10 @@ extension ChatSession {
                         return UUID(uuidString: id)
                     })
                 let blocked = Set(try store.ids("blocked").compactMap(UUID.init(uuidString:)))
+                let listPrefs = try ChatListPreferencesStore.loadAllDirectInTransaction(store)
                 return (
                     previewsOut, previewsIn, isReady, hasPendingReplace, loadedContacts, loadedImported, changed,
-                    blocked
+                    blocked, listPrefs
                 )
             }
             previewsOutsideApp = opened.0
@@ -92,6 +108,7 @@ extension ChatSession {
             importedPeers = opened.5
             changedIdentities = opened.6
             blockedPeers = opened.7
+            directListPrefs = opened.8
         }
         if let vault {
             AttachmentRepository.registerProtectedBlobIDsProvider(for: value.id) { [weak vault] in
@@ -243,15 +260,19 @@ extension ChatSession {
     func reload() throws {
         threads = try history?.threads() ?? []
         if let vault {
-            let classified = try vault.readTransaction {
-                try MessageRequests.classifyPeersInTransaction(
+            let loadedState = try vault.readTransaction {
+                let classified = try MessageRequests.classifyPeersInTransaction(
                     vault, threads: threads, blocked: blockedPeers, memoize: false)
+                let listPrefs = try ChatListPreferencesStore.loadAllDirectInTransaction(vault)
+                return (classified.accepted, classified.pending, listPrefs)
             }
-            acceptedPeers = classified.accepted
-            pendingRequestPeers = classified.pending
+            acceptedPeers = loadedState.0
+            pendingRequestPeers = loadedState.1
+            directListPrefs = loadedState.2
         } else {
             acceptedPeers = []
             pendingRequestPeers = []
+            directListPrefs = [:]
         }
         revision += 1
     }
@@ -266,25 +287,32 @@ extension ChatSession {
         let runner = vaultWork
         let gate = backgroundGate
         let generation = runner.currentGeneration
-        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>)? = try await runner.run(
-            expectedGeneration: generation
-        ) {
-            guard !(abortIfBackgrounded && gate.isInBackground) else { return nil }
-            let loadedThreads = try history?.threads() ?? []
-            if let vault {
+        let loaded:
+            (
+                threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>,
+                listPrefs: [UUID: ChatListPrefs]
+            )? = try await runner.run(
+                expectedGeneration: generation
+            ) {
                 guard !(abortIfBackgrounded && gate.isInBackground) else { return nil }
-                let classified = try vault.readTransaction {
-                    try MessageRequests.classifyPeersInTransaction(
-                        vault, threads: loadedThreads, blocked: blocked, memoize: false)
+                let loadedThreads = try history?.threads() ?? []
+                if let vault {
+                    guard !(abortIfBackgrounded && gate.isInBackground) else { return nil }
+                    let snapshot = try vault.readTransaction {
+                        let classified = try MessageRequests.classifyPeersInTransaction(
+                            vault, threads: loadedThreads, blocked: blocked, memoize: false)
+                        let prefs = try ChatListPreferencesStore.loadAllDirectInTransaction(vault)
+                        return (classified.accepted, classified.pending, prefs)
+                    }
+                    return (loadedThreads, snapshot.0, snapshot.1, snapshot.2)
                 }
-                return (loadedThreads, classified.accepted, classified.pending)
+                return (loadedThreads, [], [], [:])
             }
-            return (loadedThreads, [], [])
-        }
         guard !closed, !(abortIfBackgrounded && isInBackground), let loaded, self.vault === vault else { return }
         threads = loaded.threads
         acceptedPeers = loaded.accepted
         pendingRequestPeers = loaded.pending
+        directListPrefs = loaded.listPrefs
         revision += 1
     }
 
@@ -300,6 +328,8 @@ extension ChatSession {
         backgroundGate.isInBackground = true
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
+        badgeReconcileTask?.cancel()
+        badgeReconcileTask = nil
         if translationReplay != nil {
             needsTranslationReplayResume = true
         }
@@ -889,6 +919,8 @@ extension ChatSession {
         }
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
+        badgeReconcileTask?.cancel()
+        badgeReconcileTask = nil
         outboxRetryAttempt = 0
         peerNotices.removeAll()
         if let token = nseCommitObserverToken {

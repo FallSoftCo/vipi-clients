@@ -459,7 +459,7 @@ extension FriendConversationView {
         let previousIDs = Set(ui.messages.map(\.id))
         let existingMessages = ui.messages
         let shouldMarkRead = ui.followingLatest && scenePhase == .active
-        let hasUnread = chat.threads.contains(where: { $0.peer == peer && $0.unread > 0 })
+        let hasUnread = chat.hasUnreadOrManualUnread(peer)
         let initialUnreadCount = chat.threads.first(where: { $0.peer == peer })?.unread ?? 0
         let account = chat.profile?.id
         let vault = chat.feedbackVault
@@ -522,6 +522,7 @@ extension FriendConversationView {
             ui.error = nil
             if payload.didMarkRead {
                 try? await chat.reloadAsync()
+                chat.scheduleBadgeReconciliation(sceneActive: scenePhase == .active)
             }
         } catch is CancellationError {
             return
