@@ -15,11 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -34,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,35 +47,49 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.groups.GroupPreferences
 import co.fallsoft.vipi.groups.GroupsSession
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+internal data class InboxControlStripState(
+    val showStrip: Boolean,
+    val selectMode: Boolean,
+    val hasMainRows: Boolean,
+    val filterMode: InboxFilterMode,
+    val hasNoAccountChats: Boolean = false,
+    val noAccountOnly: Boolean = false,
+    val visibleRows: List<InboxEntry>,
+    val selectedKeys: Set<String>,
+    val selectedCount: Int,
+)
 
 @Composable
 internal fun InboxControlStripSlot(
-    showStrip: Boolean,
-    selectMode: Boolean,
-    hasMainRows: Boolean,
-    filterMode: InboxFilterMode,
-    visibleRows: List<InboxEntry>,
-    selectedKeys: Set<String>,
-    selectedCount: Int,
+    state: InboxControlStripState,
     onFilterChange: (InboxFilterMode) -> Unit,
+    onNoAccountOnlyChange: (Boolean) -> Unit = {},
     onEnterSelect: () -> Unit,
     onSelectedKeysChange: (Set<String>) -> Unit,
     onDone: () -> Unit,
 ) {
-    if (!showStrip) return
-    if (selectMode) {
+    if (!state.showStrip) return
+    if (state.selectMode) {
         InboxSelectionHeaderSlot(
-            visibleRows = visibleRows,
-            selectedKeys = selectedKeys,
-            selectedCount = selectedCount,
+            visibleRows = state.visibleRows,
+            selectedKeys = state.selectedKeys,
+            selectedCount = state.selectedCount,
             onSelectedKeysChange = onSelectedKeysChange,
             onDone = onDone,
         )
-    } else if (hasMainRows) {
+    } else if (state.hasMainRows) {
         InboxFilterStripAndSelect(
-            filter = filterMode,
-            onFilterChange = onFilterChange,
+            filter = state.filterMode,
+            hasNoAccountChats = state.hasNoAccountChats,
+            noAccountOnly = state.noAccountOnly,
+            onFilterChange = {
+                onNoAccountOnlyChange(false)
+                onFilterChange(it)
+            },
+            onNoAccountOnlyChange = onNoAccountOnlyChange,
             onEnterSelect = onEnterSelect,
         )
     }
@@ -100,6 +117,24 @@ internal fun InboxSelectionHeaderSlot(
     )
 }
 
+internal data class InboxBulkBarState(
+    val selectedCount: Int,
+    val isArchivedList: Boolean,
+    val allMuted: Boolean,
+    val allUnread: Boolean,
+    val anyPinned: Boolean = false,
+    val hasDirectPeers: Boolean = false,
+    val busy: Boolean = false,
+)
+
+internal data class InboxManagedBulkCallbacks(
+    val onBusyChange: (Boolean) -> Unit,
+    val onSelectionCleared: () -> Unit,
+    val onDeleteRequest: () -> Unit,
+    val onBlockRequest: () -> Unit = {},
+    val onActionError: (String) -> Unit = {},
+)
+
 @Composable
 internal fun InboxManagedBulkBar(
     chat: ChatSession,
@@ -109,10 +144,9 @@ internal fun InboxManagedBulkBar(
     groupPrefs: Map<UUID, GroupPreferences>,
     isArchivedList: Boolean,
     busy: Boolean,
-    onBusyChange: (Boolean) -> Unit,
-    onSelectionCleared: () -> Unit,
-    onDeleteRequest: () -> Unit,
+    callbacks: InboxManagedBulkCallbacks,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val allMuted =
         activeSelected.isNotEmpty() &&
@@ -120,23 +154,35 @@ internal fun InboxManagedBulkBar(
     val allUnread =
         activeSelected.isNotEmpty() &&
             activeSelected.all { resolveInboxRowMeta(it, directPrefs, groupPrefs).showsUnread }
+    val anyPinned = activeSelected.any { resolveInboxRowMeta(it, directPrefs, groupPrefs).isPinned }
+    val hasDirectPeers = activeSelected.any { it is InboxEntry.Direct }
     val runAction: (suspend () -> Unit) -> Unit = { work ->
-        onBusyChange(true)
+        callbacks.onBusyChange(true)
         scope.launch {
             try {
                 work()
-                onSelectionCleared()
+                callbacks.onSelectionCleared()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                callbacks.onActionError(formatBulkTriageError(context, error))
             } finally {
-                onBusyChange(false)
+                callbacks.onBusyChange(false)
             }
         }
     }
     InboxBulkActionBar(
-        selectedCount = activeSelected.size,
-        isArchivedList = isArchivedList,
-        allMuted = allMuted,
-        allUnread = allUnread,
-        busy = busy,
+        state =
+            InboxBulkBarState(
+                selectedCount = activeSelected.size,
+                isArchivedList = isArchivedList,
+                allMuted = allMuted,
+                allUnread = allUnread,
+                anyPinned = anyPinned,
+                hasDirectPeers = hasDirectPeers,
+                busy = busy,
+            ),
+        onUnpin = { runAction { ChatListActions.unpin(chat, groups, activeSelected) } },
         onArchiveToggle = {
             runAction {
                 ChatListActions.setArchived(
@@ -157,14 +203,18 @@ internal fun InboxManagedBulkBar(
                 ChatListActions.setUnread(chat, groups, activeSelected, markUnread = !allUnread)
             }
         },
-        onDelete = onDeleteRequest,
+        onBlock = callbacks.onBlockRequest,
+        onDelete = callbacks.onDeleteRequest,
     )
 }
 
 @Composable
 internal fun InboxFilterStripAndSelect(
     filter: InboxFilterMode,
+    hasNoAccountChats: Boolean = false,
+    noAccountOnly: Boolean = false,
     onFilterChange: (InboxFilterMode) -> Unit,
+    onNoAccountOnlyChange: (Boolean) -> Unit = {},
     onEnterSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -178,23 +228,32 @@ internal fun InboxFilterStripAndSelect(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
-            selected = filter == InboxFilterMode.ALL,
+            selected = !noAccountOnly && filter == InboxFilterMode.ALL,
             onClick = { onFilterChange(InboxFilterMode.ALL) },
             label = { Text(stringResource(R.string.inbox_filter_all), maxLines = 1) },
             modifier = Modifier.testTag("inbox-filter-all"),
         )
         FilterChip(
-            selected = filter == InboxFilterMode.UNREAD,
+            selected = !noAccountOnly && filter == InboxFilterMode.UNREAD,
             onClick = { onFilterChange(InboxFilterMode.UNREAD) },
             label = { Text(stringResource(R.string.inbox_filter_unread), maxLines = 1) },
             modifier = Modifier.testTag("inbox-filter-unread"),
         )
         FilterChip(
-            selected = filter == InboxFilterMode.GROUPS,
+            selected = !noAccountOnly && filter == InboxFilterMode.GROUPS,
             onClick = { onFilterChange(InboxFilterMode.GROUPS) },
             label = { Text(stringResource(R.string.inbox_filter_groups), maxLines = 1) },
             modifier = Modifier.testTag("inbox-filter-groups"),
         )
+        if (hasNoAccountChats) {
+            FilterChip(
+                selected = noAccountOnly,
+                onClick = { onNoAccountOnlyChange(!noAccountOnly) },
+                leadingIcon = { NoAccountIndicatorIcon(size = 13.dp) },
+                label = { Text(stringResource(R.string.inbox_filter_no_account), maxLines = 1) },
+                modifier = Modifier.testTag("inbox-filter-no-account"),
+            )
+        }
         Spacer(Modifier.weight(1f, fill = false))
         TextButton(
             onClick = onEnterSelect,
@@ -253,13 +312,17 @@ internal fun InboxSelectionHeaderBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
-        if (!allVisibleSelected) {
-            TextButton(
-                onClick = onToggleSelectAll,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-all"),
-            ) {
-                Text(stringResource(R.string.inbox_select_all), maxLines = 1)
-            }
+        TextButton(
+            onClick = onToggleSelectAll,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-all"),
+        ) {
+            Text(
+                stringResource(
+                    if (allVisibleSelected) R.string.inbox_deselect_all
+                    else R.string.inbox_select_all
+                ),
+                maxLines = 1,
+            )
         }
         TextButton(
             onClick = onDone,
@@ -310,18 +373,16 @@ internal fun ArchivedChatsEntryRow(
 
 @Composable
 internal fun InboxBulkActionBar(
-    selectedCount: Int,
-    isArchivedList: Boolean,
-    allMuted: Boolean,
-    allUnread: Boolean,
-    busy: Boolean,
+    state: InboxBulkBarState,
+    onUnpin: () -> Unit = {},
     onArchiveToggle: () -> Unit,
     onMuteToggle: () -> Unit,
     onReadToggle: () -> Unit,
+    onBlock: () -> Unit = {},
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val enabled = selectedCount > 0 && !busy
+    val enabled = state.selectedCount > 0 && !state.busy
     Surface(
         modifier.fillMaxWidth().testTag("inbox-bulk-bar"),
         tonalElevation = 4.dp,
@@ -335,11 +396,21 @@ internal fun InboxBulkActionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         ) {
+            if (state.anyPinned) {
+                BulkBarActionButton(
+                    icon = Icons.Outlined.PushPin,
+                    label = stringResource(R.string.inbox_action_unpin),
+                    enabled = enabled,
+                    tag = "inbox-bulk-unpin",
+                    onClick = onUnpin,
+                )
+            }
             BulkBarActionButton(
-                icon = if (isArchivedList) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                icon =
+                    if (state.isArchivedList) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
                 label =
                     stringResource(
-                        if (isArchivedList) R.string.inbox_action_unarchive
+                        if (state.isArchivedList) R.string.inbox_action_unarchive
                         else R.string.inbox_action_archive
                     ),
                 enabled = enabled,
@@ -348,11 +419,12 @@ internal fun InboxBulkActionBar(
             )
             BulkBarActionButton(
                 icon =
-                    if (allMuted) Icons.Outlined.NotificationsActive
+                    if (state.allMuted) Icons.Outlined.NotificationsActive
                     else Icons.Outlined.NotificationsOff,
                 label =
                     stringResource(
-                        if (allMuted) R.string.call_action_unmute else R.string.call_action_mute
+                        if (state.allMuted) R.string.call_action_unmute
+                        else R.string.call_action_mute
                     ),
                 enabled = enabled,
                 tag = "inbox-bulk-mute",
@@ -360,19 +432,30 @@ internal fun InboxBulkActionBar(
             )
             BulkBarActionButton(
                 icon =
-                    if (allUnread) Icons.Outlined.MarkChatRead else Icons.Outlined.MarkChatUnread,
+                    if (state.allUnread) Icons.Outlined.MarkChatRead
+                    else Icons.Outlined.MarkChatUnread,
                 label =
                     stringResource(
-                        if (allUnread) R.string.inbox_action_read_short
+                        if (state.allUnread) R.string.inbox_action_read_short
                         else R.string.inbox_action_unread_short
                     ),
                 enabled = enabled,
                 tag = "inbox-bulk-read",
                 onClick = onReadToggle,
             )
+            if (state.hasDirectPeers) {
+                BulkBarActionButton(
+                    icon = Icons.Outlined.Block,
+                    label = stringResource(R.string.chat_block_action),
+                    enabled = enabled,
+                    destructive = true,
+                    tag = "inbox-bulk-block",
+                    onClick = onBlock,
+                )
+            }
             BulkBarActionButton(
                 icon = Icons.Outlined.DeleteOutline,
-                label = stringResource(R.string.inbox_action_delete_count, selectedCount),
+                label = stringResource(R.string.inbox_action_delete_count, state.selectedCount),
                 enabled = enabled,
                 destructive = true,
                 tag = "inbox-bulk-delete",
@@ -457,12 +540,44 @@ internal fun InboxDeleteConfirmationDialog(
 }
 
 @Composable
-internal fun InboxFilterEmptyRow(filter: InboxFilterMode) {
+internal fun InboxBlockConfirmationDialog(
+    entries: List<InboxEntry>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val directCount = entries.count { it is InboxEntry.Direct }
+    if (directCount == 0) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.inbox_bulk_block_title, directCount)) },
+        text = {
+            Text(
+                stringResource(R.string.inbox_bulk_block_detail),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("inbox-confirm-block")) {
+                Text(
+                    stringResource(R.string.inbox_action_block_count, directCount),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_action)) }
+        },
+    )
+}
+
+@Composable
+internal fun InboxFilterEmptyRow(filter: InboxFilterMode, noAccountOnly: Boolean = false) {
     val label =
-        when (filter) {
-            InboxFilterMode.UNREAD -> R.string.inbox_filter_unread_empty
-            InboxFilterMode.GROUPS -> R.string.inbox_filter_groups_empty
-            InboxFilterMode.ALL -> R.string.inbox_archived_empty
+        when {
+            noAccountOnly -> R.string.inbox_filter_no_account_empty
+            filter == InboxFilterMode.UNREAD -> R.string.inbox_filter_unread_empty
+            filter == InboxFilterMode.GROUPS -> R.string.inbox_filter_groups_empty
+            else -> R.string.inbox_archived_empty
         }
     Column(
         Modifier.fillMaxWidth().padding(32.dp).testTag("inbox-filter-empty"),

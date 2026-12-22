@@ -505,6 +505,7 @@ internal data class InboxRowChrome(
     val manualUnread: Boolean = false,
     val selectionMode: Boolean = false,
     val selected: Boolean = false,
+    val isNoAccount: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
 )
 
@@ -654,6 +655,13 @@ internal fun InboxRow(
                         maxLines = if (largeText) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (chrome.isNoAccount) {
+                        NoAccountIndicatorIcon(
+                            description = stringResource(R.string.no_account_yet_badge),
+                            size = 13.dp,
+                            modifier = Modifier.testTag("inbox-no-account-icon-$id"),
+                        )
+                    }
                     if (chrome.pinned) {
                         Icon(
                             Icons.Outlined.PushPin,

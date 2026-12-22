@@ -1594,4 +1594,21 @@
     <string name="inbox_badge_pinned" formatted="false">Pinned</string>
     <string name="inbox_badge_muted" formatted="false">Muted</string>
     <string name="inbox_badge_unread_dot" formatted="false">Unread</string>
+    <string name="inbox_deselect_all" formatted="false">Deselect all</string>
+    <string name="inbox_filter_no_account" formatted="false">No account</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">No chats without an account yet</string>
+    <string name="no_account_yet_badge" formatted="false">No account yet</string>
+    <string name="inbox_bulk_block_title">Block %1$d people?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">They won’t be able to message you again. Selected groups won’t be blocked.</string>
+    <string name="inbox_action_block_count">Block (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Search requests</string>
+    <string name="message_requests_filter_empty" formatted="false">No matching requests</string>
+    <string name="message_requests_accept_count">Accept (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Block &amp; delete (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">Delete %1$d requests?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">This removes the selected requests from this device without blocking or notifying the senders.</string>
+    <string name="message_requests_bulk_block_title">Block &amp; delete %1$d requests?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">These senders won’t be able to message you again, and their requests will be deleted from this device.</string>
+    <string name="inbox_action_failed" formatted="false">Couldn’t finish that change. Please try again.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Wait for the conversation backup to finish and try again.</string>
 </resources>

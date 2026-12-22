@@ -245,25 +245,58 @@ internal class ConversationHistory(private val vault: VaultStore) {
         )
     }
 
+    data class DirectMarkReadRequest(
+        val peer: UUID,
+        val expectedLatestCursor: String? = null,
+        val expectedUnread: Int? = null,
+    )
+
     fun markRead(
         peer: UUID,
         expectedLatestCursor: String? = null,
         expectedUnread: Int? = null,
     ): Boolean = vault.transaction {
+        markReadInTransaction(peer, expectedLatestCursor, expectedUnread)
+    }
+
+    fun markReadBatch(requests: Collection<DirectMarkReadRequest>): Set<UUID> {
+        if (requests.isEmpty()) return emptySet()
+        return vault.transaction {
+            val updated = LinkedHashSet<UUID>()
+            for (req in requests) {
+                if (
+                    markReadInTransaction(
+                        req.peer,
+                        req.expectedLatestCursor,
+                        req.expectedUnread,
+                    )
+                ) {
+                    updated += req.peer
+                }
+            }
+            updated
+        }
+    }
+
+    private fun markReadInTransaction(
+        peer: UUID,
+        expectedLatestCursor: String?,
+        expectedUnread: Int?,
+    ): Boolean {
         val data = vault.get("thread", peer.toString())
         if (data == null) {
-            return@transaction ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
         }
         val value = JSONObject(data.toString(Charsets.UTF_8))
         val unread = value.getInt("unread")
-        if (expectedUnread != null && unread != expectedUnread) return@transaction false
+        if (expectedUnread != null && unread != expectedUnread) return false
         if (unread <= 0) {
-            return@transaction ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
         }
         val currentLatest =
             optNonBlankString(value, "latestDisplay") ?: optNonBlankString(value, "latest")
         if (expectedLatestCursor != null && currentLatest != expectedLatestCursor) {
-            return@transaction false
+            return false
         }
         value.put("unread", 0).apply {
             remove("notificationMessage")
@@ -271,7 +304,7 @@ internal class ConversationHistory(private val vault: VaultStore) {
         }
         vault.put("thread", peer.toString(), value.toString().toByteArray(Charsets.UTF_8))
         ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
-        true
+        return true
     }
 
     fun composeDraft(peer: UUID): String = vault.transaction {

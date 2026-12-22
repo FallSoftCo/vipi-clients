@@ -281,11 +281,16 @@ internal object PeerTimezoneStore {
     }
 
     fun wipeDirectInTransaction(vault: VaultStore, peer: UUID) {
-        val peerStr = peer.toString()
-        val prefix = "delivered:direct:$peerStr:"
-        vault.remove(KIND_PEER, peerKey(peer))
+        wipeDirectBatchInTransaction(vault, setOf(peer))
+    }
+
+    fun wipeDirectBatchInTransaction(vault: VaultStore, peers: Set<UUID>) {
+        if (peers.isEmpty()) return
+        val peerStrs = peers.mapTo(HashSet()) { it.toString() }
+        val prefixes = peerStrs.map { "delivered:direct:$it:" }
+        for (peer in peers) vault.remove(KIND_PEER, peerKey(peer))
         for (id in vault.ids(KIND_SENT)) {
-            if (id.startsWith(prefix)) {
+            if (prefixes.any { id.startsWith(it) }) {
                 vault.remove(KIND_SENT, id)
             } else if (id.startsWith("outgoing:")) {
                 val recordedPeer =
@@ -295,7 +300,7 @@ internal object PeerTimezoneStore {
                             runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
                         }
                         ?.optString("peer")
-                if (recordedPeer == peerStr) vault.remove(KIND_SENT, id)
+                if (recordedPeer != null && recordedPeer in peerStrs) vault.remove(KIND_SENT, id)
             }
         }
     }

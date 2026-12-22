@@ -4,9 +4,18 @@ import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import org.json.JSONObject
 
-internal data class ChatProfile(val id: UUID, val username: String, val displayName: String) {
-    fun json() =
-        JSONObject().put("id", id).put("username", username).put("display_name", displayName)
+internal data class ChatProfile(
+    val id: UUID,
+    val username: String,
+    val displayName: String,
+    val isGuest: Boolean = false,
+) {
+    fun json(): JSONObject {
+        val obj =
+            JSONObject().put("id", id).put("username", username).put("display_name", displayName)
+        if (isGuest) obj.put("is_guest", true)
+        return obj
+    }
 
     companion object {
         fun parse(value: JSONObject) =
@@ -14,6 +23,7 @@ internal data class ChatProfile(val id: UUID, val username: String, val displayN
                 UUID.fromString(value.getString("id")),
                 value.getString("username"),
                 value.getString("display_name"),
+                value.optBoolean("is_guest", false),
             )
     }
 }

@@ -990,6 +990,7 @@ private fun shouldHaltEnvelopeDelivery(error: ServiceFailure): Boolean =
 private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCore): Boolean {
     var completed = true
     val store = requireNotNull(sessionVault)
+    val flushedPeers = LinkedHashSet<UUID>()
     val pendingEnvelopes =
         withContext(Dispatchers.IO) { activeCore.journal.pending(effectiveServerNowMs) }
     for (envelope in pendingEnvelopes) {
@@ -1017,13 +1018,10 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                     serverAcceptedAtMs = acceptedAtMs,
                 )
             }
-            if (
-                !saved.features.isNonTimelineEvent &&
-                    saved.state !in setOf("accepted", "delivered", "read") &&
-                    state in setOf("accepted", "delivered")
-            ) {
-                sessionActivity?.outgoingAccepted(envelope.id, envelope.recipient)
+            if (shouldClearOfflineReplyForState(state)) {
+                flushedPeers += envelope.recipient
             }
+            notifyAcceptedIfTimeline(this, saved, state, envelope)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Authentication.SignInRequired) {
@@ -1037,6 +1035,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                 withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, state) }
                 failEnvelopeCallIfNeeded(activeCore, envelope, error)
                 setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))
+                flushedPeers += envelope.recipient
             } else {
                 completed = false
             }
@@ -1044,6 +1043,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
         } catch (error: MissingCiphertextException) {
             withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, "failed") }
             setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))
+            flushedPeers += envelope.recipient
         } catch (error: Exception) {
             if (recordStorageFault(error)) {
                 completed = false
@@ -1056,7 +1056,48 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             completed = false
         }
     }
+    if (flushedPeers.isNotEmpty()) {
+        clearFlushedOfflineQuickReplies(this, activeCore, flushedPeers)
+    }
     return completed
+}
+
+private fun notifyAcceptedIfTimeline(
+    session: ChatSession,
+    saved: StoredChat,
+    state: String,
+    envelope: ChatEnvelope,
+) {
+    if (
+        !saved.features.isNonTimelineEvent &&
+            saved.state !in setOf("accepted", "delivered", "read") &&
+            state in setOf("accepted", "delivered")
+    ) {
+        session.sessionActivity?.outgoingAccepted(envelope.id, envelope.recipient)
+    }
+}
+
+private fun shouldClearOfflineReplyForState(state: String): Boolean =
+    state in setOf("accepted", "delivered", "read", "unavailable", "identity_changed")
+
+private suspend fun clearFlushedOfflineQuickReplies(
+    session: ChatSession,
+    activeCore: MessagingCore,
+    flushedPeers: Set<UUID>,
+) {
+    val nowMs = session.effectiveServerNowMs
+    val stillPendingPeers =
+        withContext(Dispatchers.IO) {
+            buildSet {
+                activeCore.journal.pendingDrafts(nowMs).forEach { add(it.recipient) }
+                activeCore.journal.pending(nowMs).forEach { add(it.recipient) }
+            }
+        }
+    for (peer in flushedPeers) {
+        if (peer !in stillPendingPeers) {
+            PushDelivery.clearOfflineQuickReplyForPeer(session.appContext, session.userID, peer)
+        }
+    }
 }
 
 private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: MessagingCore): Boolean {

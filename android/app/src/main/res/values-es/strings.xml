@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Fijado</string>
     <string name="inbox_badge_muted" formatted="false">Silenciado</string>
     <string name="inbox_badge_unread_dot" formatted="false">No leído</string>
+    <string name="inbox_deselect_all" formatted="false">Deseleccionar todo</string>
+    <string name="inbox_filter_no_account" formatted="false">Sin cuenta</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">No hay chats sin cuenta todavía</string>
+    <string name="no_account_yet_badge" formatted="false">Aún sin cuenta</string>
+    <string name="inbox_bulk_block_title">¿Bloquear a %1$d personas?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">No podrán volver a escribirte. Los grupos seleccionados no se bloquearán.</string>
+    <string name="inbox_action_block_count">Bloquear (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Buscar solicitudes</string>
+    <string name="message_requests_filter_empty" formatted="false">No hay solicitudes que coincidan</string>
+    <string name="message_requests_accept_count">Aceptar (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Bloquear y eliminar (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">¿Eliminar %1$d solicitudes?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Esto elimina las solicitudes seleccionadas de este dispositivo sin bloquear ni notificar a los remitentes.</string>
+    <string name="message_requests_bulk_block_title">¿Bloquear y eliminar %1$d solicitudes?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Estas personas no podrán volver a escribirte y sus solicitudes se eliminarán de este dispositivo.</string>
+    <string name="inbox_action_failed" formatted="false">No se pudo completar el cambio. Inténtalo de nuevo.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Espera a que termine la copia de seguridad de conversaciones e inténtalo de nuevo.</string>
 </resources>

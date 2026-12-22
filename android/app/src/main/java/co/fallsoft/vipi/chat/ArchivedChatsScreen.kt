@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiAnimateItem
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,12 +86,14 @@ internal class InboxManagementUiState(
     initialShowingArchived: Boolean = false,
 ) {
     var filterMode by mutableStateOf(initialFilter)
+    var noAccountOnly by mutableStateOf(false)
     var showingArchived by mutableStateOf(initialShowingArchived)
     var selectMode by mutableStateOf(false)
     var selectedKeys by mutableStateOf<Set<String>>(emptySet())
     var revealedKey by mutableStateOf<String?>(null)
     var bulkBusy by mutableStateOf(false)
     var pendingDelete by mutableStateOf<List<InboxEntry>>(emptyList())
+    var pendingBlock by mutableStateOf<List<InboxEntry>>(emptyList())
     var pendingLeave by mutableStateOf<InboxGroup?>(null)
 
     fun clearSelection() {
@@ -114,11 +118,12 @@ internal fun LazyListScope.inboxManagedRowsSection(
     searchQuery: String,
     matchedKeys: Set<String>?,
     filterMode: InboxFilterMode,
+    noAccountOnly: Boolean = false,
     motionEnabled: Boolean,
 ) {
     inboxSearchEmptyItem(searchQuery, matchedKeys, visibleRows)
     if (searchQuery.isBlank() && visibleRows.isEmpty()) {
-        item("filter-empty") { InboxFilterEmptyRow(filterMode) }
+        item("filter-empty") { InboxFilterEmptyRow(filterMode, noAccountOnly) }
     }
     items(visibleRows, key = { it.key }) { row ->
         InboxManagedEntryRow(
@@ -162,6 +167,7 @@ internal fun ArchivedChatsScreen(input: ArchivedChatsInput, onBack: () -> Unit) 
     var revealedKey by remember { mutableStateOf<String?>(null) }
     var bulkBusy by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<List<InboxEntry>>(emptyList()) }
+    var pendingBlock by remember { mutableStateOf<List<InboxEntry>>(emptyList()) }
     var pendingLeave by remember { mutableStateOf<InboxGroup?>(null) }
 
     val activeSelected = pruneAndFilterSelected(input.archivedRows, selectedKeys)
@@ -197,9 +203,16 @@ internal fun ArchivedChatsScreen(input: ArchivedChatsInput, onBack: () -> Unit) 
                         groupPrefs = input.groupPrefs,
                         isArchivedList = true,
                         busy = bulkBusy,
-                        onBusyChange = { bulkBusy = it },
-                        onSelectionCleared = clearSelection,
-                        onDeleteRequest = { pendingDelete = activeSelected },
+                        callbacks =
+                            InboxManagedBulkCallbacks(
+                                onBusyChange = { bulkBusy = it },
+                                onSelectionCleared = clearSelection,
+                                onDeleteRequest = { pendingDelete = activeSelected },
+                                onBlockRequest = { pendingBlock = activeSelected },
+                                onActionError = { msg ->
+                                    scope.launch { snackbarHost.showSnackbar(msg) }
+                                },
+                            ),
                     )
                 }
             },
@@ -254,11 +267,19 @@ internal fun ArchivedChatsScreen(input: ArchivedChatsInput, onBack: () -> Unit) 
         groups = input.groups,
         pendingDelete = pendingDelete,
         pendingLeave = pendingLeave,
-        onClearDelete = { pendingDelete = emptyList() },
-        onClearLeave = { pendingLeave = null },
-        onBulkBusyChange = { bulkBusy = it },
-        onSelectionCleared = clearSelection,
-        onOwnerSkipped = { scope.launch { snackbarHost.showSnackbar(ownerSkippedMessage) } },
+        pendingBlock = pendingBlock,
+        callbacks =
+            InboxManagedDialogCallbacks(
+                onClearDelete = { pendingDelete = emptyList() },
+                onClearLeave = { pendingLeave = null },
+                onClearBlock = { pendingBlock = emptyList() },
+                onBulkBusyChange = { bulkBusy = it },
+                onSelectionCleared = clearSelection,
+                onOwnerSkipped = {
+                    scope.launch { snackbarHost.showSnackbar(ownerSkippedMessage) }
+                },
+                onActionError = { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+            ),
     )
 }
 
@@ -469,6 +490,7 @@ internal fun InboxManagedEntryRow(
                             manualUnread = meta.manualUnread,
                             selectionMode = ctx.selectMode,
                             selected = row.key in ctx.selectedKeys,
+                            isNoAccount = ctx.chat.contacts[row.thread.peer]?.isGuest == true,
                             onLongClick = onLongClick,
                         ),
                     open = onClick,
@@ -512,37 +534,72 @@ internal fun InboxManagedEntryRow(
     }
 }
 
+internal data class InboxManagedDialogCallbacks(
+    val onClearDelete: () -> Unit,
+    val onClearLeave: () -> Unit,
+    val onClearBlock: () -> Unit = {},
+    val onBulkBusyChange: (Boolean) -> Unit,
+    val onSelectionCleared: () -> Unit,
+    val onOwnerSkipped: () -> Unit,
+    val onActionError: (String) -> Unit = {},
+)
+
 @Composable
 internal fun InboxManagedDialogs(
     chat: ChatSession,
     groups: GroupsSession?,
     pendingDelete: List<InboxEntry>,
     pendingLeave: InboxGroup?,
-    onClearDelete: () -> Unit,
-    onClearLeave: () -> Unit,
-    onBulkBusyChange: (Boolean) -> Unit,
-    onSelectionCleared: () -> Unit,
-    onOwnerSkipped: () -> Unit,
+    callbacks: InboxManagedDialogCallbacks,
+    pendingBlock: List<InboxEntry> = emptyList(),
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     if (pendingDelete.isNotEmpty()) {
         val targets = pendingDelete
         InboxDeleteConfirmationDialog(
             entries = targets,
             onConfirm = {
-                onClearDelete()
-                onBulkBusyChange(true)
+                callbacks.onClearDelete()
+                callbacks.onBulkBusyChange(true)
                 scope.launch {
                     try {
                         val result = ChatListActions.deleteOrLeave(chat, groups, targets)
-                        onSelectionCleared()
-                        if (result.ownerSkippedGroups > 0) onOwnerSkipped()
+                        callbacks.onSelectionCleared()
+                        if (result.ownerSkippedGroups > 0) callbacks.onOwnerSkipped()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        callbacks.onActionError(formatBulkTriageError(context, error))
                     } finally {
-                        onBulkBusyChange(false)
+                        callbacks.onBulkBusyChange(false)
                     }
                 }
             },
-            onDismiss = onClearDelete,
+            onDismiss = callbacks.onClearDelete,
+        )
+    }
+    if (pendingBlock.isNotEmpty()) {
+        val targets = pendingBlock
+        InboxBlockConfirmationDialog(
+            entries = targets,
+            onConfirm = {
+                callbacks.onClearBlock()
+                callbacks.onBulkBusyChange(true)
+                scope.launch {
+                    try {
+                        ChatListActions.blockDirectPeers(chat, targets)
+                        callbacks.onSelectionCleared()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        callbacks.onActionError(formatBulkTriageError(context, error))
+                    } finally {
+                        callbacks.onBulkBusyChange(false)
+                    }
+                }
+            },
+            onDismiss = callbacks.onClearBlock,
         )
     }
     pendingLeave?.let { target ->
@@ -555,10 +612,18 @@ internal fun InboxManagedDialogs(
             group = target.group,
             soleOwnerBlocked = blocked,
             onConfirm = {
-                onClearLeave()
-                scope.launch { ChatListActions.deleteOrLeave(chat, groups, listOf(target)) }
+                callbacks.onClearLeave()
+                scope.launch {
+                    try {
+                        ChatListActions.deleteOrLeave(chat, groups, listOf(target))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        callbacks.onActionError(formatBulkTriageError(context, error))
+                    }
+                }
             },
-            onDismiss = onClearLeave,
+            onDismiss = callbacks.onClearLeave,
         )
     }
 }

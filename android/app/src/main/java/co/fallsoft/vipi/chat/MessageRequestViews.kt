@@ -1,9 +1,11 @@
 package co.fallsoft.vipi.chat
 
 import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,31 +24,42 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.MarkEmailUnread
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideocamOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +89,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal class MessageRequestDialogState {
     var confirmDeleteChat by mutableStateOf(false)
@@ -195,49 +211,526 @@ internal fun MessageRequestsSheet(
     onSelect: (UUID) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var searchQuery by remember { mutableStateOf("") }
+    var filterMode by remember { mutableStateOf(RequestFilterMode.ALL) }
+    var selectMode by remember { mutableStateOf(false) }
+    var selectedPeers by remember { mutableStateOf<Set<UUID>>(emptySet()) }
+    var bulkBusy by remember { mutableStateOf(false) }
+    var bulkError by remember { mutableStateOf<String?>(null) }
+    var confirmDeletePeers by remember { mutableStateOf<List<UUID>>(emptyList()) }
+    var confirmBlockPeers by remember { mutableStateOf<List<UUID>>(emptyList()) }
+
+    val hasNoAccountRequests =
+        remember(requests, chat.contacts) {
+            BulkTriageRules.hasGuestPeers(requests.map { it.peer }, chat.contacts)
+        }
+    LaunchedEffect(hasNoAccountRequests) {
+        if (!hasNoAccountRequests && filterMode == RequestFilterMode.NO_ACCOUNT) {
+            filterMode = RequestFilterMode.ALL
+        }
+    }
+    val filteredRequests =
+        remember(requests, searchQuery, filterMode, chat.contacts, chat.revision) {
+            BulkTriageRules.filterRequestThreads(
+                requests = requests,
+                query = searchQuery,
+                filter = filterMode,
+                contacts = chat.contacts,
+                nameProvider = chat::name,
+            )
+        }
+    val visiblePeerIds =
+        remember(filteredRequests) { filteredRequests.mapTo(HashSet()) { it.peer } }
+    val activeSelectedPeers =
+        remember(filteredRequests, selectedPeers) {
+            filteredRequests.map { it.peer }.filter { it in selectedPeers }
+        }
+    LaunchedEffect(selectMode, visiblePeerIds, requests.isEmpty()) {
+        if (!selectMode) return@LaunchedEffect
+        if (requests.isEmpty()) {
+            selectMode = false
+            selectedPeers = emptySet()
+            return@LaunchedEffect
+        }
+        val pruned = selectedPeers.filterTo(LinkedHashSet()) { it in visiblePeerIds }
+        if (pruned.size != selectedPeers.size) selectedPeers = pruned
+    }
+    val clearSelection: () -> Unit = {
+        selectMode = false
+        selectedPeers = emptySet()
+    }
+    val runBulk: (suspend () -> Unit) -> Unit = { work ->
+        bulkBusy = true
+        bulkError = null
+        scope.launch {
+            try {
+                work()
+                clearSelection()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                bulkError = formatBulkTriageError(context, error)
+            } finally {
+                bulkBusy = false
+            }
+        }
+    }
+    BackHandler(enabled = selectMode && !bulkBusy) { clearSelection() }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!bulkBusy) onDismiss() },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             Modifier.fillMaxWidth()
+                .fillMaxHeight(0.95f)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
                 .testTag("message-requests-sheet")
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    stringResource(R.string.message_requests_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(R.string.message_requests_sheet_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+            MessageRequestsSheetHeader(
+                selectMode = selectMode,
+                bulkBusy = bulkBusy,
+                hasRows = requests.isNotEmpty(),
+                selectedCount = activeSelectedPeers.size,
+                allVisibleSelected =
+                    filteredRequests.isNotEmpty() &&
+                        filteredRequests.all { it.peer in selectedPeers },
+                onEnterSelect = {
+                    bulkError = null
+                    selectMode = true
+                },
+                onToggleSelectAll = {
+                    val allSelected =
+                        filteredRequests.isNotEmpty() &&
+                            filteredRequests.all { it.peer in selectedPeers }
+                    selectedPeers =
+                        if (allSelected) emptySet()
+                        else filteredRequests.mapTo(LinkedHashSet()) { it.peer }
+                },
+                onDone = clearSelection,
+            )
+            MessageRequestsControls(
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                showNoAccountFilter = hasNoAccountRequests,
+                filterMode = filterMode,
+                onFilterChange = { filterMode = it },
+                enabled = !bulkBusy,
+            )
+            bulkError?.let { errorText ->
+                MessageRequestsErrorBanner(errorText) { bulkError = null }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (filteredRequests.isEmpty()) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.message_requests_filter_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("message-requests-filter-empty"),
+                    )
+                }
+            } else {
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                ) {
+                    itemsIndexed(filteredRequests, key = { _, thread -> thread.peer }) {
+                        index,
+                        thread ->
+                        val isSelected = thread.peer in selectedPeers
+                        MessageRequestSheetRow(
+                            chat = chat,
+                            thread = thread,
+                            selectionMode = selectMode,
+                            selected = isSelected,
+                        ) {
+                            if (selectMode) {
+                                if (!bulkBusy) {
+                                    selectedPeers =
+                                        if (isSelected) selectedPeers - thread.peer
+                                        else selectedPeers + thread.peer
+                                }
+                            } else {
+                                onSelect(thread.peer)
+                            }
+                        }
+                        if (index < filteredRequests.lastIndex) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 80.dp, end = 20.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                            )
+                        }
+                    }
+                }
+            }
+            if (selectMode) {
+                MessageRequestsBulkActionBar(
+                    selectedCount = activeSelectedPeers.size,
+                    busy = bulkBusy,
+                    onAccept = {
+                        val targets = activeSelectedPeers.toList()
+                        runBulk { MessageRequests.acceptBatchAsync(chat, targets) }
+                    },
+                    onDelete = { confirmDeletePeers = activeSelectedPeers.toList() },
+                    onBlockAndDelete = { confirmBlockPeers = activeSelectedPeers.toList() },
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = 460.dp),
-                contentPadding = PaddingValues(vertical = 4.dp),
-            ) {
-                itemsIndexed(requests, key = { _, thread -> thread.peer }) { index, thread ->
-                    MessageRequestSheetRow(chat, thread) { onSelect(thread.peer) }
-                    if (index < requests.lastIndex) {
-                        HorizontalDivider(
-                            Modifier.padding(start = 80.dp, end = 20.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+        }
+    }
+    MessageRequestsBulkDialogs(
+        confirmDeletePeers = confirmDeletePeers,
+        confirmBlockPeers = confirmBlockPeers,
+        onDismissDelete = { confirmDeletePeers = emptyList() },
+        onDismissBlock = { confirmBlockPeers = emptyList() },
+        onConfirmDelete = { targets ->
+            confirmDeletePeers = emptyList()
+            runBulk { MessageRequests.deleteConversationsAsync(chat, targets) }
+        },
+        onConfirmBlock = { targets ->
+            confirmBlockPeers = emptyList()
+            runBulk { MessageRequests.blockAndDeleteBatch(chat, targets) }
+        },
+    )
+}
+
+internal fun formatBulkTriageError(context: android.content.Context, error: Exception): String =
+    when {
+        BulkTriageRules.isHistoryBusyError(error) ->
+            context.getString(R.string.inbox_backup_in_progress)
+        else ->
+            ChatSession.explanation(context, error).ifBlank {
+                context.getString(R.string.inbox_action_failed)
+            }
+    }
+
+@Composable
+private fun MessageRequestsErrorBanner(errorText: String, onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = RoundedCornerShape(10.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag("message-requests-bulk-error"),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                errorText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.cancel_action),
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageRequestsSheetHeader(
+    selectMode: Boolean,
+    bulkBusy: Boolean,
+    hasRows: Boolean,
+    selectedCount: Int,
+    allVisibleSelected: Boolean,
+    onEnterSelect: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text =
+                    if (selectMode) stringResource(R.string.inbox_selected_count, selectedCount)
+                    else stringResource(R.string.message_requests_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (selectMode) {
+                TextButton(
+                    onClick = onToggleSelectAll,
+                    enabled = !bulkBusy,
+                    modifier =
+                        Modifier.heightIn(min = 48.dp).testTag("message-requests-select-all"),
+                ) {
+                    Text(
+                        stringResource(
+                            if (allVisibleSelected) R.string.inbox_deselect_all
+                            else R.string.inbox_select_all
+                        ),
+                        maxLines = 1,
+                    )
+                }
+                TextButton(
+                    onClick = onDone,
+                    enabled = !bulkBusy,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("message-requests-done"),
+                ) {
+                    Text(stringResource(R.string.inbox_select_done), maxLines = 1)
+                }
+            } else if (hasRows) {
+                TextButton(
+                    onClick = onEnterSelect,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("message-requests-select"),
+                ) {
+                    Text(stringResource(R.string.inbox_select_action), maxLines = 1)
+                }
+            }
+        }
+        if (!selectMode) {
+            Text(
+                stringResource(R.string.message_requests_sheet_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageRequestsControls(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    showNoAccountFilter: Boolean,
+    filterMode: RequestFilterMode,
+    onFilterChange: (RequestFilterMode) -> Unit,
+    enabled: Boolean,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            enabled = enabled,
+            placeholder = { Text(stringResource(R.string.message_requests_search_hint)) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchQueryChange("") }, enabled = enabled) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.cancel_action),
                         )
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = co.fallsoft.vipi.ui.vipiTextFieldColors(),
+            modifier = Modifier.fillMaxWidth().testTag("message-requests-search"),
+        )
+        if (showNoAccountFilter) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = filterMode == RequestFilterMode.ALL,
+                    onClick = { onFilterChange(RequestFilterMode.ALL) },
+                    enabled = enabled,
+                    label = { Text(stringResource(R.string.inbox_filter_all), maxLines = 1) },
+                    modifier = Modifier.testTag("message-requests-filter-all"),
+                )
+                FilterChip(
+                    selected = filterMode == RequestFilterMode.NO_ACCOUNT,
+                    onClick = { onFilterChange(RequestFilterMode.NO_ACCOUNT) },
+                    enabled = enabled,
+                    leadingIcon = { NoAccountIndicatorIcon(size = 13.dp) },
+                    label = {
+                        Text(stringResource(R.string.inbox_filter_no_account), maxLines = 1)
+                    },
+                    modifier = Modifier.testTag("message-requests-filter-no-account"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageRequestsBulkActionBar(
+    selectedCount: Int,
+    busy: Boolean,
+    onAccept: () -> Unit,
+    onDelete: () -> Unit,
+    onBlockAndDelete: () -> Unit,
+) {
+    val enabled = selectedCount > 0 && !busy
+    val fontScale = LocalDensity.current.fontScale
+    val pillShape = RoundedCornerShape(12.dp)
+    val destructiveColors =
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.error,
+        )
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("message-requests-bulk-bar"),
+        tonalElevation = 4.dp,
+        shadowElevation = 6.dp,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (busy) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        Modifier.size(18.dp).testTag("message-requests-bulk-progress"),
+                        strokeWidth = 2.dp,
+                    )
+                }
+            }
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                val stacked = fontScale >= 1.3f || maxWidth < 380.dp
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onAccept,
+                            enabled = enabled,
+                            shape = pillShape,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-accept"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.message_requests_accept_count,
+                                    selectedCount,
+                                ),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onDelete,
+                            enabled = enabled,
+                            shape = pillShape,
+                            colors = destructiveColors,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-delete"),
+                        ) {
+                            Text(
+                                stringResource(R.string.inbox_action_delete_count, selectedCount),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onBlockAndDelete,
+                            enabled = enabled,
+                            shape = pillShape,
+                            colors = destructiveColors,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-block-delete"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.message_requests_block_and_delete_count,
+                                    selectedCount,
+                                ),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalButton(
+                            onClick = onBlockAndDelete,
+                            enabled = enabled,
+                            shape = pillShape,
+                            colors = destructiveColors,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier.weight(1.2f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-block-delete"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.message_requests_block_and_delete_count,
+                                    selectedCount,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onDelete,
+                            enabled = enabled,
+                            shape = pillShape,
+                            colors = destructiveColors,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-delete"),
+                        ) {
+                            Text(
+                                stringResource(R.string.inbox_action_delete_count, selectedCount),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Button(
+                            onClick = onAccept,
+                            enabled = enabled,
+                            shape = pillShape,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-requests-bulk-accept"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.message_requests_accept_count,
+                                    selectedCount,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -246,15 +739,95 @@ internal fun MessageRequestsSheet(
 }
 
 @Composable
+private fun MessageRequestsBulkDialogs(
+    confirmDeletePeers: List<UUID>,
+    confirmBlockPeers: List<UUID>,
+    onDismissDelete: () -> Unit,
+    onDismissBlock: () -> Unit,
+    onConfirmDelete: (List<UUID>) -> Unit,
+    onConfirmBlock: (List<UUID>) -> Unit,
+) {
+    if (confirmDeletePeers.isNotEmpty()) {
+        val count = confirmDeletePeers.size
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text(stringResource(R.string.message_requests_bulk_delete_title, count)) },
+            text = {
+                Text(
+                    stringResource(R.string.message_requests_bulk_delete_detail),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onConfirmDelete(confirmDeletePeers) },
+                    modifier = Modifier.testTag("message-requests-confirm-bulk-delete"),
+                ) {
+                    Text(
+                        stringResource(R.string.inbox_action_delete_count, count),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelete) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+        )
+    }
+    if (confirmBlockPeers.isNotEmpty()) {
+        val count = confirmBlockPeers.size
+        AlertDialog(
+            onDismissRequest = onDismissBlock,
+            title = { Text(stringResource(R.string.message_requests_bulk_block_title, count)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.message_requests_bulk_block_detail),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(R.string.message_request_block_privacy_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onConfirmBlock(confirmBlockPeers) },
+                    modifier = Modifier.testTag("message-requests-confirm-bulk-block"),
+                ) {
+                    Text(
+                        stringResource(R.string.message_requests_block_and_delete_count, count),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissBlock) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+        )
+    }
+}
+
+@Composable
 private fun MessageRequestSheetRow(
     chat: ChatSession,
     thread: ChatThread,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
+    val contact = chat.contacts[thread.peer]
     val name = chat.name(thread.peer)
-    val handle = chat.contacts[thread.peer]?.username
+    val handle = contact?.username
+    val isNoAccount = contact?.isGuest == true
     val latest = thread.latest
     val preview =
         when {
@@ -286,6 +859,13 @@ private fun MessageRequestSheetRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (selectionMode) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = null,
+                modifier = Modifier.testTag("message-request-check-${thread.peer}"),
+            )
+        }
         ContactAvatar(name, thread.peer, diameter = 48.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(
@@ -293,14 +873,28 @@ private fun MessageRequestSheetRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    name,
+                Row(
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (thread.unread > 0) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        name,
+                        Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight =
+                            if (thread.unread > 0) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (isNoAccount) {
+                        NoAccountIndicatorIcon(
+                            description = stringResource(R.string.no_account_yet_badge),
+                            size = 13.dp,
+                            modifier = Modifier.testTag("request-no-account-icon-${thread.peer}"),
+                        )
+                    }
+                }
                 if (date != null) {
                     Text(
                         date,

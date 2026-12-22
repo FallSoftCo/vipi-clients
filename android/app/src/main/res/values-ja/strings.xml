@@ -1502,4 +1502,21 @@
     <string name="inbox_badge_pinned" formatted="false">ピン留め済み</string>
     <string name="inbox_badge_muted" formatted="false">ミュート中</string>
     <string name="inbox_badge_unread_dot" formatted="false">未読</string>
+    <string name="inbox_deselect_all" formatted="false">すべて解除</string>
+    <string name="inbox_filter_no_account" formatted="false">未登録</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">アカウント未作成のチャットはまだありません</string>
+    <string name="no_account_yet_badge" formatted="false">アカウント未作成</string>
+    <string name="inbox_bulk_block_title">%1$d人をブロックしますか？</string>
+    <string name="inbox_bulk_block_detail" formatted="false">相手はあなたにメッセージを送れなくなります。選択したグループはブロックされません。</string>
+    <string name="inbox_action_block_count">ブロック (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">リクエストを検索</string>
+    <string name="message_requests_filter_empty" formatted="false">一致するリクエストはありません</string>
+    <string name="message_requests_accept_count">承認 (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">ブロックして削除 (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">%1$d件のリクエストを削除しますか？</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">送信者をブロックしたり通知したりせずに、このデバイスから選択したリクエストを削除します。</string>
+    <string name="message_requests_bulk_block_title">%1$d件のリクエストをブロックして削除しますか？</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">これらの送信者はあなたにメッセージを送れなくなり、リクエストはこのデバイスから削除されます。</string>
+    <string name="inbox_action_failed" formatted="false">変更を完了できませんでした。もう一度お試しください。</string>
+    <string name="inbox_backup_in_progress" formatted="false">会話のバックアップが終わるまで待ってからもう一度お試しください。</string>
 </resources>

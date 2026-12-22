@@ -706,29 +706,7 @@ internal class MessageJournal(private val vault: VaultStore) {
     }
 
     fun setBlocked(blocked: Boolean, peer: UUID) = vault.transaction {
-        if (!blocked) {
-            vault.remove("blocked", peer.toString())
-            clearBlockedSenderKeySkipsInTransaction(vault, peer)
-            return@transaction
-        }
-        vault.put("blocked", peer.toString(), byteArrayOf(1))
-        SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
-        PeerLearningContextStore.wipePeerEverywhereInTransaction(vault, peer)
-        PeerTimezoneStore.wipePeerEverywhereInTransaction(vault, peer)
-        Wave6BChatHooks.onPeerBlockedInTransaction(vault, peer)
-        for (id in vault.ids("draft")) {
-            val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
-            if (draft.recipient == peer && draft.state == "queued")
-                vault.put("draft", id, draft.copy(state = "cancelled").encode())
-        }
-        for (id in vault.ids("pending")) {
-            val saved = vault.get("outgoing", id)?.let(StoredChat::parse) ?: continue
-            if (saved.envelope.recipient == peer) {
-                if (saved.state in setOf("queued", "accepted"))
-                    vault.put("outgoing", id, saved.copy(state = "cancelled").encode())
-                vault.remove("pending", id)
-            }
-        }
+        setBlockedBatchInTransaction(vault, blocked, setOf(peer))
     }
 
     fun applyStatus(id: UUID, state: String, serverAcceptedAtMs: Long? = null) = vault.transaction {
@@ -841,6 +819,44 @@ internal class MessageJournal(private val vault: VaultStore) {
     companion object {
         const val TTL = 72 * 60 * 60 * 1000L
         const val MAX_PIGGYBACK_PAYLOAD_BYTES = 58 * 1024
+
+        internal fun setBlockedBatchInTransaction(
+            vault: VaultStore,
+            blocked: Boolean,
+            peers: Set<UUID>,
+        ) {
+            if (peers.isEmpty()) return
+            if (!blocked) {
+                for (peer in peers) {
+                    vault.remove("blocked", peer.toString())
+                    clearBlockedSenderKeySkipsInTransaction(vault, peer)
+                }
+                return
+            }
+            for (peer in peers) {
+                vault.put("blocked", peer.toString(), byteArrayOf(1))
+                SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
+                CallMeStore.wipeDirectInTransaction(vault, peer)
+            }
+            PeerLearningContextStore.wipePeersEverywhereBatchInTransaction(vault, peers)
+            PeerTimezoneStore.wipeDirectBatchInTransaction(vault, peers)
+            PeerPaymentProfileStore.wipePeersEverywhereBatchInTransaction(vault, peers)
+            for (id in vault.ids("draft")) {
+                val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
+                if (draft.recipient in peers && draft.state == "queued") {
+                    vault.put("draft", id, draft.copy(state = "cancelled").encode())
+                }
+            }
+            for (id in vault.ids("pending")) {
+                val saved = vault.get("outgoing", id)?.let(StoredChat::parse) ?: continue
+                if (saved.envelope.recipient in peers) {
+                    if (saved.state in setOf("queued", "accepted")) {
+                        vault.put("outgoing", id, saved.copy(state = "cancelled").encode())
+                    }
+                    vault.remove("pending", id)
+                }
+            }
+        }
 
         internal fun attachDirectPiggybacksInTransaction(
             vault: VaultStore,

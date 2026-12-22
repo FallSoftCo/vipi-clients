@@ -149,6 +149,7 @@ internal fun ChatArtifactModeStrip(
     counts: ChatArtifactCounts,
     onSelectPage: (ChatArtifactPage) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val palette = vipiPalette()
     val segments =
@@ -178,7 +179,7 @@ internal fun ChatArtifactModeStrip(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .padding(horizontal = 16.dp, vertical = if (compact) 2.dp else 6.dp)
                 .testTag("chat-mode-bar"),
         contentAlignment = Alignment.Center,
     ) {

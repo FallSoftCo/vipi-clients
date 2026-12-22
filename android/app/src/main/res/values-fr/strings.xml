@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Épinglée</string>
     <string name="inbox_badge_muted" formatted="false">En sourdine</string>
     <string name="inbox_badge_unread_dot" formatted="false">Non lue</string>
+    <string name="inbox_deselect_all" formatted="false">Tout désélectionner</string>
+    <string name="inbox_filter_no_account" formatted="false">Sans compte</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">Aucune discussion sans compte pour le moment</string>
+    <string name="no_account_yet_badge" formatted="false">Pas encore de compte</string>
+    <string name="inbox_bulk_block_title">Bloquer %1$d personnes ?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">Elles ne pourront plus vous envoyer de messages. Les groupes sélectionnés ne seront pas bloqués.</string>
+    <string name="inbox_action_block_count">Bloquer (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Rechercher des demandes</string>
+    <string name="message_requests_filter_empty" formatted="false">Aucune demande correspondante</string>
+    <string name="message_requests_accept_count">Accepter (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Bloquer et supprimer (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">Supprimer %1$d demandes ?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Cela supprime les demandes sélectionnées de cet appareil sans bloquer ni avertir les expéditeurs.</string>
+    <string name="message_requests_bulk_block_title">Bloquer et supprimer %1$d demandes ?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Ces personnes ne pourront plus vous envoyer de messages et leurs demandes seront supprimées de cet appareil.</string>
+    <string name="inbox_action_failed" formatted="false">Impossible de terminer cette modification. Veuillez réessayer.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Attendez la fin de la sauvegarde des conversations, puis réessayez.</string>
 </resources>

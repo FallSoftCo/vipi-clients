@@ -227,7 +227,10 @@ class QuickReplyReceiver : BroadcastReceiver() {
                             }
                     }
                 if (rawOutcome == QuickReplyOutcome.OFFLINE_QUEUED) {
+                    PushDelivery.recordOfflineQuickReply(app, target.tag)
                     PushDelivery.requestOutboxDrain(app)
+                } else {
+                    PushDelivery.clearOfflineQuickReplyTag(app, target.tag)
                 }
                 postReplyStatusNotification(
                     context = app,
@@ -241,7 +244,10 @@ class QuickReplyReceiver : BroadcastReceiver() {
             } catch (error: Exception) {
                 val fallbackOutcome = classifyQuickReplyError(error, persisted.get())
                 if (fallbackOutcome == QuickReplyOutcome.OFFLINE_QUEUED) {
+                    PushDelivery.recordOfflineQuickReply(app, target.tag)
                     PushDelivery.requestOutboxDrain(app)
+                } else {
+                    PushDelivery.clearOfflineQuickReplyTag(app, target.tag)
                 }
                 logWarn("quick_reply_failed:${error.javaClass.simpleName}")
                 postReplyStatusNotification(

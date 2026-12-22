@@ -1502,4 +1502,21 @@
     <string name="inbox_badge_pinned" formatted="false">已置頂</string>
     <string name="inbox_badge_muted" formatted="false">已靜音</string>
     <string name="inbox_badge_unread_dot" formatted="false">未讀</string>
+    <string name="inbox_deselect_all" formatted="false">取消全選</string>
+    <string name="inbox_filter_no_account" formatted="false">暫無帳號</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">尚無未建立帳號的對話</string>
+    <string name="no_account_yet_badge" formatted="false">尚未建立帳號</string>
+    <string name="inbox_bulk_block_title">封鎖 %1$d 人？</string>
+    <string name="inbox_bulk_block_detail" formatted="false">對方將無法再傳送訊息給你。選取的群組不會被封鎖。</string>
+    <string name="inbox_action_block_count">封鎖 (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">搜尋請求</string>
+    <string name="message_requests_filter_empty" formatted="false">沒有相符的請求</string>
+    <string name="message_requests_accept_count">接受 (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">封鎖並刪除 (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">刪除 %1$d 個請求？</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">這會從此裝置移除所選請求，不會封鎖或通知傳送者。</string>
+    <string name="message_requests_bulk_block_title">封鎖並刪除 %1$d 個請求？</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">這些傳送者將無法再傳送訊息給你，其請求也會從此裝置刪除。</string>
+    <string name="inbox_action_failed" formatted="false">無法完成這項變更，請再試一次。</string>
+    <string name="inbox_backup_in_progress" formatted="false">請等候對話備份完成後再試一次。</string>
 </resources>

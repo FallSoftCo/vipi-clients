@@ -161,13 +161,7 @@ internal fun FriendConversationScreen(
     val conversation = remember(peer) { ConversationRef.Direct(peer) }
     val draftActions = rememberDeferredActionDraft(chat, peer, conversation)
     val inputFocus = remember(conversation) { FocusRequester() }
-    var highlight by remember(conversation) { mutableStateOf<UUID?>(null) }
-    LaunchedEffect(highlight) {
-        if (highlight != null) {
-            delay(900)
-            highlight = null
-        }
-    }
+    var highlight by rememberDirectHighlight(conversation)
     val self = stringResource(R.string.message_self)
     val unknown = stringResource(R.string.message_unknown_author)
     fun author(id: UUID) =
@@ -407,11 +401,12 @@ internal fun FriendConversationScreen(
             }
             val metrics =
                 computeFriendConversationMetrics(
-                    maxHeight = maxHeight,
-                    topBarHeightPx = topBarHeightPx,
-                    hasMessages = messages.isNotEmpty(),
-                    hasReplyInvitation = hasReplyInvitation,
-                    hasStatus = hasStatus,
+                    maxHeight,
+                    topBarHeightPx,
+                    messages.isNotEmpty(),
+                    hasReplyInvitation,
+                    hasStatus,
+                    maxWidth,
                 )
             suspend fun finishDirectSend() {
                 finishDirectSendOnComposeScope(chat::requestSynchronize, scope) {
@@ -554,11 +549,17 @@ internal fun FriendConversationScreen(
                 bottomBar = {
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
                         Column {
-                            if (artifactsEnabled && !imeVisible && !voiceActive) {
+                            val showStrip =
+                                artifactsEnabled &&
+                                    !imeVisible &&
+                                    !voiceActive &&
+                                    !(metrics.landscapeCompact && composing)
+                            if (showStrip) {
                                 DirectChatModeStrip(
                                     pagerState.currentPage,
                                     artifactCounts,
                                     selectArtifactPage,
+                                    metrics.landscapeCompact,
                                 )
                             }
                             FriendConversationComposer(
@@ -767,16 +768,32 @@ internal fun FriendConversationScreen(
 }
 
 @Composable
+private fun rememberDirectHighlight(
+    conversation: ConversationRef.Direct
+): androidx.compose.runtime.MutableState<UUID?> {
+    val state = remember(conversation) { mutableStateOf<UUID?>(null) }
+    LaunchedEffect(state.value) {
+        if (state.value != null) {
+            delay(900)
+            state.value = null
+        }
+    }
+    return state
+}
+
+@Composable
 private fun DirectChatModeStrip(
     currentPage: Int,
     counts: ChatArtifactCounts,
     onSelectPage: (ChatArtifactPage) -> Unit,
+    compact: Boolean = false,
 ) {
     ChatArtifactModeStrip(
         currentPage,
         counts,
         onSelectPage,
         Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
+        compact = compact,
     )
 }
 

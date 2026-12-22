@@ -1502,4 +1502,21 @@
     <string name="inbox_badge_pinned" formatted="false">已置顶</string>
     <string name="inbox_badge_muted" formatted="false">已静音</string>
     <string name="inbox_badge_unread_dot" formatted="false">未读</string>
+    <string name="inbox_deselect_all" formatted="false">取消全选</string>
+    <string name="inbox_filter_no_account" formatted="false">暂无账号</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">暂无未创建账号的对话</string>
+    <string name="no_account_yet_badge" formatted="false">尚未创建账号</string>
+    <string name="inbox_bulk_block_title">屏蔽 %1$d 人？</string>
+    <string name="inbox_bulk_block_detail" formatted="false">他们将无法再给你发消息。所选群聊不会被屏蔽。</string>
+    <string name="inbox_action_block_count">屏蔽 (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">搜索请求</string>
+    <string name="message_requests_filter_empty" formatted="false">没有匹配的请求</string>
+    <string name="message_requests_accept_count">接受 (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">屏蔽并删除 (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">删除 %1$d 个请求？</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">这将从此设备移除所选请求，不会屏蔽或通知发送者。</string>
+    <string name="message_requests_bulk_block_title">屏蔽并删除 %1$d 个请求？</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">这些发送者将无法再给你发消息，其请求也将从此设备删除。</string>
+    <string name="inbox_action_failed" formatted="false">无法完成此更改，请重试。</string>
+    <string name="inbox_backup_in_progress" formatted="false">请等待聊天备份完成后再试。</string>
 </resources>

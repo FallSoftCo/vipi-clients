@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Imebandikwa</string>
     <string name="inbox_badge_muted" formatted="false">Imenyamazishwa</string>
     <string name="inbox_badge_unread_dot" formatted="false">Haijasomwa</string>
+    <string name="inbox_deselect_all" formatted="false">Acha kuchagua zote</string>
+    <string name="inbox_filter_no_account" formatted="false">Bila akaunti</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">Hakuna mazungumzo yasiyo na akaunti bado</string>
+    <string name="no_account_yet_badge" formatted="false">Bado hana akaunti</string>
+    <string name="inbox_bulk_block_title">Zuia watu %1$d?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">Hawataweza kukutumia ujumbe tena. Vikundi vilivyochaguliwa havitazuiwa.</string>
+    <string name="inbox_action_block_count">Zuia (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Tafuta maombi</string>
+    <string name="message_requests_filter_empty" formatted="false">Hakuna maombi yanayolingana</string>
+    <string name="message_requests_accept_count">Kubali (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Zuia na ufute (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">Futa maombi %1$d?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Hii inaondoa maombi yaliyochaguliwa kwenye kifaa hiki bila kuwazuia au kuwajulisha waliotuma.</string>
+    <string name="message_requests_bulk_block_title">Zuia na ufute maombi %1$d?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Watu hawa hawataweza kukutumia ujumbe tena, na maombi yao yatafutwa kwenye kifaa hiki.</string>
+    <string name="inbox_action_failed" formatted="false">Imeshindwa kukamilisha badiliko hilo. Tafadhali jaribu tena.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Subiri hifadhi nakala ya mazungumzo ikamilike kisha ujaribu tena.</string>
 </resources>

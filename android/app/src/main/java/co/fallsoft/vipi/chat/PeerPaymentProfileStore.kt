@@ -387,18 +387,29 @@ internal object PeerPaymentProfileStore {
     }
 
     fun wipeDirectInTransaction(vault: VaultStore, peer: UUID) {
-        val peerStr = peer.toString()
-        val directRef = ConversationRef.Direct(peer).storageKey
-        vault.remove(KIND_PEER, peerKey(peer))
+        wipeDirectBatchInTransaction(vault, setOf(peer))
+    }
+
+    fun wipeDirectBatchInTransaction(vault: VaultStore, peers: Set<UUID>) {
+        if (peers.isEmpty()) return
+        val peerStrs = peers.mapTo(HashSet()) { it.toString() }
+        val directRefs = peers.mapTo(HashSet()) { ConversationRef.Direct(it).storageKey }
+        val deliveredPrefixes = directRefs.map { "delivered:$it:" }
+        for (peer in peers) vault.remove(KIND_PEER, peerKey(peer))
         for (id in vault.ids(KIND_SENT)) {
-            if (id.startsWith("delivered:$directRef:")) {
+            if (deliveredPrefixes.any { id.startsWith(it) }) {
                 vault.remove(KIND_SENT, id)
             } else if (id.startsWith("outgoing:")) {
                 val obj =
                     vault.get(KIND_SENT, id)?.let {
                         runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
                     }
-                if (obj?.optString("ref") == directRef || obj?.optString("peer") == peerStr) {
+                val ref = obj?.optString("ref")
+                val recordedPeer = obj?.optString("peer")
+                if (
+                    (ref != null && ref in directRefs) ||
+                        (recordedPeer != null && recordedPeer in peerStrs)
+                ) {
                     vault.remove(KIND_SENT, id)
                 }
             }
@@ -424,14 +435,19 @@ internal object PeerPaymentProfileStore {
     }
 
     fun wipePeerEverywhereInTransaction(vault: VaultStore, peer: UUID) {
-        val peerStr = peer.toString()
-        val directRef = ConversationRef.Direct(peer).storageKey
-        vault.remove(KIND_PEER, peerKey(peer))
+        wipePeersEverywhereBatchInTransaction(vault, setOf(peer))
+    }
+
+    fun wipePeersEverywhereBatchInTransaction(vault: VaultStore, peers: Set<UUID>) {
+        if (peers.isEmpty()) return
+        val peerStrs = peers.mapTo(HashSet()) { it.toString() }
+        val directRefs = peers.mapTo(HashSet()) { ConversationRef.Direct(it).storageKey }
+        val deliveredDirectPrefixes = directRefs.map { "delivered:$it:" }
+        for (peer in peers) vault.remove(KIND_PEER, peerKey(peer))
         for (id in vault.ids(KIND_SENT)) {
-            if (
-                id.startsWith("delivered:$directRef:") ||
-                    (id.startsWith("delivered:group:") && ":$peerStr:" in id)
-            ) {
+            val matchesDirect = deliveredDirectPrefixes.any { id.startsWith(it) }
+            val matchesGroup = id.startsWith("delivered:group:") && peerStrs.any { ":$it:" in id }
+            if (matchesDirect || matchesGroup) {
                 vault.remove(KIND_SENT, id)
             } else if (id.startsWith("outgoing:")) {
                 val recordedPeer =
@@ -441,7 +457,7 @@ internal object PeerPaymentProfileStore {
                             runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
                         }
                         ?.optString("peer")
-                if (recordedPeer == peerStr) vault.remove(KIND_SENT, id)
+                if (recordedPeer != null && recordedPeer in peerStrs) vault.remove(KIND_SENT, id)
             }
         }
     }

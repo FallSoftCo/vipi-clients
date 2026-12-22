@@ -89,7 +89,21 @@ internal data class FriendConversationLayoutMetrics(
     val compactBarHeight: Dp,
     val footerMaxHeight: Dp,
     val composerMaxHeight: Dp,
+    val landscapeCompact: Boolean = false,
 )
+
+internal fun shouldUseCompactDmChrome(
+    maxWidthDp: Float,
+    maxHeightDp: Float,
+    bottomInsetsDp: Float,
+    normalTopBarHeightDp: Float,
+    preferredHistoryHeightDp: Float,
+    minimumComposerHeightDp: Float,
+    statusLineHeightDp: Float,
+): Boolean =
+    (maxWidthDp > maxHeightDp && maxHeightDp <= 480f) ||
+        maxHeightDp - bottomInsetsDp - normalTopBarHeightDp - preferredHistoryHeightDp <
+            minimumComposerHeightDp + statusLineHeightDp + 16f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +113,7 @@ internal fun computeFriendConversationMetrics(
     hasMessages: Boolean,
     hasReplyInvitation: Boolean,
     hasStatus: Boolean,
+    maxWidth: Dp = 400.dp,
 ): FriendConversationLayoutMetrics {
     val viewDensity = LocalDensity.current
     val bottomInsets =
@@ -142,9 +157,17 @@ internal fun computeFriendConversationMetrics(
                 },
             )
         else 0.dp
+    val landscapeCompact = maxWidth > maxHeight && maxHeight <= 480.dp
     val compact =
-        maxHeight - bottomInsets - normalTopBarHeight - preferredHistoryHeight <
-            minimumComposerHeight + statusLineHeight + 16.dp
+        shouldUseCompactDmChrome(
+            maxWidthDp = maxWidth.value,
+            maxHeightDp = maxHeight.value,
+            bottomInsetsDp = bottomInsets.value,
+            normalTopBarHeightDp = normalTopBarHeight.value,
+            preferredHistoryHeightDp = preferredHistoryHeight.value,
+            minimumComposerHeightDp = minimumComposerHeight.value,
+            statusLineHeightDp = statusLineHeight.value,
+        )
     val compactBarHeight =
         maxOf(
             48.dp,
@@ -166,10 +189,13 @@ internal fun computeFriendConversationMetrics(
         (maxHeight - with(viewDensity) { topBarHeightPx.toDp() } - historyReserve).coerceAtLeast(
             0.dp
         )
+    val composerCap =
+        if (landscapeCompact) minOf(footerContentHeight * 0.45f, 120.dp)
+        else footerContentHeight - statusLineHeight - composerOuterPadding
     val composerMaxHeight =
         maxOf(
             minimumComposerHeight,
-            footerContentHeight - statusLineHeight - composerOuterPadding,
+            minOf(footerContentHeight - statusLineHeight - composerOuterPadding, composerCap),
         )
     return FriendConversationLayoutMetrics(
         messageLineHeight = messageLineHeight,
@@ -178,6 +204,7 @@ internal fun computeFriendConversationMetrics(
         compactBarHeight = compactBarHeight,
         footerMaxHeight = footerMaxHeight,
         composerMaxHeight = composerMaxHeight,
+        landscapeCompact = landscapeCompact,
     )
 }
 

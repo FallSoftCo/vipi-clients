@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.groups.SenderKeyRotationReason
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageTranslationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
@@ -14,10 +15,13 @@ import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.transport.ServiceFailure
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /*
@@ -33,6 +37,133 @@ import org.json.JSONObject
  * receipts, media loading, avatars, and notification previews; local deletion preserves Signal
  * sessions, server-dequeue receipts, and block records.
  */
+internal enum class RequestFilterMode {
+    ALL,
+    NO_ACCOUNT,
+}
+
+internal object BulkTriageRules {
+    const val MAX_BATCH_BLOCK_USER_IDS = 100
+    const val BATCH_BLOCK_PATH = "/v1/blocks/batch"
+    const val HISTORY_BUSY_MESSAGE = "Conversation backup in progress"
+
+    data class BatchBlockResult(
+        val blocked: Set<UUID> = emptySet(),
+        val unavailable: Set<UUID> = emptySet(),
+        val skippedSelf: Set<UUID> = emptySet(),
+    ) {
+        val localBlockTargets: Set<UUID>
+            get() = blocked + unavailable
+    }
+
+    fun isHistoryBusyError(error: Throwable): Boolean =
+        error is IllegalStateException && error.message == HISTORY_BUSY_MESSAGE
+
+    fun chunkBatchBlockUserIds(
+        userIds: Collection<UUID>,
+        selfId: UUID? = null,
+        maxChunkSize: Int = MAX_BATCH_BLOCK_USER_IDS,
+    ): List<List<UUID>> {
+        require(maxChunkSize in 1..MAX_BATCH_BLOCK_USER_IDS)
+        val deduped = LinkedHashSet<UUID>()
+        for (id in userIds) {
+            if (id != selfId) deduped += id
+        }
+        return if (deduped.isEmpty()) emptyList() else deduped.chunked(maxChunkSize)
+    }
+
+    fun parseBatchBlockResponse(json: JSONObject): BatchBlockResult =
+        BatchBlockResult(
+            blocked = parseUuidArray(json.optJSONArray("blocked")),
+            unavailable = parseUuidArray(json.optJSONArray("unavailable")),
+            skippedSelf = parseUuidArray(json.optJSONArray("skipped_self")),
+        )
+
+    private fun parseUuidArray(array: JSONArray?): Set<UUID> {
+        if (array == null) return emptySet()
+        val out = LinkedHashSet<UUID>()
+        for (i in 0 until array.length()) {
+            val raw = array.optString(i).takeIf { it.isNotBlank() } ?: continue
+            runCatching { UUID.fromString(raw) }.getOrNull()?.let { out += it }
+        }
+        return out
+    }
+
+    fun hasGuestPeers(peers: Iterable<UUID>, contacts: Map<UUID, ChatProfile>): Boolean =
+        peers.any {
+            contacts[it]?.isGuest == true
+        }
+
+    fun filterRequestThreads(
+        requests: List<ChatThread>,
+        query: String,
+        filter: RequestFilterMode,
+        contacts: Map<UUID, ChatProfile>,
+        nameProvider: (UUID) -> String,
+    ): List<ChatThread> {
+        val trimmed = query.trim().lowercase(Locale.ROOT)
+        return requests.filter { thread ->
+            if (filter == RequestFilterMode.NO_ACCOUNT && contacts[thread.peer]?.isGuest != true) {
+                return@filter false
+            }
+            if (trimmed.isEmpty()) return@filter true
+            val name = nameProvider(thread.peer).lowercase(Locale.ROOT)
+            val handle = contacts[thread.peer]?.username?.lowercase(Locale.ROOT).orEmpty()
+            val preview = thread.latest?.text?.lowercase(Locale.ROOT).orEmpty()
+            trimmed in name || trimmed in handle || trimmed in preview
+        }
+    }
+
+    suspend fun blockPeersBatchWithTransport(
+        rawPeers: Collection<UUID>,
+        selfId: UUID?,
+        maxChunkSize: Int = MAX_BATCH_BLOCK_USER_IDS,
+        requestBatch: suspend (List<UUID>) -> JSONObject,
+        requestSingleFallback: suspend (UUID) -> Boolean,
+        onChunkConfirmed: suspend (BatchBlockResult) -> Unit = {},
+    ): BatchBlockResult {
+        val chunks = chunkBatchBlockUserIds(rawPeers, selfId, maxChunkSize)
+        if (chunks.isEmpty()) return BatchBlockResult()
+        val blocked = LinkedHashSet<UUID>()
+        val unavailable = LinkedHashSet<UUID>()
+        val skippedSelf = LinkedHashSet<UUID>()
+        for (chunk in chunks) {
+            val chunkResult = executeBlockChunk(chunk, requestBatch, requestSingleFallback)
+            blocked += chunkResult.blocked
+            unavailable += chunkResult.unavailable
+            skippedSelf += chunkResult.skippedSelf
+            onChunkConfirmed(chunkResult)
+        }
+        return BatchBlockResult(blocked, unavailable, skippedSelf)
+    }
+
+    private suspend fun executeBlockChunk(
+        chunk: List<UUID>,
+        requestBatch: suspend (List<UUID>) -> JSONObject,
+        requestSingleFallback: suspend (UUID) -> Boolean,
+    ): BatchBlockResult =
+        try {
+            parseBatchBlockResponse(requestBatch(chunk))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: ServiceFailure) {
+            if (failure.status != 404 && failure.status != 405) throw failure
+            executeSingleBlockFallback(chunk, requestSingleFallback)
+        }
+
+    private suspend fun executeSingleBlockFallback(
+        chunk: List<UUID>,
+        requestSingleFallback: suspend (UUID) -> Boolean,
+    ): BatchBlockResult {
+        val blocked = LinkedHashSet<UUID>()
+        val unavailable = LinkedHashSet<UUID>()
+        for (peer in chunk) {
+            if (requestSingleFallback(peer)) blocked += peer else unavailable += peer
+        }
+        return BatchBlockResult(blocked = blocked, unavailable = unavailable)
+    }
+}
+
 internal object MessageRequests {
     const val RECORD_ACCEPTED = "accepted-peer"
     const val RECORD_HAS_OUTGOING = "peer-has-outgoing"
@@ -61,6 +192,10 @@ internal object MessageRequests {
 
     fun accept(vault: VaultStore, peer: UUID) {
         vault.transaction { markAcceptedInTransaction(vault, peer) }
+    }
+
+    fun acceptBatchInTransaction(vault: VaultStore, peers: Collection<UUID>) {
+        for (peer in peers) markAcceptedInTransaction(vault, peer)
     }
 
     fun isBlockedInTransaction(vault: VaultStore, peer: UUID): Boolean =
@@ -371,16 +506,81 @@ internal object MessageRequests {
         vault: VaultStore,
         peer: UUID,
         removeContact: Boolean = true,
+    ): DeletedConversation =
+        deleteConversationsInTransaction(
+            vault = vault,
+            peers = setOf(peer),
+            keepContactsFor = if (removeContact) emptySet() else setOf(peer),
+        )
+
+    /**
+     * Single-pass O(M) batch erasure for [peers] inside an open transaction. Scans each global
+     * vault table (`draft`, `outgoing`, `incoming`, `imported`, `sealed-delivery-receipt`,
+     * `read-pending`, translation caches, and peer-context sent ledgers) at most once regardless of
+     * peer count. Intentionally preserves Signal ratchet/identity state, opaque `receipt` rows, and
+     * `blocked` markers.
+     */
+    fun deleteConversationsInTransaction(
+        vault: VaultStore,
+        peers: Set<UUID>,
+        keepContactsFor: Set<UUID> = emptySet(),
+        skipAlreadyBlockedWipe: Set<UUID> = emptySet(),
     ): DeletedConversation {
-        val key = peer.toString()
-        val directRef = ConversationRef.Direct(peer).storageKey
+        if (peers.isEmpty()) return DeletedConversation(emptyList(), 0)
+        val peerKeysLower = peers.mapTo(HashSet()) { it.toString().lowercase(Locale.ROOT) }
         val attachments = mutableListOf<AttachmentManifest>()
         val removedIds = linkedSetOf<String>()
         val removedTexts = linkedMapOf<String, String>()
 
-        // 1. Delete all history index rows for this peer and their referenced message records.
-        val historyPrefix = "$key/"
-        val historyKeys = collectPrefixedKeys(vault, "history", historyPrefix)
+        // 1. Remove history rows per peer (prefix scan) and collect message metadata.
+        for (peer in peers) {
+            removePeerHistoryInTransaction(vault, peer, attachments, removedIds, removedTexts)
+        }
+        // 2. Scan each global message table once across all target peers.
+        sweepGlobalMessagesForPeers(
+            vault = vault,
+            peers = peers,
+            peerKeysLower = peerKeysLower,
+            attachments = attachments,
+            removedIds = removedIds,
+            removedTexts = removedTexts,
+        )
+        // 3. Remove per-message auxiliary ledger records (preserving opaque "receipt" rows).
+        removeAuxiliaryMessageRecords(vault, removedIds)
+        // 4. Sweep sealed receipts & read-pending markers once across all target peers.
+        purgePeersReceiptMarkersInTransaction(vault, peers, peerKeysLower)
+        // 5. Purge derivative plaintext translation caches and word plans once.
+        FullMessageTranslationStore.purgeMessagesInTransaction(vault, removedTexts)
+        // 6. Remove voice drafts and purge attachment caches once.
+        for (peer in peers) {
+            vault.get(VoiceDrafts.RECORD, peer.toString())?.let { bytes ->
+                runCatching { AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) }
+                    .getOrNull()
+                    ?.let { attachments += it }
+                vault.remove(VoiceDrafts.RECORD, peer.toString())
+            }
+        }
+        val attachmentIds = attachments.map { it.id.toString() }
+        PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
+        VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
+        VoicePlaybackResumeStore.purgeAttachmentsInTransaction(vault, attachmentIds)
+        // 7. Remove per-peer metadata (preserving Signal sessions/identity and "blocked" markers).
+        removePerPeerMetadataInTransaction(vault, peers, keepContactsFor, skipAlreadyBlockedWipe)
+        return DeletedConversation(
+            attachments = attachments,
+            removedMessages = removedIds.size,
+            removedTexts = removedTexts,
+        )
+    }
+
+    private fun removePeerHistoryInTransaction(
+        vault: VaultStore,
+        peer: UUID,
+        attachments: MutableList<AttachmentManifest>,
+        removedIds: MutableSet<String>,
+        removedTexts: MutableMap<String, String>,
+    ) {
+        val historyKeys = collectPrefixedKeys(vault, "history", "$peer/")
         for (cursor in historyKeys) {
             val raw = vault.get("history", cursor)
             vault.remove("history", cursor)
@@ -397,12 +597,20 @@ internal object MessageRequests {
                 vault.remove(kind, msgId)
             }
         }
+    }
 
-        // 2. Clean up non-history records (such as reactions or unindexed drafts) for this peer.
+    private fun sweepGlobalMessagesForPeers(
+        vault: VaultStore,
+        peers: Set<UUID>,
+        peerKeysLower: Set<String>,
+        attachments: MutableList<AttachmentManifest>,
+        removedIds: MutableSet<String>,
+        removedTexts: MutableMap<String, String>,
+    ) {
         for (id in vault.ids("draft")) {
             val bytes = vault.get("draft", id) ?: continue
             val draft = runCatching { DraftChat.parse(bytes) }.getOrNull() ?: continue
-            if (draft.recipient == peer) {
+            if (draft.recipient in peers) {
                 attachments += draft.attachments
                 removedIds += id
                 removedTexts.putIfAbsent(id, draft.text)
@@ -412,7 +620,7 @@ internal object MessageRequests {
         for (id in vault.ids("outgoing")) {
             val bytes = vault.get("outgoing", id) ?: continue
             val chat = runCatching { StoredChat.parse(bytes) }.getOrNull() ?: continue
-            if (chat.envelope.recipient == peer) {
+            if (chat.envelope.recipient in peers) {
                 attachments += chat.attachments
                 removedIds += id
                 removedTexts.putIfAbsent(id, chat.text)
@@ -422,7 +630,7 @@ internal object MessageRequests {
         for (id in vault.ids("incoming")) {
             val bytes = vault.get("incoming", id) ?: continue
             val chat = runCatching { StoredChat.parse(bytes) }.getOrNull() ?: continue
-            if (chat.envelope.sender == peer) {
+            if (chat.envelope.sender in peers) {
                 attachments += chat.attachments
                 removedIds += id
                 removedTexts.putIfAbsent(id, chat.text)
@@ -434,7 +642,7 @@ internal object MessageRequests {
             val json =
                 runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }.getOrNull() ?: continue
             val importedPeer = json.optString("peer").ifEmpty { json.optString("peer_id") }
-            if (importedPeer.equals(key, ignoreCase = true)) {
+            if (importedPeer.lowercase(Locale.ROOT) in peerKeysLower) {
                 removedIds += id
                 json
                     .optString("text")
@@ -445,11 +653,10 @@ internal object MessageRequests {
                 vault.remove("imported", id)
             }
         }
+    }
 
-        // 3. Remove per-message auxiliary ledger records for all removed messages.
-        // Intentionally preserve opaque server-dequeue "receipt" rows (UUID -> [1], zero
-        // plaintext/peer metadata) so synchronize() can still acknowledge already-ratcheted
-        // server envelopes instead of causing a 72-hour decryption retry loop.
+    private fun removeAuxiliaryMessageRecords(vault: VaultStore, removedIds: Set<String>) {
+        // Intentionally preserve opaque server-dequeue "receipt" rows (UUID -> [1]).
         for (id in removedIds) {
             vault.remove("pending", id)
             vault.remove("sealed-delivery-receipt", id)
@@ -461,67 +668,54 @@ internal object MessageRequests {
             vault.remove("action-recipient-device", id)
             vault.remove("avatar-outgoing", id)
         }
+    }
 
-        // 4. Sweep any remaining sealed delivery receipts or read-pending markers keyed to peer.
-        purgePeerReceiptMarkersInTransaction(vault, peer, key)
-
-        // 5. Purge derivative plaintext translation caches and word plans for removed messages.
-        FullMessageTranslationStore.purgeMessagesInTransaction(vault, removedTexts)
-
-        // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
-        vault.get(VoiceDrafts.RECORD, key)?.let { bytes ->
-            runCatching { AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) }
-                .getOrNull()
-                ?.let { attachments += it }
-            vault.remove(VoiceDrafts.RECORD, key)
+    private fun removePerPeerMetadataInTransaction(
+        vault: VaultStore,
+        peers: Set<UUID>,
+        keepContactsFor: Set<UUID>,
+        skipAlreadyBlockedWipe: Set<UUID>,
+    ) {
+        val wipeTargets =
+            if (skipAlreadyBlockedWipe.isEmpty()) peers else peers - skipAlreadyBlockedWipe
+        if (wipeTargets.isNotEmpty()) {
+            PeerLearningContextStore.wipeDirectBatchInTransaction(vault, wipeTargets)
+            PeerTimezoneStore.wipeDirectBatchInTransaction(vault, wipeTargets)
+            PeerPaymentProfileStore.wipeDirectBatchInTransaction(vault, wipeTargets)
         }
-
-        // 6b. Purge per-attachment on-device photo vision, voice transcript, resume memory,
-        // saved bookmarks, and media drawer rows.
-        val attachmentIds = attachments.map { it.id.toString() }
-        val directConversation = ConversationRef.Direct(peer)
-        PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
-        VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
-        VoicePlaybackResumeStore.purgeAttachmentsInTransaction(vault, attachmentIds)
-        SavedMessageStore.purgeConversationInTransaction(vault, directConversation)
-        ChatMediaDrawerStore.purgeConversationInTransaction(vault, directConversation)
-
-        // 7. Remove per-peer thread, draft, trust, language, notification, streak, and reaction
-        // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,
-        // peer-device, identity-verification) and block state so future messages decrypt cleanly.
-        vault.remove("thread", key)
-        vault.remove("invited-thread", key)
-        vault.remove(RECORD_ACCEPTED, key)
-        vault.remove(RECORD_HAS_OUTGOING, key)
-        vault.remove(RECORD_NO_OUTGOING_CURSOR, key)
-        vault.remove("compose", key)
-        vault.remove("action-compose", directRef)
-        vault.remove("posted-notification", key)
-        vault.remove("conversation-language", directRef)
-        ChatListPrefsStore.removeDirectInTransaction(vault, peer)
-        PeerLearningContextStore.wipeDirectInTransaction(vault, peer)
-        PeerTimezoneStore.wipeDirectInTransaction(vault, peer)
-        Wave6BChatHooks.onDirectConversationDeleteInTransaction(vault, peer)
-        for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
-            vault.remove("streak-direct", streakKey)
-        }
-        val reactionPrefix = "$directRef/"
-        for (kind in listOf("reaction", "reaction-waiting", "reaction-sequence")) {
-            for (reactionKey in collectPrefixedKeys(vault, kind, reactionPrefix)) {
-                vault.remove(kind, reactionKey)
+        for (peer in peers) {
+            val key = peer.toString()
+            val directConversation = ConversationRef.Direct(peer)
+            val directRef = directConversation.storageKey
+            SavedMessageStore.purgeConversationInTransaction(vault, directConversation)
+            ChatMediaDrawerStore.purgeConversationInTransaction(vault, directConversation)
+            VipiCollabStore.purgeConversationInTransaction(vault, directConversation)
+            if (peer !in skipAlreadyBlockedWipe) CallMeStore.wipeDirectInTransaction(vault, peer)
+            vault.remove("thread", key)
+            vault.remove("invited-thread", key)
+            vault.remove(RECORD_ACCEPTED, key)
+            vault.remove(RECORD_HAS_OUTGOING, key)
+            vault.remove(RECORD_NO_OUTGOING_CURSOR, key)
+            vault.remove("compose", key)
+            vault.remove("action-compose", directRef)
+            vault.remove("posted-notification", key)
+            vault.remove("conversation-language", directRef)
+            ChatListPrefsStore.removeDirectInTransaction(vault, peer)
+            for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
+                vault.remove("streak-direct", streakKey)
+            }
+            val reactionPrefix = "$directRef/"
+            for (kind in listOf("reaction", "reaction-waiting", "reaction-sequence")) {
+                for (reactionKey in collectPrefixedKeys(vault, kind, reactionPrefix)) {
+                    vault.remove(kind, reactionKey)
+                }
+            }
+            if (peer !in keepContactsFor) {
+                vault.remove("contact", key)
+                vault.remove("imported-peer", key)
+                vault.remove("profile-avatar", key)
             }
         }
-        if (removeContact) {
-            vault.remove("contact", key)
-            vault.remove("imported-peer", key)
-            vault.remove("profile-avatar", key)
-        }
-
-        return DeletedConversation(
-            attachments = attachments,
-            removedMessages = removedIds.size,
-            removedTexts = removedTexts,
-        )
     }
 
     private fun extractMessageMetadata(
@@ -556,20 +750,280 @@ internal object MessageRequests {
         }
     }
 
-    private fun purgePeerReceiptMarkersInTransaction(vault: VaultStore, peer: UUID, key: String) {
-        SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
+    private fun purgePeersReceiptMarkersInTransaction(
+        vault: VaultStore,
+        peers: Set<UUID>,
+        peerKeysLower: Set<String>,
+    ) {
+        for (peer in peers) SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
         for (id in vault.ids("sealed-delivery-receipt")) {
             val owner = vault.get("sealed-delivery-receipt", id)?.toString(Charsets.UTF_8)
-            if (owner != null && owner.equals(key, ignoreCase = true)) {
+            if (owner != null && owner.lowercase(Locale.ROOT) in peerKeysLower) {
                 vault.remove("sealed-delivery-receipt", id)
             }
         }
         for (readKey in collectPrefixedKeys(vault, "read-pending", "q.")) {
             val owner = vault.get("read-pending", readKey)?.toString(Charsets.UTF_8)
-            if (owner != null && owner.equals(key, ignoreCase = true)) {
+            if (owner != null && owner.lowercase(Locale.ROOT) in peerKeysLower) {
                 vault.remove("read-pending", readKey)
             }
         }
+    }
+
+    suspend fun acceptBatchAsync(chat: ChatSession, peers: Collection<UUID>) {
+        val store = chat.sessionVault ?: return
+        val unique = peers.filterTo(LinkedHashSet()) { it != store.account }
+        if (unique.isEmpty()) return
+        val history = chat.sessionHistory
+        val blocked = chat.blockedPeers
+        val snapshot =
+            chat.vaultWork.run {
+                store.transaction { acceptBatchInTransaction(store, unique) }
+                chat.readSessionSnapshot(history, store, blocked)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!chat.isSessionClosed && chat.sessionVault === store) {
+                chat.applySessionSnapshot(snapshot)
+            }
+        }
+    }
+
+    suspend fun deleteConversationsAsync(
+        chat: ChatSession,
+        peers: Collection<UUID>,
+        alsoBlock: Set<UUID> = emptySet(),
+    ) {
+        val store = chat.sessionVault ?: return
+        check(!chat.historyBusy) { BulkTriageRules.HISTORY_BUSY_MESSAGE }
+        val peerSet = peers.filterTo(LinkedHashSet()) { it != store.account }
+        if (peerSet.isEmpty()) return
+        val blockTargets = alsoBlock.intersect(peerSet)
+        val keepContactsFor = peerSet.filterTo(HashSet()) { chat.isActiveGroupMember(it) }
+        val history = chat.sessionHistory
+        val nextBlocked =
+            if (blockTargets.isEmpty()) chat.blockedPeers else chat.blockedPeers + blockTargets
+        val (deleted, snapshot) =
+            chat.vaultWork.run {
+                val removed = store.transaction {
+                    if (blockTargets.isNotEmpty()) {
+                        MessageJournal.setBlockedBatchInTransaction(store, true, blockTargets)
+                    }
+                    deleteConversationsInTransaction(
+                        vault = store,
+                        peers = peerSet,
+                        keepContactsFor = keepContactsFor,
+                        skipAlreadyBlockedWipe = blockTargets,
+                    )
+                }
+                val repository = AttachmentRepository(chat.appContext, store.account)
+                for (manifest in removed.attachments) {
+                    suspendRunCatching { repository.discardCached(manifest) }
+                }
+                removed to chat.readSessionSnapshot(history, store, nextBlocked)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!chat.isSessionClosed && chat.sessionVault === store) {
+                finishBulkDeleteOnMain(
+                    chat,
+                    peerSet,
+                    blockTargets,
+                    keepContactsFor,
+                    deleted,
+                    snapshot,
+                )
+            }
+        }
+    }
+
+    private fun finishBulkDeleteOnMain(
+        chat: ChatSession,
+        peerSet: Set<UUID>,
+        blockTargets: Set<UUID>,
+        keepContactsFor: Set<UUID>,
+        deleted: DeletedConversation,
+        snapshot: ChatSession.ReloadedSessionSnapshot,
+    ) {
+        for (peer in peerSet) {
+            val ref = ConversationRef.Direct(peer)
+            chat.sessionTranslations.forgetConversation(ref, deleted.removedTexts)
+            MessageReminderWorker.cancelConversation(chat.appContext, ref)
+            CallMeReminderWorker.cancelPeer(chat.appContext, peer)
+            PushDelivery.clearPeer(chat.appContext, chat.userID, peer)
+            chat.sessionActivity?.composer(peer, false)
+        }
+        if (blockTargets.isNotEmpty()) {
+            markGroupsRotationRequiredForBlockedPeers(chat, blockTargets)
+            chat.blockedPeers = chat.blockedPeers + blockTargets
+        }
+        val removedContacts = peerSet - keepContactsFor
+        if (removedContacts.isNotEmpty()) chat.contacts = chat.contacts - removedContacts
+        chat.applySessionSnapshot(snapshot)
+    }
+
+    suspend fun blockPeersBatch(
+        chat: ChatSession,
+        rawPeers: Collection<UUID>,
+    ): BulkTriageRules.BatchBlockResult {
+        val activeCore = chat.sessionCore
+        val store = chat.sessionVault
+        if (!chat.ready || activeCore == null || store == null) {
+            throw ServiceFailure(0, "device_not_ready")
+        }
+        val targets = rawPeers.filterTo(LinkedHashSet()) { it != chat.profile?.id }
+        if (targets.isEmpty()) return BulkTriageRules.BatchBlockResult()
+        val locked = lockChangingBlocks(chat, targets)
+        val confirmedLocal = LinkedHashSet<UUID>()
+        return try {
+            val result =
+                dispatchBlockBatch(chat, activeCore, targets) { chunk ->
+                    confirmedLocal += chunk.localBlockTargets
+                }
+            if (confirmedLocal.isNotEmpty()) {
+                applyLocalBlocksBatch(chat, store, confirmedLocal)
+                suspendRunCatching { chat.groups?.refresh() }
+            }
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (confirmedLocal.isNotEmpty()) {
+                applyLocalBlocksBatch(chat, store, confirmedLocal)
+                suspendRunCatching { chat.groups?.refresh() }
+            }
+            throw error
+        } finally {
+            chat.changingBlocks.removeAll(locked)
+        }
+    }
+
+    suspend fun blockAndDeleteBatch(
+        chat: ChatSession,
+        rawPeers: Collection<UUID>,
+    ): BulkTriageRules.BatchBlockResult {
+        check(!chat.historyBusy) { BulkTriageRules.HISTORY_BUSY_MESSAGE }
+        val activeCore = chat.sessionCore
+        val store = chat.sessionVault
+        if (!chat.ready || activeCore == null || store == null) {
+            throw ServiceFailure(0, "device_not_ready")
+        }
+        val targets = rawPeers.filterTo(LinkedHashSet()) { it != chat.profile?.id }
+        if (targets.isEmpty()) return BulkTriageRules.BatchBlockResult()
+        val locked = lockChangingBlocks(chat, targets)
+        val confirmedLocal = LinkedHashSet<UUID>()
+        return try {
+            val result =
+                dispatchBlockBatch(chat, activeCore, targets) { chunk ->
+                    confirmedLocal += chunk.localBlockTargets
+                }
+            if (confirmedLocal.isNotEmpty()) {
+                deleteConversationsAsync(chat, confirmedLocal, alsoBlock = confirmedLocal)
+                suspendRunCatching { chat.groups?.refresh() }
+            }
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (confirmedLocal.isNotEmpty()) {
+                applyLocalBlocksBatch(chat, store, confirmedLocal)
+                suspendRunCatching { chat.groups?.refresh() }
+            }
+            throw error
+        } finally {
+            chat.changingBlocks.removeAll(locked)
+        }
+    }
+
+    private fun lockChangingBlocks(chat: ChatSession, targets: Set<UUID>): Set<UUID> {
+        val added = LinkedHashSet<UUID>()
+        for (peer in targets) {
+            if (!chat.changingBlocks.add(peer)) {
+                chat.changingBlocks.removeAll(added)
+                throw ServiceFailure(0, "block_in_progress")
+            }
+            added += peer
+            chat.blockVersions[peer] = (chat.blockVersions[peer] ?: 0) + 1
+        }
+        return added
+    }
+
+    private suspend fun dispatchBlockBatch(
+        chat: ChatSession,
+        activeCore: co.fallsoft.vipi.crypto.MessagingCore,
+        targets: Set<UUID>,
+        onChunkConfirmed: suspend (BulkTriageRules.BatchBlockResult) -> Unit,
+    ): BulkTriageRules.BatchBlockResult =
+        BulkTriageRules.blockPeersBatchWithTransport(
+            rawPeers = targets,
+            selfId = chat.profile?.id,
+            requestBatch = { chunk ->
+                chat.sessionRequest(
+                    method = "POST",
+                    path = BulkTriageRules.BATCH_BLOCK_PATH,
+                    body = JSONObject().put("user_ids", JSONArray(chunk.map { it.toString() })),
+                    device = activeCore.device,
+                )
+            },
+            requestSingleFallback = { peer ->
+                try {
+                    val value =
+                        chat.sessionRequest(
+                            method = "PUT",
+                            path = "/v1/blocks/$peer",
+                            body = JSONObject().put("blocked", true),
+                            device = activeCore.device,
+                        )
+                    check(value.getBoolean("blocked"))
+                    true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: ServiceFailure) {
+                    if (failure.status == 404) false else throw failure
+                }
+            },
+            onChunkConfirmed = onChunkConfirmed,
+        )
+
+    private suspend fun applyLocalBlocksBatch(
+        chat: ChatSession,
+        store: co.fallsoft.vipi.crypto.MessageVault,
+        peers: Set<UUID>,
+    ) {
+        val history = chat.sessionHistory
+        val nextBlocked = chat.blockedPeers + peers
+        val snapshot =
+            chat.vaultWork.run {
+                store.transaction {
+                    MessageJournal.setBlockedBatchInTransaction(store, true, peers)
+                }
+                chat.readSessionSnapshot(history, store, nextBlocked)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!chat.isSessionClosed && chat.sessionVault === store) {
+                for (peer in peers) {
+                    PushDelivery.clearPeer(chat.appContext, chat.userID, peer)
+                    MessageReminderWorker.cancelConversation(
+                        chat.appContext,
+                        ConversationRef.Direct(peer),
+                    )
+                    CallMeReminderWorker.cancelPeer(chat.appContext, peer)
+                }
+                markGroupsRotationRequiredForBlockedPeers(chat, peers)
+                chat.blockedPeers = chat.blockedPeers + peers
+                chat.applySessionSnapshot(snapshot)
+            }
+        }
+    }
+
+    private fun markGroupsRotationRequiredForBlockedPeers(chat: ChatSession, peers: Set<UUID>) {
+        val activeGroups = chat.groups ?: return
+        activeGroups.groups
+            .filter { it.isV2 && it.members.any { m -> m.id in peers } }
+            .forEach { snap ->
+                activeGroups.v2.senderKeys.markRotationRequired(
+                    snap.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
+            }
     }
 
     private fun collectPrefixedKeys(vault: VaultStore, kind: String, prefix: String): List<String> {

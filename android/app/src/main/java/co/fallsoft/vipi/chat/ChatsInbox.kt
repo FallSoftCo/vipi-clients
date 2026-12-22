@@ -173,13 +173,28 @@ private fun rememberInboxFilteredRows(
     mainRows: List<InboxEntry>,
     archivedRows: List<InboxEntry>,
     filterMode: InboxFilterMode,
+    noAccountOnly: Boolean,
+    contacts: Map<UUID, ChatProfile>,
     directPrefs: Map<UUID, ChatListPrefs>,
     groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
     searchQuery: String,
 ): List<InboxEntry> =
-    remember(mainRows, archivedRows, filterMode, directPrefs, groupPrefs, searchQuery) {
+    remember(
+        mainRows,
+        archivedRows,
+        filterMode,
+        noAccountOnly,
+        contacts,
+        directPrefs,
+        groupPrefs,
+        searchQuery,
+    ) {
         if (searchQuery.isNotBlank()) inboxSearchCandidateRows(mainRows, archivedRows, searchQuery)
-        else
+        else if (noAccountOnly) {
+            mainRows.filter { entry ->
+                entry is InboxEntry.Direct && contacts[entry.thread.peer]?.isGuest == true
+            }
+        } else
             ChatListRules.filterEntries(
                 items = mainRows,
                 filter = filterMode,
@@ -364,11 +379,11 @@ private fun rememberInboxRowSets(
 ): InboxRowSets {
     val threads = chat?.threads.orEmpty()
     val accepted =
-        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+        remember(threads, chat?.blockedPeers, chat?.acceptedPeers, chat?.pendingRequestPeers) {
             chat?.acceptedThreads.orEmpty()
         }
     val requests =
-        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+        remember(threads, chat?.blockedPeers, chat?.acceptedPeers, chat?.pendingRequestPeers) {
             chat?.messageRequestThreads.orEmpty()
         }
     val activeGroups =
@@ -436,11 +451,20 @@ internal fun ChatsInbox(
             summaries,
         )
     val rows = mainRows
+    val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
+    val contacts = chat?.contacts.orEmpty()
+    val hasNoAccountChats =
+        remember(acceptedPeerIds, contacts) {
+            BulkTriageRules.hasGuestPeers(acceptedPeerIds, contacts)
+        }
+    LaunchedEffect(hasNoAccountChats) { if (!hasNoAccountChats) mgmt.noAccountOnly = false }
     val filteredRows =
         rememberInboxFilteredRows(
             mainRows,
             archivedRows,
             mgmt.filterMode,
+            mgmt.noAccountOnly,
+            contacts,
             directPrefs,
             groupPrefs,
             searchQuery,
@@ -448,7 +472,6 @@ internal fun ChatsInbox(
     val visibleRows = rememberInboxVisibleRows(filteredRows, searchQuery, matchedKeys)
     val groupIds = remember(groupRows) { groupRows.map { it.group.id } }
     val activeGroupIds = remember(groupIds) { groupIds.toSet() }
-    val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
     val acceptedPeerSet = remember(acceptedPeerIds) { acceptedPeerIds.toSet() }
     val groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0)
     val streaks = streakCounts(chat?.streakVault, false, acceptedPeerIds, chat?.revision ?: 0)
@@ -543,7 +566,7 @@ internal fun ChatsInbox(
             )
             .dp
     InboxInitialTopAnchorEffect(
-        resetKey = Triple(model.authentication.userID, groups, mgmt.filterMode),
+        resetKey = listOf(model.authentication.userID, groups, mgmt.filterMode, mgmt.noAccountOnly),
         listState = listState,
         rows = visibleRows,
         searchActive = searchActive || mgmt.selectMode,
@@ -568,20 +591,16 @@ internal fun ChatsInbox(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHost) },
             bottomBar = {
-                if (mgmt.selectMode && chat != null && !isGuest) {
-                    InboxManagedBulkBar(
-                        chat,
-                        groups,
-                        activeSelected,
-                        directPrefs,
-                        groupPrefs,
-                        isArchivedList = false,
-                        busy = mgmt.bulkBusy,
-                        onBusyChange = { mgmt.bulkBusy = it },
-                        onSelectionCleared = mgmt::clearSelection,
-                        onDeleteRequest = { mgmt.pendingDelete = activeSelected },
-                    )
-                }
+                InboxMainBulkBarSlot(
+                    mgmt = mgmt,
+                    chat = chat,
+                    groups = groups,
+                    isGuest = isGuest,
+                    activeSelected = activeSelected,
+                    directPrefs = directPrefs,
+                    groupPrefs = groupPrefs,
+                    snackbarHost = snackbarHost,
+                )
             },
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
@@ -621,20 +640,25 @@ internal fun ChatsInbox(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
                     InboxControlStripSlot(
-                        showStrip = !isGuest && baseRows.isNotEmpty() && !loading && !searchActive,
-                        selectMode = mgmt.selectMode,
-                        hasMainRows = mainRows.isNotEmpty(),
-                        filterMode = mgmt.filterMode,
-                        visibleRows = visibleRows,
-                        selectedKeys = mgmt.selectedKeys,
-                        selectedCount = activeSelected.size,
-                        onFilterChange = { mgmt.filterMode = it },
-                        onEnterSelect = {
+                        InboxControlStripState(
+                            !isGuest && baseRows.isNotEmpty() && !loading && !searchActive,
+                            mgmt.selectMode,
+                            mainRows.isNotEmpty(),
+                            mgmt.filterMode,
+                            !isGuest && hasNoAccountChats,
+                            mgmt.noAccountOnly,
+                            visibleRows,
+                            mgmt.selectedKeys,
+                            activeSelected.size,
+                        ),
+                        { mgmt.filterMode = it },
+                        { mgmt.noAccountOnly = it },
+                        {
                             mgmt.revealedKey = null
                             mgmt.selectMode = true
                         },
-                        onSelectedKeysChange = { mgmt.selectedKeys = it },
-                        onDone = mgmt::clearSelection,
+                        { mgmt.selectedKeys = it },
+                        mgmt::clearSelection,
                     )
                     InboxTopPromptBannerSlot(
                         model = model,
@@ -736,6 +760,7 @@ internal fun ChatsInbox(
                                     searchQuery,
                                     matchedKeys,
                                     mgmt.filterMode,
+                                    mgmt.noAccountOnly,
                                     motionEnabled,
                                 )
                                 if (
@@ -801,20 +826,67 @@ internal fun ChatsInbox(
         ) {
             requestsSheet = false
         }
-    if (chat != null) {
-        InboxManagedDialogs(
-            chat,
-            groups,
-            mgmt.pendingDelete,
-            mgmt.pendingLeave,
+    InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
+    InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+}
+
+@Composable
+private fun InboxMainBulkBarSlot(
+    mgmt: InboxManagementUiState,
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    isGuest: Boolean,
+    activeSelected: List<InboxEntry>,
+    directPrefs: Map<UUID, ChatListPrefs>,
+    groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    snackbarHost: SnackbarHostState,
+) {
+    if (!mgmt.selectMode || chat == null || isGuest) return
+    val scope = rememberCoroutineScope()
+    InboxManagedBulkBar(
+        chat,
+        groups,
+        activeSelected,
+        directPrefs,
+        groupPrefs,
+        false,
+        mgmt.bulkBusy,
+        InboxManagedBulkCallbacks(
+            { mgmt.bulkBusy = it },
+            mgmt::clearSelection,
+            { mgmt.pendingDelete = activeSelected },
+            { mgmt.pendingBlock = activeSelected },
+            { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+        ),
+    )
+}
+
+@Composable
+private fun InboxDialogsSlot(
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    mgmt: InboxManagementUiState,
+    snackbarHost: SnackbarHostState,
+    ownerSkippedMessage: String,
+) {
+    if (chat == null) return
+    val scope = rememberCoroutineScope()
+    InboxManagedDialogs(
+        chat,
+        groups,
+        mgmt.pendingDelete,
+        mgmt.pendingLeave,
+        InboxManagedDialogCallbacks(
             { mgmt.pendingDelete = emptyList() },
             { mgmt.pendingLeave = null },
+            { mgmt.pendingBlock = emptyList() },
             { mgmt.bulkBusy = it },
             mgmt::clearSelection,
             { scope.launch { snackbarHost.showSnackbar(ownerSkippedMessage) } },
-        )
-    }
-    InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+            { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+        ),
+        mgmt.pendingBlock,
+    )
 }
 
 @Composable

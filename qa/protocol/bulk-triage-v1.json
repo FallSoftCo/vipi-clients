@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "batch_block": {
+    "method": "POST",
+    "path": "/v1/blocks/batch",
+    "status": 200,
+    "max_user_ids": 100,
+    "rate_limit_per_60s": 10,
+    "request_fields": [
+      "user_ids"
+    ],
+    "response_fields": [
+      "blocked",
+      "unavailable",
+      "skipped_self"
+    ]
+  },
+  "peer_profile_guest_flag": {
+    "field": "is_guest",
+    "omit_when_false_or_unauthorized": true,
+    "authorized_rule": "target.is_guest == true AND viewer.id == target.guest_allowed_peer_id",
+    "never_expose_to_peer": [
+      "guest_expires_at",
+      "guest_origin",
+      "guest_outbound_count",
+      "guest_outbound_cap"
+    ]
+  },
+  "bulk_delete_preserve_invariants": [
+    "signal_session_and_identity",
+    "server_dequeue_receipt_rows",
+    "blocked_markers"
+  ],
+  "report_policy": "single_item_only_with_evidence"
+}

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,12 +27,73 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.vipiDestructiveTextColor
+
+/**
+ * Tiny muted inline indicator (dashed circle + subtle person outline, zero pill background) for
+ * peers without an account yet (`is_guest == true`).
+ */
+@Composable
+internal fun NoAccountIndicatorIcon(
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    size: Dp = 14.dp,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val semanticsModifier =
+        if (description != null) {
+            modifier.semantics { contentDescription = description }
+        } else {
+            modifier
+        }
+    Canvas(modifier = semanticsModifier.size(size)) {
+        val strokePx = (1.25.dp.toPx()).coerceAtLeast(1f)
+        val radius = (this.size.minDimension - strokePx) / 2f
+        val dash = 2.4.dp.toPx()
+        val gap = 2.0.dp.toPx()
+        drawCircle(
+            color = tint.copy(alpha = 0.8f),
+            radius = radius,
+            style =
+                Stroke(
+                    width = strokePx,
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, gap), 0f),
+                ),
+        )
+        val headRadius = radius * 0.27f
+        drawCircle(
+            color = tint.copy(alpha = 0.85f),
+            radius = headRadius,
+            center = Offset(center.x, center.y - radius * 0.20f),
+        )
+        val shoulderWidth = radius * 0.96f
+        val shoulderHeight = radius * 0.62f
+        drawArc(
+            color = tint.copy(alpha = 0.85f),
+            startAngle = 200f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(center.x - shoulderWidth / 2f, center.y + radius * 0.14f),
+            size = Size(shoulderWidth, shoulderHeight),
+            style = Stroke(width = strokePx, cap = StrokeCap.Round),
+        )
+    }
+}
 
 /** Subtle meter (`1 of 4` .. `4 of 4`) + persistent `"Save account"` action for guest chats. */
 @Composable

@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Afixada</string>
     <string name="inbox_badge_muted" formatted="false">Silenciada</string>
     <string name="inbox_badge_unread_dot" formatted="false">Não lida</string>
+    <string name="inbox_deselect_all" formatted="false">Desmarcar tudo</string>
+    <string name="inbox_filter_no_account" formatted="false">Sem conta</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">Ainda não há conversas sem conta</string>
+    <string name="no_account_yet_badge" formatted="false">Ainda sem conta</string>
+    <string name="inbox_bulk_block_title">Bloquear %1$d pessoas?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">Não poderão voltar a enviar-lhe mensagens. Os grupos selecionados não serão bloqueados.</string>
+    <string name="inbox_action_block_count">Bloquear (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Pesquisar pedidos</string>
+    <string name="message_requests_filter_empty" formatted="false">Nenhum pedido correspondente</string>
+    <string name="message_requests_accept_count">Aceitar (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Bloquear e eliminar (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">Eliminar %1$d pedidos?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Isto remove os pedidos selecionados deste dispositivo sem bloquear nem notificar os remetentes.</string>
+    <string name="message_requests_bulk_block_title">Bloquear e eliminar %1$d pedidos?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Estas pessoas não poderão voltar a enviar-lhe mensagens e os respetivos pedidos serão eliminados deste dispositivo.</string>
+    <string name="inbox_action_failed" formatted="false">Não foi possível concluir a alteração. Tente novamente.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Aguarde que a cópia de segurança das conversas termine e tente novamente.</string>
 </resources>

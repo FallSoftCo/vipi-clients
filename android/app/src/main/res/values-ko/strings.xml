@@ -1502,4 +1502,21 @@
     <string name="inbox_badge_pinned" formatted="false">고정됨</string>
     <string name="inbox_badge_muted" formatted="false">알림 꺼짐</string>
     <string name="inbox_badge_unread_dot" formatted="false">안 읽음</string>
+    <string name="inbox_deselect_all" formatted="false">모두 해제</string>
+    <string name="inbox_filter_no_account" formatted="false">계정 없음</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">아직 계정이 없는 대화가 없습니다</string>
+    <string name="no_account_yet_badge" formatted="false">아직 계정 없음</string>
+    <string name="inbox_bulk_block_title">%1$d명을 차단할까요?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">다시 메시지를 보낼 수 없게 됩니다. 선택한 그룹은 차단되지 않습니다.</string>
+    <string name="inbox_action_block_count">차단 (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">요청 검색</string>
+    <string name="message_requests_filter_empty" formatted="false">일치하는 요청이 없습니다</string>
+    <string name="message_requests_accept_count">수락 (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">차단 및 삭제 (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">요청 %1$d개를 삭제할까요?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">보낸 사람을 차단하거나 알리지 않고 이 기기에서 선택한 요청을 삭제합니다.</string>
+    <string name="message_requests_bulk_block_title">요청 %1$d개를 차단하고 삭제할까요?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">이 보낸 사람들은 다시 메시지를 보낼 수 없으며 요청은 이 기기에서 삭제됩니다.</string>
+    <string name="inbox_action_failed" formatted="false">변경 사항을 완료할 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="inbox_backup_in_progress" formatted="false">대화 백업이 끝날 때까지 기다린 후 다시 시도해 주세요.</string>
 </resources>

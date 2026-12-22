@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Angeheftet</string>
     <string name="inbox_badge_muted" formatted="false">Stummgeschaltet</string>
     <string name="inbox_badge_unread_dot" formatted="false">Ungelesen</string>
+    <string name="inbox_deselect_all" formatted="false">Auswahl aufheben</string>
+    <string name="inbox_filter_no_account" formatted="false">Ohne Konto</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">Keine Chats ohne Konto</string>
+    <string name="no_account_yet_badge" formatted="false">Noch kein Konto</string>
+    <string name="inbox_bulk_block_title">%1$d Personen blockieren?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">Sie können dir keine Nachrichten mehr senden. Ausgewählte Gruppen werden nicht blockiert.</string>
+    <string name="inbox_action_block_count">Blockieren (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Anfragen durchsuchen</string>
+    <string name="message_requests_filter_empty" formatted="false">Keine passenden Anfragen</string>
+    <string name="message_requests_accept_count">Annehmen (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Blockieren &amp; löschen (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">%1$d Anfragen löschen?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Dadurch werden die ausgewählten Anfragen von diesem Gerät entfernt, ohne die Absender zu blockieren oder zu benachrichtigen.</string>
+    <string name="message_requests_bulk_block_title">%1$d Anfragen blockieren &amp; löschen?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Diese Absender können dir nicht mehr schreiben, und ihre Anfragen werden von diesem Gerät gelöscht.</string>
+    <string name="inbox_action_failed" formatted="false">Änderung konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Warte, bis das Chat-Backup abgeschlossen ist, und versuche es erneut.</string>
 </resources>

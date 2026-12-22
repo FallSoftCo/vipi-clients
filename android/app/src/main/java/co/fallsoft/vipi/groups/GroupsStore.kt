@@ -454,6 +454,26 @@ internal class GroupsStore(val vault: VaultStore) {
     }
 
     fun markAllCurrentRead(group: UUID, account: UUID): Boolean = vault.transaction {
+        markAllCurrentReadInTransaction(group, account)
+    }
+
+    fun markAllCurrentReadBatch(
+        groups: Collection<UUID>,
+        account: UUID,
+    ): Map<UUID, GroupPreferences> {
+        if (groups.isEmpty()) return emptyMap()
+        return vault.transaction {
+            val updated = LinkedHashMap<UUID, GroupPreferences>()
+            for (group in groups) {
+                if (markAllCurrentReadInTransaction(group, account)) {
+                    updated[group] = preferencesInTransaction(group)
+                }
+            }
+            updated
+        }
+    }
+
+    private fun markAllCurrentReadInTransaction(group: UUID, account: UUID): Boolean {
         val old = preferencesInTransaction(group)
         val newestIncomingTs =
             messagesInTransaction(group)
@@ -470,7 +490,7 @@ internal class GroupsStore(val vault: VaultStore) {
             old.manualUnread ||
                 old.explicitUnread.isNotEmpty() ||
                 nextWatermark != old.readWatermarkMs
-        if (!changed) return@transaction false
+        if (!changed) return false
         val updated =
             old.copy(
                 read = emptySet(),
@@ -481,7 +501,7 @@ internal class GroupsStore(val vault: VaultStore) {
         writePreferencesInTransaction(group, updated)
         vault.remove("group-inbox", group.toString())
         GroupNotificationSupport.clearPostedInTransaction(vault, group)
-        true
+        return true
     }
 
     /** Constant-time O(1) single-message point lookup. */

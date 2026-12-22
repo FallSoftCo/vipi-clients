@@ -1572,4 +1572,21 @@
     <string name="inbox_badge_pinned" formatted="false">مثبتة</string>
     <string name="inbox_badge_muted" formatted="false">مكتومة</string>
     <string name="inbox_badge_unread_dot" formatted="false">غير مقروءة</string>
+    <string name="inbox_deselect_all" formatted="false">إلغاء تحديد الكل</string>
+    <string name="inbox_filter_no_account" formatted="false">دون حساب</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">لا توجد محادثات دون حساب بعد</string>
+    <string name="no_account_yet_badge" formatted="false">دون حساب بعد</string>
+    <string name="inbox_bulk_block_title">حظر %1$d أشخاص؟</string>
+    <string name="inbox_bulk_block_detail" formatted="false">لن يتمكنوا من مراسلتك مجددًا. لن يتم حظر المجموعات المحددة.</string>
+    <string name="inbox_action_block_count">حظر (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">ابحث في الطلبات</string>
+    <string name="message_requests_filter_empty" formatted="false">لا توجد طلبات مطابقة</string>
+    <string name="message_requests_accept_count">قبول (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">حظر وحذف (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">حذف %1$d من الطلبات؟</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">يزيل هذا الطلبات المحددة من هذا الجهاز دون حظر المرسلين أو إشعارهم.</string>
+    <string name="message_requests_bulk_block_title">حظر وحذف %1$d من الطلبات؟</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">لن يتمكن هؤلاء المرسلون من مراسلتك مجددًا، وسيتم حذف طلباتهم من هذا الجهاز.</string>
+    <string name="inbox_action_failed" formatted="false">تعذر إكمال هذا التغيير. يُرجى المحاولة مرة أخرى.</string>
+    <string name="inbox_backup_in_progress" formatted="false">انتظر حتى تكتمل النسخة الاحتياطية للمحادثات ثم حاول مرة أخرى.</string>
 </resources>

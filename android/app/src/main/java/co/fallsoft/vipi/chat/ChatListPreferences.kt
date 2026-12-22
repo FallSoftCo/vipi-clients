@@ -599,6 +599,30 @@ internal object ChatListActions {
         }
     }
 
+    suspend fun unpin(
+        chat: ChatSession,
+        groups: GroupsSession?,
+        entries: Collection<InboxEntry>,
+    ) {
+        val directPeers = entries.filterIsInstance<InboxEntry.Direct>().map { it.thread.peer }
+        val groupIds = entries.filterIsInstance<InboxGroup>().map { it.group.id }
+        if (directPeers.isNotEmpty()) {
+            mutateDirectPeers(chat, directPeers) { _, old -> old.copy(pinnedAtMs = null) }
+        }
+        if (groups != null && groupIds.isNotEmpty()) {
+            groups.updateListPreferencesAsync(groupIds) { old -> old.copy(pinnedAtMs = null) }
+        }
+    }
+
+    suspend fun blockDirectPeers(
+        chat: ChatSession,
+        entries: Collection<InboxEntry>,
+    ): BulkTriageRules.BatchBlockResult {
+        val directPeers = entries.filterIsInstance<InboxEntry.Direct>().map { it.thread.peer }
+        if (directPeers.isEmpty()) return BulkTriageRules.BatchBlockResult()
+        return MessageRequests.blockPeersBatch(chat, directPeers)
+    }
+
     suspend fun setUnread(
         chat: ChatSession,
         groups: GroupsSession?,
@@ -615,11 +639,60 @@ internal object ChatListActions {
                 groups.updateListPreferencesAsync(groupIds) { old -> old.copy(manualUnread = true) }
             }
         } else {
-            for (peer in directPeers) {
-                chat.markReadAsync(peer)
+            if (directPeers.isNotEmpty()) {
+                markDirectPeersReadBatch(chat, directPeers)
             }
             if (groups != null && groupIds.isNotEmpty()) {
                 groups.markGroupsReadAsync(groupIds)
+            }
+        }
+    }
+
+    private suspend fun markDirectPeersReadBatch(chat: ChatSession, peers: Collection<UUID>) {
+        val request =
+            withContext(Dispatchers.Main.immediate) {
+                if (chat.isSessionClosed) return@withContext null
+                val history = chat.sessionHistory ?: return@withContext null
+                val store = chat.sessionVault ?: return@withContext null
+                val threadMap = chat.threads.associateBy { it.peer }
+                val batch =
+                    peers.distinct().mapNotNull { peer ->
+                        val hasManualUnread = chat.directListPrefs[peer]?.manualUnread == true
+                        val thread = threadMap[peer]?.takeIf { it.unread > 0 || hasManualUnread }
+                        if (thread == null && !hasManualUnread) null
+                        else
+                            ConversationHistory.DirectMarkReadRequest(
+                                peer = peer,
+                                expectedLatestCursor =
+                                    if (thread != null && thread.unread > 0) thread.latest?.cursor
+                                    else null,
+                                expectedUnread = thread?.unread ?: 0,
+                            )
+                    }
+                if (batch.isEmpty()) return@withContext null
+                Triple(batch, history, store to chat.blockedPeers)
+            } ?: return
+        val (batch, history, storeAndBlocked) = request
+        val result =
+            chat.vaultWork.run {
+                val updated = history.markReadBatch(batch)
+                if (updated.isNotEmpty()) {
+                    updated to
+                        chat.readSessionSnapshot(
+                            history,
+                            storeAndBlocked.first,
+                            storeAndBlocked.second,
+                        )
+                } else null
+            } ?: return
+        withContext(Dispatchers.Main.immediate) {
+            if (!chat.isSessionClosed && chat.sessionVault === storeAndBlocked.first) {
+                for (peer in result.first) PushDelivery.clearPeer(
+                    chat.appContext,
+                    chat.userID,
+                    peer,
+                )
+                chat.applySessionSnapshot(result.second)
             }
         }
     }
@@ -629,24 +702,23 @@ internal object ChatListActions {
         groups: GroupsSession?,
         entries: Collection<InboxEntry>,
     ): BulkDeleteResult {
+        val directPeers = entries.filterIsInstance<InboxEntry.Direct>().map { it.thread.peer }
+        if (directPeers.isNotEmpty()) {
+            MessageRequests.deleteConversationsAsync(chat, directPeers)
+        }
         var skippedOwners = 0
-        for (entry in entries) {
-            when (entry) {
-                is InboxEntry.Direct -> chat.deleteConversationAsync(entry.thread.peer)
-                is InboxGroup -> {
-                    val activeGroups = groups ?: continue
-                    if (
-                        isGroupSoleOwnerBlockedFromLeave(entry.group, activeGroups.account) &&
-                            !activeGroups.isUnbootstrapped(entry.group.id)
-                    ) {
-                        skippedOwners++
-                    } else if (activeGroups.leave(entry.group)) {
-                        MessageReminderWorker.cancelConversation(
-                            chat.appContext,
-                            ConversationRef.Group(entry.group.id),
-                        )
-                    }
-                }
+        val activeGroups = groups ?: return BulkDeleteResult(ownerSkippedGroups = 0)
+        for (entry in entries.filterIsInstance<InboxGroup>()) {
+            if (
+                isGroupSoleOwnerBlockedFromLeave(entry.group, activeGroups.account) &&
+                    !activeGroups.isUnbootstrapped(entry.group.id)
+            ) {
+                skippedOwners++
+            } else if (activeGroups.leave(entry.group)) {
+                MessageReminderWorker.cancelConversation(
+                    chat.appContext,
+                    ConversationRef.Group(entry.group.id),
+                )
             }
         }
         return BulkDeleteResult(ownerSkippedGroups = skippedOwners)

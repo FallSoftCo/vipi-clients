@@ -1516,4 +1516,21 @@
     <string name="inbox_badge_pinned" formatted="false">Fissata</string>
     <string name="inbox_badge_muted" formatted="false">Silenziata</string>
     <string name="inbox_badge_unread_dot" formatted="false">Non letta</string>
+    <string name="inbox_deselect_all" formatted="false">Deseleziona tutto</string>
+    <string name="inbox_filter_no_account" formatted="false">Senza account</string>
+    <string name="inbox_filter_no_account_empty" formatted="false">Nessuna chat ancora senza account</string>
+    <string name="no_account_yet_badge" formatted="false">Ancora senza account</string>
+    <string name="inbox_bulk_block_title">Bloccare %1$d persone?</string>
+    <string name="inbox_bulk_block_detail" formatted="false">Non potranno più inviarti messaggi. I gruppi selezionati non verranno bloccati.</string>
+    <string name="inbox_action_block_count">Blocca (%1$d)</string>
+    <string name="message_requests_search_hint" formatted="false">Cerca richieste</string>
+    <string name="message_requests_filter_empty" formatted="false">Nessuna richiesta corrispondente</string>
+    <string name="message_requests_accept_count">Accetta (%1$d)</string>
+    <string name="message_requests_block_and_delete_count">Blocca ed elimina (%1$d)</string>
+    <string name="message_requests_bulk_delete_title">Eliminare %1$d richieste?</string>
+    <string name="message_requests_bulk_delete_detail" formatted="false">Questo rimuove le richieste selezionate da questo dispositivo senza bloccare né avvisare i mittenti.</string>
+    <string name="message_requests_bulk_block_title">Bloccare ed eliminare %1$d richieste?</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">Queste persone non potranno più inviarti messaggi e le loro richieste verranno eliminate da questo dispositivo.</string>
+    <string name="inbox_action_failed" formatted="false">Impossibile completare la modifica. Riprova.</string>
+    <string name="inbox_backup_in_progress" formatted="false">Attendi il termine del backup delle conversazioni e riprova.</string>
 </resources>

@@ -385,22 +385,14 @@ internal class GroupsSession(
 
     suspend fun markGroupsReadAsync(ids: Collection<UUID>) {
         if (closed || ids.isEmpty()) return
-        val cleared = mutableListOf<UUID>()
-        val updatedPrefs = LinkedHashMap<UUID, GroupPreferences>()
-        withContext(ioDispatcher) {
-            if (!closed) {
-                for (id in ids) {
-                    if (store.markAllCurrentRead(id, account)) {
-                        cleared += id
-                        updatedPrefs[id] = store.preferences(id)
-                    }
-                }
+        val updatedPrefs =
+            withContext(ioDispatcher) {
+                if (closed) emptyMap() else store.markAllCurrentReadBatch(ids, account)
             }
-        }
         withContext(Dispatchers.Main.immediate) {
-            if (!closed && cleared.isNotEmpty()) {
+            if (!closed && updatedPrefs.isNotEmpty()) {
                 applyListPreferencesSnapshot(updatedPrefs)
-                for (id in cleared) onGroupRead(id)
+                for (id in updatedPrefs.keys) onGroupRead(id)
                 revision++
             }
         }

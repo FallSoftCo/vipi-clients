@@ -367,6 +367,7 @@ internal object PushDelivery {
             if (canceller != null) canceller(appContext, GROUP)
             else WorkManager.getInstance(appContext).cancelAllWorkByTag(GROUP)
         }
+        clearAllOfflineQuickReplies(appContext)
         clearPosted(appContext)
     }
 
@@ -683,12 +684,82 @@ internal object PushDelivery {
         }
     }
 
+    private const val OFFLINE_REPLY_PREFS = "vipi_push_offline_replies"
+    private const val KEY_OFFLINE_REPLY_TAGS = "tags"
+    private val offlineReplyLock = Any()
+
+    internal fun recordOfflineQuickReply(context: Context, tag: String) {
+        if (tag.isBlank()) return
+        synchronized(offlineReplyLock) {
+            runCatching {
+                val prefs =
+                    context.applicationContext.getSharedPreferences(
+                        OFFLINE_REPLY_PREFS,
+                        Context.MODE_PRIVATE,
+                    )
+                val updated =
+                    HashSet(prefs.getStringSet(KEY_OFFLINE_REPLY_TAGS, emptySet()).orEmpty())
+                if (updated.add(tag)) {
+                    prefs.edit().putStringSet(KEY_OFFLINE_REPLY_TAGS, updated).apply()
+                }
+            }
+        }
+    }
+
+    internal fun clearOfflineQuickReplyTag(
+        context: Context,
+        tag: String,
+        cancelNotification: Boolean = false,
+    ): Boolean {
+        val removed =
+            synchronized(offlineReplyLock) {
+                runCatching {
+                        val prefs =
+                            context.applicationContext.getSharedPreferences(
+                                OFFLINE_REPLY_PREFS,
+                                Context.MODE_PRIVATE,
+                            )
+                        val current =
+                            prefs.getStringSet(KEY_OFFLINE_REPLY_TAGS, emptySet()).orEmpty()
+                        if (tag !in current) return@runCatching false
+                        val updated = HashSet(current).apply { remove(tag) }
+                        prefs.edit().putStringSet(KEY_OFFLINE_REPLY_TAGS, updated).apply()
+                        true
+                    }
+                    .getOrDefault(false)
+            }
+        if (removed && cancelNotification) {
+            runCatching { NotificationManagerCompat.from(context).cancel(tag, ALERT_ID) }
+        }
+        return removed
+    }
+
+    internal fun clearOfflineQuickReplyForPeer(context: Context, account: String, peer: UUID) {
+        clearOfflineQuickReplyTag(context, tag(account, peer), cancelNotification = true)
+    }
+
+    internal fun clearAllOfflineQuickReplies(context: Context) {
+        synchronized(offlineReplyLock) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(OFFLINE_REPLY_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_OFFLINE_REPLY_TAGS)
+                    .apply()
+            }
+        }
+    }
+
     fun clearPeer(context: Context, account: String, peer: UUID) {
-        NotificationManagerCompat.from(context).cancel(tag(account, peer), ALERT_ID)
+        val notificationTag = tag(account, peer)
+        clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
+        NotificationManagerCompat.from(context).cancel(notificationTag, ALERT_ID)
     }
 
     fun clearGroup(context: Context, account: String, groupId: UUID) {
-        NotificationManagerCompat.from(context).cancel(groupTag(account, groupId), ALERT_ID)
+        val notificationTag = groupTag(account, groupId)
+        clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
+        NotificationManagerCompat.from(context).cancel(notificationTag, ALERT_ID)
     }
 
     fun previewLine(text: String): String? {
@@ -809,6 +880,9 @@ internal object PushDelivery {
         try {
             for (alert in alerts) {
                 if (alert.deliveries.isNotEmpty() || alert.groupDeliveries.isNotEmpty()) {
+                    alert.tag?.let {
+                        clearOfflineQuickReplyTag(context, it, cancelNotification = false)
+                    }
                     manager.notify(alert.tag, ALERT_ID, alert.notification)
                     postedAlerts++
                     directDeliveriesCount += alert.deliveries.size
