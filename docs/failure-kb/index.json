@@ -1478,6 +1478,41 @@
         "Did you audit every inner if (userID != null) / if (profile != null) inside SettingsAccountSection?"
       ],
       "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    },
+    {
+      "id": "KB-XP-M1.1",
+      "platform": "both",
+      "pattern": "release-hygiene",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "8e7b03a8",
+      "fix_sha": "5689267f",
+      "title": "Marketing homepage AI-isms, walls of text, hidden tabs, and language-exchange misframing",
+      "paths": [
+        "release/marketing-homepage/index.html",
+        "release/marketing-homepage/home.css",
+        "release/marketing-homepage/home.js",
+        "scripts/check-marketing-homepage.py"
+      ],
+      "keywords": [
+        "marketing",
+        "homepage",
+        "website",
+        "ai-ism",
+        "pronunciation",
+        "language exchange",
+        "learn theirs",
+        "scroll-first",
+        "visual"
+      ],
+      "wrong_shortcut": "Stacking dark SaaS cards, jargon (LUFS/DSP/Bergamot), tabbed hidden showcases, or framing Vipi as a language-exchange app ('Chat in your language. Learn theirs.').",
+      "required_invariant": "Keep Vipi unmistakable: you text your existing friends who never switch languages; Vipi blends words on your screen only. Stay scroll-first (<=5200px desktop, <=8500px mobile, <=20 buttons, 0 hidden showcase panes, <=550 visible words), visual-first with pre-lit real waveforms, and pass scripts/check-marketing-homepage.py.",
+      "stop_and_check": [
+        "Does the hero unmistakably say your friends do NOT need to speak the language you are learning?",
+        "Can a scroll-and-close visitor see Shallow/Medium/Deep, real native voice waveforms, OCR, and features without clicking any tab?",
+        "Did scripts/check-marketing-homepage.py and Playwright desktop/mobile screenshot review pass?"
+      ],
+      "card": "docs/failure-kb/cards/marketing-design-and-copy.md"
     }
   ]
 }

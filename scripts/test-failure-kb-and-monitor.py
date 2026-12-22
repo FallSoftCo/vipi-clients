@@ -151,10 +151,11 @@ def run_commit_msg(
 class TestFailureKBQuery(unittest.TestCase):
     def test_validate_and_all_48_client_bugs_covered(self) -> None:
         proc = run_cmd(["python3", str(QUERY_SCRIPT), "--validate"], cwd=REPO_ROOT)
-        self.assertIn("KB valid: 48 entries", proc.stdout)
+        self.assertIn("KB valid: 49 entries", proc.stdout)
         index = json.loads((FAILURE_KB_DIR / "index.json").read_text(encoding="utf-8"))
         present_suffixes = {entry["id"].split("-", 2)[2] for entry in index["entries"]}
-        self.assertEqual(present_suffixes, EXPECTED_CLIENT_BUGS)
+        self.assertTrue(EXPECTED_CLIENT_BUGS.issubset(present_suffixes))
+        self.assertIn("M1.1", present_suffixes)
         readme_lines = (
             (FAILURE_KB_DIR / "README.md").read_text(encoding="utf-8").splitlines()
         )
