@@ -458,13 +458,12 @@ extension ChatSession {
 
     private func clearDeliveredNotifications(threadIdentifier: String) {
         guard !closed, !isInBackground, !backgroundGate.isInBackground else { return }
-        let center = UNUserNotificationCenter.current()
-        center.getDeliveredNotifications { delivered in
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
             let matching = delivered.compactMap { note -> String? in
                 note.request.content.threadIdentifier == threadIdentifier ? note.request.identifier : nil
             }
             if !matching.isEmpty {
-                center.removeDeliveredNotifications(withIdentifiers: matching)
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: matching)
             }
         }
     }
