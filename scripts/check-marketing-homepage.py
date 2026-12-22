@@ -247,6 +247,11 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"hero={v_idx}: expected H1 {want_h1!r}, got {got!r}")
                 if ov:
                     errors.append(f"hero={v_idx}: horizontal overflow on desktop")
+                pill_tops = vp.evaluate(
+                    "[...document.querySelectorAll('.twin-lang-strip .hero-lang-pill')].map(el => el.getBoundingClientRect().top)"
+                )
+                if len(pill_tops) != 5 or (max(pill_tops) - min(pill_tops)) > 2:
+                    errors.append(f"hero={v_idx}: language pills wrapped onto multiple lines: {pill_tops}")
                 if v_idx == 1:
                     vp.locator('.hero-lang-pill[data-hero-lang="ja"]').click()
                     if vp.locator("#headline").inner_text().strip() != "Acquire Japanese while you text friends.":
@@ -254,8 +259,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                     if "コーヒー" not in vp.locator("#you-r1").inner_text():
                         errors.append("ja click did not update Your phone bubble to コーヒー")
                     vp.locator('.hero-lang-pill[data-hero-lang="fr"]').click()
-                    if "German" not in vp.locator("#mom-learning").inner_text():
-                        errors.append("fr click did not flip Mom to Learning German")
+                    if "Italian" not in vp.locator("#mom-learning").inner_text():
+                        errors.append("fr click did not flip Mom to Learning Italian")
+                    if "caffè" not in vp.locator("#mom-r1").inner_text():
+                        errors.append("fr click did not show Italian caffè on Mom's phone")
                 vp.close()
             browser.close()
     finally:

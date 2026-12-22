@@ -216,7 +216,7 @@ p {
   margin-top: 0.4rem;
   color: var(--muted);
   font-size: 1.02rem;
-  max-width: 68ch;
+  max-width: none;
 }
 
 .quiet-link {
@@ -575,8 +575,9 @@ p {
 mark {
   background: var(--mark-bg);
   color: var(--mark-ink);
-  border-radius: 0.25rem;
-  padding: 0.03rem 0.2rem;
+  border-radius: 0.22rem;
+  padding: 0.03em 0.15em;
+  margin-inline: 0.02em;
   font-weight: 600;
 }
 

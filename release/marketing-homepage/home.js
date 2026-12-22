@@ -298,11 +298,11 @@ const PHONE_LANGS = {
     r1: ['Grabbing ', 'قهوة', ' and ', 'خبز', '.'],
     r2: ['See you at ', 'البيت', '.'],
   },
-  de: {
-    name: 'German',
+  it: {
+    name: 'Italian',
     dir: 'ltr',
-    r1: ['Grabbing ', 'Kaffee', ' and ', 'Brot', '.'],
-    r2: ['See you at ', 'Hause', '.'],
+    r1: ['Grabbing ', 'caffè', ' and ', 'pane', '.'],
+    r2: ['See you at ', 'casa', '.'],
   },
 };
 
@@ -352,8 +352,8 @@ function initHeroTwinPhones() {
 
   const apply = () => {
     const youCfg = PHONE_LANGS[activeLang] || PHONE_LANGS.es;
-    // Flip Mom to German when user picks French so both phones visibly differ
-    const momCode = activeLang === 'fr' ? 'de' : 'fr';
+    // Flip Mom to Italian when user picks French so both phones visibly differ
+    const momCode = activeLang === 'fr' ? 'it' : 'fr';
     const momCfg = PHONE_LANGS[momCode];
 
     const v = HERO_VARIANTS[variantIdx];
