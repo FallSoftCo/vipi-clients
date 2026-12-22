@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#211921" media="(prefers-color-scheme: dark)" />
-    <title>Vipi — Your friends are now bilingual.</title>
-    <meta name="description" content="Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats." />
+    <meta name="theme-color" content="#1e151d" media="(prefers-color-scheme: dark)" />
+    <title>Vipi — Fluency with friends.</title>
+    <meta name="description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
     <meta name="apple-itunes-app" content="app-id=6832624092" />
     <link rel="canonical" href="https://mambovipi.app/" />
     <meta property="og:site_name" content="Vipi" />
-    <meta property="og:title" content="Vipi — Your friends are now bilingual." />
-    <meta property="og:description" content="Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats." />
+    <meta property="og:title" content="Vipi — Fluency with friends." />
+    <meta property="og:description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mambovipi.app/" />
     <meta property="og:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
@@ -19,407 +19,344 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Vipi — Your friends are now bilingual." />
+    <meta property="og:image:alt" content="Vipi — Fluency with friends." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vipi — Your friends are now bilingual." />
-    <meta name="twitter:description" content="Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats." />
+    <meta name="twitter:title" content="Vipi — Fluency with friends." />
+    <meta name="twitter:description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
     <meta name="twitter:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
-    <meta name="twitter:image:alt" content="Vipi — Your friends are now bilingual." />
+    <meta name="twitter:image:alt" content="Vipi — Fluency with friends." />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=ea8c03fe1d70" />
+    <link rel="stylesheet" href="/home.css?v=e92e6e4686cd" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <script type="module" src="/home.js?v=76e31336fbb1"></script>
+    <script type="module" src="/home.js?v=d1136bfa8708"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
-      <symbol id="i-arrow-right" viewBox="0 0 24 24">
-        <path d="M4 12h16m-6-6 6 6-6 6"></path>
-      </symbol>
-      <symbol id="i-ios" viewBox="0 0 24 24">
-        <path fill="currentColor" stroke="none" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/>
-      </symbol>
-      <symbol id="i-android" viewBox="0 0 24 24">
-        <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.95 6.45a.7.7 0 0 1 1.2-.7l1.7 2.95a9.2 9.2 0 0 1 4.3 0l1.7-2.95a.7.7 0 0 1 1.2.7l-1.7 2.93A9.2 9.2 0 0 1 21 18c0 .83-.67 1.5-1.5 1.5h-15C3.67 19.5 3 18.83 3 18a9.2 9.2 0 0 1 5.65-8.62L6.95 6.45zM8.5 14.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/>
-      </symbol>
-      <symbol id="i-speaker" viewBox="0 0 16 16">
-        <path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor"/>
-        <path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
-      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"></path></symbol>
+      <symbol id="i-ios" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></symbol>
+      <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.95 6.45a.7.7 0 0 1 1.2-.7l1.7 2.95a9.2 9.2 0 0 1 4.3 0l1.7-2.95a.7.7 0 0 1 1.2.7l-1.7 2.93A9.2 9.2 0 0 1 21 18c0 .83-.67 1.5-1.5 1.5h-15C3.67 19.5 3 18.83 3 18a9.2 9.2 0 0 1 5.65-8.62L6.95 6.45zM8.5 14.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></symbol>
     </svg>
 
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="masthead shell">
-      <a class="brand" href="/" aria-label="Vipi home">
-        <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="44" height="44" decoding="async" />
-      </a>
-      <a class="masthead-link" href="#download">Download</a>
-    </header>
+    <div class="band--cream">
+      <header class="masthead shell">
+        <a class="brand" href="/" aria-label="Vipi home">
+          <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="44" height="44" decoding="async" />
+        </a>
+        <a class="masthead-link" href="#download">Download</a>
+      </header>
 
-    <main id="main">
-      <section class="hero shell" aria-labelledby="headline">
-        <div class="hero-copy">
-          <div class="hero-heading-box">
-            <h1 id="headline">Your friends are now bilingual.</h1>
-            <p class="hero-lead" id="hero-lead">Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.</p>
+      <main id="main">
+        <section class="hero shell" aria-labelledby="headline">
+          <div class="hero-copy">
+            <h1 id="headline">Fluency with friends.</h1>
+            <div class="hero-explainer-wrap">
+              <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
+              <p class="hero-sub" id="hero-sub">Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.</p>
+            </div>
+            <div class="store-row" role="group" aria-label="Download Vipi">
+              <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
+                <span class="store-btn-copy"><small>App Store</small><strong>Download for iOS</strong></span>
+              </a>
+              <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
+                <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
+                <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
+              </a>
+            </div>
+            <p class="hero-note">Free for iOS and Android</p>
           </div>
 
-          <div class="store-row" role="group" aria-label="Download Vipi">
-            <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
-              <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
-              <span class="store-btn-copy"><small>App Store</small><strong>Download for iOS</strong></span>
-            </a>
-            <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
-              <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
-              <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
-            </a>
+          <div class="friends-open">
+            <picture>
+              <source media="(max-width: 600px)" srcset="/assets/friends-430.webp?v=ee96e8179611" />
+              <img class="friends-art" src="/assets/friends-760.webp?v=ae9e146c742a" alt="Two friends chatting warmly over coffee" width="760" height="507" fetchpriority="high" decoding="async" />
+            </picture>
           </div>
+        </section>
+    </div>
 
-          <p class="hero-note">Free for iOS and Android</p>
-        </div>
-
-        <div class="hero-stage" dir="ltr">
-          <div class="twin-board" aria-label="Same chat displayed on two phones in each person's chosen language">
-            <div class="twin-lang-strip" role="group" aria-label="Choose language for your phone">
-              <button type="button" class="hero-lang-pill is-active" data-hero-lang="es" aria-pressed="true">Spanish</button>
-              <button type="button" class="hero-lang-pill" data-hero-lang="ja" aria-pressed="false">Japanese</button>
-              <button type="button" class="hero-lang-pill" data-hero-lang="fr" aria-pressed="false">French</button>
-              <button type="button" class="hero-lang-pill" data-hero-lang="ar" aria-pressed="false">Arabic</button>
-              <a class="hero-lang-pill" href="#languages">55+ ↓</a>
-            </div>
-            <p class="twin-caption">Both messages typed in English.</p>
-
-            <div class="twin-phone twin-phone--mom">
-              <div class="twin-head">
-                <span class="avatar avatar--m" aria-hidden="true">M</span>
-                <div class="twin-meta">
-                  <strong>Mom</strong>
-                  <span id="mom-learning">Learning French</span>
-                </div>
-                <span class="chat-mode-tag">Shallow</span>
-              </div>
-              <div class="twin-cell twin-cell--in">
-                <div class="bubble" id="mom-r1">Grabbing <mark lang="fr">café</mark> and <mark lang="fr">pain</mark>.</div>
-              </div>
-              <div class="twin-cell twin-cell--out">
-                <div class="bubble bubble--out" id="mom-r2">See you at <mark lang="fr">maison</mark>.</div>
-              </div>
-            </div>
-
-            <div class="twin-conn twin-conn--r1" aria-hidden="true">
-              <svg viewBox="0 0 32 14"><line x1="1" y1="7" x2="25" y2="7" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/><polygon points="24,3 31,7 24,11" fill="currentColor"/></svg>
-            </div>
-            <div class="twin-conn twin-conn--r2" aria-hidden="true">
-              <svg viewBox="0 0 32 14"><line x1="7" y1="7" x2="31" y2="7" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/><polygon points="8,3 1,7 8,11" fill="currentColor"/></svg>
-            </div>
-
-            <div class="twin-mobile-arrow" aria-hidden="true">▼</div>
-
-            <div class="twin-phone twin-phone--you">
-              <div class="twin-head">
-                <span class="avatar" aria-hidden="true">Y</span>
-                <div class="twin-meta">
-                  <strong>You</strong>
-                  <span id="you-learning">Learning Spanish</span>
-                </div>
-                <span class="chat-mode-tag">Shallow</span>
-              </div>
-              <div class="twin-cell twin-cell--in">
-                <div class="bubble" id="you-r1">Grabbing <mark lang="es">café</mark> and <mark lang="es">pan</mark>.</div>
-              </div>
-              <div class="twin-cell twin-cell--out">
-                <div class="bubble bubble--out" id="you-r2">See you at <mark lang="es">casa</mark>.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="band shell" id="immersion" aria-labelledby="immersion-title">
-        <div class="band-head">
+    <section class="journey-band" id="journey" aria-label="How a message travels and translates in Vipi">
+      <div class="journey-sticky">
+        <div class="journey-top shell">
           <div>
-            <h2 id="immersion-title">Two modes: Shallow and Deep.</h2>
+            <h2 class="journey-step-label" id="journey-step-label">1. Typed normally</h2>
+            <p class="journey-step-sub" id="journey-step-sub">Mom picks French on her phone.</p>
+            <div class="journey-beats" aria-hidden="true">
+              <span class="is-on">1. Composed</span>
+              <span>2. Encrypted</span>
+              <span>3. Arrives</span>
+              <span>4. Translated</span>
+            </div>
+          </div>
+          <div class="journey-lang-tabs" role="group" aria-label="Preview language on your phone">
+            <button type="button" class="hero-lang-tab is-active" data-hero-lang="es" aria-pressed="true">Spanish</button>
+            <button type="button" class="hero-lang-tab" data-hero-lang="ja" aria-pressed="false">Japanese</button>
+            <button type="button" class="hero-lang-tab" data-hero-lang="fr" aria-pressed="false">French</button>
+            <button type="button" class="hero-lang-tab" data-hero-lang="ar" aria-pressed="false">Arabic</button>
+            <a class="hero-lang-tab" href="#languages">55+ ↓</a>
           </div>
         </div>
-        <div class="imm-source" dir="ltr">
-          <span class="imm-source-label">Sam sent in English</span>
-          <p>“Still up for coffee at the park?”</p>
-        </div>
-        <svg class="imm-fork" viewBox="0 0 320 26" aria-hidden="true">
-          <path d="M160 1v9M80 10h160M80 10v13M240 10v13" fill="none" stroke="currentColor" stroke-width="1.5"/>
-          <polygon points="76,20 80,26 84,20" fill="currentColor"/>
-          <polygon points="236,20 240,26 244,20" fill="currentColor"/>
-        </svg>
-        <div class="immersion-grid" dir="ltr">
-          <article class="imm-card">
-            <div class="imm-step-head">
-              <h3>Shallow</h3>
-              <span class="imm-scope">One word per message.</span>
-            </div>
-            <div class="bubble imm-bubble">Still up for <mark lang="es">café</mark> at the park?</div>
-          </article>
-          <article class="imm-card imm-card--deep">
-            <div class="imm-step-head">
-              <h3>Deep</h3>
-              <span class="imm-scope">Full messages.</span>
-            </div>
-            <div class="bubble imm-bubble">¿Sigues libre para un <mark lang="es">café</mark> en el <mark lang="es">parque</mark>?</div>
-          </article>
-        </div>
-        <p class="imm-footnote">Acquire vocabulary from real messages you care about. Hold any message to read the original.</p>
-      </section>
 
-      <section class="band band--cream" id="voices" aria-labelledby="voices-title">
-        <div class="shell">
-          <div class="band-head">
-            <div>
-              <h2 id="voices-title">Learn from real native voices.</h2>
-              <p class="band-lead">Tap any word to hear it at normal or 0.7× speed.</p>
-            </div>
-            <button type="button" class="quiet-link" data-open-credits>Voice credits</button>
+        <div class="journey-canvas" dir="ltr">
+          <svg class="journey-arc-svg" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+            <path id="j-arc-path" d="M 210 198 Q 500 18 790 198" fill="none" stroke="#7c304c" stroke-width="2" stroke-dasharray="6 7" stroke-dashoffset="280" opacity="0.55"/>
+          </svg>
+
+          <div class="j-phone j-phone--mom" id="j-mom-phone">
+            <div class="j-phone-notch" aria-hidden="true"></div>
+            <div class="j-phone-head"><strong>Mom</strong><span id="j-mom-lang">French</span></div>
+            <div class="j-phone-bubble">Grabbing coffee and bread on my way.</div>
+            <p class="j-phone-status" id="j-mom-status">Composing...</p>
           </div>
-          <div class="voices-grid" dir="ltr">
-          <article class="voice-card" data-clip="es-cafe" data-lang-label="Spanish" data-accent="plum">
-            <div class="voice-top">
+
+          <div class="journey-mobile-cipher" aria-hidden="true">↓ 9f3a c10e 7b28 ↓</div>
+
+          <div class="j-flyer" id="j-flyer" aria-hidden="true">9f3a c10e 7b28</div>
+
+          <div class="j-phone j-phone--you" id="j-you-phone">
+            <div class="j-phone-notch" aria-hidden="true"></div>
+            <div class="j-phone-head"><strong>You</strong><span id="j-you-lang">Spanish · Shallow</span></div>
+            <div class="j-phone-bubble" id="j-you-bubble">Grabbing <mark lang="es">café</mark> and <mark lang="es">pan</mark> on my way.</div>
+            <p class="j-phone-status" id="j-you-status">Spanish · Shallow</p>
+          </div>
+
+          <div class="journey-world" id="j-world" aria-hidden="true">
+            <img src="/assets/world-arc.webp?v=dff2e9c8a1cc" alt="" width="1344" height="326" decoding="async" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--butter" id="immersion" aria-labelledby="immersion-title">
+      <div class="shell imm-spread">
+        <div>
+          <h2 id="immersion-title">Two modes: Shallow and Deep.</h2>
+          <blockquote class="imm-source-quote">
+            “Still up for coffee at the park?”
+            <small>Sam sent in English</small>
+          </blockquote>
+          <p class="imm-footnote">Acquire vocabulary from real messages you care about. Hold any message to read the original.</p>
+        </div>
+        <div class="imm-bubbles" dir="ltr">
+          <div class="imm-row imm-row--shallow">
+            <span class="imm-tag">Shallow · One word</span>
+            <p class="imm-float">Still up for <mark lang="es">café</mark> at the park?</p>
+          </div>
+          <div class="imm-row imm-row--deep">
+            <span class="imm-tag">Deep · Full message</span>
+            <p class="imm-float">¿Sigues libre para un <mark lang="es">café</mark> en el <mark lang="es">parque</mark>?</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--plum" id="voices" aria-labelledby="voices-title">
+      <div class="shell">
+        <div class="voices-head">
+          <div>
+            <h2 id="voices-title">Learn from real native voices.</h2>
+            <p class="band-lead">Tap any word to hear it at normal or 0.7× speed.</p>
+          </div>
+          <button type="button" class="quiet-link" data-open-credits>Voice credits</button>
+        </div>
+        <div class="voice-rows" dir="ltr">
+            <div class="voice-row" data-clip="es-cafe" data-lang-label="Spanish" data-accent="gold">
               <div>
                 <p class="voice-word" lang="es">café</p>
-                <p class="voice-reading"><span>ca·fé</span> <span>/kafe/</span></p>
+                <p class="voice-meta">ca·fé /kafe/ — coffee</p>
+                <p class="voice-credit">Spanish · AdrianAbdulBaha</p>
               </div>
-              <span class="voice-gloss">coffee</span>
-            </div>
-            <div class="voice-wave-row">
-              <button type="button" class="voice-play" aria-pressed="false" aria-label="Play café in Spanish">
-                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
-                <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
-              </button>
               <svg class="wf-svg" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><rect class="wf-bar" data-bar-i="0" x="1.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="1" x="11.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="2" x="21.5" y="19.5" width="6" height="9" rx="3"/> <rect class="wf-bar" data-bar-i="3" x="31.5" y="18.0" width="6" height="12" rx="3"/> <rect class="wf-bar" data-bar-i="4" x="41.5" y="5.5" width="6" height="37" rx="3"/> <rect class="wf-bar" data-bar-i="5" x="51.5" y="7.5" width="6" height="33" rx="3"/> <rect class="wf-bar" data-bar-i="6" x="61.5" y="8.5" width="6" height="31" rx="3"/> <rect class="wf-bar" data-bar-i="7" x="71.5" y="9.5" width="6" height="29" rx="3"/> <rect class="wf-bar" data-bar-i="8" x="81.5" y="15.0" width="6" height="18" rx="3"/> <rect class="wf-bar" data-bar-i="9" x="91.5" y="15.0" width="6" height="18" rx="3"/> <rect class="wf-bar" data-bar-i="10" x="101.5" y="14.0" width="6" height="20" rx="3"/> <rect class="wf-bar" data-bar-i="11" x="111.5" y="5.0" width="6" height="38" rx="3"/> <rect class="wf-bar" data-bar-i="12" x="121.5" y="4.0" width="6" height="40" rx="3"/> <rect class="wf-bar" data-bar-i="13" x="131.5" y="5.0" width="6" height="38" rx="3"/> <rect class="wf-bar" data-bar-i="14" x="141.5" y="7.0" width="6" height="34" rx="3"/> <rect class="wf-bar" data-bar-i="15" x="151.5" y="12.5" width="6" height="23" rx="3"/> <rect class="wf-bar" data-bar-i="16" x="161.5" y="14.5" width="6" height="19" rx="3"/> <rect class="wf-bar" data-bar-i="17" x="171.5" y="18.5" width="6" height="11" rx="3"/> <rect class="wf-bar" data-bar-i="18" x="181.5" y="18.5" width="6" height="11" rx="3"/> <rect class="wf-bar" data-bar-i="19" x="191.5" y="20.0" width="6" height="8" rx="3"/> <rect class="wf-bar" data-bar-i="20" x="201.5" y="20.5" width="6" height="7" rx="3"/> <rect class="wf-bar" data-bar-i="21" x="211.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="22" x="221.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="23" x="231.5" y="21.0" width="6" height="6" rx="3"/><line class="wf-head" data-rest-x="124" x1="124" y1="2" x2="124" y2="46"/></svg>
+              <div class="voice-controls">
+                <button type="button" class="voice-play" aria-pressed="false" aria-label="Play café in Spanish">
+                  <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                  <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="slow-toggle" aria-pressed="false" aria-label="0.7× slow playback for café">0.7×</button>
+              </div>
             </div>
-            <div class="speed-strip" aria-hidden="true">
-              <div class="speed-cell is-selected" data-speed="normal"><span>1.0×</span><svg viewBox="0 0 60 18" aria-hidden="true"><rect x="1" y="7.5" width="3" height="3" rx="1.5"/><rect x="6" y="7.0" width="3" height="4" rx="1.5"/><rect x="11" y="2.5" width="3" height="13" rx="1.5"/><rect x="16" y="3.5" width="3" height="11" rx="1.5"/><rect x="21" y="6.0" width="3" height="6" rx="1.5"/><rect x="26" y="2.5" width="3" height="13" rx="1.5"/><rect x="31" y="2.0" width="3" height="14" rx="1.5"/><rect x="36" y="3.0" width="3" height="12" rx="1.5"/><rect x="41" y="5.5" width="3" height="7" rx="1.5"/><rect x="46" y="7.0" width="3" height="4" rx="1.5"/><rect x="51" y="7.5" width="3" height="3" rx="1.5"/><rect x="56" y="7.5" width="3" height="3" rx="1.5"/></svg></div>
-              <div class="speed-cell" data-speed="slow"><span>0.7×</span><svg viewBox="0 0 85 18" aria-hidden="true"><rect x="1.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="8.1" y="7.0" width="4.2" height="4" rx="1.8"/><rect x="15.2" y="2.5" width="4.2" height="13" rx="1.8"/><rect x="22.3" y="3.5" width="4.2" height="11" rx="1.8"/><rect x="29.4" y="6.0" width="4.2" height="6" rx="1.8"/><rect x="36.5" y="2.5" width="4.2" height="13" rx="1.8"/><rect x="43.6" y="2.0" width="4.2" height="14" rx="1.8"/><rect x="50.7" y="3.0" width="4.2" height="12" rx="1.8"/><rect x="57.8" y="5.5" width="4.2" height="7" rx="1.8"/><rect x="64.9" y="7.0" width="4.2" height="4" rx="1.8"/><rect x="72.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="79.1" y="7.5" width="4.2" height="3" rx="1.8"/></svg></div>
-            </div>
-            <div class="voice-foot">
-              <span class="voice-credit">Spanish · AdrianAbdulBaha</span>
-              <button type="button" class="slow-toggle" aria-pressed="false" aria-label="Slow playback for café">0.7× slow</button>
-            </div>
-          </article>
-          <article class="voice-card" data-clip="ja-kohi" data-lang-label="Japanese" data-accent="terracotta">
-            <div class="voice-top">
+            <div class="voice-row" data-clip="ja-kohi" data-lang-label="Japanese" data-accent="coral">
               <div>
                 <p class="voice-word" lang="ja">コーヒー</p>
-                <p class="voice-reading"><span>kōhī</span> <span>/koː.çiː/</span></p>
+                <p class="voice-meta">kōhī /koː.çiː/ — coffee</p>
+                <p class="voice-credit">Japanese · Fukujinzuke</p>
               </div>
-              <span class="voice-gloss">coffee</span>
-            </div>
-            <div class="voice-wave-row">
-              <button type="button" class="voice-play" aria-pressed="false" aria-label="Play コーヒー in Japanese">
-                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
-                <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
-              </button>
               <svg class="wf-svg" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><rect class="wf-bar" data-bar-i="0" x="1.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="1" x="11.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="2" x="21.5" y="20.0" width="6" height="8" rx="3"/> <rect class="wf-bar" data-bar-i="3" x="31.5" y="19.0" width="6" height="10" rx="3"/> <rect class="wf-bar" data-bar-i="4" x="41.5" y="8.0" width="6" height="32" rx="3"/> <rect class="wf-bar" data-bar-i="5" x="51.5" y="4.0" width="6" height="40" rx="3"/> <rect class="wf-bar" data-bar-i="6" x="61.5" y="5.5" width="6" height="37" rx="3"/> <rect class="wf-bar" data-bar-i="7" x="71.5" y="7.0" width="6" height="34" rx="3"/> <rect class="wf-bar" data-bar-i="8" x="81.5" y="8.0" width="6" height="32" rx="3"/> <rect class="wf-bar" data-bar-i="9" x="91.5" y="15.0" width="6" height="18" rx="3"/> <rect class="wf-bar" data-bar-i="10" x="101.5" y="18.5" width="6" height="11" rx="3"/> <rect class="wf-bar" data-bar-i="11" x="111.5" y="19.0" width="6" height="10" rx="3"/> <rect class="wf-bar" data-bar-i="12" x="121.5" y="14.0" width="6" height="20" rx="3"/> <rect class="wf-bar" data-bar-i="13" x="131.5" y="7.5" width="6" height="33" rx="3"/> <rect class="wf-bar" data-bar-i="14" x="141.5" y="8.0" width="6" height="32" rx="3"/> <rect class="wf-bar" data-bar-i="15" x="151.5" y="10.0" width="6" height="28" rx="3"/> <rect class="wf-bar" data-bar-i="16" x="161.5" y="11.0" width="6" height="26" rx="3"/> <rect class="wf-bar" data-bar-i="17" x="171.5" y="12.5" width="6" height="23" rx="3"/> <rect class="wf-bar" data-bar-i="18" x="181.5" y="15.5" width="6" height="17" rx="3"/> <rect class="wf-bar" data-bar-i="19" x="191.5" y="19.0" width="6" height="10" rx="3"/> <rect class="wf-bar" data-bar-i="20" x="201.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="21" x="211.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="22" x="221.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="23" x="231.5" y="21.0" width="6" height="6" rx="3"/><line class="wf-head" data-rest-x="55" x1="55" y1="2" x2="55" y2="46"/></svg>
+              <div class="voice-controls">
+                <button type="button" class="voice-play" aria-pressed="false" aria-label="Play コーヒー in Japanese">
+                  <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                  <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="slow-toggle" aria-pressed="false" aria-label="0.7× slow playback for コーヒー">0.7×</button>
+              </div>
             </div>
-            <div class="speed-strip" aria-hidden="true">
-              <div class="speed-cell is-selected" data-speed="normal"><span>1.0×</span><svg viewBox="0 0 60 18" aria-hidden="true"><rect x="1" y="7.5" width="3" height="3" rx="1.5"/><rect x="6" y="7.0" width="3" height="4" rx="1.5"/><rect x="11" y="2.0" width="3" height="14" rx="1.5"/><rect x="16" y="2.5" width="3" height="13" rx="1.5"/><rect x="21" y="3.5" width="3" height="11" rx="1.5"/><rect x="26" y="7.0" width="3" height="4" rx="1.5"/><rect x="31" y="3.5" width="3" height="11" rx="1.5"/><rect x="36" y="3.5" width="3" height="11" rx="1.5"/><rect x="41" y="4.5" width="3" height="9" rx="1.5"/><rect x="46" y="6.0" width="3" height="6" rx="1.5"/><rect x="51" y="7.5" width="3" height="3" rx="1.5"/><rect x="56" y="7.5" width="3" height="3" rx="1.5"/></svg></div>
-              <div class="speed-cell" data-speed="slow"><span>0.7×</span><svg viewBox="0 0 85 18" aria-hidden="true"><rect x="1.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="8.1" y="7.0" width="4.2" height="4" rx="1.8"/><rect x="15.2" y="2.0" width="4.2" height="14" rx="1.8"/><rect x="22.3" y="2.5" width="4.2" height="13" rx="1.8"/><rect x="29.4" y="3.5" width="4.2" height="11" rx="1.8"/><rect x="36.5" y="7.0" width="4.2" height="4" rx="1.8"/><rect x="43.6" y="3.5" width="4.2" height="11" rx="1.8"/><rect x="50.7" y="3.5" width="4.2" height="11" rx="1.8"/><rect x="57.8" y="4.5" width="4.2" height="9" rx="1.8"/><rect x="64.9" y="6.0" width="4.2" height="6" rx="1.8"/><rect x="72.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="79.1" y="7.5" width="4.2" height="3" rx="1.8"/></svg></div>
-            </div>
-            <div class="voice-foot">
-              <span class="voice-credit">Japanese · Fukujinzuke</span>
-              <button type="button" class="slow-toggle" aria-pressed="false" aria-label="Slow playback for コーヒー">0.7× slow</button>
-            </div>
-          </article>
-          <article class="voice-card" data-clip="ar-qahwa" data-lang-label="Arabic" data-accent="gold">
-            <div class="voice-top">
+            <div class="voice-row" data-clip="ar-qahwa" data-lang-label="Arabic" data-accent="sage">
               <div>
                 <p class="voice-word" lang="ar">قهوة</p>
-                <p class="voice-reading"><span>qahwa</span> <span>/qahwa/</span></p>
+                <p class="voice-meta">qahwa /qahwa/ — coffee</p>
+                <p class="voice-credit">Arabic · Fenakhay</p>
               </div>
-              <span class="voice-gloss">coffee</span>
-            </div>
-            <div class="voice-wave-row">
-              <button type="button" class="voice-play" aria-pressed="false" aria-label="Play قهوة in Arabic">
-                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
-                <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
-              </button>
               <svg class="wf-svg" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><rect class="wf-bar" data-bar-i="0" x="1.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="1" x="11.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="2" x="21.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="3" x="31.5" y="20.0" width="6" height="8" rx="3"/> <rect class="wf-bar" data-bar-i="4" x="41.5" y="6.5" width="6" height="35" rx="3"/> <rect class="wf-bar" data-bar-i="5" x="51.5" y="4.0" width="6" height="40" rx="3"/> <rect class="wf-bar" data-bar-i="6" x="61.5" y="7.0" width="6" height="34" rx="3"/> <rect class="wf-bar" data-bar-i="7" x="71.5" y="12.0" width="6" height="24" rx="3"/> <rect class="wf-bar" data-bar-i="8" x="81.5" y="10.0" width="6" height="28" rx="3"/> <rect class="wf-bar" data-bar-i="9" x="91.5" y="10.5" width="6" height="27" rx="3"/> <rect class="wf-bar" data-bar-i="10" x="101.5" y="11.0" width="6" height="26" rx="3"/> <rect class="wf-bar" data-bar-i="11" x="111.5" y="9.5" width="6" height="29" rx="3"/> <rect class="wf-bar" data-bar-i="12" x="121.5" y="9.5" width="6" height="29" rx="3"/> <rect class="wf-bar" data-bar-i="13" x="131.5" y="12.0" width="6" height="24" rx="3"/> <rect class="wf-bar" data-bar-i="14" x="141.5" y="16.5" width="6" height="15" rx="3"/> <rect class="wf-bar" data-bar-i="15" x="151.5" y="19.5" width="6" height="9" rx="3"/> <rect class="wf-bar" data-bar-i="16" x="161.5" y="20.5" width="6" height="7" rx="3"/> <rect class="wf-bar" data-bar-i="17" x="171.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="18" x="181.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="19" x="191.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="20" x="201.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="21" x="211.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="22" x="221.5" y="21.0" width="6" height="6" rx="3"/> <rect class="wf-bar" data-bar-i="23" x="231.5" y="21.0" width="6" height="6" rx="3"/><line class="wf-head" data-rest-x="55" x1="55" y1="2" x2="55" y2="46"/></svg>
-            </div>
-            <div class="speed-strip" aria-hidden="true">
-              <div class="speed-cell is-selected" data-speed="normal"><span>1.0×</span><svg viewBox="0 0 60 18" aria-hidden="true"><rect x="1" y="7.5" width="3" height="3" rx="1.5"/><rect x="6" y="7.5" width="3" height="3" rx="1.5"/><rect x="11" y="2.0" width="3" height="14" rx="1.5"/><rect x="16" y="3.0" width="3" height="12" rx="1.5"/><rect x="21" y="4.0" width="3" height="10" rx="1.5"/><rect x="26" y="4.0" width="3" height="10" rx="1.5"/><rect x="31" y="4.0" width="3" height="10" rx="1.5"/><rect x="36" y="6.5" width="3" height="5" rx="1.5"/><rect x="41" y="7.5" width="3" height="3" rx="1.5"/><rect x="46" y="7.5" width="3" height="3" rx="1.5"/><rect x="51" y="7.5" width="3" height="3" rx="1.5"/><rect x="56" y="7.5" width="3" height="3" rx="1.5"/></svg></div>
-              <div class="speed-cell" data-speed="slow"><span>0.7×</span><svg viewBox="0 0 85 18" aria-hidden="true"><rect x="1.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="8.1" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="15.2" y="2.0" width="4.2" height="14" rx="1.8"/><rect x="22.3" y="3.0" width="4.2" height="12" rx="1.8"/><rect x="29.4" y="4.0" width="4.2" height="10" rx="1.8"/><rect x="36.5" y="4.0" width="4.2" height="10" rx="1.8"/><rect x="43.6" y="4.0" width="4.2" height="10" rx="1.8"/><rect x="50.7" y="6.5" width="4.2" height="5" rx="1.8"/><rect x="57.8" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="64.9" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="72.0" y="7.5" width="4.2" height="3" rx="1.8"/><rect x="79.1" y="7.5" width="4.2" height="3" rx="1.8"/></svg></div>
-            </div>
-            <div class="voice-foot">
-              <span class="voice-credit">Arabic · Fenakhay</span>
-              <button type="button" class="slow-toggle" aria-pressed="false" aria-label="Slow playback for قهوة">0.7× slow</button>
-            </div>
-          </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="band shell" id="readings" aria-labelledby="readings-title">
-        <div class="band-head">
-          <div>
-            <h2 id="readings-title">Learn to read unfamiliar scripts.</h2>
-            <p class="band-lead">Double-tap a message to toggle pronunciation text.</p>
-          </div>
-        </div>
-        <div class="readings-grid" dir="ltr">
-          <article class="reading-card">
-            <div class="reading-head"><strong>Japanese</strong><span>Romaji</span></div>
-            <p class="reading-native" lang="ja">晩ごはんにパンを買ってきて！</p>
-            <p class="reading-guide">bangohan ni pan o katte kite!</p>
-            <p class="reading-en">Bring bread for dinner!</p>
-          </article>
-          <article class="reading-card">
-            <div class="reading-head"><strong>Chinese</strong><span>Pinyin tones</span></div>
-            <p class="reading-native" lang="zh-Hans"><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">wǎnfàn</span>晚饭</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">mǎidiǎn</span>买点</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">miànbāo</span>面包</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">hǎo ma</span>好吗？</span></p>
-            <p class="reading-en">Can we grab bread for dinner?</p>
-          </article>
-          <article class="reading-card">
-            <div class="reading-head"><strong>Arabic</strong><span>Transliteration</span></div>
-            <p class="reading-native" lang="ar" dir="rtl">هل تحضر الخبز للعشاء؟</p>
-            <p class="reading-guide">hal tuḥḍir al-khubz lil-ʿashāʾ?</p>
-            <p class="reading-en">Can you bring bread for dinner?</p>
-          </article>
-          <article class="reading-card">
-            <div class="reading-head"><strong>Hindi</strong><span>Devanagari</span></div>
-            <p class="reading-native" lang="hi">रात के खाने के लिए रोटी लाओगे?</p>
-            <p class="reading-guide">rāt ke khāne ke lie roṭī lāoge?</p>
-            <p class="reading-en">Will you bring bread for dinner?</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="band shell" id="photo-vision" aria-labelledby="vision-title">
-        <div class="band-head">
-          <div>
-            <h2 id="vision-title">Learn from photos, menus, and links.</h2>
-            <p class="band-lead">Tap objects in photos, read signs and menus, or open articles right in your chat.</p>
-          </div>
-        </div>
-        <div class="vision-grid" dir="ltr">
-          <article class="vision-card">
-            <div class="vision-frame">
-              <div class="vision-chat-bar">Mom sent a photo</div>
-              <div class="vision-media">
-                <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Sunlit wooden café table with a plant, coffee cup, sliced bread, oranges, and an open book" width="960" height="720" loading="lazy" decoding="async" />
-                <div class="obj-box obj-box--plant" aria-hidden="true"></div>
-                <div class="obj-box obj-box--coffee" aria-hidden="true"></div>
-                <div class="obj-box obj-box--bread" aria-hidden="true"></div>
-                <div class="obj-box obj-box--book" aria-hidden="true"></div>
-                <button type="button" class="obj-tag obj-tag--plant" data-hear-clip="es-planta" aria-pressed="false" aria-label="Hear Planta"><strong>Planta</strong><span>plant</span></button>
-                <button type="button" class="obj-tag obj-tag--coffee" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café"><strong>Café</strong><span>coffee</span></button>
-                <button type="button" class="obj-tag obj-tag--bread" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan"><strong>Pan</strong><span>bread</span></button>
-                <button type="button" class="obj-tag obj-tag--book" data-hear-clip="es-libro" aria-pressed="false" aria-label="Hear Libro"><strong>Libro</strong><span>book</span></button>
+              <div class="voice-controls">
+                <button type="button" class="voice-play" aria-pressed="false" aria-label="Play قهوة in Arabic">
+                  <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                  <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="slow-toggle" aria-pressed="false" aria-label="0.7× slow playback for قهوة">0.7×</button>
               </div>
             </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--cream" id="readings" aria-labelledby="readings-title">
+      <div class="shell readings-spread">
+        <div>
+          <h2 id="readings-title">Learn to read unfamiliar scripts.</h2>
+          <p class="band-lead">Double-tap a message to toggle pronunciation text.</p>
+        </div>
+        <div class="script-list" dir="ltr">
+          <div class="script-row">
+            <div class="script-name"><strong>Japanese</strong><span>Romaji</span></div>
+            <div>
+              <p class="reading-native" lang="ja">晩ごはんにパンを買ってきて！</p>
+              <p class="reading-guide">bangohan ni pan o katte kite!</p>
+              <p class="reading-en">Bring bread for dinner!</p>
+            </div>
+          </div>
+          <div class="script-row">
+            <div class="script-name"><strong>Chinese</strong><span>Pinyin tones</span></div>
+            <div>
+              <p class="reading-native" lang="zh-Hans"><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">wǎnfàn</span>晚饭</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">mǎidiǎn</span>买点</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">miànbāo</span>面包</span><span class="gloss-pair"><span class="gloss-rt" aria-hidden="true">hǎo ma</span>好吗？</span></p>
+              <p class="reading-en">Can we grab bread for dinner?</p>
+            </div>
+          </div>
+          <div class="script-row">
+            <div class="script-name"><strong>Arabic</strong><span>Transliteration</span></div>
+            <div>
+              <p class="reading-native" lang="ar" dir="rtl">هل تحضر الخبز للعشاء؟</p>
+              <p class="reading-guide">hal tuḥḍir al-khubz lil-ʿashāʾ?</p>
+              <p class="reading-en">Can you bring bread for dinner?</p>
+            </div>
+          </div>
+          <div class="script-row">
+            <div class="script-name"><strong>Hindi</strong><span>Devanagari</span></div>
+            <div>
+              <p class="reading-native" lang="hi">रात के खाने के लिए रोटी लाओगे?</p>
+              <p class="reading-guide">rāt ke khāne ke lie roṭī lāoge?</p>
+              <p class="reading-en">Will you bring bread for dinner?</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--cream" id="photo-vision" aria-labelledby="vision-title">
+      <div class="shell">
+        <div class="vision-head">
+          <h2 id="vision-title">Learn from photos, menus, and links.</h2>
+          <p class="band-lead">Tap objects in photos, read signs and menus, or open articles right in your chat.</p>
+        </div>
+
+        <div class="vision-row" dir="ltr">
+          <div class="vision-media">
+            <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Sunlit wooden café table with a plant, coffee cup, sliced bread, oranges, and an open book" width="960" height="720" loading="lazy" decoding="async" />
+            <div class="obj-box obj-box--plant" aria-hidden="true"></div>
+            <div class="obj-box obj-box--coffee" aria-hidden="true"></div>
+            <div class="obj-box obj-box--bread" aria-hidden="true"></div>
+            <div class="obj-box obj-box--book" aria-hidden="true"></div>
+            <button type="button" class="obj-tag obj-tag--plant" data-hear-clip="es-planta" aria-pressed="false" aria-label="Hear Planta"><strong>Planta</strong><span>plant</span></button>
+            <button type="button" class="obj-tag obj-tag--coffee" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café"><strong>Café</strong><span>coffee</span></button>
+            <button type="button" class="obj-tag obj-tag--bread" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan"><strong>Pan</strong><span>bread</span></button>
+            <button type="button" class="obj-tag obj-tag--book" data-hear-clip="es-libro" aria-pressed="false" aria-label="Hear Libro"><strong>Libro</strong><span>book</span></button>
+          </div>
+          <div class="vision-copy">
+            <span class="vision-kicker">Mom sent a photo</span>
             <h3>Objects</h3>
-            <p>Tap objects to hear them.</p>
-          </article>
-
-          <article class="vision-card">
-            <div class="vision-frame">
-              <div class="vision-chat-bar">Jake shared a menu</div>
-              <div class="vision-media">
-                <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Wooden framed chalkboard café menu listing Café 3€, Té 3€, Pan 2€, and Agua 2€" width="960" height="720" loading="lazy" decoding="async" />
-                <svg class="ocr-lines" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
-                  <line x1="44.5" y1="29.6" x2="65.5" y2="29.6" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                  <line x1="41.2" y1="39.0" x2="65.5" y2="39.0" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                  <line x1="43.4" y1="48.2" x2="65.5" y2="48.2" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                  <line x1="47.5" y1="58.1" x2="65.5" y2="58.1" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                </svg>
-                <div class="ocr-box ocr-box--cafe" aria-hidden="true"></div>
-                <div class="ocr-box ocr-box--te" aria-hidden="true"></div>
-                <div class="ocr-box ocr-box--pan" aria-hidden="true"></div>
-                <div class="ocr-box ocr-box--agua" aria-hidden="true"></div>
-                <button type="button" class="ocr-gloss ocr-gloss--cafe" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café, coffee">coffee</button>
-                <span class="ocr-gloss ocr-gloss--te">tea</span>
-                <button type="button" class="ocr-gloss ocr-gloss--pan" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan, bread">bread</button>
-                <span class="ocr-gloss ocr-gloss--agua">water</span>
-              </div>
-            </div>
-            <h3>Menus &amp; signs</h3>
-            <p>Read signs inside a photo.</p>
-          </article>
-
-          <article class="vision-card">
-            <div class="vision-frame">
-              <div class="vision-chat-bar">Maya sent a link</div>
-              <div class="web-card">
-                <div class="web-bar">
-                  <span class="web-url">cafeteria.es/manana</span>
-                </div>
-                <div class="web-body">
-                  <h4 class="web-title" style="margin:0">A slow morning in Madrid</h4>
-                  <p class="web-text">
-                    Order warm <span class="web-gloss" lang="es">café<small>coffee</small></span>, grab fresh <span class="web-gloss" lang="es">pan<small>bread</small></span>, and sit by the <span class="web-gloss" lang="es">parque<small>park</small></span>.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <h3>Web articles</h3>
-            <p>Inline hints inside articles.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="band shell" id="features" aria-labelledby="features-title">
-        <div class="band-head">
-          <div>
-            <h2 id="features-title">Groups, voice notes, photos, and calls.</h2>
+            <p>Tap objects in friends’ photos to hear them pronounced.</p>
           </div>
         </div>
-        <div class="features-grid" dir="ltr">
-          <article class="feat-card">
-            <div class="feat-art feat-art--spot" aria-hidden="true">
-              <img class="feat-spot" src="/assets/new-group.svg?v=98bfc41cdbc6" alt="" width="160" height="96" loading="lazy" decoding="async" />
-              <div class="mini-bubble-stack">
-                <span class="mini-bubble">Maya: Dinner at 7?</span>
-                <span class="mini-bubble mini-bubble--out">Bringing <mark lang="es">postre</mark>!</span>
+
+        <div class="vision-row vision-row--rev" dir="ltr">
+          <div class="vision-copy">
+            <span class="vision-kicker">Jake shared a menu &amp; Maya sent a link</span>
+            <h3>Menus &amp; articles</h3>
+            <p>Read signs inside photos or open articles with inline word hints.</p>
+            <div class="web-excerpt">
+              <span class="web-url">cafeteria.es/manana</span>
+              <p class="web-title">A slow morning in Madrid</p>
+              <p class="web-text">Order warm <mark class="web-gloss" lang="es">café<small>coffee</small></mark>, grab fresh <mark class="web-gloss" lang="es">pan<small>bread</small></mark>, and sit by the <mark class="web-gloss" lang="es">parque<small>park</small></mark>.</p>
+            </div>
+          </div>
+          <div class="vision-media">
+            <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Wooden framed chalkboard café menu listing Café 3€, Té 3€, Pan 2€, and Agua 2€" width="960" height="720" loading="lazy" decoding="async" />
+            <svg class="ocr-lines" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="44.5" y1="29.6" x2="65.5" y2="29.6" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+              <line x1="41.2" y1="39.0" x2="65.5" y2="39.0" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+              <line x1="43.4" y1="48.2" x2="65.5" y2="48.2" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+              <line x1="47.5" y1="58.1" x2="65.5" y2="58.1" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+            </svg>
+            <div class="ocr-box ocr-box--cafe" aria-hidden="true"></div>
+            <div class="ocr-box ocr-box--te" aria-hidden="true"></div>
+            <div class="ocr-box ocr-box--pan" aria-hidden="true"></div>
+            <div class="ocr-box ocr-box--agua" aria-hidden="true"></div>
+            <button type="button" class="ocr-gloss ocr-gloss--cafe" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café, coffee">coffee</button>
+            <span class="ocr-gloss ocr-gloss--te">tea</span>
+            <button type="button" class="ocr-gloss ocr-gloss--pan" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan, bread">bread</button>
+            <span class="ocr-gloss ocr-gloss--agua">water</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--cream" id="features" aria-labelledby="features-title">
+      <div class="shell">
+        <div class="features-head">
+          <h2 id="features-title">Groups, voice notes, photos, and calls.</h2>
+        </div>
+        <div class="features-open-grid" dir="ltr">
+          <div class="feat-moment">
+            <div class="feat-visual" aria-hidden="true">
+              <span class="spot-mat"><img class="feat-spot" src="/assets/new-group.svg?v=98bfc41cdbc6" alt="" width="160" height="96" loading="lazy" decoding="async" /></span>
+              <div class="mini-stack">
+                <span class="bubble">Maya: Dinner at 7?</span>
+                <span class="bubble bubble--out">Bringing <mark lang="es">postre</mark>!</span>
               </div>
             </div>
             <h3>Groups</h3>
             <p>Replies, reactions, and shared plans.</p>
-          </article>
+          </div>
 
-          <article class="feat-card">
-            <div class="feat-art feat-art--spot" aria-hidden="true">
-              <img class="feat-mackerel" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="lazy" decoding="async" />
-              <div class="feat-spot-row">
+          <div class="feat-moment">
+            <div class="feat-visual" aria-hidden="true">
+              <span class="spot-mat"><img class="feat-mackerel" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="lazy" decoding="async" /></span>
+              <span class="spot-mat">
                 <img class="feat-spot" src="/assets/new-chat.svg?v=acabedd5f139" alt="" width="160" height="96" loading="lazy" decoding="async" />
                 <span class="streak-chip"><img src="/assets/friend-streak-wave.svg?v=f1cdd340d280" alt="" width="14" height="14" loading="lazy" decoding="async" />12</span>
-              </div>
+              </span>
             </div>
             <h3>Streaks &amp; invites</h3>
             <p>Daily streaks with close friends.</p>
-          </article>
+          </div>
 
-          <article class="feat-card">
-            <div class="feat-art feat-photo" aria-hidden="true">
+          <div class="feat-moment">
+            <div class="feat-photo-open" aria-hidden="true">
               <img src="/assets/photo-for-maya.webp?v=1e7d68745d30" alt="" width="640" height="360" loading="lazy" decoding="async" />
               <mark class="feat-photo-cap" lang="es">¡Mira este lago!</mark>
             </div>
             <h3>Photos &amp; media</h3>
             <p>Full-size photos and encrypted calls.</p>
-          </article>
+          </div>
 
-          <article class="feat-card">
-            <div class="feat-art" aria-hidden="true">
-              <div class="vn-strip">
+          <div class="feat-moment">
+            <div class="feat-visual" aria-hidden="true">
+              <div class="vn-bubble">
                 <span class="vn-tri">▶</span>
                 <svg class="vn-wave" viewBox="0 0 96 22" aria-hidden="true">
-                  <rect x="2" y="8" width="4" height="6" rx="2"/>
-                  <rect x="10" y="4" width="4" height="14" rx="2"/>
-                  <rect x="18" y="2" width="4" height="18" rx="2"/>
-                  <rect x="26" y="6" width="4" height="10" rx="2"/>
-                  <rect x="34" y="3" width="4" height="16" rx="2"/>
-                  <rect x="42" y="7" width="4" height="8" rx="2"/>
-                  <rect x="50" y="4" width="4" height="14" rx="2"/>
-                  <rect x="58" y="2" width="4" height="18" rx="2"/>
-                  <rect x="66" y="6" width="4" height="10" rx="2"/>
-                  <rect x="74" y="8" width="4" height="6" rx="2"/>
-                  <rect x="82" y="5" width="4" height="12" rx="2"/>
-                  <rect x="90" y="9" width="4" height="4" rx="2"/>
+                  <rect x="2" y="8" width="4" height="6" rx="2"/><rect x="10" y="4" width="4" height="14" rx="2"/><rect x="18" y="2" width="4" height="18" rx="2"/><rect x="26" y="6" width="4" height="10" rx="2"/><rect x="34" y="3" width="4" height="16" rx="2"/><rect x="42" y="7" width="4" height="8" rx="2"/><rect x="50" y="4" width="4" height="14" rx="2"/><rect x="58" y="2" width="4" height="18" rx="2"/><rect x="66" y="6" width="4" height="10" rx="2"/><rect x="74" y="8" width="4" height="6" rx="2"/><rect x="82" y="5" width="4" height="12" rx="2"/><rect x="90" y="9" width="4" height="4" rx="2"/>
                 </svg>
                 <span class="vn-time">0:08</span>
               </div>
@@ -427,75 +364,36 @@
             </div>
             <h3>Voice notes</h3>
             <p>On-device captions for every clip.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="band shell" id="privacy" aria-labelledby="privacy-title">
-        <div class="band-head">
-          <div>
-            <h2 id="privacy-title">End-to-end encrypted.</h2>
-            <p class="band-lead">Messages stay encrypted in transit and are translated on your phone, never on a server.</p>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="privacy-diagram" aria-label="How your messages stay encrypted">
-          <svg class="privacy-svg" viewBox="0 0 720 120" role="img" aria-label="Friend's phone sends Hey, coffee?, encrypted as 9f3a c10e 7b28 in transit, and your phone displays Hey, café? locally">
-            <rect x="16" y="16" width="188" height="88" rx="14" fill="var(--cream)" stroke="var(--sage)" stroke-width="1.6"/>
-            <text x="110" y="49" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="var(--ink)">Friend’s phone</text>
-            <rect x="46" y="63" width="128" height="27" rx="10" fill="var(--bubble-in)" stroke="var(--bubble-in-border)"/>
-            <text x="110" y="81" text-anchor="middle" font-size="13" fill="var(--ink)">“Hey, coffee?”</text>
-
-            <line x1="210" y1="60" x2="264" y2="60" stroke="var(--berry)" stroke-width="1.6" stroke-dasharray="5 5"/>
-            <polygon points="264,55 273,60 264,65" fill="var(--berry)"/>
-
-            <rect x="278" y="24" width="164" height="72" rx="14" fill="var(--phone-bg)" stroke="var(--rule)" stroke-width="1.5"/>
-            <text x="360" y="54" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">Encrypted</text>
-            <text x="360" y="76" text-anchor="middle" font-size="12" fill="var(--ink)" font-family="ui-monospace, monospace">9f3a c10e 7b28</text>
-
-            <line x1="448" y1="60" x2="502" y2="60" stroke="var(--berry)" stroke-width="1.6" stroke-dasharray="5 5"/>
-            <polygon points="502,55 511,60 502,65" fill="var(--berry)"/>
-
-            <rect x="516" y="16" width="188" height="88" rx="14" fill="var(--cream)" stroke="var(--berry)" stroke-width="1.6"/>
-            <text x="610" y="49" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="var(--ink)">Your phone</text>
-            <rect x="546" y="63" width="128" height="27" rx="10" fill="var(--bubble-out)" stroke="var(--bubble-out-border)"/>
-            <rect x="604" y="67" width="32" height="19" rx="4" fill="var(--mark-bg)"/>
-            <text x="584" y="81" text-anchor="middle" font-size="13" fill="var(--ink)">“Hey,</text>
-            <text x="620" y="81" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mark-ink)">café</text>
-            <text x="644" y="81" text-anchor="middle" font-size="13" fill="var(--ink)">?”</text>
-          </svg>
-        </div>
-
-        <div class="privacy-pair">
-          <div class="security-card" dir="ltr">
-            <div class="security-head">
-              <strong>Auntie · Security number</strong>
-              <span class="verified-pill">Verified</span>
-            </div>
-            <p class="security-digits">48219 73041 19504 88213<br />61047 29485 50318 14762<br />92630 47182 83519 20496</p>
-            <p class="security-note">Compare in person or on a call to confirm keys match.</p>
+    <section class="band band--sage" id="privacy" aria-labelledby="privacy-title">
+      <div class="shell privacy-spread">
+        <div>
+          <h2 id="privacy-title">End-to-end encrypted.</h2>
+          <p class="band-lead">Messages stay encrypted in transit and are translated on your phone, never on a server.</p>
+          <div class="privacy-links">
+            <a class="quiet-link" href="/privacy.html">Privacy notice <svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+            <a class="quiet-link" href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">Open-source apps on GitHub <svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
           </div>
-
-          <div class="zucker-free">
-            <div class="zucker-free-art">
-              <img src="/assets/zucker-free-plug-light.svg?v=6f39aa9e52d1" alt="Certified Zucker Free" width="140" height="98" loading="lazy" decoding="async" />
-            </div>
-            <p><strong>Certified Zucker Free.</strong> No advertising pixels, tracking profiles, or third-party analytics cookies.</p>
+          <div class="zucker-open">
+            <span class="zucker-mat"><img src="/assets/zucker-free-plug-light.svg?v=6f39aa9e52d1" alt="Certified Zucker Free" width="140" height="98" loading="lazy" decoding="async" /></span>
+            <p>No ad pixels, tracking profiles, or third-party cookies.</p>
           </div>
         </div>
-
-        <div class="privacy-links">
-          <a class="quiet-link" href="/privacy.html">Privacy notice <svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-          <a class="quiet-link" href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">Open-source apps on GitHub <svg class="ui-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <div class="security-open" dir="ltr">
+          <strong>Auntie · Security number</strong>
+          <p class="security-digits">48219 73041 19504 88213<br />61047 29485 50318 14762<br />92630 47182 83519 20496</p>
+          <p class="security-note">Compare in person or on a call to confirm keys match.</p>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="band shell" id="languages" aria-labelledby="languages-title">
-        <div class="band-head">
-          <div>
-            <h2 id="languages-title">All 55 languages</h2>
-          </div>
-        </div>
+    <section class="band band--cream" id="languages" aria-labelledby="languages-title">
+      <div class="shell">
+        <h2 id="languages-title">All 55 languages</h2>
         <ul class="language-grid" role="list">
             <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li>
             <li data-language="sq"><a href="/learn/albanian/">Albanian</a></li>
@@ -554,18 +452,21 @@
             <li data-language="cy"><a href="/learn/welsh/">Welsh</a></li>
         </ul>
         <p class="english-note"><a href="/learn/english/">Learning English? Start from 58 languages&nbsp;→</a></p>
-      </section>
+      </div>
+    </section>
 
+    <div class="band--cream">
       <section class="origin shell" id="inspiration" aria-labelledby="inspiration-title">
-        <img class="origin-spot" src="/assets/settings.svg?v=f53a252240d8" alt="" width="96" height="58" loading="lazy" decoding="async" />
+        <span class="origin-mat"><img class="origin-spot" src="/assets/settings.svg?v=f53a252240d8" alt="" width="96" height="58" loading="lazy" decoding="async" /></span>
         <div class="origin-copy">
           <h2 id="inspiration-title">What inspired Vipi</h2>
-          <p>
-            Named after the Swahili greeting “Mambo Vipi?”, Vipi builds on <a href="https://doi.org/10.1017/S0261444822000507">Webb and colleagues’ research</a> on learning words in context and <a href="https://www.dougengelbart.org/content/view/138/">Doug Engelbart’s 1962 report</a> on augmenting everyday work.
-          </p>
+          <p>Named after the Swahili greeting “Mambo Vipi?”, Vipi builds on <a href="https://doi.org/10.1017/S0261444822000507">Webb and colleagues’ research</a> on learning words in context and <a href="https://www.dougengelbart.org/content/view/138/">Doug Engelbart’s 1962 report</a> on augmenting everyday work.</p>
         </div>
       </section>
+      </main>
+    </div>
 
+    <div class="band--butter">
       <section class="download shell" id="download" aria-labelledby="download-title">
         <div class="download-copy">
           <h2 id="download-title">Download Vipi.</h2>
@@ -581,12 +482,6 @@
             </a>
           </div>
         </div>
-        <div class="download-art">
-          <picture>
-            <source media="(max-width: 560px)" srcset="/assets/friends-430.webp?v=ee96e8179611" />
-            <img class="friends-art" src="/assets/friends-760.webp?v=ae9e146c742a" alt="Two friends chatting warmly over coffee" width="760" height="507" loading="lazy" decoding="async" />
-          </picture>
-        </div>
         <div class="qr-pair" dir="ltr" aria-label="QR codes for downloading Vipi">
           <figure class="qr-card">
             <img src="/assets/qr-ios.svg?v=b9b1e6852fa2" alt="QR code for iOS App Store" width="108" height="108" loading="lazy" decoding="async" />
@@ -598,20 +493,20 @@
           </figure>
         </div>
       </section>
-    </main>
 
-    <footer class="shell">
-      <span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span>
-      <nav aria-label="Legal and support">
-        <a href="https://api.mambovipi.app/help">Help</a>
-        <a href="/privacy.html">App privacy</a>
-        <a href="/website-privacy.html">Website privacy</a>
-        <a href="/terms.html">Terms</a>
-        <a href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">Source code</a>
-        <button type="button" class="footer-btn" data-open-credits>Voice credits</button>
-        <a href="https://api.mambovipi.app/delete-account">Delete account</a>
-      </nav>
-    </footer>
+      <footer class="site-footer shell">
+        <span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span>
+        <nav aria-label="Legal and support">
+          <a href="https://api.mambovipi.app/help">Help</a>
+          <a href="/privacy.html">App privacy</a>
+          <a href="/website-privacy.html">Website privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">Source code</a>
+          <button type="button" class="footer-btn" data-open-credits>Voice credits</button>
+          <a href="https://api.mambovipi.app/delete-account">Delete account</a>
+        </nav>
+      </footer>
+    </div>
 
     <dialog class="credits-dialog" id="voice-credits-dialog" aria-labelledby="credits-dialog-title">
       <div class="credits-head">

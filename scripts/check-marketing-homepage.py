@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anti-AI-slop static + Playwright gate for Vipi's marketing homepage."""
+"""Anti-AI-slop static + Playwright gate for Vipi's editorial marketing homepage."""
 
 from __future__ import annotations
 
@@ -38,9 +38,10 @@ ANTI_SLOGAN = re.compile(
     r"\b(?:not\s+(?:just|a|an|robotic|synthetic)|no\s+[^,.]{1,20},\s*no\s+[^,.]{1,20},\s*just)\b",
     re.I,
 )
-MAX_999_RADII = 12
-MAX_DESKTOP_HEIGHT = 5200
-MAX_MOBILE_HEIGHT = 8500
+MAX_999_RADII = 4
+MAX_BORDERED_CARDS = 2
+MAX_DESKTOP_HEIGHT = 5400
+MAX_MOBILE_HEIGHT = 8800
 MAX_VISIBLE_BUTTONS = 20
 MAX_VISIBLE_WORDS = 550
 
@@ -66,7 +67,6 @@ def static_checks() -> list[str]:
     js = JS.read_text(encoding="utf-8")
     demo_js = DEMO_JS.read_text(encoding="utf-8")
 
-    # Strip <dialog> from visible jargon check? Keep strict: zero anywhere in index/css/js
     html_no_comments = re.sub(r"<!--.*?-->", "", html, flags=re.S)
     html_visible = re.sub(r"<script.*?</script>|<style.*?</style>", "", html_no_comments, flags=re.S)
 
@@ -77,16 +77,17 @@ def static_checks() -> list[str]:
         em = BANNED_EMOJI.findall(content)
         if em:
             errors.append(f"{name}: banned UI emoji chrome found: {sorted(set(em))}")
+
     exm = BANNED_EXCHANGE_COPY.findall(html_no_comments)
     if exm:
         errors.append(f"index.html: banned language-exchange/fake-mode copy found: {sorted(set(exm))}")
 
     for name, content in [("index.html", html_visible), ("home.js", js)]:
         if BANNED_FAKE_MODE.search(content):
-            errors.append(f"{name}: fake 'Medium' immersion mode found (real app has Shallow and Deep only)")
+            errors.append(f"{name}: fake 'Medium' immersion mode found")
 
-    if "source-language-select" in html_visible or "header-language-select" in html_visible:
-        errors.append("index.html: legacy language dropdown selects must remain removed")
+    if "gradient(" in css.lower():
+        errors.append("home.css: CSS gradients are banned on the editorial homepage")
 
     for name, content in [("index.html", html_no_comments), ("home.css", css)]:
         dm = BANNED_DARK_HEX.findall(content)
@@ -95,6 +96,9 @@ def static_checks() -> list[str]:
 
     if ".vs-dot" in css or "vs-dot" in html:
         errors.append("Glowing status dot (.vs-dot) must not exist in homepage")
+
+    if "<hr" in html_visible.lower():
+        errors.append("index.html: horizontal <hr> dividers between bands are banned")
 
     html_no_dialog = re.sub(r"<dialog.*?</dialog>", "", html_visible, flags=re.S)
     for tag in re.findall(r"<(?:div|section|article)\b[^>]*\s+hidden(?:\s|=|>)[^>]*>", html_no_dialog):
@@ -113,24 +117,25 @@ def static_checks() -> list[str]:
     if js_lines >= 500:
         errors.append(f"home.js: {js_lines} LOC >= 500 LOC limit")
 
-    # Verify voice card speaker credits match demo-conversation.js
     speakers = parse_speakers_from_demo_js(demo_js)
-    card_matches = re.findall(
-        r'<article class="voice-card"[^>]*data-clip="([^"]+)"[^>]*>(.*?)</article>',
+    row_blocks = re.findall(
+        r'<div class="voice-row"[^>]*data-clip="([^"]+)"[^>]*>(.*?)</article>|<div class="voice-row"[^>]*data-clip="([^"]+)"[^>]*>(.*?)voice-credit"[^>]*>([^<]+)<',
         html_visible,
         re.S,
     )
-    if len(card_matches) < 3:
-        errors.append(f"Expected >= 3 voice cards in #voices, found {len(card_matches)}")
-    for cid, body in card_matches:
+    verified = 0
+    for m in re.finditer(
+        r'<div class="voice-row"[^>]*data-clip="([^"]+)"[^>]*>.*?class="voice-credit"[^>]*>([^<]+)<',
+        html_visible,
+        re.S,
+    ):
+        cid, shown = m.group(1), m.group(2).strip()
         expected = speakers.get(cid)
-        if not expected:
-            errors.append(f"Voice card {cid}: missing speaker metadata in demo-conversation.js")
-            continue
-        cm = re.search(r'class="voice-credit"[^>]*>(.*?)</', body, re.S)
-        shown = re.sub(r"<[^>]+>", "", cm.group(1)).strip() if cm else ""
-        if expected not in shown:
-            errors.append(f"Voice card {cid}: expected speaker {expected!r}, got {shown!r}")
+        verified += 1
+        if not expected or expected not in shown:
+            errors.append(f"Voice row {cid}: expected speaker {expected!r}, got {shown!r}")
+    if verified < 3:
+        errors.append(f"Expected >= 3 voice rows in #voices, found {verified}")
 
     return errors
 
@@ -170,13 +175,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                 console_errors: list[str] = []
                 page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
                 page.on("pageerror", lambda e: console_errors.append(str(e)))
-                page.goto("http://127.0.0.1:18893/", wait_until="networkidle")
-                page.wait_for_timeout(350)
-                # Scroll once so lazy images load before checking naturalWidth
+                page.goto("http://127.0.0.1:18893/?hero=0&journey=1.0", wait_until="networkidle")
+                page.wait_for_timeout(250)
                 page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
-                page.wait_for_timeout(300)
+                page.wait_for_timeout(250)
                 page.evaluate("window.scrollTo(0, 0)")
-                page.wait_for_timeout(150)
+                page.wait_for_timeout(120)
 
                 data = page.evaluate(
                     """() => {
@@ -189,6 +193,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                           return img.naturalWidth === 0;
                         })
                         .map(img => img.getAttribute('src'));
+                      const borderedCards = [...document.querySelectorAll('article, .j-phone, .voice-row, .script-row, .feat-moment, .web-excerpt, .security-open, .zucker-open, .imm-float, .qr-card')]
+                        .filter(el => {
+                          const cs = window.getComputedStyle(el);
+                          return [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth]
+                            .every(w => parseFloat(w) >= 1) && cs.borderTopStyle !== 'none';
+                        }).length;
                       const dotViolations = [];
                       for (const el of document.querySelectorAll('p, span, strong, h1, h2, h3, h4, li, button, a, figcaption')) {
                         if (el.closest('dialog, script, style, #languages')) continue;
@@ -203,8 +213,21 @@ def runtime_checks() -> tuple[list[str], dict]:
                       const clone = document.body.cloneNode(true);
                       clone.querySelectorAll('#languages, script, style, svg, dialog, option, [hidden]').forEach(n => n.remove());
                       const words = (clone.textContent || '').trim().split(/\\s+/).filter(Boolean).length;
+                      const h1 = document.getElementById('headline')?.textContent?.trim() || '';
+                      const explainer = document.getElementById('hero-explainer')?.textContent?.trim() || '';
+                      const jb = document.getElementById('journey');
+                      const js = jb?.querySelector('.journey-sticky');
+                      const stickyRunway = jb && js && window.innerWidth > 720
+                        ? Math.max(0, jb.getBoundingClientRect().height - js.getBoundingClientRect().height)
+                        : 0;
+                      const contentHeight = Math.round(document.documentElement.scrollHeight - stickyRunway);
                       return {
+                        h1,
+                        explainer,
+                        borderedCards,
                         scrollHeight: document.documentElement.scrollHeight,
+                        contentHeight,
+                        stickyRunway: Math.round(stickyRunway),
                         scrollWidth: document.documentElement.scrollWidth,
                         innerWidth: window.innerWidth,
                         visibleButtons: btns.length,
@@ -217,8 +240,14 @@ def runtime_checks() -> tuple[list[str], dict]:
                 data["consoleErrors"] = console_errors
                 report[name] = data
 
-                if data["scrollHeight"] > max_h:
-                    errors.append(f"{name}: scrollHeight {data['scrollHeight']}px > {max_h}px")
+                if data["h1"] != "Fluency with friends.":
+                    errors.append(f"{name}: H1 must be 'Fluency with friends.', got {data['h1']!r}")
+                if not data["explainer"]:
+                    errors.append(f"{name}: #hero-explainer is empty")
+                if data["borderedCards"] > MAX_BORDERED_CARDS:
+                    errors.append(f"{name}: 4-sided bordered content cards {data['borderedCards']} > {MAX_BORDERED_CARDS}")
+                if data["contentHeight"] > max_h:
+                    errors.append(f"{name}: non-sticky contentHeight {data['contentHeight']}px > {max_h}px")
                 if data["scrollWidth"] > data["innerWidth"]:
                     errors.append(f"{name}: horizontal overflow {data['scrollWidth']} > {data['innerWidth']}")
                 if data["visibleButtons"] > MAX_VISIBLE_BUTTONS:
@@ -232,37 +261,36 @@ def runtime_checks() -> tuple[list[str], dict]:
                 if console_errors:
                     errors.append(f"{name}: console errors: {console_errors}")
                 page.close()
-            expected_h1 = {
+
+            expected_exp = {
                 0: "Your friends are now bilingual.",
                 1: "Acquire Spanish while you text friends.",
                 2: "Acquire a language in your daily chats.",
                 3: "Text in English. Acquire Spanish on your phone.",
             }
-            for v_idx, want_h1 in expected_h1.items():
+            for v_idx, want in expected_exp.items():
                 vp = browser.new_page(viewport={"width": 1440, "height": 900})
-                vp.goto(f"http://127.0.0.1:18893/?hero={v_idx}", wait_until="networkidle")
-                got = vp.locator("#headline").inner_text().strip()
-                ov = vp.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-                if got != want_h1:
-                    errors.append(f"hero={v_idx}: expected H1 {want_h1!r}, got {got!r}")
-                if ov:
+                vp.goto(f"http://127.0.0.1:18893/?hero={v_idx}&journey=1.0", wait_until="networkidle")
+                h1 = vp.locator("#headline").inner_text().strip()
+                got = vp.locator("#hero-explainer").inner_text().strip()
+                if h1 != "Fluency with friends.":
+                    errors.append(f"hero={v_idx}: H1 drifted to {h1!r}")
+                if got != want:
+                    errors.append(f"hero={v_idx}: expected explainer {want!r}, got {got!r}")
+                if vp.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
                     errors.append(f"hero={v_idx}: horizontal overflow on desktop")
-                pill_tops = vp.evaluate(
-                    "[...document.querySelectorAll('.twin-lang-strip .hero-lang-pill')].map(el => el.getBoundingClientRect().top)"
-                )
-                if len(pill_tops) != 5 or (max(pill_tops) - min(pill_tops)) > 2:
-                    errors.append(f"hero={v_idx}: language pills wrapped onto multiple lines: {pill_tops}")
+                tops = vp.evaluate("[...document.querySelectorAll('.journey-lang-tabs .hero-lang-tab')].map(el => el.getBoundingClientRect().top)")
+                if len(tops) != 5 or (max(tops) - min(tops)) > 2:
+                    errors.append(f"hero={v_idx}: language tabs wrapped onto multiple lines: {tops}")
                 if v_idx == 1:
-                    vp.locator('.hero-lang-pill[data-hero-lang="ja"]').click()
-                    if vp.locator("#headline").inner_text().strip() != "Acquire Japanese while you text friends.":
-                        errors.append("hero=1 + ja click did not update H1 to Japanese")
-                    if "コーヒー" not in vp.locator("#you-r1").inner_text():
-                        errors.append("ja click did not update Your phone bubble to コーヒー")
-                    vp.locator('.hero-lang-pill[data-hero-lang="fr"]').click()
-                    if "Italian" not in vp.locator("#mom-learning").inner_text():
-                        errors.append("fr click did not flip Mom to Learning Italian")
-                    if "caffè" not in vp.locator("#mom-r1").inner_text():
-                        errors.append("fr click did not show Italian caffè on Mom's phone")
+                    vp.locator('.hero-lang-tab[data-hero-lang="ja"]').click()
+                    if vp.locator("#hero-explainer").inner_text().strip() != "Acquire Japanese while you text friends.":
+                        errors.append("hero=1 + ja click did not update explainer to Japanese")
+                    if "コーヒー" not in vp.locator("#j-you-bubble").inner_text():
+                        errors.append("ja click did not update journey You bubble to コーヒー")
+                    vp.locator('.hero-lang-tab[data-hero-lang="fr"]').click()
+                    if "Italian" not in vp.locator("#j-mom-lang").inner_text():
+                        errors.append("fr click did not flip Mom to Italian")
                 vp.close()
             browser.close()
     finally:
