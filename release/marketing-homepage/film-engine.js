@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
-import { VipiGlobe } from './globe-renderer.js?v=17002dd8e209';
-import { createChoreographer, clamp01, seg, easeIO, lerp, showEl } from './scene-choreography.js';
+import { VipiGlobe } from './globe-renderer.js?v=344eaeeb4178';
+import { createChoreographer, clamp01, seg, easeIO, lerp, showEl, setClip, setIris } from './scene-choreography.js';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -64,6 +64,7 @@ export function initFilm(clips = {}) {
   const capBox = document.getElementById('film-caption');
   const capTitle = document.getElementById('cap-title');
   const capSub = document.getElementById('cap-sub');
+  const rail = document.querySelector('.film-rail');
   const railFill = document.getElementById('rail-fill');
   const dotBtns = [...document.querySelectorAll('[data-beat-jump]')];
   const langBtns = [...document.querySelectorAll('[data-film-lang]')];
@@ -176,25 +177,40 @@ export function initFilm(clips = {}) {
     for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      const capDim = (beat === 0 || beat === 12 || (p > 0.395 && p < 0.448)) ? 0 : 1;
+      const inSeam = (p > 0.395 && p < 0.466) || (p > 0.739 && p < 0.768) || p >= 0.941;
+      const capDim = (beat === 0 || beat === 12 || inSeam) ? 0 : 1;
       capBox.style.opacity = String(capDim);
+    }
+    if (rail) {
+      const hideRail = beat === 0 || beat === 12;
+      rail.style.opacity = hideRail ? '0' : '1';
+      rail.style.pointerEvents = hideRail ? 'none' : 'auto';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.035));
     if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.935);
 
-    // === 0: Hero Pull-Back & Multi-Plane Parallax Split ===
+    // === 0 -> 1: Continuous Vertical Diorama Poster Push ===
     choreo.hero(lyTitle, p, vh);
+    choreo.desk(lyCompose, pcMaya, p, vh);
+    const typedN = Math.round(seg(p, 0.072, 0.130) * MSG_TEXT.length);
+    if (momTyped) momTyped.textContent = p >= 0.132 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+    if (momCaret) momCaret.style.opacity = p >= 0.070 && p < 0.132 ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.128 && p <= 0.145 ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < 0.132 ? 'Typing in English' : 'Sent · Locked on device';
 
-    // === Globe state (Beats 2-3 eastward orbital pan & Beat 10 wide pull-out) ===
+    // === 9: Vertical Crane-Up Seam (computed before Beat 10 padlock iris origin!) ===
+    const hubAnchor = choreo.groupIso(lyGroupIso, groupIsoSlot, p, vh, mobile);
+
+    // === Globe state (Beats 2-3 NYC iris -> eastward pan; Beat 10 padlock iris -> wide pull-out) ===
     const gPhase1 = p < 0.5;
-    let gLon = -68, gLat = 34, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gOp = 0;
-    let gSweep = 0, gDir = 1, gPanX = 0;
-    if (gPhase1 && p > 0.148 && p < 0.352) {
+    let gLon = -68, gLat = 34, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false;
+    let gSweep = 0, gDir = 1, gPanX = 0, gIris = 1, gAnchorX = vw * 0.5, gAnchorY = globe.centerY();
+    if (gPhase1 && p > 0.148 && p < 0.368) {
       gVis = true;
-      const enter = easeIO(seg(p, 0.155, 0.212));
+      const enter = easeIO(seg(p, 0.148, 0.215));
       const pan = easeIO(seg(p, 0.215, 0.325));
-      const dive = easeIO(seg(p, 0.305, 0.350));
+      const dive = easeIO(seg(p, 0.305, 0.365));
       gArc = easeIO(seg(p, 0.215, 0.305));
       gLon = lerp(-68, cfg.destLon, pan);
       gLat = lerp(34, cfg.destLat, pan);
@@ -202,63 +218,67 @@ export function initFilm(clips = {}) {
       gPanX = Array.isArray(arcPt)
         ? Math.max(-maxPan, Math.min(maxPan, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
-      gRScale = lerp(0.68, 1.0, enter) * lerp(1.0, 2.35, dive);
+      gRScale = lerp(0.84, 1.0, enter) * lerp(1.0, 1.95, dive);
       gHl = easeIO(seg(p, 0.175, 0.240));
-      gOp = enter * (1 - seg(dive, 0.68, 1));
       gSweep = pan;
       gDir = 1;
-    } else if (!gPhase1 && p > 0.812 && p < 0.904) {
+      gIris = enter;
+      const nycPt = globe.projectCity('nyc', gLon, gLat, gRScale);
+      gAnchorX = nycPt[0] + gPanX;
+      gAnchorY = nycPt[1];
+    } else if (!gPhase1 && p > 0.812 && p < 0.912) {
       gVis = true;
       const enter = easeIO(seg(p, 0.812, 0.842));
-      const pull = easeIO(seg(p, 0.818, 0.864));
-      const dive = easeIO(seg(p, 0.872, 0.902));
+      const pull = easeIO(seg(p, 0.818, 0.868));
+      const dive = easeIO(seg(p, 0.876, 0.910));
       gLon = lerp(12, -32, pull);
       gLat = lerp(22, 36, pull);
-      gRScale = lerp(1.18, 0.92, pull) * lerp(1.0, 1.85, dive);
+      gRScale = lerp(1.16, 0.92, pull) * lerp(1.0, 1.65, dive);
       gHl = 1;
       gFan = easeIO(seg(p, 0.822, 0.872));
       gEx = easeIO(seg(p, 0.832, 0.878));
-      gOp = enter * (1 - seg(dive, 0.65, 1));
       gSweep = pull;
       gDir = -1;
       gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(-28, 22, pull) * (1 - dive)));
+      gIris = enter;
+      gAnchorX = vw * hubAnchor[0];
+      gAnchorY = vh * hubAnchor[1];
     }
-    showEl(lyGlobe, gVis, gOp);
+    if (lyGlobe) lyGlobe.style.zIndex = gPhase1 ? '8' : '12';
+    if (!gVis) setClip(lyGlobe, 'none');
+    else setIris(lyGlobe, gIris, gAnchorX, gAnchorY, vw, vh);
+    showEl(lyGlobe, gVis, gVis ? 1 : 0);
     if (gVis) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gPanX.toFixed(1)}px, 0, 0)`;
       globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
     }
-    choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, mobile, vh, portrait);
+    choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, mobile, vh, portrait, gPanX);
 
-    // === 1 & 1->2: Lateral Desk Enter + Scroll-Scrubbed Launch + Zoom-Out to NYC ===
-    choreo.desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale, mobile);
-    const typedN = Math.round(seg(p, 0.072, 0.130) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= 0.132 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= 0.070 && p < 0.132 ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.128 && p <= 0.145 ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < 0.132 ? 'Typing in English' : 'Sent · Locked on device';
+    // === 4a & 4b: Destination Pin Iris -> City (solid) -> Beacon Lens Portal -> Townhouse ===
+    const destPt = gPhase1 && p > 0.318 && p < 0.368 ? globe.projectCity(cfg.city, gLon, gLat, gRScale) : null;
+    const destAnchor = destPt ? [destPt[0] + gPanX, destPt[1]] : null;
+    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, destAnchor);
 
-    // === 4a & 4b: Canal Dolly Pan (Scrubbed Tram) -> Window Portal Dive (Parting Curtains) ===
-    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile);
-
-    // === 5 -> 8: Room Lateral Pan + Sound-Wave Bridge + Zoom-Out Brain + Whip-Pan Right ===
-    const roomVis = p > 0.435 && p < 0.768;
-    const roomIn = easeIO(seg(p, 0.435, 0.460));
-    const roomOut = easeIO(seg(p, 0.736, 0.764));
-    showEl(lyRoom, roomVis, roomIn * (1 - roomOut));
+    // === 5 -> 8: True Glass Window Inset -> Persistent Room -> Reader/Brain -> Whip-Pan -> Crane-Down ===
+    const roomVis = p > 0.435 && p < 0.772;
     if (roomVis) {
+      const craneOut = easeIO(seg(p, 0.740, 0.770));
+      choreo.roomWindowPortal(lyRoom, p, vw, vh);
+      showEl(lyRoom, true, 1, `translate3d(0, ${lerp(0, vh, craneOut).toFixed(1)}px, 0)`);
       const dollyOut = easeIO(seg(p, 0.595, 0.632)) * (1 - easeIO(seg(p, 0.674, 0.706)));
       const pipOpen = easeIO(seg(p, 0.520, 0.556)) * (1 - easeIO(seg(p, 0.584, 0.606)));
       const push = easeIO(seg(p, 0.694, 0.732));
-      choreo.roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut, mobile);
+      const [handX, handY] = choreo.roomFx(roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, mobile);
 
-      const dX = mobile ? 0 : lerp(0, -184, pipOpen);
-      const dY = mobile ? lerp(0, -162, pipOpen) : 0;
-      const dS = (mobile ? lerp(1.0, 0.80, pipOpen) : lerp(1.0, 0.88, pipOpen)) * lerp(1.0, 0.36, dollyOut);
-      showEl(phoneDeck, dollyOut < 0.96, 1 - seg(dollyOut, 0.18, 0.72), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
+      const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
+      const baseY = mobile ? lerp(0, -162, pipOpen) : 0;
+      const dX = lerp(baseX, handX, dollyOut);
+      const dY = lerp(baseY, handY, dollyOut);
+      const dS = (mobile ? lerp(1.0, 0.80, pipOpen) : lerp(1.0, 0.88, pipOpen)) * lerp(1.0, 0.12, Math.pow(dollyOut, 0.55));
+      showEl(phoneDeck, dollyOut < 0.65, 1 - seg(dollyOut, 0.25, 0.62), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
 
-      if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 108).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = (1 - push * 0.65).toFixed(3); }
-      if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 108).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = Math.min(1, push * 1.45).toFixed(3); }
+      if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
+      if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
 
       const pipSlide = mobile
         ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)`
@@ -297,17 +317,16 @@ export function initFilm(clips = {}) {
         grpSend.style.transform = `translate3d(0, ${lerp(0, -18, sPop).toFixed(1)}px, 0) scale(${lerp(1, 0.92, sPop).toFixed(3)})`;
       }
     } else {
+      setClip(lyRoom, 'none');
+      showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0)');
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
-    // === 9: Vertical Crane-Up + Path-Driven Packets + Waking Phones ===
-    choreo.groupIso(lyGroupIso, groupIsoSlot, p, vh, mobile);
-
-    // === 11: Diagonal Tilt-Down + Brass Loupe Tracking + Table Match-Cut ===
+    // === 11: Destination Shutter Iris ===
     choreo.flatlay(lyPhoto, photoWrap, p, vw, vh, mobile);
 
-    // === 12: Pull-Back & Lift-Up Match-Cut into Shared Café Room ===
-    choreo.finale(lyFinale, slotCafe, finaleCta, p, mobile);
+    // === 12: Crisp Circular Table-Center Iris into Shared Café Room ===
+    choreo.finale(lyFinale, slotCafe, finaleCta, p, vw, vh, mobile);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {

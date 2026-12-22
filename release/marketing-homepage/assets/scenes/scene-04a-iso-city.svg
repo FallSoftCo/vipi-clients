@@ -3500,7 +3500,7 @@
 <g id="anim-city-beacon">
   <ellipse class="beacon-ring ring-1" cx="635.9" cy="316" rx="28" ry="12.5" fill="none" stroke="var(--berry)" stroke-width="2.1" opacity="0.74"/>
   <ellipse class="beacon-ring ring-2" cx="635.9" cy="316" rx="19" ry="8.8" fill="none" stroke="var(--gold-shade)" stroke-width="2.1" opacity="0.88"/>
-  <ellipse cx="639.3" cy="302" rx="8.5" ry="4.0" fill="var(--gold-lit)" stroke="var(--berry)" stroke-width="1.4"/>
+  <ellipse cx="635.9" cy="302" rx="8.5" ry="4.0" fill="var(--gold-lit)" stroke="var(--berry)" stroke-width="1.4"/>
   <g class="beacon-pin">
     <path d="M 635.9 310 C 619.9 290 614.9 278 614.9 267 A 21 21 0 1 1 656.9 267 C 656.9 278 651.9 290 635.9 310 Z"
           fill="var(--berry)" stroke="var(--line)" stroke-width="2.0"/>

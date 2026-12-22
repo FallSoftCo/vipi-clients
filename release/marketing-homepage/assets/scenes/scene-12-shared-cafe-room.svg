@@ -77,6 +77,8 @@
       --plum: #693E59;
       --coral: #EEAE9B;
       --coral-deep: #D97E6B;
+      --shadow: #2E1D2C;
+      --shadow-op: 0.24;
       --sans-multi: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', 'Noto Sans Arabic', 'DejaVu Sans', Arial, sans-serif;
       --display: Georgia, 'Times New Roman', serif;
     }
@@ -141,6 +143,8 @@
         --plant-hi: #7EAE8C;
         --pot: #B86953;
         --pot-dark: #8D4C3C;
+        --shadow: #0E080F;
+        --shadow-op: 0.34;
       }
 
     }
@@ -424,14 +428,27 @@
   <g><line x1="169.4" y1="546" x2="-420.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="226.4" y1="546" x2="-302.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="283.4" y1="546" x2="-184.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="340.3" y1="546" x2="-66.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="397.3" y1="546" x2="52.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="454.3" y1="546" x2="170.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="511.3" y1="546" x2="288.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="568.3" y1="546" x2="406.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="625.3" y1="546" x2="524.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="682.3" y1="546" x2="642.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="739.3" y1="546" x2="760.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="796.3" y1="546" x2="878.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="853.3" y1="546" x2="996.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="910.3" y1="546" x2="1114.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="967.3" y1="546" x2="1232.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="1024.3" y1="546" x2="1350.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="1081.3" y1="546" x2="1468.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="1138.3" y1="546" x2="1586.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="1195.3" y1="546" x2="1704.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="1252.3" y1="546" x2="1822.0" y2="820" stroke="var(--floor-seam)" stroke-width="1.6"/><line x1="0" y1="570" x2="1440" y2="570" stroke="var(--floor-seam)" stroke-width="1.3" opacity="0.52"/><line x1="0" y1="602" x2="1440" y2="602" stroke="var(--floor-seam)" stroke-width="1.3" opacity="0.42"/><line x1="0" y1="642" x2="1440" y2="642" stroke="var(--floor-seam)" stroke-width="1.3" opacity="0.34"/><line x1="0" y1="702" x2="1440" y2="702" stroke="var(--floor-seam)" stroke-width="1.3" opacity="0.18"/><line x1="0" y1="772" x2="1440" y2="772" stroke="var(--floor-seam)" stroke-width="1.3" opacity="0.12"/></g>
   <rect x="0" y="534" width="1440" height="14" fill="var(--baseboard)" stroke="var(--arch-line)" stroke-width="1.8" stroke-opacity="0.4"/>
 
-  <!-- Soft Floor Contact Shadows (under table, chairs, shoes!) -->
-  <ellipse cx="720" cy="626" rx="468" ry="26" fill="#2E1D2C" opacity="0.16"/>
-  <ellipse cx="216" cy="633" rx="78" ry="12" fill="#2E1D2C" opacity="0.18"/>
-  <ellipse cx="1216" cy="633" rx="78" ry="12" fill="#2E1D2C" opacity="0.18"/>
-  <ellipse cx="394" cy="652" rx="80" ry="12" fill="#2E1D2C" opacity="0.22"/>
-  <ellipse cx="538" cy="607" rx="48" ry="8" fill="#2E1D2C" opacity="0.20"/>
-  <ellipse cx="726" cy="605" rx="52" ry="8" fill="#2E1D2C" opacity="0.20"/>
-  <ellipse cx="922" cy="607" rx="52" ry="8" fill="#2E1D2C" opacity="0.20"/>
+  <!-- Soft Floor Contact Shadows (under table, chairs, and every individual shoe!) -->
+  <ellipse cx="720" cy="626" rx="468" ry="26" fill="var(--shadow)" opacity="0.16"/>
+  <ellipse cx="216" cy="633" rx="80" ry="12" fill="var(--shadow)" opacity="0.18"/>
+  <ellipse cx="1216" cy="633" rx="80" ry="12" fill="var(--shadow)" opacity="0.18"/>
+  <ellipse cx="394" cy="652" rx="86" ry="12" fill="var(--shadow)" opacity="0.22"/>
+  <ellipse cx="538" cy="607" rx="48" ry="8" fill="var(--shadow)" opacity="0.18"/>
+  <ellipse cx="726" cy="606" rx="52" ry="8" fill="var(--shadow)" opacity="0.18"/>
+  <ellipse cx="922" cy="607" rx="52" ry="8" fill="var(--shadow)" opacity="0.18"/>
+  <!-- Tight per-shoe contact shadows anchored straight under each sole -->
+  <ellipse cx="278" cy="633" rx="23" ry="4.5" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="301" cy="632" rx="21" ry="4" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="514" cy="607" rx="18" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="563" cy="607" rx="18" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="699" cy="606" rx="17" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="747" cy="606" rx="17" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="894" cy="607" rx="19" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="954" cy="607" rx="19" ry="3.8" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="1125" cy="632" rx="21" ry="4" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="1146" cy="633" rx="23" ry="4.5" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="445" cy="652" rx="24" ry="4.6" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
+  <ellipse cx="466" cy="650" rx="21" ry="4.2" fill="var(--shadow)" style="opacity: var(--shadow-op)"/>
 
   <!-- ==================== 7. BACK-ROW BENTWOOD CHAIRS ==================== -->
   
@@ -461,43 +478,62 @@
 
   <!-- #anim-char-3: friend-fr (back-center STANDING warmly, berry blouse, holding pastry plate!) -->
   <g id="anim-char-3">
-    <!-- Legs & loafers standing behind table (y=526..605) -->
+    <!-- Legs & structured loafers standing behind table (y=522..606, hems clear below stretcher) -->
     <g>
-      <path d="M694,522 L690,596 L712,596 L716,522 Z" fill="#C7B2A0" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M730,522 L734,596 L756,596 L752,522 Z" fill="#D6C4B3" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M684,598 C684,590 704,589 715,595 C718,598 716,605 710,605 L688,605 C684,605 683,602 684,598 Z" fill="#52303D" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M732,598 C732,590 752,589 764,595 C767,598 765,605 758,605 L736,605 C732,605 731,602 732,598 Z" fill="#52303D" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M694,522 L689,596 L712,596 L717,522 Z" fill="#C7B2A0" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M729,522 L734,596 L757,596 L752,522 Z" fill="#D6C4B3" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Left loafer flat on floor y=606 -->
+      <path d="M687,596 C684,598 683,603 685,606 L713,606 C716,603 716,598 712,596 C706,598 693,598 687,596 Z" fill="#52303D" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M685,603.2 L714.5,603.2" stroke="#311B24" stroke-width="2" stroke-linecap="round"/>
+      <path d="M691,599.2 C696,598 703,598 707,599.4" fill="none" stroke="#7E4D60" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+      <!-- Right loafer flat on floor y=606 -->
+      <path d="M734,596 C730,598 730,603 733,606 L761,606 C763,603 763,598 759,596 C753,598 740,598 734,596 Z" fill="#52303D" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M731.5,603.2 L761,603.2" stroke="#311B24" stroke-width="2" stroke-linecap="round"/>
+      <path d="M739,599.2 C744,598 751,598 755,599.4" fill="none" stroke="#7E4D60" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <!-- Left arm curving gently inward behind table rim -->
-    <path d="M674,318 C648,354 646,406 668,452" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round"/>
-    <path d="M674,318 C648,354 646,406 668,452" fill="none" stroke="var(--berry)" stroke-width="27" stroke-linecap="round"/>
     <!-- Seamless neck matching #8d5b3e -->
     <path d="M708.5,276.0 L708.5,306.0 Q726.0,316.0 743.5,306.0 L743.5,276.0 Z" fill="#8D5B3E"/><path d="M708.5,286.0 L708.5,306.0 M743.5,286.0 L743.5,306.0" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- Left arm curving gently inward behind table rim (merged shoulder silhouette) -->
+    <path d="M680,308 C646,340 644,412 658,468 L684,468 C674,414 676,356 694,322 Z" fill="var(--berry)" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
     <!-- Berry blouse flowing naturally down behind oak tabletop (y=468 — no stray trouser strip above table!) -->
-    <path d="M664,316 C676,300 698,296 726,296 C754,296 776,300 788,316 L798,468 L656,468 Z"
+    <path d="M674,306 C688,298 706,296 726,296 C746,296 764,298 778,306 C790,322 794,412 792,468 L662,468 C660,412 664,322 674,306 Z"
           fill="var(--berry)" stroke="var(--ink-char)" stroke-width="3.4" stroke-linejoin="round"/>
+    <!-- Soft outer shoulder blend lines removing harsh tube caps -->
+    <path d="M678,324 C670,358 666,412 668,466" fill="none" stroke="var(--ink-char)" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
     <!-- Warm neckline V & cream pearl buttons -->
     <path d="M704,298 C714,316 738,316 748,298" fill="#8D5B3E" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
     <path d="M700,299 C712,322 740,322 752,299" fill="none" stroke="#FFF8ED" stroke-width="3.2" stroke-linecap="round"/>
     <circle cx="726" cy="340" r="3" fill="#FFF8ED"/>
     <circle cx="726" cy="368" r="3" fill="#FFF8ED"/>
     <circle cx="726" cy="396" r="3" fill="#FFF8ED"/>
-    <!-- Right arm curving cleanly down & forward under pastry plate (arm -> cuff -> plate + hand!) -->
-    <path d="M780,318 C806,356 808,408 776,434" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M780,318 C806,356 808,408 776,434" fill="none" stroke="var(--berry)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(781.0 429.0) rotate(-40.0)"><rect x="-14.5" y="-4.5" width="29.0" height="9.0" rx="3.8" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.6"/></g>
+    <!-- Right arm curving naturally down & inward under the pastry plate (berry sleeve -> clear white cuff -> connected palm & slim thumb on rim!) -->
+    <path d="M770,308 C796,320 812,374 804,420 C798,448 790,456 777,456 L773,435 C779,432 781,422 781,408 C782,380 774,344 762,326 Z"
+          fill="var(--berry)" stroke="none"/>
+    <path d="M770,308 C796,320 812,374 804,420 C798,448 790,456 777,456"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M766,326 C776,346 782,382 780,410 C779,424 776,432 773,436"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Clean white shirt cuff framing wrist clearly between berry sleeve and supporting palm -->
+    <path d="M773,434 L778,456 L769,457 L764,435 Z" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Supporting palm & fingers extending directly out of left edge of cuff underneath the plate base -->
+    <path d="M766,438 C754,438 738,441 736,446 C735,451 745,454 761,453 C766,453 769,452 770,451 L767,438 Z"
+          fill="#8D5B3E" stroke="var(--ink-char)" stroke-width="2.3" stroke-linejoin="round"/>
     <!-- Ceramic Pastry Plate & Slice of Frosted Berry Cake (clear of rosemary pot!) -->
-    <g transform="translate(744 434)">
-      <ellipse cx="0" cy="5" rx="44" ry="11" fill="#2E1D2C" opacity="0.16"/>
+    <g transform="translate(740 432)">
+      <ellipse cx="0" cy="5" rx="44" ry="11" fill="var(--shadow)" opacity="0.16"/>
       <ellipse cx="0" cy="0" rx="44" ry="11" fill="#FFFDF8" stroke="var(--ink-char)" stroke-width="2.8"/>
       <ellipse cx="0" cy="0" rx="31" ry="7" fill="none" stroke="#D97E6B" stroke-width="1.6"/>
       <polygon points="-18,-2 18,-2 10,-22 -14,-16" fill="#F5CC6B" stroke="var(--ink-char)" stroke-width="2.4" stroke-linejoin="round"/>
       <polygon points="-18,-8 18,-8 18,-2 -18,-2" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="1.8"/>
       <path d="M-16,-16 C-8,-28 8,-28 12,-20" fill="#EEAE9B" stroke="var(--ink-char)" stroke-width="2.2"/>
       <circle cx="0" cy="-24" r="4.5" fill="#8D3652" stroke="var(--ink-char)" stroke-width="1.6"/>
-      <!-- Warm thumb & fingers cradling right edge of plate -->
-      <path d="M22,1 C33,1 38,9 30,15 C22,19 12,13 14,5 Z" fill="#8D5B3E" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
     </g>
+    <!-- Continuous right hand outer edge + slim natural thumb resting gently over the right plate rim -->
+    <path d="M768,451 C772,448 773,441 769,436 C764,431 756,431 752,434 C750,436 752,440 757,440 C761,440 764,442 764,446 L765,451 Z"
+          fill="#8D5B3E" stroke="none"/>
+    <path d="M769,451 C773,448 773,441 769,436 C764,431 756,431 752,434 C750,436 752,440 757,440 C761,440 764,442 764,446"
+          fill="none" stroke="var(--ink-char)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M756,434 C758,433.5 761,434 763,435.5" fill="none" stroke="#B07A57" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
     <!-- Head seamlessly overlapping neck & shoulders -->
     <g transform="rotate(1.0 726.0 298.0)"><g transform="translate(649.4 181.7) scale(0.2100 0.2100)"><ellipse cx="690" cy="390" rx="22" ry="34" fill="#2e1d2c"/><ellipse cx="678" cy="442" rx="24" ry="26" fill="#2e1d2c"/><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M343.4 146.7C277.6 93.3 172.2 76 101.8 129.8c-54.7 50.6-77.3 194.5-67.6 266.7 2.7 46.4 38 99 90 84.3 8.9-.9 17.5-4.3 26.4-5 10.6-1.2 21.4-1.2 32 .3 23.2 3.3 43.7 15.6 66.2 21.3A156.8 156.8 0 0 0 373.1 477c118.7-78 65-254.6-29.7-330.2Z" fill="#8d5b3e" /><path d="m334.6 498.7 3.7-1.3c0 .3.2.5.4.8l.5 1.2c-1.5 0-3-.2-4.6-.7Zm-2.4-518c-.5-1.2-1.2-2.4-1.9-3.5 1.7.5 3.4 1.3 5 2.3l-3 1.2ZM72.4 138.8h-.2c1-2.4 2.5-4.6 4.2-6.2l1-.9a50.2 50.2 0 0 0-5 7.1Zm475.4 248.4c-1-8.4-2-16.7-3.5-25-1.4-7.8-2.5-16.3-6.6-23.3-4-7-8-13.8-12.7-20 .6-3 1.5-6 2.3-8.4 4.5-13.7 9-31.1-.4-43.8-2.2-3-4.8-5.3-7.9-7.3-1.2-.9-3.4-1.7-4.4-2.9-.7-.8-.4-.3-.5-.8-.1-2.2 5.2-7 6.4-8.8 2.3-3.3 4-7 5.4-10.8 5.2-15.1 1.6-31.7-1.5-46.8-1.6-8-3.5-16-4-24.3-.6-7.6.4-15.1 1-22.8.6-7.5.5-15.3-2.8-22.3-1.5-3.4-4-6.4-6.8-8.7-2.9-2.3-6.4-3.6-9.2-6-2.8-2.2-2-5.3-1.2-8.4 1-4.3 2.2-8.5 2.3-12.9.2-7.7-2.9-15.1-7.8-21-5-6-12.2-10-20-10.9-3.6-.4-7 .3-10.6 0-3.5-.2-4.3-2-5-5.1-1.4-7.4-.8-14.6-4.4-21.4a28 28 0 0 0-15.2-12.7 66 66 0 0 0-37.1-.9c-7.2-21-29.6-35-51.7-35.1A31.2 31.2 0 0 0 336-36c-11-4.2-22.6-1.7-34-1.7h-.1a61 61 0 0 1-6.7-.4c-13-1.5-26-6.9-38.9-1.7-5.7 2.4-10.3 6-13.2 10.5-4.4 1.2-8.7 2.6-13 4.2A55.1 55.1 0 0 0 184.5 1c-13-1.5-27.2 1-35.8 11.7-2.3 2.8-4 6-5.2 9.5-8.8 2.8-17 8-22.2 15.6-5 7-5.8 16-2.6 23.4a45.7 45.7 0 0 0-17 23.5c-1.7 5.8-2 11.9-.8 17.6-8 1.8-15.8 5.1-22.6 10-7.1 5.3-16 13.5-16.5 23v2.2C46 136.5 30 139 19.4 151.7a39.8 39.8 0 0 0-9.4 32.8 87.2 87.2 0 0 0-48.7 28c-9 10.5-17 23.9-16.5 38.2.2 4.3 1.2 8.6 3 12.6-.8 1.5-1.6 3-2.3 4.7a69.3 69.3 0 0 0-24.8 34.8c-3.8 11.4-6.2 26.1-2.1 37.7.6 1.7 1.4 3.4 2.3 5-.8.7-1.5 1.6-2.2 2.4C-89 357-97 368.5-96.5 381c.2 5 2.1 10.1 5.2 14.3-10.8 11-19.5 24.8-18.6 40.2.7 13.5 8 27 19.6 33.5a32.5 32.5 0 0 0 22.5 37.5c1.1 12.2 12 22 23.4 24.8 2.2.6 4.3.9 6.4 1 10.4 5.1 22.7 4.5 33.3-.1A34 34 0 0 0 13.2 544c14.9 4.4 30.2-1.6 43.2-8.5l1.9-.9a35.4 35.4 0 0 0 26.3 9.4c7.8-.5 14.7-3 21-6.7l2.9.3c6 .3 11.3-1.6 16.2-4.6 3.1.4 6.4.4 9.7-.2 7.3 1.9 14.3-1 20-5.7 2.6-2.1 4.7-4.5 7-6.9 2.3-2.4 4.1-3 7-4.6 6.5-3.8 7.2-13.5 4.4-20.5.5-1.2.9-2.6.9-4.1 0-13.3-6.2-25.5-13.7-36-3.3-4.8-7-9.4-11-13.6-3.2-3.4-7.7-8.9-12.4-10.2l-1-.7c1-3.2 1.5-6.5 1.3-9.8-.2-3.4-1.3-6.7-3.1-9.5 6-11.6 8.5-24.2 7.3-37.5a64.4 64.4 0 0 0 12.2-38.7c0-2.5-1-5.8-1-8.4.1.8 1.2-2.3 1.6-3 4.8-9 11-16 12-26.5.7-6.2-.8-13-4.5-18a44.9 44.9 0 0 0-4.9-35.3c.6-1.8 1.2-3.7 2-5.4l.8-2c2.7-2.4 5.2-5 7.3-7.6a34.2 34.2 0 0 0 8.8-19.6 31 31 0 0 0-1.8-11c-.5-1.5-.8-3.3-1.3-5-.4-.8-1.1-1.7-1.4-2.5l-.1-.4v-.9c0-3.6.5-7 .5-10.5a29 29 0 0 0 11.8 7.2c9 3 18.5 1.6 26.5-2.9 8.7 6 18.4 11.3 28.6 13.4 6 1.3 12 .8 18.1 1.6 6 .8 12 3.4 17.6 5.5 12.6 4.5 25.2 9.2 38 13.7a63 63 0 0 0 32 4.4 34.8 34.8 0 0 0 23.5 15.6c3.6.6 7.8.3 10.7 2.8 2.9 2.4 4.7 6 7.2 8.7a37.4 37.4 0 0 0 19.1 10.8l-.6 20.5c-.1 14.9 0 29.7-.3 44.6-.2 14.8-.6 29.6-1.4 44.4-.8 13.9-1.8 27.8-5.1 41.3-11 45-52.1 77.1-98.2 78.8-13.6.5-27.2-1.5-40.2-5.5-13.6-4.1-25.7-12.7-39.5-15.4-3.7-.6-7 3-5 6.5 3.6 6 8 9.7 13.9 13.4a139.2 139.2 0 0 0 59.3 17c10.2.4 20.4-.3 30.4-2.2.7 2.2 2 4.3 2.9 6.3.1.2.6 0 .5-.3l-.3-1.3c3.4 4.4 8.6 7.5 14 9a30.8 30.8 0 0 0 15.1.2c4 3.5 9 5.8 14 7-.8 5.2 1.8 11 7.9 12.5 2.5.6 5 .6 7.4.4 2 1 4 1.6 6.3 2.1 3 .7 6.5-.2 8.7-2.3 1.2.9 2.3 1.5 3.4 2.8 4.6 5.6 14.6 1.1 15-5.3h4.4l1 .6c6.5 3 13.2 5.6 20.3 3.2 1.3-.4 2.5-1 3.6-1.6 5 .4 10 .5 15-1.2 3-1 5.8-2.5 8.2-4.5a38 38 0 0 0 23.9.5 29.5 29.5 0 0 0 13.8-10c5.1.2 10.2-1 14.9-3.4 7.9-4 13.4-11.9 17.3-19.7a160.5 160.5 0 0 0 15.6-54.8c2-18.8-.9-37.5-2.8-56.2Z" fill="#2e1d2c" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c" /></g></g></g>
   </g>
@@ -505,16 +541,22 @@
   <!-- #anim-char-2: friend-jp (back-left SEATED behind table, sage cardigan, lifting coffee cup!) -->
   <g id="anim-char-2">
     <g>
-      <path d="M510,536 L504,598 L526,598 L532,536 Z" fill="#465369" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M548,536 L552,598 L572,598 L568,536 Z" fill="#526078" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M500,600 C500,592 518,591 530,596 C533,600 531,607 524,607 L504,607 C500,607 499,604 500,600 Z" fill="#7C5035" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M549,600 C549,592 568,591 579,596 C582,600 580,607 573,607 L553,607 C549,607 548,604 549,600 Z" fill="#7C5035" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Tapered trouser shins visible cleanly below stretcher bar into structured loafers (flat sole y=607) -->
+      <path d="M510,536 L503,597 L525,597 L532,536 Z" fill="#465369" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M548,536 L552,597 L574,597 L568,536 Z" fill="#526078" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Left loafer flat on floor y=607 -->
+      <path d="M501,597 C497,599 496,604 499,607 L528,607 C531,604 530,599 526,597 C520,599 507,599 501,597 Z" fill="#7C5035" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M498.5,604.2 L528.5,604.2" stroke="#472B1A" stroke-width="2" stroke-linecap="round"/>
+      <path d="M505,600.2 C510,599 518,599 522,600.4" fill="none" stroke="#A87453" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+      <!-- Right loafer flat on floor y=607 -->
+      <path d="M551,597 C547,599 546,604 549,607 L578,607 C581,604 580,599 576,597 C570,599 557,599 551,597 Z" fill="#7C5035" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M548.5,604.2 L578.5,604.2" stroke="#472B1A" stroke-width="2" stroke-linecap="round"/>
+      <path d="M555,600.2 C560,599 568,599 572,600.4" fill="none" stroke="#A87453" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <!-- Left arm gently curving inward toward tabletop -->
-    <path d="M494,394 C474,424 472,456 490,470" fill="none" stroke="var(--ink-char)" stroke-width="32" stroke-linecap="round"/>
-    <path d="M494,394 C474,424 472,456 490,470" fill="none" stroke="var(--sage)" stroke-width="25" stroke-linecap="round"/>
     <!-- Seamless neck matching #f2c9a5 -->
     <path d="M526.0,354.0 L526.0,384.0 Q542.0,394.0 558.0,384.0 L558.0,354.0 Z" fill="#F2C9A5"/><path d="M526.0,364.0 L526.0,384.0 M558.0,364.0 L558.0,384.0" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- Left arm gently curving behind table rim (merged shoulder, no harsh vertical bar) -->
+    <path d="M494,386 C474,406 468,442 472,478 L496,478 C494,448 496,422 504,400 Z" fill="var(--sage)" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
     <!-- Smooth rounded shoulders sage cardigan over cream tee -->
     <path d="M484,400 C490,378 514,372 542,372 C570,372 594,378 600,400 L604,478 L480,478 Z"
           fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="3.4" stroke-linejoin="round"/>
@@ -524,44 +566,84 @@
           fill="var(--sage)" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
     <circle cx="517" cy="414" r="3" fill="#5C3B28"/>
     <circle cx="517" cy="442" r="3" fill="#5C3B28"/>
-    <!-- Clean natural elbow U-bend lifting golden ceramic mug -->
-    <path d="M586,396 Q618,442 590,428" fill="none" stroke="var(--ink-char)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M586,396 Q618,442 590,428" fill="none" stroke="var(--sage)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(595.0 430.0) rotate(32.0)"><rect x="-13.5" y="-4.2" width="27.0" height="8.5" rx="3.6" fill="#5A8767" stroke="var(--ink-char)" stroke-width="2.6"/></g>
-    <g transform="translate(570 422)">
-      <path d="M12,-8 C22,-8 22,8 11,8" fill="none" stroke="var(--ink-char)" stroke-width="6.5" stroke-linecap="round"/>
-      <path d="M12,-8 C22,-8 22,8 11,8" fill="none" stroke="#F5CC6B" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- Soft outer sleeve contour line on viewer's left cardigan arm -->
+    <path d="M496,404 C492,424 491,452 492,476" fill="none" stroke="var(--ink-char)" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
+    <!-- Natural bent right sleeve lifting golden mug (solid elbow fill right into cuff, seamless!) -->
+    <path d="M582,386 C608,396 626,428 621,446 C617,458 604,457 596,445 L603,419 C598,409 587,404 574,402 Z"
+          fill="var(--sage)" stroke="none"/>
+    <path d="M582,386 C608,396 626,428 621,446 C617,458 604,457 596,445"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M578,402 C589,405 597,411 602,419"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Ribbed sage cuff hugging wrist cleanly right behind hand (no gap, no overlapping outer ink!) -->
+    <path d="M597,417 L590,443 L598,445 L605,419 Z" fill="#5A8767" stroke="var(--ink-char)" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Back palm/wrist connecting seamlessly from cuff behind mug handle -->
+    <path d="M595,419 C588,418 583,422 582,429 C582,435 586,439 591,440 L597,420 Z"
+          fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="2.1" stroke-linejoin="round"/>
+    <!-- Golden Ceramic Mug -->
+    <g transform="translate(568 421)">
+      <path d="M12,-8 C24,-8 24,9 11,9" fill="none" stroke="var(--ink-char)" stroke-width="6.6" stroke-linecap="round"/>
+      <path d="M12,-8 C24,-8 24,9 11,9" fill="none" stroke="#F5CC6B" stroke-width="2.8" stroke-linecap="round"/>
       <rect x="-12" y="-12" width="24" height="24" rx="5" fill="#F5CC6B" stroke="var(--ink-char)" stroke-width="2.6"/>
+      <path d="M-8,-4 L-8,6" stroke="#FFF8ED" stroke-width="2.1" stroke-linecap="round" opacity="0.55"/>
       <ellipse cx="0" cy="-11" rx="11" ry="3.2" fill="#7B4B31" stroke="var(--ink-char)" stroke-width="1.8"/>
     </g>
-    <path d="M581,417 C594,417 596,433 584,435 C576,436 575,423 581,417 Z" fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
-    <path d="M582,423 L590,424 M582,428 L590,429" stroke="var(--ink-char)" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+    <!-- Soft rounded thumb resting over top of handle + 4 gently curved fingers hugging mug handle loop -->
+    <path d="M578,415 C583,411 591,412 593,417 C594,420 589,421.5 583,419.5 C579,418.5 577,417 578,415 Z"
+          fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="1.9" stroke-linejoin="round"/>
+    <rect x="580.5" y="418.5" width="12.5" height="4.8" rx="2.4" fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="580" y="423.2" width="13.5" height="4.9" rx="2.4" fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="580.5" y="428" width="12.5" height="4.8" rx="2.4" fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="581.5" y="432.8" width="10.5" height="4.5" rx="2.2" fill="#F2C9A5" stroke="var(--ink-char)" stroke-width="1.8"/>
     <g transform="rotate(1.5 542.0 372.0)"><g transform="translate(465.7 258.2) scale(0.2050 0.2050)"><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M195.4 82.7c151.6-7.5 162.2 36.6 183 64.7 10.3 13.9 37 34.5 41.4 82.2 3 33-16.5 71.2-16.5 100.8 0 15 18.5 47.5 9.9 69.5-19.2 49-59.7 103.3-111.4 103.3-51.6 0-147-28.5-204-110.2C79 366.2 43.7 90 195.3 82.7Z" fill="#f2c9a5" /><path d="M416 333.3c-3.3-3.6-5.9-6.6-6.7-11.6-.4-2.1-.6-4.3-.6-6.4 13.3-18.6 26.2-62.5 26.2-86.5 0-33.9-12.5-66.4-33-93.4C361.9 83 295.4 56 230.3 58.1c-62.3 2-128.6 25-167.5 74.1-129 163-20.8 341 58.6 378 6.9 3.3 29.2 2.2 26-4.7-8.9-19.8-16-56.2-17.5-64.4l7.6 5c4.6 3.1 10.7 6.6 16.4 5.6.3 0 .4-.3.4-.6.3-5.4-3.5-10.9-7-14.7-4.6-5.3-9-10.8-14.1-15.8l-6.5-6.3c-.3-12.7.5-25.4 2.8-38.1 4-22 10.7-43.6 18.5-64.8 6.5-4.8 12.8-9.8 18.7-15.3 14-13.3 24.8-29.6 34-46.7l.4-.1c17.9-8.3 35.6-17 53.2-25.9l27-14 15-7.3c-1.3 7-3.2 13.8-5.4 20.5-1.8 5.5 3.8 9.6 8.7 8.7a142 142 0 0 0 68-33.2 170 170 0 0 0 21.9 26c5.3 5.3 10.8 10.2 16.5 14.8-2.6 17.9-4.8 35.7-7.6 53.5-1.5 9.3-3.3 18.6-4.4 28-1.2 10.2 2.2 17.4 8.9 24.9 9.4 10.4 9.4 25.5 5.8 38.4a59 59 0 0 1-1.6 4.7l-.6 1.5v.1l-1.4 3a258.2 258.2 0 0 1-50 68.6 155.6 155.6 0 0 1-31.2 24.3l-3.3 1.7-2 .9a48.4 48.4 0 0 1-8.6 2.5h-1.3a168.3 168.3 0 0 1-64.6-13 98 98 0 0 1-10.5-5.5c-1.5-.9-3-2-4.5-2.8-2.4-1.2-4.7-1.1-7.3-1.2-4-.2-6.7 4-5.8 7.5 1.2 4.4 3 7 6.8 9.6 3 2 6.3 4 9.5 5.6 7.1 3.7 14.6 6.6 22.2 9 14.3 4.6 29.2 7.4 44.1 8.4 10.9.7 20.3-.7 30.2-5.3 10.4-4.8 19.7-12 28.4-19.5 19.4-16.7 36.2-37 50.5-58.2 13.4-20 23.9-41.6 20.4-66.4a47.3 47.3 0 0 0-12-25.9" fill="#2e1d2c" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c" /></g></g></g>
   </g>
 
   <!-- #anim-char-4: friend-ar (back-right SEATED behind table, coral shawl/blouse, gesturing warmly!) -->
   <g id="anim-char-4">
     <g>
-      <path d="M894,522 L886,598 L910,598 L918,522 Z" fill="#46504B" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M936,522 L942,598 L964,598 L956,522 Z" fill="#525D57" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M876,600 C876,592 895,591 908,596 C911,600 909,607 902,607 L880,607 C876,607 875,604 876,600 Z" fill="#8C583B" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M939,600 C939,592 958,591 970,596 C973,600 971,607 964,607 L943,607 C939,607 938,604 939,600 Z" fill="#8C583B" stroke="var(--ink-char)" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Tapered shins clearly meeting structured loafers below table stretcher (flat sole y=607) -->
+      <path d="M894,522 L885,597 L910,597 L918,522 Z" fill="#46504B" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M936,522 L940,597 L964,597 L956,522 Z" fill="#525D57" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Left loafer flat on floor y=607 -->
+      <path d="M881,597 C876,599 875,604 878,607 L909,607 C912,604 911,599 907,597 C901,599 887,599 881,597 Z" fill="#8C583B" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M877.5,604.2 L909.5,604.2" stroke="#523221" stroke-width="2" stroke-linecap="round"/>
+      <path d="M884,600.2 C890,599 898,599 903,600.4" fill="none" stroke="#B77E5B" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+      <!-- Right loafer flat on floor y=607 -->
+      <path d="M940,597 C936,599 935,604 938,607 L969,607 C972,604 971,599 967,597 C961,599 946,599 940,597 Z" fill="#8C583B" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M937.5,604.2 L969.5,604.2" stroke="#523221" stroke-width="2" stroke-linecap="round"/>
+      <path d="M944,600.2 C950,599 958,599 963,600.4" fill="none" stroke="#B77E5B" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <!-- Right arm curving warmly toward table -->
-    <path d="M974,398 C996,426 994,458 972,474" fill="none" stroke="var(--ink-char)" stroke-width="32" stroke-linecap="round"/>
-    <path d="M974,398 C996,426 994,458 972,474" fill="none" stroke="var(--coral)" stroke-width="25" stroke-linecap="round"/>
+    <!-- Right arm (viewer's right) curving smoothly behind table rim (no pinched peak!) -->
+    <path d="M970,388 C992,404 998,442 992,482 L968,482 C968,446 966,418 960,400 Z" fill="var(--coral)" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
     <!-- Coral blouse torso with smooth rounded shoulders -->
     <path d="M870,400 C880,380 900,374 926,374 C952,374 972,380 982,400 L986,482 L866,482 Z"
           fill="var(--coral)" stroke="var(--ink-char)" stroke-width="3.4" stroke-linejoin="round"/>
     <!-- Soft draped terracotta shawl tucked cleanly under hijab -->
     <path d="M870,400 C886,384 906,382 926,388 C946,382 966,384 982,400 C970,424 946,434 926,428 C904,434 882,424 870,400 Z"
           fill="var(--coral-deep)" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
-    <!-- Storytelling left arm (viewer's left): crisp elbow bend + wrapped coral cuff + expressive open palm! -->
-    <path d="M878,402 L852,442 L862,422" fill="none" stroke="var(--ink-char)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M878,402 L852,442 L862,422" fill="none" stroke="var(--coral)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(860.0 424.0) rotate(24.0)"><rect x="-13.5" y="-4.2" width="27.0" height="8.5" rx="3.6" fill="var(--coral-deep)" stroke="var(--ink-char)" stroke-width="2.6"/></g>
-    <path d="M854,418 C843,410 840,398 848,395 C853,393 857,400 858,402 C858,392 865,390 867,400 C870,394 875,397 873,408 C870,419 861,424 854,418 Z"
-          fill="#E6B593" stroke="var(--ink-char)" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M968,408 C972,428 974,454 974,480" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+    <!-- Open L-shaped gesturing right arm (shifted 4px right for crisp breathing room clear of rosemary leaves!) -->
+    <path d="M878,392 C868,404 872,434 877,445 C872,440 868,433 863,424 L847,435 C858,454 872,468 886,466 C900,464 902,446 896,414 Z"
+          fill="var(--coral)" stroke="none"/>
+    <path d="M877,394 C866,405 863,422 868,438"
+          fill="none" stroke="var(--ink-char)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+    <path d="M896,414 C902,446 900,464 886,466 C872,468 858,454 847,435"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M877,444 C872,439 867,432 863,424"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Crisp terracotta cuff cleanly wrapping forearm wrist opening -->
+    <path d="M844,432 L862,419 L867,427 L849,440 Z" fill="var(--coral-deep)" stroke="var(--ink-char)" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Graceful 5-digit open palm (viewer's left = person's RIGHT hand, thumb on outer-left side, clear of rosemary!) -->
+    <path d="M847,429
+             C843,423 839,416 840,410 C841,406 846,407 848,412 L851,417
+             C849,409 847,400 849,395 C851,392 855,393 856,399 L858,408
+             C858,399 859,390 862,389 C865,389 866,394 865,404 L865,408
+             C867,399 869,393 872,393 C875,394 875,400 872,408 L871,412
+             C875,405 878,402 880,404 C882,406 880,413 874,421
+             C870,427 864,429 859,427 C854,426 850,427 847,429 Z"
+          fill="#E6B593" stroke="var(--ink-char)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <!-- Soft palm crease hint -->
+    <path d="M855,420 C859,417 864,417 867,420" fill="none" stroke="var(--ink-char)" stroke-width="1.3" stroke-linecap="round" opacity="0.35"/>
     <g transform="rotate(-2.0 924.0 380.0)"><g transform="translate(1002.9 263.6) scale(-0.2050 0.2050)"><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M260.3 105.2c150.5 4.7 159.6 76.2 159.6 196.1 0 120-78.1 195.5-106.9 208.7-28.7 13.2-104.4 69.8-172.7 43.7C72 527.6 91.7 417.3 91.7 370c0-47.4 18-269.5 168.6-264.7Z" fill="#e6b593" /><path d="M114.8 295.4c31.1-126.9 88-188.8 170.4-185.7C409 114.3 407.7 240.5 400 229c-5-7.5-40.6-33.7-106.5-78.7l-4-2.8-174.6 148Z" fill="#eeae9b" /><path d="M321.3 470.6c-27.6 15.4-59.2 16-89 6.3a187.5 187.5 0 0 1-49.5-25.5 341 341 0 0 1-37-30.8 272.6 272.6 0 0 1-22.3-66c-3.6-20.8-4-42.4.1-63.3 31-25.5 62-51.3 92.8-77.1 15.7-13.2 31.4-26.3 47.4-39.2l24.1-19.7 4-3.2c16.6 12.1 34.5 22.6 51 35a349.4 349.4 0 0 1 37.4 32.4c3.6 3.7 7.2 9 12.3 10.3a5 5 0 0 0 2 .2c7 60.7 12 126.4-17.8 181.5-13 24.1-31.4 45.6-55.5 59Zm-179.8 22.3c-3.8-3.5 1.9-9.1 5.7-5.6 23.8 21.8 55 33.3 86.4 38.7 5 .8 2.9 8.5-2.2 7.7-32.8-5.6-65-18-89.9-40.8ZM113 526.4c-4.6-2.5-.5-9.4 4-7 18.6 10 38.9 15.2 59.5 18.7 5.1.8 3 8.5-2 7.7a198.6 198.6 0 0 1-61.5-19.4Zm75.5-337c15.3-13.9 31.9-27 49.4-38 17.6-11.3 37-18 57.8-18.2l-4.2 3.7-11.8 10.1c-8 6.8-15.8 13.6-23.5 20.4-15.3 13.6-30.7 27-46 40.7-29.2 26.1-57.9 52.8-86 80.3l.5-2c9.3-38.9 34.6-70.9 63.8-97ZM309 134.8l.2-.9c40 5.3 73.5 34.7 84.6 73.5-1 1.4-1.5 3-1.3 4.6 0 .9.2 1.8.3 2.6l-4-3.8a325.7 325.7 0 0 0-39.2-33.8 178.2 178.2 0 0 0-53.5-28.5l3.8-3.2c3.9-3 7.4-5.7 9-10.5Zm71.8-41.5A175.2 175.2 0 0 0 286.4 40a185 185 0 0 0-102 10.5c-67.7 26.6-121.1 85-146.2 152.9a278.3 278.3 0 0 0-15 124.6c4.4 41.6 17 84.5 39.8 120 2 3.2 4.3 6.3 6.7 9.3a79.7 79.7 0 0 1-11.5 34.6l-1.1 1.7c-6.6 4.9-13.4 9.5-20 14.3-5.8 4.1-11.5 8.4-17 13-5 4.3-11 9-14.5 14.9-2.8 4.8-4 11.3-.1 15.8 4.7 5.5 12.6 3.6 19 3.6H26l5.8 3.3 57.7 30.2c38.3 20 76.5 40.6 115.7 59 18.1 8.5 37.5 16 57.8 16 19.1-.1 36.3-7.7 51.2-19.2 17-13.1 31.2-29.8 45-46 5.4-6.6 10.8-13.2 16-20 10.3-3.3 20.3-4.3 29.4 2.2 7.3 5.3 16.8-1.8 17-9.7 0-2.8 0-5.6-.3-8.3-1.9-16.8-10-32-19.3-46.1a694.1 694.1 0 0 0-19.5-28.1 363.6 363.6 0 0 0 49.1-103.6A353 353 0 0 0 444 266c-3.7-61.4-20.6-126.3-63-172.7Z" fill="#2e1d2c" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M177.5 205.3c3.5-6 13.7-5 15.3 2 3.1 14.3-14 27.6-26.9 27.9-12.9.3-27.3-10.6-25.5-24.5.5-3.4 5-3 6.6-.9l.6.9c4.3 5.7 9.9 11.5 17.7 10.2 3.3-.6 6.2-2.7 8.2-5.3 2.4-3.1 2.1-7 4-10.3ZM95.6 100.6c1.8-.5 3.5-.3 5 .4a10 10 0 0 1 7.7 7.6l.1.4-.4-1c.2 1 1 2.1 1.4 3.2.3 1.2.4 2.7.3 4.1l3.3.1 1 .1c6 .6 12.5 1.6 16 6.7 2 2.9.1 8-3.5 8.6-5.6.9-10.4-2.2-16-2.8-5.2-.6-10.7-.3-15.9.7-10.7 2-20.5 6.3-31 9l-1.4.4c-1.8.4-3.8-2.1-2-3.6 8.3-6.8 19-12.4 29.6-15.8a9.4 9.4 0 0 1-1-8.3l.6-1.6.4-1c0-.6.2-1 .3-1.6v-.1a8.2 8.2 0 0 1 5.5-5.5Zm106.7.4c2.2-2.3 5.5-2 7.8-.1l.4.2a13 13 0 0 1 5.3 5.2 13 13 0 0 1 2.1 6.6c5.6 0 10.9 1.6 15 6.1 1.2 1.5 2.1 3.7 1.4 5.6l-.4 1.2c-1.4 3.7-7.5 5.8-9.6 1.5v-.2c-2.3-5.2-10.8-4.7-15.3-4.1a58.3 58.3 0 0 0-12.5 3l-1 .3c-.6.2-3.6 1.8-1.8 1.4.5 0 1 .7.4.9-2.2 1-4.5-1-4.4-3.4.3-4 6.8-6.3 9.9-7.7h.2l3.7-1.7a18 18 0 0 1-2.8-7.2c-.2-.7-.2-1.3 0-2v-1.4l-.1-.2c0-1.5.7-3 1.7-4Zm-36.6 43.4c8.8 2.7 23.3 10.1 18.7 21.5-6.4 10.5-23.3 2.8-31.5-.6-7.4-2.4-11.2 8-4.1 11 59 23.4 58.7-38.2 19-37.3-4.3.1-4.4 4.5-2 5.4Zm-78-80.3 1.5-.4c7.8-2.2 15.8-6.1 22.7 0 2.7 2.3 3.2 7.3 1.3 10.3-4.4 6.7-11 5.7-18.1 6.3a56.3 56.3 0 0 0-27.5 10.5c-3.6 2.5-6 6.5-9.7 8.7-1.4.9-3 0-3.4-1.3-1.7-4.8 1.2-10.8 3.6-14.9 3-5 7.5-9 12.4-12A66.8 66.8 0 0 1 87.7 64Zm113.5-5c13.1-.1 25.8 7.2 33.1 18 2.5 3.6.7 9-2.9 11-4 2.4-8.3.7-11-2.6l-.1-.2a41 41 0 0 0-26.2-16l-1-.3c-1.6-.2-3.4-.5-4.8-.2-.7 0-1.4.3-2 .7.2.6-.5 1.4-1.3 1-3.2-1.8-2.8-5-.1-7.4 3.8-3.6 11.3-4 16.3-4Z" fill="#2e1d2c" /></g></g></g>
   </g>
 
@@ -773,34 +855,67 @@
       <path d="M223.0,532.0 Q231.0,580.7 237.0,632.0"
             fill="none" stroke="var(--chair-wood)" stroke-width="6" stroke-linecap="round"/>
     </g>
+    <!-- Closed filled trouser legs ending cleanly inside shoe collars (ZERO round-cap hernia beneath soles!) -->
     <g>
-      <path d="M216,518 L286,522 C300,523 304,536 302,550 L292,616" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M216,518 L286,522 C300,523 304,536 302,550 L292,616" fill="none" stroke="#3E3342" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M194,522 L276,528 C292,529 296,542 292,556 L274,618" fill="none" stroke="var(--ink-char)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M194,522 L276,528 C292,529 296,542 292,556 L274,618" fill="none" stroke="#4F4254" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M276,536 L268,554" stroke="#2E1D2C" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
-      <path d="M282,620 C282,612 306,612 318,620 C322,624 320,631 312,631 L286,631 C282,631 281,626 282,620 Z" fill="#8C5234" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M260,621 C260,613 285,613 298,621 C302,625 300,632 292,632 L264,632 C260,632 259,627 260,621 Z" fill="#A1623F" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Far leg (#3E3342) -->
+      <path d="M214,504 L286,506 C306,507 318,522 316,548 L306,618 L279,618 L286,546 C286,538 282,535 274,534 L214,532 Z"
+            fill="#3E3342" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Near leg (#4F4254) -->
+      <path d="M177,516 L274,515 C296,515 308,528 304,554 L287,620 L258,620 L272,554 C273,544 268,541 260,540 L196,539 C182,539 175,530 177,516 Z"
+            fill="#4F4254" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Subtle knee crease hint -->
+      <path d="M270,542 C264,540 258,539 252,539" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/>
+      <!-- Far loafer flat on floor y=631 -->
+      <path d="M281,618 C279,622 279,628 282,631 L317,631 C321,628 320,623 316,620 C310,616 301,615 294,618 C289,619 284,619 281,618 Z"
+            fill="#8C5234" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M281,628 L317.5,628" stroke="#542E1B" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Near loafer flat on floor y=632 -->
+      <path d="M260,620 C257,624 257,629 260,632 L296,632 C300,629 299,623 294,620 C288,616 279,616 273,619 C268,621 263,621 260,620 Z"
+            fill="#A1623F" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M259.5,629 L296.5,629" stroke="#5E351F" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M266,623 C272,621.5 280,621.5 286,623.5" fill="none" stroke="#C78A64" stroke-width="1.7" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <!-- Far arm resting calmly on her lap with warm resting hand! -->
-    <path d="M244,424 C272,446 284,468 286,494" fill="none" stroke="var(--ink-char)" stroke-width="30" stroke-linecap="round"/>
-    <path d="M244,424 C272,446 284,468 286,494" fill="none" stroke="#E0B654" stroke-width="23" stroke-linecap="round"/>
-    <ellipse cx="288" cy="503" rx="13" ry="8.5" fill="#C98A63" stroke="var(--ink-char)" stroke-width="2.8"/>
+    <!-- Far arm resting calmly on her lap (tapered sleeve -> gold cuff -> relaxed resting hand with thumb!) -->
+    <path d="M242,418 C264,432 284,458 294,492 L273,497 C266,472 252,452 234,438 Z"
+          fill="#E0B654" stroke="var(--ink-char)" stroke-width="3.0" stroke-linejoin="round"/>
+    <path d="M271,491 L296,486 L298,494 L273,499 Z" fill="#C99636" stroke="var(--ink-char)" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M273,498 C272,504 277,509 286,510 C295,510 301,506 300,500 C299,496 296,494 294,493 L274,497 Z"
+          fill="#C98A63" stroke="var(--ink-char)" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M282,505 C286,506 291,506 295,504" fill="none" stroke="var(--ink-char)" stroke-width="1.5" stroke-linecap="round" opacity="0.45"/>
     <!-- Seamless neck matching #c98a63 -->
     <path d="M207.5,380.0 L207.5,412.0 Q224.0,422.0 240.5,412.0 L240.5,380.0 Z" fill="#C98A63"/><path d="M207.5,390.0 L207.5,412.0 M240.5,390.0 L240.5,412.0" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round"/>
-    <!-- Golden knit sweater torso with SINGLE clean ribbed collar rim -->
+    <!-- Golden knit sweater torso with clean full-width ribbed hem & collar -->
     <path d="M178,422 C186,404 208,398 232,402 C254,406 264,424 260,450 L252,526 L176,522 Z"
           fill="var(--gold)" stroke="var(--ink-char)" stroke-width="3.4" stroke-linejoin="round"/>
-    <!-- Single inner ribbed collar band (no double outline!) -->
+    <!-- Single inner ribbed collar band -->
     <path d="M202,404 C214,420 236,418 246,406" fill="none" stroke="#D9A841" stroke-width="5.5" stroke-linecap="round"/>
-    <line x1="180" y1="514" x2="248" y2="516" stroke="#D9A841" stroke-width="6" stroke-linecap="round"/>
-    <!-- Near right arm raised cheerfully waving "Mambo!" -->
-    <path d="M216,428 C248,448 278,448 298,408" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M216,428 C248,448 278,448 298,408" fill="none" stroke="var(--gold)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(294.0 417.0) rotate(42.0)"><rect x="-14.5" y="-4.5" width="29.0" height="9.0" rx="3.8" fill="#D9A841" stroke="var(--ink-char)" stroke-width="2.6"/></g>
-    <path d="M290,408 C285,396 290,388 296,392 L300,398 C299,386 305,380 310,384 L310,396 C314,382 322,381 323,388 L318,400 C326,391 332,394 328,402 C322,414 306,422 290,408 Z"
-          fill="#C98A63" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
-    <path d="M322,374 Q332,378 335,388 M332,369 Q344,375 348,386" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+    <!-- Clean full-width bottom ribbed hem flush with sweater borders -->
+    <path d="M177.5,512 L252.5,515 L251.8,524.5 L176.8,521 Z" fill="#D9A841"/>
+    <path d="M177.5,512 L252.5,515" fill="none" stroke="var(--ink-char)" stroke-width="2.0" stroke-opacity="0.28"/>
+    <path d="M176.8,521 L251.8,524.5" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+    <!-- Near right arm raised cheerfully waving "Mambo!" (clean shoulder blend, zero black donut cap, zero cuff poke!) -->
+    <path d="M214,418 C206,428 212,446 226,456 C248,470 278,464 304,424 L286,406 C268,434 248,438 232,424 Z"
+          fill="var(--gold)" stroke="none"/>
+    <path d="M211,422 C206,436 213,448 226,456 C248,470 278,464 304,424"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M232,424 C248,438 268,434 286,406"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Ribbed gold cuff flush across wrist opening -->
+    <path d="M286,403 L307,423 L300,430 L279,410 Z" fill="#D9A841" stroke="var(--ink-char)" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="283" y1="406.5" x2="303.5" y2="426.5" stroke="#B68728" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Expressive 5-digit waving right hand (thumb on INNER/LEFT face-side, index→middle→ring→pinky fanning cleanly!) -->
+    <path d="M289,405
+             C284,400 280,394 281,388 C282,385 286,386 289,391 L293,396
+             C291,387 291,378 294,376 C297,374 300,379 301,388 L302,391
+             C304,380 307,373 310,373 C313,373 314,379 312,390 L312,393
+             C315,383 319,377 322,378 C325,380 324,386 320,396 L318,399
+             C324,392 328,390 330,392 C332,395 329,401 321,410
+             C316,416 310,419 304,418 C299,415 294,410 289,405 Z"
+          fill="#C98A63" stroke="var(--ink-char)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <!-- Subtle palm crease arc -->
+    <path d="M300,404 C305,402 310,403 313,406" fill="none" stroke="var(--ink-char)" stroke-width="1.3" stroke-linecap="round" opacity="0.35"/>
+    <!-- Motion wave arcs positioned clearly outside fingertips -->
+    <path d="M333,374 Q341,379 343,389 M342,369 Q352,376 355,388" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>
     <g transform="rotate(3.0 224.0 396.0)"><g transform="translate(151.8 282.0) scale(0.2050 0.2050)"><g transform="matrix(.99789 0 0 1 156 62)"><path fill-rule="evenodd" clip-rule="evenodd" d="M195.4 82.7c151.6-7.5 220 99.2 224.4 147 3 33-16.5 71.1-16.5 100.7 0 15 18.5 47.5 9.9 69.5-19.2 49-59.7 103.3-111.4 103.3-51.6 0-118.9 14.3-176-67.5-5.3-7.6-73-51.2-79.6-92.6C29.8 239.9 87.2 88 195.4 82.7Z" fill="#c98a63" /><g fill="#2e1d2c"><path d="M211 8c-8.2-.4-17.3 2-22.8 8.3a51 51 0 0 0-48.2 7c-13-4.9-28.1-.6-36.2 10.6-16-4-33.7 6-38.9 21.5-10.5 1.1-19.6 12.1-16.4 22.3-12.8-7-28 4.6-29.5 18.2a32.2 32.2 0 0 0-14.2 13.4A19 19 0 0 0 3.7 123c-6.6 4.4-12.6 10-14 18A19 19 0 0 0-7.8 154a34 34 0 0 0-11.6 37.2 31 31 0 0 0-9.5 20c-.1 5.3 1.8 10.9 5.4 14.9a47 47 0 0 0-9.4 23.7c-.3 7 1.9 13.7 6.2 18.9-6.3 10.9-4 25.4 4.5 34.6a31 31 0 0 0 7.2 33.5 20 20 0 0 0-.6 7.1c-.6 2.2-.8 4.5-.7 6.7.5 8 5.5 13.6 12 17l.4.5c-1.4 5.3-1 11 1.9 16.4 3 5.8 8.8 10 15 11.7a23.9 23.9 0 0 0 19.7 20.5c.7 5.2 3 10.3 7 14.2a23.7 23.7 0 0 0 16.3 6.5c1.8 4.8 5 9 9.7 12.2 7.2 5 16.5 5.5 24.4 2.5l1 .2.3.1a35.3 35.3 0 0 0 32.7 2.3c4.4 2.8 9.7 3.9 14.6 2.5l1.3 3c1.2 3.2 2.2 6.5 3.2 9.7l2.3 7.3c2.6 7.5 5.5 13.2 14 14.3 3 .4 6.2-2 7.6-4.4 3.2-5.5 1.1-10.7-1-16l-.9-1.9-.3-1-1.5-3.9c-1.6-4.3-3.2-8.6-5-12.8A105.2 105.2 0 0 0 141 426c-5.1-6-11-11.3-16.7-16.7l-4.2-3.9a229.9 229.9 0 0 1-18.4-19.7c4-.7 6.6-2.4 8.1-6.8.5-1.5 0-3-1-4-3.1-3.6-7.2-3.5-11.4-3.4-2 0-4 0-6-.3-5.7-1-11.3-3.4-15.6-7.2A34.8 34.8 0 0 1 65 332.8c1.3-10.6 5.8-19.4 15.5-24.4a47 47 0 0 1 15.7-4.5c1.2 1.6 3 2.6 5.8 2.6h.5c7.7 3.2 17.5 3.6 23.7-2 .6-.5 1.1-1 1.5-1.6l1.5-.8c9.8-5.6 15.7-15.9 16.2-26.8A33.3 33.3 0 0 0 156 258c1-4.8.5-9.5-1.4-13.4a32 32 0 0 0 3.3-11.7 22 22 0 0 0-.7-8 34 34 0 0 0 9.9-10.5c12 4.3 25.7 3.3 36.9-3 6 4.1 14 5.7 21.3 4.8 5-.6 9.7-2.4 14-5a32.6 32.6 0 0 0 28.8-1.6l.4-.3c2.2.2 4.4 0 6.5-.4 3 2.3 6.6 4 10 4.8a28 28 0 0 0 22.3-4.8 35 35 0 0 0 35.6-.7 30.6 30.6 0 0 0 31-.2c4.3 4 9.7 6.8 15.6 8l-.5 3.3c-1.3 9.2-2.2 18.4-2.5 27.7-.4 18.8.8 37.6 2.8 56.3l3 22.5c1.2 8.5 2.4 17 3.3 25.4l-.1 2.2a144 144 0 0 1-2.8 53.4c-12.2 45.7-52.8 83.7-101.2 81a197.8 197.8 0 0 1-13-1.1l-1.8-.3h-.4l-.7-.1c-6.5-1-13-2-19.5-3.6-6.2-1.4-12.2-3.3-18.3-5.4l-.4-.2a21.4 21.4 0 0 0-11.2-1h-.6l-.7.1h-2.5c-3.4.1-5.4 3.5-4.8 6.7a19.9 19.9 0 0 0 8.8 13.7c4.5 2.8 10 4.4 15.2 5.8l2 .5c12.6 3.4 25.5 5.3 38.4 6.6 10.3 1 20.2 1.4 30.4-.1 14.2-2.1 28.2-7 40.6-14.4a131.2 131.2 0 0 0 63-98.3c1 0 2-.1 3-.4a25.2 25.2 0 0 0 17.5-28.1 29.2 29.2 0 0 0 8.1-20.5c3.3-1.8 6.1-4.5 8.2-8.2 3-5 3.7-10.7 2.8-16a30 30 0 0 0 9-25 26.2 26.2 0 0 0 8.1-16.8c.5-5.8-1.2-11.5-4.4-16 1.8-4.4 1.9-9.2.7-13.7 2.7-7 3.2-15-.3-22-1-2-2.2-3.6-3.7-4.9l.5-2.5.2-.6c1-5.4.3-9.7-1.7-15-1.6-4-1.2-7.9-.9-12 .2-1.6.3-3.3.3-5 0-6.6-2.8-13.8-8.3-17a25.2 25.2 0 0 0-8.9-24c-1-9.2-5-18-13-22 .8-8 .1-16-4-23.1A26.9 26.9 0 0 0 413 91.3a36.4 36.4 0 0 0-34.5-31A29.6 29.6 0 0 0 347 41a43.2 43.2 0 0 0-45.7-15.5c-4.9-6-12.4-9.4-20-10.6-7-1.1-13.7-.3-20.5.6-5.3.7-10.6 1.3-16 1-6-.2-11.5-2.2-17-4.2s-11-3.9-16.9-4.2Z" /><path d="M110 337.2c-5.2-7.5-12.7-15.6-22.6-15-6.3.3-13.6 4.8-13.3 11.7 0 .6.7.9 1 .5 2.8-3 6.6-4.3 10.4-3.6-4 1.7-7.6 5.6-6 10 1 2.8 4 5.2 7.1 4a7.7 7.7 0 0 0 5-4.9l.3-1 .6-1v-.1l.4-.5 1-1.5c2 2.4 3.4 5.3 4.7 8 3.7 7.7 16.4.3 11.4-6.6Z" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c" /></g></g></g>
   </g>
 
@@ -843,17 +958,34 @@
       <path d="M1199.0,532.0 Q1191.0,580.7 1185.0,632.0"
             fill="none" stroke="var(--chair-wood)" stroke-width="6" stroke-linecap="round"/>
     </g>
+    <!-- Closed filled trouser legs ending cleanly inside shoe collars (ZERO round-cap hernia beneath soles!) -->
     <g>
-      <path d="M1206,518 L1138,522 C1122,523 1118,536 1122,550 L1132,616" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M1206,518 L1138,522 C1122,523 1118,536 1122,550 L1132,616" fill="none" stroke="#394054" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M1228,522 L1148,528 C1132,529 1128,542 1132,556 L1150,618" fill="none" stroke="var(--ink-char)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M1228,522 L1148,528 C1132,529 1128,542 1132,556 L1150,618" fill="none" stroke="#485069" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M1142,620 C1142,612 1118,612 1106,620 C1102,624 1104,631 1112,631 L1138,631 C1142,631 1143,626 1142,620 Z" fill="#6B3C4B" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M1162,621 C1162,613 1137,613 1124,621 C1120,625 1122,632 1130,632 L1158,632 C1162,632 1163,627 1162,621 Z" fill="#82495A" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Far leg (#394054) -->
+      <path d="M1208,504 L1136,506 C1116,507 1106,522 1108,548 L1118,618 L1145,618 L1138,546 C1138,538 1142,535 1150,534 L1208,532 Z"
+            fill="#394054" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Near leg (#485069) -->
+      <path d="M1245,516 L1148,515 C1126,515 1116,528 1120,554 L1137,620 L1166,620 L1152,554 C1151,544 1156,541 1164,540 L1226,539 C1240,539 1247,530 1245,516 Z"
+            fill="#485069" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Subtle knee crease hint -->
+      <path d="M1154,542 C1160,540 1166,539 1172,539" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/>
+      <!-- Far shoe flat on floor y=631 -->
+      <path d="M1143,618 C1145,622 1145,628 1142,631 L1107,631 C1103,628 1104,623 1108,620 C1114,616 1123,615 1130,618 C1135,619 1140,619 1143,618 Z"
+            fill="#6B3C4B" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M1143,628 L1106.5,628" stroke="#3B1E27" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Near shoe flat on floor y=632 -->
+      <path d="M1164,620 C1167,624 1167,629 1164,632 L1128,632 C1124,629 1125,623 1130,620 C1136,616 1145,616 1151,619 C1156,621 1161,621 1164,620 Z"
+            fill="#82495A" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M1164.5,629 L1127.5,629" stroke="#472430" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M1158,623 C1152,621.5 1144,621.5 1138,623.5" fill="none" stroke="#AD6E82" stroke-width="1.7" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <path d="M1176,426 L1124,478" fill="none" stroke="var(--ink-char)" stroke-width="31" stroke-linecap="round"/>
-    <path d="M1176,426 L1124,478" fill="none" stroke="#CE8F38" stroke-width="24" stroke-linecap="round"/>
-    <ellipse cx="1114" cy="482" rx="12" ry="8.5" fill="#D49F77" stroke="var(--ink-char)" stroke-width="2.8"/>
+    <!-- Far arm resting naturally toward tabletop edge (tapered sleeve -> cream cuff -> relaxed resting hand!) -->
+    <path d="M1176,422 L1128,468 L1118,484 L1132,491 C1152,476 1170,458 1184,438 Z"
+          fill="#CE8F38" stroke="var(--ink-char)" stroke-width="3.0" stroke-linejoin="round"/>
+    <path d="M1131,465 L1118,483 L1125,488 L1138,470 Z" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M1119,484 C1111,485 1102,482 1100,476 C1099,470 1106,466 1114,468 C1120,469 1124,471 1127,473 L1119,484 Z"
+          fill="#D49F77" stroke="var(--ink-char)" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- Far hand relaxed crease detail + sculpted soft-rounded mug fingers -->
+    <path d="M1105,474 C1109,475 1114,476 1118,475 M1108,479 C1111,480 1115,480 1118,479.5" fill="none" stroke="var(--ink-char)" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
     <!-- Seamless neck matching #d49f77 -->
     <path d="M1182.5,382.0 L1182.5,412.0 Q1199.0,422.0 1215.5,412.0 L1215.5,382.0 Z" fill="#D49F77"/><path d="M1182.5,392.0 L1182.5,412.0 M1215.5,392.0 L1215.5,412.0" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round"/>
     <path d="M1246,424 C1238,404 1216,398 1192,402 C1170,406 1158,424 1162,450 L1170,524 L1246,522 Z"
@@ -861,19 +993,35 @@
     <path d="M1180,404 L1192,422 L1204,404 L1216,420 L1224,404" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.4" stroke-linejoin="round"/>
     <circle cx="1192" cy="444" r="2.8" fill="#FFF8ED"/>
     <circle cx="1192" cy="468" r="2.8" fill="#FFF8ED"/>
-    <!-- Near left arm lifted cheerfully with ceramic mug in toast + proper wrapped cuff! -->
-    <path d="M1208,428 C1176,454 1138,452 1118,428" fill="none" stroke="var(--ink-char)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M1208,428 C1176,454 1138,452 1118,428" fill="none" stroke="var(--ochre)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(1124.0 434.0) rotate(118.0)"><rect x="-14.5" y="-4.5" width="29.0" height="9.0" rx="3.8" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.6"/></g>
+    <!-- Near left arm lifted cheerfully with ceramic mug in toast (clean shoulder blend, exact cuff, zero bulge behind mug!) -->
+    <path d="M1208,418 C1216,428 1212,446 1198,456 C1174,472 1142,468 1118,438 L1132,420 C1150,440 1170,438 1190,422 Z"
+          fill="var(--ochre)" stroke="none"/>
+    <path d="M1211,422 C1216,436 1210,448 1198,456 C1174,472 1142,468 1118,438"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M1190,422 C1170,438 1150,440 1132,420"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Cream buttoned cuff flush across wrist opening -->
+    <path d="M1132,418 L1115,439 L1122,445 L1139,424 Z" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="1135.5" y1="421" x2="1118.5" y2="442" stroke="#E0D2C0" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Back palm/wrist bridging cuff behind mug handle -->
+    <path d="M1126,420 C1119,418 1113,422 1112,429 C1111,436 1117,440 1122,438 L1130,423 Z"
+          fill="#D49F77" stroke="var(--ink-char)" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Berry Ceramic Mug -->
     <g transform="translate(1096 422)">
-      <path d="M11,-7 C21,-7 21,8 10,8" fill="none" stroke="var(--ink-char)" stroke-width="6.5" stroke-linecap="round"/>
-      <path d="M11,-7 C21,-7 21,8 10,8" fill="none" stroke="#8D3652" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M11,-8 C23,-8 23,9 10,9" fill="none" stroke="var(--ink-char)" stroke-width="6.6" stroke-linecap="round"/>
+      <path d="M11,-8 C23,-8 23,9 10,9" fill="none" stroke="#8D3652" stroke-width="2.8" stroke-linecap="round"/>
       <rect x="-12" y="-12" width="24" height="24" rx="5" fill="#8D3652" stroke="var(--ink-char)" stroke-width="2.6"/>
+      <path d="M-8,-4 L-8,6" stroke="#C7748F" stroke-width="2.1" stroke-linecap="round" opacity="0.55"/>
       <ellipse cx="0" cy="-11" rx="11" ry="3.2" fill="#FFF8ED" stroke="var(--ink-char)" stroke-width="1.8"/>
       <ellipse cx="0" cy="-11" rx="8.5" ry="2.2" fill="#7B4B31"/>
     </g>
-    <path d="M1108,417 C1121,417 1124,433 1112,435 C1103,436 1102,423 1108,417 Z" fill="#D49F77" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
-    <path d="M1109,423 L1118,424 M1109,428 L1118,429" stroke="var(--ink-char)" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+    <!-- Soft rounded thumb on top of handle + 4 gently curved fingers hugging mug handle loop -->
+    <path d="M1107,415 C1112,411 1120,412 1122,417 C1123,420 1118,421.5 1112,419.5 C1108,418.5 1106,417 1107,415 Z"
+          fill="#D49F77" stroke="var(--ink-char)" stroke-width="1.9" stroke-linejoin="round"/>
+    <rect x="1109.5" y="418.5" width="12.5" height="4.8" rx="2.4" fill="#D49F77" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="1109" y="423.2" width="13.5" height="4.9" rx="2.4" fill="#D49F77" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="1109.5" y="428" width="12.5" height="4.8" rx="2.4" fill="#D49F77" stroke="var(--ink-char)" stroke-width="1.8"/>
+    <rect x="1110.5" y="432.8" width="10.5" height="4.5" rx="2.2" fill="#D49F77" stroke="var(--ink-char)" stroke-width="1.8"/>
     <g transform="rotate(-3.0 1186.0 397.0)"><g transform="translate(1259.4 284.7) scale(-0.2050 0.2050)"><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M391.8 167.6c-30-41.4-85.4-53.3-133.4-43.2-93.8 17-183.4 88.7-200 186C32.5 369.3 49.1 462 124.3 469c10.7.6 21.3-1.9 32-.6 65.5 10.5 142.9 55.3 200.8 2.5 3 2 6.7 3 10 1.8 24.7-9.5 25.8-37.1 28-59.8 2.6-29.3 5.2-58.6 7.6-87.9.8-50.6 20.9-113.7-10.9-157.4Z" fill="#d49f77" /><path d="M210 62.2c39.4-2.1 112.2 16 146.7 37.2 56.1 34.5 60.5 103.5 58.2 115.4-.9 4.5-3.7 8.7-8 7.3 3.7 31.4 3.4 49.3 4 80.8l.4 21 .6 42c1.4-.5 2.8.2 3.3 1.5.2.4-.3.6-.5.4-2.5-2.2-.7 2.8.1 3.8 1.2 1.4 3.2 2.7 4.6 3.9l3.8 3.2 3.8 3.3c4.8 4.2 9.5 8.4 14 13l1.3 1.2c8.3 8.4 18.7 16.6 23.9 27.4 4.9 10.4 3.4 22.2-4.8 30.5-3 3-6.5 5.3-10.2 7a36 36 0 0 1 .6 37.2 36.5 36.5 0 0 1-33.5 16.5c-.4 1.6-1 3.2-1.9 4.7-5.1 9.5-15.4 10.8-25.1 10.3h-.4c-22-1.3-43-6.8-62.2-17.5-6.7.5-12.6-5-14-11-3.4-.1-7-.4-10.5-.8a80 80 0 0 1-31-9c-1.4-.8-.8-3 .8-3 11.5-.3 23 .5 34.3-.7 10.5-1.2 21.7-4 31.5-8 17.5-7 32.6-19 40.9-35.7 10.8-21.6 9.8-47.4 11-70.8 1.2-26 2.8-51.8 4.5-77.7l.9-12.4a541 541 0 0 1 7.2-62.2c-12.7 1.1-65.2-17.8-81.6-48.7-31 65.8-188.1 38.9-195 140.2-.1.9-1.5.6-1.5-.2l-.2-2.3-.1-3.4v-1.1h-2.5c0 .3-.5.4-.6.1-2.3-6.6-13.4-4.5-18.2-2.9a43.6 43.6 0 0 0-12.2 6.3 36.5 36.5 0 0 0-15 21.8c-3.6 17.2 7.4 34.8 22 43.1 9.2 5.3 19.3 8.7 28 14.6 7.9 5.3 15.1 11.4 21.4 18.4 25 27.7 39.6 69.7 27.8 106.2-.9 2.8-3.3 6-6.4 6.5-5.2.7-10.4 0-13.4-5-1.1-2-1.6-4.1-1.5-6.3-2 7-8.6 13.8-14.6 16.4a26.9 26.9 0 0 1-24.8-2.1l-1 .7c-11.7 8.7-25 16.6-40 15A39 39 0 0 1 47 522.7a115 115 0 0 1-25.6 10.6l-1 .3c-12.1 3.3-27.7 6.4-39.1-.4-11-6.5-14.6-20.6-12-32.5a33 33 0 0 1 1.2-4c-8.3.4-16.5-.4-24.3-2.9-8-2.4-15.6-7.2-19.5-14.9a34.8 34.8 0 0 1 0-27.5 111 111 0 0 1 23.8-37.9c10-10.6 21.9-19.6 34.3-27.1l2.1-1.3c11.2-6.6 24.7-14.4 38-14l-.2-.4c-2-14.8-1.7-29.8-2.2-44.6-.4-13.7-1-27.4-1.3-41-.5-23.3-.3-46.6 2.7-69.7 2.7-20.5 7.6-40.4 16.4-59.2a135.3 135.3 0 0 1 40.5-49.7c36.1-27.8 84-42 129-44.3Zm-123 273c4-7.5 13-9.8 20.8-8.5 11 1.9 18.5 11.5 25 19.8 6.8 8.7-7.4 16.9-11 8.5l-.8-2c-3-6.7-6.4-13.7-12.3-18-6.4-4.7-15.3-5.4-20.9.8-.4.4-1-.2-.8-.7Z" fill="#2e1d2c" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c" /></g></g></g>
   </g>
 
@@ -906,43 +1054,79 @@
       <!-- Stretcher brace -->
       <line x1="334.7" y1="616.0" x2="429.8" y2="616.0" stroke="var(--ink-char)" stroke-width="8.5" stroke-linecap="round"/>
       <line x1="334.7" y1="616.0" x2="429.8" y2="616.0" stroke="var(--chair-dark)" stroke-width="3.6" stroke-linecap="round"/>
-      <!-- Near legs -->
+      <!-- Near legs (front-right leg tucked cleanly behind shoe sole so zero dark tip peeks below heel!) -->
       <path d="M342.7,564.0 Q332.7,605.0 322.7,650.0"
             fill="none" stroke="var(--ink-char)" stroke-width="11.5" stroke-linecap="round"/>
       <path d="M342.7,564.0 Q332.7,605.0 322.7,650.0"
             fill="none" stroke="var(--chair-wood)" stroke-width="6" stroke-linecap="round"/>
-      <path d="M419.8,564.0 Q427.8,605.0 433.8,650.0"
+      <path d="M419.8,564.0 Q427.8,604.0 433.0,644.0"
             fill="none" stroke="var(--ink-char)" stroke-width="11.5" stroke-linecap="round"/>
-      <path d="M419.8,564.0 Q427.8,605.0 433.8,650.0"
+      <path d="M419.8,564.0 Q427.8,604.0 433.0,644.0"
             fill="none" stroke="var(--chair-wood)" stroke-width="6" stroke-linecap="round"/>
     </g>
+    <!-- Closed filled trouser legs ending cleanly inside shoe collars (ZERO round-cap hernia beneath soles!) -->
     <g>
-      <path d="M406,546 L458,552 C472,554 476,566 472,582 L456,636" fill="none" stroke="var(--ink-char)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M406,546 L458,552 C472,554 476,566 472,582 L456,636" fill="none" stroke="#C7B198" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M380,548 L442,558 C456,560 460,572 456,588 L436,638" fill="none" stroke="var(--ink-char)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M380,548 L442,558 C456,560 460,572 456,588 L436,638" fill="none" stroke="#D9C5AD" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M446,638 C446,628 470,628 482,638 C486,642 484,650 476,650 L450,650 C446,650 445,645 446,638 Z" fill="#633245" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M424,640 C424,630 448,630 462,640 C466,644 464,652 456,652 L428,652 C424,652 423,647 424,640 Z" fill="#7D3E55" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Far leg (#C7B198) -->
+      <path d="M406,532 L458,536 C480,538 492,554 486,580 L472,638 L445,638 L455,580 C456,570 452,566 444,565 L404,560 Z"
+            fill="#C7B198" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Near leg (#D9C5AD) -->
+      <path d="M358,540 L444,543 C466,545 478,560 472,586 L451,640 L421,640 L437,586 C438,576 434,572 426,571 L372,566 C360,564 354,554 358,540 Z"
+            fill="#D9C5AD" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Subtle knee fold crease -->
+      <path d="M437,573 C431,571 425,570 419,569" fill="none" stroke="var(--ink-char)" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
+      <!-- Far berry loafer flat on floor y=650 -->
+      <path d="M447,638 C444,642 444,647 447,650 L482,650 C486,647 485,642 480,638 C474,634 465,634 459,637 C454,639 450,639 447,638 Z"
+            fill="#633245" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M446.5,647 L482.5,647" stroke="#361824" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Near berry loafer flat on floor y=652 -->
+      <path d="M423,640 C420,644 420,649 423,652 L462,652 C466,649 465,643 459,639 C452,635 443,635 437,638 C432,640 427,641 423,640 Z"
+            fill="#7D3E55" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M422.5,649 L462.5,649" stroke="#421D2B" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M430,643 C437,641 445,641 452,643.5" fill="none" stroke="#A65E79" stroke-width="1.7" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <path d="M426,456 L472,492" fill="none" stroke="var(--ink-char)" stroke-width="31" stroke-linecap="round"/>
-    <path d="M426,456 L472,492" fill="none" stroke="#59334B" stroke-width="24" stroke-linecap="round"/>
+    <!-- Far arm supporting phone cleanly from behind (no ugly dark semicircle poking right!) -->
+    <path d="M422,448 L466,478 L458,494 L416,468 Z" fill="#59334B" stroke="var(--ink-char)" stroke-width="3.0" stroke-linejoin="round"/>
+    <path d="M460,473 L469,480 L463,491 L454,485 Z" fill="#9BB892" stroke="var(--ink-char)" stroke-width="2.2" stroke-linejoin="round"/>
     <!-- Seamless neck matching #e6b593 -->
     <path d="M379.0,414.0 L379.0,446.0 Q396.0,456.0 413.0,446.0 L413.0,414.0 Z" fill="#E6B593"/><path d="M379.0,424.0 L379.0,446.0 M413.0,424.0 L413.0,446.0" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linecap="round"/>
     <path d="M350,456 C360,438 380,434 404,436 C426,438 438,456 434,482 L424,554 L348,552 Z"
           fill="var(--plum)" stroke="var(--ink-char)" stroke-width="3.4" stroke-linejoin="round"/>
     <path d="M374,436 C386,452 406,452 416,437" fill="var(--mint)" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
-    <line x1="354" y1="544" x2="420" y2="546" stroke="var(--mint)" stroke-width="7" stroke-linecap="round"/>
-    <path d="M374,464 C394,506 434,514 460,498" fill="none" stroke="var(--ink-char)" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M374,464 C394,506 434,514 460,498" fill="none" stroke="var(--plum)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="translate(452.0 499.0) rotate(60.0)"><rect x="-14.5" y="-4.8" width="29.0" height="9.5" rx="4.0" fill="var(--mint)" stroke="var(--ink-char)" stroke-width="2.6"/></g>
+    <!-- Clean full-width bottom ribbed mint hem flush with sweater borders -->
+    <path d="M349.5,541 L424.8,543.5 L423.8,553 L348.8,550.8 Z" fill="var(--mint)"/>
+    <path d="M349.5,541 L424.8,543.5" fill="none" stroke="var(--ink-char)" stroke-width="2.0" stroke-opacity="0.28"/>
+    <path d="M348.8,550.8 L423.8,553" fill="none" stroke="var(--ink-char)" stroke-width="3.2" stroke-linejoin="round"/>
+    <!-- Near left arm sweeping smoothly into mint cuff (NO dark shoulder donut, snug cuff!) -->
+    <path d="M372,456 C360,466 364,488 382,504 C402,520 432,524 456,512 L446,488 C428,496 408,492 396,476 Z"
+          fill="var(--plum)" stroke="none"/>
+    <path d="M366,460 C358,474 366,492 382,504 C402,520 432,524 456,512"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M396,476 C408,492 428,496 446,488"
+          fill="none" stroke="var(--ink-char)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+    <!-- Mint ribbed cuff perpendicular to wrist opening (covers sleeve edge cleanly!) -->
+    <path d="M445,485 L461,511 L453,516 L437,490 Z" fill="var(--mint)" stroke="var(--ink-char)" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="441.5" y1="487.5" x2="457.5" y2="513.5" stroke="#A9C49B" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Near hand wrist/palm wrapping naturally behind lower-left bezel -->
+    <path d="M449,490 C456,488 465,492 468,499 C471,506 466,511 458,509 Z"
+          fill="#E6B593" stroke="var(--ink-char)" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Smartphone held cleanly between both hands (all 3 message bars unobstructed!) -->
     <g transform="translate(470 486) rotate(-14)">
       <rect x="-13" y="-21" width="26" height="40" rx="5" fill="#2E1D2C" stroke="var(--ink-char)" stroke-width="2.4"/>
-      <rect x="-9" y="-16" width="18" height="30" rx="2.5" fill="#FFF8ED"/>
-      <rect x="-6" y="-11" width="12" height="5" rx="1.5" fill="#D4E5CA"/>
-      <rect x="-6" y="-3" width="10" height="4" rx="1.5" fill="#F5CC6B"/>
-      <rect x="-6" y="4" width="12" height="4" rx="1.5" fill="#EEAE9B"/>
+      <line x1="-3.5" y1="-18.3" x2="3.5" y2="-18.3" stroke="#5A4557" stroke-width="1.4" stroke-linecap="round"/>
+      <rect x="-9.5" y="-15.5" width="19" height="30" rx="2.5" fill="#FFF8ED"/>
+      <rect x="-6.5" y="-11" width="12.5" height="5" rx="1.5" fill="#D4E5CA"/>
+      <rect x="-6.5" y="-3" width="10.5" height="4" rx="1.5" fill="#F5CC6B"/>
+      <rect x="-6.5" y="4" width="12.5" height="4" rx="1.5" fill="#EEAE9B"/>
+      <!-- 3 neat far fingertips gripping around the RIGHT bezel edge cleanly! -->
+      <path d="M11.5,-7.5 C15.2,-7.5 16,-4.2 12,-3.2 C15.8,-2.8 16.5,0.6 12.2,1.6 C15.8,2.0 16.4,5.4 12.0,6.2 L10.2,6.2 C9.6,2.0 9.6,-3.2 11.5,-7.5 Z"
+            fill="#E6B593" stroke="var(--ink-char)" stroke-width="1.8" stroke-linejoin="round"/>
+      <line x1="11.2" y1="-3.0" x2="14.2" y2="-3.0" stroke="var(--ink-char)" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      <line x1="11.2" y1="1.6" x2="14.5" y2="1.6" stroke="var(--ink-char)" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
     </g>
-    <path d="M454,492 C464,488 476,494 472,504 C466,510 452,508 454,492 Z" fill="#E6B593" stroke="var(--ink-char)" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Near thumb resting gracefully along the lower-left bezel corner (does NOT cover chat bars!) -->
+    <path d="M453,492 C459,489 467,491 469,496 C471,500 467,504 460,504 C456,504 452,501 452,497 Z"
+          fill="#E6B593" stroke="var(--ink-char)" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M458,495 C462,494 465,495 466,497" fill="none" stroke="var(--ink-char)" stroke-width="1.3" stroke-linecap="round" opacity="0.38"/>
     <g transform="rotate(2.0 396.0 432.0)"><g transform="translate(320.4 312.3) scale(0.2160 0.2160)"><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M120.4 26.5c63-3.4 118.9-21.1 163.2 18.5 0 0 71.8-53.6 83.8-33.2 8 13.7-3.1 32-.2 49 19.5 33 18.4 89.2 19.5 102.4 2.8 33.1 20.2 157.9 20.2 187.5 0 15.1-12.4 54.7-20.2 76.8-17.3 49-50.3 74-104.4 74-54 0-142.4-45.2-170.7-85.3-2.5-3.5-18.5 6.7-35.3-11C58 385.7 48 349 48 327c0-27.8-18-47.1-15.9-82.8 4.7-79.5 21-214 88.3-217.8Z" fill="#e6b593" /><path d="M367.4 11.6c8 13.7-3 32 0 49 7.4 12.7 11.9 29 14.6 44.8l-14.8 7.8-5.4.8c-88.2 13-144.6 24.7-169 35.1-24.6 10.5-54.5 47.5-89.7 110.8l-1 2-7 47.2-32 9.8-15 7.1c-.4-27.3-18-46.6-16-81.9 4.7-79.5 21-214 88.4-217.8 63-3.4 118.8-21.1 163.2 18.5C331.5 9.1 359.4-2 367.4 11.6Z" fill="#8d3652" /><path d="M113.4-66h2.5l2.7.4a22 22 0 0 1 12 6.8l.2.3a31 31 0 0 1 4.1 3.7l.7-.6 2-1.6c3-2.6 6.6-4.5 10.4-5.6l.5-.1h.3c2.7-1 5.6-1.4 8.4-1.4 3.5-.1 6.9.4 10 1.7 3.9 1.6 7.2 4 10 7 1.8 1.6 3.4 3.2 5 5a37.5 37.5 0 0 1 8.6 14.9 170.7 170.7 0 0 1 27-1.3 132.3 132.3 0 0 1 45.9 9.9c3.6 1.4 7.1 3.3 10.4 5.5l2.8 1.7 4.1 2.5c3.2 2 6.3 4.4 9.2 7A99.8 99.8 0 0 1 301.1 0c6.3 3.4 12 7.8 17.2 13a128.4 128.4 0 0 1 28.2-11.9 98.6 98.6 0 0 1 18.8-3.5l4.1-.3 1.8-.2h1.5c.4-.1 1 .9 1 1.3l.1.3.9 1h.8c.7 0 1.6 1.3 2.1 1.9l.4.4a4 4 0 0 1 1 2c.6 4.1 1 8.3 1.5 12.5.1 3.1 0 6.2-.5 9.3l-1.2 9-2 6.3-.7 2.4c-1.6 5.3-3.5 10.4-5.7 15.4 1.6 1.8 3.1 3.6 4.5 5.6l1 1 .4-.3c.5-.2.8 0 1.1.4 3.2 3 5.4 6.6 6.9 10.6l.8 2 .5 1.1a73.7 73.7 0 0 1 4.1 16.9 312 312 0 0 1 5.5 22 5 5 0 0 1-.2 3l.9 1 1.6 1.5c2.7 2.7 5.5 5.6 7.5 8.8 2 3.3 3.6 6.9 5.3 10.4l.3.8.8 1.5a37 37 0 0 1 4 14.6 30.3 30.3 0 0 1-1.9 15.6c-1 4.6-3.5 8.8-7.3 11.5-.9.8-1.7 1.5-2.7 2a8.4 8.4 0 0 1-6.8.9h-.3l-.8-.3c.4.3.6.7 0 1a5 5 0 0 1-1.6.5c.2.3.2.6-.2.8-1 .5-1.8.7-2.6.5l.2 1.4c1.3 10.5 2.5 12.6 3.5 24 .7 11.5 1.8 23 3.3 34.5l.5 4.2a444.4 444.4 0 0 0 10 56.8c1.5 4.4 2.5 8.8 3 13.4a133 133 0 0 1 1.8 14.1c1.1 3 1.7 6.1 1.7 9.3.1 4.2 0 8.4-.5 12.6-.2 4.4-.8 8.7-1.8 13a73.5 73.5 0 0 1-4.6 17 164.8 164.8 0 0 1-20.2 44c-5 7.8-10.3 15.4-16.4 22.4A153.4 153.4 0 0 1 304 504a99.8 99.8 0 0 1-47 2.8 96 96 0 0 1-19.5-4.7c-5.2-1.8-10-4-15-6.3a80 80 0 0 1-21.4-15.7c-.5-.4-.2-1 .4-1.2h.2l-.7-.7-.2-.1-.3-.3c-.4-.4 0-1.1.3-1.3h.5v-.2l-.1-.2h-.2c-.5-.5-.2-1.2.4-1.4h1.3l.2.1-.4-.3c-.6-.5-.4-1 .3-1.3.6 0 1.1.2 1.7.3h.4l.6.3-1-1c-.4-.2 0-1 .3-1.2.4-.3 1.2 0 1.6.3.9.1 2 .5 2.5.9l3.7 3.3c.8.3 1.5.6 2.1 1 1.4 1.5 3 2.8 4.5 4l1.1.8.6.4 6.6 3.9 24 8.1 1.2.3 7.7 1c5.2.5 10.3.5 15.4 0a106 106 0 0 0 30.1-6 141.3 141.3 0 0 0 29.3-15.4 181.4 181.4 0 0 0 19.8-17.5l.9-.8 5.3-6.3 1.6-1.9c6.6-8.1 12.5-17 17.7-26 5.2-9 9.5-18.5 13-28.3 1-3.5 2-7 2.8-10.6a58.3 58.3 0 0 0 3.3-15.8v-1.4l.1-.7a85.7 85.7 0 0 0 .6-8.4v-8.7l-.1-.8-.3-2-1.3-11.8-.6-4.5-.4-2.6-.2-1.5a99 99 0 0 0-1.7-8l-.3-1.1-1.8-8.8-2-8.6a681.6 681.6 0 0 1-9.8-73.1c-.7-8.6-1-17.3-1.2-26 0-.4.2-.7.6-.9v-1.6c-.1-1.5-.1.3-.2-1.4v-5.3c-5.3.4-8.9 0-14-.2h-1c-4.7-.3-9.4-.8-14-1.6 0 .3-.2.4-.5.5h-1.4l.2.7c0 .3-.1.5-.5.6h-1.3a30.2 30.2 0 0 1-10-1l-3-.8-7.5-2.4c-2.6-.6-5.3-.8-8-.1-3 .7-5.4 2-8.5 1.2l-1.8-.7h-.8c-3.2-.5-6-2.5-9-3.6a5 5 0 0 0-3.2.2l-.3.2-1 .7-1.2 1.5-.6.7a15 15 0 0 1-3.6 3.4 9.1 9.1 0 0 1-6.2 2.6c-1.3 0-2.7-.3-4-.7-5 1.6-10.3 1.9-15.3.4a22.1 22.1 0 0 1-8.3-3c-3.5 1.4-6.9 3.4-10.2 5l-.8.5A22.7 22.7 0 0 1 234 197a139.8 139.8 0 0 1-14.8-1.8l-.7-.1-2.4-.4-2-.4-1 .4c-8 3-16.7 5.4-24.8 3.3a22 22 0 0 1-10-3.9l-1.3-.8h-.1l-.1-.1a11 11 0 0 1-6.5-11.2c-.3-1.5-.3-3 0-4.6l-4.3 5a334.7 334.7 0 0 0-15.7 20.1l-1 1.6c-2.8 3.8-5.3 7.8-7.6 11.8l-7.3 12c-3.2 3.5-6.3 7.2-9.4 11l-1.2 1.5-4.4 5.7a116.5 116.5 0 0 0-13.4 24.3 97.3 97.3 0 0 0-5.2 20.7v1a60 60 0 0 0-.3 3.5l.7.5.7.3.6.1c1 .3 2.5 1 2.1 1.6l-1.9 3.7c.2.2.3.5.2.7l-4 7.4v.2l3.1 1.7c2 1.2 3.5 2.6 4.9 4.2 1.4.9 2.8 1.8 4 2.9a30.5 30.5 0 0 1 6.8 11.3c.3 1 .5 2.1.5 3.3-1.2 8.5-11 2.7-11.2 2a26 26 0 0 0-6.3-12.3l-.1-.1c-2-.9-4-1.8-6-2.4l-1 .1c.3.5.1 1-.6 1.1-3.1.6-6.3.8-9.5.5l-4.9-.7c-2 .8-4 1.8-5.7 3l-.6.4h-.1A38.8 38.8 0 0 0 60.7 341l-.3.7A55.7 55.7 0 0 0 66 380 316 316 0 0 0 76 395.2l3.4 4.5a172 172 0 0 1 6.9 6.8l3.1 1.7 1.3.4c2 1 4.1 1.5 6.4 1.6 3 .2 5.8-.2 8.6-1l.6-.3.4-.1c1.5-1 3-2.2 4.3-3.6.3-.3.8-.3 1.5-.2l1-1.1c.2-.3.6-.3.9 0 1-.2 3.5 1.3 2.8 2l-.3.6 1.3.7c2 .6 5.2 2.7 5 3.3h-.1c-.5 1-1.1 1.8-2 2.4l-.2.2-.6.4c.9.5 1.6 1.1 1.2 1.5l-.5 1 5 6.2c1.7 3.7 3.8 7 6.3 10.2 2 3.5 4.5 6.5 7.5 9.3l.7.7 6.7 4.5 1 .6c.5.3 1.4.7 1 1.5l-.2.2c1.5 1 3 1.9 4.6 2.7h.1c.6.5 1.4 1.2.6 1.7-.7.5-2.6-.8-3.5-1.4l-.6-.1.9.5.4.2c.4.3 2.1 1.4 1 1.9-.7 0-1.2-.1-1.7-.5l-1.8-.9c.2.3.2.6-.3.8a3 3 0 0 1-.5 0c1.2.8 2.4 1.5 3.7 2.1l.2.1c.5.4 1.3 1 .7 1.6-.7.6-2.6-.7-3-1l-1.5-.9a1 1 0 0 1-.4.1l1.3.8.6.4c.8.4 1.9 1 1.5 1.8-.4.7-1.6.1-2.3-.3l-.8-.5-.1-.1v.1c-.5.7-1.4.3-2 0l-.6-.4-2.6-1.6-1.3-.8a82.6 82.6 0 0 1-19.3-15.5c-4.1-4.7-7.3-10.1-10.3-15.6l.2-.6-1-2a29.6 29.6 0 0 1-14.7 0 37.3 37.3 0 0 1-15-6.1l-.7-.6c-1.9-1-3.6-2.2-5.2-3.6a87 87 0 0 1-14.8-16.1l-5.5-7.7a66 66 0 0 1-9.7-26.6 53.5 53.5 0 0 1 0-18.1l-1-.9c0 .3-.2.5-.3.4l-2.3-2.3a53.3 53.3 0 0 1-14-32.6c-.7-5.2 0-10.2.7-15.3 0-.3.2-.5.5-.7l.1-1.2a35.2 35.2 0 0 1-11-25.7c.2-3.2.8-6.4 2-9.3l.2-.3c-5.5-.9-9.9-4.8-13.2-9.6l-.8-.7c-6-5-10-12.2-12.8-19.7a46 46 0 0 1-3.9-13.9v-1a89 89 0 0 1-1.2-23 114.8 114.8 0 0 1-4-21.5v-.5l-.2-1v-.6a139 139 0 0 1 11-62.3l2.2-5.3.7-1.9c8-12.8 20-23.2 30-34.1 3.5-3.8-2.1-9.5-5.6-5.7C16 61.6 8.8 68.6 2.4 76a28.1 28.1 0 0 1-9.3-.8c-4.7-.7-9-2.6-12.8-5.4-5.2-2.4-9.7-7-10.1-13v-1.7c-.5-3 0-6 1.2-8.8a15.2 15.2 0 0 1 5.4-8l.1-.2.7-.6 1-.9a54.8 54.8 0 0 1-3.6-6.9 28.4 28.4 0 0 1-2.2-11.5l-.1-1.5c-.3-4 .2-8.1 1.7-11.8l.3-.9 1-2.5c1.5-3.1 3.6-5.8 6.2-8a25.6 25.6 0 0 1 8-5.3c2.2-1.2 5-2.2 7.2-2.3h.8c.2-5.7 1-12 3.2-17.2 1.3-3.7 3.3-7 6.3-9.5C9-42.6 11.2-44 13.9-45l.5-.2h.1a17 17 0 0 1 7.7-1.6A17.3 17.3 0 0 1 32.8-44l1.5-2.6c2-3.1 4.2-5.8 7-8.3l1-.8 4-3.3c3.2-2.1 6.6-3.8 10.2-4.8 4.1-1.5 8.5-2.2 12.8-2h1.5a38.6 38.6 0 0 1 23.8 10c.8-1 1.7-2 2.8-3l1-.8.7-.7c1.2-1 2.5-2 3.9-2.8 1.5-.9 3.2-1.5 5-1.9 1.7-.6 3.5-1 5.4-1ZM92.8 346.3c.2 0 9.5 3.4 14 5.7h.3c5.3 2.7 8 4.6 12.7 8 .3.3.6.6.6 1 0 4.9-1.2 11-5.3 8.2l-1.8-1-1-.6c-9-5.6-18.5-9.9-28.6-13-.7-.2 4.4-8 5.8-7.5-.8-.3 3.2-.8 3.3-.8Zm95-218.1a4591.5 4591.5 0 0 1-29.5 3 81.9 81.9 0 0 1-23.3-1.4c-1.4 1-2.8 2-4.2 2.8l-15.9 12.1c-10.6 8.4-21 17.3-30.4 27a176.8 176.8 0 0 0-38.2 59.4c-.7.4-1.3 1.2-1.5 2.4-1.5 9-5.8 17.4-7.4 26.4-1.5 9 .5 16.5 6.1 23.6 1.2 1.5 3.7 1.4 5.2.4.3.7 1.8.6 2.4-2.4 2.5-2.7 4.6-5.5 6-9 1-2.6-.7-4.4-2.9-4.7a136.8 136.8 0 0 1 16.2-36.6 151.8 151.8 0 0 1 16.5-20.5l1.2-1.4c.2-.2.5-.2 1 0l1-1.3c.4-.4.8-.2 1 0 .7 0 1.8.6 2.2.8.6.4.8.9.3 1.5l-.3.3c.7.2 1.4.6 1.9 1 1.8.4 4.4 2.1 4 2.7l-2.8 3c.8.5 1.3 1 1.1 1.3A122.8 122.8 0 0 0 64.3 290v.7c-.3 3.5-.3 13-.7 15.3A49.6 49.6 0 0 0 72 309l.8-.3a28.1 28.1 0 0 1 11.6-2h.6l2.1.1v-1.2c-.3 0-.4-.3-.4-.5a66.2 66.2 0 0 1 2.3-26.2 107 107 0 0 1 5.1-15.6c6-14.4 14.6-27.4 23.2-40.4 6.3-9.4 12.2-19 18.8-28.4 5.5-7.9 11.3-15.7 17.5-23a235 235 0 0 1 23.3-24.2c6.7-6 14-11 21.6-15.8.3-.2.8 0 1.2.4l1.2-.8.6-.3c.2-.1.4 0 .6.2l1.5-.8 1.2-.9c-5.7-.2-11.3-.7-16.9-1.2Zm70.5-66.7c-4.5-.9-9-1-13.7-.3-1.9.2-3.8.6-5.7 1 4.3 3.7 7.8 8.5 10 14 2.4 6-7.2 8.6-9.6 2.7-2.3-5.7-6.7-10-12-12.6l-3.3 2a36.4 36.4 0 0 0-10.6 14.3 41.4 41.4 0 0 0-1.5 8c-1 10.3 2 20.4 7 29.3h.3c4.5-2.5 9.3-4.6 14.2-6.3a132.6 132.6 0 0 1 40.1-18l1.2-.3 6.9-1.6 1.4-.2-.2-1.5a43.6 43.6 0 0 0-15.3-27v-.1c-1.7-1-3.5-1.8-5.3-2.4l-.7-.3-3.2-.7Zm-121.9-8.9a161.3 161.3 0 0 0-58.9 5.5l2.3 4.6c3.8 7.7 7.7 15.3 12.3 22.5a108.3 108.3 0 0 0 15.9 19.6c2 1.8 4.3 3.3 6.8 4.6 2 1.4 4 2.7 6.1 3.8l.8.4 7.5 2.9 1.2.3.6.2 1.2.2.8-.5.5-.2c.2-.1.4.1.4.3v.3l1-.6a31.3 31.3 0 0 0 9 2.2h.1v.1h1.1c7.5.8 15.1-.2 22.6-1.5 10.5-1 21-2.3 31.6-3.4.2 0 .3.1.3.3l.7-.1c1-.1 2 1.5 1.3 2l1.5 1.2h.3a43.5 43.5 0 0 1-3.4-8.9l-1-5.2a47.3 47.3 0 0 1-.6-8.5v-2.2l-6-2.1-17.6-2.2a249.4 249.4 0 0 0-22.4 2.1c-.3 0-1-.4-1.4-1l-1.7.2c-.9.1-1.8-1.6-.6-2l1.2-.5.7-.2h-.8c-1 0-2 .2-2.8.3-1.2.1-1-1.4-.1-1.8h.4c-.7-.5-1.3-1.7-.5-2l.2-.1 1.1-.5v-.3l-1.6.2c-.1 0 .6-1 1-1.3l.8-.2c0-.4.7-1.1 1-1.2a102.8 102.8 0 0 1 14.2-3.7c0-.2.2-.3.3-.3a68.4 68.4 0 0 1 32.6 3.7l1 .4 2.8 1.1a40.3 40.3 0 0 1 2.1-6l-1-.5c-.1.4-.6.7-.8.5-7-4.7-14.3-8.6-22-11.7a112.8 112.8 0 0 0-23.8-7.6c-6-1.6-12-2.7-18.3-3.2Zm229 16-2.6 4.2c-4.5 7-10 13.4-16.1 19.1a50 50 0 0 1 12.8 1.6c.2-.2.4-.3.6-.2l.7.5a52.6 52.6 0 0 1 15.5 7v-4.6a82 82 0 0 0-6.3-20.5v-.5c-1.3-2.3-2.9-4.6-4.6-6.7Zm1.3-56.8-6.2 1.5c-3.9.6-7.6 1.6-11.2 3a188 188 0 0 0-14.7 6c-9.3 4.3-18.1 9.7-26.1 16.1l-1.5 1.2a79.2 79.2 0 0 0-5.2 4.9l-5.2 5.6c-2.1 2.3-4.5 4.3-6.5 6.7l-1 1.5 1.1.4c1 .4.8 2.1-.1 1.9l-1-.3c.2.1.3.3.3.4 0 .5-.3 1.2-1 1l-.7-.3-.2 1h.2c.7.2 2 1.3 2 2 .2.5-.2 1-.8 1l-1.3-.6c.3.3.5.6.5.8 0 .5-.4 1.1-1 1a7 7 0 0 1-2.4-1.3c-.2.3-.5.5-.7.4l-.4-.1.3.3.2.2c2.7 3 5.1 6.2 7 9.8l.4-.3 2.8-2.2.3-.3.2-.2-2 .7c.1-.3.6-1 .8-1.1 3-2.6 6-4.8 9.5-6.6a141.6 141.6 0 0 1 24.5-10.2l2.7-.9c.2 0 .3 0 .3.2l.4-.1c.9-.3 2.3 1.2 1.7 1.9l1 .9.2.2h.3c.7-.3 1.9.8 2.6 1.6l.6.6c.4.5 1.3 1.4.2 1.8l-1.2.4c0 .3-.1.5-.5.7l-1.3.4.7.7.4.4c.5.5 1.5 1.5.6 2h-.1l-1.2.4c.1.4 0 .7-.5 1-7.1 2.4-14.2 5.2-21 8.5-5.1 2.8-10.6 5-16.3 6.3-.4.2-1.5-.5-1.9-1.2l-.8.2-.5.1a44 44 0 0 1 2.3 9.8l3.4-.2c7.7-.4 15.6-.2 23.3.7a93 93 0 0 0 11.7-8.2 100.3 100.3 0 0 0 24-31 78 78 0 0 0 8.6-34.8V17.4l-.6-5.7Zm-73.2 67-.8.2.4 1 1-.8c-.2 0-.4-.2-.6-.4Zm71.8-81.2c1.8-.6 3.2-.8 4.1-.3-1.4 0-2.7.2-4 .3Z" fill="#2e1d2c" /></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c" /></g></g></g>
   </g>
 

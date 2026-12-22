@@ -118,14 +118,16 @@
     <g fill="var(--ink-soft)" opacity="0.68">
       <text x="730.50" y="141.97" class="deg-label">30°</text><text x="826.03" y="237.50" class="deg-label">60°</text><text x="826.03" y="498.50" class="deg-label">120°</text><text x="730.50" y="594.03" class="deg-label">150°</text><text x="469.50" y="594.03" class="deg-label">210°</text><text x="373.97" y="498.50" class="deg-label">240°</text><text x="373.97" y="237.50" class="deg-label">300°</text><text x="469.50" y="141.97" class="deg-label">330°</text>
     </g>
-    <path d="M345.39 512.00 L340.72 503.59 L336.32 495.03 L332.21 486.34 L328.38 477.51 L324.84 468.56 L321.60 459.50 L318.66 450.34 L316.02 441.09 L313.68 431.76 L311.65 422.36 L309.93 412.89 L308.52 403.37 L307.42 393.82 L306.63 384.23 L306.16 374.62 L306.00 365.00 L306.16 355.38 L306.63 345.77 L307.42 336.18 L308.52 326.63 L309.93 317.11 L311.65 307.64 L313.68 298.24 L316.02 288.91 L318.66 279.66 L321.60 270.50 L324.84 261.44 L328.38 252.49 L332.21 243.66 L336.32 234.97 L340.72 226.41 L345.39 218.00" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-opacity="0.46" stroke-linecap="round"/>
-    <path d="M345.17 494.84 L341.46 487.28 L337.97 479.61 L334.71 471.85 L331.68 463.99 L328.88 456.04 L326.32 448.02 L323.99 439.93 L321.90 431.77 L320.06 423.55 L318.45 415.28 L317.10 406.96 L315.98 398.62 L315.12 390.24 L314.50 381.84 L314.12 373.42 L314.00 365.00 L314.12 356.58 L314.50 348.16 L315.12 339.76 L315.98 331.38 L317.10 323.04 L318.45 314.72 L320.06 306.45 L321.90 298.23 L323.99 290.07 L326.32 281.98 L328.88 273.96 L331.68 266.01 L334.71 258.15 L337.97 250.39 L341.46 242.72 L345.17 235.16" fill="none" stroke="var(--gold-shade)" stroke-width="1.2" stroke-opacity="0.55" stroke-linecap="round"/>
-    <path d="M854.61 218.00 L859.28 226.41 L863.68 234.97 L867.79 243.66 L871.62 252.49 L875.16 261.44 L878.40 270.50 L881.34 279.66 L883.98 288.91 L886.32 298.24 L888.35 307.64 L890.07 317.11 L891.48 326.63 L892.58 336.18 L893.37 345.77 L893.84 355.38 L894.00 365.00 L893.84 374.62 L893.37 384.23 L892.58 393.82 L891.48 403.37 L890.07 412.89 L888.35 422.36 L886.32 431.76 L883.98 441.09 L881.34 450.34 L878.40 459.50 L875.16 468.56 L871.62 477.51 L867.79 486.34 L863.68 495.03 L859.28 503.59 L854.61 512.00" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-opacity="0.46" stroke-linecap="round"/>
-    <path d="M854.83 235.16 L858.54 242.72 L862.03 250.39 L865.29 258.15 L868.32 266.01 L871.12 273.96 L873.68 281.98 L876.01 290.07 L878.10 298.23 L879.94 306.45 L881.55 314.72 L882.90 323.04 L884.02 331.38 L884.88 339.76 L885.50 348.16 L885.88 356.58 L886.00 365.00 L885.88 373.42 L885.50 381.84 L884.88 390.24 L884.02 398.62 L882.90 406.96 L881.55 415.28 L879.94 423.55 L878.10 431.77 L876.01 439.93 L873.68 448.02 L871.12 456.04 L868.32 463.99 L865.29 471.85 L862.03 479.61 L858.54 487.28 L854.83 494.84" fill="none" stroke="var(--gold-shade)" stroke-width="1.2" stroke-opacity="0.55" stroke-linecap="round"/>
-    <circle cx="348.85" cy="510.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="348.85" cy="220.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="851.15" cy="220.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="851.15" cy="510.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/>
-    <g mask="url(#globe-clear-mask)">
-      <ellipse cx="600.0" cy="365.0" rx="322" ry="72" transform="rotate(-10 600.0 365.0)" fill="none" stroke="var(--gold-shade)" stroke-width="1.45" stroke-opacity="0.54"/>
-      <ellipse cx="600.0" cy="365.0" rx="308" ry="65" transform="rotate(-10 600.0 365.0)" fill="none" stroke="var(--ink)" stroke-width="0.85" stroke-dasharray="4 6" stroke-opacity="0.32"/>
+    <g class="armillary-side-wing">
+      <path d="M345.39 512.00 L340.72 503.59 L336.32 495.03 L332.21 486.34 L328.38 477.51 L324.84 468.56 L321.60 459.50 L318.66 450.34 L316.02 441.09 L313.68 431.76 L311.65 422.36 L309.93 412.89 L308.52 403.37 L307.42 393.82 L306.63 384.23 L306.16 374.62 L306.00 365.00 L306.16 355.38 L306.63 345.77 L307.42 336.18 L308.52 326.63 L309.93 317.11 L311.65 307.64 L313.68 298.24 L316.02 288.91 L318.66 279.66 L321.60 270.50 L324.84 261.44 L328.38 252.49 L332.21 243.66 L336.32 234.97 L340.72 226.41 L345.39 218.00" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-opacity="0.46" stroke-linecap="round"/>
+      <path d="M345.17 494.84 L341.46 487.28 L337.97 479.61 L334.71 471.85 L331.68 463.99 L328.88 456.04 L326.32 448.02 L323.99 439.93 L321.90 431.77 L320.06 423.55 L318.45 415.28 L317.10 406.96 L315.98 398.62 L315.12 390.24 L314.50 381.84 L314.12 373.42 L314.00 365.00 L314.12 356.58 L314.50 348.16 L315.12 339.76 L315.98 331.38 L317.10 323.04 L318.45 314.72 L320.06 306.45 L321.90 298.23 L323.99 290.07 L326.32 281.98 L328.88 273.96 L331.68 266.01 L334.71 258.15 L337.97 250.39 L341.46 242.72 L345.17 235.16" fill="none" stroke="var(--gold-shade)" stroke-width="1.2" stroke-opacity="0.55" stroke-linecap="round"/>
+      <path d="M854.61 218.00 L859.28 226.41 L863.68 234.97 L867.79 243.66 L871.62 252.49 L875.16 261.44 L878.40 270.50 L881.34 279.66 L883.98 288.91 L886.32 298.24 L888.35 307.64 L890.07 317.11 L891.48 326.63 L892.58 336.18 L893.37 345.77 L893.84 355.38 L894.00 365.00 L893.84 374.62 L893.37 384.23 L892.58 393.82 L891.48 403.37 L890.07 412.89 L888.35 422.36 L886.32 431.76 L883.98 441.09 L881.34 450.34 L878.40 459.50 L875.16 468.56 L871.62 477.51 L867.79 486.34 L863.68 495.03 L859.28 503.59 L854.61 512.00" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-opacity="0.46" stroke-linecap="round"/>
+      <path d="M854.83 235.16 L858.54 242.72 L862.03 250.39 L865.29 258.15 L868.32 266.01 L871.12 273.96 L873.68 281.98 L876.01 290.07 L878.10 298.23 L879.94 306.45 L881.55 314.72 L882.90 323.04 L884.02 331.38 L884.88 339.76 L885.50 348.16 L885.88 356.58 L886.00 365.00 L885.88 373.42 L885.50 381.84 L884.88 390.24 L884.02 398.62 L882.90 406.96 L881.55 415.28 L879.94 423.55 L878.10 431.77 L876.01 439.93 L873.68 448.02 L871.12 456.04 L868.32 463.99 L865.29 471.85 L862.03 479.61 L858.54 487.28 L854.83 494.84" fill="none" stroke="var(--gold-shade)" stroke-width="1.2" stroke-opacity="0.55" stroke-linecap="round"/>
+      <circle cx="348.85" cy="510.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="348.85" cy="220.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="851.15" cy="220.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/><circle cx="851.15" cy="510.00" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.15"/>
+      <g mask="url(#globe-clear-mask)">
+        <ellipse cx="600.0" cy="365.0" rx="322" ry="72" transform="rotate(-10 600.0 365.0)" fill="none" stroke="var(--gold-shade)" stroke-width="1.45" stroke-opacity="0.54"/>
+        <ellipse cx="600.0" cy="365.0" rx="308" ry="65" transform="rotate(-10 600.0 365.0)" fill="none" stroke="var(--ink)" stroke-width="0.85" stroke-dasharray="4 6" stroke-opacity="0.32"/>
+      </g>
     </g>
     <line x1="685.78" y1="166.77" x2="708.82" y2="113.54" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.72"/>
     <line x1="685.78" y1="166.77" x2="708.82" y2="113.54" stroke="var(--gold)" stroke-width="0.85" stroke-dasharray="2 4" stroke-linecap="round" stroke-opacity="0.9"/>
@@ -138,12 +140,16 @@
     <g transform="translate(491.18 616.46) rotate(203.4)"><circle cx="0" cy="0" r="4.8" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.3"/><circle cx="0" cy="0" r="1.8" fill="var(--ink)"/></g>
     <g transform="translate(600.00 145.00) rotate(0)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--berry)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
     <text x="600.00" y="89.00" class="cardinal" fill="var(--berry)">N</text>
-    <g transform="translate(820.00 365.00) rotate(90)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
-    <text x="876.00" y="369.50" class="cardinal" fill="var(--ink)">E</text>
+    <g class="armillary-side-wing">
+      <g transform="translate(820.00 365.00) rotate(90)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
+      <text x="876.00" y="369.50" class="cardinal" fill="var(--ink)">E</text>
+    </g>
     <g transform="translate(600.00 585.00) rotate(180)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
     <text x="600.00" y="649.00" class="cardinal" fill="var(--ink)">S</text>
-    <g transform="translate(380.00 365.00) rotate(270)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
-    <text x="322.00" y="369.50" class="cardinal" fill="var(--ink)">W</text>
+    <g class="armillary-side-wing">
+      <g transform="translate(380.00 365.00) rotate(270)"><polygon points="0,0 -5.2,-18 0,-29 5.2,-18" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="0" cy="-16.5" r="2.0" fill="var(--paper)" stroke="var(--ink)" stroke-width="0.9"/></g>
+      <text x="322.00" y="369.50" class="cardinal" fill="var(--ink)">W</text>
+    </g>
   </g>
 
   <!-- Layer 2: Primary Wide Tilted Orbital Telemetry Ring + Relay Finial -->
@@ -281,8 +287,8 @@
 
   <!-- Layer 6: Multilingual Script Medallions (far left & right orbital edges, clustered for lateral parallax) -->
   <g id="pill-cluster-l">
-    <g id="anim-pill-1" class="anim-anchor" style="transform-origin:118px 224px;">
-      <g transform="translate(118 224) rotate(-5)">
+    <g id="anim-pill-1" class="anim-anchor" style="transform-origin:146px 224px;">
+      <g transform="translate(146 224) rotate(-5)">
         <!-- Tiny cartographic tether dot toward globe orbit -->
         <line x1="27.3" y1="10.4" x2="42.0" y2="16.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
         <circle cx="44.5" cy="16.0" r="1.8" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7"/>
@@ -296,8 +302,8 @@
         <text x="5.5" y="6.5" class="pill-glyph glyph-cjk">あ</text>
       </g>
     </g>
-    <g id="anim-pill-2" class="anim-anchor" style="transform-origin:92px 376px;">
-      <g transform="translate(92 376) rotate(3)">
+    <g id="anim-pill-2" class="anim-anchor" style="transform-origin:136px 376px;">
+      <g transform="translate(136 376) rotate(3)">
         <!-- Tiny cartographic tether dot toward globe orbit -->
         <line x1="27.3" y1="-2.0" x2="42.0" y2="-3.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
         <circle cx="44.5" cy="-3.0" r="1.8" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.7"/>
@@ -328,8 +334,8 @@
     </g>
   </g>
   <g id="pill-cluster-r">
-    <g id="anim-pill-3" class="anim-anchor" style="transform-origin:1094px 336px;">
-      <g transform="translate(1094 336) rotate(-3)">
+    <g id="anim-pill-3" class="anim-anchor" style="transform-origin:1066px 336px;">
+      <g transform="translate(1066 336) rotate(-3)">
         <!-- Tiny cartographic tether dot toward globe orbit -->
         <line x1="-27.3" y1="2.6" x2="-42.0" y2="4.0" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="2 2.5" stroke-opacity="0.34" stroke-linecap="round"/>
         <circle cx="-44.5" cy="4.0" r="1.8" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.7"/>

@@ -37,7 +37,7 @@ function projectVec(v, cosLat0, sinLat0, cosLam0, sinLam0, lift = 1) {
   return [rz * lift, -(cosLat0 * ry - sinLat0 * rx) * lift, sinLat0 * ry + cosLat0 * rx];
 }
 
-function arcLift(t) { return 1 + Math.sin(t * Math.PI) * 0.105; }
+function arcLift(t) { return 1 + Math.sin(t * Math.PI) * 0.062; }
 
 function evalArcPoint(av, bv, t, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0) {
   const tt = Math.max(0, Math.min(1, t));
@@ -216,8 +216,8 @@ export class VipiGlobe {
 
   baseRadius() {
     return this.isPortraitMobile()
-      ? Math.min(this.vw * 0.44, this.vh * 0.25)
-      : Math.min(this.vw, this.vh) * 0.275;
+      ? Math.min(this.vw * 0.40, this.vh * 0.24)
+      : Math.min(this.vw * 0.245, (this.vh - 200) * 0.34);
   }
 
   // Returns viewport-space [x, y, z] for exact match-cut portal anchoring

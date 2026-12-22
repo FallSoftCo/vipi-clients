@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 720" width="900" height="720" role="img" aria-labelledby="scene07-title scene07-desc" class="sc-07">
   <title id="scene07-title">Reader with luminous golden brain</title>
-  <desc id="scene07-desc">Side-profile reader seated peacefully on a woven floor mat against a plush cushion beside a coffee cup and snake plant, holding a glowing golden smartphone whose warm rays illuminate their serene smiling face while animated golden neural pathways pulse softly inside their cranium.</desc>
+  <desc id="scene07-desc">Side-profile reader seated peacefully against a plush floor cushion beside a steaming coffee cup and potted snake plant directly on the room's woven rug, wearing cozy knit socks and holding a glowing golden smartphone whose warm light illuminates their serene smiling face while animated golden neural pathways pulse softly inside their cranium.</desc>
   <style>
 .sc-07 {
       --ink: #2E1D2C;
-      --ink-soft: #5A4155;
+      --ink-soft: #5E4759;
       --sage: #2E6F53;
       --sage-light: #4E9372;
       --sage-deep: #1F513B;
@@ -20,19 +20,21 @@
       --berry-deep: #68233A;
       --hair: #2A1927;
       --hair-rim: rgba(42, 25, 39, 0);
-      --hair-sheen: #51364D;
+      --hair-sheen: #543850;
       --skin: #F6DCC4;
-      --skin-shadow: #E4BD9D;
+      --skin-shadow: #DFB695;
       --skin-ink: #2E1D2C;
       --cardigan: #FFF9F1;
-      --cardigan-shadow: #EFE0CB;
+      --cardigan-shadow: #EDE0CE;
+      --cardigan-rim: #FFFDF8;
       --dot-a: #3D283A;
       --dot-b: #8D3652;
       --dot-c: #D88A74;
-      --mat: #E9D9BF;
-      --mat-weave: #C9B18C;
-      --mat-trim: #8D3652;
-      --mat-shadow: rgba(46, 29, 44, 0.13);
+      --sock: #FAF0E2;
+      --sock-shadow: #E5D4BE;
+      --sock-accent: #8D3652;
+      --sock-rib: #FFF8EE;
+      --mat-shadow: rgba(46, 29, 44, 0.14);
       --cushion: #EEAE9B;
       --cushion-side: #D68A75;
       --cushion-seam: #8D3652;
@@ -43,15 +45,15 @@
       --cup-shadow: #E6D6C2;
       --cup-stripe: #EEAE9B;
       --coffee: #6B422E;
-      --pot: #D98C74;
-      --pot-shadow: #BD7059;
+      --pot: #D67A63;
+      --pot-shadow: #B85F4A;
       --pot-soil: #4A332A;
       --pot-band: #FBF4E6;
       --alcove: #251523;
       --alcove-rim: #F5CC6B;
       --ray-color: #F5CC6B;
-      --ray-op-a: 0.14;
-      --ray-op-b: 0.08;
+      --ray-op-a: 0.13;
+      --ray-op-b: 0.06;
       --synapse-channel: #C77C12;
       --synapse-core: #FFFDF0;
       --spark-gold: #E8A825;
@@ -60,60 +62,62 @@
       --spark-berry: #8D3652;
       --steam: #8C6D67;
       --blush: #EEAE9B;
-      --halo-fill-op: 0.07;
+      --halo-fill-op: 0.045;
       --ring-1-color: #E8AE30;
       --ring-2-color: #DC8B76;
     }
 @media (prefers-color-scheme: dark) {.sc-07 {
-        --ink: #F7ECE0;
+        --ink: #150E17;
         --ink-soft: #CBB2BE;
-        --sage: #73C59E;
-        --sage-light: #94D9B6;
-        --sage-deep: #3E7F62;
+        --sage: #589C7B;
+        --sage-light: #79C29D;
+        --sage-deep: #397056;
         --gold: #F5CC6B;
         --gold-rich: #FFD866;
         --gold-bright: #FFF0AA;
         --gold-cream: #FFF8DD;
         --gold-amber: #CC8A22;
         --gold-deep: #A06410;
-        --coral: #EEAE9B;
-        --coral-deep: #C47D6A;
-        --berry: #F49AAE;
+        --coral: #D98F7C;
+        --coral-deep: #B86352;
+        --berry: #B85A76;
         --berry-deep: #6D263E;
-        --hair: #1E131D;
-        --hair-rim: rgba(235, 192, 174, 0.56);
-        --hair-sheen: #422B40;
-        --skin: #ECC7AC;
-        --skin-shadow: #D2A184;
-        --skin-ink: #2A1927;
-        --cardigan: #3D2C3D;
-        --cardigan-shadow: #2D1F2E;
-        --dot-a: #755870;
+        --hair: #231826;
+        --hair-rim: #614A60;
+        --hair-sheen: #584056;
+        --skin: #ECC6AA;
+        --skin-shadow: #CE9C7F;
+        --skin-ink: #221623;
+        --cardigan: #624C5E;
+        --cardigan-shadow: #473545;
+        --cardigan-rim: #C9B0C0;
+        --dot-a: #3B2B3A;
         --dot-b: #F49AAE;
         --dot-c: #F5CC6B;
-        --mat: #342633;
-        --mat-weave: #4D3B4B;
-        --mat-trim: #F49AAE;
-        --mat-shadow: rgba(10, 6, 12, 0.42);
-        --cushion: #8D3652;
-        --cushion-side: #5E2236;
-        --cushion-seam: #EEAE9B;
-        --phone-body: #160E15;
-        --phone-edge: #A38494;
+        --sock: #DFD1C3;
+        --sock-shadow: #C0AF9F;
+        --sock-accent: #A94B67;
+        --sock-rib: #F0E3D6;
+        --mat-shadow: rgba(9, 6, 12, 0.44);
+        --cushion: #B86352;
+        --cushion-side: #89453A;
+        --cushion-seam: #F0B6A2;
+        --phone-body: #1A111B;
+        --phone-edge: #8A6F82;
         --phone-ui: #2E1D2C;
-        --cup: #E7D5C6;
-        --cup-shadow: #C7AD9A;
-        --cup-stripe: #F49AAE;
+        --cup: #E5D4C6;
+        --cup-shadow: #C2A895;
+        --cup-stripe: #D98F7C;
         --coffee: #4B2B1D;
-        --pot: #8E4E48;
-        --pot-shadow: #6A3632;
+        --pot: #A95C4C;
+        --pot-shadow: #804136;
         --pot-soil: #2A1B16;
         --pot-band: #F5CC6B;
         --alcove: #1A0E19;
         --alcove-rim: #FFF0AA;
         --ray-color: #FFF0AA;
-        --ray-op-a: 0.13;
-        --ray-op-b: 0.06;
+        --ray-op-a: 0.11;
+        --ray-op-b: 0.05;
         --synapse-channel: #B86F0E;
         --synapse-core: #FFFDF4;
         --spark-gold: #F5CC6B;
@@ -121,8 +125,8 @@
         --spark-coral: #EEAE9B;
         --spark-berry: #F49AAE;
         --steam: #D8C0BA;
-        --blush: #EEAE9B;
-        --halo-fill-op: 0.06;
+        --blush: #E4A292;
+        --halo-fill-op: 0.04;
         --ring-1-color: #FFF0AA;
         --ring-2-color: #EEAE9B;
       }
@@ -131,42 +135,48 @@
 .sc-07 .hair-shape {
       fill: var(--hair);
       stroke: var(--hair-rim);
-      stroke-width: 2.0;
+      stroke-width: 1.6;
       stroke-linejoin: round;
     }
 .sc-07 .hair-sheen {
       fill: none;
       stroke: var(--hair-sheen);
-      stroke-width: 3.0;
+      stroke-width: 2.6;
       stroke-linecap: round;
       opacity: 0.62;
     }
 .sc-07 .body-outline {
       stroke: var(--ink);
-      stroke-width: 3.8;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-07 .pants-outline {
+      stroke: var(--ink);
+      stroke-width: 3.3;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 .sc-07 .body-outline-thin {
       stroke: var(--ink);
-      stroke-width: 3.2;
+      stroke-width: 2.4;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 .sc-07 .skin-outline {
       stroke: var(--skin-ink);
-      stroke-width: 2.6;
+      stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 .sc-07 .cardigan-dot.dot-a { fill: var(--dot-a); opacity: 0.85; }
-.sc-07 .cardigan-dot.dot-b { fill: var(--dot-b); opacity: 0.86; }
-.sc-07 .cardigan-dot.dot-c { fill: var(--dot-c); opacity: 0.84; }
+.sc-07 .cardigan-dot.dot-b { fill: var(--dot-b); opacity: 0.88; }
+.sc-07 .cardigan-dot.dot-c { fill: var(--dot-c); opacity: 0.86; }
 .sc-07 .pot-dot { fill: var(--pot-band); opacity: 0.88; }
 .sc-07 .xray-ring {
       fill: none;
       stroke-linecap: round;
-      transform-origin: 229px 181px;
+      transform-origin: 230px 183px;
     }
 .sc-07 .synapse-aura {
       fill: none;
@@ -224,227 +234,243 @@
 
   <defs>
     <clipPath id="brain-alcove-clip">
-      <path d="M161 194 C159 160 184 140 228 139 C272 138 299 157 299 188 C299 206 289 218 273 221 C256 224 241 218 228 215 C214 212 202 221 185 221 C170 221 162 211 161 194 Z"/>
-    </clipPath>
-    <clipPath id="mat-clip">
-      <ellipse cx="450" cy="645" rx="408" ry="44"/>
+      <path d="M164 188 C163 157 188 142 231 142 C273 142 297 159 296 188 C296 206 282 217 264 216 C252 215 242 213 232 214 C223 216 218 225 205 225 C190 225 184 216 177 210 C169 204 164 197 164 188 Z"/>
     </clipPath>
     <clipPath id="cardigan-clip">
       <path d="M168 322 C148 332 141 364 143 416 C145 478 164 552 192 604 C206 629 228 636 266 636 L440 634 C412 598 370 554 328 504 C298 468 274 426 254 378 C240 344 218 324 196 320 C186 318 176 319 168 322 Z"/>
     </clipPath>
-    <!-- Clip snake plant leaves cleanly into the pot soil ellipse -->
+    <clipPath id="sock-clip">
+      <path d="M615 572 L639 558 L647 572 C652 589 661 598 674 605 C685 610 695 613 701 618 C707 623 706 631 698 634 C690 636 679 634 667 633 C652 632 640 636 627 635 C619 634 615 628 615 619 C615 608 618 597 619 586 Z"/>
+    </clipPath>
     <clipPath id="plant-soil-clip">
       <rect x="640" y="130" width="250" height="374"/>
     </clipPath>
   </defs>
 
-  <!-- 1. WOVEN FLOOR MAT ANCHOR (seamless floor anchor inside scene-05-iso-room.svg) -->
-  <g id="floor-mat">
-    <ellipse cx="453" cy="656" rx="412" ry="42" fill="var(--mat-shadow)"/>
-    <g stroke="var(--mat-trim)" stroke-width="3.2" stroke-linecap="round" opacity="0.7">
-      <line x1="43" y1="636" x2="26" y2="632"/>
-      <line x1="41" y1="646" x2="23" y2="646"/>
-      <line x1="44" y1="656" x2="28" y2="660"/>
-      <line x1="857" y1="636" x2="874" y2="632"/>
-      <line x1="859" y1="646" x2="877" y2="646"/>
-      <line x1="856" y1="656" x2="872" y2="660"/>
-    </g>
-    <ellipse cx="450" cy="645" rx="408" ry="44" fill="var(--mat)" stroke="var(--ink)" stroke-width="2.4" stroke-opacity="0.38"/>
-    <g clip-path="url(#mat-clip)" fill="none" stroke-linecap="round">
-      <ellipse cx="450" cy="645" rx="384" ry="37" stroke="var(--mat-trim)" stroke-width="2.6" opacity="0.52"/>
-      <ellipse cx="450" cy="645" rx="362" ry="32" stroke="var(--mat-weave)" stroke-width="1.9" stroke-dasharray="10 8" opacity="0.62"/>
-      <ellipse cx="450" cy="645" rx="304" ry="26" stroke="var(--mat-weave)" stroke-width="1.6" opacity="0.42"/>
-      <ellipse cx="450" cy="645" rx="220" ry="18" stroke="var(--mat-weave)" stroke-width="1.4" opacity="0.32"/>
-      <line x1="122" y1="645" x2="778" y2="645" stroke="var(--mat-weave)" stroke-width="1.5" stroke-dasharray="6 14" opacity="0.34"/>
-    </g>
-    <!-- Soft contact shadows beneath cushion, reader, cup, foot & pot -->
-    <ellipse cx="145" cy="638" rx="90" ry="11" fill="var(--mat-shadow)"/>
-    <ellipse cx="298" cy="637" rx="146" ry="12" fill="var(--mat-shadow)"/>
-    <ellipse cx="502" cy="648" rx="44" ry="8" fill="var(--mat-shadow)"/>
-    <ellipse cx="688" cy="641" rx="82" ry="9" fill="var(--mat-shadow)"/>
-    <ellipse cx="776" cy="644" rx="64" ry="9" fill="var(--mat-shadow)"/>
+  <!-- 1. FLAT-MATTE FLOOR CONTACT SHADOWS (reader sits directly on scene-05's woven diamond rug) -->
+  <g id="floor-mat" aria-hidden="true">
+    <ellipse cx="164" cy="637" rx="74" ry="9" fill="var(--mat-shadow)"/>
+    <ellipse cx="308" cy="636" rx="134" ry="11" fill="var(--mat-shadow)"/>
+    <ellipse cx="502" cy="642" rx="34" ry="6.5" fill="var(--mat-shadow)"/>
+    <ellipse cx="658" cy="635" rx="46" ry="6.5" fill="var(--mat-shadow)"/>
+    <ellipse cx="736" cy="628" rx="30" ry="5.5" fill="var(--mat-shadow)"/>
   </g>
 
-  <!-- 2. AIRY BACK CRANIAL GLOW (delicate translucent wash, zero sharp edge!) -->
+  <!-- 2. AIRY BACK CRANIAL GLOW -->
   <g id="brain-halo-backdrop" aria-hidden="true">
-    <ellipse cx="229" cy="181" rx="110" ry="80" fill="var(--gold)" opacity="var(--halo-fill-op)"/>
-    <ellipse cx="229" cy="181" rx="82" ry="60" fill="var(--gold-bright)" opacity="var(--halo-fill-op)"/>
+    <ellipse cx="230" cy="183" rx="92" ry="58" fill="var(--gold)" opacity="var(--halo-fill-op)"/>
+    <ellipse cx="230" cy="183" rx="72" ry="46" fill="var(--gold-bright)" opacity="var(--halo-fill-op)"/>
   </g>
 
-  <!-- 3. PLUSH ROUNDED FLOOR CUSHION (bolster behind reader) -->
+  <!-- 3. PLUSH ROUNDED FLOOR CUSHION (bolster tucked cleanly inside room floor slab) -->
   <g id="sc-07-floor-cushion">
-    <path d="M98 446 C64 466 56 544 64 606 C68 632 94 644 138 644 L224 640 C238 638 240 612 222 590 C192 554 168 498 160 448 C156 426 120 432 98 446 Z" fill="var(--cushion-side)" class="body-outline-thin"/>
-    <path d="M126 438 C100 442 86 488 86 558 C86 610 100 638 148 640 L226 638 C206 594 176 520 158 458 C152 440 140 436 126 438 Z" fill="var(--cushion)" class="body-outline-thin"/>
-    <path d="M124 443 C112 486 112 560 128 632" fill="none" stroke="var(--cushion-seam)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.62"/>
-    <path d="M108 552 C116 558 128 558 138 553" fill="none" stroke="var(--cushion-seam)" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>
-    <circle cx="122" cy="548" r="4.8" fill="var(--cushion-seam)" opacity="0.72"/>
-    <path d="M114 452 C102 470 97 500 97 528" fill="none" stroke="var(--gold-cream)" stroke-width="2.6" stroke-linecap="round" opacity="0.28"/>
+    <path d="M116 449 C86 468 78 544 86 604 C90 628 112 639 150 639 L224 636 C237 634 239 610 222 588 C196 554 174 500 166 452 C162 431 134 436 116 449 Z" fill="var(--cushion-side)" class="body-outline-thin"/>
+    <path d="M140 442 C117 446 105 490 105 556 C105 606 117 633 158 635 L226 634 C208 592 182 520 165 460 C160 443 150 440 140 442 Z" fill="var(--cushion)" class="body-outline-thin"/>
+    <path d="M138 447 C128 488 128 558 142 627" fill="none" stroke="var(--cushion-seam)" stroke-width="2.0" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.6"/>
+    <path d="M123 552 C131 558 141 558 150 553" fill="none" stroke="var(--cushion-seam)" stroke-width="2.0" stroke-linecap="round" opacity="0.5"/>
+    <circle cx="136" cy="548" r="4.4" fill="var(--cushion-seam)" opacity="0.72"/>
+    <path d="M130 456 C120 473 116 502 116 528" fill="none" stroke="var(--gold-cream)" stroke-width="2.2" stroke-linecap="round" opacity="0.26"/>
   </g>
 
-  <!-- 4. BOTANICAL SNAKE PLANT & SYMMETRICAL TERRACOTTA POT (rooted firmly in dark soil!) -->
-  <g id="plant-group">
-    <!-- Rear dark soil ellipse -->
-    <ellipse cx="776" cy="500" rx="54" ry="8" fill="var(--pot-soil)" stroke="var(--ink)" stroke-width="3.2"/>
-    <!-- Variegated Sansevieria leaves rooted neatly into soil ellipse (clipped right behind front rim!) -->
+  <!-- 4. SCALED TERRACOTTA SNAKE PLANT (grounded neatly on oak floor clear of side table & slab edge) -->
+  <g id="plant-group" transform="translate(736, 628) scale(0.42) translate(-776, -643)">
+    <ellipse cx="776" cy="500" rx="54" ry="8" fill="var(--pot-soil)" stroke="var(--ink)" stroke-width="4.4"/>
     <g clip-path="url(#plant-soil-clip)">
-      <!-- Note: exact Open Doodles g_ink offset (+35,+89) baked into scale(0.84) -> translate(101, 166)! -->
       <g transform="translate(101, 174) scale(0.84)">
-        <path d="M769.4,284.3 C771.9,302.6 777.2,321.2 777.5,339.7 C777.5,343.8 776.8,348.3 777.7,352.3 C778.6,356.6 781.5,360.4 783.2,364.5 C785.9,371 792.8,384.3 786.2,389.7 C786,384.5 781.3,377.9 778.9,373.4 C775.3,366.5 770.5,360.2 766.6,353.5 C758.4,339.5 749.2,325.8 738.6,313.5 C728.3,301.4 716.4,290.8 705.5,279.3 C702.2,275.9 675.8,242.7 674.8,243.2 C683,274.7 696.8,302.1 715.9,328.5 C725.2,341.5 736.4,350 747.7,360.9 C757.2,370.1 775,379.8 771.7,394.8 C786.5,393.3 801.1,391.1 816.1,391.1 C813.6,372.2 811.7,353.6 807.3,335.1 C802.4,314 799,292.3 794.8,271.1 C790.5,249.4 783.2,228.4 778.7,206.7 C774.4,186 770.7,165.3 767.5,144.3 C764.9,155.9 765.8,168.7 764.9,180.5 C763.9,192.6 764,204.5 764.3,216.7 C764.9,239.3 767.3,261.7 769.4,284.3 L769.4,284.3 Z" fill="var(--sage-light)" class="body-outline"/>
-        <path d="M742 368 C714 322 692 278 676 232" fill="none" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="round" opacity="0.54"/>
-        <path d="M872,388.9 C875.5,389 878.9,388.5 882.4,388.5 C880.4,379.1 885.1,367 886.8,357.6 C888.6,347.1 890.1,336.3 891.3,325.7 C893.9,303.5 895.1,281.5 895.2,259.1 C895.2,237.4 899.1,217.6 904.7,196.7 C910.6,174.4 920.3,154.2 928.4,132.6 C919.5,137.3 914.7,148.2 910,156.5 C904.2,167.1 900.3,178.8 897.9,190.6 C893.3,213.4 888.2,236.3 882.9,259.1 C877.3,282.9 874.1,306.8 867.7,330.4 C864.6,341.9 860.4,356 860.2,367.8 C860.1,372.7 858.6,383 860.8,387.2 C862.9,391.2 867.5,389.3 872,388.9 L872,388.9 Z" fill="var(--sage-light)" class="body-outline"/>
-        <path d="M892 356 C894 278 902 204 926 142" fill="none" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="round" opacity="0.54"/>
-        <path d="M833.4,176.4 C833.5,166.7 835.4,157.1 835.9,147.5 C836.1,144.5 839.1,124.3 836.3,123.2 C834.1,128.2 833.5,134.5 831.5,139.7 C829.4,144.8 826.7,149.8 824.7,155 C820.4,166.3 818.9,179 818.5,191.1 C817.4,218.2 816.9,245.3 818.7,272.4 C819.5,284.1 820.1,295.7 819.9,307.4 C819.7,320.2 817.7,331.4 820.1,344.1 C822.4,356.7 823.9,369.2 824.7,382 C825.3,391 825.5,390.4 834.1,389.7 C840.2,389.3 846.5,389.8 852.7,389.5 C849.8,354.5 849.3,319.5 844.7,284.6 C842.3,266.8 842.3,248.8 839.3,231.1 C837.9,222.3 835.4,213.7 834,204.9 C832.5,195.4 833.3,185.9 833.4,176.4 L833.4,176.4 Z" fill="var(--sage)" class="body-outline"/>
-        <path d="M831 362 C826 280 826 204 835 132" fill="none" stroke="var(--gold-bright)" stroke-width="3.2" stroke-linecap="round" opacity="0.5"/>
-        <!-- Graceful slim foreground sprout leaf rooted straight down into soil -->
-        <path d="M792 402 C784 328 776 258 770 184 C766 138 765 78 767 44 C775 74 779 138 788 186 C798 250 810 328 818 402 Z" fill="var(--sage)" class="body-outline"/>
-        <path d="M798 380 C788 298 778 214 771 130" fill="none" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round" opacity="0.45"/>
+        <path d="M769.4,284.3 C771.9,302.6 777.2,321.2 777.5,339.7 C777.5,343.8 776.8,348.3 777.7,352.3 C778.6,356.6 781.5,360.4 783.2,364.5 C785.9,371 792.8,384.3 786.2,389.7 C786,384.5 781.3,377.9 778.9,373.4 C775.3,366.5 770.5,360.2 766.6,353.5 C758.4,339.5 749.2,325.8 738.6,313.5 C728.3,301.4 716.4,290.8 705.5,279.3 C702.2,275.9 675.8,242.7 674.8,243.2 C683,274.7 696.8,302.1 715.9,328.5 C725.2,341.5 736.4,350 747.7,360.9 C757.2,370.1 775,379.8 771.7,394.8 C786.5,393.3 801.1,391.1 816.1,391.1 C813.6,372.2 811.7,353.6 807.3,335.1 C802.4,314 799,292.3 794.8,271.1 C790.5,249.4 783.2,228.4 778.7,206.7 C774.4,186 770.7,165.3 767.5,144.3 C764.9,155.9 765.8,168.7 764.9,180.5 C763.9,192.6 764,204.5 764.3,216.7 C764.9,239.3 767.3,261.7 769.4,284.3 Z" fill="var(--sage-light)" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M766 364 C736 320 706 282 683 254" fill="none" stroke="var(--gold)" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+        <path d="M872,388.9 C875.5,389 878.9,388.5 882.4,388.5 C880.4,379.1 885.1,367 886.8,357.6 C888.6,347.1 890.1,336.3 891.3,325.7 C893.9,303.5 895.1,281.5 895.2,259.1 C895.2,237.4 899.1,217.6 904.7,196.7 C910.6,174.4 920.3,154.2 928.4,132.6 C919.5,137.3 914.7,148.2 910,156.5 C904.2,167.1 900.3,178.8 897.9,190.6 C893.3,213.4 888.2,236.3 882.9,259.1 C877.3,282.9 874.1,306.8 867.7,330.4 C864.6,341.9 860.4,356 860.2,367.8 C860.1,372.7 858.6,383 860.8,387.2 C862.9,391.2 867.5,389.3 872,388.9 Z" fill="var(--sage-light)" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M892 356 C894 278 902 204 926 142" fill="none" stroke="var(--gold)" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+        <path d="M833.4,176.4 C833.5,166.7 835.4,157.1 835.9,147.5 C836.1,144.5 839.1,124.3 836.3,123.2 C834.1,128.2 833.5,134.5 831.5,139.7 C829.4,144.8 826.7,149.8 824.7,155 C820.4,166.3 818.9,179 818.5,191.1 C817.4,218.2 816.9,245.3 818.7,272.4 C819.5,284.1 820.1,295.7 819.9,307.4 C819.7,320.2 817.7,331.4 820.1,344.1 C822.4,356.7 823.9,369.2 824.7,382 C825.3,391 825.5,390.4 834.1,389.7 C840.2,389.3 846.5,389.8 852.7,389.5 C849.8,354.5 849.3,319.5 844.7,284.6 C842.3,266.8 842.3,248.8 839.3,231.1 C837.9,222.3 835.4,213.7 834,204.9 C832.5,195.4 833.3,185.9 833.4,176.4 Z" fill="var(--sage)" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M831 362 C826 280 826 204 835 132" fill="none" stroke="var(--gold-bright)" stroke-width="3.6" stroke-linecap="round" opacity="0.48"/>
+        <path d="M792 402 C784 328 776 258 770 184 C766 138 765 78 767 44 C775 74 779 138 788 186 C798 250 810 328 818 402 Z" fill="var(--sage)" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M798 380 C788 298 778 214 771 130" fill="none" stroke="var(--gold)" stroke-width="3.0" stroke-linecap="round" opacity="0.45"/>
       </g>
     </g>
-    <!-- Clean symmetrical rounded terracotta planter pot -->
     <g id="plant-pot-group">
-      <path d="M722 500 C716 538 719 598 740 634 C744 641 754 643 776 643 C798 643 808 641 812 634 C833 598 836 538 830 500 C808 506 744 506 722 500 Z" fill="var(--pot)" class="body-outline-thin"/>
-      <path d="M800 505 C807 544 804 600 785 640 C802 640 810 638 814 632 C832 596 834 540 829 502 C819 504 810 505 800 505 Z" fill="var(--pot-shadow)" opacity="0.52"/>
-      <path d="M729 574 C758 578 794 578 823 574" fill="none" stroke="var(--pot-band)" stroke-width="3.6" stroke-linecap="round" opacity="0.86"/>
+      <path d="M722 500 C716 538 719 598 740 634 C744 641 754 643 776 643 C798 643 808 641 812 634 C833 598 836 538 830 500 C808 506 744 506 722 500 Z" fill="var(--pot)" stroke="var(--ink)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M800 505 C807 544 804 600 785 640 C802 640 810 638 814 632 C832 596 834 540 829 502 C819 504 810 505 800 505 Z" fill="var(--pot-shadow)" opacity="0.54"/>
+      <path d="M729 574 C758 578 794 578 823 574" fill="none" stroke="var(--pot-band)" stroke-width="4.0" stroke-linecap="round" opacity="0.86"/>
       <ellipse class="pot-dot" cx="736" cy="552" rx="4.2" ry="7.6"/><ellipse class="pot-dot" cx="752" cy="552" rx="4.2" ry="7.6"/><ellipse class="pot-dot" cx="768" cy="552" rx="4.2" ry="7.6"/><ellipse class="pot-dot" cx="784" cy="552" rx="4.2" ry="7.6"/><ellipse class="pot-dot" cx="800" cy="552" rx="4.2" ry="7.6"/><ellipse class="pot-dot" cx="816" cy="552" rx="4.2" ry="7.6"/>
-      <!-- Crisp rounded ceramic lip overlapping the leaf bases seamlessly -->
-      <path d="M718 498 C718 492 740 490 776 490 C812 490 834 492 834 498 C834 505 812 508 776 508 C740 508 718 505 718 498 Z" fill="var(--pot)" class="body-outline-thin"/>
-      <path d="M732 497 C754 495 794 495 816 497" fill="none" stroke="var(--gold-cream)" stroke-width="2" stroke-linecap="round" opacity="0.34"/>
+      <path d="M718 498 C718 492 740 490 776 490 C812 490 834 492 834 498 C834 505 812 508 776 508 C740 508 718 505 718 498 Z" fill="var(--pot)" stroke="var(--ink)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M732 497 C754 495 794 495 816 497" fill="none" stroke="var(--gold-cream)" stroke-width="2.4" stroke-linecap="round" opacity="0.34"/>
     </g>
   </g>
 
-  <!-- 5. READER FIGURE (gracefully elevated from Open Doodles reader-side.svg, CC0 1.0) -->
+  <!-- 5. READER FIGURE -->
   <g id="reader-figure">
-    <!-- 5a. Sage trousers (exact Open Doodles #Accent geometry) -->
-    <g transform="translate(22, 84) scale(0.84)">
-      <path id="reader-pants" d="M738.3,566 C733.8,571.3 727.1,575.1 722,579.9 C716.6,584.9 710.8,589.3 705.5,594.3 C681.8,565.4 649.5,547.7 621.5,523.8 C608.2,512.4 598.4,497 591.2,481.2 C587.6,473.1 584.9,464.7 582.7,456.1 C581.8,452.2 580.8,448.4 580.2,444.4 C579.5,439.6 579.3,439.2 576,435.5 C574.7,433.9 572,429.2 569.3,429.7 C567,430.2 562.8,437.1 561.3,438.8 C554.4,447.1 547.7,455.6 540.4,463.6 C529.2,475.7 519,487.7 508.6,500.6 C487.4,526.9 464.4,551.7 441.3,576.5 C439.6,578.4 435.6,583.8 433.1,584.5 C430.1,585.4 425.3,581.7 422.3,579.6 C415,574.7 409.2,568.5 403,562.4 C390.9,550.4 382.6,533.6 377.1,517.6 C373.8,508 371.6,498 368.2,488.5 C366.8,484.5 363.6,479.6 365.2,476.1 C365.7,475.1 368.8,472.3 369.9,472.1 C371.2,471.9 373.3,473.7 373.8,473.5 C378.1,472.4 375.7,467.9 378.3,465.4 C379.7,464.1 387.1,464.3 389.3,463.5 C397.3,460.8 404.6,455.5 412.2,452.3 C444,439.2 476.3,426.4 503.8,404.9 C510.9,399.3 515.7,395.1 524.2,391.5 C532.8,387.9 541.4,384.6 550.2,381.4 C558,378.6 565.7,376 573.7,374 C582.4,371.8 594.7,369.1 603.3,371.9 C620.3,377.4 625.8,391.4 632.5,406.1 C641.7,426.1 652.7,445 664.7,463.3 C687.8,498.7 715.8,530.4 738.3,566" fill="var(--sage)" class="body-outline"/>
-      <path d="M565 436 C546 452 528 468 514 486" fill="none" stroke="var(--sage-deep)" stroke-width="4.2" stroke-linecap="round" opacity="0.34"/>
-      <path d="M402 466 C452 444 504 422 554 398" fill="none" stroke="var(--sage-light)" stroke-width="4.4" stroke-linecap="round" opacity="0.36"/>
-      <!-- Bare foot resting peacefully on mat before the terracotta planter -->
-      <g transform="translate(35, 89)">
-        <path id="reader-foot" d="M833.6,565.1 C835.2,565.8 836.6,565.7 837.9,564.8 C824.7,559.2 811.8,551.4 798,547.6 C785.1,544 772.5,539.7 760,535.3 C749.9,531.7 740.8,528.9 731.6,522.5 C726.1,518.7 721.1,514.4 717.3,508.8 C713.1,502.5 712.1,493.6 707.5,488 C701.3,494.8 694,500 686.6,505.4 C684.1,507.3 678,511.4 677.1,514.3 C676,518 678.9,521.5 680.4,525.2 C684.1,534.7 685.9,544.2 688,554.1 C688.8,558 690.5,564 693.8,565.6 C696.7,567.1 705.3,566 709,565.8 C728.2,564.3 747.1,562.8 766.5,564.1 C788.4,565.6 811.8,566.7 833.6,565.1 L833.6,565.1 Z" fill="var(--skin)" class="body-outline"/>
-        <path d="M726 558 C768 558 806 559 834 559" fill="none" stroke="var(--skin-shadow)" stroke-width="3.6" stroke-linecap="round" opacity="0.55"/>
-        <circle cx="693" cy="522" r="4.6" fill="var(--skin-shadow)" opacity="0.82"/>
+    <!-- 5a. Cozy flat-matte knit sock tucked cleanly behind trouser cuff (zero ankle gap, proportional resting arch!) -->
+    <g id="reader-foot-group">
+      <g clip-path="url(#sock-clip)">
+        <path id="reader-foot" d="M615 572 L639 558 L647 572 C652 589 661 598 674 605 C685 610 695 613 701 618 C707 623 706 631 698 634 C690 636 679 634 667 633 C652 632 640 636 627 635 C619 634 615 628 615 619 C615 608 618 597 619 586 Z" fill="var(--sock)"/>
+        <!-- Soft underside shading along sole -->
+        <path d="M614 624 C628 629 644 627 664 627 C680 627 694 629 706 626 L706 640 L612 640 Z" fill="var(--sock-shadow)" opacity="0.7"/>
+        <!-- Berry ribbed ankle cuff peeking below trouser hem -->
+        <path d="M608 576 C620 568 632 560 644 553 L654 574 C640 582 627 590 615 599 Z" fill="var(--sock-accent)"/>
+        <g fill="none" stroke="var(--sock-rib)" stroke-width="1.4" stroke-linecap="round" opacity="0.48">
+          <line x1="620" y1="576" x2="625" y2="588"/>
+          <line x1="628" y1="570" x2="633" y2="583"/>
+          <line x1="636" y1="564" x2="641" y2="577"/>
+          <line x1="644" y1="559" x2="648" y2="572"/>
+        </g>
+        <!-- Crisp knit stripe right below cuff -->
+        <path d="M616 594 C629 585 641 577 652 570" fill="none" stroke="var(--sock-accent)" stroke-width="2.0" opacity="0.34"/>
+        <!-- Rounded berry heel patch -->
+        <path d="M612 607 C624 605 634 613 636 626 C637 633 633 638 627 640 L610 640 Z" fill="var(--sock-accent)" opacity="0.92"/>
+        <!-- Rounded berry toe cap -->
+        <path d="M684 606 C677 615 676 626 680 638 L712 638 L712 608 Z" fill="var(--sock-accent)" opacity="0.92"/>
       </g>
+      <path d="M615 572 L639 558 L647 572 C652 589 661 598 674 605 C685 610 695 613 701 618 C707 623 706 631 698 634 C690 636 679 634 667 633 C652 632 640 636 627 635 C619 634 615 628 615 619 C615 608 618 597 619 586 Z" fill="none" class="body-outline"/>
     </g>
 
-    <!-- 5b. Flowing lush dark hair silhouette (rich dark espresso-plum in BOTH light and dark modes!) -->
+    <!-- 5b. Sage trousers (crisp cuff cleanly overlaps top of knit sock) -->
+    <g transform="translate(22, 84) scale(0.84)">
+      <path id="reader-pants" d="M738.3,566 C733.8,571.3 727.1,575.1 722,579.9 C716.6,584.9 710.8,589.3 705.5,594.3 C681.8,565.4 649.5,547.7 621.5,523.8 C608.2,512.4 598.4,497 591.2,481.2 C587.6,473.1 584.9,464.7 582.7,456.1 C581.8,452.2 580.8,448.4 580.2,444.4 C579.5,439.6 579.3,439.2 576,435.5 C574.7,433.9 572,429.2 569.3,429.7 C567,430.2 562.8,437.1 561.3,438.8 C554.4,447.1 547.7,455.6 540.4,463.6 C529.2,475.7 519,487.7 508.6,500.6 C487.4,526.9 464.4,551.7 441.3,576.5 C439.6,578.4 435.6,583.8 433.1,584.5 C430.1,585.4 425.3,581.7 422.3,579.6 C415,574.7 409.2,568.5 403,562.4 C390.9,550.4 382.6,533.6 377.1,517.6 C373.8,508 371.6,498 368.2,488.5 C366.8,484.5 363.6,479.6 365.2,476.1 C365.7,475.1 368.8,472.3 369.9,472.1 C371.2,471.9 373.3,473.7 373.8,473.5 C378.1,472.4 375.7,467.9 378.3,465.4 C379.7,464.1 387.1,464.3 389.3,463.5 C397.3,460.8 404.6,455.5 412.2,452.3 C444,439.2 476.3,426.4 503.8,404.9 C510.9,399.3 515.7,395.1 524.2,391.5 C532.8,387.9 541.4,384.6 550.2,381.4 C558,378.6 565.7,376 573.7,374 C582.4,371.8 594.7,369.1 603.3,371.9 C620.3,377.4 625.8,391.4 632.5,406.1 C641.7,426.1 652.7,445 664.7,463.3 C687.8,498.7 715.8,530.4 738.3,566 Z" fill="var(--sage)" class="pants-outline"/>
+      <path d="M558 442 C542 456 527 470 514 486" fill="none" stroke="var(--sage-deep)" stroke-width="3.8" stroke-linecap="round" opacity="0.32"/>
+      <path d="M402 466 C452 444 504 422 554 398" fill="none" stroke="var(--sage-light)" stroke-width="4.2" stroke-linecap="round" opacity="0.36"/>
+    </g>
+
+    <!-- 5c. Flowing lush dark hair silhouette -->
     <g id="reader-hair-group">
-      <path id="reader-hair-back" class="hair-shape" d="M168 358 C144 374 114 390 88 386 C64 382 54 360 66 340 C74 328 84 324 88 318 C72 308 66 286 78 266 C88 248 106 238 128 238 C132 238 136 238 140 240 C134 218 136 184 156 164 C180 140 218 132 256 138 C286 142 308 160 314 186 C318 202 312 222 300 232 C292 226 280 220 264 218 C242 216 226 232 226 254 C226 270 236 284 248 292 C260 314 268 340 258 364 C248 382 232 388 220 376 C210 366 206 350 198 338 C188 346 178 352 168 358 Z"/>
+      <path id="reader-hair-back" class="hair-shape" d="M168 358 C144 374 114 388 88 384 C65 380 56 359 68 340 C75 329 85 324 89 318 C73 307 69 285 80 266 C90 248 108 238 130 238 C134 238 138 238 142 240 C136 218 138 184 156 164 C180 140 218 132 256 138 C286 142 308 160 314 186 C318 202 312 222 300 232 C292 226 280 220 264 218 C242 216 226 232 226 254 C226 270 236 284 248 292 C260 314 268 340 258 364 C248 382 232 388 220 376 C210 366 206 350 198 338 C188 346 178 352 168 358 Z"/>
       <path d="M126 264 C106 272 98 292 108 308" class="hair-sheen"/>
       <path d="M114 326 C92 332 84 352 96 368" class="hair-sheen"/>
     </g>
 
-    <!-- 5c. Cozy neck joining face gracefully into cardigan collar (clean zero-gap join!) -->
-    <path d="M214 266 C214 294 212 316 200 330 L244 344 C242 318 244 290 252 270 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M224 282 C234 290 246 292 252 288" fill="none" stroke="var(--skin-shadow)" stroke-width="4.5" stroke-linecap="round" opacity="0.72"/>
+    <!-- 5d. Neck tucked smoothly behind cardigan collar (zero floating corner!) -->
+    <path d="M214 266 C214 294 210 316 196 336 L252 346 C244 318 244 290 252 270 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M224 282 C233 290 243 293 249 289" fill="none" stroke="var(--skin-shadow)" stroke-width="4.2" stroke-linecap="round" opacity="0.72"/>
 
-    <!-- 5d. Tailored cozy polka-dot cardigan with seamless sleeve drape -->
+    <!-- 5e. Cozy polka-dot cardigan overlapping collar cleanly -->
     <g id="cardigan-group">
-      <path id="reader-cardigan" d="M168 322 C148 332 141 364 143 416 C145 478 164 552 192 604 C206 629 228 636 266 636 L440 634 C412 598 370 554 328 504 C298 468 274 426 254 378 C240 344 218 324 196 320 C186 318 176 319 168 322 Z" fill="var(--cardigan)" class="body-outline"/>
+      <path id="reader-cardigan" d="M168 322 C148 332 141 364 143 416 C145 478 164 552 192 604 C206 629 228 636 266 636 L440 634 C412 598 370 554 328 504 C298 468 274 426 254 378 C240 344 218 324 196 320 C186 318 176 319 168 322 Z" fill="var(--cardigan)"/>
       <g clip-path="url(#cardigan-clip)">
         <path d="M150 344 C146 436 164 532 204 606 C220 628 248 634 288 634" fill="none" stroke="var(--cardigan-shadow)" stroke-width="22" stroke-linecap="round" opacity="0.62"/>
         <ellipse class="cardigan-dot dot-a" cx="174" cy="382" rx="7.5" ry="4.2" transform="rotate(22 174 382)"/>
-      <ellipse class="cardigan-dot dot-c" cx="192" cy="416" rx="5.0" ry="8.0" transform="rotate(-16 192 416)"/>
-      <ellipse class="cardigan-dot dot-b" cx="168" cy="446" rx="7.8" ry="4.6" transform="rotate(12 168 446)"/>
-      <ellipse class="cardigan-dot dot-a" cx="216" cy="474" rx="5.2" ry="7.6" transform="rotate(18 216 474)"/>
-      <ellipse class="cardigan-dot dot-c" cx="184" cy="502" rx="8.0" ry="4.4" transform="rotate(36 184 502)"/>
-      <ellipse class="cardigan-dot dot-b" cx="234" cy="520" rx="4.8" ry="8.2" transform="rotate(-24 234 520)"/>
-      <ellipse class="cardigan-dot dot-a" cx="194" cy="554" rx="7.5" ry="4.3" transform="rotate(-14 194 554)"/>
-      <ellipse class="cardigan-dot dot-c" cx="250" cy="562" rx="7.2" ry="4.2" transform="rotate(26 250 562)"/>
-      <ellipse class="cardigan-dot dot-b" cx="220" cy="594" rx="5.2" ry="7.8" transform="rotate(22 220 594)"/>
-      <ellipse class="cardigan-dot dot-a" cx="286" cy="536" rx="7.8" ry="4.4" transform="rotate(-28 286 536)"/>
-      <ellipse class="cardigan-dot dot-b" cx="272" cy="588" rx="5.5" ry="7.6" transform="rotate(16 272 588)"/>
-      <ellipse class="cardigan-dot dot-c" cx="326" cy="568" rx="7.8" ry="4.4" transform="rotate(-12 326 568)"/>
-      <ellipse class="cardigan-dot dot-a" cx="312" cy="608" rx="6.2" ry="4.2" transform="rotate(24 312 608)"/>
-      <ellipse class="cardigan-dot dot-b" cx="368" cy="606" rx="7.4" ry="4.2" transform="rotate(-18 368 606)"/>
-      <ellipse class="cardigan-dot dot-b" cx="216" cy="356" rx="4.8" ry="6.8" transform="rotate(-12 216 356)"/>
-        <path d="M188 318 C206 334 230 344 248 346" fill="none" stroke="var(--ink-soft)" stroke-width="2.6" stroke-linecap="round" opacity="0.52"/>
+        <ellipse class="cardigan-dot dot-c" cx="192" cy="416" rx="5.0" ry="8.0" transform="rotate(-16 192 416)"/>
+        <ellipse class="cardigan-dot dot-b" cx="168" cy="446" rx="7.8" ry="4.6" transform="rotate(12 168 446)"/>
+        <ellipse class="cardigan-dot dot-a" cx="216" cy="474" rx="5.2" ry="7.6" transform="rotate(18 216 474)"/>
+        <ellipse class="cardigan-dot dot-c" cx="184" cy="502" rx="8.0" ry="4.4" transform="rotate(36 184 502)"/>
+        <ellipse class="cardigan-dot dot-b" cx="234" cy="520" rx="4.8" ry="8.2" transform="rotate(-24 234 520)"/>
+        <ellipse class="cardigan-dot dot-a" cx="194" cy="554" rx="7.5" ry="4.3" transform="rotate(-14 194 554)"/>
+        <ellipse class="cardigan-dot dot-c" cx="250" cy="562" rx="7.2" ry="4.2" transform="rotate(26 250 562)"/>
+        <ellipse class="cardigan-dot dot-b" cx="220" cy="594" rx="5.2" ry="7.8" transform="rotate(22 220 594)"/>
+        <ellipse class="cardigan-dot dot-a" cx="286" cy="536" rx="7.8" ry="4.4" transform="rotate(-28 286 536)"/>
+        <ellipse class="cardigan-dot dot-b" cx="272" cy="588" rx="5.5" ry="7.6" transform="rotate(16 272 588)"/>
+        <ellipse class="cardigan-dot dot-c" cx="326" cy="568" rx="7.8" ry="4.4" transform="rotate(-12 326 568)"/>
+        <ellipse class="cardigan-dot dot-a" cx="312" cy="608" rx="6.2" ry="4.2" transform="rotate(24 312 608)"/>
+        <ellipse class="cardigan-dot dot-b" cx="368" cy="606" rx="7.4" ry="4.2" transform="rotate(-18 368 606)"/>
+        <ellipse class="cardigan-dot dot-b" cx="216" cy="356" rx="4.8" ry="6.8" transform="rotate(-12 216 356)"/>
+        <path d="M188 318 C206 334 230 344 248 346" fill="none" stroke="var(--ink-soft)" stroke-width="2.4" stroke-linecap="round" opacity="0.52"/>
+        <!-- Subtle top shoulder highlight matching scene-05 rim light -->
+        <path d="M174 325 C192 321 214 327 234 348" fill="none" stroke="var(--cardigan-rim)" stroke-width="2.0" stroke-linecap="round" opacity="0.32"/>
       </g>
       <path d="M168 322 C148 332 141 364 143 416 C145 478 164 552 192 604 C206 629 228 636 266 636 L440 634 C412 598 370 554 328 504 C298 468 274 426 254 378 C240 344 218 324 196 320 C186 318 176 319 168 322 Z" fill="none" class="body-outline"/>
-      <!-- Seamless curved sleeve with soft folded top edge (no sharp open stroke tip!) -->
-      <path d="M214 364 C236 394 254 428 268 452 C276 466 286 472 302 466 C332 454 366 436 392 418 L404 446 C374 468 336 490 294 504 C264 514 246 502 232 478 C212 444 198 410 190 380" fill="var(--cardigan)"/>
-      <path d="M222 374 C240 402 256 432 268 452 C276 466 286 472 302 466 C332 454 366 436 392 418 L404 446 C374 468 336 490 294 504 C264 514 246 502 232 478 C214 448 202 416 192 388" fill="none" class="body-outline"/>
-      <path d="M388 421 C393 431 397 440 400 448" fill="none" stroke="var(--ink-soft)" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
     </g>
 
-    <!-- 5e. Hand smoothly cradling smartphone -->
-    <g id="reader-hand-back">
-      <path d="M396 420 C406 408 420 398 436 396 C448 394 456 398 458 406 C460 416 448 432 430 438 L402 444 Z" fill="var(--skin)" class="body-outline-thin"/>
-    </g>
-
-    <!-- 5f. Sleek glowing golden smartphone & delicate rays sweeping cleanly onto eyes, cheek & smile -->
+    <!-- 5f. Soft phone light rays sweeping gently onto brow, eye, nose & cheek (zero floating blunt edge!) -->
     <g id="phone-light-rays" aria-hidden="true">
-      <polygon points="418,342 438,354 304,292 292,238" fill="var(--ray-color)" opacity="var(--ray-op-b)"/>
-      <polygon points="416,352 434,362 300,286 296,246" fill="var(--ray-color)" opacity="var(--ray-op-a)"/>
-      <line x1="418" y1="354" x2="314" y2="262" stroke="var(--gold-cream)" stroke-width="1.4" stroke-dasharray="5 9" stroke-linecap="round" opacity="0.34"/>
+      <polygon points="419,340 407,384 282,282 288,226" fill="var(--ray-color)" opacity="var(--ray-op-b)"/>
+      <polygon points="417,348 408,376 284,274 289,238" fill="var(--ray-color)" opacity="var(--ray-op-a)"/>
     </g>
 
+    <!-- 5g. Natural hand + wrist + curled fingers + continuous thumb cradling smartphone -->
     <g id="smartphone" transform="translate(436, 378) rotate(20)">
-      <rect x="-25" y="-51" width="50" height="102" rx="13" fill="var(--gold)" opacity="0.2"/>
-      <rect x="-20" y="-46" width="40" height="92" rx="9" fill="var(--phone-body)" stroke="var(--phone-edge)" stroke-width="2.2"/>
+      <!-- Palm heel & wrist tucked cleanly behind phone AND seamlessly inside sleeve cuff -->
+      <path id="reader-hand-back" d="M-27 56 C-24 47 -23 39 -21 33 C-16 26 -6 22 4 24 L20 26 C27 29 29 40 22 49 C14 60 -2 69 -19 75 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Soft palm shadow right under bottom phone bezel -->
+      <path d="M-19 46 C-10 53 4 53 16 47" fill="none" stroke="var(--skin-shadow)" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+
+      <!-- Glowing golden smartphone -->
+      <rect x="-25" y="-51" width="50" height="102" rx="13" fill="var(--gold)" opacity="0.18"/>
+      <rect x="-20" y="-46" width="40" height="92" rx="9" fill="var(--phone-body)" stroke="var(--phone-edge)" stroke-width="2.0"/>
       <rect x="20" y="-19" width="2.4" height="15" rx="1.2" fill="var(--phone-edge)"/>
       <g id="anim-screen-glow">
         <rect x="-15.5" y="-39" width="31" height="76" rx="6" fill="var(--gold)"/>
         <rect x="-13.5" y="-36" width="27" height="70" rx="4.5" fill="var(--gold-bright)"/>
-        <polygon points="-13.5,-36 7,-36 -13.5,14" fill="#FFFFFF" opacity="0.3"/>
+        <polygon points="-13.5,-36 7,-36 -13.5,14" fill="#FFFFFF" opacity="0.28"/>
         <rect x="-9.5" y="-24" width="18" height="7" rx="3.5" fill="var(--gold-amber)" opacity="0.46"/>
         <rect x="-5.5" y="-12" width="16" height="6.2" rx="3.1" fill="var(--phone-ui)" opacity="0.26"/>
-        <rect x="-9.5" y="-1" width="20" height="9" rx="4.5" fill="#FFFFFF" opacity="0.78"/>
+        <rect x="-9.5" y="-1" width="20" height="9" rx="4.5" fill="#FFFFFF" opacity="0.8"/>
         <rect x="-6" y="1.8" width="12" height="3" rx="1.5" fill="var(--berry)" opacity="0.62"/>
-        <rect x="-9.5" y="13" width="15.5" height="6" rx="3" fill="var(--sage)" opacity="0.44"/>
+        <rect x="-9.5" y="13" width="15.5" height="6" rx="3" fill="var(--sage)" opacity="0.46"/>
         <rect x="-9.5" y="23" width="19" height="4.4" rx="2.2" fill="var(--gold-amber)" opacity="0.34"/>
       </g>
       <rect x="-5.5" y="-42.5" width="11" height="2.2" rx="1.1" fill="var(--phone-edge)" opacity="0.78"/>
       <rect x="-6.5" y="38.5" width="13" height="2.2" rx="1.1" fill="var(--phone-edge)" opacity="0.62"/>
-      <g fill="var(--skin)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round">
-        <path d="M18 0 C25 -1 27 6 20 8 Z"/>
-        <path d="M18 9 C24 8 26 15 19 17 Z"/>
+
+      <!-- 3 proportional curled fingertips hugging right bezel smoothly -->
+      <g id="reader-fingers">
+        <path d="M18.6 -6.5 C24.6 -7.2 27.6 -3.8 27.2 0.2 C26.8 3.6 24.4 5.4 18.6 5.2 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.0" stroke-linejoin="round"/>
+        <path d="M18.6 4.8 C25.2 4.2 28.4 7.8 27.8 11.8 C27.2 15.2 24.6 16.8 18.6 16.5 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.0" stroke-linejoin="round"/>
+        <path d="M18.6 16.0 C24.6 15.6 27.2 19.0 26.6 22.8 C26.0 26.0 23.6 27.6 18.6 27.2 Z" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.0" stroke-linejoin="round"/>
+        <!-- Soft knuckle shadow ticks for gentle depth -->
+        <line x1="20.4" y1="5.0" x2="23.6" y2="5.1" stroke="var(--skin-shadow)" stroke-width="1.3" stroke-linecap="round"/>
+        <line x1="20.4" y1="16.3" x2="23.2" y2="16.3" stroke="var(--skin-shadow)" stroke-width="1.3" stroke-linecap="round"/>
       </g>
-      <path d="M-24 22 C-22 14 -14 10 -10 15 C-7 20 -11 28 -19 31 L-24 30 Z" fill="var(--skin)" stroke="var(--ink)" stroke-width="2.8" stroke-linejoin="round"/>
+
+      <!-- Continuous natural thumb connected seamlessly from wrist/thenar base (zero floating bean or cuff poke!) -->
+      <g id="reader-thumb">
+        <path d="M-25 60 C-26 48 -26 36 -24.5 27 C-23.5 20 -20 13 -14.5 11.8 C-10.2 10.8 -7.8 14.5 -9.0 19.6 C-10.2 24.4 -13.6 29.5 -17.2 33.8 C-18.6 38.6 -16.8 45.2 -11.5 51.0 L-18.0 72.0 Z" fill="var(--skin)"/>
+        <!-- Soft thenar muscle crease shadow -->
+        <path d="M-21.0 34.5 C-20.5 41.0 -18.2 47.0 -13.8 52.0" fill="none" stroke="var(--skin-shadow)" stroke-width="2.0" stroke-linecap="round" opacity="0.65"/>
+        <!-- Delicate outer thumb contour (tucked smoothly straight into sleeve cuff!) -->
+        <path d="M-25.8 54.0 C-26.0 44.0 -25.8 34.5 -24.5 27.0 C-23.5 20.0 -20.0 13.0 -14.5 11.8 C-10.2 10.8 -7.8 14.5 -9.0 19.6 C-10.2 24.4 -13.6 29.5 -17.2 33.8 C-18.4 37.8 -17.4 43.2 -14.0 48.0" fill="none" stroke="var(--skin-ink)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Subtle nail edge suggestion -->
+        <path d="M-14.2 14.2 C-12.0 14.0 -10.8 15.8 -11.4 18.2" fill="none" stroke="var(--skin-shadow)" stroke-width="1.2" stroke-linecap="round" opacity="0.58"/>
+      </g>
     </g>
 
-    <!-- 5g. Serene smiling side-profile face (crystal clear eye, brow, nose & joyful smile!) -->
+    <!-- 5h. Cardigan sleeve rendered OVER wrist junction for crisp seamless cuff join -->
+    <g id="reader-sleeve-group">
+      <path d="M214 364 C236 394 254 428 268 452 C276 466 286 472 302 466 C332 454 366 436 392 418 L404 446 C374 468 336 490 294 504 C264 514 246 502 232 478 C212 444 198 410 190 380" fill="var(--cardigan)"/>
+      <!-- Soft cuff band at wrist -->
+      <path d="M385 422 L392 418 L404 446 L397 450 Z" fill="var(--cardigan-shadow)" opacity="0.72"/>
+      <path d="M385 422 C390 431 394 440 397 450" fill="none" stroke="var(--ink-soft)" stroke-width="1.8" stroke-linecap="round" opacity="0.58"/>
+      <path d="M222 374 C240 402 256 432 268 452 C276 466 286 472 302 466 C332 454 366 436 392 418 L404 446 C374 468 336 490 294 504 C264 514 246 502 232 478 C214 448 202 416 192 388" fill="none" class="body-outline"/>
+    </g>
+
+    <!-- 5i. Serene smiling side-profile face (tucked ear & bangs, zero horn spike!) -->
     <g id="reader-face-group">
-      <path id="reader-face" d="M222 222 C236 218 262 216 286 222 C292 224 294 234 294 242 C295 251 301 258 302 264 C302 269 296 271 292 272 C291 278 290 284 287 289 C283 295 274 296 264 294 C248 292 234 284 228 272 C220 270 214 261 214 250 C214 238 218 228 222 222 Z" fill="var(--skin)" class="skin-outline"/>
-      <path d="M294 249 C297 254 299 260 299 265" fill="none" stroke="var(--gold-cream)" stroke-width="2.8" stroke-linecap="round" opacity="0.62"/>
-      <ellipse cx="268" cy="268" rx="11.5" ry="6.8" fill="var(--blush)" opacity="0.56"/>
-      <path d="M214 220 C236 208 276 208 302 222 C300 232 292 238 286 238 C268 228 242 226 226 232 C222 226 218 222 214 220 Z" fill="var(--hair)"/>
-      <ellipse cx="225" cy="249" rx="9" ry="13.5" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.6"/>
-      <path d="M223 242 C220 246 220 253 226 256 C229 257 230 251 226 248" fill="none" stroke="var(--skin-ink)" stroke-width="2.0" stroke-linecap="round" opacity="0.78"/>
-      <path d="M268 239 C275 234 285 235 290 240" fill="none" stroke="var(--skin-ink)" stroke-width="3.2" stroke-linecap="round"/>
+      <path id="reader-face" d="M224 228 C238 220 264 218 286 223 C292 225 294 234 294 242 C295 251 301 258 302 264 C302 269 296 271 292 272 C291 278 290 284 287 289 C283 295 274 296 264 294 C249 292 236 284 229 272 C221 269 216 260 216 249 C216 239 219 232 224 228 Z" fill="var(--skin)" class="skin-outline"/>
+      <path d="M294 249 C297 254 299 260 299 265" fill="none" stroke="var(--gold-cream)" stroke-width="2.4" stroke-linecap="round" opacity="0.62"/>
+      <ellipse cx="268" cy="268" rx="11.5" ry="6.8" fill="var(--blush)" opacity="0.54"/>
+      <!-- Soft bangs overlapping top of forehead & ear cleanly -->
+      <path d="M212 222 C234 208 276 208 303 222 C300 232 292 238 286 238 C268 228 242 226 226 234 C223 236 219 239 215 237 Z" fill="var(--hair)"/>
+      <!-- Organic attached ear (tucked cleanly under bangs, open cheek side!) -->
+      <path d="M225 237 C219 236 215 242 215 249 C215 258 222 264 229 260" fill="var(--skin)" stroke="var(--skin-ink)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M224 243 C220 246 220 253 225 255 C228 256 229 251 225 249" fill="none" stroke="var(--skin-ink)" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+      <path d="M268 239 C275 234 285 235 290 240" fill="none" stroke="var(--skin-ink)" stroke-width="2.8" stroke-linecap="round"/>
       <ellipse cx="280" cy="251" rx="3.9" ry="5.1" transform="rotate(14 280 251)" fill="var(--skin-ink)"/>
       <circle cx="281.4" cy="249.4" r="1.35" fill="#FFFDF2"/>
-      <path d="M273 277 C280 284 287 283 291 278" fill="none" stroke="var(--skin-ink)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M273 277 C280 284 287 283 291 278" fill="none" stroke="var(--skin-ink)" stroke-width="2.3" stroke-linecap="round"/>
     </g>
 
-    <!-- 5h. Cozy ceramic coffee cup with gentle rising steam -->
-    <g id="coffee-cup">
-      <g fill="none" stroke="var(--steam)" stroke-width="2.3" stroke-linecap="round">
+    <!-- 5j. Cozy ceramic coffee cup with gentle rising steam -->
+    <g id="coffee-cup" transform="translate(502, 640) scale(0.92) translate(-504, -645)">
+      <g fill="none" stroke="var(--steam)" stroke-width="2.2" stroke-linecap="round">
         <path class="steam-wisp" d="M494 584 C489 574 499 565 494 555"/>
         <path class="steam-wisp steam-wisp--b" d="M512 580 C517 568 506 560 512 548"/>
       </g>
-      <path d="M473 603 C459 601 449 608 450 618 C451 627 462 632 475 628" fill="none" stroke="var(--ink)" stroke-width="5.6" stroke-linecap="round"/>
+      <path d="M473 603 C459 601 449 608 450 618 C451 627 462 632 475 628" fill="none" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="round"/>
       <path d="M473 603 C461 601 453 607 454 616 C455 625 464 629 475 626" fill="none" stroke="var(--cup)" stroke-width="2.0" stroke-linecap="round"/>
       <path d="M474 598 C473 625 481 645 505 645 C529 645 535 625 535 598 Z" fill="var(--cup)" class="body-outline-thin"/>
       <path d="M515 602 C518 621 513 638 504 643 C524 643 532 625 532 600 Z" fill="var(--cup-shadow)" opacity="0.72"/>
-      <path d="M477 618 C492 622 517 622 532 618" fill="none" stroke="var(--cup-stripe)" stroke-width="4.6" stroke-linecap="round" opacity="0.88"/>
-      <ellipse cx="504.5" cy="598" rx="30.2" ry="5.5" fill="var(--coffee)" stroke="var(--ink)" stroke-width="3.0"/>
-      <path d="M487 598 C497 596 510 596 520 598" fill="none" stroke="#9B6B51" stroke-width="1.6" stroke-linecap="round" opacity="0.68"/>
+      <path d="M477 618 C492 622 517 622 532 618" fill="none" stroke="var(--cup-stripe)" stroke-width="4.4" stroke-linecap="round" opacity="0.88"/>
+      <ellipse cx="504.5" cy="598" rx="30.2" ry="5.5" fill="var(--coffee)" stroke="var(--ink)" stroke-width="2.4"/>
+      <path d="M487 598 C497 596 510 596 520 598" fill="none" stroke="#9B6B51" stroke-width="1.5" stroke-linecap="round" opacity="0.68"/>
     </g>
   </g>
 
   <!-- 6. LUMINOUS GOLDEN BRAIN X-RAY RIG (#anim-brain-rig) -->
   <g id="anim-brain-rig">
-    <!-- 6a. Concentric airy translucent golden x-ray halo rings pulsing outward smoothly -->
-    <ellipse id="anim-xray-ring-2" class="xray-ring" cx="229" cy="181" rx="110" ry="79" stroke="var(--ring-2-color)" stroke-width="1.8" stroke-dasharray="14 10" opacity="0.5"/>
-    <ellipse id="anim-xray-ring-1" class="xray-ring" cx="229" cy="181" rx="86" ry="57" stroke="var(--ring-1-color)" stroke-width="2.2" opacity="0.7"/>
+    <ellipse id="anim-xray-ring-2" class="xray-ring" cx="230" cy="183" rx="84" ry="52" stroke="var(--ring-2-color)" stroke-width="1.6" stroke-dasharray="12 9" opacity="0.52"/>
+    <ellipse id="anim-xray-ring-1" class="xray-ring" cx="230" cy="183" rx="71" ry="44" stroke="var(--ring-1-color)" stroke-width="1.9" opacity="0.7"/>
 
-    <!-- 6b. Clean subtle dark plum cranial alcove backing (opacity: 0.72) -->
-    <path id="cranial-alcove" d="M161 194 C159 160 184 140 228 139 C272 138 299 157 299 188 C299 206 289 218 273 221 C256 224 241 218 228 215 C214 212 202 221 185 221 C170 221 162 211 161 194 Z" fill="var(--alcove)" opacity="0.72"/>
+    <path id="cranial-alcove" d="M164 188 C163 157 188 142 231 142 C273 142 297 159 296 188 C296 206 282 217 264 216 C252 215 242 213 232 214 C223 216 218 225 205 225 C190 225 184 216 177 210 C169 204 164 197 164 188 Z" fill="var(--alcove)" opacity="0.76"/>
 
-    <!-- 6c. Solid glowing golden organic side-profile brain (Twemoji brain-glow.svg flipped right-facing, zero gore!) -->
     <g clip-path="url(#brain-alcove-clip)">
-      <g transform="translate(229, 182) rotate(-4) scale(3.0) translate(-18, -17.5)">
+      <g transform="translate(230, 183) rotate(2) scale(3.38, 2.58) translate(-18, -17.5)">
         <g transform="translate(36, 0) scale(-1, 1)">
           <path d="M29.75 27.62s2.18-.443 3.54-2.23c1.58-2.08 1.38-4.31 1.38-4.31 1.6-3-.5-5.81-.5-5.81C33.96 12.1 32 10.79 32 10.79c-1.27-3.02-4.08-3.83-4.08-3.83-2.21-2.58-6.12-2.5-6.12-2.5s-3.67-1.34-8.71.167c-.833.25-3.62.833-5.67 2.08C.981 10.65.494 16.79.584 17.79 1.08 23.38 5 24.38 7.5 24.96c.583 1.58 2.73 4.5 6.58 3.42 4.75-.833 6.75-2.25 7.92-2.25s4.42 1.25 7.75 1.5z" fill="var(--gold-bright)" opacity="0.22" transform="scale(1.06) translate(-1.05, -0.95)"/>
           <path d="M29.9 26.67c.3.28-.7.65-.146.96-.531 2.15-2.89 4.55-6.21 4.33-3.01-.198-5.46-1.64-5.46-3.67s2.44-3.67 5.46-3.67 6.33.018 6.35 2.04z" fill="#E6AE3C"/>
@@ -457,7 +483,7 @@
             <path d="M7.347 16.934c-.072.267.086.541.353.613.043.012.087.017.13.017.221 0 .422-.147.482-.37.19-.711.927-1.167 1.652-1.014.271.055.535-.116.592-.387.057-.27-.116-.535-.387-.592-.426-.09-.854-.048-1.248.086-1.166-1.994-.939-3.96-.936-3.981.036-.273-.156-.524-.429-.562-.272-.033-.524.154-.562.427-.013.097-.28 2.316 1.063 4.614-.334.301-.588.694-.71 1.149zm11.179-2.47c.407-.377 1.06-.37 1.455.015.098.094.223.141.349.141.131 0 .261-.051.358-.152.192-.198.188-.515-.01-.707-.23-.223-.505-.372-.797-.465.296-1.016.179-1.467-.096-2.312-.048-.147-.101-.311-.157-.498l-.03-.1c-.364-1.208-.605-2.005.087-3.13.145-.235.071-.543-.164-.688-.231-.144-.542-.073-.688.164-.928 1.508-.587 2.637-.192 3.944l.03.1c.059.194.113.364.163.517.247.761.322 1.016.02 1.936-.369.069-.722.236-1.01.504-.202.188-.213.505-.025.707.189.202.506.212.707.024zm6.365-2.985c.291 0 .585-.061.859-.191.25-.118.357-.416.239-.666-.117-.25-.419-.354-.665-.239-.502.236-1.121.031-1.384-.457-.131-.244-.436-.333-.677-.205-.243.13-.335.434-.204.677.18.336.448.601.76.785-.537 1.305-.232 2.691.017 3.426.07.209.265.34.474.34.053 0 .106-.008.16-.026.262-.088.402-.372.313-.633-.168-.498-.494-1.756-.002-2.826.038.002.073.015.11.015zm4.797 9.429c-.019-.275-.257-.492-.531-.467-1.014.072-1.878-.697-1.947-1.703-.02-.275-.265-.48-.533-.465-.275.019-.483.258-.465.533.041.59.266 1.122.608 1.555-.804.946-1.857 1.215-2.444 1.284-.519.062-.973.009-1.498-.053-.481-.055-1.025-.118-1.698-.098l-.005.001c-.02-.286-.088-.703-.305-1.05-.146-.233-.455-.304-.689-.158-.233.146-.305.455-.158.689.134.215.159.558.159.725-.504.181-.94.447-1.334.704-.704.458-1.259.82-2.094.632-.756-.173-1.513-.208-2.155-.118-.1-.251-.258-.551-.502-.782-.201-.19-.517-.182-.707.02-.189.2-.181.517.02.707.086.081.154.199.209.317-1.103.454-1.656 1.213-1.682 1.25-.16.224-.107.533.115.694.088.063.19.094.292.094.155 0 .308-.071.406-.205.005-.008.554-.743 1.637-1.04.56-.154 1.363-.141 2.146.037.219.05.422.067.619.07.093.218.129.477.134.573.016.266.236.472.499.472l.027-.001c.275-.015.486-.248.473-.523-.003-.05-.023-.346-.13-.686.461-.167.862-.428 1.239-.673.572-.373 1.113-.726 1.82-.749.592-.021 1.08.036 1.551.091.474.055.94.091 1.454.061.091.253.084.591.07.704-.033.273.16.523.434.559.021.003.042.004.063.004.247 0 .462-.183.495-.435.008-.062.059-.512-.059-.981.718-.193 1.608-.612 2.345-1.471.431.264.934.419 1.469.419.062 0 .125-.002.187-.006.275-.018.483-.255.465-.531z"/>
           </g>
 
-          <!-- 6d. 5 CRISP OVERLAID ANIMATED NEURAL SYNAPSE PATHS (#anim-synapse-1..5) -->
+          <!-- 5 CRISP ANIMATED NEURAL SYNAPSE PATHS (#anim-synapse-1..5) -->
           <g id="anim-synapse-1">
             <path class="synapse-aura" d="M28 13.8 C26.6 8.2 20.6 6.2 14.5 7.4 C10.4 8.2 7.2 10.6 5.6 13.8"/>
             <path class="synapse-core" pathLength="100" d="M28 13.8 C26.6 8.2 20.6 6.2 14.5 7.4 C10.4 8.2 7.2 10.6 5.6 13.8"/>
@@ -492,18 +518,18 @@
       </g>
     </g>
 
-    <path d="M161 194 C159 160 184 140 228 139 C272 138 299 157 299 188 C299 206 289 218 273 221 C256 224 241 218 228 215 C214 212 202 221 185 221 C170 221 162 211 161 194 Z" fill="none" stroke="var(--alcove-rim)" stroke-width="1.8" opacity="0.55"/>
+    <path d="M164 188 C163 157 188 142 231 142 C273 142 297 159 296 188 C296 206 282 217 264 216 C252 215 242 213 232 214 C223 216 218 225 205 225 C190 225 184 216 177 210 C169 204 164 197 164 188 Z" fill="none" stroke="var(--alcove-rim)" stroke-width="1.5" opacity="0.58"/>
 
-    <!-- 6e. 8 RISING DELICATE GOLDEN / CORAL ACQUISITION SPARKS (#anim-spark-1..8) -->
+    <!-- 8 RISING GOLDEN / CORAL ACQUISITION SPARKS (#anim-spark-1..8) -->
     <g id="acquisition-sparks">
-      <path id="anim-spark-1" class="spark" d="M226 62 C227.6 72 230 74.4 240 76 C230 77.6 227.6 80 226 90 C224.4 80 222 77.6 212 76 C222 74.4 224.4 72 226 62 Z" fill="var(--spark-gold)"/>
-      <path id="anim-spark-2" class="spark" d="M298 88 C299.2 95 301 96.8 308 98 C301 99.2 299.2 101 298 108 C296.8 101 295 99.2 288 98 C295 96.8 296.8 95 298 88 Z" fill="var(--spark-coral)"/>
-      <path id="anim-spark-3" class="spark" d="M160 96 C161.2 102.5 162.8 104 169.5 105.2 C162.8 106.4 161.2 108 160 114.5 C158.8 108 157.2 106.4 150.5 105.2 C157.2 104 158.8 102.5 160 96 Z" fill="var(--spark-bright)"/>
-      <path id="anim-spark-4" class="spark" d="M268 50 L274 60 L268 70 L262 60 Z" fill="var(--spark-gold)"/>
-      <circle id="anim-spark-5" class="spark" cx="140" cy="138" r="5.0" fill="var(--spark-coral)"/>
-      <path id="anim-spark-6" class="spark" d="M190 58 C191 63.5 192.3 64.8 197.5 65.8 C192.3 66.8 191 68.1 190 73.6 C189 68.1 187.7 66.8 182.5 65.8 C187.7 64.8 189 63.5 190 58 Z" fill="var(--spark-berry)"/>
-      <circle id="anim-spark-7" class="spark" cx="322" cy="134" r="4.6" fill="var(--spark-gold)"/>
-      <circle id="anim-spark-8" class="spark" cx="254" cy="104" r="3.8" fill="var(--spark-coral)"/>
+      <path id="anim-spark-1" class="spark" d="M228 84 C229.4 93 231.5 95.1 240.5 96.5 C231.5 97.9 229.4 100 228 109 C226.6 100 224.5 97.9 215.5 96.5 C224.5 95.1 226.6 93 228 84 Z" fill="var(--spark-gold)"/>
+      <path id="anim-spark-2" class="spark" d="M294 104 C295.1 110.2 296.7 111.8 303 113 C296.7 114.2 295.1 115.8 294 122 C292.9 115.8 291.3 114.2 285 113 C291.3 111.8 292.9 110.2 294 104 Z" fill="var(--spark-coral)"/>
+      <path id="anim-spark-3" class="spark" d="M168 108 C169.1 113.8 170.6 115.2 176.5 116.2 C170.6 117.2 169.1 118.6 168 124.5 C166.9 118.6 165.4 117.2 159.5 116.2 C165.4 115.2 166.9 113.8 168 108 Z" fill="var(--spark-bright)"/>
+      <path id="anim-spark-4" class="spark" d="M266 78 L271 86.5 L266 95 L261 86.5 Z" fill="var(--spark-gold)"/>
+      <circle id="anim-spark-5" class="spark" cx="148" cy="144" r="4.4" fill="var(--spark-coral)"/>
+      <path id="anim-spark-6" class="spark" d="M196 84 C196.9 88.8 198 90 202.5 90.8 C198 91.6 196.9 92.8 196 97.6 C195.1 92.8 194 91.6 189.5 90.8 C194 90 195.1 88.8 196 84 Z" fill="var(--spark-berry)"/>
+      <circle id="anim-spark-7" class="spark" cx="314" cy="140" r="4.2" fill="var(--spark-gold)"/>
+      <circle id="anim-spark-8" class="spark" cx="252" cy="116" r="3.4" fill="var(--spark-coral)"/>
     </g>
   </g>
 </svg>
