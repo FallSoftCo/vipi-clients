@@ -507,67 +507,96 @@ final class GroupsStore: @unchecked Sendable {
     }
     /// Marks every received message and any manual unread flag in `group` as read in one transaction.
     func markAllRead(_ group: UUID) throws {
-        let groupKey = key(group)
         var changed = false
         try vault.transaction {
-            var prefs =
-                try vault.get("group-preferences", groupKey).map {
-                    try decoder.decode(GroupLocalPreferences.self, from: $0)
-                } ?? GroupLocalPreferences()
-            if prefs.manual_unread {
-                prefs.manual_unread = false
-                changed = true
-            }
-            if !prefs.explicitUnreadIDs.isEmpty {
-                prefs.explicitUnreadIDs.removeAll()
-                changed = true
-            }
-            if !prefs.legacyReadIDs.isEmpty {
-                prefs.legacyReadIDs.removeAll()
-                changed = true
-            }
-            if !prefs.outOfOrderReadIDs.isEmpty {
-                prefs.outOfOrderReadIDs.removeAll()
-                changed = true
-            }
-            var newest: (createdAt: Int64, id: UUID)? = nil
-            var cursor: String? = nil
-            while true {
-                let page = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: cursor, limit: 32)
-                if page.isEmpty { break }
-                for hKey in page {
-                    guard let idBytes = try vault.get(Self.historyKind, hKey) else { continue }
-                    let msgKey = String(decoding: idBytes, as: UTF8.self)
-                    guard let raw = try vault.get("group-message", groupKey + "/" + msgKey),
-                        let msg = try? decoder.decode(GroupMessage.self, from: raw)
-                    else { continue }
-                    if !msg.isNonTimelineEvent && msg.sender != vault.account && msg.delivery == .received {
-                        newest = (msg.createdAt, msg.id)
-                        break
-                    }
-                }
-                if newest != nil || page.count < 32 { break }
-                cursor = page.last
-            }
-            if newest == nil,
-                !(try Self.isHistoryBackfillDoneInTransaction(vault, group: group))
-            {
-                let latestReceived = try messagesInTransaction(group).last {
-                    !$0.isNonTimelineEvent && $0.sender != vault.account && $0.delivery == .received
-                }
-                if let latestReceived { newest = (latestReceived.createdAt, latestReceived.id) }
-            }
-            if let newest, !prefs.isAtOrBeforeWatermark(id: newest.id, createdAt: newest.createdAt) {
-                prefs.advanceWatermark(timestamp: newest.createdAt, messageID: newest.id)
-                changed = true
-            }
-            if changed {
-                try vault.put("group-preferences", groupKey, encoder.encode(prefs))
-            }
+            changed = try Self.markAllReadInTransaction(
+                vault: vault, group: group, decoder: decoder, encoder: encoder)
         }
         if changed {
             invalidateInbox(group)
         }
+    }
+
+    @discardableResult
+    static func markAllReadInTransaction(
+        vault: MessageVault,
+        group: UUID,
+        decoder: JSONDecoder = JSONDecoder(),
+        encoder: JSONEncoder = JSONEncoder(),
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> Bool {
+        if shouldAbort?() == true { throw CancellationError() }
+        let groupKey = group.uuidString.lowercased()
+        var prefs =
+            try vault.get("group-preferences", groupKey).map {
+                try decoder.decode(GroupLocalPreferences.self, from: $0)
+            } ?? GroupLocalPreferences()
+        var changed =
+            prefs.manual_unread || !prefs.explicitUnreadIDs.isEmpty
+            || !prefs.legacyReadIDs.isEmpty || !prefs.outOfOrderReadIDs.isEmpty
+        prefs.manual_unread = false
+        prefs.explicitUnreadIDs.removeAll()
+        prefs.legacyReadIDs.removeAll()
+        prefs.outOfOrderReadIDs.removeAll()
+        if let newest = try latestReceivedMessageInTransaction(
+            vault: vault, group: group, groupKey: groupKey, decoder: decoder, shouldAbort: shouldAbort),
+            !prefs.isAtOrBeforeWatermark(id: newest.id, createdAt: newest.createdAt)
+        {
+            prefs.advanceWatermark(timestamp: newest.createdAt, messageID: newest.id)
+            changed = true
+        }
+        if shouldAbort?() == true { throw CancellationError() }
+        if changed {
+            try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+        }
+        return changed
+    }
+
+    private static func latestReceivedMessageInTransaction(
+        vault: MessageVault,
+        group: UUID,
+        groupKey: String,
+        decoder: JSONDecoder,
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> (createdAt: Int64, id: UUID)? {
+        var cursor: String? = nil
+        while true {
+            if shouldAbort?() == true { throw CancellationError() }
+            let page = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: cursor, limit: 32)
+            if page.isEmpty { break }
+            for hKey in page {
+                if shouldAbort?() == true { throw CancellationError() }
+                guard let idBytes = try vault.get(Self.historyKind, hKey) else { continue }
+                let msgKey = String(decoding: idBytes, as: UTF8.self)
+                guard let raw = try vault.get("group-message", groupKey + "/" + msgKey),
+                    let msg = try? decoder.decode(GroupMessage.self, from: raw),
+                    !msg.isNonTimelineEvent && msg.sender != vault.account && msg.delivery == .received
+                else { continue }
+                return (msg.createdAt, msg.id)
+            }
+            if page.count < 32 { break }
+            cursor = page.last
+        }
+        guard !(try Self.isHistoryBackfillDoneInTransaction(vault, group: group)) else { return nil }
+        var legacyCursor: String? = nil
+        var latestReceived: GroupMessage? = nil
+        while true {
+            if shouldAbort?() == true { throw CancellationError() }
+            let page = try vault.pageIDs("group-message", prefix: groupKey + "/", before: legacyCursor, limit: 100)
+            for id in page {
+                if shouldAbort?() == true { throw CancellationError() }
+                guard let bytes = try vault.get("group-message", id),
+                    let msg = try? decoder.decode(GroupMessage.self, from: bytes),
+                    !msg.isNonTimelineEvent && msg.sender != vault.account && msg.delivery == .received
+                else { continue }
+                if latestReceived == nil || GroupMessage.isOrderedAfterForInbox(msg, latestReceived!) {
+                    latestReceived = msg
+                }
+            }
+            if page.count < 100 { break }
+            legacyCursor = page.last
+        }
+        return latestReceived.map { ($0.createdAt, $0.id) }
     }
     /// Returns timestamp-ordered newest-first group messages via the `group-history` secondary index.
     func historyPage(group: UUID, before: String? = nil, limit: Int = 50) throws -> [GroupMessage] {

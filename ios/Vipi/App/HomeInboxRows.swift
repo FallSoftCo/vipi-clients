@@ -142,6 +142,20 @@ struct HomeGroupInboxRow: View {
     }
 }
 
+/// Tiny subtle muted indicator shown beside peers who do not have a full account yet.
+/// Uses zero pill background and never exposes clinical guest terminology to users.
+struct NoAccountPeerIcon: View {
+    var size: CGFloat = 12
+
+    var body: some View {
+        Image(systemName: "person.crop.circle.dashed")
+            .font(.system(size: size, weight: .regular))
+            .foregroundStyle(VipiDesign.secondary)
+            .accessibilityLabel(Text("No account yet"))
+            .accessibilityIdentifier("peer-no-account-icon")
+    }
+}
+
 struct HomeConversationRow: View {
     var vault: MessageVault? = nil
     var revision = 0
@@ -150,6 +164,7 @@ struct HomeConversationRow: View {
     var thread: ChatThread
     var callMeRecord: CallMeActiveRecord? = nil
     var listPrefs = ChatListPrefs()
+    var isNoAccountPeer = false
     let owner: ConversationImmersion?
     let expectedPair: TranslationPair
     @Environment(\.dynamicTypeSize) private var textSize
@@ -166,9 +181,14 @@ struct HomeConversationRow: View {
             ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: jpeg)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(name).font(.body.weight(showsUnread ? .semibold : .medium))
-                        .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
-                        .layoutPriority(1)
+                    HStack(alignment: .center, spacing: 4) {
+                        Text(name).font(.body.weight(showsUnread ? .semibold : .medium))
+                            .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                            .layoutPriority(1)
+                        if isNoAccountPeer {
+                            NoAccountPeerIcon()
+                        }
+                    }
                     ConversationStreakBadge(vault: vault, scope: .direct, id: thread.peer, revision: revision)
                     Spacer(minLength: 0)
                     InboxStatusIcons(

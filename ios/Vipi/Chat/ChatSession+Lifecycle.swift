@@ -38,6 +38,9 @@ extension ChatSession {
                         groups.recordPreferencesWrite(message.groupID, prefs)
                         groups.revision += 1
                     }
+                    if !message.isNonTimelineEvent {
+                        groups.notifyInboxSummaryChanged(for: message.groupID)
+                    }
                 }
                 self.offerGroupPreview(message)
             },
@@ -58,6 +61,8 @@ extension ChatSession {
             if case .group(let groupID) = self?.activeConversation { return groupID }
             return nil
         }
+        let gate = backgroundGate
+        groups?.shouldAbortInboxRefresh = { gate.isInBackground }
     }
     func open(_ value: ChatProfile) throws {
         try ensureOpen()

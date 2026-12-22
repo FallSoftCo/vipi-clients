@@ -217,6 +217,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                     let staticGroupSegments: Set<String> = ["skdm-requests", "invite-links"]
                     if parts[1] == "groups", staticGroupSegments.contains(part) {
                         normalized.append(part)
+                    } else if parts[1] == "blocks", part == "batch" {
+                        normalized.append(part)
                     } else if parts[1] == "messages", part == "pending" {
                         normalized.append(part)
                     } else if parts[1] == "groups", part == "invites" {

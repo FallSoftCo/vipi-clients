@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 struct MessageRequestsBanner: View {
     let chat: ChatSession
@@ -62,25 +63,153 @@ struct MessageRequestsBanner: View {
     }
 }
 
+/// Filter modes for the Message Requests triage sheet.
+enum MessageRequestFilter: String, Equatable, Hashable, Sendable {
+    case all
+    case noAccount
+
+    var id: String { rawValue }
+}
+
+/// Pure filtering helpers for `MessageRequestsSheet` (safe to unit-test without SwiftUI).
+enum MessageRequestTriage {
+    @MainActor
+    static func hasNoAccountRequests(_ requests: [ChatThread], chat: ChatSession) -> Bool {
+        requests.contains { chat.isGuestPeer($0.peer) }
+    }
+
+    @MainActor
+    static func filter(
+        requests: [ChatThread],
+        query: String,
+        mode: MessageRequestFilter,
+        chat: ChatSession
+    ) -> [ChatThread] {
+        let base: [ChatThread]
+        switch mode {
+        case .all:
+            base = requests
+        case .noAccount:
+            base = requests.filter { chat.isGuestPeer($0.peer) }
+        }
+        let tokens = BilingualSearchMatcher.tokens(in: query)
+        guard !tokens.isEmpty else { return base }
+        return base.filter { thread in
+            let fields = [
+                chat.name(thread.peer),
+                chat.contacts[thread.peer]?.username ?? "",
+                thread.latest?.text ?? ""
+            ]
+            return BilingualSearchMatcher.matchesAcrossFields(query: query, fields: fields)
+        }
+    }
+}
+
 struct MessageRequestsSheet: View {
     let chat: ChatSession
     let requests: [ChatThread]
     let onSelect: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var searchQuery = ""
+    @State private var filterMode: MessageRequestFilter = .all
+    @State private var selectionMode = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var bulkBusy = false
+    @State private var bulkError: String?
+    @State private var showDeleteConfirm = false
+    @State private var showBlockDeleteConfirm = false
+
+    private var hasNoAccount: Bool {
+        MessageRequestTriage.hasNoAccountRequests(requests, chat: chat)
+    }
+
+    private var filteredRequests: [ChatThread] {
+        MessageRequestTriage.filter(
+            requests: requests,
+            query: searchQuery,
+            mode: hasNoAccount ? filterMode : .all,
+            chat: chat
+        )
+    }
+
+    private var visiblePeers: [UUID] { filteredRequests.map(\.peer) }
+    private var allVisibleSelected: Bool {
+        BulkSelectionHelper.allSelected(visible: visiblePeers, selected: selectedIDs)
+    }
+    private var selectedPeers: [UUID] {
+        filteredRequests.map(\.peer).filter { selectedIDs.contains($0) }
+    }
 
     var body: some View {
+        let visible = filteredRequests
+        let selectedCount = selectedPeers.count
         NavigationStack {
             List {
-                Section {
-                    ForEach(requests) { thread in
-                        Button {
-                            dismiss()
-                            onSelect(thread.peer)
-                        } label: {
-                            MessageRequestSheetRow(chat: chat, thread: thread)
+                if bulkBusy {
+                    Section {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Updating requests…")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.secondary)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("message-request-row-" + thread.peer.uuidString.lowercased())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("requests-bulk-progress")
+                    }
+                }
+                if let bulkError {
+                    Section {
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(bulkError)
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.destructiveText)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Button("Dismiss") { self.bulkError = nil }
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("requests-bulk-error")
+                    }
+                }
+                if hasNoAccount || selectionMode {
+                    Section {
+                        HStack(spacing: 8) {
+                            if hasNoAccount {
+                                requestFilterChips
+                            } else {
+                                Spacer(minLength: 0)
+                            }
+                            if selectionMode {
+                                Button(allVisibleSelected ? "Deselect all" : "Select all") {
+                                    selectedIDs = BulkSelectionHelper.toggledSelection(
+                                        visible: visiblePeers, selected: selectedIDs)
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.highlight)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .frame(minHeight: 44)
+                                .disabled(bulkBusy || visible.isEmpty)
+                                .accessibilityIdentifier("requests-select-all-toggle")
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
+                    }
+                }
+                Section {
+                    if visible.isEmpty {
+                        ContentUnavailableView {
+                            Label("No matching requests", systemImage: "magnifyingglass")
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
+                        .accessibilityIdentifier("requests-search-empty")
+                    } else {
+                        ForEach(visible) { thread in
+                            requestRowButton(thread)
+                        }
                     }
                 } header: {
                     Text(
@@ -96,14 +225,311 @@ struct MessageRequestsSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(VipiDesign.canvas)
+            .searchable(
+                text: $searchQuery,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: Text("Search requests")
+            )
             .navigationTitle("Message requests")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                if !selectionMode {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { dismiss() }
+                            .disabled(bulkBusy)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(selectionMode ? "Done" : "Select") {
+                        if selectionMode { selectedIDs.removeAll() }
+                        selectionMode.toggle()
+                    }
+                    .disabled(bulkBusy || (requests.isEmpty && !selectionMode))
+                    .accessibilityIdentifier("requests-select-toggle")
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if selectionMode {
+                    MessageRequestBulkActionBar(
+                        selectedCount: selectedCount,
+                        busy: bulkBusy,
+                        largeType: typeSize >= .xxLarge,
+                        onAccept: { runBulkAccept(selectedPeers) },
+                        onDelete: { showDeleteConfirm = selectedCount > 0 },
+                        onBlockDelete: { showBlockDeleteConfirm = selectedCount > 0 }
+                    )
+                }
+            }
+            .confirmationDialog(
+                String(localized: "Delete \(selectedCount) requests?"),
+                isPresented: $showDeleteConfirm,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete (\(selectedCount))"), role: .destructive) {
+                    runBulkDelete(selectedPeers)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This deletes selected message requests from this device.")
+            }
+            .confirmationDialog(
+                String(localized: "Block & delete \(selectedCount) requests?"),
+                isPresented: $showBlockDeleteConfirm,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Block & Delete (\(selectedCount))"), role: .destructive) {
+                    runBulkBlockDelete(selectedPeers)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    "Selected people won’t be able to message you again and their requests will be deleted. To report a specific message with evidence, open a request."
+                )
+            }
+            .onChange(of: hasNoAccount) { _, available in
+                if !available && filterMode == .noAccount {
+                    filterMode = .all
+                }
+            }
+            .onChange(of: visiblePeers) { _, ids in
+                selectedIDs.formIntersection(Set(ids))
+                if requests.isEmpty { selectionMode = false }
+            }
+            .interactiveDismissDisabled(bulkBusy)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var requestFilterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                requestChip(mode: .all, icon: nil, title: "All")
+                requestChip(mode: .noAccount, icon: "person.crop.circle.dashed", title: "No account")
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func requestChip(
+        mode: MessageRequestFilter,
+        icon: String?,
+        title: LocalizedStringKey
+    ) -> some View {
+        let selected = filterMode == mode
+        return Button {
+            filterMode = mode
+        } label: {
+            HStack(spacing: 5) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.caption.weight(.medium))
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.subheadline.weight(selected ? .semibold : .medium))
+            }
+            .foregroundStyle(selected ? VipiDesign.onHighlight : VipiDesign.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .frame(minHeight: 36)
+            .background(selected ? VipiDesign.highlight : VipiDesign.surface, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        selected ? Color.clear : VipiPalette.color(.outline).opacity(0.45),
+                        lineWidth: 1
+                    )
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .accessibilityIdentifier("requests-filter-\(mode.rawValue)")
+    }
+
+    private func requestRowButton(_ thread: ChatThread) -> some View {
+        let isSelected = selectedIDs.contains(thread.peer)
+        return Button {
+            if selectionMode {
+                if !selectedIDs.insert(thread.peer).inserted {
+                    selectedIDs.remove(thread.peer)
+                }
+            } else {
+                dismiss()
+                onSelect(thread.peer)
+            }
+        } label: {
+            HStack(spacing: 12) {
+                if selectionMode {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isSelected ? VipiDesign.highlight : VipiDesign.secondary)
+                        .frame(width: 24, height: 44)
+                        .accessibilityHidden(true)
+                }
+                MessageRequestSheetRow(chat: chat, thread: thread)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(bulkBusy)
+        .accessibilityAddTraits(selectionMode && isSelected ? [.isSelected] : [])
+        .accessibilityIdentifier("message-request-row-" + thread.peer.uuidString.lowercased())
+    }
+
+    private func runBulkAccept(_ peers: [UUID]) {
+        guard !bulkBusy, !peers.isEmpty else { return }
+        bulkBusy = true
+        bulkError = nil
+        Task {
+            defer { bulkBusy = false }
+            do {
+                try await chat.acceptMessageRequestsBatch(peers)
+                selectedIDs.removeAll()
+                selectionMode = false
+            } catch is CancellationError {
+                return
+            } catch {
+                bulkError = ChatSession.explanation(error)
+            }
+        }
+    }
+
+    private func runBulkDelete(_ peers: [UUID]) {
+        guard !bulkBusy, !peers.isEmpty else { return }
+        bulkBusy = true
+        bulkError = nil
+        Task {
+            defer { bulkBusy = false }
+            do {
+                try await chat.deleteConversationsBatchAsync(peers)
+                selectedIDs.removeAll()
+                selectionMode = false
+            } catch is CancellationError {
+                return
+            } catch {
+                bulkError = ChatSession.explanation(error)
+            }
+        }
+    }
+
+    private func runBulkBlockDelete(_ peers: [UUID]) {
+        guard !bulkBusy, !peers.isEmpty else { return }
+        bulkBusy = true
+        bulkError = nil
+        Task {
+            defer { bulkBusy = false }
+            do {
+                _ = try await chat.blockPeersBatch(peers, deleteLocalChats: true)
+                selectedIDs.removeAll()
+                selectionMode = false
+            } catch is CancellationError {
+                return
+            } catch {
+                bulkError = ChatSession.explanation(error)
+            }
+        }
+    }
+}
+
+private struct MessageRequestBulkActionBar: View {
+    let selectedCount: Int
+    let busy: Bool
+    let largeType: Bool
+    let onAccept: () -> Void
+    let onDelete: () -> Void
+    let onBlockDelete: () -> Void
+
+    private var enabled: Bool { selectedCount > 0 && !busy }
+
+    var body: some View {
+        Group {
+            if largeType {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    buttonsRow(flexible: false)
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    buttonsRow(flexible: true)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        buttonsRow(flexible: false)
+                    }
                 }
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial)
+        .overlay(alignment: .top) { Divider() }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.55)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("requests-bulk-action-bar")
+    }
+
+    private func buttonsRow(flexible: Bool) -> some View {
+        HStack(spacing: 8) {
+            actionButton(
+                title: selectedCount > 0
+                    ? String(localized: "Accept (\(selectedCount))")
+                    : String(localized: "Accept"),
+                background: VipiDesign.highlight,
+                foreground: VipiDesign.onHighlight,
+                flexible: flexible,
+                action: onAccept
+            )
+            .accessibilityIdentifier("requests-bulk-accept")
+            actionButton(
+                title: selectedCount > 0
+                    ? String(localized: "Delete (\(selectedCount))")
+                    : String(localized: "Delete"),
+                background: VipiDesign.surface,
+                foreground: VipiDesign.destructiveText,
+                flexible: flexible,
+                action: onDelete
+            )
+            .accessibilityIdentifier("requests-bulk-delete")
+            actionButton(
+                title: selectedCount > 0
+                    ? String(localized: "Block & Delete (\(selectedCount))")
+                    : String(localized: "Block & Delete"),
+                background: VipiDesign.surface,
+                foreground: VipiDesign.destructiveText,
+                flexible: flexible,
+                action: onBlockDelete
+            )
+            .accessibilityIdentifier("requests-bulk-block-delete")
+        }
+    }
+
+    private func actionButton(
+        title: String,
+        background: Color,
+        foreground: Color,
+        flexible: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(foreground)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: flexible ? .infinity : nil, minHeight: 44)
+                .background(background, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    if background == VipiDesign.surface {
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(VipiPalette.color(.outline).opacity(0.45), lineWidth: 1)
+                    }
+                }
+                .fixedSize(horizontal: !flexible, vertical: false)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -141,11 +567,16 @@ private struct MessageRequestSheetRow: View {
             ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: nil)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: name)
-                        .font(.body.weight(thread.unread > 0 ? .semibold : .medium))
-                        .foregroundStyle(VipiDesign.ink)
-                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                        .layoutPriority(1)
+                    HStack(alignment: .center, spacing: 4) {
+                        Text(verbatim: name)
+                            .font(.body.weight(thread.unread > 0 ? .semibold : .medium))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                            .layoutPriority(1)
+                        if chat.isGuestPeer(thread.peer) {
+                            NoAccountPeerIcon()
+                        }
+                    }
                     Spacer(minLength: 0)
                     if !typeSize.isAccessibilitySize, let dateText {
                         Text(dateText)

@@ -14,6 +14,12 @@ struct ArchivedChatsView: View {
     @State private var showPinLimitNotice = false
     @State private var pendingDestructive: [InboxConversation] = []
     @State private var showDestructiveConfirm = false
+    @State private var pendingBlockPeers: [UUID] = []
+    @State private var showBlockConfirm = false
+    @State private var bulkBusy = false
+    @State private var bulkError: String?
+    @State private var skippedOwnerNotice: String?
+    @State private var dummyFilter: HomeInboxFilter = .standard(.all)
 
     private var groupSession: GroupsSession? { chat.groupComposeSession }
 
@@ -44,7 +50,9 @@ struct ArchivedChatsView: View {
 
     var body: some View {
         let rows = archivedConversations
+        let visibleIDs = rows.map(\.id)
         let selectedRows = selectedConversations(from: rows)
+        let allVisibleSelected = BulkSelectionHelper.allSelected(visible: visibleIDs, selected: selectedIDs)
         ZStack {
             ConversationWaterScene(
                 mode: state.immersionMode,
@@ -54,6 +62,26 @@ struct ArchivedChatsView: View {
             .ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if selectionMode && !rows.isEmpty {
+                        Button(allVisibleSelected ? "Deselect all" : "Select all") {
+                            selectedIDs = BulkSelectionHelper.toggledSelection(
+                                visible: visibleIDs, selected: selectedIDs)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .disabled(bulkBusy)
+                        .accessibilityIdentifier("archived-select-all-toggle")
+                    }
+                    if bulkBusy || bulkError != nil || skippedOwnerNotice != nil {
+                        BulkOperationBanner(
+                            busy: bulkBusy,
+                            errorMessage: bulkError,
+                            skippedNotice: skippedOwnerNotice,
+                            onDismissError: { bulkError = nil },
+                            onDismissSkipped: { skippedOwnerNotice = nil }
+                        )
+                    }
                     if showPinLimitNotice {
                         PinLimitNoticeBanner {
                             showPinLimitNotice = false
@@ -91,83 +119,33 @@ struct ArchivedChatsView: View {
                         if selectionMode { selectedIDs.removeAll() }
                         selectionMode.toggle()
                     }
+                    .disabled(bulkBusy)
                     .accessibilityIdentifier("archived-select-toggle")
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if selectionMode {
-                HomeInboxBulkActionBar(
-                    selectedCount: selectedRows.count,
-                    isArchivedContext: true,
-                    allSelectedMuted: !selectedRows.isEmpty
-                        && selectedRows.allSatisfy { $0.listPrefs(chat: chat).muted },
-                    allSelectedUnread: !selectedRows.isEmpty
-                        && selectedRows.allSatisfy {
-                            let prefs = $0.listPrefs(chat: chat)
-                            return ChatListRules.showsUnread(
-                                realUnread: $0.realUnreadCount,
-                                manualUnread: prefs.manual_unread
-                            )
-                        },
-                    onArchiveOrUnarchive: {
-                        for item in selectedRows { setArchived(false, for: item) }
-                        selectedIDs.removeAll()
-                        selectionMode = false
-                    },
-                    onMuteOrUnmute: {
-                        let nextMuted = !selectedRows.allSatisfy { $0.listPrefs(chat: chat).muted }
-                        for item in selectedRows { setMuted(nextMuted, for: item) }
-                        selectedIDs.removeAll()
-                        selectionMode = false
-                    },
-                    onReadOrUnread: {
-                        let allUnread = selectedRows.allSatisfy {
-                            let prefs = $0.listPrefs(chat: chat)
-                            return ChatListRules.showsUnread(
-                                realUnread: $0.realUnreadCount,
-                                manualUnread: prefs.manual_unread
-                            )
-                        }
-                        for item in selectedRows { markReadOrUnread(markUnread: !allUnread, for: item) }
-                        selectedIDs.removeAll()
-                        selectionMode = false
-                    },
-                    onDelete: {
-                        pendingDestructive = selectedRows
-                        showDestructiveConfirm = !selectedRows.isEmpty
-                    }
-                )
-            }
-        }
-        .confirmationDialog(
-            InboxBulkActions.confirmationTitle(for: pendingDestructive),
-            isPresented: $showDestructiveConfirm,
-            titleVisibility: .visible
-        ) {
-            Button(InboxBulkActions.confirmationButtonLabel(for: pendingDestructive), role: .destructive) {
-                let targets = pendingDestructive
-                pendingDestructive = []
-                selectedIDs.removeAll()
-                selectionMode = false
-                Task { await InboxBulkActions.executeDestructive(targets, chat: chat, groups: groupSession) }
-            }
-            Button("Cancel", role: .cancel) {
-                pendingDestructive = []
-            }
-        } message: {
-            Text(InboxBulkActions.confirmationMessage(for: pendingDestructive))
-        }
-        .task(id: showPinLimitNotice) {
-            guard showPinLimitNotice else { return }
-            try? await Task.sleep(for: .seconds(3))
-            if !Task.isCancelled { showPinLimitNotice = false }
-        }
-        .onChange(of: rows.map(\.id)) { _, validIDs in
-            let validSet = Set(validIDs)
-            selectedIDs.formIntersection(validSet)
-            if validIDs.isEmpty { selectionMode = false }
-        }
+        .modifier(
+            HomeChatListModifiers(
+                chat: chat,
+                groupSession: groupSession,
+                baseInboxIsEmpty: rows.isEmpty,
+                hasNoAccountChats: false,
+                visibleIDs: visibleIDs,
+                selectedRows: selectedRows,
+                isArchivedContext: true,
+                selectionMode: $selectionMode,
+                selectedIDs: $selectedIDs,
+                filter: $dummyFilter,
+                showPinLimitNotice: $showPinLimitNotice,
+                pendingDestructive: $pendingDestructive,
+                showDestructiveConfirm: $showDestructiveConfirm,
+                pendingBlockPeers: $pendingBlockPeers,
+                showBlockConfirm: $showBlockConfirm,
+                bulkBusy: $bulkBusy,
+                bulkError: $bulkError,
+                skippedOwnerNotice: $skippedOwnerNotice
+            )
+        )
     }
 
     private func archivedRow(_ conversation: InboxConversation) -> some View {
@@ -226,6 +204,7 @@ struct ArchivedChatsView: View {
                     thread: thread,
                     callMeRecord: chat.activeCallMeRecord(for: thread.peer),
                     listPrefs: prefs,
+                    isNoAccountPeer: chat.isGuestPeer(thread.peer),
                     owner: chat.translationFor(ref),
                     expectedPair: .init(source: state.knownLanguage, target: chat.targetLanguage(ref))
                 )

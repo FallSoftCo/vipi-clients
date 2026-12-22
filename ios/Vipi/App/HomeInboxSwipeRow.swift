@@ -224,6 +224,10 @@ struct InboxSwipePan: UIGestureRecognizerRepresentable {
 /// Yields vertical drags cleanly to `ScrollView`, respects Arabic RTL mirroring, avoids
 /// accidental swipe-to-delete, and exposes identical actions via `.contextMenu` and VoiceOver.
 struct HomeInboxSwipeRow<Content: View>: View {
+    static var readUnreadTileBackground: Color { VipiPalette.color(.practiceFill) }
+    static var readUnreadTileForeground: Color { VipiPalette.color(.ink) }
+    static var readUnreadTileBackgroundUI: UIColor { VipiPalette.uiColor(.practiceFill) }
+    static var readUnreadTileForegroundUI: UIColor { VipiPalette.uiColor(.ink) }
     let id: HomeDestination
     let accessibilityID: String
     let selectionMode: Bool
@@ -431,6 +435,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
                     title: actions.isPinned ? "Unpin" : "Pin",
                     systemImage: actions.isPinned ? "pin.slash.fill" : "pin.fill",
                     tint: VipiDesign.highlight,
+                    foreground: VipiDesign.onHighlight,
                     width: 72
                 ) {
                     closeRow()
@@ -440,7 +445,8 @@ struct HomeInboxSwipeRow<Content: View>: View {
             swipeButton(
                 title: actions.showsUnread ? "Read" : "Unread",
                 systemImage: actions.showsUnread ? "envelope.open.fill" : "envelope.badge.fill",
-                tint: VipiPalette.color(.practiceInk),
+                tint: Self.readUnreadTileBackground,
+                foreground: Self.readUnreadTileForeground,
                 width: actions.isGuest ? 76 : 72
             ) {
                 closeRow()
@@ -467,6 +473,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
                     title: actions.isArchived ? "Unarchive" : "Archive",
                     systemImage: actions.isArchived ? "tray.and.arrow.up.fill" : "archivebox.fill",
                     tint: VipiPalette.color(.focus),
+                    foreground: VipiDesign.onHighlight,
                     width: 76
                 ) {
                     closeRow()
@@ -480,6 +487,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
         title: LocalizedStringKey,
         systemImage: String,
         tint: Color,
+        foreground: Color = .white,
         width: CGFloat,
         action: @escaping () -> Void
     ) -> some View {
@@ -495,7 +503,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(foreground)
             .frame(width: width)
             .frame(maxHeight: .infinity)
             .background(tint)

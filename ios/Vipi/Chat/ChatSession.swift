@@ -20,6 +20,23 @@ struct ChatProfile: Codable, Identifiable, Hashable {
     let id: UUID
     let username: String
     let display_name: String
+    var is_guest: Bool? = nil
+
+    var isGuestPeer: Bool { is_guest == true }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, username, display_name, is_guest
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(username, forKey: .username)
+        try c.encode(display_name, forKey: .display_name)
+        if is_guest == true {
+            try c.encode(true, forKey: .is_guest)
+        }
+    }
 }
 
 /// Only an authenticated self-profile response can negotiate the groups protocol.
