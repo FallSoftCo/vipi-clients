@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anti-AI-slop + causal Playwright gate for Vipi's 13-beat Powers-of-Ten scroll film."""
+"""Anti-AI-slop + causal Playwright gate for Vipi's 13-beat inline-SVG scroll film."""
 
 from __future__ import annotations
 
@@ -8,15 +8,19 @@ import re
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "release" / "marketing-homepage"
 INDEX = SITE / "index.html"
 CSS = SITE / "home.css"
+ANIM_CSS = SITE / "scene-animations.css"
 JS = SITE / "home.js"
 ENGINE = SITE / "film-engine.js"
 GLOBE = SITE / "globe-renderer.js"
+SCENES = SITE / "assets" / "scenes"
 
 CHROME_CANDIDATES = [
     "/usr/bin/google-chrome",
@@ -34,28 +38,66 @@ BANNED_EXCHANGE_COPY = re.compile(
     re.I,
 )
 BANNED_FAKE_MODE = re.compile(r"\bMedium\b")
+EXPECTED_SCENE_COUNT = 11
 
 
 def static_checks() -> list[str]:
     errors: list[str] = []
     html = INDEX.read_text(encoding="utf-8")
     css = CSS.read_text(encoding="utf-8")
+    anim_css = ANIM_CSS.read_text(encoding="utf-8")
+
     for p in (JS, ENGINE, GLOBE):
         lines = len(p.read_text(encoding="utf-8").splitlines())
         if lines >= 500:
             errors.append(f"{p.name}: {lines} LOC >= 500 LOC limit")
+
     html_vis = re.sub(r"<!--.*?-->|<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
-    for name, txt in [("index.html", html_vis), ("home.css", css), ("home.js", JS.read_text()), ("film-engine.js", ENGINE.read_text())]:
+    for name, txt in [
+        ("index.html", html_vis),
+        ("home.css", css),
+        ("home.js", JS.read_text(encoding="utf-8")),
+        ("film-engine.js", ENGINE.read_text(encoding="utf-8")),
+    ]:
         if m := BANNED_JARGON.findall(txt):
             errors.append(f"{name}: banned jargon: {sorted(set(m))}")
         if m := BANNED_EMOJI.findall(txt):
             errors.append(f"{name}: banned emoji chrome: {sorted(set(m))}")
     if m := BANNED_EXCHANGE_COPY.findall(html_vis):
         errors.append(f"index.html: banned exchange/fake-mode copy: {sorted(set(m))}")
-    if BANNED_FAKE_MODE.search(html_vis) or BANNED_FAKE_MODE.search(ENGINE.read_text()):
+    if BANNED_FAKE_MODE.search(html_vis) or BANNED_FAKE_MODE.search(ENGINE.read_text(encoding="utf-8")):
         errors.append("fake 'Medium' immersion mode found")
+
     if "gradient(" in css.lower():
         errors.append("home.css: CSS gradients are banned")
+    if "gradient(" in anim_css.lower():
+        errors.append("scene-animations.css: CSS gradients are banned")
+    if "prefers-reduced-motion: reduce" not in anim_css or "animation: none" not in anim_css:
+        errors.append("scene-animations.css: missing prefers-reduced-motion halt rule")
+
+    svg_files = sorted(SCENES.glob("*.svg"))
+    if len(svg_files) != EXPECTED_SCENE_COUNT:
+        errors.append(f"assets/scenes: expected {EXPECTED_SCENE_COUNT} SVGs, found {len(svg_files)}")
+    seen_ids: Counter[str] = Counter()
+    for sf in svg_files:
+        raw = sf.read_text(encoding="utf-8")
+        if "gradient(" in raw.lower() or "<lineargradient" in raw.lower() or "<radialgradient" in raw.lower():
+            errors.append(f"{sf.name}: gradients are banned")
+        if ":root" in raw:
+            errors.append(f"{sf.name}: unscoped :root rule found")
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError as exc:
+            errors.append(f"{sf.name}: invalid XML: {exc}")
+            continue
+        for el in root.iter():
+            eid = el.attrib.get("id")
+            if eid:
+                seen_ids[eid] += 1
+    dups = {k: v for k, v in seen_ids.items() if v > 1}
+    if dups:
+        errors.append(f"assets/scenes: duplicate element IDs across SVGs: {dups}")
+
     world = SITE / "assets" / "world-countries.json"
     if not world.exists():
         errors.append("assets/world-countries.json missing")
@@ -91,84 +133,123 @@ def runtime_checks() -> tuple[list[str], dict]:
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-            for label, vw, vh, ua in [
-                ("desktop", 1440, 900, None),
-                ("mobile", 390, 844, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"),
+            for label, vw, vh, ua, scheme in [
+                ("desktop", 1440, 900, None, "light"),
+                ("desktop-dark", 1440, 900, None, "dark"),
+                ("mobile", 390, 844, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "light"),
             ]:
-                kw = {"viewport": {"width": vw, "height": vh}}
+                kw = {"viewport": {"width": vw, "height": vh}, "color_scheme": scheme}
                 if ua:
                     kw["user_agent"] = ua
-                page = browser.new_page(**kw)
+                ctx = browser.new_context(**kw)
+                page = ctx.new_page()
                 errs: list[str] = []
                 page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
                 page.on("pageerror", lambda e: errs.append(str(e)))
                 page.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
-                page.wait_for_timeout(350)
+                page.wait_for_function("() => document.body.dataset.scenesReady === '1'", timeout=15000)
+                page.wait_for_timeout(320)
+
                 if page.locator("#headline").inner_text().strip() != "Fluency with friends.":
                     errors.append(f"{label}: H1 must be 'Fluency with friends.'")
                 if page.locator('.language-grid a[href^="/learn/"]').count() != 55:
                     errors.append(f"{label}: expected 55 /learn/ links")
-                span = page.evaluate("() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight")
+
+                hydration = page.evaluate("""() => {
+                  const slots = [...document.querySelectorAll('[data-svg-src]')];
+                  const missing = slots.filter(s => s.dataset.svgLoaded !== '1' || !s.querySelector('svg')).map(s => s.id);
+                  const counts = {};
+                  document.querySelectorAll('[id]').forEach(el => { counts[el.id] = (counts[el.id] || 0) + 1; });
+                  const dups = Object.entries(counts).filter(([, c]) => c > 1);
+                  return { total: slots.length, missing, dups };
+                }""")
+                if hydration["total"] != EXPECTED_SCENE_COUNT or hydration["missing"]:
+                    errors.append(f"{label}: SVG hydration failed: {hydration}")
+                if hydration["dups"]:
+                    errors.append(f"{label}: duplicate live DOM IDs: {hydration['dups']}")
+
+                span = page.evaluate(
+                    "() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight"
+                )
                 states = {}
-                for frac in [0.00, 0.055, 0.12, 0.165, 0.285, 0.358, 0.415, 0.488, 0.648, 0.725, 0.865, 0.925, 0.99]:
+                for frac in [0.00, 0.115, 0.165, 0.285, 0.362, 0.420, 0.482, 0.650, 0.720, 0.785, 0.865, 0.922, 0.990]:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
-                    page.wait_for_timeout(180 if frac >= 0.95 else 110)
+                    page.wait_for_timeout(900 if frac >= 0.95 else 140)
                     states[frac] = page.evaluate("""() => {
-                      const pf = document.querySelector('#main-photo-frame')?.getBoundingClientRect();
+                      const pill = document.querySelector('.live-compose-pill')?.getBoundingClientRect();
+                      const cap = document.getElementById('film-caption')?.getBoundingClientRect();
+                      const beacon = document.getElementById('anim-city-beacon');
+                      const pin = beacon?.querySelector('.beacon-pin');
+                      const brain = document.getElementById('anim-brain-rig');
                       const dm = document.getElementById('pc-dm');
                       const grp = document.getElementById('pc-group');
+                      const bubs = [];
+                      for (let i = 1; i <= 6; i++) {
+                        const el = document.getElementById('anim-bub-' + i);
+                        bubs.push(el ? parseFloat(getComputedStyle(el).opacity) : -1);
+                      }
+                      const tags = [...document.querySelectorAll('.f-obj-tag')].map(el => parseFloat(getComputedStyle(el).opacity));
+                      const ctaH2 = document.querySelector('#finale-cta h2')?.getBoundingClientRect();
                       return {
                         typed: document.getElementById('f-mom-typed').textContent,
+                        pillGap: pill && cap ? cap.top - pill.bottom : -999,
+                        composeTf: document.getElementById('pc-maya').style.transform,
+                        cityVis: getComputedStyle(document.getElementById('iso-city-rig')).visibility,
+                        homeVis: getComputedStyle(document.getElementById('portal-home-rig')).visibility,
+                        beaconOp: beacon ? parseFloat(getComputedStyle(beacon).opacity) : -1,
+                        pinOp: pin ? parseFloat(getComputedStyle(pin).opacity) : -1,
                         rec: document.getElementById('f-rec-bubble').textContent,
-                        brain: parseFloat(getComputedStyle(document.getElementById('brain-profile-solid')).opacity),
-                        halo: parseFloat(getComputedStyle(document.getElementById('brain-halo-grp')).opacity),
-                        pHomeVis: getComputedStyle(document.getElementById('p-home')).visibility,
-                        pCityVis: getComputedStyle(document.getElementById('p-city')).visibility,
-                        isoCityTf: document.getElementById('iso-city-rig').style.transform,
+                        profileOp: parseFloat(getComputedStyle(document.getElementById('profile-rig')).opacity),
+                        brainOp: brain ? parseFloat(getComputedStyle(brain).opacity) : -1,
                         dmTf: dm ? dm.style.transform : '',
                         grpTf: grp ? grp.style.transform : '',
-                        composeTf: document.getElementById('pc-maya').style.transform,
-                        tableTf: document.getElementById('main-photo-frame').style.transform,
-                        libroOp: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--book')).opacity),
-                        tag: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--coffee')).opacity),
-                        pfCenterDelta: pf ? Math.abs((pf.left + pf.width / 2) - window.innerWidth / 2) : 999,
-                        pfBottom: pf ? pf.bottom : 0,
-                        ctaTop: document.querySelector('#finale-cta h2')?.getBoundingClientRect().top ?? 9999,
-                        gatherBottom: document.querySelector('.gather-row')?.getBoundingClientRect().bottom ?? 0,
+                        grpIsoOp: parseFloat(getComputedStyle(document.getElementById('ly-group-iso')).opacity),
+                        tags,
+                        cafePar: document.querySelector('#slot-cafe > svg')?.getAttribute('preserveAspectRatio'),
+                        finaleActive: document.getElementById('ly-finale').classList.contains('is-active'),
+                        bubs,
+                        ctaInView: ctaH2 ? (ctaH2.top >= 0 && ctaH2.bottom <= window.innerHeight) : false,
                         fab: document.getElementById('download-fab').classList.contains('is-shown'),
                         overflow: document.documentElement.scrollWidth > window.innerWidth,
                         broken: [...document.querySelectorAll('img')].filter(i => i.naturalWidth === 0 && i.getAttribute('loading') !== 'lazy').map(i => i.src),
                       };
                     }""")
-                if "rotateX(" not in states[0.055]["composeTf"]:
-                    errors.append(f"{label}: compose phone did not tilt isometrically at p=0.055: {states[0.055]['composeTf']}")
-                if not states[0.12]["typed"]:
-                    errors.append(f"{label}: typing did not start by p=0.12")
+
+                if not states[0.115]["typed"]:
+                    errors.append(f"{label}: typing did not start by p=0.115")
+                min_gap = 6 if label == "mobile" else 12
+                if states[0.115]["pillGap"] < min_gap:
+                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.115]['pillGap']:.1f}px)")
                 if "scale(1)" in states[0.165]["composeTf"] or "translate3d" not in states[0.165]["composeTf"]:
-                    errors.append(f"{label}: compose phone did not shrink/move to NYC pin at p=0.165: {states[0.165]['composeTf']}")
-                if "rotateX(" not in states[0.358]["isoCityTf"] or "rotateZ(" not in states[0.358]["isoCityTf"]:
-                    errors.append(f"{label}: city map did not tilt isometrically at p=0.358: {states[0.358]['isoCityTf']}")
-                if states[0.415]["pHomeVis"] != "visible":
-                    errors.append(f"{label}: portal home window not visible at p=0.415")
-                for after in (0.488, 0.648, 0.865, 0.99):
-                    if states[after]["pHomeVis"] != "hidden" or states[after]["pCityVis"] != "hidden":
-                        errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['pHomeVis']}, city={states[after]['pCityVis']})")
-                if "コーヒー" not in states[0.488]["rec"]:
-                    errors.append(f"{label}: translation did not show コーヒー at p=0.488")
-                if states[0.648]["brain"] < 0.95 or states[0.648]["halo"] < 0.90:
-                    errors.append(f"{label}: brain glow too low at p=0.648: solid={states[0.648]['brain']}, halo={states[0.648]['halo']}")
-                if states[0.725]["dmTf"] == states[0.725]["grpTf"] or "%" not in states[0.725]["dmTf"]:
-                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.725")
-                if not states[0.285]["fab"] or states[0.99]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.285]['fab']}, end={states[0.99]['fab']})")
-                if states[0.925]["tag"] < 0.98 or states[0.925]["libroOp"] < 0.98:
-                    errors.append(f"{label}: photo tag opacity < 0.98 at p=0.925 (coffee={states[0.925]['tag']}, book={states[0.925]['libroOp']})")
-                if "rotateX(" not in states[0.99]["tableTf"]:
-                    errors.append(f"{label}: finale photo did not tilt into tabletop at p=0.99: {states[0.99]['tableTf']}")
-                if states[0.99]["pfCenterDelta"] > 6:
-                    errors.append(f"{label}: finale photo off-center by {states[0.99]['pfCenterDelta']:.1f}px")
-                if label == "desktop" and states[0.99]["pfBottom"] >= states[0.99]["ctaTop"] - 4:
-                    errors.append(f"{label}: finale tabletop overlaps headline (tableBottom={states[0.99]['pfBottom']:.1f}, ctaTop={states[0.99]['ctaTop']:.1f})")
+                    errors.append(f"{label}: compose desk did not shrink/move to NYC pin at p=0.165: {states[0.165]['composeTf']}")
+                if states[0.362]["cityVis"] != "visible":
+                    errors.append(f"{label}: iso city not visible at p=0.362")
+                if states[0.362]["beaconOp"] < 0.95 or states[0.362]["pinOp"] < 0.95:
+                    errors.append(f"{label}: city beacon/pin not solid at p=0.362 (beacon={states[0.362]['beaconOp']}, pin={states[0.362]['pinOp']})")
+                if states[0.420]["homeVis"] != "visible":
+                    errors.append(f"{label}: iso townhouse not visible at p=0.420")
+                for after in (0.482, 0.650, 0.865, 0.990):
+                    if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
+                        errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
+                if "コーヒー" not in states[0.482]["rec"]:
+                    errors.append(f"{label}: translation did not show コーヒー at p=0.482")
+                if states[0.650]["profileOp"] < 0.95 or states[0.650]["brainOp"] < 0.85:
+                    errors.append(f"{label}: reader/brain visibility too low at p=0.650 (profile={states[0.650]['profileOp']}, brain={states[0.650]['brainOp']})")
+                if states[0.720]["dmTf"] == states[0.720]["grpTf"] or "%" not in states[0.720]["dmTf"]:
+                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.720")
+                if states[0.785]["grpIsoOp"] < 0.90 or states[0.650]["grpIsoOp"] > 0.01 or states[0.922]["grpIsoOp"] > 0.01:
+                    errors.append(f"{label}: iso 4-device group layer visibility wrong")
+                if not states[0.285]["fab"] or states[0.990]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.285]['fab']}, end={states[0.990]['fab']})")
+                if min(states[0.922]["tags"]) < 0.98 or len(states[0.922]["tags"]) != 4:
+                    errors.append(f"{label}: photo tags incomplete/faded at p=0.922: {states[0.922]['tags']}")
+                want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
+                if states[0.990]["cafePar"] != want_par:
+                    errors.append(f"{label}: cafe preserveAspectRatio={states[0.990]['cafePar']!r}, expected {want_par!r}")
+                if not states[0.990]["finaleActive"] or min(states[0.990]["bubs"]) < 0.98:
+                    errors.append(f"{label}: finale bubbles missing/faded at p=0.990: active={states[0.990]['finaleActive']} bubs={states[0.990]['bubs']}")
+                if not states[0.990]["ctaInView"]:
+                    errors.append(f"{label}: finale CTA headline outside viewport")
                 if any(s["overflow"] for s in states.values()):
                     errors.append(f"{label}: horizontal overflow detected")
                 if any(s["broken"] for s in states.values()):
@@ -177,11 +258,32 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: console errors: {errs}")
                 report[label] = {
                     "span": span,
-                    "brain": states[0.648]["brain"],
-                    "libro": states[0.925]["libroOp"],
-                    "pfCenterDelta": round(states[0.99]["pfCenterDelta"], 2),
+                    "pillGap": round(states[0.115]["pillGap"], 1),
+                    "beaconPinOp": states[0.362]["pinOp"],
+                    "profileOp": states[0.650]["profileOp"],
+                    "bubs": states[0.990]["bubs"],
+                    "cafePar": states[0.990]["cafePar"],
                 }
-                page.close()
+                ctx.close()
+
+            # Reduced motion check
+            rctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+            rp = rctx.new_page()
+            rp.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
+            rp.wait_for_function("() => document.body.dataset.scenesReady === '1'", timeout=15000)
+            rp.wait_for_timeout(200)
+            rm = rp.evaluate("""() => {
+              const bubs = [...document.querySelectorAll('[id^="anim-bub-"]')];
+              return {
+                active: document.getElementById('ly-finale').classList.contains('is-active'),
+                bubOps: bubs.map(el => parseFloat(getComputedStyle(el).opacity)),
+                animName: getComputedStyle(document.getElementById('anim-bub-1')).animationName,
+              };
+            }""")
+            if not rm["active"] or len(rm["bubOps"]) != 6 or min(rm["bubOps"]) < 0.99 or rm["animName"] != "none":
+                errors.append(f"reduced-motion check failed: {rm}")
+            report["reduced_motion"] = rm
+            rctx.close()
 
             for hv in range(4):
                 hp = browser.new_page(viewport={"width": 1440, "height": 900})

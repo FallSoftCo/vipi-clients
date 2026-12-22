@@ -1,0 +1,475 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" role="img" aria-label="Editorial desk flat-lay frame unifying sunlit café table and chalkboard menu photographs" class="sc-11">
+  <style>
+.sc-11 {
+      --ink: #2e1d2c;
+      --ink-soft: #634f5e;
+      --paper: #fffdf8;
+      --paper-edge: #f1e5ce;
+      --gold: #f5cc6b;
+      --gold-shade: #d9aa43;
+      --brass-ink: #5a3e17;
+      --coral: #eeae9b;
+      --terra: #d97e6b;
+      --sage: #2e6f53;
+      --sage-leaf: #6c9d7b;
+      --berry: #8d3652;
+      --wood-top: #b88762;
+      --coffee: #6b442a;
+      --tape: #f3e4c6;
+      --glass: #fffdf8;
+      --shadow-ink: #2e1d2c;
+    }
+@media (prefers-color-scheme: dark) {.sc-11 {
+        --ink: #f7ece0;
+        --ink-soft: #ccb8c4;
+        --paper: #2c222d;
+        --paper-edge: #3d303f;
+        --gold: #f5cc6b;
+        --gold-shade: #c99a36;
+        --brass-ink: #3c280e;
+        --coral: #e39e8c;
+        --terra: #c47260;
+        --sage: #73c59e;
+        --sage-leaf: #4d8568;
+        --berry: #f49aae;
+        --wood-top: #825d44;
+        --coffee: #a87b56;
+        --tape: #876c5b;
+        --glass: #f7ece0;
+        --shadow-ink: #09060a;
+      }
+
+    }
+.sc-11 .ln {
+      fill: none;
+      stroke: var(--ink);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .ln-soft {
+      fill: none;
+      stroke: var(--ink-soft);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .brass-ln {
+      fill: none;
+      stroke: var(--brass-ink);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .mat-paper {
+      fill: var(--paper);
+      stroke: var(--ink);
+      stroke-width: 1.65;
+      stroke-opacity: 0.48;
+    }
+.sc-11 .mat-shadow {
+      fill: var(--shadow-ink);
+      fill-opacity: 0.1;
+    }
+.sc-11 .leaf-a {
+      fill: var(--sage-leaf);
+      stroke: var(--ink);
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+    }
+.sc-11 .leaf-b {
+      fill: var(--sage);
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+.sc-11 .bean-shell {
+      fill: var(--wood-top);
+      stroke: var(--ink);
+      stroke-width: 1.55;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .vf-halo {
+      fill: none;
+      stroke: #1c121a;
+      stroke-opacity: 0.34;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .vf-gold {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 2.25;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-11 .vf-gold-sm {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+  
+</style>
+
+  <defs>
+    <clipPath id="main-photo-clip">
+      <rect x="80" y="90" width="640" height="480" rx="2"/>
+    </clipPath>
+    <clipPath id="menu-photo-clip">
+      <rect x="780" y="130" width="300" height="225" rx="2"/>
+    </clipPath>
+  </defs>
+
+  <!-- Subtle Espresso Ring Mark on bottom-right parchment margin -->
+  <g id="espresso-ring" transform="translate(1048 566)" aria-hidden="true">
+    <path d="M-38 -12 C-42 -36 -18 -49 6 -45 C32 -41 47 -20 42 5 C37 29 14 44 -11 40 C-33 36 -35 12 -38 -12 Z"
+          fill="none" stroke="var(--coffee)" stroke-width="5.2" stroke-opacity="0.11" stroke-linecap="round"/>
+    <path d="M-40 -6 C-41 -31 -20 -46 8 -43 C34 -40 46 -16 40 8 C35 31 12 43 -13 38 C-34 34 -39 14 -40 -6 Z"
+          fill="none" stroke="var(--coffee)" stroke-width="2" stroke-opacity="0.2" stroke-linecap="round"/>
+    <path d="M-33 -15 C-28 -36 -4 -44 18 -35 C38 -27 42 -3 33 16 C25 32 10 38 -8 35"
+          fill="none" stroke="var(--terra)" stroke-width="1.3" stroke-opacity="0.16" stroke-linecap="round" stroke-dasharray="14 7 22 9"/>
+    <path d="M-28 24 C-14 37 12 40 27 25"
+          fill="none" stroke="var(--coffee)" stroke-width="4.2" stroke-opacity="0.13" stroke-linecap="round"/>
+    <path d="M36 -32 C46 -22 49 -4 44 10"
+          fill="none" stroke="var(--coffee)" stroke-width="1.6" stroke-opacity="0.16" stroke-linecap="round" stroke-dasharray="5 6"/>
+    <!-- Dried micro-droplet flecks -->
+    <circle cx="-48" cy="24" r="2.2" fill="var(--coffee)" fill-opacity="0.17"/>
+    <circle cx="-43" cy="31" r="1.1" fill="var(--coffee)" fill-opacity="0.2"/>
+    <circle cx="49" cy="-26" r="1.8" fill="var(--coffee)" fill-opacity="0.14"/>
+    <circle cx="53" cy="18" r="1.4" fill="var(--terra)" fill-opacity="0.18"/>
+    <circle cx="29" cy="46" r="2.5" fill="var(--coffee)" fill-opacity="0.12"/>
+    <circle cx="38" cy="49" r="1" fill="var(--coffee)" fill-opacity="0.19"/>
+    <circle cx="-22" cy="-50" r="1.3" fill="var(--coffee)" fill-opacity="0.15"/>
+  </g>
+
+  <!-- Subtle Left-Margin Archival Scale -->
+  <g id="left-margin-scale" opacity="0.46" aria-hidden="true">
+    <path d="M32 198 V462" class="ln-soft" stroke-width="1.1"/>
+    <path d="M26 210 H32 M28 240 H32 M28 270 H32 M28 300 H32 M23 330 H34 M28 360 H32 M28 390 H32 M28 420 H32 M26 450 H32" class="ln-soft" stroke-width="1.1"/>
+    <path d="M18 330 L21.5 326.5 L25 330 L21.5 333.5 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.9"/>
+  </g>
+
+  <!-- Top-Center Editorial Contact-Sheet Proof Strip (symmetrical around x=400, clear of sparkle-1!) -->
+  <g id="top-proof-strip" opacity="0.62" aria-hidden="true">
+    <path d="M216 48 H584" class="ln-soft" stroke-width="1.1" stroke-opacity="0.6"/>
+    <path d="M216 43 V53 M278 45 V51 M339 45 V51 M400 40 V54 M461 45 V51 M522 45 V51 M584 43 V53" class="ln-soft" stroke-width="1.1" stroke-opacity="0.65"/>
+    <!-- Minimalist analog film sprocket hints -->
+    <rect x="234" y="34" width="14" height="8" rx="2.5" fill="var(--paper-edge)" stroke="var(--ink-soft)" stroke-width="1.05" stroke-opacity="0.58"/>
+    <rect x="256" y="34" width="14" height="8" rx="2.5" fill="var(--paper-edge)" stroke="var(--ink-soft)" stroke-width="1.05" stroke-opacity="0.58"/>
+    <rect x="530" y="34" width="14" height="8" rx="2.5" fill="var(--paper-edge)" stroke="var(--ink-soft)" stroke-width="1.05" stroke-opacity="0.58"/>
+    <rect x="552" y="34" width="14" height="8" rx="2.5" fill="var(--paper-edge)" stroke="var(--ink-soft)" stroke-width="1.05" stroke-opacity="0.58"/>
+    <circle cx="400" cy="34" r="3" fill="var(--coral)" stroke="var(--ink)" stroke-width="1"/>
+  </g>
+
+  <!-- Top-Right Tiny Vintage Rangefinder Camera Ink Stamp -->
+  <g id="vintage-camera-stamp" transform="translate(888 64) rotate(-5.5)" opacity="0.88" aria-hidden="true">
+    <rect x="-42" y="-30" width="84" height="60" rx="6" fill="var(--paper)" fill-opacity="0.5" stroke="var(--ink)" stroke-width="1.5" stroke-opacity="0.62"/>
+    <rect x="-37" y="-25" width="74" height="50" rx="3.5" fill="none" stroke="var(--ink-soft)" stroke-width="0.95" stroke-dasharray="3.5 3" stroke-opacity="0.6"/>
+    <!-- Camera body -->
+    <rect x="-24" y="-9" width="48" height="27" rx="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8"/>
+    <!-- Top prism & dials -->
+    <path d="M-11 -9 L-7 -16 H7 L11 -9 Z" fill="var(--paper-edge)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>
+    <rect x="-19" y="-14" width="7" height="5" rx="1.2" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.2"/>
+    <rect x="13" y="-13" width="6" height="4" rx="1" fill="var(--paper-edge)" stroke="var(--ink)" stroke-width="1.2"/>
+    <!-- Leatherette center band -->
+    <rect x="-23.2" y="1" width="46.4" height="9" fill="var(--coral)" fill-opacity="0.72"/>
+    <path d="M-23.2 1 H23.2 M-23.2 10 H23.2" class="ln" stroke-width="1.15" stroke-opacity="0.72"/>
+    <!-- Viewfinder & flash sync dot -->
+    <rect x="-17" y="-5" width="7" height="4.2" rx="1" fill="var(--ink-soft)" stroke="var(--ink)" stroke-width="1"/>
+    <circle cx="15" cy="-3.5" r="2.1" fill="var(--berry)" stroke="var(--ink)" stroke-width="1"/>
+    <!-- Lens barrel -->
+    <circle cx="1" cy="5.5" r="10.2" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8"/>
+    <circle cx="1" cy="5.5" r="7.2" fill="var(--gold)" fill-opacity="0.65" stroke="var(--brass-ink)" stroke-width="1.2"/>
+    <circle cx="1" cy="5.5" r="4.3" fill="var(--ink-soft)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle cx="-1" cy="3.8" r="1.4" fill="var(--paper)"/>
+    <!-- Subtle ink ticks flanking stamp -->
+    <path d="M-54 -4 H-47 M47 -4 H54 M-52 3 H-47 M47 3 H52" class="ln-soft" stroke-width="1.05" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- Charming Hand-Inked Botanical Café Marginalia (tucked behind mats & tape for genuine flat-lay depth!) -->
+  <g id="botanical-top-left" transform="translate(-8 -10)" aria-hidden="true">
+    <!-- Arching stem curving gently along outer top-left margin -->
+    <path d="M18 134 C34 86 80 46 138 31 C160 25 178 24 196 27" class="ln" stroke-width="2.1"/>
+    <!-- Leaf 1 (far-left upright) -->
+    <g transform="translate(36 96) rotate(-58)">
+      <path d="M0 0 C12 -14 34 -16 48 -2 C34 12 12 14 0 0 Z" class="leaf-a"/>
+      <path d="M2 0 C16 -1 31 -1 44 -2 M14 -1 L22 -7 M24 -1 L31 -6 M16 0 L23 6 M27 0 L33 5" class="ln" stroke-width="1.05" stroke-opacity="0.55"/>
+    </g>
+    <!-- Leaf 2 (outer left dipping) -->
+    <g transform="translate(32 106) rotate(168)">
+      <path d="M0 0 C10 -10 26 -11 36 -1 C26 9 10 10 0 0 Z" class="leaf-b"/>
+      <path d="M2 0 C14 -0.5 24 -1 33 -1" class="ln" stroke-width="1" stroke-opacity="0.52"/>
+    </g>
+    <!-- Leaf 3 (arching toward top mat edge) -->
+    <g transform="translate(106 39) rotate(-14)">
+      <path d="M0 0 C14 -15 36 -16 52 -1 C36 14 14 15 0 0 Z" class="leaf-a"/>
+      <path d="M2 0 C18 -0.5 34 -1 47 -1 M17 -1 L25 -7 M28 -1 L35 -6 M19 0 L26 6 M30 0 L37 5" class="ln" stroke-width="1.05" stroke-opacity="0.54"/>
+    </g>
+    <!-- Leaf 4 (smaller leaf dipping delicately right above mat top border) -->
+    <g transform="translate(128 34) rotate(28)">
+      <path d="M0 0 C10 -11 27 -12 38 -1 C27 10 10 11 0 0 Z" class="leaf-b"/>
+      <path d="M2 0 C13 0 24 -0.5 34 -1" class="ln" stroke-width="0.95" stroke-opacity="0.52"/>
+    </g>
+    <!-- Leaf 5 (terminal bud leaf pointing right) -->
+    <g transform="translate(178 25) rotate(2)">
+      <path d="M0 0 C8 -8 20 -9 29 0 C20 8 8 9 0 0 Z" class="leaf-a"/>
+      <path d="M2 0 H25" class="ln" stroke-width="0.9" stroke-opacity="0.5"/>
+    </g>
+    <!-- Coffee cherries nestled at branch node -->
+    <circle cx="88" cy="49" r="6.2" fill="var(--berry)" stroke="var(--ink)" stroke-width="1.45"/>
+    <circle cx="86" cy="46.8" r="1.7" fill="var(--paper)" fill-opacity="0.55"/>
+    <circle cx="99" cy="44" r="5.3" fill="var(--terra)" stroke="var(--ink)" stroke-width="1.4"/>
+    <circle cx="97.3" cy="42.2" r="1.4" fill="var(--paper)" fill-opacity="0.55"/>
+    <!-- Roasted coffee bean perched quietly near stem -->
+    <g transform="translate(154 54) rotate(24)">
+      <ellipse cx="1.5" cy="2" rx="7.2" ry="5.1" fill="var(--shadow-ink)" fill-opacity="0.1"/>
+      <ellipse cx="0" cy="0" rx="7.2" ry="5.1" class="bean-shell"/>
+      <path d="M-6.3 -0.4 C-2 1.8 2 -1.8 6.3 0.4" class="ln" stroke-width="1.35"/>
+    </g>
+  </g>
+
+  <g id="botanical-bottom-left" transform="translate(-6 4)" aria-hidden="true">
+    <!-- Small delicate coffee twig curling around bottom-left corner -->
+    <path d="M20 518 C24 556 36 594 64 624" class="ln" stroke-width="1.9"/>
+    <g transform="translate(26 550) rotate(148)">
+      <path d="M0 0 C9 -10 24 -10 34 0 C24 10 9 10 0 0 Z" class="leaf-a"/>
+      <path d="M2 0 H30" class="ln" stroke-width="0.95" stroke-opacity="0.52"/>
+    </g>
+    <g transform="translate(34 578) rotate(118)">
+      <path d="M0 0 C11 -11 28 -11 39 0 C28 11 11 11 0 0 Z" class="leaf-b"/>
+      <path d="M2 0 H35 M14 0 L20 -5 M16 0 L22 5" class="ln" stroke-width="0.95" stroke-opacity="0.5"/>
+    </g>
+    <g transform="translate(46 604) rotate(22)">
+      <path d="M0 0 C10 -10 24 -10 35 0 C24 10 10 10 0 0 Z" class="leaf-a"/>
+      <path d="M2 0 H31" class="ln" stroke-width="0.95" stroke-opacity="0.52"/>
+    </g>
+    <!-- Cluster of 3 hand-inked roasted coffee beans on bottom parchment -->
+    <g transform="translate(94 622) rotate(-18)">
+      <ellipse cx="1.4" cy="2" rx="8.4" ry="5.9" fill="var(--shadow-ink)" fill-opacity="0.1"/>
+      <ellipse cx="0" cy="0" rx="8.4" ry="5.9" class="bean-shell"/>
+      <path d="M-7.4 -0.4 C-2.4 2.2 2.4 -2.2 7.4 0.4" class="ln" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(118 631) rotate(28)">
+      <ellipse cx="1.3" cy="1.8" rx="7.2" ry="5" fill="var(--shadow-ink)" fill-opacity="0.1"/>
+      <ellipse cx="0" cy="0" rx="7.2" ry="5" fill="var(--coffee)" stroke="var(--ink)" stroke-width="1.3"/>
+      <path d="M-6.2 -0.3 C-2 1.8 2 -1.8 6.2 0.3" stroke="var(--paper)" stroke-opacity="0.58" stroke-width="1.15" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(138 619) rotate(-42)">
+      <ellipse cx="1.2" cy="1.7" rx="6.4" ry="4.5" fill="var(--shadow-ink)" fill-opacity="0.1"/>
+      <ellipse cx="0" cy="0" rx="6.4" ry="4.5" class="bean-shell"/>
+      <path d="M-5.5 -0.3 C-1.8 1.5 1.8 -1.5 5.5 0.3" class="ln" stroke-width="1.2"/>
+    </g>
+  </g>
+
+  <!-- Tactile Matted Photo Print Frames (even-odd cutouts keep photo slots 100% transparent!) -->
+  <g id="photo-mats">
+    <!-- Main Photo Mat flat shadow (cutout prevents any bleed into photo slot!) -->
+    <path class="mat-shadow" fill-rule="evenodd"
+          d="M62 75 H750 Q756 75 756 81 V608 Q756 614 750 614 H62 Q56 614 56 608 V81 Q56 75 62 75 Z M80 90 V570 H720 V90 Z"/>
+    <!-- Main Photo Mat (weighted bottom margin 34px for authentic editorial print feel) -->
+    <path class="mat-paper" fill-rule="evenodd"
+          d="M62 66 H738 Q744 66 744 72 V598 Q744 604 738 604 H62 Q56 604 56 598 V72 Q56 66 62 66 Z M82 90 Q80 90 80 92 V568 Q80 570 82 570 H718 Q720 570 720 568 V92 Q720 90 718 90 Z"/>
+    <!-- Recessed inner double-bevel & crisp inner aperture hairline -->
+    <rect x="75" y="85" width="650" height="490" rx="3.5" fill="none" stroke="var(--paper-edge)" stroke-width="2.6"/>
+    <rect x="79.5" y="89.5" width="641" height="481" rx="2.5" fill="none" stroke="var(--ink)" stroke-width="1.45" stroke-opacity="0.46"/>
+    <!-- Subtle perimeter midpoint registration ticks on main mat -->
+    <path d="M400 72 V81 M400 579 V586 M63 330 H71 M729 330 H737" class="ln-soft" stroke-width="1.05" stroke-opacity="0.52"/>
+    <!-- Bottom weighted mat editorial proof rule & analog color-key dots -->
+    <path d="M118 588 H378 M422 588 H652" class="ln-soft" stroke-width="0.95" stroke-opacity="0.42"/>
+    <path d="M400 583.5 L404.5 588 L400 592.5 L395.5 588 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1"/>
+    <g transform="translate(668 588)" aria-hidden="true">
+      <circle cx="0" cy="0" r="3" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.9" stroke-opacity="0.6"/>
+      <circle cx="13" cy="0" r="3" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.9" stroke-opacity="0.6"/>
+      <circle cx="26" cy="0" r="3" fill="var(--sage-leaf)" stroke="var(--ink)" stroke-width="0.9" stroke-opacity="0.6"/>
+      <circle cx="39" cy="0" r="3" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.9" stroke-opacity="0.6"/>
+    </g>
+    <!-- Top-right mat subtle exposure indicator dots -->
+    <g transform="translate(684 78)" aria-hidden="true">
+      <circle cx="0" cy="0" r="2.7" fill="var(--terra)" stroke="var(--ink)" stroke-width="0.85" stroke-opacity="0.6"/>
+      <path d="M10 0 H24 M30 -2.5 L35 0 L30 2.5" class="ln-soft" stroke-width="1" stroke-opacity="0.55"/>
+    </g>
+
+    <!-- Chalkboard Menu Photo Mat flat shadow (cutout keeps aperture 100% transparent!) -->
+    <path class="mat-shadow" fill-rule="evenodd"
+          d="M772 120 H1098 Q1104 120 1104 126 V380 Q1104 386 1098 386 H772 Q766 386 766 380 V126 Q766 120 772 120 Z M780 130 V355 H1080 V130 Z"/>
+    <!-- Chalkboard Menu Photo Mat -->
+    <path class="mat-paper" fill-rule="evenodd"
+          d="M768 112 H1092 Q1098 112 1098 118 V371 Q1098 377 1092 377 H768 Q762 377 762 371 V118 Q762 112 768 112 Z M782 130 Q780 130 780 132 V353 Q780 355 782 355 H1078 Q1080 355 1080 353 V132 Q1080 130 1078 130 Z"/>
+    <rect x="776" y="126" width="308" height="233" rx="3" fill="none" stroke="var(--paper-edge)" stroke-width="2.2"/>
+    <rect x="779.5" y="129.5" width="301" height="226" rx="2.2" fill="none" stroke="var(--ink)" stroke-width="1.35" stroke-opacity="0.46"/>
+    <!-- Quiet registration ticks on chalkboard mat -->
+    <path d="M930 117 V124 M768 242.5 H774 M1086 242.5 H1092" class="ln-soft" stroke-width="1" stroke-opacity="0.46"/>
+  </g>
+
+  <!-- Folded Brass Photo Corners & Companion Masking Tape on Outer Mat Corners -->
+  <g id="mat-hardware" aria-hidden="true">
+    <!-- Main mat top-right brass corner -->
+    <g transform="translate(744 66)">
+      <path d="M-26 0 H-3 Q0 0 0 3 V26 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M-19 0 L0 19 V12 L-12 0 Z" fill="var(--gold-shade)" stroke="var(--brass-ink)" stroke-width="0.85" stroke-linejoin="round"/>
+      <circle cx="-6.5" cy="6.5" r="1.45" fill="var(--brass-ink)" fill-opacity="0.72"/>
+    </g>
+    <!-- Main mat bottom-left brass corner -->
+    <g transform="translate(56 604)">
+      <path d="M0 -26 V-3 Q0 0 3 0 H26 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M0 -19 L19 0 H12 L0 -12 Z" fill="var(--gold-shade)" stroke="var(--brass-ink)" stroke-width="0.85" stroke-linejoin="round"/>
+      <circle cx="6.5" cy="-6.5" r="1.45" fill="var(--brass-ink)" fill-opacity="0.72"/>
+    </g>
+    <!-- Main mat bottom-right brass corner -->
+    <g transform="translate(744 604)">
+      <path d="M-26 0 H-3 Q0 0 0 -3 V-26 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M-19 0 L0 -19 V-12 L-12 0 Z" fill="var(--gold-shade)" stroke="var(--brass-ink)" stroke-width="0.85" stroke-linejoin="round"/>
+      <circle cx="-6.5" cy="-6.5" r="1.45" fill="var(--brass-ink)" fill-opacity="0.72"/>
+    </g>
+    <!-- Chalkboard mat top-left brass pinhead corner -->
+    <g transform="translate(762 112)">
+      <path d="M0 21 V3 Q0 0 3 0 H21 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.25" stroke-linejoin="round"/>
+      <circle cx="6" cy="6" r="1.35" fill="var(--brass-ink)" fill-opacity="0.72"/>
+    </g>
+    <!-- Chalkboard mat bottom-left brass corner -->
+    <g transform="translate(762 377)">
+      <path d="M0 -21 V-3 Q0 0 3 0 H21 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.25" stroke-linejoin="round"/>
+      <circle cx="6" cy="-6" r="1.35" fill="var(--brass-ink)" fill-opacity="0.72"/>
+    </g>
+    <!-- Chalkboard mat top-right companion cream masking tape -->
+    <g transform="translate(1094 114) rotate(36)">
+      <path d="M-31 -10 L-29 -6 L-32 -1 L-29 5 L-31 10 L31 10 L29 4 L32 -1 L29 -6 L31 -10 Z"
+            fill="var(--tape)" fill-opacity="0.88" stroke="var(--ink)" stroke-width="1.25" stroke-opacity="0.48" stroke-linejoin="round"/>
+      <path d="M-24 -6.2 H24 M-22 6 H22" stroke="var(--ink-soft)" stroke-width="0.7" stroke-opacity="0.28" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Animated Top-Left Masking Tape Corner (#anim-tape-corner) -->
+  <g id="anim-tape-corner" transform="translate(57 67) rotate(-37)">
+    <!-- Soft paper drop shadow under tape -->
+    <path d="M-36 -10 L36 -10 L34 11 L-34 11 Z" fill="var(--shadow-ink)" fill-opacity="0.1" transform="translate(1.5 2.5)"/>
+    <!-- Hand-torn matte washi/masking tape strip -->
+    <path d="M-37 -11.5 L-34 -7 L-38 -1.5 L-34.5 4.5 L-37 11.5 L37 11.5 L34.5 5.5 L38 0 L34.5 -5.5 L37 -11.5 Z"
+          fill="var(--tape)" fill-opacity="0.91" stroke="var(--ink)" stroke-width="1.35" stroke-opacity="0.52" stroke-linejoin="round"/>
+    <!-- Subtle matte creped paper grain lines -->
+    <path d="M-28 -7 H28 M-26 6.8 H26 M-6 -11.5 L-9 11.5" stroke="var(--ink-soft)" stroke-width="0.75" stroke-opacity="0.26" stroke-linecap="round"/>
+    <path d="M-24 -1 H18" stroke="var(--paper)" stroke-width="1.4" stroke-opacity="0.45" stroke-linecap="round"/>
+  </g>
+
+  <!-- Golden Camera Viewfinder Corner Brackets (inside transparent apertures) -->
+  <g id="viewfinder-brackets" aria-hidden="true">
+    <!-- Main photo slot (80..720, 90..570) inset 16px -->
+    <path class="vf-halo" d="M96 132 V106 H122 M678 106 H704 V132 M96 528 V554 H122 M678 554 H704 V528"/>
+    <path class="vf-gold" d="M96 132 V106 H122 M678 106 H704 V132 M96 528 V554 H122 M678 554 H704 V528"/>
+    <!-- Subtle optical edge center ticks on main aperture -->
+    <path d="M400 100 V109 M400 551 V560 M90 330 H99 M701 330 H710" stroke="#1c121a" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round"/>
+    <path d="M400 100 V109 M400 551 V560 M90 330 H99 M701 330 H710" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Chalkboard menu slot (780..1080, 130..355) inset 12px -->
+    <path d="M792 157 V142 H807 M1053 142 H1068 V157 M792 328 V343 H807 M1053 343 H1068 V328"
+          fill="none" stroke="#1c121a" stroke-opacity="0.32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="vf-gold-sm" d="M792 157 V142 H807 M1053 142 H1068 V157 M792 328 V343 H807 M1053 343 H1068 V328"/>
+  </g>
+
+  <!-- Subtle Dashed Scanning Sweep Line (#anim-scan-line) clipped cleanly to main photo slot -->
+  <g clip-path="url(#main-photo-clip)">
+    <g id="anim-scan-line" aria-hidden="true">
+      <!-- Flat matte translucent warm sweep band -->
+      <rect x="80" y="250" width="640" height="12" fill="var(--gold)" fill-opacity="0.13"/>
+      <line x1="80" y1="262" x2="720" y2="262" stroke="#1c121a" stroke-opacity="0.28" stroke-width="3.4"/>
+      <line x1="80" y1="262" x2="720" y2="262" stroke="var(--gold)" stroke-width="2" stroke-dasharray="10 6" stroke-linecap="round"/>
+      <!-- Delicate left & right optical cursor chevrons -->
+      <path d="M84 256 L92 262 L84 268 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M716 256 L708 262 L716 268 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1" stroke-linejoin="round"/>
+      <rect x="120" y="259.5" width="5" height="5" rx="1" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.9"/>
+      <rect x="675" y="259.5" width="5" height="5" rx="1" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.9"/>
+    </g>
+  </g>
+
+  <!-- Tethered Callout Hairlines bridging Photo 1 -> Photo 2 -> Annotation Zone below chalkboard -->
+  <g id="tethered-callouts" aria-hidden="true">
+    <!-- Main-to-chalkboard scan bridge aligned cleanly with #anim-scan-line y=262 -->
+    <path d="M744 262 H762" class="ln" stroke-width="1.35" stroke-opacity="0.72"/>
+    <circle cx="753" cy="262" r="3.4" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.15"/>
+    <!-- Subtle vertical tie along gutter linking the bridge up toward OCR sparkle & down toward caption bracket -->
+    <path d="M753 230 V258 M753 266 V368" class="ln-soft" stroke-width="1" stroke-dasharray="3.5 3.5" stroke-opacity="0.58"/>
+    <path d="M753 368 Q753 402 786 402" class="ln-soft" stroke-width="1.05" stroke-opacity="0.62"/>
+    <circle cx="786" cy="402" r="2.6" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1"/>
+
+    <!-- Chalkboard menu bottom tethered callout hairlines framing annotation zone (x=780..1080, y=402..508) -->
+    <path d="M812 367 V394" class="ln" stroke-width="1.2" stroke-opacity="0.68"/>
+    <circle cx="812" cy="367" r="2.4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.15"/>
+    <path d="M808.5 390.5 L812 394.5 L815.5 390.5" class="ln" stroke-width="1.1" stroke-opacity="0.68"/>
+
+    <!-- Secondary optical leader dropping from chalkboard bottom center -->
+    <path d="M930 356 V390" class="ln-soft" stroke-width="1.1" stroke-dasharray="3 3" stroke-opacity="0.66"/>
+    <circle cx="930" cy="356" r="2.1" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.95"/>
+    <path d="M926.5 386.5 L930 390.5 L933.5 386.5" class="ln-soft" stroke-width="1.1" stroke-opacity="0.68"/>
+
+    <!-- Right counterbalance hairline tick anchoring annotation plate -->
+    <path d="M1050 367 V392" class="ln-soft" stroke-width="1.1" stroke-opacity="0.56"/>
+    <circle cx="1050" cy="367" r="2.2" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.1" stroke-opacity="0.72"/>
+
+    <!-- Calm, open editorial annotation bracket framing "Menus & signs" + script strip -->
+    <path d="M780 402 H842 M1018 402 H1080" class="ln-soft" stroke-width="1.1" stroke-opacity="0.55"/>
+    <path d="M780 402 V412 M1080 402 V412" class="ln-soft" stroke-width="1.1" stroke-opacity="0.55"/>
+    <path d="M780 496 V506 H1080 V496" class="ln-soft" stroke-width="1.1" stroke-opacity="0.58"/>
+    <circle cx="930" cy="506" r="2.5" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.95" stroke-opacity="0.7"/>
+  </g>
+
+  <!-- Single stray roasted coffee bean balancing bottom-right margin -->
+  <g transform="translate(958 606) rotate(32)" aria-hidden="true">
+    <ellipse cx="1.4" cy="2" rx="7.8" ry="5.5" fill="var(--shadow-ink)" fill-opacity="0.1"/>
+    <ellipse cx="0" cy="0" rx="7.8" ry="5.5" class="bean-shell"/>
+    <path d="M-6.8 -0.4 C-2.2 2 2.2 -2 6.8 0.4" class="ln" stroke-width="1.35"/>
+  </g>
+
+  <!-- Delicate Hovering Brass Magnifying Loupe (#anim-loupe) near chalkboard upper-right corner -->
+  <g id="anim-loupe" transform="translate(1066 208)" aria-hidden="true">
+    <!-- Hover shadow cast softly onto desk mat -->
+    <g transform="translate(5 8)" opacity="0.13">
+      <circle cx="0" cy="0" r="32" fill="var(--shadow-ink)"/>
+      <path d="M22 26 L56 76" stroke="var(--shadow-ink)" stroke-width="13" stroke-linecap="round"/>
+    </g>
+    <!-- Turned wooden handle & brass collar -->
+    <g transform="rotate(55)">
+      <rect x="29" y="-5" width="11" height="10" rx="2" fill="var(--gold-shade)" stroke="var(--brass-ink)" stroke-width="1.5"/>
+      <path d="M40 -4.8 L84 -6.6 Q91 -6.6 91 0 Q91 6.6 84 6.6 L40 4.8 Z" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="1.65" stroke-linejoin="round"/>
+      <path d="M47 -1.5 H78" stroke="var(--paper)" stroke-opacity="0.3" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M45 2.8 H80" stroke="var(--ink)" stroke-opacity="0.24" stroke-width="1.1" stroke-linecap="round"/>
+      <!-- Tiny brass end cap -->
+      <path d="M84 -6.4 Q91 -6.4 91 0 Q91 6.4 84 6.4 Z" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.3"/>
+    </g>
+    <!-- Optical glass pane (semi-transparent matte tint) -->
+    <circle cx="0" cy="0" r="26.5" fill="var(--glass)" fill-opacity="0.2"/>
+    <!-- Delicate flat glass sheen crescent -->
+    <path d="M-16 -10 A19 19 0 0 1 8 -17" fill="none" stroke="var(--paper)" stroke-opacity="0.62" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="-17" cy="2" r="1.8" fill="var(--paper)" fill-opacity="0.5"/>
+    <!-- Subtle inner optical reticle ticks -->
+    <path d="M0 -23 V-18 M0 18 V23 M-23 0 H-18 M18 0 H23" stroke="var(--brass-ink)" stroke-opacity="0.5" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Stepped brass bezel ring -->
+    <circle cx="0" cy="0" r="29" fill="none" stroke="var(--gold)" stroke-width="6.5"/>
+    <circle cx="0" cy="0" r="32.2" fill="none" stroke="var(--brass-ink)" stroke-width="1.75"/>
+    <circle cx="0" cy="0" r="25.8" fill="none" stroke="var(--brass-ink)" stroke-width="1.3"/>
+    <!-- Crisp highlight arc along outer brass rim -->
+    <path d="M-21 -20 A29 29 0 0 1 18 -23" fill="none" stroke="var(--paper)" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- 3 Twinkling OCR Capture Sparkles (#anim-sparkle-1..3) -->
+  <g id="anim-sparkle-1" transform="translate(646 48)" aria-hidden="true">
+    <path d="M0 -13 Q2.2 -2.2 13 0 Q2.2 2.2 0 13 Q-2.2 2.2 -13 0 Q-2.2 -2.2 0 -13 Z"
+          fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="11" cy="-9" r="2.2" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.85"/>
+    <circle cx="-10" cy="8" r="1.5" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.7"/>
+  </g>
+
+  <g id="anim-sparkle-2" transform="translate(753 206)" aria-hidden="true">
+    <path d="M0 -11 Q1.9 -1.9 11 0 Q1.9 1.9 0 11 Q-1.9 1.9 -11 0 Q-1.9 -1.9 0 -11 Z"
+          fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.15" stroke-linejoin="round"/>
+    <circle cx="8.5" cy="-8" r="1.6" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.7"/>
+  </g>
+
+  <g id="anim-sparkle-3" transform="translate(1118 168)" aria-hidden="true">
+    <path d="M0 -12 Q2 -2 12 0 Q2 2 0 12 Q-2 2 -12 0 Q-2 -2 0 -12 Z"
+          fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="-10" cy="-9" r="2" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.8"/>
+    <circle cx="9" cy="9" r="1.4" fill="var(--gold)" stroke="var(--brass-ink)" stroke-width="0.7"/>
+  </g>
+</svg>
