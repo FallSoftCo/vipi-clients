@@ -608,7 +608,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         status: Int, data: Data, response: HTTPURLResponse, path: String, scope: String, attempt: Int, token: String
     ) async throws -> String? {
         let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
-        let nonRefreshable401 = ["device_revoked", "recent_sign_in_required"].contains(decodedError?.error ?? "")
+        let nonRefreshable401 = ["device_revoked", "recent_sign_in_required", "guest_expired"].contains(
+            decodedError?.error ?? "")
         let invitationNeedsSignIn =
             status == 401
             && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)

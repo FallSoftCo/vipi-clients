@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct DeleteAccountView: View {
-    let chat: ChatSession
+    var chat: ChatSession? = nil
     @Environment(AccountDeletion.self) private var deletion
+    @Environment(AuthenticationManager.self) private var authentication
     @State private var confirm = false
     @State private var error: String?
     var body: some View {
@@ -36,12 +37,39 @@ struct DeleteAccountView: View {
                 Button("Cancel", role: .cancel) {}
                 Button("Delete Vipi account", role: .destructive) {
                     do {
-                        guard chat.profile != nil || chat.needsProfile else {
+                        let resolvedAccount: UUID
+                        let resolvedUserID: String
+                        if let chat {
+                            if let profileID = chat.profile?.id {
+                                resolvedAccount = profileID
+                            } else if let guestID = authentication.guestSession?.userID {
+                                resolvedAccount = guestID
+                            } else if GuestProtocol.isGuestUserID(chat.userID),
+                                let parsed = UUID(
+                                    uuidString: String(chat.userID.dropFirst(GuestProtocol.subjectPrefix.count)))
+                            {
+                                resolvedAccount = parsed
+                            } else if chat.needsProfile {
+                                resolvedAccount = UUID()
+                            } else {
+                                throw ServiceFailure(status: 0, code: "profile_required")
+                            }
+                            resolvedUserID = chat.userID
+                        } else if let guest = authentication.guestSession {
+                            resolvedAccount = guest.userID
+                            resolvedUserID = guest.subject
+                        } else if let sessionUserID = authentication.session?.userID,
+                            GuestProtocol.isGuestUserID(sessionUserID),
+                            let parsed = UUID(
+                                uuidString: String(sessionUserID.dropFirst(GuestProtocol.subjectPrefix.count)))
+                        {
+                            resolvedAccount = parsed
+                            resolvedUserID = sessionUserID
+                        } else {
                             throw ServiceFailure(status: 0, code: "profile_required")
                         }
-                        let account = chat.profile?.id ?? UUID()
-                        try deletion.begin(account: account, userID: chat.userID) {
-                            try chat.close()
+                        try deletion.begin(account: resolvedAccount, userID: resolvedUserID) {
+                            try chat?.close()
                         }
                     } catch {
                         self.error = String(

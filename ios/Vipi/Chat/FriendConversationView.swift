@@ -376,6 +376,9 @@ struct FriendConversationView: View {
         .sheet(isPresented: Bindable(ui).showVoiceHelp) {
             voiceHelpSheet
         }
+        .sheet(isPresented: Bindable(ui).showGuestClaimSheet) {
+            OnboardingAccountSheet(claimingGuest: true, clearLoginHint: ui.guestClaimClearLoginHint)
+        }
         .safeAreaInset(edge: .bottom) { directBottomInset }
         .onChange(of: canOpenMediaDrawer) { _, allowed in
             if !allowed { ui.footerMode = .chat }
@@ -656,6 +659,9 @@ struct FriendConversationView: View {
 
     private func loadConversationState() async {
         await refreshAsync()
+        if chat.isGuestAccount {
+            await chat.refreshGuestOutboundCountAsync(peer: peer)
+        }
         ui.blockBusy = true
         do { try await chat.refreshBlock(peer) } catch is CancellationError {
             ui.blockBusy = false

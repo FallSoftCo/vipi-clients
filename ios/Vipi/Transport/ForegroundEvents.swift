@@ -486,7 +486,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
             return true
         }
         if let failure = error as? ServiceFailure,
-            ["sign_in_required", "recent_sign_in_required"].contains(failure.code)
+            ["sign_in_required", "recent_sign_in_required", "guest_expired"].contains(failure.code)
         {
             return true
         }

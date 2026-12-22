@@ -52,22 +52,44 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
 @MainActor final class AccountDeletionService: DeletionTransport {
     let authentication: AuthenticationManager
     private let http: URLSession
-    init(authentication: AuthenticationManager) {
+    private let protocolClasses: [AnyClass]?
+    init(authentication: AuthenticationManager, protocolClasses: [AnyClass]? = nil) {
         self.authentication = authentication
+        self.protocolClasses = protocolClasses
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
         config.timeoutIntervalForRequest = 20
         config.timeoutIntervalForResource = 25
+        if let protocolClasses { config.protocolClasses = protocolClasses }
         http = URLSession(configuration: config, delegate: NoDeletionRedirects(), delegateQueue: nil)
     }
     deinit { http.invalidateAndCancel() }
+    private func guestDevice(for userID: String) -> DeviceCredential? {
+        guard GuestProtocol.isGuestUserID(userID) else { return nil }
+        guard let record = authentication.guestSession ?? authentication.loadStoredGuestSession(),
+            record.subject == userID
+        else { return nil }
+        return record.deviceCredential
+    }
     func submit(_ record: DeletionRecord) async throws -> DeletionReply {
         let body = try JSONSerialization.data(withJSONObject: [
             "account_id": record.account.uuidString.lowercased(), "receipt_secret": record.secret
         ])
-        return try await ServiceClient(authentication: authentication, userID: record.userID).request(
-            "DELETE", "/v1/me", body: body)
+        let device: DeviceCredential?
+        if GuestProtocol.isGuestUserID(record.userID) {
+            guard let guestDevice = guestDevice(for: record.userID) else {
+                throw ServiceFailure(status: 401, code: "device_revoked")
+            }
+            device = guestDevice
+        } else {
+            device = nil
+        }
+        return try await ServiceClient(
+            authentication: authentication,
+            userID: record.userID,
+            protocolClasses: protocolClasses
+        ).request("DELETE", "/v1/me", body: body, device: device)
     }
     func status(_ record: DeletionRecord) async throws -> DeletionReply {
         var request = URLRequest(
@@ -95,14 +117,23 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
     }
     func probeAccountExists(_ record: DeletionRecord) async throws -> Bool {
         struct ProbeProfile: Decodable { let id: UUID }
+        let isGuest = GuestProtocol.isGuestUserID(record.userID)
         do {
-            let _: ProbeProfile = try await ServiceClient(authentication: authentication, userID: record.userID)
-                .request("GET", "/v1/me")
+            let _: ProbeProfile = try await ServiceClient(
+                authentication: authentication,
+                userID: record.userID,
+                protocolClasses: protocolClasses
+            ).request("GET", "/v1/me", device: guestDevice(for: record.userID))
             return true
         } catch let failure as ServiceFailure
             where (failure.status == 403 && failure.code == "account_deleted")
+            || (isGuest && failure.status == 401 && failure.code == "guest_expired")
             || (failure.status == 404
                 && ["account_deleted", "profile_required", "person_not_found"].contains(failure.code))
+        {
+            return false
+        } catch let error as AuthenticationManager.SessionFailure
+            where isGuest && (error == .guestExpired || error == .accountDeleted)
         {
             return false
         }
@@ -236,6 +267,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
         ConversationImmersion.evictActiveMemoryCaches()
         try KeychainStore.deleteChecked(account: "pending-identity-link")
+        try KeychainStore.deleteChecked(account: GuestProtocol.keychainAccount)
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)
         await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()
         await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
@@ -304,6 +336,84 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             try signOut(record.userID)
         }
     }
+    private func handleResumeStatusError(_ error: ServiceFailure, record: DeletionRecord, isGuest: Bool) async throws
+        -> Bool
+    {
+        let expiredWindow = Date().timeIntervalSince(record.createdAt) >= 7 * 86400
+        if error.status == 404 && record.phase == .prepared && !expiredWindow {
+            do {
+                try accept(await service.submit(record), for: record)
+                return false
+            } catch let submitError as ServiceFailure
+                where isGuest && submitError.status == 401 && submitError.code == "guest_expired"
+            {
+                try await markCompletedAndErase(record)
+                return true
+            } catch let submitError as ServiceFailure
+                where (submitError.status == 403 && submitError.code == "account_deleted")
+                || submitError.status == 404 || submitError.status == 409
+            {
+                if try await !service.probeAccountExists(record) {
+                    try await markCompletedAndErase(record)
+                    return true
+                }
+                consecutiveTerminalFailures += 1
+                throw submitError
+            }
+        }
+        // Receipt expired (>7d offline) or server already completed/purged deletion on another device:
+        // probe GET /v1/me to reconcile authoritative server state instead of bricking forever (`R4-P1-23`).
+        if try await !service.probeAccountExists(record) {
+            try await markCompletedAndErase(record)
+            return true
+        }
+        consecutiveTerminalFailures += expiredWindow ? 2 : 1
+        throw error
+    }
+
+    private func handleResumeFailure(_ error: Error) async {
+        if let record = pending, GuestProtocol.isGuestUserID(record.userID) {
+            if let failure = error as? ServiceFailure,
+                (failure.status == 401 && failure.code == "guest_expired")
+                    || (failure.status == 403 && failure.code == "account_deleted")
+            {
+                try? await markCompletedAndErase(record)
+                return
+            }
+            if let sessionError = error as? AuthenticationManager.SessionFailure,
+                sessionError == .guestExpired || sessionError == .accountDeleted
+            {
+                try? await markCompletedAndErase(record)
+                return
+            }
+            if let failure = error as? ServiceFailure, failure.status == 401 && failure.code == "device_revoked" {
+                consecutiveTerminalFailures += 2
+                notice = String(
+                    localized: "This starter chat device is no longer active. Clear this device to start fresh."
+                )
+                return
+            }
+        }
+        if error is CancellationError {
+            notice = String(localized: "The request was interrupted. Check its status to continue.")
+        } else if let failure = error as? ServiceFailure,
+            failure.code == "recent_sign_in_required" || failure.code == "sign_in_required"
+        {
+            needsSignIn = true
+            notice = String(localized: "Sign in to the same account once more to confirm it’s you, then continue.")
+        } else if error is AuthenticationManager.SessionFailure {
+            needsSignIn = true
+            notice = String(localized: "Sign in to the same account once more to continue.")
+        } else {
+            notice =
+                pending?.phase == .prepared
+                ? String(
+                    localized:
+                        "We couldn’t confirm your request. Check your connection and try again. You won’t need to start over."
+                ) : String(localized: "Your request is saved. We couldn’t check completion. Please try again.")
+        }
+    }
+
     func resume() async {
         guard !busy, pending != nil else { return }
         busy = true
@@ -314,58 +424,16 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             try await eraseIfConfirmed()
             let record = pending!
             if record.phase == .completed { return }
+            let isGuest = GuestProtocol.isGuestUserID(record.userID)
             do {
                 try accept(await service.status(record), for: record)
             } catch let error as ServiceFailure where error.status == 404 || error.status == 403 || error.status == 409
             {
-                let expiredWindow = Date().timeIntervalSince(record.createdAt) >= 7 * 86400
-                if error.status == 404 && record.phase == .prepared && !expiredWindow {
-                    do {
-                        try accept(await service.submit(record), for: record)
-                    } catch let submitError as ServiceFailure
-                        where (submitError.status == 403 && submitError.code == "account_deleted")
-                        || submitError.status == 404 || submitError.status == 409
-                    {
-                        let stillExists = try await service.probeAccountExists(record)
-                        if !stillExists {
-                            try await markCompletedAndErase(record)
-                            return
-                        }
-                        consecutiveTerminalFailures += 1
-                        throw submitError
-                    }
-                } else {
-                    // Receipt expired (>7d offline) or server already completed/purged deletion on another device:
-                    // probe GET /v1/me to reconcile authoritative server state instead of bricking forever (`R4-P1-23`).
-                    let stillExists = try await service.probeAccountExists(record)
-                    if !stillExists {
-                        try await markCompletedAndErase(record)
-                        return
-                    }
-                    // Account still exists on server: never silently auto-resubmit an expired (>7d) deletion;
-                    // surface the escape button ("Clear this device & sign out") instead of bricking.
-                    consecutiveTerminalFailures += expiredWindow ? 2 : 1
-                    throw error
-                }
+                if try await handleResumeStatusError(error, record: record, isGuest: isGuest) { return }
             }
             try await eraseIfConfirmed()
-        } catch is CancellationError {
-            notice = String(localized: "The request was interrupted. Check its status to continue.")
-        } catch let error as ServiceFailure
-            where error.code == "recent_sign_in_required" || error.code == "sign_in_required"
-        {
-            needsSignIn = true
-            notice = String(localized: "Sign in to the same account once more to confirm it’s you, then continue.")
-        } catch is AuthenticationManager.SessionFailure {
-            needsSignIn = true
-            notice = String(localized: "Sign in to the same account once more to continue.")
         } catch {
-            notice =
-                pending?.phase == .prepared
-                ? String(
-                    localized:
-                        "We couldn’t confirm your request. Check your connection and try again. You won’t need to start over."
-                ) : String(localized: "Your request is saved. We couldn’t check completion. Please try again.")
+            await handleResumeFailure(error)
         }
     }
     /// Emergency escape hatch after repeated terminal server failures or corrupt deletion receipt:

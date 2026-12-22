@@ -112,10 +112,19 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         onboarding = .account
     }
 
-    func handleAuthSessionTransition(previous: String?, value: String?, pendingProtectedDataReload: Bool) {
+    func handleAuthSessionTransition(
+        previous: String?,
+        value: String?,
+        pendingProtectedDataReload: Bool,
+        isInPlaceGuestClaim: Bool = false
+    ) {
         let accountSignedOut = previous != nil && value == nil && !pendingProtectedDataReload
         let accountSwitched = previous != nil && value != nil && previous != value
-        if accountSignedOut || accountSwitched {
+        if isInPlaceGuestClaim {
+            invitationUsername = nil
+            pendingDeveloperChat = false
+            invitations.cancel()
+        } else if accountSignedOut || accountSwitched {
             invitationUsername = nil
             pendingNotificationPreviews = nil
             pendingDeveloperChat = false
@@ -125,7 +134,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         {
             invitations.cancel()
         }
-        if let value { _ = try? invitations.bind(to: value) }
+        if let value, !isInPlaceGuestClaim { _ = try? invitations.bind(to: value) }
         isAuthenticated = value != nil
     }
 

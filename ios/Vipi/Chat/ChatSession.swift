@@ -30,11 +30,24 @@ struct AuthenticatedChatProfile: Decodable {
     let nextUsernameChangeAt: Date?
     let pushRegistered: Bool?
     let voipPushRegistered: Bool?
+    let isGuest: Bool
+    let guestOrigin: GuestOrigin?
+    let guestAllowedPeerID: UUID?
+    let guestOutboundCount: Int?
+    let guestOutboundCap: Int?
+    let guestExpiresAtRaw: String?
+    let guestExpiresAt: Date?
     private enum CodingKeys: String, CodingKey {
         case group_protocol_version
         case next_username_change_at
         case push_registered
         case voip_push_registered
+        case is_guest
+        case guest_origin
+        case guest_allowed_peer_id
+        case guest_outbound_count
+        case guest_outbound_cap
+        case guest_expires_at
     }
     init(from decoder: Decoder) throws {
         profile = try ChatProfile(from: decoder)
@@ -54,6 +67,17 @@ struct AuthenticatedChatProfile: Decodable {
         }
         pushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .push_registered)
         voipPushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .voip_push_registered)
+        isGuest = (try? fields.decodeIfPresent(Bool.self, forKey: .is_guest)) ?? false
+        if let rawOrigin = try? fields.decodeIfPresent(String.self, forKey: .guest_origin) {
+            guestOrigin = GuestOrigin(rawValue: rawOrigin)
+        } else {
+            guestOrigin = nil
+        }
+        guestAllowedPeerID = try? fields.decodeIfPresent(UUID.self, forKey: .guest_allowed_peer_id)
+        guestOutboundCount = try? fields.decodeIfPresent(Int.self, forKey: .guest_outbound_count)
+        guestOutboundCap = try? fields.decodeIfPresent(Int.self, forKey: .guest_outbound_cap)
+        guestExpiresAtRaw = try? fields.decodeIfPresent(String.self, forKey: .guest_expires_at)
+        guestExpiresAt = guestExpiresAtRaw.flatMap(Self.parseISO8601)
     }
     static func parseISO8601(_ value: String) -> Date? {
         let formatter = ISO8601DateFormatter()
@@ -201,6 +225,18 @@ struct AuthenticatedChatProfile: Decodable {
     var ready = false
     var needsDeviceReplacement = false
     var needsRecentSignIn = false
+    var isGuestAccount = false
+    var guestOrigin: GuestOrigin?
+    var guestAllowedPeerID: UUID?
+    var guestOutboundCount = 0
+    var guestOutboundCap = GuestProtocol.outboundMessageCap
+    var guestExpiresAt: Date?
+    var guestCapReached = false
+    var guestExpired = false
+    @ObservationIgnored var onGuestMeUpdated: ((AuthenticatedChatProfile) -> Void)?
+    @ObservationIgnored var onGuestCapReached: ((Int) -> Void)?
+    @ObservationIgnored var onGuestExpired: (() -> Void)?
+    @ObservationIgnored var onGuestAccountDeleted: (() -> Void)?
     var authenticationRecovery = ChatAuthenticationRecovery()
     var needsReauthentication: Bool { authenticationRecovery.required }
     var hasPendingDeviceReplacement = false
@@ -254,6 +290,9 @@ struct AuthenticatedChatProfile: Decodable {
                     method: session?.signInMethod,
                     suggestedDisplayName: session?.suggestedDisplayName)
             })
+        if authentication.isGuest, let guest = authentication.guestSession, guest.subject == userID {
+            configureGuestSession(guest)
+        }
     }
     init(
         api: any ChatTransport, userID: String, media: CiphertextTransport? = nil,
@@ -356,6 +395,28 @@ struct AuthenticatedChatProfile: Decodable {
             {
                 needsRecentSignIn = true
             }
+            if !closed, isGuestAccount, let failure = error as? ServiceFailure, failure.code == "guest_expired" {
+                guestExpired = true
+                events?.stop()
+                events = nil
+                onGuestExpired?()
+            } else if !closed, isGuestAccount, error is AuthenticationManager.SessionFailure,
+                case AuthenticationManager.SessionFailure.guestExpired = error
+            {
+                guestExpired = true
+                events?.stop()
+                events = nil
+                onGuestExpired?()
+            } else if !closed, let failure = error as? ServiceFailure, failure.code == "account_deleted", isGuestAccount
+            {
+                events?.stop()
+                events = nil
+                onGuestAccountDeleted?()
+            } else if !closed, isGuestAccount, let failure = error as? ServiceFailure,
+                failure.code == "guest_cap_reached"
+            {
+                markGuestCapReachedLocally(count: guestOutboundCap)
+            }
             throw error
         }
     }
@@ -416,7 +477,14 @@ struct AuthenticatedChatProfile: Decodable {
     }
     static func terminalSendState(_ failure: ServiceFailure) -> String? {
         if failure.status == 410 && failure.code == "message_expired" { return "expired" }
-        if failure.status == 403 && failure.code == "call_conversation_required" { return "failed" }
+        if failure.status == 403
+            && [
+                "call_conversation_required", "guest_cap_reached", "guest_peer_not_allowed",
+                "guest_text_only", "guest_calls_disabled", "full_account_required"
+            ].contains(failure.code)
+        {
+            return "failed"
+        }
         if failure.status == 404 && failure.code == "recipient_unavailable" { return "failed" }
         if failure.status == 409
             && [
@@ -454,7 +522,12 @@ struct AuthenticatedChatProfile: Decodable {
         {
             return "failed"
         }
-        if failure.status == 403 && ["blocked", "recipient_unavailable"].contains(failure.code) {
+        if failure.status == 403
+            && [
+                "blocked", "recipient_unavailable", "guest_cap_reached", "guest_peer_not_allowed",
+                "guest_text_only", "guest_calls_disabled", "full_account_required"
+            ].contains(failure.code)
+        {
             return "failed"
         }
         if failure.status == 400
@@ -487,7 +560,9 @@ struct AuthenticatedChatProfile: Decodable {
         if let failure = error as? ServiceFailure {
             if [
                 "sign_in_required", "recent_sign_in_required", "device_revoked", "device_not_ready",
-                "device_replacement_confirmation_required"
+                "device_replacement_confirmation_required", "guest_expired", "guest_cap_reached",
+                "guest_peer_not_allowed", "guest_text_only", "guest_calls_disabled", "full_account_required",
+                "account_deleted"
             ].contains(failure.code) {
                 return false
             }
@@ -518,7 +593,8 @@ struct AuthenticatedChatProfile: Decodable {
             if failure.status == 401 { return true }
             if [
                 "sign_in_required", "recent_sign_in_required", "device_revoked",
-                "device_registration_conflict", "device_replacement_confirmation_required"
+                "device_registration_conflict", "device_replacement_confirmation_required",
+                "guest_expired", "account_deleted"
             ].contains(failure.code) {
                 return true
             }
@@ -591,12 +667,12 @@ struct ChatAuthenticationRecovery {
             return
         }
         if let failure = error as? ServiceFailure,
-            ["sign_in_required", "recent_sign_in_required"].contains(failure.code)
+            ["sign_in_required", "recent_sign_in_required", "guest_expired"].contains(failure.code)
         {
             required = true
         }
         if let failure = error as? AuthenticationManager.SessionFailure,
-            case .signInRequired = failure
+            failure == .signInRequired || failure == .guestExpired || failure == .accountDeleted
         {
             required = true
         }

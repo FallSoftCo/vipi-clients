@@ -120,25 +120,39 @@ extension FriendConversationView {
 
     var conversationOptions: some View {
         Menu {
-            if canOpenMediaDrawer {
+            if canOpenMediaDrawer || chat.isGuestAccount {
                 if !blocked {
                     if ui.headerViewport > 0 && ui.headerViewport < 360 {
                         Button("Voice call", systemImage: "phone.fill") {
-                            startDirectVoiceCall()
+                            if chat.isGuestAccount {
+                                ui.openGuestClaimSheet()
+                            } else {
+                                startDirectVoiceCall()
+                            }
                         }
                         .accessibilityIdentifier("conversation-voice-call-menu")
                     }
                     Button("Ask for a call back", systemImage: "phone.arrow.up.right") {
-                        ui.collab.showCallMeSheet = true
+                        if chat.isGuestAccount {
+                            ui.openGuestClaimSheet()
+                        } else {
+                            ui.collab.showCallMeSheet = true
+                        }
                     }
                     .accessibilityIdentifier("conversation-call-me")
                 }
-                Button("Search in chat", systemImage: "magnifyingglass") {
-                    ui.showSearch = true
+                if canOpenMediaDrawer {
+                    Button("Search in chat", systemImage: "magnifyingglass") {
+                        ui.showSearch = true
+                    }
+                    .accessibilityIdentifier("conversation-search")
                 }
-                .accessibilityIdentifier("conversation-search")
                 Button("Shared media & links", systemImage: "square.grid.2x2") {
-                    ui.showMediaDrawer = true
+                    if chat.isGuestAccount {
+                        ui.openGuestClaimSheet()
+                    } else {
+                        ui.showMediaDrawer = true
+                    }
                 }
                 .accessibilityIdentifier("conversation-media-drawer")
             }

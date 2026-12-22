@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var showingPrivacy = false
     @State private var showingTour = false
     @State private var editingUsername = false
+    @State private var showingGuestClaimSheet = false
+    @State private var confirmingGuestSignOut = false
     @State private var sharePracticeLanguage = true
     @State private var shareLocalTime = true
     var chat: ChatSession? = nil
@@ -30,7 +32,7 @@ struct SettingsView: View {
                         }
                     }.padding(.vertical, 5)
                         .modifier(ScreenSpot(asset: "SpotSettings"))
-                    if let chat {
+                    if let chat, !authentication.isGuest {
                         AvatarEditor(chat: chat, account: profile.id)
                         Button {
                             editingUsername = true
@@ -46,6 +48,10 @@ struct SettingsView: View {
                         .sheet(isPresented: $editingUsername) { ChangeUsernameSheet(chat: chat) }
                     }
                     Button {
+                        if authentication.isGuest {
+                            showingGuestClaimSheet = true
+                            return
+                        }
                         guard inviteCreation == nil, let chat else { return }
                         inviteFailed = false
                         inviteCreation = Task {
@@ -138,40 +144,43 @@ struct SettingsView: View {
             }
             privacySection(state: state)
             aboutSection
-            if let chat {
-                Section {
-                    if authentication.canLinkFallsoft {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Button("Use your Fallsoft login") {
-                                do {
-                                    guard let userID = authentication.session?.userID else {
-                                        throw AuthenticationManager.SessionFailure.signInRequired
-                                    }
-                                    let target = try chat.identityLinkTarget(expectedUser: userID)
-                                    authentication.beginFallsoftLink(accountID: target.accountID, device: target.device)
-                                } catch { authentication.errorMessage = String(localized: "Sign in to reconnect") }
-                            }.disabled(
-                                authentication.busy || !chat.ready || chat.needsReauthentication
-                                    || chat.userID != authentication.session?.userID
-                            )
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("fallsoft-link-start")
-                            Text(
-                                "Sign in to Vipi again, then connect your Fallsoft login. Your chats and profile stay with you."
-                            )
-                            .font(.footnote).foregroundStyle(VipiDesign.secondary)
-                            if let error = authentication.errorMessage {
-                                Text(error).font(.body).foregroundStyle(VipiDesign.secondary)
-                            }
-                        }
-                    }
-                    NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
-                        .foregroundStyle(VipiDesign.destructiveText)
-                } header: {
-                    Text("Account").foregroundStyle(VipiDesign.secondary)
-                }
+            if let chat, !authentication.isGuest {
+                fullAccountSection(chat: chat)
+            }
+            if authentication.isGuest {
+                guestAccountSection
             }
         }.scrollContentBackground(.hidden).background(VipiDesign.canvas).navigationTitle("Settings")
+            .sheet(isPresented: $showingGuestClaimSheet) {
+                OnboardingAccountSheet(claimingGuest: true)
+            }
+            .confirmationDialog(
+                "Sign out of this starter chat?",
+                isPresented: $confirmingGuestSignOut,
+                titleVisibility: .visible
+            ) {
+                Button("Sign out", role: .destructive) {
+                    Task {
+                        let guestRecord = authentication.guestSession
+                        if let closeActiveChat = authentication.onCloseActiveChat {
+                            try? closeActiveChat()
+                        } else {
+                            try? chat?.close()
+                        }
+                        if let guestRecord {
+                            await GuestVaultStore.eraseGuestAccountData(
+                                account: guestRecord.userID,
+                                userID: guestRecord.subject
+                            )
+                        }
+                        authentication.signOutLocally()
+                        state.resetForFreshStart()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This clears your starter chat session on this device.")
+            }
             .navigationDestination(isPresented: $showingPrivacy) {
                 PrivacyPromiseView(vault: chat?.feedbackVault) { chat?.revision += 1 }
             }
@@ -193,6 +202,66 @@ struct SettingsView: View {
             }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func fullAccountSection(chat: ChatSession) -> some View {
+        Section {
+            if authentication.canLinkFallsoft {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button("Use your Fallsoft login") {
+                        do {
+                            guard let userID = authentication.session?.userID else {
+                                throw AuthenticationManager.SessionFailure.signInRequired
+                            }
+                            let target = try chat.identityLinkTarget(expectedUser: userID)
+                            authentication.beginFallsoftLink(accountID: target.accountID, device: target.device)
+                        } catch { authentication.errorMessage = String(localized: "Sign in to reconnect") }
+                    }.disabled(
+                        authentication.busy || !chat.ready || chat.needsReauthentication
+                            || chat.userID != authentication.session?.userID
+                    )
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("fallsoft-link-start")
+                    Text(
+                        "Sign in to Vipi again, then connect your Fallsoft login. Your chats and profile stay with you."
+                    )
+                    .font(.footnote).foregroundStyle(VipiDesign.secondary)
+                    if let error = authentication.errorMessage {
+                        Text(error).font(.body).foregroundStyle(VipiDesign.secondary)
+                    }
+                }
+            }
+            NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
+                .foregroundStyle(VipiDesign.destructiveText)
+        } header: {
+            Text("Account").foregroundStyle(VipiDesign.secondary)
+        }
+    }
+
+    private var guestAccountSection: some View {
+        Section {
+            let count = chat?.guestOutboundCount ?? authentication.guestSession?.outboundCount ?? 0
+            let cap =
+                chat?.guestOutboundCap ?? authentication.guestSession?.outboundCap ?? GuestProtocol.outboundMessageCap
+            Text("\(min(max(1, cap), max(0, count))) of \(max(1, cap)) starter messages")
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .monospacedDigit()
+            Button("Save your account") {
+                showingGuestClaimSheet = true
+            }
+            .foregroundStyle(VipiDesign.highlight)
+            .accessibilityIdentifier("settings-guest-save-account")
+            NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
+                .foregroundStyle(VipiDesign.destructiveText)
+                .accessibilityIdentifier("settings-guest-delete-account")
+            Button("Sign out", role: .destructive) {
+                confirmingGuestSignOut = true
+            }
+            .accessibilityIdentifier("settings-guest-sign-out")
+        } header: {
+            Text("Account").foregroundStyle(VipiDesign.secondary)
+        }
     }
 
     private func privacySection(state: AppState) -> some View {

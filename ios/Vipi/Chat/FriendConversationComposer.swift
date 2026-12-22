@@ -181,8 +181,33 @@ extension FriendConversationView {
         }
     }
 
+    private var guestCapCardActive: Bool {
+        shouldShowGuestCapCard(
+            isGuest: chat.isGuestAccount,
+            serverCount: chat.guestOutboundCount,
+            localNonFailedOutgoingCount: ui.messages.filter {
+                $0.outgoing && !["failed", "expired", "cancelled"].contains($0.state)
+            }.count,
+            cap: chat.guestOutboundCap,
+            serverCapReached: chat.guestCapReached
+        )
+    }
+
     var composer: some View {
         VStack(spacing: 9) {
+            if chat.isGuestAccount {
+                GuestOutboundMeterBanner(
+                    outboundCount: effectiveGuestOutboundCount(
+                        serverCount: chat.guestOutboundCount,
+                        localNonFailedOutgoingCount: ui.messages.filter {
+                            $0.outgoing && !["failed", "expired", "cancelled"].contains($0.state)
+                        }.count,
+                        cap: chat.guestOutboundCap
+                    ),
+                    outboundCap: chat.guestOutboundCap,
+                    onSaveAccount: { ui.openGuestClaimSheet() }
+                )
+            }
             if !blocked && !isMessageRequest && !ui.voice.active, ui.actionDraft.hasContext(for: ui.text) {
                 MessageComposerContext(
                     draft: ui.actionDraft, text: ui.text, name: authorName, vault: chat.feedbackVault,
@@ -204,6 +229,10 @@ extension FriendConversationView {
                     onAccept: acceptMessageRequest,
                     onDelete: { ui.confirmDeleteRequest = true },
                     onBlock: { ui.confirmBlockRequest = true })
+            } else if guestCapCardActive {
+                GuestCapComposerCard(outboundCap: chat.guestOutboundCap) {
+                    ui.openGuestClaimSheet()
+                }
             } else {
                 if ui.voice.showHandsFree {
                     ViewThatFits(in: .horizontal) {
@@ -241,31 +270,42 @@ extension FriendConversationView {
                         InlineVoiceStatus(voice: ui.voice)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     } else {
-                        AttachmentComposeButton(
-                            chat: chat, peer: peer, immersion: ui.immersion, speech: ui.speech,
-                            onOpen: {
-                                ui.cameraNotice = nil
+                        if chat.isGuestAccount {
+                            Button {
                                 ui.composing = false
-                                ui.composerLens.pause()
-                                ui.speech.stop()
-                            },
-                            onCommitted: {
-                                ui.cameraNotice = nil
-                                ui.followingLatest = true
-                                refresh()
-                                offerReplyNotificationsAfterSend()
-                                Task { await chat.synchronize() }
-                            },
-                            onPlanTrip: { ui.collab.showNewTripSheet = true },
-                            onSharedList: { ui.collab.showNewChecklistSheet = true },
-                            onFindTime: { ui.collab.showNewAvailabilitySheet = true },
-                            onSplitTab: {
-                                ui.collab.receiptSplitSeed = nil
-                                ui.collab.showTabSplitSheet = true
-                            },
-                            onCameraDenied: { message, showSettings in
-                                ui.cameraNotice = (message, showSettings)
-                            })
+                                ui.openGuestClaimSheet()
+                            } label: {
+                                Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
+                            }
+                            .accessibilityLabel("Camera and photo library")
+                            .accessibilityIdentifier("chat-attach")
+                        } else {
+                            AttachmentComposeButton(
+                                chat: chat, peer: peer, immersion: ui.immersion, speech: ui.speech,
+                                onOpen: {
+                                    ui.cameraNotice = nil
+                                    ui.composing = false
+                                    ui.composerLens.pause()
+                                    ui.speech.stop()
+                                },
+                                onCommitted: {
+                                    ui.cameraNotice = nil
+                                    ui.followingLatest = true
+                                    refresh()
+                                    offerReplyNotificationsAfterSend()
+                                    Task { await chat.synchronize() }
+                                },
+                                onPlanTrip: { ui.collab.showNewTripSheet = true },
+                                onSharedList: { ui.collab.showNewChecklistSheet = true },
+                                onFindTime: { ui.collab.showNewAvailabilitySheet = true },
+                                onSplitTab: {
+                                    ui.collab.receiptSplitSeed = nil
+                                    ui.collab.showTabSplitSheet = true
+                                },
+                                onCameraDenied: { message, showSettings in
+                                    ui.cameraNotice = (message, showSettings)
+                                })
+                        }
                         LiveComposerLensInput(
                             text: editableDraft,
                             placeholder: state.immersionMode == .fullMessages
@@ -285,20 +325,35 @@ extension FriendConversationView {
                             accessibilityIdentifier: "message-input"
                         )
                     }
-                    ComposerTrailingAction(
-                        showsSend: showsSendButton,
-                        canSend: canSend,
-                        voice: ui.voice,
-                        micEnabled: ui.loaded && chat.canViewPhoto(peer: peer),
-                        prepareMic: {
+                    if chat.isGuestAccount && !showsSendButton {
+                        Button {
                             ui.composing = false
-                            ui.composerLens.pause()
-                            ui.speech.stop()
-                        },
-                        onSend: { send(silent: false) },
-                        onSendQuietly: { send(silent: true) },
-                        quietArmed: ui.sendQuietlyArmed
-                    )
+                            ui.openGuestClaimSheet()
+                        } label: {
+                            Image(systemName: "mic.fill")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(VipiDesign.onHighlight)
+                                .frame(width: 46, height: 46)
+                                .background(VipiDesign.highlight, in: Circle())
+                        }
+                        .accessibilityLabel("Record voice message")
+                        .accessibilityIdentifier("guest-voice-note-upgrade")
+                    } else {
+                        ComposerTrailingAction(
+                            showsSend: showsSendButton,
+                            canSend: canSend,
+                            voice: ui.voice,
+                            micEnabled: ui.loaded && chat.canViewPhoto(peer: peer),
+                            prepareMic: {
+                                ui.composing = false
+                                ui.composerLens.pause()
+                                ui.speech.stop()
+                            },
+                            onSend: { send(silent: false) },
+                            onSendQuietly: { send(silent: true) },
+                            quietArmed: ui.sendQuietlyArmed
+                        )
+                    }
                 }
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: ui.voice.active)
                 .padding(.horizontal, 14).padding(.bottom, 10)

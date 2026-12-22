@@ -105,7 +105,8 @@ import VipiCore
                 let accountSignedOut = previous != nil && value == nil && !authentication.pendingProtectedDataReload
                 state.handleAuthSessionTransition(
                     previous: previous, value: value,
-                    pendingProtectedDataReload: authentication.pendingProtectedDataReload)
+                    pendingProtectedDataReload: authentication.pendingProtectedDataReload,
+                    isInPlaceGuestClaim: authentication.consumeInPlaceGuestClaimFlag())
                 if accountSignedOut {
                     SessionKeepAlive.shared.cancel()
                 }

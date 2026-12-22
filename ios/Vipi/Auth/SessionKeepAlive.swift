@@ -224,7 +224,7 @@ final class BackgroundTaskLease: @unchecked Sendable {
 
     func scheduleIfAuthenticated(authentication: AuthenticationManager? = nil) {
         let auth = authentication ?? self.authentication
-        guard let auth, auth.session != nil || auth.pendingProtectedDataReload else {
+        guard let auth, (auth.session != nil || auth.pendingProtectedDataReload), !auth.isGuest else {
             cancel()
             return
         }

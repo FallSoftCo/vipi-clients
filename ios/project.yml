@@ -301,6 +301,8 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/wire-vectors-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/guest-vectors-v1.json
+        buildPhase: resources
       - path: ../qa/protocol/groups-v2-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/receipt-currency-vectors-v1.json

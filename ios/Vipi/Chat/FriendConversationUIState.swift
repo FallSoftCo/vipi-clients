@@ -72,6 +72,13 @@ import VipiCore
     var activePhoto: FriendConversationView.ActiveDirectPhoto?
     var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     var restoreNotificationFocus = false
+    var showGuestClaimSheet = false
+    var guestClaimClearLoginHint = false
+
+    func openGuestClaimSheet(clearLoginHint: Bool = false) {
+        guestClaimClearLoginHint = clearLoginHint
+        showGuestClaimSheet = true
+    }
 
     // MARK: - Notices & Toasts
     var error: String?

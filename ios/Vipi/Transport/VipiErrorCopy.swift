@@ -65,6 +65,28 @@ enum VipiErrorCopy {
         "A profile is already set up for this account."
     private static let keyFallsoftSignInRequired =
         "Sign in with your account to continue."
+    private static let keyGuestUnavailable =
+        "Starter chats aren’t available right now. Please try again later."
+    private static let keyFullAccountRequired =
+        "Save your account to keep using this feature."
+    private static let keyGuestAccountRequired =
+        "That action needs a starter chat session."
+    private static let keyGuestPeerNotAllowed =
+        "Starter chats can message only the person who invited you or @rjuniyer."
+    private static let keyGuestTextOnly =
+        "Starter chats support text messages only. Save your account to send photos, videos, or voice notes."
+    private static let keyGuestCallsDisabled =
+        "Save your account to make voice calls."
+    private static let keyGuestCapReached =
+        "You’ve reached your starter message limit. Save your account to keep chatting."
+    private static let keyGuestExpired =
+        "Your starter chat has expired. Start fresh or sign in to continue."
+    private static let keyAccountAlreadyExists =
+        "An account already exists for that email. Sign in to it or use another email."
+    private static let keyAttestationFailed =
+        "This device couldn’t be verified right now. Please try again later."
+    private static let keyAwaitingInviter =
+        "Waiting for your friend to finish signing up."
     private static let keyDeviceRegistrationConflict =
         "This device couldn’t be registered because of a conflict. Sign in again to continue."
     private static let keyGroupChanged =
@@ -210,6 +232,18 @@ enum VipiErrorCopy {
         "profile_required": .init(key: keyProfileRequired, isTerminal: true),
         "profile_already_exists": .init(key: keyProfileAlreadyExists, isTerminal: true),
         "fallsoft_sign_in_required": .init(key: keyFallsoftSignInRequired, isTerminal: true),
+        "account_already_exists": .init(key: keyAccountAlreadyExists, isTerminal: true),
+        "attestation_failed": .init(key: keyAttestationFailed, isTerminal: true),
+        "attestation_not_configured": .init(key: keyAttestationFailed, isTerminal: false),
+        "awaiting_inviter": .init(key: keyAwaitingInviter, isTerminal: false),
+        "full_account_required": .init(key: keyFullAccountRequired, isTerminal: true),
+        "guest_account_required": .init(key: keyGuestAccountRequired, isTerminal: true),
+        "guest_calls_disabled": .init(key: keyGuestCallsDisabled, isTerminal: true),
+        "guest_cap_reached": .init(key: keyGuestCapReached, isTerminal: true),
+        "guest_expired": .init(key: keyGuestExpired, isTerminal: true),
+        "guest_peer_not_allowed": .init(key: keyGuestPeerNotAllowed, isTerminal: true),
+        "guest_text_only": .init(key: keyGuestTextOnly, isTerminal: true),
+        "guest_unavailable": .init(key: keyGuestUnavailable, isTerminal: false),
         "invalid_device_credential": .init(key: keySignInAgain, isTerminal: true),
         "device_registration_conflict": .init(key: keyDeviceRegistrationConflict, isTerminal: true),
         "device_replacement_confirmation_required": .init(

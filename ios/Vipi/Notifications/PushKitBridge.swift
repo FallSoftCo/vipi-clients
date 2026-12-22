@@ -499,7 +499,7 @@ import os
         let startEpoch = pushEpoch
         let startOptOutEpoch = optOutEpoch
         guard publishingEpoch != startEpoch, voipRegistrationAllowed,
-            let chat, chat.ready, !chat.closed,
+            let chat, chat.ready, !chat.closed, !chat.isGuestAccount,
             let token = voipToken, registeredToken != token,
             let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)

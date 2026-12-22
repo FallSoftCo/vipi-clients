@@ -229,7 +229,38 @@ struct OnboardingView: View {
                 Text(notice)
                     .vipiValidationErrorTransition()
             }
-            if hasPendingInvitation {
+            if !isReplay, case .awaitingInviter = authentication.guestFlowState {
+                GuestAwaitingInviterCard(
+                    busy: authentication.busy,
+                    onCheckAgain: {
+                        Task {
+                            _ = await authentication.startGuestSession(
+                                pendingInvitation: state.invitations.pending,
+                                invitationUsername: state.invitationUsername
+                            )
+                        }
+                    },
+                    onSignIn: { accountSheet = true },
+                    onDismiss: { authentication.clearGuestFlowState() }
+                )
+            } else if !isReplay, case .inviteUnavailable = authentication.guestFlowState {
+                GuestInviteUnavailableCard(
+                    busy: authentication.busy,
+                    onTryDeveloper: {
+                        Task {
+                            state.invitations.cancel()
+                            state.invitationUsername = nil
+                            _ = await authentication.startGuestSession(
+                                pendingInvitation: nil,
+                                invitationUsername: nil,
+                                forceOrganic: true
+                            )
+                        }
+                    },
+                    onSignIn: { accountSheet = true },
+                    onDismiss: { authentication.clearGuestFlowState() }
+                )
+            } else if hasPendingInvitation {
                 if let username = state.invitationUsername {
                     PendingFriendInvitation(username: username)
                 } else {
@@ -237,8 +268,28 @@ struct OnboardingView: View {
                     Button("Dismiss invitation") { state.invitations.cancel() }
                 }
                 Spacer(minLength: 10)
-                PrimaryButton(title: "Sign in") { accountSheet = true }
+                if state.invitations.pending?.kind == .group {
+                    PrimaryButton(title: "Sign in") { accountSheet = true }
+                        .accessibilityIdentifier("mambo-invitation-sign-in")
+                } else {
+                    PrimaryButton(title: "Start chatting", busy: authentication.busy) {
+                        Task {
+                            _ = await authentication.startGuestSession(
+                                pendingInvitation: state.invitations.pending,
+                                invitationUsername: state.invitationUsername
+                            )
+                        }
+                    }
+                    .accessibilityIdentifier("mambo-invitation-try-now")
+                    Button {
+                        accountSheet = true
+                    } label: {
+                        Text("Sign in")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
                     .accessibilityIdentifier("mambo-invitation-sign-in")
+                }
                 Button {
                     advance()
                 } label: {
@@ -249,9 +300,33 @@ struct OnboardingView: View {
                 .accessibilityIdentifier("mambo-continue")
             } else {
                 Spacer(minLength: typeSize.isAccessibilitySize ? 8 : 14)
-                PrimaryButton(title: "Continue") { advance() }
-                    .accessibilityIdentifier("mambo-continue")
+                if !isReplay, let guestError = authentication.errorMessage,
+                    case .failed = authentication.guestFlowState
+                {
+                    Text(guestError)
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mambo-guest-error")
+                }
                 if !isReplay && authentication.session?.userID == nil {
+                    PrimaryButton(title: "Try it now", busy: authentication.busy) {
+                        Task {
+                            _ = await authentication.startGuestSession(
+                                pendingInvitation: nil,
+                                invitationUsername: nil
+                            )
+                        }
+                    }
+                    .accessibilityIdentifier("mambo-try-now")
+                    Button {
+                        advance()
+                    } label: {
+                        Text("See how Vipi works")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("mambo-continue")
                     Button {
                         accountSheet = true
                     } label: {
@@ -260,6 +335,9 @@ struct OnboardingView: View {
                             .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("mambo-sign-in")
+                } else {
+                    PrimaryButton(title: "Continue") { advance() }
+                        .accessibilityIdentifier("mambo-continue")
                 }
             }
         }

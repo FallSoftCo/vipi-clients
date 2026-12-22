@@ -428,8 +428,8 @@ extension ChatSession {
             String(localized: "Voice message"), peer: peer, attachments: [manifest], consumeVoice: manifest.id)
     }
     func canViewPhoto(peer: UUID) -> Bool {
-        ready && !closed && !needsReauthentication && !needsDeviceReplacement && !blockedPeers.contains(peer)
-            && !changedIdentities.contains(peer) && isTrustedLive(peer)
+        !isGuestAccount && ready && !closed && !needsReauthentication && !needsDeviceReplacement
+            && !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
     }
     func viewPhoto(_ manifest: AttachmentManifest, peer: UUID) async throws -> CGImage {
         guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device,
@@ -486,9 +486,21 @@ extension ChatSession {
         guard !changedIdentities.contains(peer) else {
             throw ServiceFailure(status: 0, code: "peer_identity_review_required")
         }
-        let id = UUID()
         let silentControl = MessageJournal.isSilentControlMessage(
             features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
+        if isGuestAccount {
+            if let allowed = guestAllowedPeerID, peer != allowed {
+                throw ServiceFailure(status: 403, code: "guest_peer_not_allowed")
+            }
+            if !attachments.isEmpty || collabObj != nil || callMe != nil || paymentRequest != nil || callSignal != nil {
+                throw ServiceFailure(status: 403, code: "guest_text_only")
+            }
+            if !silentControl && (guestCapReached || guestOutboundCount >= max(1, guestOutboundCap)) {
+                markGuestCapReachedLocally(count: guestOutboundCap)
+                throw ServiceFailure(status: 403, code: "guest_cap_reached")
+            }
+        }
+        let id = UUID()
         try core.journal.saveDraft(
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: !silentControl && attachments.isEmpty && collabObj == nil && callMe == nil
@@ -501,6 +513,22 @@ extension ChatSession {
             acceptedPeers.insert(peer)
             pendingRequestPeers.remove(peer)
             messageCommitted(.init(id: id.uuidString, text: text, peer: peer))
+            if isGuestAccount {
+                let localCount =
+                    (try? vault?.readTransaction {
+                        guard let vault else { return 0 }
+                        return try GuestVaultStore.countNonFailedOutgoingMessages(in: vault, peer: peer)
+                    }) ?? (guestOutboundCount + 1)
+                let effective = effectiveGuestOutboundCount(
+                    serverCount: guestOutboundCount + 1,
+                    localNonFailedOutgoingCount: localCount,
+                    cap: guestOutboundCap
+                )
+                guestOutboundCount = effective
+                if effective >= max(1, guestOutboundCap) {
+                    markGuestCapReachedLocally(count: effective)
+                }
+            }
         }
         try reload()
         outboxRetryAttempt = 0

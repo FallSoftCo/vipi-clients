@@ -149,9 +149,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             lastServerPushRecoveryUptime = nil
         }
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
-        await PushKitBridge.shared.attach(chat, allowRegistration: enabled)
+        let allowRegistration = enabled && !chat.isGuestAccount
+        await PushKitBridge.shared.attach(chat, allowRegistration: allowRegistration)
         await refresh()
-        if chat.serverReportedPushUnregistered {
+        if allowRegistration, chat.serverReportedPushUnregistered {
             _ = await recoverRetiredRegistration(for: chat)
         }
     }
@@ -196,6 +197,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             // Retry an offline opt-out on the next foreground refresh.
             await PushKitBridge.shared.setRegistrationEnabled(false)
             if let chat { try? await chat.removePushRegistration() }
+            return
+        }
+        if let chat, chat.isGuestAccount {
+            await PushKitBridge.shared.setRegistrationEnabled(false)
             return
         }
         await upgradeBadgeAuthorizationIfNeeded()
@@ -332,7 +337,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         let startEpoch = sessionEpoch
         let startOptOutEpoch = optOutEpoch
         guard publishingEpoch != startEpoch, enabled, authorization == .authorized || authorization == .provisional,
-            let chat, chat.ready, !chat.closed, let token, registered != token,
+            let chat, chat.ready, !chat.closed, !chat.isGuestAccount, let token, registered != token,
             let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)
         else { return }

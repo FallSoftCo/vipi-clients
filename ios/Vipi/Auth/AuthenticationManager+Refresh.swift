@@ -30,12 +30,14 @@ extension AuthenticationManager {
         guard session == nil || pendingProtectedDataReload else { return session != nil }
         do {
             let decoded = try storedSession()
+            setGuestSession(loadStoredGuestSession())
             updateReloadedSession(decoded, pendingReload: false)
             return decoded != nil
         } catch is KeychainError {
             updateReloadedSession(nil, pendingReload: true)
             return false
         } catch {
+            setGuestSession(nil)
             updateReloadedSession(nil, pendingReload: false)
             return false
         }
@@ -105,9 +107,48 @@ extension AuthenticationManager {
             let lease = BackgroundTaskLease(name: "vipi-token-refresh")
             defer { lease.end() }
             guard let current = try self.storedSession(),
-                current.userID == userID,
-                !current.refreshToken.isEmpty
+                current.userID == userID
             else {
+                self.markRefreshSignInRequired()
+                throw SessionFailure.signInRequired
+            }
+            if current.isGuest {
+                guard let record = self.guestSession, record.subject == userID else {
+                    self.markGuestExpired()
+                    throw SessionFailure.guestExpired
+                }
+                if record.isExpired(now: self.currentDate()) {
+                    self.markGuestExpired()
+                    throw SessionFailure.guestExpired
+                }
+                let guestOutcome = await self.guestAPI.refreshSession(record)
+                try Task.checkCancellation()
+                guard self.checkRefreshGeneration(generation, expectedUser: userID) else {
+                    throw SessionFailure.accountChanged
+                }
+                switch guestOutcome {
+                case .refreshed(let token, let expiresAtISO, let guestExpiresAtISO):
+                    let refreshedAt = self.currentDate()
+                    let value = try self.applyGuestRefreshedToken(
+                        accessToken: token,
+                        expiresAtISO: expiresAtISO,
+                        guestExpiresAtISO: guestExpiresAtISO,
+                        refreshedAt: refreshedAt
+                    )
+                    try self.applyRefreshedSession(value, generation: generation)
+                    self.recordRecentRefresh(accessToken: value.accessToken, at: refreshedAt)
+                    return value.accessToken
+                case .expired:
+                    self.markGuestExpired()
+                    throw SessionFailure.guestExpired
+                case .accountDeleted:
+                    self.markGuestAccountDeleted()
+                    throw SessionFailure.accountDeleted
+                case .failed(let code, let status):
+                    throw ServiceFailure(status: status, code: code)
+                }
+            }
+            guard !current.refreshToken.isEmpty else {
                 self.markRefreshSignInRequired()
                 throw SessionFailure.signInRequired
             }

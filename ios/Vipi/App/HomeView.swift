@@ -47,7 +47,7 @@ struct HomeView: View {
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
     private var canPromptForNotifications: Bool {
         guard let chat else { return false }
-        return chat.ready && !chat.needsReauthentication && !state.guestMode
+        return chat.ready && !chat.needsReauthentication && !state.guestMode && !chat.isGuestAccount
     }
     private func partitionedThreads() -> (accepted: [ChatThread], requests: [ChatThread], blocked: [ChatThread]) {
         guard let chat else { return ([], [], []) }
@@ -118,6 +118,56 @@ struct HomeView: View {
     private var showsFundingBanner: Bool {
         ChatFeedback.surveyEnabled && chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
     }
+    @ViewBuilder private var guestOrPostClaimBanner: some View {
+        if let chat, chat.isGuestAccount {
+            GuestInboxBanner(
+                outboundCount: chat.guestOutboundCount,
+                outboundCap: chat.guestOutboundCap,
+                onSaveAccount: { showingAccount = true }
+            )
+            .vipiBannerTransition()
+        } else if authentication.postClaimPromptAddDeveloper,
+            let chat, chat.ready, !chat.isGuestAccount,
+            DeveloperContactPolicy.shouldShow(for: chat)
+        {
+            GuestPostClaimDeveloperCard(
+                busy: developerLookupBusy,
+                errorMessage: developerLookupError,
+                onAdd: {
+                    authentication.dismissPostClaimDeveloperPrompt()
+                    startDeveloperChatLookup()
+                },
+                onSkip: { authentication.dismissPostClaimDeveloperPrompt() }
+            )
+            .vipiBannerTransition()
+        }
+    }
+
+    private func openPendingGuestOrClaimedPeer() -> Bool {
+        guard
+            let targetPeer = authentication.consumePendingGuestOpenPeerID()
+                ?? authentication.consumePostClaimOpenPeerID()
+        else { return false }
+        if path != [.friend(targetPeer)] { path = [.friend(targetPeer)] }
+        return true
+    }
+
+    private func openComposeOrUpgrade() {
+        if chat == nil || chat?.isGuestAccount == true { showingAccount = true } else { showingInvite = true }
+    }
+
+    private func openFriendInviteOrUpgrade() {
+        if chat?.isGuestAccount == true { showingAccount = true } else { showingFriendInvite = true }
+    }
+
+    private func openGroupCreateOrUpgrade() {
+        if chat?.isGuestAccount == true { showingAccount = true } else { showingGroupCreate = true }
+    }
+
+    private var guestPeerTaskKey: String {
+        "\(chat?.ready == true)-\(authentication.pendingGuestOpenPeerID?.uuidString ?? "")-\(authentication.postClaimOpenPeerID?.uuidString ?? "")"
+    }
+
     private var visibleChatNotice: String? {
         showsPausedBannerInRoot ? nil : chat?.notice
     }
@@ -152,6 +202,7 @@ struct HomeView: View {
                             )
                             .vipiBannerTransition()
                         }
+                        guestOrPostClaimBanner
                         if let notice = state.invitations.notice {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(notice)
@@ -206,7 +257,7 @@ struct HomeView: View {
                                 }
                             }
                             .vipiInboxReorderAnimation(ids: conversations.map(\.id))
-                            if chat.ready, chat.profile != nil, !searching {
+                            if chat.ready, chat.profile != nil, !searching, !chat.isGuestAccount {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
                         } else if chat != nil, !baseInbox.isEmpty, searching {
@@ -255,9 +306,9 @@ struct HomeView: View {
                                 developerBusy: developerLookupBusy,
                                 developerError: developerLookupError,
                                 onStartDeveloperChat: startDeveloperChatLookup,
-                                onInviteFriend: { showingFriendInvite = true },
-                                onFindUsername: { showingInvite = true },
-                                onCreateGroup: { showingGroupCreate = true }
+                                onInviteFriend: openFriendInviteOrUpgrade,
+                                onFindUsername: openComposeOrUpgrade,
+                                onCreateGroup: openGroupCreateOrUpgrade
                             )
                         }
 
@@ -325,9 +376,7 @@ struct HomeView: View {
                             } else {
                                 Spacer(minLength: 0)
                             }
-                            Button {
-                                if chat == nil { showingAccount = true } else { showingInvite = true }
-                            } label: {
+                            Button(action: openComposeOrUpgrade) {
                                 Text("New").font(.headline).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                     .fixedSize().padding(.horizontal, 5)
                                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -419,7 +468,9 @@ struct HomeView: View {
             .onChange(of: requests.isEmpty) { _, empty in
                 if empty { showingMessageRequests = false }
             }
-            .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
+            .sheet(isPresented: $showingAccount) {
+                OnboardingAccountSheet(claimingGuest: chat?.isGuestAccount == true || authentication.isGuest)
+            }
             .alert(
                 pendingGroupJoin?.preview.title ?? String(localized: "Join group"),
                 isPresented: Binding(
@@ -460,6 +511,7 @@ struct HomeView: View {
             .onChange(of: state.invitationUsername, initial: true) { _, _ in presentInvitationIfReady() }
             .onChange(of: chat?.ready == true && chat?.needsReauthentication == false) { _, ready in
                 if ready {
+                    if openPendingGuestOrClaimedPeer() { return }
                     if PushNotifications.shared.inboxPresentation != nil {
                         presentInboxIfReady()
                     } else {
@@ -518,6 +570,9 @@ struct HomeView: View {
             let intervention = await chat.considerChatIntervention { idleInChats }
             if intervention == .review { requestReview() }
             await chat.retryFundingResponse()
+        }
+        .task(id: guestPeerTaskKey) {
+            if chat?.ready == true { _ = openPendingGuestOrClaimedPeer() }
         }
         .task(id: claimKey) { await openPendingInvitation() }
         .task(id: chat?.ready) {

@@ -122,7 +122,7 @@ final class CiphertextTransport: Sendable {
             try Task.checkCancellation()
             do { return try await operation(token) } catch let error as ServiceFailure {
                 if attempt == 0, error.status == 401,
-                    !["device_revoked", "recent_sign_in_required"].contains(error.code)
+                    !["device_revoked", "recent_sign_in_required", "guest_expired"].contains(error.code)
                 {
                     token = try await authorize(token)
                 } else {

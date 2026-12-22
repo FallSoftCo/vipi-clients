@@ -143,9 +143,83 @@ extension ChatSession {
         groups.revision += 1
     }
 
+    func configureGuestSession(_ record: GuestSessionRecord?) {
+        guard let record else {
+            isGuestAccount = false
+            guestOrigin = nil
+            guestAllowedPeerID = nil
+            guestCapReached = false
+            guestExpired = false
+            return
+        }
+        isGuestAccount = true
+        guestOrigin = record.origin
+        guestAllowedPeerID = record.allowedPeerID
+        guestOutboundCount = max(0, record.outboundCount)
+        guestOutboundCap = max(1, record.outboundCap)
+        guestExpiresAt = record.expiresAt
+        guestCapReached = guestOutboundCount >= guestOutboundCap
+        guestExpired = record.isExpired()
+    }
+
+    func markGuestCapReachedLocally(count: Int? = nil) {
+        guard isGuestAccount else { return }
+        let safeCap = max(1, guestOutboundCap)
+        guestOutboundCount = max(guestOutboundCount, count ?? safeCap)
+        guestCapReached = true
+        onGuestCapReached?(guestOutboundCount)
+    }
+
+    func refreshGuestOutboundCountAsync(peer: UUID) async {
+        guard isGuestAccount, let vault, !closed else { return }
+        guard
+            let localCount = await GuestVaultStore.countNonFailedOutgoingMessagesAsync(
+                vault: vault,
+                peer: peer,
+                runner: vaultWork,
+                backgroundGate: backgroundGate
+            ),
+            !closed, self.vault === vault
+        else { return }
+        let effective = effectiveGuestOutboundCount(
+            serverCount: guestOutboundCount,
+            localNonFailedOutgoingCount: localCount,
+            cap: guestOutboundCap
+        )
+        guestOutboundCount = effective
+        if effective >= max(1, guestOutboundCap) {
+            guestCapReached = true
+            onGuestCapReached?(effective)
+        }
+    }
+
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
         try open(response.profile)
         nextUsernameChangeAt = response.nextUsernameChangeAt
+        if response.isGuest {
+            isGuestAccount = true
+            if let origin = response.guestOrigin { guestOrigin = origin }
+            if let peerID = response.guestAllowedPeerID { guestAllowedPeerID = peerID }
+            if let cap = response.guestOutboundCap, cap > 0 { guestOutboundCap = cap }
+            if let count = response.guestOutboundCount {
+                guestOutboundCount = effectiveGuestOutboundCount(
+                    serverCount: count,
+                    localNonFailedOutgoingCount: guestOutboundCount,
+                    cap: guestOutboundCap
+                )
+            }
+            if let expires = response.guestExpiresAt { guestExpiresAt = expires }
+            if guestOutboundCount >= max(1, guestOutboundCap) {
+                guestCapReached = true
+                onGuestCapReached?(guestOutboundCount)
+            }
+            onGuestMeUpdated?(response)
+            closeGroups()
+            return
+        }
+        isGuestAccount = false
+        guestCapReached = false
+        guestExpired = false
         if response.pushRegistered == false {
             serverReportedPushUnregistered = true
             onPushRegistrationRetired?()
@@ -349,11 +423,13 @@ extension ChatSession {
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
         busy = false
         if ready {
-            if serverReportedPushUnregistered {
-                await PushNotifications.shared.recoverRetiredRegistration(for: self)
-            }
-            if serverReportedVoipPushUnregistered {
-                await PushKitBridge.shared.recoverRetiredRegistration(for: self)
+            if !isGuestAccount {
+                if serverReportedPushUnregistered {
+                    await PushNotifications.shared.recoverRetiredRegistration(for: self)
+                }
+                if serverReportedVoipPushUnregistered {
+                    await PushKitBridge.shared.recoverRetiredRegistration(for: self)
+                }
             }
             await synchronize()
         }
@@ -365,7 +441,7 @@ extension ChatSession {
         notifications: PushNotifications = .shared,
         voip: PushKitBridge = .shared
     ) async {
-        guard ready, !closed, !needsReauthentication, !needsDeviceReplacement else { return }
+        guard ready, !closed, !needsReauthentication, !needsDeviceReplacement, !isGuestAccount else { return }
         do {
             let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             guard !closed else { return }
@@ -558,7 +634,7 @@ extension ChatSession {
         try await replenish()
     }
     func scheduleCapabilityRegistrationIfNeeded() {
-        guard ready, !needsReauthentication, !needsDeviceReplacement, !closed, let core else { return }
+        guard ready, !needsReauthentication, !needsDeviceReplacement, !closed, !isGuestAccount, let core else { return }
         if (advertisedChatDevice != core.device.id || Date().timeIntervalSince(lastChatAdvertisement) > 86400),
             registeringChatFeatures == nil
         {
@@ -751,12 +827,14 @@ extension ChatSession {
             })
     }
     func registerPush(token: String, environment: String) async throws {
+        guard !isGuestAccount else { return }
         guard ready, !closed, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request(
             "PUT", "/v1/devices/push",
             body: body(["provider": "apns", "token": token, "environment": environment]), device: core.device)
     }
     func registerVoipPush(token: String, environment: String) async throws {
+        guard !isGuestAccount else { return }
         guard ready, !closed, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request(
             "PUT", "/v1/devices/push",
@@ -842,6 +920,10 @@ extension ChatSession {
         vaultWork.invalidate()
         for entry in avatarLoadTasks.values { entry.task.cancel() }
         avatarLoadTasks.removeAll()
+        onGuestMeUpdated = nil
+        onGuestCapReached = nil
+        onGuestExpired = nil
+        onGuestAccountDeleted = nil
         cancelHistoryWork?()
         cancelHistoryWork = nil
         closed = true

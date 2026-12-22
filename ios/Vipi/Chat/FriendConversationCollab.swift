@@ -110,7 +110,7 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directHeaderCallButton: some View {
-        if canOpenMediaDrawer, !blocked, !chat.changedIdentities.contains(peer),
+        if (canOpenMediaDrawer || chat.isGuestAccount), !blocked, !chat.changedIdentities.contains(peer),
             ui.headerViewport == 0 || ui.headerViewport >= 360
         {
             Image(systemName: "phone.fill")
@@ -118,23 +118,47 @@ extension FriendConversationView {
                 .foregroundStyle(VipiDesign.ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
-                .onTapGesture { startDirectVoiceCall() }
+                .onTapGesture {
+                    if chat.isGuestAccount {
+                        ui.openGuestClaimSheet()
+                    } else {
+                        startDirectVoiceCall()
+                    }
+                }
                 .onLongPressGesture(minimumDuration: 0.45) {
-                    ui.collab.showCallMeSheet = true
+                    if chat.isGuestAccount {
+                        ui.openGuestClaimSheet()
+                    } else {
+                        ui.collab.showCallMeSheet = true
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Voice call \(chat.name(peer))"))
                 .accessibilityHint(String(localized: "Double-tap to call, or use actions to ask for a call back"))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction { startDirectVoiceCall() }
+                .accessibilityAction {
+                    if chat.isGuestAccount {
+                        ui.openGuestClaimSheet()
+                    } else {
+                        startDirectVoiceCall()
+                    }
+                }
                 .accessibilityAction(named: String(localized: "Ask for a call back")) {
-                    ui.collab.showCallMeSheet = true
+                    if chat.isGuestAccount {
+                        ui.openGuestClaimSheet()
+                    } else {
+                        ui.collab.showCallMeSheet = true
+                    }
                 }
                 .accessibilityIdentifier("conversation-voice-call")
         }
     }
 
     func startDirectVoiceCall() {
+        if chat.isGuestAccount {
+            ui.openGuestClaimSheet()
+            return
+        }
         guard chat.ready, !chat.closed, chat.profile != nil else {
             showQoLToast(String(localized: "Connect once to start a voice call."))
             return

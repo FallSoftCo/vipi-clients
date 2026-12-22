@@ -618,6 +618,9 @@ extension ChatSession {
         passHadNotice: inout Bool
     ) async throws -> Bool {
         if error.code == "recipient_identity_changed" { try await recordIdentityChangeAsync(snapshot.recipient) }
+        if error.code == "guest_cap_reached" {
+            markGuestCapReachedLocally(count: guestOutboundCap)
+        }
         let terminal = Self.terminalSendState(error) ?? Self.terminalDraftState(error)
         if let state = terminal { try await applyOutgoingStatusAsync(core: core, id: snapshot.id, state: state) }
         if error.status == 403 && error.code == "call_conversation_required",
@@ -632,7 +635,7 @@ extension ChatSession {
         }
         if needsReauthentication || needsDeviceReplacement || closed { throw error }
         // Isolate 1:1 rate-limit/transient failures so `groups.synchronize()` is never starved.
-        return error.status == 429 || error.status == 503
+        return error.status == 429 || error.status == 503 || error.code == "guest_cap_reached"
     }
 
     func hasDeliverableOutboxItems() -> Bool {

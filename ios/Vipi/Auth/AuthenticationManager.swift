@@ -13,14 +13,28 @@ import WorkOS
 /// Security: Persists sessions and pending PKCE verifiers only in `KeychainStore`
 /// (`AfterFirstUnlockThisDeviceOnly`); refuses cross-authority/cross-subject rebinding.
 @MainActor @Observable final class AuthenticationManager: NSObject, ASWebAuthenticationPresentationContextProviding {
-    enum SessionFailure: Error { case signInRequired, accountChanged }
+    enum SessionFailure: Error { case signInRequired, accountChanged, guestExpired, accountDeleted }
 
     private(set) var session: VipiSession?
+    private(set) var guestSession: GuestSessionRecord?
+    private(set) var guestFlowState: GuestFlowState = .idle
+    private(set) var pendingGuestClaimCollision: GuestClaimCollision?
+    private(set) var postClaimPromptAddDeveloper = false
+    private(set) var postClaimPushRegistrationPending = false
+    private(set) var pendingGuestOpenPeerID: UUID?
+    private(set) var postClaimOpenPeerID: UUID?
     private(set) var pendingProtectedDataReload = false
     private(set) var lastRefreshBlockedBySignIn = false
     private(set) var busy = false
     var errorMessage: String?
+    var accountTier: AccountTier { AccountTier.resolve(sessionUserID: session?.userID, guestRecord: guestSession) }
+    var isGuest: Bool { accountTier.isGuest }
     var canLinkFallsoft: Bool { session?.authority == .vipiProduction }
+    var guestAPI = GuestSessionAPI()
+    var onCloseActiveChat: (@MainActor () throws -> Void)?
+    private(set) var guestClaimSheetPresentationCount = 0
+    var isGuestClaimSheetPresented: Bool { guestClaimSheetPresentationCount > 0 }
+    private var lastTransitionWasInPlaceClaim = false
     private var webSession: ASWebAuthenticationSession?
     private var consumingSignIn = false
     private var refreshTask: Task<String, Error>?
@@ -72,6 +86,116 @@ import WorkOS
 
     func markRefreshSignInRequired() {
         lastRefreshBlockedBySignIn = true
+    }
+
+    func setGuestSession(_ value: GuestSessionRecord?) {
+        guestSession = value
+    }
+
+    func setGuestFlowState(_ value: GuestFlowState) {
+        guestFlowState = value
+    }
+
+    func setGuestClaimSheetPresented(_ presented: Bool) {
+        if presented {
+            guestClaimSheetPresentationCount += 1
+        } else {
+            guestClaimSheetPresentationCount = max(0, guestClaimSheetPresentationCount - 1)
+        }
+    }
+
+    func setPendingGuestClaimCollision(_ value: GuestClaimCollision?) {
+        pendingGuestClaimCollision = value
+    }
+
+    func dismissPostClaimDeveloperPrompt() {
+        postClaimPromptAddDeveloper = false
+    }
+
+    func consumePendingGuestOpenPeerID() -> UUID? {
+        let value = pendingGuestOpenPeerID
+        pendingGuestOpenPeerID = nil
+        return value
+    }
+
+    func consumePostClaimOpenPeerID() -> UUID? {
+        let value = postClaimOpenPeerID
+        postClaimOpenPeerID = nil
+        return value
+    }
+
+    func consumePostClaimPushRegistrationPending() -> Bool {
+        let pending = postClaimPushRegistrationPending
+        postClaimPushRegistrationPending = false
+        return pending
+    }
+
+    func consumeInPlaceGuestClaimFlag() -> Bool {
+        let value = lastTransitionWasInPlaceClaim
+        lastTransitionWasInPlaceClaim = false
+        return value
+    }
+
+    func commitNewGuestSession(record: GuestSessionRecord, session value: VipiSession) {
+        sessionGeneration = UUID()
+        refreshID = UUID()
+        refreshTask?.cancel()
+        refreshTask = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
+        lastTransitionWasInPlaceClaim = false
+        pendingGuestClaimCollision = nil
+        postClaimPromptAddDeveloper = false
+        postClaimPushRegistrationPending = false
+        postClaimOpenPeerID = nil
+        guestFlowState = .idle
+        guestSession = record
+        pendingGuestOpenPeerID = record.allowedPeerID
+        session = value
+    }
+
+    func commitClaimedGuestTransition(
+        claimedSession: VipiSession,
+        keepOpenPeerID: UUID,
+        promptAddDeveloper: Bool
+    ) {
+        UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
+        clearRecentRefresh()
+        sessionGeneration = UUID()
+        refreshID = UUID()
+        refreshTask?.cancel()
+        refreshTask = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
+        pendingGuestClaimCollision = nil
+        guestFlowState = .idle
+        guestSession = nil
+        pendingGuestOpenPeerID = nil
+        postClaimOpenPeerID = keepOpenPeerID
+        postClaimPromptAddDeveloper = promptAddDeveloper
+        postClaimPushRegistrationPending = true
+        lastTransitionWasInPlaceClaim = true
+        session = claimedSession
+    }
+
+    func commitExistingAccountAfterCollision(_ existing: VipiSession) {
+        UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
+        clearRecentRefresh()
+        sessionGeneration = UUID()
+        refreshID = UUID()
+        refreshTask?.cancel()
+        refreshTask = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
+        pendingGuestClaimCollision = nil
+        guestFlowState = .idle
+        guestSession = nil
+        pendingGuestOpenPeerID = nil
+        postClaimOpenPeerID = nil
+        postClaimPromptAddDeveloper = false
+        postClaimPushRegistrationPending = true
+        lastTransitionWasInPlaceClaim = false
+        session = existing
     }
 
     func applyKeychainSessionSnapshot(_ current: VipiSession) {
@@ -143,7 +267,16 @@ import WorkOS
     var qualificationClock: (@Sendable () -> Date)?
     var qualificationKeychainRead: (@Sendable (String) throws -> Data?)?
     var qualificationKeychainSave: (@Sendable (Data, String) throws -> Void)?
+    var qualificationKeychainDelete: (@Sendable (String) -> Void)?
+    var qualificationGuestVaultDirectory: URL?
     #endif
+    func guestVaultDirectoryOverride() -> URL? {
+        #if DEBUG
+        return qualificationGuestVaultDirectory
+        #else
+        return nil
+        #endif
+    }
     func readKeychain(_ account: String) throws -> Data? {
         #if DEBUG
         if let qualificationKeychainRead { return try qualificationKeychainRead(account) }
@@ -159,6 +292,15 @@ import WorkOS
         #endif
         try KeychainStore.save(data, account: account)
     }
+    func deleteKeychain(_ account: String) {
+        #if DEBUG
+        if let qualificationKeychainDelete {
+            qualificationKeychainDelete(account)
+            return
+        }
+        #endif
+        KeychainStore.delete(account: account)
+    }
     func currentDate() -> Date {
         #if DEBUG
         if let qualificationClock { return qualificationClock() }
@@ -172,12 +314,15 @@ import WorkOS
     private func loadInitialSession() {
         do {
             session = try storedSession()
+            guestSession = loadStoredGuestSession()
             pendingProtectedDataReload = false
         } catch is KeychainError {
             session = nil
+            guestSession = nil
             pendingProtectedDataReload = true
         } catch {
             session = nil
+            guestSession = nil
             pendingProtectedDataReload = false
         }
     }
@@ -192,11 +337,17 @@ import WorkOS
     init(
         qualificationKeychainRead: @escaping @Sendable (String) throws -> Data?,
         qualificationKeychainSave: (@Sendable (Data, String) throws -> Void)? = nil,
-        qualificationClock: (@Sendable () -> Date)? = nil
+        qualificationKeychainDelete: (@Sendable (String) -> Void)? = nil,
+        qualificationClock: (@Sendable () -> Date)? = nil,
+        guestAPI: GuestSessionAPI = GuestSessionAPI(),
+        qualificationGuestVaultDirectory: URL? = nil
     ) {
         self.qualificationKeychainRead = qualificationKeychainRead
         self.qualificationKeychainSave = qualificationKeychainSave
+        self.qualificationKeychainDelete = qualificationKeychainDelete
         self.qualificationClock = qualificationClock
+        self.guestAPI = guestAPI
+        self.qualificationGuestVaultDirectory = qualificationGuestVaultDirectory
         super.init()
         loadInitialSession()
     }
@@ -205,19 +356,34 @@ import WorkOS
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(
             where: \.isKeyWindow) ?? ASPresentationAnchor()
     }
-    func signIn(expectedUser: String? = nil, provider: SignInProvider = .email) {
+    func signIn(
+        expectedUser: String? = nil,
+        provider: SignInProvider = .email,
+        claimingGuest: Bool = false,
+        clearLoginHint: Bool = false
+    ) {
         guard !busy else { return }
         errorMessage = nil
         do {
             let saved = try storedSession()
-            if let saved {
+            let activeClaimingGuest = claimingGuest || (isGuest && expectedUser == nil)
+            if let saved, !activeClaimingGuest {
                 guard saved.userID == session?.userID else { throw SessionFailure.accountChanged }
             }
             let configuredID = Bundle.main.object(forInfoDictionaryKey: "WorkOSClientID") as? String ?? ""
+            let savedWorkOSAuthority = (saved?.authority.isGuest == true) ? nil : saved?.authority
             let authority = try IdentityAuthority.forSignIn(
-                saved: saved?.authority, hasExpectedUser: expectedUser != nil, configuredClientID: configuredID)
-            let boundUser = expectedUser ?? session?.userID
-            try launchSignIn(authority: authority, expectedUser: boundUser, provider: provider)
+                saved: activeClaimingGuest ? nil : savedWorkOSAuthority,
+                hasExpectedUser: expectedUser != nil,
+                configuredClientID: configuredID)
+            let boundUser = activeClaimingGuest ? nil : (expectedUser ?? session?.userID)
+            try launchSignIn(
+                authority: authority,
+                expectedUser: boundUser,
+                provider: provider,
+                claimingGuest: activeClaimingGuest,
+                clearLoginHint: clearLoginHint
+            )
         } catch {
             busy = false
             errorMessage = String(localized: "We couldn’t start a secure sign-in. Please try again.")
@@ -226,7 +392,7 @@ import WorkOS
 
     private func launchSignIn(
         authority: IdentityAuthority, expectedUser: String?, provider: SignInProvider, link: IdentityLinkIntent? = nil,
-        sourceLink: IdentityLinkIntent? = nil
+        sourceLink: IdentityLinkIntent? = nil, claimingGuest: Bool = false, clearLoginHint: Bool = false
     ) throws {
         let client = PublicClient(clientID: authority.clientID)
         let authorization = try client.getAuthorizationUrlWithPKCE(redirectUri: callback, provider: "authkit")
@@ -234,10 +400,16 @@ import WorkOS
         let pending = PendingSignIn(
             state: authorization.state, verifier: authorization.codeVerifier, createdAt: Date(),
             expectedUser: expectedUser, authority: authority, link: link, sourceLink: sourceLink,
-            provider: reauthenticate ? nil : provider)
-        try KeychainStore.save(JSONEncoder().encode(pending), account: "pending-sign-in")
+            provider: reauthenticate ? nil : provider,
+            claimingGuest: claimingGuest ? true : nil,
+            clearLoginHint: clearLoginHint ? true : nil)
+        try saveKeychain(JSONEncoder().encode(pending), account: "pending-sign-in")
         let url = try signInAuthorizationURL(
-            authorization.url, provider: provider, reauthenticate: reauthenticate)
+            authorization.url,
+            provider: provider,
+            reauthenticate: reauthenticate,
+            clearLoginHint: clearLoginHint
+        )
         busy = true
         #if DEBUG
         if let qualificationSignInLaunch {
@@ -259,18 +431,18 @@ import WorkOS
         }
         auth.presentationContextProvider = self
         auth.prefersEphemeralWebBrowserSession =
-            reauthenticate || UserDefaults.standard.bool(forKey: Self.ephemeralNextSignInKey)
+            reauthenticate || clearLoginHint || UserDefaults.standard.bool(forKey: Self.ephemeralNextSignInKey)
         webSession = auth
         if !auth.start() {
             busy = false
             webSession = nil
-            KeychainStore.delete(account: "pending-sign-in")
+            deleteKeychain("pending-sign-in")
             errorMessage = String(localized: "Sign-in couldn’t open. Please try again.")
         }
     }
     private func finishCancelledSignIn(_ error: Error?) {
         busy = false
-        KeychainStore.delete(account: "pending-sign-in")
+        deleteKeychain("pending-sign-in")
         if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin {
             errorMessage = String(localized: "We couldn’t finish signing in. Please try again.")
         }
@@ -362,10 +534,10 @@ import WorkOS
         defer {
             consumingSignIn = false
             busy = false
-            KeychainStore.delete(account: "pending-sign-in")
+            deleteKeychain("pending-sign-in")
         }
         do {
-            guard let data = try KeychainStore.read(account: "pending-sign-in"),
+            guard let data = try readKeychain("pending-sign-in"),
                 let pending = try? JSONDecoder().decode(PendingSignIn.self, from: data)
             else {
                 errorMessage = String(localized: "We couldn’t verify this sign-in. Please start again.")
@@ -405,6 +577,10 @@ import WorkOS
                 let journal = try IdentityLinkJournal(intent: intent, candidate: candidate)
                 try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
                 try await finishFallsoftLink(journal, generation: generation)
+                return nil
+            }
+            if pending.claimingGuest == true, isGuest {
+                _ = await claimGuest(with: result)
                 return nil
             }
             if let expected = pending.expectedUser, result.userID != expected {
@@ -662,12 +838,21 @@ import WorkOS
         webSession?.cancel()
         webSession = nil
         session = nil
+        guestSession = nil
+        guestFlowState = .idle
+        pendingGuestClaimCollision = nil
+        postClaimPromptAddDeveloper = false
+        postClaimPushRegistrationPending = false
+        pendingGuestOpenPeerID = nil
+        postClaimOpenPeerID = nil
+        lastTransitionWasInPlaceClaim = false
         pendingProtectedDataReload = false
         lastRefreshBlockedBySignIn = false
         busy = false
-        KeychainStore.delete(account: "session")
-        KeychainStore.delete(account: "pending-sign-in")
-        KeychainStore.delete(account: "pending-identity-link")
+        deleteKeychain("session")
+        deleteKeychain(GuestProtocol.keychainAccount)
+        deleteKeychain("pending-sign-in")
+        deleteKeychain("pending-identity-link")
     }
     func eraseLocalSession(for userID: String) throws {
         let saved = try storedSession()

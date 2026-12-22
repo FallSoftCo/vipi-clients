@@ -4,14 +4,16 @@ import VipiCore
 /// A stored verifier/token may only be sent to an explicitly reviewed client.
 enum IdentityAuthority: String, Codable, Sendable, CaseIterable {
     case vipiProduction = "vipi-production", vipiStaging = "vipi-staging", fallsoftVipiProduction =
-        "fallsoft-vipi-production"
+        "fallsoft-vipi-production", vipiGuest = "vipi-guest"
     var clientID: String {
         switch self {
         case .vipiProduction: "client_01M6VYVQQ9GWVNS95DFGABXEW9"
         case .vipiStaging: "client_01M5S2CDSQ8F7FEX26G3CY9VS1"
         case .fallsoftVipiProduction: "client_01M7N9Y2DGSJJVT1ZV6TY7DTZ4"
+        case .vipiGuest: GuestProtocol.authority
         }
     }
+    var isGuest: Bool { self == .vipiGuest }
     static var legacy: Self {
         #if DEBUG
         if Bundle.main.object(forInfoDictionaryKey: "WorkOSClientID") as? String == Self.vipiStaging.clientID {
@@ -21,7 +23,9 @@ enum IdentityAuthority: String, Codable, Sendable, CaseIterable {
         return .vipiProduction
     }
     static func configured(_ clientID: String) throws -> Self {
-        guard let value = allCases.first(where: { $0.clientID == clientID }) else {
+        guard clientID != GuestProtocol.authority,
+            let value = allCases.first(where: { !$0.isGuest && $0.clientID == clientID })
+        else {
             throw URLError(.userAuthenticationRequired)
         }
         return value
@@ -77,6 +81,7 @@ struct VipiSession: Codable, Sendable {
         self.lastRefreshAt = lastRefreshAt
     }
     var isAppleSignIn: Bool { SignInProfilePolicy.shouldAutoProvisionProfile(method: signInMethod) }
+    var isGuest: Bool { authority.isGuest && GuestProtocol.isGuestUserID(userID) }
     func isBound(to authority: IdentityAuthority, subject: String) -> Bool {
         self.authority == authority && userID == subject
     }
@@ -115,9 +120,12 @@ struct PendingSignIn: Codable {
     let link: IdentityLinkIntent?
     let sourceLink: IdentityLinkIntent?
     let provider: SignInProvider?
+    let claimingGuest: Bool?
+    let clearLoginHint: Bool?
     init(
         state: String, verifier: String, createdAt: Date, expectedUser: String?, authority: IdentityAuthority,
-        link: IdentityLinkIntent? = nil, sourceLink: IdentityLinkIntent? = nil, provider: SignInProvider? = nil
+        link: IdentityLinkIntent? = nil, sourceLink: IdentityLinkIntent? = nil, provider: SignInProvider? = nil,
+        claimingGuest: Bool? = nil, clearLoginHint: Bool? = nil
     ) {
         self.state = state
         self.verifier = verifier
@@ -127,9 +135,11 @@ struct PendingSignIn: Codable {
         self.link = link
         self.sourceLink = sourceLink
         self.provider = provider
+        self.claimingGuest = claimingGuest
+        self.clearLoginHint = clearLoginHint
     }
     private enum Keys: String, CodingKey {
-        case state, verifier, createdAt, expectedUser, link, sourceLink, provider
+        case state, verifier, createdAt, expectedUser, link, sourceLink, provider, claimingGuest, clearLoginHint
     }
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: Keys.self)
@@ -142,6 +152,8 @@ struct PendingSignIn: Codable {
         sourceLink = try record.decodeIfPresent(IdentityLinkIntent.self, forKey: .sourceLink)
         let rawProvider = try record.decodeIfPresent(String.self, forKey: .provider)
         provider = rawProvider.flatMap(SignInProvider.init(rawValue:))
+        claimingGuest = try record.decodeIfPresent(Bool.self, forKey: .claimingGuest)
+        clearLoginHint = try record.decodeIfPresent(Bool.self, forKey: .clearLoginHint)
         guard link == nil || sourceLink == nil else { throw URLError(.userAuthenticationRequired) }
         if let sourceLink {
             try sourceLink.validate()
@@ -163,6 +175,8 @@ struct PendingSignIn: Codable {
         try record.encodeIfPresent(link, forKey: .link)
         try record.encodeIfPresent(sourceLink, forKey: .sourceLink)
         try record.encodeIfPresent(provider?.rawValue, forKey: .provider)
+        try record.encodeIfPresent(claimingGuest, forKey: .claimingGuest)
+        try record.encodeIfPresent(clearLoginHint, forKey: .clearLoginHint)
         try authority.write(to: encoder)
     }
 }
@@ -244,13 +258,19 @@ enum SignInProvider: String, CaseIterable, Codable, Sendable {
     }
 }
 
-func signInAuthorizationURL(_ start: URL, provider: SignInProvider, reauthenticate: Bool) throws -> URL {
+func signInAuthorizationURL(
+    _ start: URL, provider: SignInProvider, reauthenticate: Bool, clearLoginHint: Bool = false
+) throws -> URL {
     guard var parts = URLComponents(url: start, resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
-    var items = (parts.queryItems ?? []).filter { !["provider", "max_age", "screen_hint"].contains($0.name) }
+    var strippedNames: Set<String> = ["provider", "max_age", "screen_hint"]
+    if clearLoginHint {
+        strippedNames.insert("login_hint")
+    }
+    var items = (parts.queryItems ?? []).filter { !strippedNames.contains($0.name) }
     // Let AuthKit select the existing account's factors for fresh authentication.
     // A direct upstream OAuth session is not proof of recent authentication.
     items.append(URLQueryItem(name: "provider", value: reauthenticate ? "authkit" : provider.rawValue))
-    if reauthenticate {
+    if reauthenticate || clearLoginHint {
         items += [URLQueryItem(name: "max_age", value: "0"), URLQueryItem(name: "screen_hint", value: "sign-in")]
     }
     parts.queryItems = items

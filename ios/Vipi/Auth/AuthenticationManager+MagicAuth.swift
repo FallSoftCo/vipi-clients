@@ -47,7 +47,8 @@ extension AuthenticationManager {
     }
 
     func verifyMagicAuthCode(
-        email: String, code: String, expectedUser: String? = nil, protocolClasses: [AnyClass]? = nil
+        email: String, code: String, expectedUser: String? = nil,
+        claimingGuest: Bool = false, protocolClasses: [AnyClass]? = nil
     ) async -> Bool {
         guard !busy else { return false }
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -67,6 +68,21 @@ extension AuthenticationManager {
         do {
             let result = try await ServiceClient.verifyMagicAuth(
                 email: normalizedEmail, code: normalizedCode, protocolClasses: protocolClasses)
+            if claimingGuest || (isGuest && expectedUser == nil) {
+                let authority = try IdentityAuthority.configured(result.client_id)
+                let candidate = VipiSession(
+                    userID: result.user_id,
+                    accessToken: result.access_token,
+                    refreshToken: result.refresh_token,
+                    authority: authority,
+                    signInMethod: .email,
+                    suggestedDisplayName: nil,
+                    lastRefreshAt: currentDate()
+                )
+                let outcome = await claimGuest(with: candidate)
+                if case .claimed = outcome { return true }
+                return false
+            }
             return try commitVerifiedSession(
                 userID: result.user_id,
                 accessToken: result.access_token,

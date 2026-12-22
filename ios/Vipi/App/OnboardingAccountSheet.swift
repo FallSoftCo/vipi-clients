@@ -10,6 +10,8 @@ import VipiCore
 struct OnboardingAccountSheet: View {
     private enum Step: Int { case chooser = 0, email = 1, code = 2 }
 
+    var claimingGuest: Bool = false
+    var clearLoginHint: Bool = false
     var continueWithoutAccount: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthenticationManager.self) private var authentication
@@ -27,18 +29,26 @@ struct OnboardingAccountSheet: View {
     @State private var resendCooldownSeconds = 0
     @State private var resendConfirmationVisible = false
     @State private var resendCooldownTask: Task<Void, Never>?
+    @State private var forceClearLoginHint = false
+    @State private var registeredSheetPresentation = false
+
+    private var effectiveClearLoginHint: Bool { clearLoginHint || forceClearLoginHint }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VipiMark(size: 52, accessibleName: "Vipi")
-                    Text("Create an account to chat with friends.")
+                    Text(claimingGuest ? "Save your account" : "Create an account to chat with friends.")
                         .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely.")
-                        .font(.body).foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        claimingGuest
+                            ? "Keep this conversation and unlock photos, voice notes, calls, and groups."
+                            : "Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely."
+                    )
+                    .font(.body).foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     Label(
                         "End-to-end encrypted with Signal Protocol. We can’t read your chats.",
                         systemImage: "lock.fill"
@@ -126,8 +136,43 @@ struct OnboardingAccountSheet: View {
         }
         .presentationDetents([.large])
         .onChange(of: acceptedTerms) { _, accepted in if accepted { termsPromptVisible = false } }
-        .onChange(of: authentication.session?.userID) { _, user in if user != nil { dismiss() } }
+        .onChange(of: authentication.session?.userID) { _, user in
+            if let user, !(claimingGuest && GuestProtocol.isGuestUserID(user)) { dismiss() }
+        }
+        .sheet(
+            item: Binding(
+                get: { authentication.pendingGuestClaimCollision },
+                set: { if $0 == nil { authentication.setPendingGuestClaimCollision(nil) } }
+            )
+        ) { _ in
+            GuestClaimCollisionSheet(
+                busy: authentication.busy,
+                onSignInExisting: {
+                    Task {
+                        let switched = await authentication.resolveCollisionSignInToExisting()
+                        if switched { dismiss() }
+                    }
+                },
+                onUseAnotherEmail: {
+                    forceClearLoginHint = true
+                    authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
+                    email = ""
+                    code = ""
+                    moveToStep(.email)
+                }
+            )
+        }
+        .onAppear {
+            if claimingGuest && !registeredSheetPresentation {
+                registeredSheetPresentation = true
+                authentication.setGuestClaimSheetPresented(true)
+            }
+        }
         .onDisappear {
+            if registeredSheetPresentation {
+                registeredSheetPresentation = false
+                authentication.setGuestClaimSheetPresented(false)
+            }
             magicAuthTask?.cancel()
             magicAuthTask = nil
             resendCooldownTask?.cancel()
@@ -172,7 +217,11 @@ struct OnboardingAccountSheet: View {
                 isEnabled: !authentication.busy
             ) {
                 guard requireTermsAccepted() else { return }
-                authentication.signIn(provider: .apple)
+                authentication.signIn(
+                    provider: .apple,
+                    claimingGuest: claimingGuest,
+                    clearLoginHint: effectiveClearLoginHint
+                )
             }
             .id(colorScheme)
             .frame(maxWidth: .infinity)
@@ -181,7 +230,11 @@ struct OnboardingAccountSheet: View {
 
             secondaryProviderButton(title: "Continue with Google", systemImage: "globe") {
                 guard requireTermsAccepted() else { return }
-                authentication.signIn(provider: .google)
+                authentication.signIn(
+                    provider: .google,
+                    claimingGuest: claimingGuest,
+                    clearLoginHint: effectiveClearLoginHint
+                )
             }
             .disabled(authentication.busy)
             .accessibilityIdentifier("mambo-sign-in-google")
@@ -230,7 +283,11 @@ struct OnboardingAccountSheet: View {
                         startResendCooldown(showConfirmation: false)
                         moveToStep(.code)
                     case .fallbackToBrowser:
-                        authentication.signIn(provider: .email)
+                        authentication.signIn(
+                            provider: .email,
+                            claimingGuest: claimingGuest,
+                            clearLoginHint: effectiveClearLoginHint
+                        )
                     case .failed:
                         break
                     }
@@ -277,7 +334,11 @@ struct OnboardingAccountSheet: View {
             PrimaryButton(title: "Verify and sign in", busy: authentication.busy) {
                 magicAuthTask?.cancel()
                 magicAuthTask = Task {
-                    let verified = await authentication.verifyMagicAuthCode(email: email, code: code)
+                    let verified = await authentication.verifyMagicAuthCode(
+                        email: email,
+                        code: code,
+                        claimingGuest: claimingGuest
+                    )
                     guard !Task.isCancelled else { return }
                     if verified {
                         dismiss()

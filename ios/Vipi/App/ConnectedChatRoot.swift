@@ -26,6 +26,9 @@ struct ConnectedChatRoot: View {
     @State private var replacement: OwnDeviceReplacement?
     @State private var openAttempt = 0
     @State private var confirmingSignOut = false
+    @State private var showingGuestClaimSheet = false
+    @State private var showingGuestDeleteSheet = false
+    @State private var guestClaimClearLoginHint = false
 
     static func readCachedAccountID(
         for userID: String,
@@ -167,7 +170,22 @@ struct ConnectedChatRoot: View {
         } description: {
             Text(message)
         } actions: {
-            if hasDatabase {
+            if authentication.isGuest {
+                Button("Save your account") {
+                    guestClaimClearLoginHint = false
+                    showingGuestClaimSheet = true
+                }
+                .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
+                Button("Delete Vipi account", role: .destructive) {
+                    showingGuestDeleteSheet = true
+                }
+                .buttonStyle(.bordered)
+                Button("Sign out", role: .destructive) {
+                    confirmingSignOut = true
+                }
+                .buttonStyle(.borderless)
+            } else if hasDatabase {
                 Button("Try again") {
                     self.error = nil
                     openAttempt += 1
@@ -242,9 +260,87 @@ struct ConnectedChatRoot: View {
         Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
     }
 
+    @ViewBuilder private var guestRecoveryView: some View {
+        GuestExpiredRecoveryCard(
+            accountDeleted: authentication.guestFlowState == .accountDeleted,
+            onSaveAccount: authentication.guestFlowState == .expired
+                ? {
+                    guestClaimClearLoginHint = false
+                    showingGuestClaimSheet = true
+                } : nil,
+            onStartFresh: {
+                Task {
+                    let guestRecord = authentication.guestSession
+                    try? closeActiveChatForAccountSwitch()
+                    if let guestRecord {
+                        await GuestVaultStore.eraseGuestAccountData(
+                            account: guestRecord.userID,
+                            userID: guestRecord.subject
+                        )
+                    }
+                    authentication.signOutLocally()
+                    state.resetForFreshStart()
+                }
+            },
+            onDeleteAccount: authentication.guestFlowState == .expired
+                ? { showingGuestDeleteSheet = true } : nil
+        )
+    }
+
+    private func closeActiveChatForAccountSwitch() throws {
+        let active = chat
+        chat = nil
+        PushNotifications.shared.detach()
+        try active?.close()
+    }
+
+    private var collisionSheetItem: Binding<GuestClaimCollision?> {
+        Binding(
+            get: {
+                (showingGuestClaimSheet || authentication.isGuestClaimSheetPresented)
+                    ? nil : authentication.pendingGuestClaimCollision
+            },
+            set: { if $0 == nil { authentication.setPendingGuestClaimCollision(nil) } }
+        )
+    }
+
+    private func isGuestTerminalState(chat: ChatSession? = nil) -> Bool {
+        chat?.guestExpired == true
+            || (authentication.isGuest
+                && (authentication.guestFlowState == .expired || authentication.guestFlowState == .accountDeleted))
+    }
+
+    private func wireGuestSession(_ value: ChatSession, userID: String) {
+        value.onGuestMeUpdated = { [weak authentication] profile in
+            guard let authentication, authentication.isGuest, authentication.session?.userID == userID else { return }
+            authentication.applyGuestMeUpdate(profile)
+        }
+        value.onGuestCapReached = { [weak authentication] count in
+            guard let authentication, authentication.isGuest, authentication.session?.userID == userID else { return }
+            authentication.markGuestCapReached(count: count)
+        }
+        value.onGuestExpired = { [weak authentication] in
+            guard let authentication, authentication.isGuest, authentication.session?.userID == userID else { return }
+            authentication.markGuestExpired(expectedUserID: userID)
+        }
+        value.onGuestAccountDeleted = { [weak authentication] in
+            guard let authentication, authentication.isGuest, authentication.session?.userID == userID else { return }
+            authentication.markGuestAccountDeleted(expectedUserID: userID)
+        }
+        if authentication.isGuest, let guestRecord = authentication.guestSession,
+            guestRecord.subject == userID
+        {
+            value.configureGuestSession(guestRecord)
+        }
+    }
+
     var body: some View {
         ZStack {
-            if let chat {
+            if authentication.isGuest
+                && (authentication.guestFlowState == .expired || authentication.guestFlowState == .accountDeleted)
+            {
+                guestRecoveryView.transition(.opacity)
+            } else if let chat {
                 if chat.profile != nil {
                     let paused = !chat.ready && !chat.needsReauthentication
                     VStack(spacing: 0) {
@@ -309,8 +405,38 @@ struct ConnectedChatRoot: View {
         .sheet(item: $replacement) { candidate in
             if let chat { OwnDeviceReplacementView(chat: chat, candidate: candidate) }
         }
+        .sheet(isPresented: $showingGuestClaimSheet) {
+            OnboardingAccountSheet(claimingGuest: true, clearLoginHint: guestClaimClearLoginHint)
+        }
+        .sheet(isPresented: $showingGuestDeleteSheet) {
+            NavigationStack {
+                DeleteAccountView(chat: chat)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Back") { showingGuestDeleteSheet = false }
+                        }
+                    }
+            }
+        }
+        .sheet(item: collisionSheetItem) { _ in
+            GuestClaimCollisionSheet(
+                busy: authentication.busy,
+                onSignInExisting: {
+                    Task {
+                        _ = await authentication.resolveCollisionSignInToExisting()
+                    }
+                },
+                onUseAnotherEmail: {
+                    authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
+                    guestClaimClearLoginHint = true
+                    showingGuestClaimSheet = true
+                }
+            )
+        }
         .onChange(of: authentication.session?.accessToken) { _, _ in
-            if let chat, !chat.ready || chat.needsReauthentication { Task { await chat.start() } }
+            if let chat, !isGuestTerminalState(chat: chat), !chat.ready || chat.needsReauthentication {
+                Task { await chat.start() }
+            }
         }
         .task(id: OpenTrigger(userID: authentication.session?.userID, attempt: openAttempt)) {
             self.error = nil
@@ -326,11 +452,15 @@ struct ConnectedChatRoot: View {
                 #else
                 let value = try ChatSession(authentication: authentication, userID: userID)
                 #endif
+                wireGuestSession(value, userID: userID)
+                authentication.onCloseActiveChat = {
+                    try closeActiveChatForAccountSwitch()
+                }
                 await value.configureTranslation(
                     pair: .init(source: state.knownLanguage, target: state.targetLanguage), mode: state.immersionMode,
                     services: state.translationServices)
                 chat = value
-                await value.start()
+                if !isGuestTerminalState() { await value.start() }
             } catch {
                 let hasDatabase = Self.hasSavedMessageDatabase(forUser: userID)
                 self.error =
@@ -343,6 +473,7 @@ struct ConnectedChatRoot: View {
             }
         }
         .onDisappear {
+            authentication.onCloseActiveChat = nil
             PushNotifications.shared.detach()
             try? chat?.close()
         }
@@ -356,10 +487,13 @@ struct ConnectedChatRoot: View {
                 chat.groups?.handleMemoryWarning(activeGroupID: activeGroupID)
             }
         }
-        .task(id: chat?.ready == true && chat?.needsReauthentication == false) {
+        .task(id: "\(chat?.ready == true && chat?.needsReauthentication == false)-\(chat?.isGuestAccount == true)") {
             chat?.setForeground(scenePhase == .active)
             if let chat, chat.ready && !chat.needsReauthentication {
-                await PushNotifications.shared.attach(chat)
+                if !chat.isGuestAccount {
+                    let _ = authentication.consumePostClaimPushRegistrationPending()
+                    await PushNotifications.shared.attach(chat)
+                }
                 if let pending = state.pendingNotificationPreviews,
                     (try? chat.setOutsidePreviews(pending)) != nil,
                     (try? chat.setPreviewsWhileOpen(pending)) != nil
@@ -383,16 +517,23 @@ struct ConnectedChatRoot: View {
                 var ranStart = false
                 if let chat, !chat.closed {
                     let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
-                    if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication {
+                    if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication,
+                        !chat.guestExpired, authentication.guestFlowState != .expired,
+                        authentication.guestFlowState != .accountDeleted
+                    {
                         ranStart = true
                         await chat.start()
-                    } else {
+                    } else if !chat.guestExpired, authentication.guestFlowState != .expired,
+                        authentication.guestFlowState != .accountDeleted
+                    {
                         await chat.synchronize()
                     }
                 }
-                await PushNotifications.shared.refresh()
-                if !ranStart, let chat, !chat.closed {
-                    await chat.verifyServerPushRegistration()
+                if let chat, !chat.isGuestAccount {
+                    await PushNotifications.shared.refresh()
+                    if !ranStart, !chat.closed {
+                        await chat.verifyServerPushRegistration()
+                    }
                 }
             }
         }

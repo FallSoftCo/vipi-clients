@@ -8457,6 +8457,88 @@
         }
       }
     },
+    "An account already exists for that email. Sign in to it or use another email." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوجد حساب بالفعل لهذا البريد الإلكتروني. سجّل الدخول إليه أو استخدم بريدًا إلكترونيًا آخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich dort an oder nutze eine andere E-Mail-Adresse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe una cuenta con ese correo. Inicia sesión en ella o usa otro correo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un compte existe déjà pour cette adresse e-mail. Connectez-vous ou utilisez une autre adresse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esiste già un account per questa email. Accedi oppure usa un’altra email."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのメールアドレスのアカウントは既に存在します。そのアカウントにサインインするか、別のメールアドレスを使ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해당 이메일로 이미 계정이 존재합니다. 기존 계정에 로그인하거나 다른 이메일을 사용하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma conta para este e-mail. Entre nela ou use outro e-mail."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma conta para este e-mail. Entre nela ou use outro e-mail."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma conta para este e-mail. Inicie sessão nela ou utilize outro e-mail."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tayari kuna akaunti ya barua pepe hiyo. Ingia kwenye akaunti hiyo au tumia barua pepe nyingine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该邮箱已关联账号。请登录该账号或改用其他邮箱。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該電子郵件已關聯帳號。請登入該帳號或改用其他電子郵件。"
+          }
+        }
+      }
+    },
     "An active subscription is required for this feature." : {
       "localizations" : {
         "ar" : {
@@ -90265,6 +90347,170 @@
         }
       }
     },
+    "Save your account to keep using this feature." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احفظ حسابك لمواصلة استخدام هذه الميزة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere dein Konto, um diese Funktion weiter zu nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda tu cuenta para seguir usando esta función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez votre compte pour continuer à utiliser cette fonctionnalité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva il tuo account per continuare a usare questa funzione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この機能を使い続けるにはアカウントを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기능을 계속 사용하려면 계정을 저장하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve sua conta para continuar usando este recurso."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve sua conta para continuar usando este recurso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarde a sua conta para continuar a utilizar esta funcionalidade."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hifadhi akaunti yako ili kuendelea kutumia kipengele hiki."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存你的账号以继续使用此功能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存你的帳號以繼續使用此功能。"
+          }
+        }
+      }
+    },
+    "Save your account to make voice calls." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احفظ حسابك لإجراء مكالمات صوتية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere dein Konto, um Sprachanrufe zu tätigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda tu cuenta para hacer llamadas de voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez votre compte pour passer des appels vocaux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva il tuo account per effettuare chiamate vocali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声通話をするにはアカウントを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 통화를 하려면 계정을 저장하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve sua conta para fazer chamadas de voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve sua conta para fazer chamadas de voz."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarde a sua conta para fazer chamadas de voz."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hifadhi akaunti yako ili kupiga simu za sauti."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存你的账号即可发起语音通话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存你的帳號即可撥打語音通話。"
+          }
+        }
+      }
+    },
     "Save your friend chat history in an encrypted file, wherever you choose to keep it." : {
       "localizations" : {
         "ar" : {
@@ -105463,6 +105709,252 @@
         }
       }
     },
+    "Starter chats aren’t available right now. Please try again later." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المحادثات التجريبية غير متاحة الآن. يرجى المحاولة لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstiegschats sind gerade nicht verfügbar. Bitte versuche es später erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los chats de prueba no están disponibles ahora mismo. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les discussions de découverte ne sont pas disponibles pour le moment. Réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat di prova non sono disponibili al momento. Riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試しチャットは現在利用できません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체험 채팅을 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais não estão disponíveis agora. Tente novamente mais tarde."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais não estão disponíveis agora. Tente novamente mais tarde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais não estão disponíveis agora. Tente novamente mais tarde."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gumzo za majaribio hazipatikani kwa sasa. Tafadhali jaribu tena baadaye."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体验聊天当前不可用，请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "體驗聊天目前無法使用，請稍後再試。"
+          }
+        }
+      }
+    },
+    "Starter chats can message only the person who invited you or @rjuniyer." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للمحادثات التجريبية مراسلة الشخص الذي دعاك أو @rjuniyer فقط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstiegschats können nur der Person schreiben, die dich eingeladen hat, oder @rjuniyer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los chats de prueba solo permiten escribir a quien te invitó o a @rjuniyer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les discussions de découverte permettent uniquement d’écrire à la personne qui vous a invité ou à @rjuniyer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat di prova permettono di scrivere solo a chi ti ha invitato o a @rjuniyer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試しチャットでは招待してくれた相手または @rjuniyer にのみメッセージを送れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체험 채팅에서는 초대한 사람 또는 @rjuniyer에게만 메시지를 보낼 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais só permitem enviar mensagens para quem convidou você ou para @rjuniyer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais só permitem enviar mensagens para quem convidou você ou para @rjuniyer."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais só permitem enviar mensagens para quem o convidou ou para @rjuniyer."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gumzo za majaribio zinaweza kumtumia ujumbe mtu aliyekualika au @rjuniyer pekee."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体验聊天仅支持向邀请你的人或 @rjuniyer 发送消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "體驗聊天僅支援傳送訊息給邀請你的人或 @rjuniyer。"
+          }
+        }
+      }
+    },
+    "Starter chats support text messages only. Save your account to send photos, videos, or voice notes." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تدعم المحادثات التجريبية الرسائل النصية فقط. احفظ حسابك لإرسال الصور أو الفيديو أو الرسائل الصوتية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstiegschats unterstützen nur Textnachrichten. Speichere dein Konto, um Fotos, Videos oder Sprachnachrichten zu senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los chats de prueba solo admiten mensajes de texto. Guarda tu cuenta para enviar fotos, vídeos o notas de voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les discussions de découverte acceptent uniquement le texte. Enregistrez votre compte pour envoyer des photos, vidéos ou messages vocaux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat di prova supportano solo messaggi di testo. Salva il tuo account per inviare foto, video o note vocali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試しチャットはテキストメッセージのみ対応しています。写真・動画・音声メッセージを送るにはアカウントを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체험 채팅은 텍스트 메시지만 지원합니다. 사진, 동영상 또는 음성 메시지를 보내려면 계정을 저장하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas iniciais suportam apenas mensagens de texto. Guarde a sua conta para enviar fotos, vídeos ou mensagens de voz."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gumzo za majaribio zinaauni ujumbe wa maandishi pekee. Hifadhi akaunti yako ili kutuma picha, video, au ujumbe wa sauti."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体验聊天仅支持文字消息。保存你的账号即可发送照片、视频或语音消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "體驗聊天僅支援文字訊息。儲存你的帳號即可傳送相片、影片或語音訊息。"
+          }
+        }
+      }
+    },
     "Stay" : {
       "localizations" : {
         "ar" : {
@@ -110655,6 +111147,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法完成帳戶連結。請使用正確的帳戶登入後再試。"
+          }
+        }
+      }
+    },
+    "That action needs a starter chat session." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتطلب هذا الإجراء جلسة محادثة تجريبية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aktion erfordert eine Einstiegschat-Sitzung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta acción requiere una sesión de chat de prueba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette action nécessite une session de discussion de découverte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa azione richiede una sessione di chat di prova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作にはお試しチャットセッションが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업에는 체험 채팅 세션이 필요합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ação requer uma sessão de conversa inicial."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ação requer uma sessão de conversa inicial."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ação requer uma sessão de conversa inicial."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitendo hiki kinahitaji kipindi cha gumzo ya majaribio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作需要体验聊天会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作需要體驗聊天工作階段。"
           }
         }
       }
@@ -116806,6 +117380,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由於發生衝突，無法註冊此裝置。請重新登入以繼續。"
+          }
+        }
+      }
+    },
+    "This device couldn’t be verified right now. Please try again later." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذر التحقق من هذا الجهاز الآن. يرجى المحاولة لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät konnte gerade nicht verifiziert werden. Bitte versuche es später erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo verificar este dispositivo ahora mismo. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil n’a pas pu être vérifié pour le moment. Réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile verificare questo dispositivo al momento. Riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在このデバイスを確認できませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 이 기기를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar este dispositivo agora. Tente novamente mais tarde."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar este dispositivo agora. Tente novamente mais tarde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar este dispositivo agora. Tente novamente mais tarde."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kifaa hiki hakikuweza kuthibitishwa kwa sasa. Tafadhali jaribu tena baadaye."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法验证此设备，请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法驗證此裝置，請稍後再試。"
           }
         }
       }
@@ -133543,6 +134199,88 @@
         }
       }
     },
+    "Waiting for your friend to finish signing up." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار إكمال صديقك للتسجيل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten, bis dein Freund die Anmeldung abgeschlossen hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a que tu amigo termine de registrarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente que votre ami termine son inscription."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa che il tuo amico completi la registrazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "友だちの登録完了を待っています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "친구가 가입을 마칠 때까지 기다리는 중입니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando seu amigo terminar o cadastro."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando seu amigo terminar o cadastro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A aguardar que o seu amigo termine o registo."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inasubiri rafiki yako amalize kujisajili."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待你的朋友完成注册。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待你的朋友完成註冊。"
+          }
+        }
+      }
+    },
     "Waiting on %@’s audio (their signal dipped)" : {
       "localizations" : {
         "ar" : {
@@ -143322,6 +144060,88 @@
         }
       }
     },
+    "Your starter chat has expired. Start fresh or sign in to continue." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهت صلاحية محادثتك التجريبية. ابدأ من جديد أو سجّل الدخول للمتابعة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Einstiegschat ist abgelaufen. Starte neu oder melde dich an, um fortzufahren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu chat de prueba ha caducado. Empieza de nuevo o inicia sesión para continuar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre discussion de découverte a expiré. Recommencez ou connectez-vous pour continuer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua chat di prova è scaduta. Ricomincia o accedi per continuare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試しチャットの有効期限が切れました。最初からやり直すかサインインして続けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체험 채팅이 만료되었습니다. 새로 시작하거나 로그인하여 계속하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conversa inicial expirou. Comece de novo ou entre para continuar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conversa inicial expirou. Comece de novo ou entre para continuar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sua conversa inicial expirou. Comece de novo ou inicie sessão para continuar."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gumzo yako ya majaribio imeisha muda wake. Anza upya au ingia ili kuendelea."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的体验聊天已过期。重新开始或登录以继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的體驗聊天已過期。重新開始或登入以繼續。"
+          }
+        }
+      }
+    },
     "Your username" : {
       "localizations" : {
         "ar" : {
@@ -144578,6 +145398,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已達到本月的用量上限。"
+          }
+        }
+      }
+    },
+    "You’ve reached your starter message limit. Save your account to keep chatting." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد وصلت إلى حد رسائل التجربة. احفظ حسابك لمواصلة المحادثة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast dein Limit für Einstiegsnachrichten erreicht. Speichere dein Konto, um weiterzuschreiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has alcanzado el límite de mensajes de prueba. Guarda tu cuenta para seguir conversando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez atteint la limite de messages de découverte. Enregistrez votre compte pour continuer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai raggiunto il limite di messaggi di prova. Salva il tuo account per continuare a scrivere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試しメッセージの上限に達しました。会話を続けるにはアカウントを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체험 메시지 한도에 도달했습니다. 대화를 계속하려면 계정을 저장하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atingiu o limite de mensagens iniciais. Guarde a sua conta para continuar a conversar."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umefikia kikomo cha ujumbe wa majaribio. Hifadhi akaunti yako ili kuendelea kuzungumza."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到体验消息上限。保存你的账号即可继续聊天。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已達到體驗訊息上限。儲存你的帳號即可繼續聊天。"
           }
         }
       }
