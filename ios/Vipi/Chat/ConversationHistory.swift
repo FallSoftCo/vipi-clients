@@ -82,7 +82,7 @@ final class ConversationHistory: @unchecked Sendable {
         let kind: String
         let id: UUID
     }
-    private struct Summary: Codable {
+    struct Summary: Codable {
         let peer: UUID
         /// Strictly cursor-monotonic (`createdAt`-ordered) for `HistoryBackupStore` `upToCursor` safety.
         var latest: String?

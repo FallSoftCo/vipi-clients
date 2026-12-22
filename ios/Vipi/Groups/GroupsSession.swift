@@ -57,6 +57,7 @@ import os
         activeInstances = live
     }
     @ObservationIgnored var activeGroupIDProvider: (() -> UUID?)?
+    @ObservationIgnored var shouldAbortInboxRefresh: (@Sendable () -> Bool)?
     private(set) var inboxSummaries: [UUID: GroupInboxSummary] = [:]
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
     @ObservationIgnored var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
@@ -109,23 +110,45 @@ import os
     @ObservationIgnored var pendingRetryChain: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
     nonisolated let closedState = OSAllocatedUnfairLock(initialState: false)
     nonisolated var isClosedAtomic: Bool { closedState.withLock { $0 } }
+    /// Ensures `HomeView` picks up a newly committed group message preview promptly
+    /// even when the message arrived via SKDM/broadcast replay before opening the group.
+    func notifyInboxSummaryChanged(for groupID: UUID) {
+        guard !closed, isActive(groupID), shouldAbortInboxRefresh?() != true else { return }
+        if inboxVersions[groupID] != store.inboxVersion(groupID) || inboxSummaries[groupID] == nil {
+            revision += 1
+        }
+    }
+
     func refreshInboxSummaries() async {
+        guard !closed, shouldAbortInboxRefresh?() != true else { return }
         let joined = groups.filter { $0.role(for: account) != nil }
         let active = Set(joined.map(\.id))
         inboxSummaries = inboxSummaries.filter { active.contains($0.key) }
         inboxVersions = inboxVersions.filter { active.contains($0.key) }
+        let shouldAbort = shouldAbortInboxRefresh
         for group in joined {
-            let version = store.inboxVersion(group.id)
-            guard inboxVersions[group.id] != version else { continue }
-            do {
-                let summary = try await GroupInboxSummary.load(store.vault, group: group.id)
-                guard !Task.isCancelled, !closed else { return }
-                guard isActive(group.id), version == store.inboxVersion(group.id) else { continue }
-                inboxSummaries[group.id] = summary
-                inboxVersions[group.id] = version
-            } catch {
-                if Task.isCancelled || closed { return }
-                inboxSummaries.removeValue(forKey: group.id)
+            guard !Task.isCancelled, !closed, shouldAbort?() != true else { return }
+            for _ in 0..<3 {
+                let version = store.inboxVersion(group.id)
+                guard inboxVersions[group.id] != version || inboxSummaries[group.id] == nil else { break }
+                do {
+                    let summary = try await GroupInboxSummary.load(
+                        store.vault, group: group.id, shouldAbort: shouldAbort)
+                    guard !Task.isCancelled, !closed, shouldAbort?() != true else { return }
+                    guard isActive(group.id) else { break }
+                    if version == store.inboxVersion(group.id) {
+                        inboxSummaries[group.id] = summary
+                        inboxVersions[group.id] = version
+                        break
+                    }
+                    // A new message landed mid-load; retry immediately instead of dropping the preview refresh.
+                } catch is CancellationError {
+                    return
+                } catch {
+                    if Task.isCancelled || closed || shouldAbort?() == true { return }
+                    inboxSummaries.removeValue(forKey: group.id)
+                    break
+                }
             }
         }
     }

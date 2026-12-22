@@ -20,6 +20,9 @@ struct ChatProfile: Codable, Identifiable, Hashable {
     let id: UUID
     let username: String
     let display_name: String
+    var is_guest: Bool? = nil
+
+    var isGuestPeer: Bool { is_guest == true }
 }
 
 /// Only an authenticated self-profile response can negotiate the groups protocol.

@@ -33,13 +33,18 @@ struct HomeView: View {
     @State private var path: [HomeDestination] = []
     @State private var searchQuery = ""
     @State private var searchState = HomeInboxSearchState()
-    @State private var filterMode: ChatListFilterMode = .all
+    @State private var filter: HomeInboxFilter = .standard(.all)
     @State private var selectionMode = false
     @State private var selectedIDs: Set<HomeDestination> = []
     @State private var openSwipeID: HomeDestination?
     @State private var showPinLimitNotice = false
     @State private var pendingDestructive: [InboxConversation] = []
     @State private var showDestructiveConfirm = false
+    @State private var pendingBlockPeers: [UUID] = []
+    @State private var showBlockConfirm = false
+    @State private var bulkBusy = false
+    @State private var bulkError: String?
+    @State private var skippedOwnerNotice: String?
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
     @State private var bannerBridge = ForegroundBannerBridge()
@@ -80,7 +85,14 @@ struct HomeView: View {
                     query: searchQuery, conversations: main, chat: chat, groups: groupSession)
             return main.filter { matches.contains($0.id) }
         }
-        if chat.isGuestAccount || filterMode == .all { return main }
+        if chat.isGuestAccount || filter == .standard(.all) { return main }
+        if filter == .noAccount {
+            return main.filter { item in
+                guard case .friend(let thread) = item else { return false }
+                return chat.isGuestPeer(thread.peer)
+            }
+        }
+        guard case .standard(let filterMode) = filter else { return main }
         return main.filter { item in
             let prefs = item.listPrefs(chat: chat)
             return ChatListRules.matchesFilter(
@@ -90,6 +102,13 @@ struct HomeView: View {
                 manualUnread: prefs.manual_unread,
                 archived: prefs.archived
             )
+        }
+    }
+    private func hasNoAccountChats(in main: [InboxConversation]) -> Bool {
+        guard let chat, !chat.isGuestAccount else { return false }
+        return main.contains { item in
+            guard case .friend(let thread) = item else { return false }
+            return chat.isGuestPeer(thread.peer)
         }
     }
     private var inbox: [InboxConversation] { buildInbox(accepted: partitionedThreads().accepted) }
@@ -202,7 +221,9 @@ struct HomeView: View {
         let baseInbox = split.main
         let archivedCount = split.archivedCount
         let searching = isSearchingInbox
+        let hasNoAccount = hasNoAccountChats(in: baseInbox)
         let conversations = filteredInbox(from: searching ? allInbox : baseInbox, searching: searching)
+        let visibleIDs = conversations.map(\.id)
         let selectedRows = conversations.filter { selectedIDs.contains($0.id) }
         NavigationStack(path: $path) {
             ZStack {
@@ -267,7 +288,8 @@ struct HomeView: View {
                                 .vipiBannerTransition()
                         }
                         inboxListHeader(
-                            chat: chat, baseInbox: baseInbox, searching: searching, archivedCount: archivedCount)
+                            chat: chat, baseInbox: baseInbox, searching: searching, archivedCount: archivedCount,
+                            hasNoAccountChats: hasNoAccount, visibleIDs: visibleIDs)
                         if let chat, !conversations.isEmpty {
                             if showsPopulatedNotification {
                                 PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
@@ -547,17 +569,13 @@ struct HomeView: View {
             .onChange(of: PushNotifications.shared.inboxPresentation, initial: true) { _, _ in presentInboxIfReady() }
             .modifier(
                 HomeChatListModifiers(
-                    chat: chat,
-                    groupSession: groupSession,
-                    baseInboxIsEmpty: baseInbox.isEmpty,
-                    visibleIDs: conversations.map(\.id),
-                    selectedRows: selectedRows,
-                    selectionMode: $selectionMode,
-                    selectedIDs: $selectedIDs,
-                    filterMode: $filterMode,
-                    showPinLimitNotice: $showPinLimitNotice,
-                    pendingDestructive: $pendingDestructive,
-                    showDestructiveConfirm: $showDestructiveConfirm
+                    chat: chat, groupSession: groupSession, baseInboxIsEmpty: baseInbox.isEmpty,
+                    hasNoAccountChats: hasNoAccount, visibleIDs: visibleIDs, selectedRows: selectedRows,
+                    isArchivedContext: false, selectionMode: $selectionMode, selectedIDs: $selectedIDs,
+                    filter: $filter, showPinLimitNotice: $showPinLimitNotice,
+                    pendingDestructive: $pendingDestructive, showDestructiveConfirm: $showDestructiveConfirm,
+                    pendingBlockPeers: $pendingBlockPeers, showBlockConfirm: $showBlockConfirm,
+                    bulkBusy: $bulkBusy, bulkError: $bulkError, skippedOwnerNotice: $skippedOwnerNotice
                 )
             )
             .navigationDestination(for: HomeDestination.self) { destination in
@@ -923,13 +941,32 @@ struct HomeView: View {
         searchState.apply(matches, for: generation)
     }
     @ViewBuilder private func inboxListHeader(
-        chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool, archivedCount: Int
+        chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool, archivedCount: Int,
+        hasNoAccountChats: Bool, visibleIDs: [HomeDestination]
     ) -> some View {
         if let chat, !chat.isGuestAccount, !searching {
             if !baseInbox.isEmpty {
-                HomeInboxFilterBar(filterMode: $filterMode, selectionMode: $selectionMode) {
-                    selectedIDs.removeAll()
-                }
+                HomeInboxFilterBar(
+                    filter: $filter,
+                    selectionMode: $selectionMode,
+                    hasNoAccountChats: hasNoAccountChats,
+                    allVisibleSelected: BulkSelectionHelper.allSelected(visible: visibleIDs, selected: selectedIDs),
+                    hasVisibleRows: !visibleIDs.isEmpty,
+                    onSelectAllToggle: {
+                        selectedIDs = BulkSelectionHelper.toggledSelection(
+                            visible: visibleIDs, selected: selectedIDs)
+                    },
+                    onClearSelection: { selectedIDs.removeAll() }
+                )
+            }
+            if bulkBusy || bulkError != nil || skippedOwnerNotice != nil {
+                BulkOperationBanner(
+                    busy: bulkBusy,
+                    errorMessage: bulkError,
+                    skippedNotice: skippedOwnerNotice,
+                    onDismissError: { bulkError = nil },
+                    onDismissSkipped: { skippedOwnerNotice = nil }
+                )
             }
             if showPinLimitNotice {
                 PinLimitNoticeBanner { showPinLimitNotice = false }.vipiBannerTransition()
@@ -960,9 +997,22 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 32)
                 .accessibilityIdentifier("inbox-search-empty")
         } else if chat != nil, !baseInbox.isEmpty, !searching {
-            let emptyKey: LocalizedStringKey = filterMode == .unread ? "No unread chats" : "No group chats"
+            let emptyKey: LocalizedStringKey =
+                switch filter {
+                case .standard(.unread): "No unread chats"
+                case .standard(.groups): "No group chats"
+                case .noAccount: "No chats without an account"
+                case .standard(.all): "No chats yet"
+                }
+            let emptyIcon: String =
+                switch filter {
+                case .standard(.unread): "tray"
+                case .standard(.groups): "person.3"
+                case .noAccount: "person.crop.circle.dashed"
+                case .standard(.all): "bubble.left.and.bubble.right"
+                }
             ContentUnavailableView {
-                Label(emptyKey, systemImage: filterMode == .unread ? "tray" : "person.3")
+                Label(emptyKey, systemImage: emptyIcon)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 32)
             .accessibilityIdentifier("inbox-filter-empty")
@@ -1027,6 +1077,7 @@ struct HomeView: View {
                     vault: chat.feedbackVault, revision: chat.revision, jpeg: chat.cachedAvatar(thread.peer),
                     name: chat.name(thread.peer), thread: thread,
                     callMeRecord: chat.activeCallMeRecord(for: thread.peer), listPrefs: prefs,
+                    isNoAccountPeer: chat.isGuestPeer(thread.peer),
                     owner: chat.translationFor(ref),
                     expectedPair: .init(source: state.knownLanguage, target: chat.targetLanguage(ref)))
             case .group(let group, let summary):

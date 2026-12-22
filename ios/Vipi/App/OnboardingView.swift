@@ -211,10 +211,17 @@ struct OnboardingView: View {
         containerHeight > 0 && containerHeight < 640
     }
 
+    private var showsGuestFailureError: Bool {
+        guard !isReplay, authentication.errorMessage != nil else { return false }
+        if case .failed = authentication.guestFlowState { return true }
+        return false
+    }
+
     private var namePage: some View {
-        fullPageWithMetrics { compact in
-            Spacer(minLength: compact ? 0 : (typeSize.isAccessibilitySize ? 6 : 12))
-            VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+        fullPageWithMetrics(tight: showsGuestFailureError) { compact in
+            let ultraCompact = compact && showsGuestFailureError
+            Spacer(minLength: ultraCompact ? 0 : (compact ? 0 : (typeSize.isAccessibilitySize ? 6 : 12)))
+            VStack(alignment: .leading, spacing: ultraCompact ? 4 : (compact ? 6 : 10)) {
                 Text("Mambo Vipi")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiDesign.highlight)
@@ -223,11 +230,12 @@ struct OnboardingView: View {
                     "Chat with friends. Pick up a language.",
                     "Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.",
                     titleIdentifier: "mambo-name-title",
-                    compact: compact)
+                    compact: compact,
+                    ultraCompact: ultraCompact)
             }
             OnboardingHeroChatCard(compact: compact)
             Text("A Swahili greeting meaning “What’s up?” It’s where our name comes from.")
-                .font(.footnote)
+                .font(ultraCompact ? .caption : .footnote)
                 .foregroundStyle(VipiDesign.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !isReplay, let notice = state.invitations.notice {
@@ -304,14 +312,15 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("mambo-continue")
             } else {
-                Spacer(minLength: compact ? 2 : (typeSize.isAccessibilitySize ? 8 : 14))
+                Spacer(minLength: compact ? (showsGuestFailureError ? 0 : 2) : (typeSize.isAccessibilitySize ? 8 : 14))
                 if !isReplay, let guestError = authentication.errorMessage,
                     case .failed = authentication.guestFlowState
                 {
                     Text(guestError)
-                        .font(.footnote)
+                        .font(compact ? .caption : .footnote)
                         .foregroundStyle(VipiDesign.destructiveText)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("mambo-guest-error")
                 }
                 if !isReplay && authentication.session?.userID == nil {
@@ -748,14 +757,18 @@ struct OnboardingView: View {
         fullPageWithMetrics { _ in content() }
     }
 
-    private func fullPageWithMetrics<Content: View>(@ViewBuilder content: @escaping (Bool) -> Content) -> some View {
+    private func fullPageWithMetrics<Content: View>(
+        tight: Bool = false,
+        @ViewBuilder content: @escaping (Bool) -> Content
+    ) -> some View {
         GeometryReader { proxy in
             let compact = Self.isCompactHeight(proxy.size.height)
+            let verticalSpacing: CGFloat = compact ? (tight ? 6 : 10) : 18
             ScrollView {
-                VStack(alignment: .leading, spacing: compact ? 10 : 18) { content(compact) }
+                VStack(alignment: .leading, spacing: verticalSpacing) { content(compact) }
                     .padding(.horizontal, 24)
-                    .padding(.top, compact ? 4 : 10)
-                    .padding(.bottom, compact ? 12 : 16)
+                    .padding(.top, compact ? (tight ? 2 : 4) : 10)
+                    .padding(.bottom, compact ? (tight ? 8 : 12) : 16)
                     .frame(minHeight: proxy.size.height, alignment: .top)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
@@ -821,13 +834,20 @@ struct OnboardingView: View {
     private func onboardingCopy(
         _ title: LocalizedStringKey, _ detail: LocalizedStringKey?,
         titleIdentifier: String,
-        compact: Bool = false
+        compact: Bool = false,
+        ultraCompact: Bool = false
     ) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 8 : 14) {
-            Text(title).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+        let titleFont: Font =
+            (compact && !typeSize.isAccessibilitySize)
+            ? (ultraCompact ? .title2.weight(.bold) : .title.weight(.bold))
+            : .largeTitle.weight(.bold)
+        let detailFont: Font = ultraCompact ? .subheadline : .body
+        return VStack(alignment: .leading, spacing: ultraCompact ? 4 : (compact ? 8 : 14)) {
+            Text(title).font(titleFont).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleIdentifier)
             if let detail {
-                Text(detail).font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(compact ? 2 : 4)
+                Text(detail).font(detailFont).foregroundStyle(VipiDesign.secondary)
+                    .lineSpacing(ultraCompact ? 1 : (compact ? 2 : 4))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

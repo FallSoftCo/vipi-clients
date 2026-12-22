@@ -18,9 +18,10 @@ struct GroupInboxSummary: Sendable {
     }
 
     private static func loadTrackedLatest(
-        _ vault: MessageVault, group: UUID, key: String, decoder: JSONDecoder
+        _ vault: MessageVault, group: UUID, key: String, decoder: JSONDecoder,
+        shouldAbort: (@Sendable () -> Bool)? = nil
     ) throws -> GroupMessage? {
-        try vault.readTransaction {
+        try vault.readTransaction(shouldAbort: shouldAbort) {
             guard let idBytes = try vault.get("metadata", GroupsStore.latestSeqPrefix + key),
                 let msgKey = String(data: idBytes, encoding: .utf8),
                 let bytes = try vault.get("group-message", key + "/" + msgKey),
@@ -44,14 +45,16 @@ struct GroupInboxSummary: Sendable {
     private static func scanHistoryIndex(
         _ vault: MessageVault, group: UUID, key: String, prefs: GroupLocalPreferences,
         trackedLatest: GroupMessage?, decoder: JSONDecoder,
-        latestMessage: inout GroupMessage?, summary: inout Self
+        latestMessage: inout GroupMessage?, summary: inout Self,
+        shouldAbort: (@Sendable () -> Bool)? = nil
     ) async throws {
         var cursor: String?
         var reachedWatermark = false
         var countedExplicit: Set<UUID> = []
         repeat {
             try Task.checkCancellation()
-            let step: (next: String?, hitWatermark: Bool) = try vault.readTransaction {
+            if shouldAbort?() == true { throw CancellationError() }
+            let step: (next: String?, hitWatermark: Bool) = try vault.readTransaction(shouldAbort: shouldAbort) {
                 let page = try vault.pageIDs(GroupsStore.historyKind, prefix: key + "/", before: cursor, limit: 32)
                 guard !page.isEmpty else { return (nil, false) }
                 for hKey in page {
@@ -80,7 +83,7 @@ struct GroupInboxSummary: Sendable {
             if cursor != nil { await Task.yield() }
         } while cursor != nil && !(reachedWatermark && trackedLatest != nil)
         guard !prefs.explicitUnreadIDs.isEmpty else { return }
-        summary.unread += try vault.readTransaction {
+        summary.unread += try vault.readTransaction(shouldAbort: shouldAbort) {
             var extra = 0
             for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
                 guard let bytes = try vault.get("group-message", key + "/" + explicitID.uuidString.lowercased()),
@@ -95,15 +98,19 @@ struct GroupInboxSummary: Sendable {
         }
     }
 
-    @concurrent static func load(_ vault: MessageVault, group: UUID) async throws -> Self {
+    @concurrent static func load(
+        _ vault: MessageVault, group: UUID, shouldAbort: (@Sendable () -> Bool)? = nil
+    ) async throws -> Self {
         let decoder = JSONDecoder()
         let key = group.uuidString.lowercased()
-        let prefs = try vault.readTransaction {
+        if shouldAbort?() == true { throw CancellationError() }
+        let prefs = try vault.readTransaction(shouldAbort: shouldAbort) {
             try vault.get("group-preferences", key).map {
                 try decoder.decode(GroupLocalPreferences.self, from: $0)
             } ?? GroupLocalPreferences()
         }
-        let trackedLatest = try loadTrackedLatest(vault, group: group, key: key, decoder: decoder)
+        let trackedLatest = try loadTrackedLatest(
+            vault, group: group, key: key, decoder: decoder, shouldAbort: shouldAbort)
         var latestMessage = trackedLatest
         var result = Self()
         if let latestMessage {
@@ -111,17 +118,23 @@ struct GroupInboxSummary: Sendable {
                 id: latestMessage.id, timestamp: latestMessage.createdAt,
                 line: NotificationAccess.line(latestMessage.text))
         }
-        if try vault.readTransaction({ try GroupsStore.isHistoryBackfillDoneInTransaction(vault, group: group) }) {
+        if try vault.readTransaction(
+            shouldAbort: shouldAbort,
+            {
+                try GroupsStore.isHistoryBackfillDoneInTransaction(vault, group: group)
+            }
+        ) {
             try await scanHistoryIndex(
                 vault, group: group, key: key, prefs: prefs, trackedLatest: trackedLatest,
-                decoder: decoder, latestMessage: &latestMessage, summary: &result)
+                decoder: decoder, latestMessage: &latestMessage, summary: &result, shouldAbort: shouldAbort)
             return result
         }
         // Legacy fallback for vaults with `group-message` rows predating `group-history`.
         var cursor: String?
         repeat {
             try Task.checkCancellation()
-            cursor = try vault.readTransaction {
+            if shouldAbort?() == true { throw CancellationError() }
+            cursor = try vault.readTransaction(shouldAbort: shouldAbort) {
                 let page = try vault.pageIDs("group-message", prefix: key + "/", before: cursor, limit: 32)
                 for id in page {
                     guard let bytes = try vault.get("group-message", id) else { continue }

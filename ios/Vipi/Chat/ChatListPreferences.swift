@@ -13,6 +13,42 @@ enum ChatListFilterMode: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
+/// Extended inbox filter state keeping `ChatListFilterMode` 1:1 with `qa/protocol/chat-list-prefs-v1.json`
+/// while adding the conditional `No account` chip when at least one `is_guest == true` peer is present.
+enum HomeInboxFilter: Equatable, Hashable, Sendable {
+    case standard(ChatListFilterMode)
+    case noAccount
+
+    var rawValue: String {
+        switch self {
+        case .standard(let mode): mode.rawValue
+        case .noAccount: "no_account"
+        }
+    }
+}
+
+/// Pure `Select all` / `Deselect all` helper scoped strictly to the currently visible/filtered IDs.
+enum BulkSelectionHelper {
+    static func allSelected<ID: Hashable>(visible: [ID], selected: Set<ID>) -> Bool {
+        !visible.isEmpty && visible.allSatisfy { selected.contains($0) }
+    }
+
+    static func toggledSelection<ID: Hashable>(visible: [ID], selected: Set<ID>) -> Set<ID> {
+        if allSelected(visible: visible, selected: selected) {
+            return selected.subtracting(visible)
+        }
+        return selected.union(visible)
+    }
+}
+
+/// Batched bulk preference actions executed off `@MainActor` in a single `MessageVault` transaction.
+enum BulkChatListAction: Equatable, Sendable {
+    case archive(Bool)
+    case mute(Bool)
+    case unpin
+    case markReadOrUnread(markUnread: Bool)
+}
+
 /// Outcome of attempting to pin or unpin a conversation under `ChatListRules.maxPinned`.
 enum ChatListPinDecision: String, Equatable, Sendable {
     case ok
@@ -504,6 +540,219 @@ extension ChatSession {
         }
         revision += 1
         scheduleBadgeReconciliation()
+    }
+
+    /// Executes bulk Archive, Mute, Unpin, or Read/Unread across direct chats and groups off
+    /// `@MainActor` inside a single O(M) `MessageVault` write transaction with `KB-IOS-I15/I16`
+    /// background abort checks and a single snapshot refresh.
+    func bulkUpdateConversationsAsync(
+        directPeers: [UUID],
+        groupIDs: [UUID],
+        action: BulkChatListAction
+    ) async throws {
+        guard !closed, !isInBackground, !backgroundGate.isInBackground, let vault else {
+            throw CancellationError()
+        }
+        if case .archive = action, isGuestAccount { return }
+        if case .unpin = action, isGuestAccount { return }
+        let uniqueDirect = Array(Set(directPeers))
+        let uniqueGroups = groups != nil ? Array(Set(groupIDs)) : []
+        guard !uniqueDirect.isEmpty || !uniqueGroups.isEmpty else { return }
+        let gate = backgroundGate
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let batchResult = try await runner.run(expectedGeneration: generation) {
+            let shouldAbort: () -> Bool = {
+                gate.isInBackground || runner.isClosed || runner.currentGeneration != generation
+            }
+            return try Self.persistBulkChatListAction(
+                vault: vault,
+                directPeers: uniqueDirect,
+                groupIDs: uniqueGroups,
+                action: action,
+                shouldAbort: shouldAbort
+            )
+        }
+        guard !closed, !isInBackground, !gate.isInBackground, self.vault === vault else { return }
+        try finishBulkChatListUpdate(batchResult, action: action)
+    }
+
+    private struct BulkChatListBatchResult: Sendable {
+        let direct: [UUID: ChatListPrefs]
+        let groups: [UUID: GroupLocalPreferences]
+        let invalidatedGroups: Set<UUID>
+        let touchedDirectThreadUnread: Bool
+    }
+
+    nonisolated private static func persistBulkChatListAction(
+        vault: MessageVault,
+        directPeers: [UUID],
+        groupIDs: [UUID],
+        action: BulkChatListAction,
+        shouldAbort: @escaping () -> Bool
+    ) throws -> BulkChatListBatchResult {
+        try vault.transaction(shouldAbort: shouldAbort) {
+            let decoder = JSONDecoder()
+            let encoder = JSONEncoder()
+            var directUpdated: [UUID: ChatListPrefs] = [:]
+            var groupUpdated: [UUID: GroupLocalPreferences] = [:]
+            var invalidatedGroups = Set<UUID>()
+            var touchedUnread = false
+            for peer in directPeers {
+                if shouldAbort() { throw CancellationError() }
+                let outcome = try applyBulkDirectInTransaction(
+                    vault: vault, peer: peer, action: action, decoder: decoder, encoder: encoder)
+                directUpdated[peer] = outcome.prefs
+                if outcome.touchedUnread { touchedUnread = true }
+            }
+            for groupID in groupIDs {
+                if shouldAbort() { throw CancellationError() }
+                let outcome = try applyBulkGroupInTransaction(
+                    vault: vault, groupID: groupID, action: action, decoder: decoder, encoder: encoder)
+                groupUpdated[groupID] = outcome.prefs
+                if outcome.invalidated { invalidatedGroups.insert(groupID) }
+            }
+            return BulkChatListBatchResult(
+                direct: directUpdated,
+                groups: groupUpdated,
+                invalidatedGroups: invalidatedGroups,
+                touchedDirectThreadUnread: touchedUnread
+            )
+        }
+    }
+
+    nonisolated private static func applyBulkDirectInTransaction(
+        vault: MessageVault,
+        peer: UUID,
+        action: BulkChatListAction,
+        decoder: JSONDecoder,
+        encoder: JSONEncoder
+    ) throws -> (prefs: ChatListPrefs, touchedUnread: Bool) {
+        let original = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
+        var prefs = original
+        var touchedUnread = false
+        switch action {
+        case .archive(let archived):
+            ChatListRules.applyArchive(to: &prefs, archived: archived)
+        case .mute(let muted):
+            prefs.muted = muted
+        case .unpin:
+            prefs.pinned_at_ms = nil
+        case .markReadOrUnread(let markUnread):
+            prefs.manual_unread = markUnread
+            if !markUnread {
+                let peerKey = peer.uuidString.lowercased()
+                if let data = try vault.get("thread", peerKey) {
+                    var summary = try decoder.decode(ConversationHistory.Summary.self, from: data)
+                    if summary.unread != 0 {
+                        summary.unread = 0
+                        try vault.put("thread", peerKey, encoder.encode(summary))
+                        touchedUnread = true
+                    }
+                }
+            }
+        }
+        if prefs != original {
+            try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
+        }
+        return (prefs, touchedUnread)
+    }
+
+    nonisolated private static func applyBulkGroupInTransaction(
+        vault: MessageVault,
+        groupID: UUID,
+        action: BulkChatListAction,
+        decoder: JSONDecoder,
+        encoder: JSONEncoder
+    ) throws -> (prefs: GroupLocalPreferences, invalidated: Bool) {
+        let groupKey = groupID.uuidString.lowercased()
+        if case .markReadOrUnread(false) = action {
+            let changed = try GroupsStore.markAllReadInTransaction(
+                vault: vault, group: groupID, decoder: decoder, encoder: encoder)
+            let reloaded =
+                try vault.get("group-preferences", groupKey).map {
+                    try decoder.decode(GroupLocalPreferences.self, from: $0)
+                } ?? GroupLocalPreferences()
+            return (reloaded, changed)
+        }
+        let original =
+            try vault.get("group-preferences", groupKey).map {
+                try decoder.decode(GroupLocalPreferences.self, from: $0)
+            } ?? GroupLocalPreferences()
+        var prefs = original
+        switch action {
+        case .archive(let archived):
+            var listPrefs = prefs.chatListPrefs
+            ChatListRules.applyArchive(to: &listPrefs, archived: archived)
+            prefs.archived = listPrefs.archived
+            prefs.pinned_at_ms = listPrefs.pinned_at_ms
+        case .mute(let muted):
+            prefs.muted = muted
+        case .unpin:
+            prefs.pinned_at_ms = nil
+        case .markReadOrUnread(let markUnread):
+            prefs.manual_unread = markUnread
+        }
+        if prefs != original {
+            try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+        }
+        return (prefs, false)
+    }
+
+    private func finishBulkChatListUpdate(
+        _ batchResult: BulkChatListBatchResult,
+        action: BulkChatListAction
+    ) throws {
+        let shouldClearDirect = action == .archive(true) || action == .mute(true)
+        for (peer, prefs) in batchResult.direct {
+            applyLocalDirectPrefs(peer: peer, prefs)
+            if shouldClearDirect {
+                clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
+            }
+        }
+        applyBulkGroupUpdates(batchResult, action: action)
+        if batchResult.touchedDirectThreadUnread {
+            try reload()
+        } else {
+            revision += 1
+        }
+        scheduleBadgeReconciliation()
+    }
+
+    private func applyBulkGroupUpdates(
+        _ batchResult: BulkChatListBatchResult,
+        action: BulkChatListAction
+    ) {
+        guard let groups, !batchResult.groups.isEmpty else { return }
+        for (groupID, prefs) in batchResult.groups {
+            groups.recordPreferencesWrite(groupID, prefs)
+            if batchResult.invalidatedGroups.contains(groupID) {
+                groups.store.invalidateInbox(groupID)
+            }
+            if action == .archive(true) {
+                clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
+            } else if case .mute(let muted) = action {
+                applyBulkGroupMute(groupID: groupID, muted: muted, groups: groups)
+            }
+        }
+        groups.revision += 1
+    }
+
+    private func applyBulkGroupMute(groupID: UUID, muted: Bool, groups: GroupsSession) {
+        let defaultUnmuted = groups.snapshot(groupID)?.largeRoomBehavior.defaultPushLevel
+        let targetLevel: GroupPushLevel =
+            muted
+            ? .muted
+            : ((defaultUnmuted == nil || defaultUnmuted == .muted) ? .all : defaultUnmuted!)
+        groups.applyLocalPushLevel(groupID, targetLevel)
+        if muted {
+            clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
+        }
+        if groups.snapshot(groupID)?.isV2 == true {
+            Task { @MainActor [weak groups] in
+                _ = await groups?.setPushLevel(groupID, level: targetLevel)
+            }
+        }
     }
 
     /// Reconciles the iOS Home Screen app badge off `@MainActor` after foreground mutations.

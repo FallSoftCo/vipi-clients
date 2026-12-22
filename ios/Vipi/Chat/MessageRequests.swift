@@ -39,6 +39,23 @@ enum MessageRequests {
         try vault.transaction { try markAcceptedInTransaction(vault, peer: peer) }
     }
 
+    static func acceptBatchInTransaction(
+        _ vault: MessageVault, peers: [UUID], shouldAbort: (() -> Bool)? = nil
+    ) throws {
+        for peer in Set(peers) {
+            if shouldAbort?() == true { throw CancellationError() }
+            try markAcceptedInTransaction(vault, peer: peer)
+        }
+    }
+
+    static func acceptBatch(
+        _ vault: MessageVault, peers: [UUID], shouldAbort: (() -> Bool)? = nil
+    ) throws {
+        try vault.transaction(shouldAbort: shouldAbort) {
+            try acceptBatchInTransaction(vault, peers: peers, shouldAbort: shouldAbort)
+        }
+    }
+
     static func isBlockedInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
         try vault.get("blocked", key(peer)) != nil
     }
@@ -217,19 +234,130 @@ enum MessageRequests {
         }
     }
 
-    private static func sweepPendingReceiptsInTransaction(
-        _ vault: MessageVault, peer: UUID, peerKey: String
+    @discardableResult
+    static func deleteConversationsBatch(
+        _ vault: MessageVault,
+        peers: Set<UUID>,
+        removeContact: (UUID) -> Bool = { _ in true },
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> [UUID: DeletedConversation] {
+        guard !peers.isEmpty else { return [:] }
+        return try vault.transaction(shouldAbort: shouldAbort) {
+            try deleteConversationsBatchInTransaction(
+                vault, peers: peers, removeContact: removeContact, shouldAbort: shouldAbort)
+        }
+    }
+
+    struct BatchBlockAndDeleteResult: Sendable {
+        let deleted: [UUID: DeletedConversation]
+        let cancelledSnoozeIDs: [String]
+        let cancelledReminderIDs: [String]
+    }
+
+    @discardableResult
+    static func blockAndDeleteBatch(
+        _ vault: MessageVault,
+        blockedPeers: Set<UUID>,
+        deletePeers: Set<UUID>,
+        removeContact: (UUID) -> Bool = { _ in true },
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> BatchBlockAndDeleteResult {
+        try vault.transaction(shouldAbort: shouldAbort) {
+            try blockAndDeleteBatchInTransaction(
+                vault,
+                blockedPeers: blockedPeers,
+                deletePeers: deletePeers,
+                removeContact: removeContact,
+                shouldAbort: shouldAbort
+            )
+        }
+    }
+
+    static func blockAndDeleteBatchInTransaction(
+        _ vault: MessageVault,
+        blockedPeers: Set<UUID>,
+        deletePeers: Set<UUID>,
+        removeContact: (UUID) -> Bool = { _ in true },
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> BatchBlockAndDeleteResult {
+        let effectiveBlocked = blockedPeers.subtracting([vault.account])
+        for peer in effectiveBlocked.sorted(by: { $0.uuidString < $1.uuidString }) {
+            if shouldAbort?() == true { throw CancellationError() }
+            try vault.put("blocked", key(peer), Data([1]))
+        }
+        let deleted =
+            deletePeers.isEmpty
+            ? [:]
+            : try deleteConversationsBatchInTransaction(
+                vault, peers: deletePeers, removeContact: removeContact, shouldAbort: shouldAbort)
+        let blockOnlyPeers = effectiveBlocked.subtracting(deletePeers)
+        var cancelledSnoozes: [String] = []
+        var cancelledReminders: [String] = []
+        if !blockOnlyPeers.isEmpty {
+            for peer in blockOnlyPeers.sorted(by: { $0.uuidString < $1.uuidString }) {
+                if shouldAbort?() == true { throw CancellationError() }
+                try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
+                try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+                try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
+                cancelledSnoozes.append(contentsOf: try CallMeStore.purgeDirectInTransaction(vault, peer: peer))
+                cancelledReminders.append(contentsOf: try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer))
+                try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
+            }
+            let decoder = JSONDecoder()
+            let encoder = JSONEncoder()
+            for id in try vault.ids("draft") {
+                if shouldAbort?() == true { throw CancellationError() }
+                guard let bytes = try vault.get("draft", id),
+                    var draft = try? decoder.decode(DraftChat.self, from: bytes),
+                    blockOnlyPeers.contains(draft.recipient),
+                    draft.state == "queued"
+                else { continue }
+                draft.state = "cancelled"
+                try vault.put("draft", id, encoder.encode(draft))
+            }
+            for id in try vault.ids("pending") {
+                if shouldAbort?() == true { throw CancellationError() }
+                guard let bytes = try vault.get("outgoing", id),
+                    var saved = try? decoder.decode(StoredChat.self, from: bytes),
+                    blockOnlyPeers.contains(saved.envelope.recipient)
+                else { continue }
+                if ["queued", "accepted"].contains(saved.state) {
+                    saved.state = "cancelled"
+                    try vault.put("outgoing", id, encoder.encode(saved))
+                }
+                try vault.remove("pending", id)
+            }
+        }
+        return BatchBlockAndDeleteResult(
+            deleted: deleted,
+            cancelledSnoozeIDs: cancelledSnoozes,
+            cancelledReminderIDs: cancelledReminders
+        )
+    }
+
+    private static func sweepPendingReceiptsBatchInTransaction(
+        _ vault: MessageVault,
+        peers: Set<UUID>,
+        peerKeys: [String],
+        shouldAbort: (() -> Bool)? = nil
     ) throws {
-        try MessagingCore.removeCachedSealedReceiptsInTransaction(vault, peerKey: peerKey)
+        for peerKey in peerKeys {
+            if shouldAbort?() == true { throw CancellationError() }
+            try MessagingCore.removeCachedSealedReceiptsInTransaction(vault, peerKey: peerKey)
+        }
         for id in try vault.ids("sealed-delivery-receipt") {
+            if shouldAbort?() == true { throw CancellationError() }
             guard let data = try vault.get("sealed-delivery-receipt", id),
-                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
+                let owner = UUID(uuidString: String(decoding: data, as: UTF8.self)),
+                peers.contains(owner)
             else { continue }
             try vault.remove("sealed-delivery-receipt", id)
         }
-        for readKey in try collectPrefixedKeys(vault, kind: "read-pending", prefix: "q.") {
+        for readKey in try collectPrefixedKeys(vault, kind: "read-pending", prefix: "q.", shouldAbort: shouldAbort) {
+            if shouldAbort?() == true { throw CancellationError() }
             guard let data = try vault.get("read-pending", readKey),
-                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
+                let owner = UUID(uuidString: String(decoding: data, as: UTF8.self)),
+                peers.contains(owner)
             else { continue }
             try vault.remove("read-pending", readKey)
         }
@@ -239,91 +367,81 @@ enum MessageRequests {
     static func deleteConversationInTransaction(
         _ vault: MessageVault, peer: UUID, removeContact: Bool = true
     ) throws -> DeletedConversation {
+        try deleteConversationsBatchInTransaction(
+            vault, peers: [peer], removeContact: { _ in removeContact }
+        )[peer] ?? DeletedConversation(attachments: [], removedMessages: 0, removedMessageIDs: [])
+    }
+
+    /// Single-pass O(M + N) batched deletion over `MessageVault`.
+    /// Preserves Signal ratchet/identity state (`session`, `identity`, `peer-device`,
+    /// `identity-verification`), opaque server-dequeue `receipt` rows, and `blocked` markers.
+    @discardableResult
+    static func deleteConversationsBatchInTransaction(
+        _ vault: MessageVault,
+        peers: Set<UUID>,
+        removeContact: (UUID) -> Bool = { _ in true },
+        shouldAbort: (() -> Bool)? = nil
+    ) throws -> [UUID: DeletedConversation] {
+        guard !peers.isEmpty else { return [:] }
         let decoder = JSONDecoder()
-        let peerKey = key(peer)
-        let directStorageKey = "direct:" + peerKey
-        var attachments: [AttachmentManifest] = []
-        var removedIDs = Set<String>()
-        var removedUUIDs = Set<UUID>()
+        let orderedPeers = peers.sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+        let peerKeys = orderedPeers.map(key)
+        var attachmentsByPeer: [UUID: [AttachmentManifest]] = [:]
+        var removedIDsByPeer: [UUID: Set<String>] = [:]
+        var removedUUIDsByPeer: [UUID: Set<UUID>] = [:]
+        var allRemovedIDs = Set<String>()
+        var allRemovedUUIDs = Set<UUID>()
+        var allAttachments: [AttachmentManifest] = []
 
-        // 1. Delete all history index entries for this peer and their referenced messages.
-        let historyKeys = try collectPrefixedKeys(vault, kind: "history", prefix: peerKey + "/")
-        for cursor in historyKeys {
-            let raw = try vault.get("history", cursor)
-            try vault.remove("history", cursor)
-            guard let raw, let ref = try? decoder.decode(ConversationHistory.Reference.self, from: raw) else {
-                continue
-            }
-            let msgKey = key(ref.id)
-            removedIDs.insert(msgKey)
-            removedUUIDs.insert(ref.id)
-            if let payload = try vault.get(ref.kind, msgKey) {
-                extractAttachments(kind: ref.kind, data: payload, decoder: decoder, into: &attachments)
-                try vault.remove(ref.kind, msgKey)
+        // 1. Delete history index entries per peer using indexed prefix scans.
+        for peer in orderedPeers {
+            if shouldAbort?() == true { throw CancellationError() }
+            let historyKeys = try collectPrefixedKeys(
+                vault, kind: "history", prefix: key(peer) + "/", shouldAbort: shouldAbort)
+            for cursor in historyKeys {
+                if shouldAbort?() == true { throw CancellationError() }
+                let raw = try vault.get("history", cursor)
+                try vault.remove("history", cursor)
+                guard let raw, let ref = try? decoder.decode(ConversationHistory.Reference.self, from: raw) else {
+                    continue
+                }
+                let msgKey = key(ref.id)
+                removedIDsByPeer[peer, default: []].insert(msgKey)
+                removedUUIDsByPeer[peer, default: []].insert(ref.id)
+                allRemovedIDs.insert(msgKey)
+                allRemovedUUIDs.insert(ref.id)
+                if let payload = try vault.get(ref.kind, msgKey) {
+                    var extracted: [AttachmentManifest] = []
+                    extractAttachments(kind: ref.kind, data: payload, decoder: decoder, into: &extracted)
+                    if !extracted.isEmpty {
+                        attachmentsByPeer[peer, default: []].append(contentsOf: extracted)
+                        allAttachments.append(contentsOf: extracted)
+                    }
+                    try vault.remove(ref.kind, msgKey)
+                }
             }
         }
 
-        // 2. Clean up non-history records (such as reactions or unindexed drafts) for this peer.
-        for id in try vault.ids("draft") {
-            guard let bytes = try vault.get("draft", id),
-                let draft = try? decoder.decode(DraftChat.self, from: bytes),
-                draft.recipient == peer
-            else { continue }
-            if let items = draft.attachments { attachments.append(contentsOf: items) }
-            if let callID = draft.callSignal?.callID {
-                try vault.remove(
-                    MessageJournal.callSignalIndexKind,
-                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "draft", recordKey: id))
-            }
-            removedIDs.insert(id)
-            removedUUIDs.insert(draft.id)
-            try vault.remove("draft", id)
-        }
-        for id in try vault.ids("outgoing") {
-            guard let bytes = try vault.get("outgoing", id),
-                let stored = try? decoder.decode(StoredChat.self, from: bytes),
-                stored.envelope.recipient == peer
-            else { continue }
-            if let items = stored.attachments { attachments.append(contentsOf: items) }
-            if let callID = stored.callSignal?.callID {
-                try vault.remove(
-                    MessageJournal.callSignalIndexKind,
-                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "outgoing", recordKey: id))
-            }
-            removedIDs.insert(id)
-            removedUUIDs.insert(stored.envelope.id)
-            try vault.remove("outgoing", id)
-        }
-        for id in try vault.ids("incoming") {
-            guard let bytes = try vault.get("incoming", id),
-                let stored = try? decoder.decode(StoredChat.self, from: bytes),
-                stored.envelope.sender == peer
-            else { continue }
-            if let items = stored.attachments { attachments.append(contentsOf: items) }
-            if let callID = stored.callSignal?.callID {
-                try vault.remove(
-                    MessageJournal.callSignalIndexKind,
-                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "incoming", recordKey: id))
-            }
-            removedIDs.insert(id)
-            removedUUIDs.insert(stored.envelope.id)
-            try vault.remove("incoming", id)
-        }
-        for id in try vault.ids("imported") {
-            guard let bytes = try vault.get("imported", id),
-                let imported = try? decoder.decode(HistoryBackupMessage.self, from: bytes),
-                imported.peer == peer
-            else { continue }
-            removedIDs.insert(id)
-            removedUUIDs.insert(imported.id)
-            try vault.remove("imported", id)
-        }
+        // 2. Single scan each across non-history message buckets for ALL target peers.
+        try sweepMessageBucketsBatchInTransaction(
+            vault,
+            peers: peers,
+            decoder: decoder,
+            shouldAbort: shouldAbort,
+            attachmentsByPeer: &attachmentsByPeer,
+            removedIDsByPeer: &removedIDsByPeer,
+            removedUUIDsByPeer: &removedUUIDsByPeer,
+            allAttachments: &allAttachments,
+            allRemovedIDs: &allRemovedIDs,
+            allRemovedUUIDs: &allRemovedUUIDs
+        )
 
         // 3. Remove per-message auxiliary ledger records for all removed messages.
         // Intentionally preserve opaque server-dequeue "receipt" rows (UUID -> [1], zero
         // plaintext/peer metadata) so synchronize() can still acknowledge already-ratcheted
         // server envelopes instead of causing a 72-hour decryption retry loop.
-        for id in removedIDs {
+        for id in allRemovedIDs {
+            if shouldAbort?() == true { throw CancellationError() }
             try vault.remove("pending", id)
             try vault.remove("sealed-delivery-receipt", id)
             try vault.remove("read-pending", "q." + id)
@@ -333,23 +451,56 @@ enum MessageRequests {
             try vault.remove("notification-sync", id)
         }
 
-        // 4. Sweep any remaining sealed delivery receipts, cached envelopes, or read-pending markers keyed to peer.
-        try sweepPendingReceiptsInTransaction(vault, peer: peer, peerKey: peerKey)
+        // 4. Single pass sweeping sealed delivery receipts, cached envelopes, and read-pending markers.
+        try sweepPendingReceiptsBatchInTransaction(
+            vault, peers: peers, peerKeys: peerKeys, shouldAbort: shouldAbort)
 
-        // 5. Purge derivative plaintext translation caches, word plans, and cached photo vision tags.
-        try purgeTranslationCachesInTransaction(vault, removedUUIDs: removedUUIDs)
+        // 5. Purge derivative plaintext translation caches, word plans, and cached photo vision tags once.
+        try purgeTranslationCachesInTransaction(vault, removedUUIDs: allRemovedUUIDs, shouldAbort: shouldAbort)
         let deletedAttachmentIDs = Set(
-            attachments.map(\.id).filter { (1...512).contains($0.utf16.count) && !$0.contains("\0") }
+            allAttachments.map(\.id).filter { (1...512).contains($0.utf16.count) && !$0.contains("\0") }
         )
         for attachmentID in deletedAttachmentIDs {
+            if shouldAbort?() == true { throw CancellationError() }
             try vault.remove("photo-vision", attachmentID)
             try vault.remove("voice-transcript", attachmentID)
             try vault.remove("voice-resume", attachmentID)
         }
         try SpacedExposureStore.wipeInTransaction(
-            vault, attachmentIDs: deletedAttachmentIDs, messageIDs: removedIDs)
+            vault, attachmentIDs: deletedAttachmentIDs, messageIDs: allRemovedIDs)
 
-        // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
+        // 6 & 7. Remove per-peer metadata while preserving Signal ratchet/identity and block markers.
+        var results: [UUID: DeletedConversation] = [:]
+        results.reserveCapacity(orderedPeers.count)
+        for peer in orderedPeers {
+            if shouldAbort?() == true { throw CancellationError() }
+            results[peer] = try wipePeerMetadataInTransaction(
+                vault,
+                peer: peer,
+                removeContact: removeContact(peer),
+                decoder: decoder,
+                attachments: attachmentsByPeer[peer] ?? [],
+                removedMessages: removedIDsByPeer[peer]?.count ?? 0,
+                removedMessageIDs: removedUUIDsByPeer[peer] ?? [],
+                shouldAbort: shouldAbort
+            )
+        }
+        return results
+    }
+
+    private static func wipePeerMetadataInTransaction(
+        _ vault: MessageVault,
+        peer: UUID,
+        removeContact: Bool,
+        decoder: JSONDecoder,
+        attachments initialAttachments: [AttachmentManifest],
+        removedMessages: Int,
+        removedMessageIDs: Set<UUID>,
+        shouldAbort: (() -> Bool)?
+    ) throws -> DeletedConversation {
+        let peerKey = key(peer)
+        let directStorageKey = "direct:" + peerKey
+        var attachments = initialAttachments
         if let bytes = try vault.get("voice-compose", peerKey) {
             if let manifest = try? decoder.decode(AttachmentManifest.self, from: bytes) {
                 attachments.append(manifest)
@@ -360,10 +511,6 @@ enum MessageRequests {
             }
             try vault.remove("voice-compose", peerKey)
         }
-
-        // 7. Remove per-peer thread, compose, trust, language, notification, streak, and reaction
-        // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,
-        // peer-device, identity-verification) and block state so future messages decrypt cleanly.
         try vault.remove("thread", peerKey)
         try vault.remove("invited-thread", peerKey)
         try vault.remove(acceptedRecord, peerKey)
@@ -385,12 +532,16 @@ enum MessageRequests {
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)
         try vault.remove("streak-reset", streakKey)
-        for bucket in try collectPrefixedKeys(vault, kind: "streak-days", prefix: streakKey + "/") {
+        for bucket in try collectPrefixedKeys(
+            vault, kind: "streak-days", prefix: streakKey + "/", shouldAbort: shouldAbort)
+        {
             try vault.remove("streak-days", bucket)
         }
         let reactionPrefix = "direct/" + peerKey + "/"
         for kind in ["reaction-state", "reaction-unresolved", "reaction-sequence"] {
-            for reactionKey in try collectPrefixedKeys(vault, kind: kind, prefix: reactionPrefix) {
+            for reactionKey in try collectPrefixedKeys(
+                vault, kind: kind, prefix: reactionPrefix, shouldAbort: shouldAbort)
+            {
                 try vault.remove(kind, reactionKey)
             }
         }
@@ -399,20 +550,114 @@ enum MessageRequests {
             try vault.remove("imported-peer", peerKey)
             try vault.remove("private-avatar", peerKey)
         }
-
         return DeletedConversation(
-            attachments: attachments, removedMessages: removedIDs.count, removedMessageIDs: removedUUIDs,
-            cancelledReminderIDs: cancelledReminders)
+            attachments: attachments,
+            removedMessages: removedMessages,
+            removedMessageIDs: removedMessageIDs,
+            cancelledReminderIDs: cancelledReminders
+        )
+    }
+
+    private static func sweepMessageBucketsBatchInTransaction(
+        _ vault: MessageVault,
+        peers: Set<UUID>,
+        decoder: JSONDecoder,
+        shouldAbort: (() -> Bool)?,
+        attachmentsByPeer: inout [UUID: [AttachmentManifest]],
+        removedIDsByPeer: inout [UUID: Set<String>],
+        removedUUIDsByPeer: inout [UUID: Set<UUID>],
+        allAttachments: inout [AttachmentManifest],
+        allRemovedIDs: inout Set<String>,
+        allRemovedUUIDs: inout Set<UUID>
+    ) throws {
+        for id in try vault.ids("draft") {
+            if shouldAbort?() == true { throw CancellationError() }
+            guard let bytes = try vault.get("draft", id),
+                let draft = try? decoder.decode(DraftChat.self, from: bytes),
+                peers.contains(draft.recipient)
+            else { continue }
+            if let items = draft.attachments {
+                attachmentsByPeer[draft.recipient, default: []].append(contentsOf: items)
+                allAttachments.append(contentsOf: items)
+            }
+            if let callID = draft.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "draft", recordKey: id))
+            }
+            removedIDsByPeer[draft.recipient, default: []].insert(id)
+            removedUUIDsByPeer[draft.recipient, default: []].insert(draft.id)
+            allRemovedIDs.insert(id)
+            allRemovedUUIDs.insert(draft.id)
+            try vault.remove("draft", id)
+        }
+        for id in try vault.ids("outgoing") {
+            if shouldAbort?() == true { throw CancellationError() }
+            guard let bytes = try vault.get("outgoing", id),
+                let stored = try? decoder.decode(StoredChat.self, from: bytes),
+                peers.contains(stored.envelope.recipient)
+            else { continue }
+            if let items = stored.attachments {
+                attachmentsByPeer[stored.envelope.recipient, default: []].append(contentsOf: items)
+                allAttachments.append(contentsOf: items)
+            }
+            if let callID = stored.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "outgoing", recordKey: id))
+            }
+            removedIDsByPeer[stored.envelope.recipient, default: []].insert(id)
+            removedUUIDsByPeer[stored.envelope.recipient, default: []].insert(stored.envelope.id)
+            allRemovedIDs.insert(id)
+            allRemovedUUIDs.insert(stored.envelope.id)
+            try vault.remove("outgoing", id)
+        }
+        for id in try vault.ids("incoming") {
+            if shouldAbort?() == true { throw CancellationError() }
+            guard let bytes = try vault.get("incoming", id),
+                let stored = try? decoder.decode(StoredChat.self, from: bytes),
+                peers.contains(stored.envelope.sender)
+            else { continue }
+            if let items = stored.attachments {
+                attachmentsByPeer[stored.envelope.sender, default: []].append(contentsOf: items)
+                allAttachments.append(contentsOf: items)
+            }
+            if let callID = stored.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "incoming", recordKey: id))
+            }
+            removedIDsByPeer[stored.envelope.sender, default: []].insert(id)
+            removedUUIDsByPeer[stored.envelope.sender, default: []].insert(stored.envelope.id)
+            allRemovedIDs.insert(id)
+            allRemovedUUIDs.insert(stored.envelope.id)
+            try vault.remove("incoming", id)
+        }
+        for id in try vault.ids("imported") {
+            if shouldAbort?() == true { throw CancellationError() }
+            guard let bytes = try vault.get("imported", id),
+                let imported = try? decoder.decode(HistoryBackupMessage.self, from: bytes),
+                peers.contains(imported.peer)
+            else { continue }
+            removedIDsByPeer[imported.peer, default: []].insert(id)
+            removedUUIDsByPeer[imported.peer, default: []].insert(imported.id)
+            allRemovedIDs.insert(id)
+            allRemovedUUIDs.insert(imported.id)
+            try vault.remove("imported", id)
+        }
     }
 
     private static func purgeTranslationCachesInTransaction(
-        _ vault: MessageVault, removedUUIDs: Set<UUID>
+        _ vault: MessageVault, removedUUIDs: Set<UUID>, shouldAbort: (() -> Bool)? = nil
     ) throws {
         for uuid in removedUUIDs {
+            if shouldAbort?() == true { throw CancellationError() }
             // ConversationImmersion keys caches using uppercase UUID.uuidString; purge both cases.
             for id in [uuid.uuidString, uuid.uuidString.lowercased()] {
                 let planPrefix = vault.opaqueID(scope: "word-plan-message-v1", value: id) + "/"
-                for key in try collectPrefixedKeys(vault, kind: "message-word-plan", prefix: planPrefix) {
+                for key in try collectPrefixedKeys(
+                    vault, kind: "message-word-plan", prefix: planPrefix, shouldAbort: shouldAbort)
+                {
                     try vault.remove("message-word-plan", key)
                 }
                 let hashPrefix =
@@ -420,7 +665,9 @@ enum MessageRequests {
                 for namespace in [
                     "full-message-translation", "full-message-translation-failure", "message-input-language"
                 ] {
-                    for key in try collectPrefixedKeys(vault, kind: namespace, prefix: hashPrefix) {
+                    for key in try collectPrefixedKeys(
+                        vault, kind: namespace, prefix: hashPrefix, shouldAbort: shouldAbort)
+                    {
                         try vault.remove(namespace, key)
                     }
                 }
@@ -446,11 +693,12 @@ enum MessageRequests {
     }
 
     private static func collectPrefixedKeys(
-        _ vault: MessageVault, kind: String, prefix: String
+        _ vault: MessageVault, kind: String, prefix: String, shouldAbort: (() -> Bool)? = nil
     ) throws -> [String] {
         var result: [String] = []
         var before: String? = nil
         while true {
+            if shouldAbort?() == true { throw CancellationError() }
             let page = try vault.pageIDs(kind, prefix: prefix, before: before, limit: 100)
             if page.isEmpty { break }
             result.append(contentsOf: page)
@@ -505,6 +753,33 @@ extension ChatSession {
         try reload()
     }
 
+    /// Accepts multiple message requests off `@MainActor` in one batched vault transaction
+    /// with a single snapshot reload, enforcing `KB-IOS-I15/I16` background abort checks.
+    func acceptMessageRequestsBatch(_ peers: [UUID]) async throws {
+        guard !closed, !isInBackground, !backgroundGate.isInBackground else {
+            throw CancellationError()
+        }
+        guard let vault else { return }
+        let uniquePeers = Array(Set(peers.filter { $0 != profile?.id }))
+        guard !uniquePeers.isEmpty else { return }
+        let gate = backgroundGate
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            let shouldAbort: () -> Bool = {
+                gate.isInBackground || runner.isClosed || runner.currentGeneration != generation
+            }
+            try MessageRequests.acceptBatch(vault, peers: uniquePeers, shouldAbort: shouldAbort)
+        }
+        guard !closed, !isInBackground, !gate.isInBackground, self.vault === vault else { return }
+        for peer in uniquePeers {
+            acceptedPeers.insert(peer)
+            pendingRequestPeers.remove(peer)
+        }
+        try reload()
+        scheduleBadgeReconciliation()
+    }
+
     func isActiveGroupMember(_ peer: UUID) -> Bool {
         guard let groups else { return false }
         return groups.groups.contains { group in
@@ -529,44 +804,89 @@ extension ChatSession {
         let deleted =
             try core?.journal.deleteConversation(peer: peer, removeContact: !keepContact)
             ?? MessageRequests.deleteConversation(vault, peer: peer, removeContact: !keepContact)
-        try finishConversationDeletion(peer: peer, vault: vault, keepContact: keepContact, deleted: deleted)
+        try finishBatchConversationDeletion(
+            peers: [peer],
+            vault: vault,
+            keepContacts: keepContact ? [peer] : [],
+            deletedByPeer: [peer: deleted]
+        )
     }
 
     /// Runs heavy vault deletion off `@MainActor` so deleting large conversations never stalls the UI.
     func deleteConversationAsync(_ peer: UUID) async throws {
-        guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
-        guard let vault else { return }
-        let keepContact = isActiveGroupMember(peer)
-        let deleted = try await Task.detached(priority: .userInitiated) {
-            try MessageRequests.deleteConversation(vault, peer: peer, removeContact: !keepContact)
-        }.value
-        guard !closed, self.vault === vault else { return }
-        try finishConversationDeletion(peer: peer, vault: vault, keepContact: keepContact, deleted: deleted)
+        _ = try await deleteConversationsBatchAsync([peer])
     }
 
-    private func finishConversationDeletion(
-        peer: UUID, vault: MessageVault, keepContact: Bool, deleted: MessageRequests.DeletedConversation
-    ) throws {
-        if !deleted.cancelledReminderIDs.isEmpty {
-            MessageReminderScheduler.cancel(identifiers: deleted.cancelledReminderIDs)
+    /// Deletes multiple direct conversations off `@MainActor` in a single O(M + N) batched
+    /// vault transaction with one snapshot reload and `KB-IOS-I15/I16` background abort guards.
+    @discardableResult
+    func deleteConversationsBatchAsync(_ peers: [UUID]) async throws -> Int {
+        guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
+        guard !closed, !isInBackground, !backgroundGate.isInBackground else {
+            throw CancellationError()
         }
-        if let repository = try? AttachmentRepository(account: vault.account) {
-            for manifest in deleted.attachments {
+        guard let vault else { return 0 }
+        let targetPeers = Set(peers)
+        guard !targetPeers.isEmpty else { return 0 }
+        let keepContacts = Set(targetPeers.filter { isActiveGroupMember($0) })
+        let gate = backgroundGate
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let deletedByPeer = try await runner.run(expectedGeneration: generation) {
+            let shouldAbort: () -> Bool = {
+                gate.isInBackground || runner.isClosed || runner.currentGeneration != generation
+            }
+            return try MessageRequests.deleteConversationsBatch(
+                vault,
+                peers: targetPeers,
+                removeContact: { !keepContacts.contains($0) },
+                shouldAbort: shouldAbort
+            )
+        }
+        guard !closed, self.vault === vault else { return 0 }
+        try finishBatchConversationDeletion(
+            peers: targetPeers, vault: vault, keepContacts: keepContacts, deletedByPeer: deletedByPeer
+        )
+        return targetPeers.count
+    }
+
+    func finishBatchConversationDeletion(
+        peers: Set<UUID>,
+        vault: MessageVault,
+        keepContacts: Set<UUID>,
+        deletedByPeer: [UUID: MessageRequests.DeletedConversation]
+    ) throws {
+        var allReminderIDs: [String] = []
+        var allAttachments: [AttachmentManifest] = []
+        var allRemovedUUIDs = Set<UUID>()
+        for deleted in deletedByPeer.values {
+            allReminderIDs.append(contentsOf: deleted.cancelledReminderIDs)
+            allAttachments.append(contentsOf: deleted.attachments)
+            allRemovedUUIDs.formUnion(deleted.removedMessageIDs)
+        }
+        if !allReminderIDs.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: allReminderIDs)
+        }
+        if !allAttachments.isEmpty, let repository = try? AttachmentRepository(account: vault.account) {
+            for manifest in allAttachments {
                 repository.discardCached(manifest)
             }
         }
-        let deletedAttachmentIDs = Set(deleted.attachments.map(\.id).filter { !$0.isEmpty })
+        let deletedAttachmentIDs = Set(allAttachments.map(\.id).filter { !$0.isEmpty })
         if !deletedAttachmentIDs.isEmpty {
             let vaultRef = vault
+            let gate = backgroundGate
             Task {
+                guard !gate.isInBackground else { return }
                 await LocalPhotoVision.shared.cancelAndPurge(
                     attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
+                guard !gate.isInBackground else { return }
                 await VoiceTranscriptCoordinator.shared.cancelAndPurge(
                     attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
                 await ChatMediaDrawerThumbnailCache.shared.purge(attachmentIDs: deletedAttachmentIDs)
             }
         }
-        let removedKeys = Set(deleted.removedMessageIDs.flatMap { [$0.uuidString, $0.uuidString.lowercased()] })
+        let removedKeys = Set(allRemovedUUIDs.flatMap { [$0.uuidString, $0.uuidString.lowercased()] })
         if !removedKeys.isEmpty {
             var owners = Array(translationOwners.values)
             if let activeOwner = translationOwner, !owners.contains(where: { $0 === activeOwner }) {
@@ -576,30 +896,38 @@ extension ChatSession {
                 try? owner.forget(messageIDs: removedKeys)
             }
         }
-        let directKey = ConversationRef.direct(peer).storageKey
-        if conversationLanguages.removeValue(forKey: directKey) != nil {
+        var didRemoveLanguage = false
+        for peer in peers {
+            let directKey = ConversationRef.direct(peer).storageKey
+            if conversationLanguages.removeValue(forKey: directKey) != nil {
+                didRemoveLanguage = true
+            }
+            directListPrefs.removeValue(forKey: peer)
+            if incomingPreview?.peer == peer { incomingPreview = nil }
+            composerActivity(peer, active: false)
+            invalidateAvatar(for: peer)
+            if !keepContacts.contains(peer) {
+                contacts.removeValue(forKey: peer)
+                importedPeers.removeValue(forKey: peer)
+            }
+            acceptedPeers.remove(peer)
+            pendingRequestPeers.remove(peer)
+        }
+        if didRemoveLanguage {
             translationGeneration += 1
         }
-        directListPrefs.removeValue(forKey: peer)
-        if incomingPreview?.peer == peer { incomingPreview = nil }
-        let peerString = peer.uuidString.lowercased()
+        let peerStrings = Set(peers.map { $0.uuidString.lowercased() })
         UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
             let matching = delivered.compactMap { note -> String? in
-                let raw = (note.request.content.userInfo["local_peer"] as? String)?.lowercased()
-                return raw == peerString ? note.request.identifier : nil
+                guard let raw = (note.request.content.userInfo["local_peer"] as? String)?.lowercased(),
+                    peerStrings.contains(raw)
+                else { return nil }
+                return note.request.identifier
             }
             if !matching.isEmpty {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: matching)
             }
         }
-        composerActivity(peer, active: false)
-        invalidateAvatar(for: peer)
-        if !keepContact {
-            contacts.removeValue(forKey: peer)
-            importedPeers.removeValue(forKey: peer)
-        }
-        acceptedPeers.remove(peer)
-        pendingRequestPeers.remove(peer)
         try reload()
         scheduleBadgeReconciliation()
     }

@@ -79,6 +79,10 @@ extension ChatSession {
         }
     }
 
+    func isGuestPeer(_ peer: UUID) -> Bool {
+        peer != profile?.id && contacts[peer]?.isGuestPeer == true
+    }
+
     func savedFriend(_ peer: UUID, account: UUID) -> ChatProfile? {
         guard !closed, !needsReauthentication, account == profile?.id, account != peer,
             !blockedPeers.contains(peer)
@@ -241,6 +245,175 @@ extension ChatSession {
         guard value.blocked == blocked else { throw ServiceFailure(status: 0, code: "invalid_block_response") }
         try recordBlock(blocked, peer: peer)
     }
+    static let maxBatchBlockUserIDs = 100
+
+    struct BatchBlockRequest: Encodable, Sendable {
+        let user_ids: [String]
+    }
+
+    struct BatchBlockResult: Decodable, Equatable, Sendable {
+        let blocked: [UUID]
+        let unavailable: [UUID]
+        let skipped_self: [UUID]
+
+        private enum CodingKeys: String, CodingKey {
+            case blocked, unavailable, skipped_self
+        }
+
+        init(blocked: [UUID], unavailable: [UUID], skipped_self: [UUID]) {
+            self.blocked = blocked
+            self.unavailable = unavailable
+            self.skipped_self = skipped_self
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            blocked = try c.decodeIfPresent([UUID].self, forKey: .blocked) ?? []
+            unavailable = try c.decodeIfPresent([UUID].self, forKey: .unavailable) ?? []
+            skipped_self = try c.decodeIfPresent([UUID].self, forKey: .skipped_self) ?? []
+        }
+    }
+
+    /// Blocks up to 100 peers per `POST /v1/blocks/batch` request, handles `unavailable` expired
+    /// no-account peers gracefully, commits local block (+ optional chat deletion) in a single
+    /// off-main batched O(M) vault transaction, and refreshes `groups` once at the end.
+    @discardableResult
+    func blockPeersBatch(_ peers: [UUID], deleteLocalChats: Bool) async throws -> BatchBlockResult {
+        guard ready, !closed, !isInBackground, !backgroundGate.isInBackground, let core, let vault else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        if deleteLocalChats && historyBusy {
+            throw ServiceFailure(status: 0, code: "history_busy")
+        }
+        let selfID = profile?.id
+        let uniquePeers = Array(Set(peers.filter { $0 != selfID }))
+            .sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+        guard !uniquePeers.isEmpty else {
+            return BatchBlockResult(blocked: [], unavailable: [], skipped_self: [])
+        }
+        guard uniquePeers.allSatisfy({ !changingBlocks.contains($0) }) else {
+            throw ServiceFailure(status: 0, code: "block_in_progress")
+        }
+        for peer in uniquePeers {
+            changingBlocks.insert(peer)
+            blockVersions[peer, default: 0] += 1
+        }
+        defer {
+            for peer in uniquePeers {
+                changingBlocks.remove(peer)
+            }
+        }
+        var allBlocked: [UUID] = []
+        var allUnavailable: [UUID] = []
+        var allSkippedSelf: [UUID] = []
+        let encoder = JSONEncoder()
+        do {
+            for start in stride(from: 0, to: uniquePeers.count, by: Self.maxBatchBlockUserIDs) {
+                try Task.checkCancellation()
+                guard !closed, !isInBackground, !backgroundGate.isInBackground else {
+                    throw CancellationError()
+                }
+                let end = min(start + Self.maxBatchBlockUserIDs, uniquePeers.count)
+                let chunk = Array(uniquePeers[start..<end])
+                let payload = try encoder.encode(
+                    BatchBlockRequest(user_ids: chunk.map { $0.uuidString.lowercased() })
+                )
+                let response: BatchBlockResult = try await request(
+                    "POST", "/v1/blocks/batch", body: payload, device: core.device
+                )
+                allBlocked.append(contentsOf: response.blocked)
+                allUnavailable.append(contentsOf: response.unavailable)
+                allSkippedSelf.append(contentsOf: response.skipped_self)
+            }
+        } catch {
+            // Preserve local consistency for chunks already committed server-side before surfacing the error.
+            if !allBlocked.isEmpty && !closed && !isInBackground && !backgroundGate.isInBackground {
+                let committedBlocked = Set(allBlocked.filter { $0 != selfID })
+                try? await applyBatchBlockLocally(
+                    blockedSet: committedBlocked,
+                    deleteSet: [],
+                    vault: vault
+                )
+            }
+            throw error
+        }
+        let blockedSet = Set(allBlocked.filter { $0 != selfID })
+        let unavailableSet = Set(allUnavailable.filter { $0 != selfID })
+        let deleteSet = deleteLocalChats ? blockedSet.union(unavailableSet) : Set<UUID>()
+        guard !blockedSet.isEmpty || !deleteSet.isEmpty else {
+            return BatchBlockResult(
+                blocked: allBlocked, unavailable: allUnavailable, skipped_self: allSkippedSelf
+            )
+        }
+        try await applyBatchBlockLocally(
+            blockedSet: blockedSet,
+            deleteSet: deleteSet,
+            vault: vault
+        )
+        return BatchBlockResult(
+            blocked: allBlocked, unavailable: allUnavailable, skipped_self: allSkippedSelf
+        )
+    }
+
+    private func applyBatchBlockLocally(
+        blockedSet: Set<UUID>,
+        deleteSet: Set<UUID>,
+        vault: MessageVault
+    ) async throws {
+        guard !closed, !isInBackground, !backgroundGate.isInBackground, self.vault === vault else {
+            throw CancellationError()
+        }
+        let keepContacts = Set(deleteSet.filter { isActiveGroupMember($0) })
+        let gate = backgroundGate
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let outcome = try await runner.run(expectedGeneration: generation) {
+            let shouldAbort: () -> Bool = {
+                gate.isInBackground || runner.isClosed || runner.currentGeneration != generation
+            }
+            return try MessageRequests.blockAndDeleteBatch(
+                vault,
+                blockedPeers: blockedSet,
+                deletePeers: deleteSet,
+                removeContact: { !keepContacts.contains($0) },
+                shouldAbort: shouldAbort
+            )
+        }
+        guard !closed, self.vault === vault else { return }
+        if !outcome.cancelledSnoozeIDs.isEmpty {
+            CallMeSnoozeScheduler.cancel(identifiers: outcome.cancelledSnoozeIDs)
+        }
+        if !outcome.cancelledReminderIDs.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: outcome.cancelledReminderIDs)
+        }
+        for peer in blockedSet {
+            blockedPeers.insert(peer)
+            pendingRequestPeers.remove(peer)
+            invalidatePeerTrustDerivedCaches(peer)
+            voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+        }
+        if !blockedSet.isEmpty {
+            for group in groups?.groups ?? [] where group.isV2 {
+                for member in group.members where blockedSet.contains(member.user_id) {
+                    try? groups?.v2.senderKeys.markRotationNeeded(
+                        groupID: group.id, removedUserID: member.user_id, clearInboundSenderKey: true
+                    )
+                }
+            }
+        }
+        if !deleteSet.isEmpty {
+            try finishBatchConversationDeletion(
+                peers: deleteSet, vault: vault, keepContacts: keepContacts, deletedByPeer: outcome.deleted
+            )
+        } else {
+            try reload()
+            scheduleBadgeReconciliation()
+        }
+        if !blockedSet.isEmpty, let groups {
+            await groups.refresh()
+        }
+    }
+
     func recordBlock(_ blocked: Bool, peer: UUID) throws {
         guard let core else { return }
         _ = try core.journal.setBlocked(blocked, peer: peer)
