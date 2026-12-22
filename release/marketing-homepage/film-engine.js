@@ -67,8 +67,6 @@ export function initFilm(clips = {}) {
   const profileRig = document.getElementById('profile-rig');
   const brainHalo = document.getElementById('brain-halo-grp');
   const brainSolid = document.getElementById('brain-profile-solid');
-  const brainStem = document.getElementById('brain-profile-stem');
-  const brainLines = [...document.querySelectorAll('.brain-sulcus')];
   const brainSparks = document.getElementById('brain-sparks');
   const phoneDeck = document.getElementById('phone-deck');
   const pcDm = document.getElementById('pc-dm');
@@ -160,6 +158,11 @@ export function initFilm(clips = {}) {
     let beat = 0;
     for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
+    // Keep caption completely clear while camera dives through the full-bleed house window portal
+    if (capBox) {
+      const capDim = (beat === 0 || beat === 12) ? 0 : (1 - seg(p, 0.39, 0.405) * (1 - seg(p, 0.432, 0.448)));
+      capBox.style.opacity = capDim.toFixed(3);
+    }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.04));
     if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.925);
@@ -239,17 +242,10 @@ export function initFilm(clips = {}) {
 
       // Side-profile whole-person silhouette enters grounded on the floor (Beat 7)
       showEl(profileRig, dollyOut > 0.02, dollyOut, `translateX(-50%) scale(${logZoom(1.16, 1.0, dollyOut).toFixed(3)})`);
-      const gp = easeIO(seg(p, 0.615, 0.655));
-      if (brainHalo) brainHalo.style.opacity = lerp(0.15, 1, gp).toFixed(3);
-      if (brainSolid) brainSolid.style.opacity = lerp(0.45, 1, gp).toFixed(3);
-      if (brainStem) brainStem.style.opacity = lerp(0.3, 0.95, gp).toFixed(3);
-      if (brainSparks) { brainSparks.style.opacity = gp.toFixed(3); brainSparks.style.transform = `translateY(${lerp(10, -8, gp).toFixed(1)}px)`; }
-      brainLines.forEach((line, i) => {
-        const lp = easeIO(seg(p, 0.618 + i * 0.006, 0.656));
-        line.style.opacity = lerp(0.2, 1, lp).toFixed(3);
-        line.style.strokeDasharray = '120';
-        line.style.strokeDashoffset = (120 * (1 - lp)).toFixed(1);
-      });
+      const gp = easeIO(seg(p, 0.612, 0.652));
+      if (brainHalo) brainHalo.style.opacity = lerp(0.12, 1, gp).toFixed(3);
+      if (brainSolid) brainSolid.style.opacity = lerp(0.35, 1, gp).toFixed(3);
+      if (brainSparks) { brainSparks.style.opacity = gp.toFixed(3); brainSparks.style.transform = `translateY(${lerp(8, -6, gp).toFixed(1)}px)`; }
 
       // Phone deck slides left during Voice PiP, shrinks into NYC pin on Beat 9->10 match-cut!
       const pipOpen = easeIO(seg(p, 0.515, 0.548)) * (1 - easeIO(seg(p, 0.585, 0.608)));

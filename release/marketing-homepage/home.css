@@ -94,15 +94,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .layer--globe { z-index: 4; }
 #film-globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer--portal { z-index: 6; color: var(--ink); }
-.portal-city, .portal-home { position: absolute; left: 50%; top: 48%; width: min(560px, 88vw); height: min(560px, 88vw); will-change: transform, opacity; }
-.f-land-soft { fill: var(--surface-alt); }
-.f-sage-soft { fill: var(--mint); }
-.f-coral-soft { fill: var(--coral); }
-.f-coral-fill { fill: var(--coral); }
+.portal-city, .portal-home { position: absolute; left: 50%; top: 48%; width: min(580px, 90vw); height: auto; will-change: transform, opacity; }
 .f-gold-fill { fill: var(--gold); }
-.f-berry-fill { fill: var(--berry); }
-.f-card-fill { fill: var(--surface); }
-.skin-1 { fill: var(--skin-1); } .skin-2 { fill: var(--skin-2); } .skin-3 { fill: var(--skin-3); } .skin-4 { fill: var(--skin-4); }
+.f-coral-fill { fill: var(--coral); }
 
 /* Composing phone (anchors straight to NYC pin on match-cut!) */
 #ly-compose { z-index: 12; }
@@ -125,27 +119,22 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 /* SINGLE CONNECTED INTERIOR STAGE (Room wall + floor + Profile human + Phone push-nav + Studio PiP) */
 .layer--room { z-index: 10; }
 .room-backdrop { position: absolute; inset: 0; background: var(--wall); pointer-events: none; will-change: opacity, transform; }
-.room-window { position: absolute; left: 7%; top: 15%; width: clamp(110px, 16vw, 210px); height: clamp(150px, 26vh, 270px); border-radius: 0.7rem; background: var(--bg); box-shadow: inset 0 0 0 2px var(--hairline); }
-.rw-mullion-v { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--hairline); }
-.rw-mullion-h { position: absolute; top: 52%; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--hairline); }
-.rw-sill { position: absolute; left: -8px; right: -8px; bottom: -7px; height: 8px; border-radius: 4px; background: var(--floor); box-shadow: inset 0 0 0 1px var(--hairline); }
+.room-window-art { position: absolute; left: 6%; top: 13%; width: clamp(130px, 17vw, 220px); height: auto; pointer-events: none; }
+.room-rug { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(560px, 86vw); height: 34px; border-radius: 50%; background: var(--surface-alt); opacity: 0.72; }
 .room-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: var(--floor); border-top: 1px solid var(--hairline); }
 
-/* Whole-person side-profile silhouette + graceful glowing side-profile brain (grounded on floor line!) */
-.profile-rig { position: absolute; left: 50%; bottom: 18.6%; width: min(390px, 82vw); transform: translateX(-50%); transform-origin: center bottom; pointer-events: none; will-change: transform, opacity; z-index: 2; }
-.profile-svg { width: 100%; height: auto; color: var(--ink); overflow: visible; }
-.sil-chair { opacity: 0.34; }
-.sil-body { fill: var(--sil); stroke: none; }
-.sil-phone { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
-.brain-halo-1 { fill: #f5cc6b; opacity: 0.14; }
-.brain-halo-2 { fill: #ffe588; opacity: 0.24; }
-.brain-halo-3 { fill: #fff2b2; opacity: 0.34; }
-.brain-solid { fill: #f5cc6b; stroke: #ffe588; stroke-width: 2.2; filter: drop-shadow(0 0 20px rgba(245, 204, 107, 0.95)); will-change: opacity; }
-.brain-stem { fill: #f5cc6b; stroke: #ffe588; stroke-width: 1.6; opacity: 0.9; filter: drop-shadow(0 0 10px rgba(245, 204, 107, 0.75)); }
-.brain-sulcus { fill: none; stroke: #fff9db; stroke-width: 2.8; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 240, 168, 1)); will-change: stroke-dashoffset, opacity; }
-.dive-fill-skin { fill: var(--skin-2); }
-.dive-fill-coral { fill: var(--coral); }
-.dive-fill-berry { fill: var(--berry); }
+/* Hand-drawn CC0 Open Doodles whole-person side-profile + glowing golden side-profile brain (seated flush on floor!) */
+.profile-rig { position: absolute; left: 50%; bottom: 15.8%; width: min(540px, 90vw); transform: translateX(-50%); transform-origin: center bottom; pointer-events: none; will-change: transform, opacity; z-index: 2; }
+.reader-stage { position: relative; width: 100%; aspect-ratio: 1024 / 768; }
+.reader-art { width: 100%; height: 100%; display: block; }
+/* Seated squarely in cranium/hair (cx=254, cy=149) keeping eye, nose & smile unobstructed! */
+.brain-xray-anchor { position: absolute; left: 25.0%; top: 19.4%; width: 20.2%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); pointer-events: none; will-change: opacity; }
+.xray-halo { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.xray-halo--outer { width: 162%; height: 162%; background: #f5cc6b; opacity: 0.16; }
+.xray-halo--mid { width: 120%; height: 120%; background: #ffe588; opacity: 0.28; }
+.xray-halo--skull { width: 90%; height: 90%; background: #261a24; opacity: 0.48; }
+.brain-glow-img { position: relative; z-index: 2; width: 88%; height: 88%; margin: 6%; display: block; filter: drop-shadow(0 0 18px rgba(245, 204, 107, 0.95)); will-change: opacity; }
+.brain-sparks-svg { position: absolute; left: -12%; top: -22%; width: 124%; height: 124%; z-index: 3; overflow: visible; will-change: transform, opacity; }
 
 /* Phone deck: physical push-nav transition between DM and Group Chat */
 .phone-deck { position: relative; z-index: 4; width: min(390px, 88vw); height: 270px; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
@@ -169,8 +158,11 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 /* Studio PiP sliding physically out of the tapped DM word */
 .pip-card { position: absolute; left: 50%; top: 50%; z-index: 5; display: flex; align-items: center; gap: 1rem; padding: 0.95rem 1.15rem; border-radius: 1.2rem; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); width: min(350px, 84vw); will-change: transform, opacity; }
 .pip-tether { position: absolute; left: -34px; top: 50%; width: 34px; border-top: 2px dashed var(--berry); opacity: 0.55; }
-.pip-studio { width: 78px; height: 78px; flex: none; color: var(--ink); }
-.pip-bg { fill: var(--surface-alt); }
+.pip-studio { position: relative; width: 84px; height: 84px; flex: none; }
+.pip-avatar { width: 78px; height: 78px; border-radius: 50%; overflow: hidden; background: #fbf4e6; border: 2px solid var(--ink); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.28); }
+.pip-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.pip-mic-badge { position: absolute; right: 0; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--ink); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.3); }
+.pip-mic-badge img { width: 17px; height: 17px; }
 .pip-body { flex: 1; min-width: 0; }
 .pip-word { font-family: var(--display); font-size: 1.85rem; line-height: 1.05; }
 .pip-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.1rem; }
@@ -206,12 +198,14 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .side-cap { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 .script-strip { font-size: 0.8rem; color: var(--ink); line-height: 1.5; }
 
-/* 5 friends gliding in from left & right edges around the café table centerpiece! */
-.finale-gather { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: clamp(2rem, 7vh, 4.5rem); pointer-events: none; z-index: 4; }
-.gather-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0.2rem, 1.4vw, 0.8rem); margin-bottom: 1.2rem; }
+/* 5 CC0 Open Peeps friends gliding in from left & right edges around the café table centerpiece! */
+.finale-gather { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: clamp(1.8rem, 6.2vh, 4rem); pointer-events: none; z-index: 4; }
+.gather-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0.35rem, 1.8vw, 1.15rem); margin-bottom: 1.15rem; }
 .g-friend { display: flex; flex-direction: column; align-items: center; color: var(--ink); will-change: transform, opacity; }
-.g-friend svg { width: clamp(58px, 8.2vw, 96px); height: auto; }
-.g-bub { margin-bottom: 0.35rem; padding: 0.24rem 0.62rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #2e1d2c; border: 1.5px solid var(--ink); white-space: nowrap; }
+.peep-badge { width: clamp(60px, 7.6vw, 94px); aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; background: #fbf4e6; border: 2.2px solid var(--ink); box-shadow: 0 10px 22px -12px rgba(46, 29, 44, 0.38); display: block; }
+.peep-badge--center { width: clamp(66px, 8.4vw, 106px); }
+.peep-badge img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+.g-bub { margin-bottom: 0.42rem; padding: 0.24rem 0.64rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #2e1d2c; border: 1.8px solid var(--ink); white-space: nowrap; }
 .bub-gold { background: #f5cc6b; } .bub-mint { background: #d4e5ca; } .bub-coral { background: #eeae9b; } .bub-cream { background: #fff8ed; }
 .finale-cta { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; pointer-events: auto; will-change: transform, opacity; }
 .finale-cta h2 { font-size: clamp(2rem, 3.8vw, 3rem); }
@@ -260,8 +254,10 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .credit-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.2rem 0.8rem; padding: 0.42rem 0; border-bottom: 1px solid var(--hairline); font-size: 0.82rem; }
 
 @media (max-width: 768px) {
-  .room-window { left: 6%; top: 9%; width: 96px; height: 118px; }
-  .profile-rig { width: min(330px, 84vw); }
+  .room-window-art { left: 4%; top: 8.5%; width: 108px; }
+  .profile-rig { width: min(370px, 92vw); bottom: 18.2%; }
+  .peep-badge { width: 58px; }
+  .peep-badge--center { width: 64px; }
   .film-lang-switch { gap: 0.62rem; }
   .lang-btn { font-size: 0.76rem; }
   .pip-tether { display: none; }

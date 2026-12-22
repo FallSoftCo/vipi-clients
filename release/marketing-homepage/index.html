@@ -20,11 +20,11 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=b784f7e29630" />
+    <link rel="stylesheet" href="/home.css?v=787538ec8366" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=91d819d788e5" />
-    <link rel="modulepreload" href="/film-engine.js?v=58c8705b3d4d" />
-    <script type="module" src="/home.js?v=36edab108720"></script>
+    <link rel="modulepreload" href="/film-engine.js?v=e20942f11d82" />
+    <script type="module" src="/home.js?v=a056b855db2c"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -56,38 +56,10 @@
             <canvas id="film-globe-canvas" width="1440" height="900" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
           </div>
 
-          <!-- Architectural city grid & home-window portal (zooms smoothly past viewport) -->
+          <!-- Hand-inked aerial city map & cozy house facade portal (zooms smoothly straight through the glowing window!) -->
           <div class="layer layer--portal" id="ly-portal" aria-hidden="true">
-            <svg class="portal-city" id="p-city" viewBox="0 0 600 600">
-              <path d="M0 100 H600 M0 200 H600 M0 300 H600 M0 400 H600 M0 500 H600 M100 0 V600 M200 0 V600 M300 0 V600 M400 0 V600 M500 0 V600" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              <path d="M0 240 H600 M240 0 V600 M360 0 V600 M0 360 H600" stroke="currentColor" stroke-opacity="0.12" stroke-width="6" vector-effect="non-scaling-stroke"/>
-              <rect x="24" y="28" width="60" height="56" rx="6" class="f-land-soft"/>
-              <rect x="118" y="24" width="66" height="60" rx="6" class="f-sage-soft"/>
-              <rect x="218" y="28" width="68" height="54" rx="6" class="f-land-soft"/>
-              <rect x="416" y="24" width="68" height="60" rx="6" class="f-coral-soft"/>
-              <rect x="514" y="34" width="62" height="50" rx="6" class="f-land-soft"/>
-              <rect x="28" y="122" width="56" height="62" rx="6" class="f-coral-soft"/>
-              <rect x="122" y="120" width="60" height="62" rx="6" class="f-land-soft"/>
-              <rect x="318" y="122" width="66" height="58" rx="6" class="f-sage-soft"/>
-              <rect x="418" y="122" width="64" height="62" rx="6" class="f-land-soft"/>
-              <rect x="516" y="124" width="62" height="58" rx="6" class="f-sage-soft"/>
-              <rect x="26" y="256" width="58" height="86" rx="6" class="f-sage-soft"/>
-              <rect x="118" y="258" width="96" height="84" rx="6" class="f-land-soft"/>
-              <rect x="256" y="256" width="88" height="88" rx="10" class="f-gold-fill" stroke="currentColor" stroke-width="2.4" vector-effect="non-scaling-stroke"/>
-              <circle cx="300" cy="300" r="10" class="f-berry-fill"/>
-              <rect x="386" y="258" width="92" height="84" rx="6" class="f-coral-soft"/>
-              <rect x="514" y="258" width="62" height="82" rx="6" class="f-land-soft"/>
-              <rect x="24" y="418" width="62" height="64" rx="6" class="f-land-soft"/>
-              <rect x="122" y="416" width="64" height="68" rx="6" class="f-coral-soft"/>
-              <rect x="318" y="418" width="66" height="62" rx="6" class="f-land-soft"/>
-              <rect x="418" y="418" width="64" height="66" rx="6" class="f-sage-soft"/>
-              <rect x="516" y="416" width="62" height="66" rx="6" class="f-coral-soft"/>
-            </svg>
-            <svg class="portal-home" id="p-home" viewBox="0 0 420 420">
-              <path d="M60 190 L210 72 L360 190 V360 H60 Z" class="f-card-fill" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-              <rect x="148" y="206" width="124" height="96" rx="8" class="f-gold-fill" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              <path d="M210 206 V302 M148 254 H272" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
-            </svg>
+            <img class="portal-city" id="p-city" src="/assets/art/city-map.svg?v=dfbb9affb27f" alt="" width="640" height="640" loading="eager" decoding="async" />
+            <img class="portal-home" id="p-home" src="/assets/art/home-facade.svg?v=d701e746c794" alt="" width="480" height="460" loading="eager" decoding="async" />
           </div>
 
           <!-- Title frame (flies past lens into Maya's chat) -->
@@ -123,50 +95,29 @@
           <!-- SINGLE CONNECTED INTERIOR STAGE: Room wall + Side-profile silhouette w/ glowing brain + Phone + PiP + Group push-nav -->
           <div class="layer layer--room" id="ly-room">
             <div class="room-backdrop" id="room-backdrop" aria-hidden="true">
-              <div class="room-window"><span class="rw-mullion-v"></span><span class="rw-mullion-h"></span><span class="rw-sill"></span></div>
+              <img class="room-window-art" src="/assets/art/room-window.svg?v=d3164b9843b2" alt="" width="260" height="320" loading="eager" decoding="async" />
+              <div class="room-rug"></div>
               <div class="room-floor"></div>
             </div>
 
-            <!-- Whole-person graceful side-profile silhouette (facing right, seated on chair, holding phone) + NON-GOREY glowing golden side-profile brain -->
+            <!-- Hand-drawn CC0 Open Doodles whole-person seated side profile (facing right, holding device, coffee & plant) + glowing golden side-profile brain -->
             <div class="profile-rig" id="profile-rig">
-              <svg class="profile-svg" viewBox="0 0 420 460" aria-label="Full side-profile silhouette of delighted user with glowing golden brain">
-                <!-- Soft warm ambient halo centered behind side-profile brain -->
-                <g id="brain-halo-grp">
-                  <circle cx="174" cy="108" r="96" class="brain-halo-1"/>
-                  <circle cx="174" cy="108" r="64" class="brain-halo-2"/>
-                  <circle cx="174" cy="108" r="44" class="brain-halo-3"/>
-                </g>
-                <!-- Minimal chair grounded firmly at y=444 -->
-                <g class="sil-chair" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M108 214 L120 342 L222 342" stroke-width="6"/>
-                  <path d="M122 342 L114 444 M206 342 L214 444" stroke-width="5"/>
-                </g>
-                <!-- Graceful full seated side-profile silhouette facing right -->
-                <path class="sil-body" d="M148 202 C128 214 122 252 128 310 C130 330 144 342 164 342 L220 342 C230 342 238 350 242 362 L262 436 C264 442 270 444 278 444 L298 444 C304 444 304 434 296 431 L279 426 L264 340 C262 324 250 314 232 314 L196 314 L198 286 L244 298 C256 301 268 298 278 290 L296 276 C301 271 296 261 288 264 L258 278 L212 260 C206 232 198 208 184 202 Z"/>
-                <!-- Elegant side-profile neck & head (facing right: brow, gentle nose, smiling lips, soft chin) -->
-                <path class="sil-body" d="M152 204 L154 170 C132 158 122 138 122 110 C122 70 148 44 182 44 C208 44 228 60 232 86 L232 98 L244 116 C247 120 244 125 239 127 L233 129 L235 136 C235 140 230 143 226 143 L228 149 C228 156 221 164 209 166 L194 168 L196 204 Z"/>
-                <!-- Subtle joyful side-profile smile highlight -->
-                <path d="M227 141 Q218 146 211 140" fill="none" stroke="#ffe588" stroke-width="2.4" stroke-linecap="round" id="sil-smile"/>
-                <!-- Phone held naturally in hand -->
-                <rect x="292" y="236" width="22" height="44" rx="5" class="sil-phone"/>
-                <rect x="296" y="244" width="14" height="22" rx="2" class="f-gold-fill"/>
-                <!-- FULL SOLID GLOWING SIDE-PROFILE BRAIN (smooth, graceful, non-gorey) -->
-                <path id="brain-profile-solid" class="brain-solid" d="M144 114 C138 98 142 76 160 66 C176 58 200 60 214 73 C224 83 225 101 216 113 C210 122 199 124 188 121 C180 119 173 123 164 127 C155 130 147 124 144 114 Z"/>
-                <!-- Smooth stylized brain stem / cerebellum curve -->
-                <path id="brain-profile-stem" class="brain-stem" d="M171 124 Q165 137 173 147 Q182 137 185 122"/>
-                <!-- Clean glowing cortical fold waves (non-gorey luminous ribbons) -->
-                <path class="brain-sulcus" d="M153 93 Q170 81 190 89 Q202 95 210 87"/>
-                <path class="brain-sulcus" d="M159 108 Q174 98 195 106"/>
-                <path class="brain-sulcus" d="M161 79 Q177 70 194 76"/>
-                <path class="brain-sulcus" d="M178 86 Q173 102 183 113"/>
-                <path class="brain-sulcus" d="M196 98 Q203 106 198 116"/>
-                <!-- Floating tiny gold acquisition sparks rising gently -->
-                <g id="brain-sparks" aria-hidden="true">
-                  <circle cx="148" cy="48" r="4" class="f-gold-fill"/>
-                  <circle cx="195" cy="34" r="3.2" class="f-coral-fill"/>
-                  <circle cx="228" cy="52" r="3.6" class="f-gold-fill"/>
-                </g>
-              </svg>
+              <div class="reader-stage">
+                <img class="reader-art" src="/assets/art/reader-side.svg?v=712a5384e43c" alt="Seated side-profile reader smiling at phone beside coffee and plant" width="1024" height="768" loading="eager" decoding="async" />
+                <div class="brain-xray-anchor" id="brain-halo-grp" aria-hidden="true">
+                  <span class="xray-halo xray-halo--outer"></span>
+                  <span class="xray-halo xray-halo--mid"></span>
+                  <span class="xray-halo xray-halo--skull"></span>
+                  <img class="brain-glow-img" id="brain-profile-solid" src="/assets/art/brain-glow.svg?v=14954501a4e6" alt="" width="36" height="36" loading="eager" decoding="async" />
+                  <svg class="brain-sparks-svg" id="brain-sparks" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="22" cy="18" r="3.6" class="f-gold-fill"/>
+                    <circle cx="62" cy="8" r="3" class="f-coral-fill"/>
+                    <circle cx="98" cy="24" r="3.4" class="f-gold-fill"/>
+                    <circle cx="14" cy="54" r="2.6" class="f-gold-fill"/>
+                    <circle cx="108" cy="58" r="2.8" class="f-coral-fill"/>
+                  </svg>
+                </div>
+              </div>
             </div>
 
             <!-- Interactive Phone Stage (DM screen <-> Group Chat physical push-nav slide!) -->
@@ -202,13 +153,8 @@
             <div class="pip-card" id="f-pip-card">
               <div class="pip-tether" aria-hidden="true"></div>
               <div class="pip-studio" aria-hidden="true">
-                <svg viewBox="0 0 120 120">
-                  <circle cx="60" cy="60" r="56" class="pip-bg"/>
-                  <circle cx="52" cy="48" r="16" class="dive-fill-skin" stroke="currentColor" stroke-width="2"/>
-                  <path d="M24 106 C24 80 36 68 52 68 C68 68 80 80 80 106" class="dive-fill-coral" stroke="currentColor" stroke-width="2"/>
-                  <rect x="82" y="48" width="12" height="24" rx="6" class="dive-fill-berry" stroke="currentColor" stroke-width="1.8"/>
-                  <path d="M76 62 C76 76 100 76 100 62 M88 73 V92 M78 92 H98" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
+                <div class="pip-avatar"><img src="/assets/art/voice-speaker.svg?v=3fd47234944d" alt="" width="704" height="704" loading="eager" decoding="async" /></div>
+                <span class="pip-mic-badge"><img src="/assets/art/ic-mic.svg?v=40927c33df0f" alt="" width="24" height="24" loading="eager" decoding="async" /></span>
               </div>
               <div class="pip-body">
                 <p class="pip-word" id="f-pip-word" lang="ja">コーヒー</p>
@@ -253,11 +199,11 @@
             <!-- 5 friends literally walk/glide in from left & right edges to gather around the table! -->
             <div class="finale-gather" id="finale-gather">
               <div class="gather-row">
-                <div class="g-friend g-friend--l2"><span class="g-bub bub-gold">Mambo!</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-3" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-gold-fill" stroke="currentColor" stroke-width="2"/></svg></div>
-                <div class="g-friend g-friend--l1"><span class="g-bub bub-mint" lang="ja">コーヒー</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-1" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-sage-soft" stroke="currentColor" stroke-width="2"/></svg></div>
-                <div class="g-friend g-friend--c"><span class="g-bub bub-coral" lang="fr">gâteau</span><svg viewBox="0 0 90 120"><circle cx="45" cy="30" r="22" class="skin-4" stroke="currentColor" stroke-width="2"/><path d="M36 36 Q45 44 54 36" fill="none" stroke="#fff8ed" stroke-width="2" stroke-linecap="round"/><path d="M10 118 C10 68 24 54 45 54 C66 54 80 68 80 118 Z" class="f-berry-fill" stroke="currentColor" stroke-width="2"/></svg></div>
-                <div class="g-friend g-friend--r1"><span class="g-bub bub-cream" lang="ar" dir="rtl">قهوة</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-2" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-coral-soft" stroke="currentColor" stroke-width="2"/></svg></div>
-                <div class="g-friend g-friend--r2"><span class="g-bub bub-gold">¡Hola!</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-1" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-gold-fill" stroke="currentColor" stroke-width="2"/></svg></div>
+                <div class="g-friend g-friend--l2"><span class="g-bub bub-gold">Mambo!</span><span class="peep-badge"><img src="/assets/art/friend-sw.svg?v=58da21c087b1" alt="Friend speaking Swahili" width="704" height="704" loading="eager" decoding="async"/></span></div>
+                <div class="g-friend g-friend--l1"><span class="g-bub bub-mint" lang="ja">コーヒー</span><span class="peep-badge"><img src="/assets/art/friend-jp.svg?v=f7a4ed185e98" alt="Friend speaking Japanese" width="704" height="704" loading="eager" decoding="async"/></span></div>
+                <div class="g-friend g-friend--c"><span class="g-bub bub-coral" lang="fr">gâteau</span><span class="peep-badge peep-badge--center"><img src="/assets/art/friend-fr.svg?v=719cda9c826e" alt="Friend speaking French" width="704" height="704" loading="eager" decoding="async"/></span></div>
+                <div class="g-friend g-friend--r1"><span class="g-bub bub-cream" lang="ar" dir="rtl">قهوة</span><span class="peep-badge"><img src="/assets/art/friend-ar.svg?v=51631f1eb5f6" alt="Friend speaking Arabic" width="704" height="704" loading="eager" decoding="async"/></span></div>
+                <div class="g-friend g-friend--r2"><span class="g-bub bub-gold">¡Hola!</span><span class="peep-badge"><img src="/assets/art/friend-es.svg?v=55a6ed33dec1" alt="Friend speaking Spanish" width="704" height="704" loading="eager" decoding="async"/></span></div>
               </div>
               <div class="finale-cta" id="finale-cta">
                 <h2>Fluency with friends.</h2>
@@ -373,6 +319,7 @@
       <div class="credits-body">
         <div data-credits-notices></div>
         <div class="credits-list" data-credits-list></div>
+        <p class="credits-notice">Illustrations: Open Peeps &amp; Open Doodles by Pablo Stanley (CC0 1.0). Brain illustration adapted from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> (CC-BY 4.0). Microphone icon: <a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer">Tabler Icons</a> (MIT). World map geometry: Natural Earth 110m (Public Domain).</p>
       </div>
     </dialog>
   </body>

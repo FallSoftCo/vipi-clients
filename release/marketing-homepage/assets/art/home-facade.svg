@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 460">
+  <style>
+    :root { --ink:#2E1D2C; --wall:#FFFDF8; --wall2:#F1E5CE; --roof:#D97E6B; --roof2:#C46A58; --gold:#F5CC6B; --glow:#FFE99C; --sage:#76A885; --sage2:#4F8263; --berry:#8D3652; --curtain:#F5E8D2; --wood:#B88762; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink:#F7ECE0; --wall:#2E2330; --wall2:#382B3A; --roof:#A6564A; --roof2:#8C443B; --gold:#F5CC6B; --glow:#FFF0AA; --sage:#4F876A; --sage2:#3B6B52; --berry:#F49AAE; --curtain:#47374A; --wood:#825D44; }
+    }
+    .ln { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <!-- Ground line & flanking bushes -->
+  <path d="M18 398 H462" class="ln" stroke-opacity="0.5"/>
+  <!-- Left tree canopy -->
+  <path d="M74 398 V292" class="ln" stroke-width="6"/>
+  <path d="M74 334 L54 306 M74 320 L92 296" class="ln" stroke-width="3.5"/>
+  <ellipse cx="68" cy="260" rx="44" ry="52" fill="var(--sage)" class="ln"/>
+  <ellipse cx="90" cy="276" rx="28" ry="30" fill="var(--sage2)" stroke="var(--ink)" stroke-width="2.2"/>
+  <path d="M56 244 Q68 232 82 246" fill="none" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Right soft shrub + lamp post -->
+  <circle cx="404" cy="376" r="24" fill="var(--sage)" class="ln"/>
+  <circle cx="426" cy="384" r="16" fill="var(--sage2)" class="ln"/>
+  <rect x="380" y="380" width="60" height="18" rx="4" fill="var(--wall2)" class="ln"/>
+
+  <!-- House chimney & gentle breeze puff -->
+  <rect x="306" y="76" width="34" height="68" rx="4" fill="var(--roof2)" class="ln"/>
+  <rect x="300" y="68" width="46" height="12" rx="4" fill="var(--wall2)" class="ln"/>
+  <path d="M324 54 C324 44 336 42 338 34 C340 26 350 26 352 30" fill="none" stroke="var(--ink)" stroke-opacity="0.3" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Main cottage/apartment body -->
+  <path d="M98 192 L240 68 L382 192 V398 H98 Z" fill="var(--wall)" class="ln"/>
+  <!-- Subtle horizontal plaster/clapboard lines -->
+  <g stroke="var(--ink)" stroke-opacity="0.08" stroke-width="1.8">
+    <path d="M108 214 H372 M108 352 H372 M108 374 H372"/>
+  </g>
+  <!-- Terracotta pitched roof eaves with scalloped tile hints -->
+  <path d="M74 202 L240 54 L406 202 L386 218 L240 88 L94 218 Z" fill="var(--roof)" class="ln"/>
+  <path d="M148 158 H332 M186 122 H294" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round"/>
+  <!-- Attic circular vent window -->
+  <circle cx="240" cy="144" r="20" fill="var(--gold)" class="ln"/>
+  <path d="M240 124 V164 M220 144 H260" class="ln" stroke-width="1.8"/>
+
+  <!-- HERO PORTAL: Large warmly glowing multi-pane window (dead center x=240, y=268!) -->
+  <rect x="164" y="206" width="152" height="122" rx="10" fill="var(--wall2)" class="ln"/>
+  <rect x="174" y="216" width="132" height="102" rx="6" fill="var(--gold)" class="ln"/>
+  <!-- Inner warm glow & subtle silhouette of lamp + plant inside the room -->
+  <rect x="184" y="226" width="112" height="82" rx="4" fill="var(--glow)" opacity="0.65"/>
+  <path d="M246 308 V276 M232 276 L260 276 L254 256 L238 256 Z" fill="var(--berry)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Sheer draped curtains inside corners -->
+  <path d="M174 216 Q204 246 184 318 H174 Z" fill="var(--curtain)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.8"/>
+  <path d="M306 216 Q276 246 296 318 H306 Z" fill="var(--curtain)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.8"/>
+  <!-- Crisp window mullions -->
+  <path d="M240 216 V318 M174 268 H306" class="ln" stroke-width="2.6"/>
+  <!-- Wooden windowsill & lush flower box -->
+  <rect x="154" y="324" width="172" height="14" rx="5" fill="var(--wood)" class="ln"/>
+  <rect x="174" y="336" width="132" height="22" rx="4" fill="var(--roof)" class="ln"/>
+  <g fill="var(--sage)" stroke="var(--ink)" stroke-width="1.6">
+    <circle cx="196" cy="333" r="8"/><circle cx="216" cy="330" r="9"/><circle cx="240" cy="333" r="8"/><circle cx="264" cy="330" r="9"/><circle cx="284" cy="333" r="8"/>
+  </g>
+  <g fill="#FFF8ED">
+    <circle cx="204" cy="328" r="3"/><circle cx="256" cy="326" r="3.2"/><circle cx="278" cy="330" r="2.6"/>
+  </g>
+</svg>
