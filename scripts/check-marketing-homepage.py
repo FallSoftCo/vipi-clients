@@ -30,9 +30,10 @@ BANNED_JARGON = re.compile(
 BANNED_EMOJI = re.compile(r"[✨🔒🎙🔊🛡⚓]")
 BANNED_DARK_HEX = re.compile(r"#(?:271928|1c131d|251926|17111a)\b", re.I)
 BANNED_EXCHANGE_COPY = re.compile(
-    r"\b(?:learn theirs|chat in your language\.\s*learn theirs|language exchange|language partner|pen pal)\b",
+    r"\b(?:learn theirs|chat in your language\.\s*learn theirs|language exchange|language partner|pen pal|immersion off)\b",
     re.I,
 )
+BANNED_FAKE_MODE = re.compile(r"\bMedium\b")
 ANTI_SLOGAN = re.compile(
     r"\b(?:not\s+(?:just|a|an|robotic|synthetic)|no\s+[^,.]{1,20},\s*no\s+[^,.]{1,20},\s*just)\b",
     re.I,
@@ -78,7 +79,14 @@ def static_checks() -> list[str]:
             errors.append(f"{name}: banned UI emoji chrome found: {sorted(set(em))}")
     exm = BANNED_EXCHANGE_COPY.findall(html_no_comments)
     if exm:
-        errors.append(f"index.html: banned language-exchange framing found: {sorted(set(exm))}")
+        errors.append(f"index.html: banned language-exchange/fake-mode copy found: {sorted(set(exm))}")
+
+    for name, content in [("index.html", html_visible), ("home.js", js)]:
+        if BANNED_FAKE_MODE.search(content):
+            errors.append(f"{name}: fake 'Medium' immersion mode found (real app has Shallow and Deep only)")
+
+    if "source-language-select" in html_visible or "header-language-select" in html_visible:
+        errors.append("index.html: legacy language dropdown selects must remain removed")
 
     for name, content in [("index.html", html_no_comments), ("home.css", css)]:
         dm = BANNED_DARK_HEX.findall(content)
@@ -224,6 +232,31 @@ def runtime_checks() -> tuple[list[str], dict]:
                 if console_errors:
                     errors.append(f"{name}: console errors: {console_errors}")
                 page.close()
+            expected_h1 = {
+                0: "Your friends are now bilingual.",
+                1: "Acquire Spanish while you text friends.",
+                2: "Acquire a language in your daily chats.",
+                3: "Text in English. Acquire Spanish on your phone.",
+            }
+            for v_idx, want_h1 in expected_h1.items():
+                vp = browser.new_page(viewport={"width": 1440, "height": 900})
+                vp.goto(f"http://127.0.0.1:18893/?hero={v_idx}", wait_until="networkidle")
+                got = vp.locator("#headline").inner_text().strip()
+                ov = vp.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+                if got != want_h1:
+                    errors.append(f"hero={v_idx}: expected H1 {want_h1!r}, got {got!r}")
+                if ov:
+                    errors.append(f"hero={v_idx}: horizontal overflow on desktop")
+                if v_idx == 1:
+                    vp.locator('.hero-lang-pill[data-hero-lang="ja"]').click()
+                    if vp.locator("#headline").inner_text().strip() != "Acquire Japanese while you text friends.":
+                        errors.append("hero=1 + ja click did not update H1 to Japanese")
+                    if "コーヒー" not in vp.locator("#you-r1").inner_text():
+                        errors.append("ja click did not update Your phone bubble to コーヒー")
+                    vp.locator('.hero-lang-pill[data-hero-lang="fr"]').click()
+                    if "German" not in vp.locator("#mom-learning").inner_text():
+                        errors.append("fr click did not flip Mom to Learning German")
+                vp.close()
             browser.close()
     finally:
         srv.terminate()

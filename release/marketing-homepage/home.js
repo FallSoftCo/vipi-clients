@@ -1,8 +1,4 @@
-import {
-  buildPairConversation,
-  langBySlug,
-  studioVoiceData,
-} from './demo-conversation.js?v=7cb23c1c3fbf';
+import { studioVoiceData } from './demo-conversation.js?v=7cb23c1c3fbf';
 
 const clips = studioVoiceData?.clips || {};
 const slowByCard = new WeakMap();
@@ -116,7 +112,6 @@ function initVoiceCards() {
     const speedCells = [...card.querySelectorAll('.speed-cell')];
     const creditEl = card.querySelector('.voice-credit');
 
-    // Verify per-word speaker attribution matches canonical clip metadata
     if (clip && creditEl && clip.speaker) {
       const langLabel = card.dataset.langLabel || clip.lang.toUpperCase();
       creditEl.textContent = `${langLabel} \u00b7 ${clip.speaker}`;
@@ -258,64 +253,139 @@ function initCreditsDialog() {
   });
 }
 
-function renderHeroTurn(pair, idx, mode) {
-  const turn = pair.thread[idx];
-  if (!turn) return '';
-  if (mode === 'deep') {
-    const dir = pair.rtl ? 'rtl' : 'ltr';
-    return `<span lang="${escapeHtml(pair.code)}" dir="${dir}">${escapeHtml(turn.deep)}</span>`;
+const HERO_STORAGE_KEY = 'vipi_hero_variant';
+const HERO_VARIANTS = [
+  {
+    h1: () => 'Your friends are now bilingual.',
+    sub: 'Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.',
+  },
+  {
+    h1: (lang) => `Acquire ${lang} while you text friends.`,
+    sub: 'Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.',
+  },
+  {
+    h1: () => 'Acquire a language in your daily chats.',
+    sub: 'Free, encrypted messaging for friends and family. Everyone types normally, and each phone translates into the language you pick.',
+  },
+  {
+    h1: (lang) => `Text in English. Acquire ${lang} on your phone.`,
+    sub: 'Vipi is a free, encrypted messenger. You and your friends each pick a language, and every message shows words from it.',
+  },
+];
+
+const PHONE_LANGS = {
+  es: {
+    name: 'Spanish',
+    dir: 'ltr',
+    r1: ['Grabbing ', 'café', ' and ', 'pan', '.'],
+    r2: ['See you at ', 'casa', '.'],
+  },
+  ja: {
+    name: 'Japanese',
+    dir: 'ltr',
+    r1: ['Grabbing ', 'コーヒー', ' and ', 'パン', '.'],
+    r2: ['See you at ', '家', '.'],
+  },
+  fr: {
+    name: 'French',
+    dir: 'ltr',
+    r1: ['Grabbing ', 'café', ' and ', 'pain', '.'],
+    r2: ['See you at ', 'maison', '.'],
+  },
+  ar: {
+    name: 'Arabic',
+    dir: 'rtl',
+    r1: ['Grabbing ', 'قهوة', ' and ', 'خبز', '.'],
+    r2: ['See you at ', 'البيت', '.'],
+  },
+  de: {
+    name: 'German',
+    dir: 'ltr',
+    r1: ['Grabbing ', 'Kaffee', ' and ', 'Brot', '.'],
+    r2: ['See you at ', 'Hause', '.'],
+  },
+};
+
+function renderTwinBubble(code, cfg, parts) {
+  const mk = (word) =>
+    `<mark lang="${escapeHtml(code)}" dir="${cfg.dir}">${escapeHtml(word)}</mark>`;
+  if (parts.length === 5) {
+    return `${escapeHtml(parts[0])}${mk(parts[1])}${escapeHtml(parts[2])}${mk(parts[3])}${escapeHtml(parts[4])}`;
   }
-  const [pre, word, post] = turn.shallow || ['', '', ''];
-  if (!word) return escapeHtml(turn.original || pre);
-  const dir = pair.rtl ? 'rtl' : 'ltr';
-  return `${escapeHtml(pre)}<mark lang="${escapeHtml(pair.code)}" dir="${dir}">${escapeHtml(word)}</mark>${escapeHtml(post)}`;
+  return `${escapeHtml(parts[0])}${mk(parts[1])}${escapeHtml(parts[2])}`;
 }
 
-function initHeroChat() {
-  const history = document.getElementById('hero-chat-history');
-  const modeTag = document.getElementById('hero-mode-tag');
-  const fromSel = document.getElementById('source-language-select');
-  const toSel = document.getElementById('header-language-select');
-  if (!history || !modeTag) return;
-
-  let fromCode = 'en';
-  let toCode = 'es';
-  let mode = 'shallow';
-  const indices = [0, 1, 2];
-
-  const render = () => {
-    const pair = buildPairConversation(fromCode, toCode);
-    modeTag.textContent = mode === 'deep' ? 'Deep' : 'Shallow';
-    const bubbles = [...history.querySelectorAll('.message-text')];
-    bubbles.forEach((el, i) => {
-      el.innerHTML = renderHeroTurn(pair, indices[i], mode);
-    });
-  };
-
-  const syncFromSelects = () => {
-    const fromMeta = langBySlug(fromSel?.value || 'english');
-    const toMeta = langBySlug(toSel?.value || 'spanish');
-    fromCode = fromMeta?.c || 'en';
-    toCode = toMeta?.c || 'es';
-    if (fromCode === toCode) {
-      fromCode = toCode === 'es' ? 'en' : 'es';
-    }
-    render();
-  };
-
-  fromSel?.addEventListener('change', syncFromSelects);
-  toSel?.addEventListener('change', syncFromSelects);
-
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!reduced) {
-    setInterval(() => {
-      mode = mode === 'shallow' ? 'deep' : 'shallow';
-      render();
-    }, 5200);
+function resolveHeroVariant() {
+  const params = new URLSearchParams(location.search);
+  const override = params.get('hero');
+  if (override !== null && /^[0-3]$/.test(override)) {
+    return Number(override);
   }
+  try {
+    const raw = localStorage.getItem(HERO_STORAGE_KEY);
+    if (raw === null) {
+      localStorage.setItem(HERO_STORAGE_KEY, '0');
+      return 0;
+    }
+    const next = ((parseInt(raw, 10) || 0) + 1) % HERO_VARIANTS.length;
+    localStorage.setItem(HERO_STORAGE_KEY, String(next));
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
+function initHeroTwinPhones() {
+  const h1El = document.getElementById('headline');
+  const leadEl = document.getElementById('hero-lead');
+  const momSub = document.getElementById('mom-learning');
+  const momR1 = document.getElementById('mom-r1');
+  const momR2 = document.getElementById('mom-r2');
+  const youSub = document.getElementById('you-learning');
+  const youR1 = document.getElementById('you-r1');
+  const youR2 = document.getElementById('you-r2');
+  const pills = [...document.querySelectorAll('.hero-lang-pill[data-hero-lang]')];
+  if (!h1El || !leadEl || !youR1 || !youR2) return;
+
+  const variantIdx = resolveHeroVariant();
+  let activeLang = 'es';
+
+  const apply = () => {
+    const youCfg = PHONE_LANGS[activeLang] || PHONE_LANGS.es;
+    // Flip Mom to German when user picks French so both phones visibly differ
+    const momCode = activeLang === 'fr' ? 'de' : 'fr';
+    const momCfg = PHONE_LANGS[momCode];
+
+    const v = HERO_VARIANTS[variantIdx];
+    h1El.textContent = v.h1(youCfg.name);
+    leadEl.textContent = v.sub;
+
+    if (momSub) momSub.textContent = `Learning ${momCfg.name}`;
+    if (momR1) momR1.innerHTML = renderTwinBubble(momCode, momCfg, momCfg.r1);
+    if (momR2) momR2.innerHTML = renderTwinBubble(momCode, momCfg, momCfg.r2);
+
+    if (youSub) youSub.textContent = `Learning ${youCfg.name}`;
+    youR1.innerHTML = renderTwinBubble(activeLang, youCfg, youCfg.r1);
+    youR2.innerHTML = renderTwinBubble(activeLang, youCfg, youCfg.r2);
+
+    for (const pill of pills) {
+      const on = pill.dataset.heroLang === activeLang;
+      pill.classList.toggle('is-active', on);
+      pill.setAttribute('aria-pressed', String(on));
+    }
+  };
+
+  for (const pill of pills) {
+    pill.addEventListener('click', () => {
+      activeLang = pill.dataset.heroLang || 'es';
+      apply();
+    });
+  }
+
+  apply();
 }
 
 initVoiceCards();
 initTapToHear();
 initCreditsDialog();
-initHeroChat();
+initHeroTwinPhones();
