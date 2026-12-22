@@ -1565,4 +1565,33 @@
     <string name="guest_error_account_already_exists" formatted="false">An account with that sign-in already exists.</string>
     <string name="guest_error_attestation_failed" formatted="false">We couldn’t verify this device. Please try again or sign in.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">Waiting for your friend to finish setting up their invite.</string>
+    <string name="inbox_filter_all" formatted="false">All</string>
+    <string name="inbox_filter_unread" formatted="false">Unread</string>
+    <string name="inbox_filter_groups" formatted="false">Groups</string>
+    <string name="inbox_filter_unread_empty" formatted="false">No unread chats</string>
+    <string name="inbox_filter_groups_empty" formatted="false">No group chats yet</string>
+    <string name="inbox_select_action" formatted="false">Select</string>
+    <string name="inbox_select_done" formatted="false">Done</string>
+    <string name="inbox_select_all" formatted="false">Select all</string>
+    <string name="inbox_selected_count">%1$d selected</string>
+    <string name="inbox_archived_row">Archived (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">Archived</string>
+    <string name="inbox_archived_empty" formatted="false">No archived chats</string>
+    <string name="inbox_action_pin" formatted="false">Pin</string>
+    <string name="inbox_action_unpin" formatted="false">Unpin</string>
+    <string name="inbox_action_archive" formatted="false">Archive</string>
+    <string name="inbox_action_unarchive" formatted="false">Unarchive</string>
+    <string name="inbox_action_mark_read" formatted="false">Mark read</string>
+    <string name="inbox_action_mark_unread" formatted="false">Mark unread</string>
+    <string name="inbox_action_read_short" formatted="false">Read</string>
+    <string name="inbox_action_unread_short" formatted="false">Unread</string>
+    <string name="inbox_action_delete_count">Delete (%1$d)</string>
+    <string name="inbox_bulk_delete_title">Delete %1$d chats?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">Selected direct conversations will be deleted from this device. Selected groups will be left.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">Messages in these conversations will be deleted from this device. This doesn’t delete them on the other person’s device.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">Transfer ownership before leaving a group you own.</string>
+    <string name="inbox_pin_limit_reached">You can pin up to %1$d chats.</string>
+    <string name="inbox_badge_pinned" formatted="false">Pinned</string>
+    <string name="inbox_badge_muted" formatted="false">Muted</string>
+    <string name="inbox_badge_unread_dot" formatted="false">Unread</string>
 </resources>

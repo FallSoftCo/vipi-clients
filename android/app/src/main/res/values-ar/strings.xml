@@ -1543,4 +1543,33 @@
     <string name="guest_error_account_already_exists" formatted="false">يوجد حساب مسجّل بهذا العنوان بالفعل.</string>
     <string name="guest_error_attestation_failed" formatted="false">تعذّر التحقق من هذا الجهاز. حاول مرة أخرى أو سجّل الدخول.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">في انتظار صديقك لإنهاء إعداد دعوته.</string>
+    <string name="inbox_filter_all" formatted="false">الكل</string>
+    <string name="inbox_filter_unread" formatted="false">غير مقروءة</string>
+    <string name="inbox_filter_groups" formatted="false">المجموعات</string>
+    <string name="inbox_filter_unread_empty" formatted="false">لا توجد دردشات غير مقروءة</string>
+    <string name="inbox_filter_groups_empty" formatted="false">لا توجد دردشات جماعية بعد</string>
+    <string name="inbox_select_action" formatted="false">تحديد</string>
+    <string name="inbox_select_done" formatted="false">تم</string>
+    <string name="inbox_select_all" formatted="false">تحديد الكل</string>
+    <string name="inbox_selected_count">تم تحديد %1$d</string>
+    <string name="inbox_archived_row">المؤرشفة (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">المؤرشفة</string>
+    <string name="inbox_archived_empty" formatted="false">لا توجد دردشات مؤرشفة</string>
+    <string name="inbox_action_pin" formatted="false">تثبيت</string>
+    <string name="inbox_action_unpin" formatted="false">إلغاء التثبيت</string>
+    <string name="inbox_action_archive" formatted="false">أرشفة</string>
+    <string name="inbox_action_unarchive" formatted="false">إلغاء الأرشفة</string>
+    <string name="inbox_action_mark_read" formatted="false">وضع علامة كمقروء</string>
+    <string name="inbox_action_mark_unread" formatted="false">وضع علامة كغير مقروء</string>
+    <string name="inbox_action_read_short" formatted="false">مقروء</string>
+    <string name="inbox_action_unread_short" formatted="false">غير مقروء</string>
+    <string name="inbox_action_delete_count">حذف (%1$d)</string>
+    <string name="inbox_bulk_delete_title">حذف %1$d دردشات؟</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">سيتم حذف المحادثات المباشرة المحددة من هذا الجهاز، ومغادرة المجموعات المحددة.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">سيتم حذف الرسائل في هذه المحادثات من هذا الجهاز. لا يؤدي ذلك إلى حذفها من جهاز الطرف الآخر.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">انقل الملكية قبل مغادرة مجموعة تملكها.</string>
+    <string name="inbox_pin_limit_reached">يمكنك تثبيت ما يصل إلى %1$d دردشات.</string>
+    <string name="inbox_badge_pinned" formatted="false">مثبتة</string>
+    <string name="inbox_badge_muted" formatted="false">مكتومة</string>
+    <string name="inbox_badge_unread_dot" formatted="false">غير مقروءة</string>
 </resources>

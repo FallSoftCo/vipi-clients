@@ -1473,4 +1473,33 @@
     <string name="guest_error_account_already_exists" formatted="false">そのログイン情報のアカウントは既に存在します。</string>
     <string name="guest_error_attestation_failed" formatted="false">この端末を確認できませんでした。再試行するかサインインしてください。</string>
     <string name="guest_error_awaiting_inviter" formatted="false">友だちが招待を完了するのを待っています。</string>
+    <string name="inbox_filter_all" formatted="false">すべて</string>
+    <string name="inbox_filter_unread" formatted="false">未読</string>
+    <string name="inbox_filter_groups" formatted="false">グループ</string>
+    <string name="inbox_filter_unread_empty" formatted="false">未読のチャットはありません</string>
+    <string name="inbox_filter_groups_empty" formatted="false">グループチャットはまだありません</string>
+    <string name="inbox_select_action" formatted="false">選択</string>
+    <string name="inbox_select_done" formatted="false">完了</string>
+    <string name="inbox_select_all" formatted="false">すべて選択</string>
+    <string name="inbox_selected_count">%1$d件を選択中</string>
+    <string name="inbox_archived_row">アーカイブ (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">アーカイブ</string>
+    <string name="inbox_archived_empty" formatted="false">アーカイブされたチャットはありません</string>
+    <string name="inbox_action_pin" formatted="false">ピン留め</string>
+    <string name="inbox_action_unpin" formatted="false">ピン解除</string>
+    <string name="inbox_action_archive" formatted="false">アーカイブ</string>
+    <string name="inbox_action_unarchive" formatted="false">戻す</string>
+    <string name="inbox_action_mark_read" formatted="false">既読にする</string>
+    <string name="inbox_action_mark_unread" formatted="false">未読にする</string>
+    <string name="inbox_action_read_short" formatted="false">既読</string>
+    <string name="inbox_action_unread_short" formatted="false">未読</string>
+    <string name="inbox_action_delete_count">削除 (%1$d)</string>
+    <string name="inbox_bulk_delete_title">%1$d件のチャットを削除しますか？</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">選択した1対1のチャットはこの端末から削除され、グループからは退出します。</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">これらの会話のメッセージはこの端末から削除されます。相手の端末からは削除されません。</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">所有しているグループから退出する前に、所有権を譲渡してください。</string>
+    <string name="inbox_pin_limit_reached">ピン留めできるチャットは最大%1$d件です。</string>
+    <string name="inbox_badge_pinned" formatted="false">ピン留め済み</string>
+    <string name="inbox_badge_muted" formatted="false">ミュート中</string>
+    <string name="inbox_badge_unread_dot" formatted="false">未読</string>
 </resources>

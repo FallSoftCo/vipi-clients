@@ -31,6 +31,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal fun shouldReplaceListPreferencesSnapshot(
+    currentVersion: Long,
+    expectedVersion: Long,
+): Boolean = currentVersion == expectedVersion
+
 internal fun shouldClearGroupNotificationAfterMarkRead(
     clearNotification: Boolean,
     remainingUnread: Int,
@@ -71,6 +76,9 @@ internal class GroupsSession(
         internal set
 
     var departedGroups by mutableStateOf(cached.filter { activeIDs?.contains(it.id) == false })
+        internal set
+
+    var listPreferences by mutableStateOf(store.allPreferences())
         internal set
 
     var invitations by mutableStateOf(emptyList<GroupInvitation>())
@@ -180,9 +188,62 @@ internal class GroupsSession(
 
     fun unread(id: UUID) = if (closed) 0 else store.unread(id, account)
 
+    internal fun bumpRevision() {
+        revision++
+    }
+
+    @Volatile
+    internal var listPreferencesVersion: Long = 0L
+        private set
+
+    internal fun applyListPreferenceSnapshot(id: UUID, value: GroupPreferences) {
+        listPreferencesVersion++
+        listPreferences = listPreferences + (id to value)
+    }
+
+    internal fun applyListPreferencesSnapshot(values: Map<UUID, GroupPreferences>) {
+        if (values.isNotEmpty()) {
+            listPreferencesVersion++
+            listPreferences = listPreferences + values
+        }
+    }
+
+    internal fun replaceListPreferencesIfFresh(
+        values: Map<UUID, GroupPreferences>,
+        expectedVersion: Long,
+    ): Boolean {
+        if (!shouldReplaceListPreferencesSnapshot(listPreferencesVersion, expectedVersion)) {
+            return false
+        }
+        listPreferences = values
+        return true
+    }
+
+    fun clearManualUnread(id: UUID) {
+        if (closed) return
+        if (store.clearManualUnread(id)) {
+            applyListPreferenceSnapshot(id, store.preferences(id))
+            if (shouldClearGroupNotificationAfterMarkRead(true, unread(id))) {
+                onGroupRead(id)
+            }
+            revision++
+        }
+    }
+
     fun markRead(id: UUID, visible: Set<UUID>, clearNotification: Boolean = true) {
-        if (closed || visible.isEmpty()) return
+        if (closed) return
+        if (visible.isEmpty()) {
+            if (store.clearManualUnread(id)) {
+                applyListPreferenceSnapshot(id, store.preferences(id))
+                if (shouldClearGroupNotificationAfterMarkRead(clearNotification, unread(id))) {
+                    onGroupRead(id)
+                }
+                revision++
+            }
+            return
+        }
         if (store.markMessagesRead(id, visible, account)) {
+            applyListPreferenceSnapshot(id, store.preferences(id))
             if (shouldClearGroupNotificationAfterMarkRead(clearNotification, unread(id))) {
                 onGroupRead(id)
             }
@@ -215,15 +276,134 @@ internal class GroupsSession(
 
     fun mute(id: UUID, value: Boolean) {
         store.preferences(id) { it.copy(muted = value) }
+        applyListPreferenceSnapshot(id, store.preferences(id))
         revision++
     }
 
     suspend fun muteAsync(id: UUID, value: Boolean) {
         if (closed) return
-        withContext(ioDispatcher) {
-            if (!closed) store.preferences(id) { it.copy(muted = value) }
+        val updated =
+            withContext(ioDispatcher) {
+                if (closed) null
+                else {
+                    store.preferences(id) { it.copy(muted = value) }
+                    store.preferences(id)
+                }
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!closed && updated != null) {
+                applyListPreferenceSnapshot(id, updated)
+                revision++
+            }
         }
-        withContext(Dispatchers.Main.immediate) { if (!closed) revision++ }
+    }
+
+    suspend fun updateListPreferencesAsync(
+        ids: Collection<UUID>,
+        change: (GroupPreferences) -> GroupPreferences,
+    ) {
+        if (closed || ids.isEmpty()) return
+        val updated =
+            withContext(ioDispatcher) {
+                if (closed) emptyMap()
+                else
+                    store.vault.transaction {
+                        val changed = LinkedHashMap<UUID, GroupPreferences>()
+                        for (id in ids) {
+                            val old = store.preferencesInTransaction(id)
+                            val next = change(old)
+                            if (next != old) {
+                                store.preferencesInTransactionWrite(id, next)
+                                changed[id] = next
+                            }
+                        }
+                        changed
+                    }
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!closed && updated.isNotEmpty()) {
+                applyListPreferencesSnapshot(updated)
+                revision++
+            }
+        }
+    }
+
+    suspend fun setMuteAndLocalPushLevelAsync(
+        entries: Collection<GroupSnapshot>,
+        muted: Boolean,
+        targetLevelFor: (GroupSnapshot) -> GroupPushLevel,
+    ) {
+        if (closed || entries.isEmpty()) return
+        val result =
+            withContext(ioDispatcher) {
+                if (closed) null
+                else
+                    store.vault.transaction {
+                        val updatedPrefs = LinkedHashMap<UUID, GroupPreferences>()
+                        val updatedGroups = LinkedHashMap<UUID, GroupSnapshot>()
+                        for (entry in entries) {
+                            val old = store.preferencesInTransaction(entry.id)
+                            val next = old.copy(muted = muted)
+                            if (next != old) store.preferencesInTransactionWrite(entry.id, next)
+                            updatedPrefs[entry.id] = next
+                            val desiredLevel =
+                                if (muted) GroupPushLevel.MUTED else targetLevelFor(entry)
+                            if (entry.pushLevel != desiredLevel) {
+                                val updatedGroup = entry.copy(pushLevel = desiredLevel)
+                                store.saveInTransaction(updatedGroup)
+                                updatedGroups[entry.id] = updatedGroup
+                            }
+                        }
+                        updatedPrefs to updatedGroups
+                    }
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!closed && result != null) {
+                applyListPreferencesSnapshot(result.first)
+                if (result.second.isNotEmpty()) {
+                    groups = groups.map { result.second[it.id] ?: it }
+                }
+                revision++
+            }
+        }
+    }
+
+    suspend fun syncPushLevelQuietly(group: GroupSnapshot, level: GroupPushLevel): Boolean {
+        if (closed) return false
+        return suspendRunCatching {
+            val updated = v2.setPushLevel(group, level)
+            val updatedPrefs = withContext(ioDispatcher) { store.preferences(group.id) }
+            withContext(Dispatchers.Main.immediate) {
+                if (!closed) {
+                    put(updated)
+                    applyListPreferenceSnapshot(group.id, updatedPrefs)
+                }
+            }
+        }
+            .isSuccess
+    }
+
+    suspend fun markGroupsReadAsync(ids: Collection<UUID>) {
+        if (closed || ids.isEmpty()) return
+        val cleared = mutableListOf<UUID>()
+        val updatedPrefs = LinkedHashMap<UUID, GroupPreferences>()
+        withContext(ioDispatcher) {
+            if (!closed) {
+                for (id in ids) {
+                    if (store.markAllCurrentRead(id, account)) {
+                        cleared += id
+                        updatedPrefs[id] = store.preferences(id)
+                    }
+                }
+            }
+        }
+        withContext(Dispatchers.Main.immediate) {
+            if (!closed && cleared.isNotEmpty()) {
+                applyListPreferencesSnapshot(updatedPrefs)
+                for (id in cleared) onGroupRead(id)
+                revision++
+            }
+        }
     }
 
     fun draft(id: UUID): String {
@@ -480,6 +660,8 @@ internal class GroupsSession(
         val active = store.activeIDs()
         groups = values.filter { active?.contains(it.id) != false }
         departedGroups = values.filter { active?.contains(it.id) == false }
+        listPreferencesVersion++
+        listPreferences = store.allPreferences()
         revision++
     }
 
@@ -834,7 +1016,10 @@ internal class GroupsSession(
 
     suspend fun setPushLevel(group: GroupSnapshot, level: GroupPushLevel): Boolean =
         perform {
-            put(v2.setPushLevel(group, level))
+            val updated = v2.setPushLevel(group, level)
+            val updatedPrefs = withContext(ioDispatcher) { store.preferences(group.id) }
+            put(updated)
+            applyListPreferenceSnapshot(group.id, updatedPrefs)
             true
         } ?: false
 

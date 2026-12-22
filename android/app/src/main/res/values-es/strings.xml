@@ -1487,4 +1487,33 @@
     <string name="guest_error_account_already_exists" formatted="false">Ya existe una cuenta con ese inicio de sesión.</string>
     <string name="guest_error_attestation_failed" formatted="false">No pudimos verificar este dispositivo. Inténtalo de nuevo o inicia sesión.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">Esperando a que tu amigo termine de configurar la invitación.</string>
+    <string name="inbox_filter_all" formatted="false">Todos</string>
+    <string name="inbox_filter_unread" formatted="false">No leídos</string>
+    <string name="inbox_filter_groups" formatted="false">Grupos</string>
+    <string name="inbox_filter_unread_empty" formatted="false">No hay chats sin leer</string>
+    <string name="inbox_filter_groups_empty" formatted="false">Aún no hay chats de grupo</string>
+    <string name="inbox_select_action" formatted="false">Seleccionar</string>
+    <string name="inbox_select_done" formatted="false">Listo</string>
+    <string name="inbox_select_all" formatted="false">Seleccionar todo</string>
+    <string name="inbox_selected_count">%1$d seleccionados</string>
+    <string name="inbox_archived_row">Archivados (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">Archivados</string>
+    <string name="inbox_archived_empty" formatted="false">No hay chats archivados</string>
+    <string name="inbox_action_pin" formatted="false">Fijar</string>
+    <string name="inbox_action_unpin" formatted="false">Desfijar</string>
+    <string name="inbox_action_archive" formatted="false">Archivar</string>
+    <string name="inbox_action_unarchive" formatted="false">Desarchivar</string>
+    <string name="inbox_action_mark_read" formatted="false">Marcar como leído</string>
+    <string name="inbox_action_mark_unread" formatted="false">Marcar como no leído</string>
+    <string name="inbox_action_read_short" formatted="false">Leído</string>
+    <string name="inbox_action_unread_short" formatted="false">No leído</string>
+    <string name="inbox_action_delete_count">Eliminar (%1$d)</string>
+    <string name="inbox_bulk_delete_title">¿Eliminar %1$d chats?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">Los chats directos seleccionados se eliminarán de este dispositivo. Saldrás de los grupos seleccionados.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">Los mensajes de estas conversaciones se eliminarán de este dispositivo. No se eliminan en el dispositivo de la otra persona.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">Transfiere la propiedad antes de salir de un grupo que posees.</string>
+    <string name="inbox_pin_limit_reached">Puedes fijar hasta %1$d chats.</string>
+    <string name="inbox_badge_pinned" formatted="false">Fijado</string>
+    <string name="inbox_badge_muted" formatted="false">Silenciado</string>
+    <string name="inbox_badge_unread_dot" formatted="false">No leído</string>
 </resources>

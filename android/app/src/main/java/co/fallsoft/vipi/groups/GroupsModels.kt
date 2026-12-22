@@ -690,7 +690,13 @@ internal data class GroupPreferences(
     val draft: String = "",
     val readWatermarkMs: Long = Long.MIN_VALUE,
     val explicitUnread: Set<UUID> = emptySet(),
+    val pinnedAtMs: Long? = null,
+    val archived: Boolean = false,
+    val manualUnread: Boolean = false,
 ) {
+    val isPinned: Boolean
+        get() = pinnedAtMs != null
+
     fun isRead(message: GroupMessage): Boolean = isRead(message.id, message.createdAt)
 
     fun isRead(id: UUID, createdAt: Long): Boolean {

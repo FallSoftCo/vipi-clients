@@ -111,7 +111,10 @@ internal fun buildIncomingDirectBanner(
     id: String,
     text: String,
 ): ChatSession.IncomingBannerMessage? {
-    if (!chat.ready || chat.isSessionClosed || peer in chat.blockedPeers) return null
+    if (
+        !chat.ready || chat.isSessionClosed || peer in chat.blockedPeers || chat.isDirectMuted(peer)
+    )
+        return null
     val isRequest = chat.isMessageRequest(peer)
     val title =
         if (isRequest) chat.appContext.getString(co.fallsoft.vipi.R.string.app_brand_name)

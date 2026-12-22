@@ -1487,4 +1487,33 @@
     <string name="guest_error_account_already_exists" formatted="false">Un compte associé à cet identifiant existe déjà.</string>
     <string name="guest_error_attestation_failed" formatted="false">Impossible de vérifier cet appareil. Réessayez ou connectez-vous.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">En attente que votre ami termine son invitation.</string>
+    <string name="inbox_filter_all" formatted="false">Tous</string>
+    <string name="inbox_filter_unread" formatted="false">Non lus</string>
+    <string name="inbox_filter_groups" formatted="false">Groupes</string>
+    <string name="inbox_filter_unread_empty" formatted="false">Aucune discussion non lue</string>
+    <string name="inbox_filter_groups_empty" formatted="false">Aucun groupe pour l’instant</string>
+    <string name="inbox_select_action" formatted="false">Sélectionner</string>
+    <string name="inbox_select_done" formatted="false">Terminé</string>
+    <string name="inbox_select_all" formatted="false">Tout sélectionner</string>
+    <string name="inbox_selected_count">%1$d sélectionné(s)</string>
+    <string name="inbox_archived_row">Archivées (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">Archivées</string>
+    <string name="inbox_archived_empty" formatted="false">Aucune discussion archivée</string>
+    <string name="inbox_action_pin" formatted="false">Épingler</string>
+    <string name="inbox_action_unpin" formatted="false">Désépingler</string>
+    <string name="inbox_action_archive" formatted="false">Archiver</string>
+    <string name="inbox_action_unarchive" formatted="false">Désarchiver</string>
+    <string name="inbox_action_mark_read" formatted="false">Marquer comme lu</string>
+    <string name="inbox_action_mark_unread" formatted="false">Marquer comme non lu</string>
+    <string name="inbox_action_read_short" formatted="false">Lu</string>
+    <string name="inbox_action_unread_short" formatted="false">Non lu</string>
+    <string name="inbox_action_delete_count">Supprimer (%1$d)</string>
+    <string name="inbox_bulk_delete_title">Supprimer %1$d discussions ?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">Les discussions directes sélectionnées seront supprimées de cet appareil. Vous quitterez les groupes sélectionnés.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">Les messages de ces conversations seront supprimés de cet appareil. Ils restent sur l’appareil de l’autre personne.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">Transférez la propriété avant de quitter un groupe dont vous êtes propriétaire.</string>
+    <string name="inbox_pin_limit_reached">Vous pouvez épingler jusqu’à %1$d discussions.</string>
+    <string name="inbox_badge_pinned" formatted="false">Épinglée</string>
+    <string name="inbox_badge_muted" formatted="false">En sourdine</string>
+    <string name="inbox_badge_unread_dot" formatted="false">Non lue</string>
 </resources>

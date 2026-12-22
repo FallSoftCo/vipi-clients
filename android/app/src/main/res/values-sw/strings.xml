@@ -1487,4 +1487,33 @@
     <string name="guest_error_account_already_exists" formatted="false">Akaunti yenye kuingia huko tayari ipo.</string>
     <string name="guest_error_attestation_failed" formatted="false">Hatukuweza kuthibitisha kifaa hiki. Jaribu tena au ingia.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">Unamsubiri rafiki yako amalize kuweka mwaliko wake.</string>
+    <string name="inbox_filter_all" formatted="false">Zote</string>
+    <string name="inbox_filter_unread" formatted="false">Hazijasomwa</string>
+    <string name="inbox_filter_groups" formatted="false">Vikundi</string>
+    <string name="inbox_filter_unread_empty" formatted="false">Hakuna mazungumzo ambayo hayajasomwa</string>
+    <string name="inbox_filter_groups_empty" formatted="false">Bado hakuna mazungumzo ya kikundi</string>
+    <string name="inbox_select_action" formatted="false">Chagua</string>
+    <string name="inbox_select_done" formatted="false">Tayari</string>
+    <string name="inbox_select_all" formatted="false">Chagua zote</string>
+    <string name="inbox_selected_count">%1$d zimechaguliwa</string>
+    <string name="inbox_archived_row">Zilizohifadhiwa (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">Zilizohifadhiwa</string>
+    <string name="inbox_archived_empty" formatted="false">Hakuna mazungumzo yaliyohifadhiwa</string>
+    <string name="inbox_action_pin" formatted="false">Bandika</string>
+    <string name="inbox_action_unpin" formatted="false">Bandua</string>
+    <string name="inbox_action_archive" formatted="false">Hifadhi</string>
+    <string name="inbox_action_unarchive" formatted="false">Rejesha</string>
+    <string name="inbox_action_mark_read" formatted="false">Weka imesomwa</string>
+    <string name="inbox_action_mark_unread" formatted="false">Weka haijasomwa</string>
+    <string name="inbox_action_read_short" formatted="false">Soma</string>
+    <string name="inbox_action_unread_short" formatted="false">Haijasomwa</string>
+    <string name="inbox_action_delete_count">Futa (%1$d)</string>
+    <string name="inbox_bulk_delete_title">Futa mazungumzo %1$d?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">Mazungumzo ya moja kwa moja yaliyochaguliwa yatafutwa kwenye kifaa hiki. Utaondoka kwenye vikundi vilivyochaguliwa.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">Ujumbe katika mazungumzo haya utafutwa kwenye kifaa hiki. Hautafutwa kwenye kifaa cha mtu mwingine.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">Hamisha umiliki kabla ya kuondoka kwenye kikundi unachomiliki.</string>
+    <string name="inbox_pin_limit_reached">Unaweza kubandika hadi mazungumzo %1$d.</string>
+    <string name="inbox_badge_pinned" formatted="false">Imebandikwa</string>
+    <string name="inbox_badge_muted" formatted="false">Imenyamazishwa</string>
+    <string name="inbox_badge_unread_dot" formatted="false">Haijasomwa</string>
 </resources>

@@ -3,7 +3,9 @@ package co.fallsoft.vipi.chat
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,10 +21,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -492,12 +498,23 @@ internal fun ChatsHeader(
     }
 }
 
+internal data class InboxRowChrome(
+    val pinned: Boolean = false,
+    val muted: Boolean = false,
+    val archived: Boolean = false,
+    val manualUnread: Boolean = false,
+    val selectionMode: Boolean = false,
+    val selected: Boolean = false,
+    val onLongClick: (() -> Unit)? = null,
+)
+
 @Composable
 internal fun InboxConversationRow(
     chat: ChatSession,
     thread: ChatThread,
     streak: Int,
     modifier: Modifier = Modifier,
+    chrome: InboxRowChrome = InboxRowChrome(),
     open: () -> Unit,
 ) {
     val activeCallMe =
@@ -507,6 +524,7 @@ internal fun InboxConversationRow(
                 ?.let { CallMeStore.activeForPeer(it, thread.peer, now) }
                 ?.takeIf { CallMeStateMachine.isInboxBadgeVisible(it, now) }
         }
+    val isUnread = ChatListRules.showsUnread(thread.unread, chrome.manualUnread)
     InboxRow(
         thread.peer,
         chat.name(thread.peer),
@@ -516,6 +534,7 @@ internal fun InboxConversationRow(
         false,
         open,
         modifier = modifier,
+        chrome = chrome,
     ) {
         if (activeCallMe != null) {
             CallMeInboxBadge(activeCallMe)
@@ -524,12 +543,13 @@ internal fun InboxConversationRow(
             if (latest == null) Text(stringResource(R.string.invitation_empty_thread))
             else {
                 if (latest.outgoing) ChatDeliveryIcon(latest.state, deliveryLabel(latest.state))
-                HomeTranslationPreview(chat, thread.peer, latest, thread.unread > 0)
+                HomeTranslationPreview(chat, thread.peer, latest, isUnread)
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun InboxRow(
     id: UUID,
@@ -540,9 +560,10 @@ internal fun InboxRow(
     group: Boolean,
     open: () -> Unit,
     modifier: Modifier = Modifier,
+    chrome: InboxRowChrome = InboxRowChrome(),
     preview: @Composable () -> Unit,
 ) {
-    val unread = unreadCount > 0
+    val unread = ChatListRules.showsUnread(unreadCount, chrome.manualUnread)
     val motionEnabled = rememberVipiMotionEnabled()
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val context = LocalContext.current
@@ -563,16 +584,33 @@ internal fun InboxRow(
             }
         DateUtils.formatDateTime(context, timestampMs, dateFlags)
     }
+    val clickModifier =
+        if (chrome.onLongClick != null) {
+            Modifier.combinedClickable(
+                role = Role.Button,
+                onClick = open,
+                onLongClick = chrome.onLongClick,
+            )
+        } else {
+            Modifier.clickable(role = Role.Button, onClick = open)
+        }
     Row(
         modifier
             .fillMaxWidth()
             .testTag(if (group) "inbox-group-row-$id" else "inbox-row-$id")
-            .clickable(role = Role.Button, onClick = open)
+            .then(clickModifier)
             .heightIn(min = 80.dp)
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (chrome.selectionMode) {
+            Checkbox(
+                checked = chrome.selected,
+                onCheckedChange = null,
+                modifier = Modifier.testTag("inbox-select-check-$id"),
+            )
+        }
         if (group)
             Surface(
                 Modifier.size(54.dp),
@@ -594,7 +632,7 @@ internal fun InboxRow(
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 13.sp,
                         color =
-                            if (unread) MaterialTheme.colorScheme.primary
+                            if (unread && !chrome.muted) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
             }
@@ -616,6 +654,30 @@ internal fun InboxRow(
                         maxLines = if (largeText) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (chrome.pinned) {
+                        Icon(
+                            Icons.Outlined.PushPin,
+                            contentDescription = stringResource(R.string.inbox_badge_pinned),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp).testTag("inbox-pin-icon-$id"),
+                        )
+                    }
+                    if (chrome.muted) {
+                        Icon(
+                            Icons.Outlined.NotificationsOff,
+                            contentDescription = stringResource(R.string.inbox_badge_muted),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp).testTag("inbox-mute-icon-$id"),
+                        )
+                    }
+                    if (chrome.archived) {
+                        Icon(
+                            Icons.Outlined.Archive,
+                            contentDescription = stringResource(R.string.decision_archived_badge),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp).testTag("inbox-archive-icon-$id"),
+                        )
+                    }
                     ChatStreakBadge(streak, group = group)
                 }
                 if (!largeText) timestamp()
@@ -631,7 +693,13 @@ internal fun InboxRow(
                 ) {
                     preview()
                 }
-                InboxUnreadBadge(id, unreadCount, motionEnabled = motionEnabled)
+                InboxUnreadBadge(
+                    id,
+                    unreadCount,
+                    motionEnabled = motionEnabled,
+                    muted = chrome.muted,
+                    manualUnread = chrome.manualUnread,
+                )
             }
             if (largeText) timestamp()
         }

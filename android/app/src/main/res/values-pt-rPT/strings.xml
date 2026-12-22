@@ -1487,4 +1487,33 @@
     <string name="guest_error_account_already_exists" formatted="false">Já existe uma conta com esse início de sessão.</string>
     <string name="guest_error_attestation_failed" formatted="false">Não foi possível verificar este dispositivo. Tente novamente ou inicie sessão.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">A aguardar que o seu amigo conclua o convite.</string>
+    <string name="inbox_filter_all" formatted="false">Todos</string>
+    <string name="inbox_filter_unread" formatted="false">Não lidas</string>
+    <string name="inbox_filter_groups" formatted="false">Grupos</string>
+    <string name="inbox_filter_unread_empty" formatted="false">Sem conversas não lidas</string>
+    <string name="inbox_filter_groups_empty" formatted="false">Ainda não há grupos</string>
+    <string name="inbox_select_action" formatted="false">Selecionar</string>
+    <string name="inbox_select_done" formatted="false">Concluído</string>
+    <string name="inbox_select_all" formatted="false">Selecionar tudo</string>
+    <string name="inbox_selected_count">%1$d selecionadas</string>
+    <string name="inbox_archived_row">Arquivadas (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">Arquivadas</string>
+    <string name="inbox_archived_empty" formatted="false">Sem conversas arquivadas</string>
+    <string name="inbox_action_pin" formatted="false">Afixar</string>
+    <string name="inbox_action_unpin" formatted="false">Desafixar</string>
+    <string name="inbox_action_archive" formatted="false">Arquivar</string>
+    <string name="inbox_action_unarchive" formatted="false">Desarquivar</string>
+    <string name="inbox_action_mark_read" formatted="false">Marcar como lida</string>
+    <string name="inbox_action_mark_unread" formatted="false">Marcar como não lida</string>
+    <string name="inbox_action_read_short" formatted="false">Lida</string>
+    <string name="inbox_action_unread_short" formatted="false">Não lida</string>
+    <string name="inbox_action_delete_count">Eliminar (%1$d)</string>
+    <string name="inbox_bulk_delete_title">Eliminar %1$d conversas?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">As conversas diretas selecionadas serão eliminadas deste dispositivo. Irá sair dos grupos selecionados.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">As mensagens destas conversas serão eliminadas deste dispositivo. Não serão eliminadas no dispositivo da outra pessoa.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">Transfira a propriedade antes de sair de um grupo seu.</string>
+    <string name="inbox_pin_limit_reached">Pode afixar até %1$d conversas.</string>
+    <string name="inbox_badge_pinned" formatted="false">Afixada</string>
+    <string name="inbox_badge_muted" formatted="false">Silenciada</string>
+    <string name="inbox_badge_unread_dot" formatted="false">Não lida</string>
 </resources>

@@ -661,6 +661,13 @@ internal fun GroupConversationScreen(
                                 .map { it.id }
                                 .toSet()
                         }
+                    LaunchedEffect(groupID, foreground) {
+                        if (foreground) {
+                            withContext(Dispatchers.IO) {
+                                suspendRunCatching { session.clearManualUnread(groupID) }
+                            }
+                        }
+                    }
                     LaunchedEffect(groupID, foreground, list, readable) {
                         if (readable.isEmpty()) return@LaunchedEffect
                         snapshotFlow {

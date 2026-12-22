@@ -719,7 +719,11 @@ internal object PushDelivery {
     }
 
     private suspend fun awaitDirectNotificationImmersion(chat: ChatSession) {
-        for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
+        for (thread in
+            chat.threads
+                .asSequence()
+                .filter { it.unread > 0 && !chat.isDirectMuted(it.peer) }
+                .take(4)) {
             if (chat.contacts[thread.peer] == null) continue
             val delivery =
                 suspendRunCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
@@ -908,7 +912,8 @@ internal object PushDelivery {
             chat.threads.filter {
                 it.unread > 0 &&
                     it.peer !in chat.blockedPeers &&
-                    it.peer !in chat.peersNeedingRecovery
+                    it.peer !in chat.peersNeedingRecovery &&
+                    !chat.isDirectMuted(it.peer)
             }
         for (thread in unread) {
             val peer = thread.peer

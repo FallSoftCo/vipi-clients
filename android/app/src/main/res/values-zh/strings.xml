@@ -1473,4 +1473,33 @@
     <string name="guest_error_account_already_exists" formatted="false">使用该登录方式的账号已存在。</string>
     <string name="guest_error_attestation_failed" formatted="false">无法验证此设备。请重试或登录。</string>
     <string name="guest_error_awaiting_inviter" formatted="false">正在等待好友完成邀请设置。</string>
+    <string name="inbox_filter_all" formatted="false">全部</string>
+    <string name="inbox_filter_unread" formatted="false">未读</string>
+    <string name="inbox_filter_groups" formatted="false">群组</string>
+    <string name="inbox_filter_unread_empty" formatted="false">没有未读聊天</string>
+    <string name="inbox_filter_groups_empty" formatted="false">暂无群聊</string>
+    <string name="inbox_select_action" formatted="false">选择</string>
+    <string name="inbox_select_done" formatted="false">完成</string>
+    <string name="inbox_select_all" formatted="false">全选</string>
+    <string name="inbox_selected_count">已选择 %1$d 项</string>
+    <string name="inbox_archived_row">已归档 (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">已归档</string>
+    <string name="inbox_archived_empty" formatted="false">没有已归档的聊天</string>
+    <string name="inbox_action_pin" formatted="false">置顶</string>
+    <string name="inbox_action_unpin" formatted="false">取消置顶</string>
+    <string name="inbox_action_archive" formatted="false">归档</string>
+    <string name="inbox_action_unarchive" formatted="false">取消归档</string>
+    <string name="inbox_action_mark_read" formatted="false">标为已读</string>
+    <string name="inbox_action_mark_unread" formatted="false">标为未读</string>
+    <string name="inbox_action_read_short" formatted="false">已读</string>
+    <string name="inbox_action_unread_short" formatted="false">未读</string>
+    <string name="inbox_action_delete_count">删除 (%1$d)</string>
+    <string name="inbox_bulk_delete_title">删除 %1$d 个聊天？</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">所选私聊将从此设备删除，并退出所选群组。</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">这些对话中的消息将从此设备删除，不会在对方设备上删除。</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">退出你创建的群组前，请先转让群主身份。</string>
+    <string name="inbox_pin_limit_reached">最多可置顶 %1$d 个聊天。</string>
+    <string name="inbox_badge_pinned" formatted="false">已置顶</string>
+    <string name="inbox_badge_muted" formatted="false">已静音</string>
+    <string name="inbox_badge_unread_dot" formatted="false">未读</string>
 </resources>

@@ -1473,4 +1473,33 @@
     <string name="guest_error_account_already_exists" formatted="false">해당 로그인 계정이 이미 존재합니다.</string>
     <string name="guest_error_attestation_failed" formatted="false">이 기기를 확인할 수 없습니다. 다시 시도하거나 로그인하세요.</string>
     <string name="guest_error_awaiting_inviter" formatted="false">친구가 초대 설정을 마칠 때까지 기다리는 중입니다.</string>
+    <string name="inbox_filter_all" formatted="false">전체</string>
+    <string name="inbox_filter_unread" formatted="false">안 읽음</string>
+    <string name="inbox_filter_groups" formatted="false">그룹</string>
+    <string name="inbox_filter_unread_empty" formatted="false">안 읽은 대화가 없습니다</string>
+    <string name="inbox_filter_groups_empty" formatted="false">아직 그룹 대화가 없습니다</string>
+    <string name="inbox_select_action" formatted="false">선택</string>
+    <string name="inbox_select_done" formatted="false">완료</string>
+    <string name="inbox_select_all" formatted="false">모두 선택</string>
+    <string name="inbox_selected_count">%1$d개 선택됨</string>
+    <string name="inbox_archived_row">보관됨 (%1$d)</string>
+    <string name="inbox_archived_title" formatted="false">보관됨</string>
+    <string name="inbox_archived_empty" formatted="false">보관된 대화가 없습니다</string>
+    <string name="inbox_action_pin" formatted="false">고정</string>
+    <string name="inbox_action_unpin" formatted="false">고정 해제</string>
+    <string name="inbox_action_archive" formatted="false">보관</string>
+    <string name="inbox_action_unarchive" formatted="false">보관 해제</string>
+    <string name="inbox_action_mark_read" formatted="false">읽음으로 표시</string>
+    <string name="inbox_action_mark_unread" formatted="false">안 읽음으로 표시</string>
+    <string name="inbox_action_read_short" formatted="false">읽음</string>
+    <string name="inbox_action_unread_short" formatted="false">안 읽음</string>
+    <string name="inbox_action_delete_count">삭제 (%1$d)</string>
+    <string name="inbox_bulk_delete_title">대화 %1$d개를 삭제할까요?</string>
+    <string name="inbox_bulk_delete_detail" formatted="false">선택한 1:1 대화는 이 기기에서 삭제되며 선택한 그룹에서는 나갑니다.</string>
+    <string name="inbox_bulk_delete_dm_detail" formatted="false">이 대화들의 메시지가 이 기기에서 삭제됩니다. 상대방 기기에서는 삭제되지 않습니다.</string>
+    <string name="inbox_bulk_leave_owner_skipped" formatted="false">소유한 그룹에서 나가기 전에 소유권을 이전하세요.</string>
+    <string name="inbox_pin_limit_reached">대화는 최대 %1$d개까지 고정할 수 있습니다.</string>
+    <string name="inbox_badge_pinned" formatted="false">고정됨</string>
+    <string name="inbox_badge_muted" formatted="false">알림 꺼짐</string>
+    <string name="inbox_badge_unread_dot" formatted="false">안 읽음</string>
 </resources>

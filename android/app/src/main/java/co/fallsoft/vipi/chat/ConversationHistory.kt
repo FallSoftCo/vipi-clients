@@ -250,11 +250,16 @@ internal class ConversationHistory(private val vault: VaultStore) {
         expectedLatestCursor: String? = null,
         expectedUnread: Int? = null,
     ): Boolean = vault.transaction {
-        val data = vault.get("thread", peer.toString()) ?: return@transaction false
+        val data = vault.get("thread", peer.toString())
+        if (data == null) {
+            return@transaction ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+        }
         val value = JSONObject(data.toString(Charsets.UTF_8))
         val unread = value.getInt("unread")
-        if (unread <= 0) return@transaction false
         if (expectedUnread != null && unread != expectedUnread) return@transaction false
+        if (unread <= 0) {
+            return@transaction ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+        }
         val currentLatest =
             optNonBlankString(value, "latestDisplay") ?: optNonBlankString(value, "latest")
         if (expectedLatestCursor != null && currentLatest != expectedLatestCursor) {
@@ -265,6 +270,7 @@ internal class ConversationHistory(private val vault: VaultStore) {
             remove("notificationConsent")
         }
         vault.put("thread", peer.toString(), value.toString().toByteArray(Charsets.UTF_8))
+        ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
         true
     }
 
@@ -449,6 +455,7 @@ internal class ConversationHistory(private val vault: VaultStore) {
             createdAt: Long,
             unread: Boolean = false,
             serverAcceptedAtMs: Long? = null,
+            silent: Boolean = false,
         ) {
             val index = cursorIndex(peer, createdAt, id)
             val exists = vault.get("history", index) != null
@@ -502,6 +509,22 @@ internal class ConversationHistory(private val vault: VaultStore) {
                         .put("notificationMessage", id.toString())
                         .put("notificationConsent", consent)
                         .put("notificationDeliveryTracked", true)
+                    val listPrefs = ChatListPrefsStore.getDirectInTransaction(vault, peer)
+                    if (
+                        ChatListRules.shouldAutoUnarchive(
+                            archived = listPrefs.archived,
+                            isIncoming = true,
+                            isNewMessage = true,
+                            isSilent = silent,
+                            isMuted = listPrefs.muted,
+                        )
+                    ) {
+                        ChatListPrefsStore.putDirectInTransaction(
+                            vault,
+                            peer,
+                            listPrefs.copy(archived = false),
+                        )
+                    }
                 }
             }
             vault.put("thread", peer.toString(), summary.toString().toByteArray(Charsets.UTF_8))

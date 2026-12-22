@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.ChatListRules
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationStreaks
@@ -167,6 +168,20 @@ internal class GroupsStore(val vault: VaultStore) {
         else vault.put(GROUP_DRAFT_KIND, group.toString(), text.toByteArray(Charsets.UTF_8))
     }
 
+    fun allPreferences(): Map<UUID, GroupPreferences> = vault.transaction {
+        val out = LinkedHashMap<UUID, GroupPreferences>()
+        for (rawId in vault.ids("group-preferences")) {
+            val id =
+                try {
+                    UUID.fromString(rawId)
+                } catch (_: IllegalArgumentException) {
+                    continue
+                }
+            out[id] = preferencesInTransaction(id)
+        }
+        out
+    }
+
     fun preferences(group: UUID) = vault.transaction { preferencesInTransaction(group) }
 
     internal fun preferencesInTransaction(group: UUID): GroupPreferences {
@@ -199,12 +214,19 @@ internal class GroupsStore(val vault: VaultStore) {
                     vault.get(GROUP_DRAFT_KIND, group.toString())?.toString(Charsets.UTF_8)
                         ?: o.optNonNullString("draft")
                         ?: ""
+                val pinnedAtMs =
+                    if (o.has("pinned_at_ms") && !o.isNull("pinned_at_ms")) {
+                        o.getLong("pinned_at_ms")
+                    } else null
                 GroupPreferences(
                     muted = o.optBoolean("muted", false),
                     read = readSet,
                     draft = draftText,
                     readWatermarkMs = watermark,
                     explicitUnread = explicitUnreadSet,
+                    pinnedAtMs = pinnedAtMs,
+                    archived = o.optBoolean("archived", false),
+                    manualUnread = o.optBoolean("manual_unread", false),
                 )
             }
                 ?: GroupPreferences(
@@ -297,11 +319,20 @@ internal class GroupsStore(val vault: VaultStore) {
         )
     }
 
+    internal fun preferencesInTransactionWrite(group: UUID, value: GroupPreferences) {
+        writePreferencesInTransaction(group, value)
+    }
+
     private fun writePreferencesInTransaction(group: UUID, value: GroupPreferences) {
         val obj =
             JSONObject()
                 .put("muted", value.muted)
+                .put("archived", value.archived)
+                .put("manual_unread", value.manualUnread)
                 .put("read", JSONArray(value.read.map(UUID::toString)))
+        if (value.pinnedAtMs != null) {
+            obj.put("pinned_at_ms", value.pinnedAtMs)
+        }
         if (value.readWatermarkMs != Long.MIN_VALUE) {
             obj.put("read_watermark_ms", value.readWatermarkMs)
         }
@@ -347,8 +378,13 @@ internal class GroupsStore(val vault: VaultStore) {
                     }
                 }
             }
+            val listPrefsChanged =
+                value.pinnedAtMs != old.pinnedAtMs ||
+                    value.archived != old.archived ||
+                    value.manualUnread != old.manualUnread
             if (
                 value.muted != old.muted ||
+                    listPrefsChanged ||
                     readChanged ||
                     vault.get("group-preferences", group.toString()) == null
             ) {
@@ -361,7 +397,6 @@ internal class GroupsStore(val vault: VaultStore) {
      * unboundedly.
      */
     fun markMessagesRead(group: UUID, visibleIds: Set<UUID>, account: UUID): Boolean {
-        if (visibleIds.isEmpty()) return false
         return vault.transaction {
             val old = preferencesInTransaction(group)
             val newlyRead = mutableListOf<GroupMessage>()
@@ -376,7 +411,13 @@ internal class GroupsStore(val vault: VaultStore) {
                     newlyRead += msg
                 }
             }
-            if (newlyRead.isEmpty()) return@transaction false
+            if (newlyRead.isEmpty()) {
+                if (old.manualUnread) {
+                    writePreferencesInTransaction(group, old.copy(manualUnread = false))
+                    return@transaction true
+                }
+                return@transaction false
+            }
             val newlyReadIds = newlyRead.map { it.id }
             val updated =
                 compactReadStateInTransaction(
@@ -384,6 +425,7 @@ internal class GroupsStore(val vault: VaultStore) {
                     old.copy(
                         read = old.read + newlyReadIds,
                         explicitUnread = old.explicitUnread - newlyReadIds.toSet(),
+                        manualUnread = false,
                     ),
                 )
             writePreferencesInTransaction(group, updated)
@@ -402,6 +444,44 @@ internal class GroupsStore(val vault: VaultStore) {
             }
             true
         }
+    }
+
+    fun clearManualUnread(group: UUID): Boolean = vault.transaction {
+        val old = preferencesInTransaction(group)
+        if (!old.manualUnread) return@transaction false
+        writePreferencesInTransaction(group, old.copy(manualUnread = false))
+        true
+    }
+
+    fun markAllCurrentRead(group: UUID, account: UUID): Boolean = vault.transaction {
+        val old = preferencesInTransaction(group)
+        val newestIncomingTs =
+            messagesInTransaction(group)
+                .filter {
+                    it.sender != account &&
+                        it.delivery == GroupDelivery.RECEIVED &&
+                        !it.features.isNonTimelineEvent
+                }
+                .maxOfOrNull { it.createdAt }
+        val nextWatermark =
+            if (newestIncomingTs != null) maxOf(old.readWatermarkMs, newestIncomingTs)
+            else old.readWatermarkMs
+        val changed =
+            old.manualUnread ||
+                old.explicitUnread.isNotEmpty() ||
+                nextWatermark != old.readWatermarkMs
+        if (!changed) return@transaction false
+        val updated =
+            old.copy(
+                read = emptySet(),
+                readWatermarkMs = nextWatermark,
+                explicitUnread = emptySet(),
+                manualUnread = false,
+            )
+        writePreferencesInTransaction(group, updated)
+        vault.remove("group-inbox", group.toString())
+        GroupNotificationSupport.clearPostedInTransaction(vault, group)
+        true
     }
 
     /** Constant-time O(1) single-message point lookup. */
@@ -524,6 +604,7 @@ internal class GroupsStore(val vault: VaultStore) {
                 !value.features.isNonTimelineEvent
         ) {
             recordExplicitUnreadIfBehindWatermarkInTransaction(value, previous)
+            autoUnarchiveIfNeededInTransaction(value, previous)
             updateInboxInTransaction(value, previous)
         }
         if (value.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)) {
@@ -571,6 +652,31 @@ internal class GroupsStore(val vault: VaultStore) {
                 prefs.read,
             )
         writePreferencesInTransaction(value.group, prefs.copy(explicitUnread = updatedExplicit))
+    }
+
+    private fun autoUnarchiveIfNeededInTransaction(value: GroupMessage, previous: GroupMessage?) {
+        val isNewReceived =
+            value.delivery == GroupDelivery.RECEIVED &&
+                previous?.delivery != GroupDelivery.RECEIVED &&
+                value.sender != vault.account
+        if (!isNewReceived) return
+        val prefs = preferencesInTransaction(value.group)
+        val rosterMuted =
+            vault.get("group-roster", value.group.toString())?.let {
+                runCatching { GroupSnapshot.parse(json(it)).pushLevel == GroupPushLevel.MUTED }
+                    .getOrDefault(false)
+            } == true
+        if (
+            ChatListRules.shouldAutoUnarchive(
+                archived = prefs.archived,
+                isIncoming = true,
+                isNewMessage = true,
+                isSilent = value.silent,
+                isMuted = prefs.muted || rosterMuted,
+            )
+        ) {
+            writePreferencesInTransaction(value.group, prefs.copy(archived = false))
+        }
     }
 
     private fun readTrackedLatestSeqInTransaction(group: UUID): GroupMessage? {
@@ -826,6 +932,21 @@ internal class GroupsStore(val vault: VaultStore) {
             vault.remove(GROUP_HISTORY_META_KIND, group.toString())
             vault.remove(GROUP_HISTORY_META_KIND, "cursor/$group")
             vault.remove(GROUP_DRAFT_KIND, group.toString())
+            vault.remove("group-inbox", group.toString())
+            if (vault.get("group-preferences", group.toString()) != null) {
+                val store = GroupsStore(vault)
+                val existing = store.preferencesInTransaction(group)
+                store.preferencesInTransactionWrite(
+                    group,
+                    existing.copy(
+                        muted = false,
+                        draft = "",
+                        pinnedAtMs = null,
+                        archived = false,
+                        manualUnread = false,
+                    ),
+                )
+            }
             GroupNotificationSupport.clearPostedInTransaction(vault, group)
             GroupsV2SenderKeys.purgeGroupMetadataInTransaction(vault, group)
             vault.remove("metadata", "$GROUP_STATUS_INDEX_PREFIX$group")

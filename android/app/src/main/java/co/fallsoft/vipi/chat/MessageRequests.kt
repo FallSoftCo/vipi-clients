@@ -302,6 +302,7 @@ internal object MessageRequests {
         attachmentLabel: (AttachmentKind) -> String? = { null },
     ): ChatSession.NotificationDelivery? {
         val key = peer.toString()
+        if (ChatListPrefsStore.isMutedInTransaction(vault, peer)) return null
         val thread = vault.get("thread", key) ?: return null
         val summary = JSONObject(thread.toString(Charsets.UTF_8))
         // Old receipts predate dismissal tracking. Wait for a genuine new
@@ -497,6 +498,7 @@ internal object MessageRequests {
         vault.remove("action-compose", directRef)
         vault.remove("posted-notification", key)
         vault.remove("conversation-language", directRef)
+        ChatListPrefsStore.removeDirectInTransaction(vault, peer)
         PeerLearningContextStore.wipeDirectInTransaction(vault, peer)
         PeerTimezoneStore.wipeDirectInTransaction(vault, peer)
         Wave6BChatHooks.onDirectConversationDeleteInTransaction(vault, peer)
@@ -685,6 +687,7 @@ private fun ChatSession.finishDeleteConversationOnMain(
     if (!keepContact) contacts = contacts - peer
     acceptedPeers = acceptedPeers - peer
     pendingRequestPeers = pendingRequestPeers - peer
+    directListPrefs = directListPrefs - peer
     reloadSession()
 }
 

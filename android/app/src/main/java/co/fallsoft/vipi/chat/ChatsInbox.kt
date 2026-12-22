@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +30,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,12 +68,12 @@ import co.fallsoft.vipi.auth.DeviceRecoveryCard
 import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupSnapshot
-import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.notifications.OemBatteryGuidanceBanner
 import co.fallsoft.vipi.notifications.OemBatteryOptimization
 import co.fallsoft.vipi.notifications.OemBatteryRecoveryTracker
 import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
 import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
@@ -166,6 +169,236 @@ private fun rememberInboxVisibleRows(
     }
 
 @Composable
+private fun rememberInboxFilteredRows(
+    mainRows: List<InboxEntry>,
+    archivedRows: List<InboxEntry>,
+    filterMode: InboxFilterMode,
+    directPrefs: Map<UUID, ChatListPrefs>,
+    groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    searchQuery: String,
+): List<InboxEntry> =
+    remember(mainRows, archivedRows, filterMode, directPrefs, groupPrefs, searchQuery) {
+        if (searchQuery.isNotBlank()) inboxSearchCandidateRows(mainRows, archivedRows, searchQuery)
+        else
+            ChatListRules.filterEntries(
+                items = mainRows,
+                filter = filterMode,
+                isGroup = { it is InboxGroup },
+                realUnread = { resolveInboxRowMeta(it, directPrefs, groupPrefs).realUnread },
+                manualUnread = { resolveInboxRowMeta(it, directPrefs, groupPrefs).manualUnread },
+                archived = { resolveInboxRowMeta(it, directPrefs, groupPrefs).archived },
+            )
+    }
+
+private fun androidx.compose.foundation.lazy.LazyListScope.inboxStatusItems(
+    model: VipiModel,
+    chat: ChatSession?,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    needsRecovery: Boolean,
+    needsSignIn: Boolean,
+    loading: Boolean,
+    motionEnabled: Boolean,
+) {
+    if (chat != null && chat.guestExpired) {
+        item("guest-expired") { GuestInboxExpiredSlot(model, scope) }
+    } else if (chat != null && needsRecovery) {
+        item("recovery") {
+            Box(Modifier.padding(20.dp)) {
+                DeviceRecoveryCard(chat) {
+                    model.authentication.signIn(context, expectedUser = chat.userID)
+                }
+            }
+        }
+    } else if (chat != null && needsSignIn) {
+        item("authorization") {
+            Box(Modifier.padding(20.dp)) {
+                ReauthenticationCard(
+                    chat,
+                    model.authentication.busy,
+                    model.authentication.error,
+                    onSignOut = { model.signOutFromOnboarding() },
+                    signOutEnabled = !model.signingOut && !model.authentication.busy,
+                ) { expected ->
+                    model.authentication.signIn(context, expectedUser = expected)
+                }
+            }
+        }
+    }
+    if (loading) {
+        item("loading") {
+            InboxLoadingItem(model, chat) { scope.launch { model.activateChats() } }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.inboxTopBannerItems(
+    model: VipiModel,
+    chat: ChatSession?,
+    needsSignIn: Boolean,
+    needsRecovery: Boolean,
+    requestThreads: List<ChatThread>,
+    motionEnabled: Boolean,
+    onOpenRequests: () -> Unit,
+) {
+    if (model.waitingForInviter && model.pendingInvitation != null) {
+        item("invitation-waiting") {
+            Column(
+                vipiAnimateItem(
+                    motionEnabled,
+                    Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                )
+            ) {
+                Text(
+                    stringResource(R.string.invitation_waiting_for_friend),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row {
+                    TextButton(onClick = model::retryInvitation) {
+                        Text(stringResource(R.string.inbox_try_again))
+                    }
+                    TextButton(onClick = { model.dismissInvitationError(discard = true) }) {
+                        Text(stringResource(R.string.dismiss_friend_invitation))
+                    }
+                }
+            }
+        }
+    }
+    if (!needsSignIn && !needsRecovery) {
+        chat?.notice?.let { notice ->
+            item("notice") {
+                Text(
+                    notice,
+                    vipiAnimateItem(motionEnabled, Modifier.padding(20.dp)),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (chat != null && requestThreads.isNotEmpty()) {
+        item("message-requests-banner") {
+            MessageRequestsBanner(chat, requestThreads, vipiAnimateItem(motionEnabled)) {
+                onOpenRequests()
+            }
+        }
+    }
+}
+
+private fun launchPersonalInviteShare(
+    model: VipiModel,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    inviteTitle: String,
+    onBusy: (Boolean) -> Unit,
+    onError: (Boolean) -> Unit,
+) {
+    onBusy(true)
+    scope.launch {
+        try {
+            val text = model.personalInvitationText(context)
+            val intent =
+                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            context.startActivity(Intent.createChooser(intent, inviteTitle))
+            onError(false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            onError(true)
+        } finally {
+            onBusy(false)
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.inboxFallbackItems(
+    model: VipiModel,
+    needsRecovery: Boolean,
+    needsSignIn: Boolean,
+    requestThreads: List<ChatThread>,
+    canInvite: Boolean,
+    emptyState: EmptyInboxUiState,
+    emptyActions: EmptyInboxActions,
+    inviteCardEndPadding: androidx.compose.ui.unit.Dp,
+    onOpenAccount: () -> Unit,
+) {
+    val motionEnabled = emptyState.motionEnabled
+    if (model.authentication.userID == null) {
+        item("account") {
+            InboxSignedOutPrompt(model, motionEnabled, minHeight = emptyState.minHeight) {
+                onOpenAccount()
+            }
+        }
+    } else if (!needsRecovery && !needsSignIn && requestThreads.isEmpty()) {
+        item("empty") { InboxEmptyPrompt(model, emptyState, emptyActions) }
+    } else if (!needsRecovery && !needsSignIn && canInvite) {
+        item("inbox-invite-requests-only") {
+            InboxInviteCard(
+                emptyState.inviteBusy,
+                emptyState.inviteError,
+                motionEnabled,
+                vipiAnimateItem(motionEnabled),
+                inviteCardEndPadding,
+                emptyActions.onInvite,
+            )
+        }
+    }
+}
+
+private data class InboxRowSets(
+    val acceptedThreads: List<ChatThread>,
+    val requestThreads: List<ChatThread>,
+    val activeGroups: List<GroupSnapshot>,
+    val groupRows: List<InboxGroup>,
+    val baseRows: List<InboxEntry>,
+    val mainRows: List<InboxEntry>,
+    val archivedRows: List<InboxEntry>,
+    val directPrefs: Map<UUID, ChatListPrefs>,
+    val groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    val summaries: Map<UUID, Pair<GroupMessage?, Int>>,
+)
+
+@Composable
+private fun rememberInboxRowSets(
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+): InboxRowSets {
+    val threads = chat?.threads.orEmpty()
+    val accepted =
+        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+            chat?.acceptedThreads.orEmpty()
+        }
+    val requests =
+        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+            chat?.messageRequestThreads.orEmpty()
+        }
+    val activeGroups =
+        remember(groups, groups?.groups) {
+            if (groups == null) emptyList()
+            else groups.groups.filter { it.role(groups.account) != null }
+        }
+    val (summaries, groupPrefs) = rememberInboxGroupData(groups, activeGroups)
+    val directPrefs = chat?.directListPrefs.orEmpty()
+    val groupRows = rememberInboxGroupRows(activeGroups, summaries)
+    val baseRows = rememberSortedInboxRows(accepted, groupRows)
+    val (mainRows, archivedRows) =
+        remember(baseRows, directPrefs, groupPrefs) {
+            sortAndPartitionInboxRows(baseRows, directPrefs, groupPrefs)
+        }
+    return InboxRowSets(
+        accepted,
+        requests,
+        activeGroups,
+        groupRows,
+        baseRows,
+        mainRows,
+        archivedRows,
+        directPrefs,
+        groupPrefs,
+        summaries,
+    )
+}
+
+@Composable
 internal fun ChatsInbox(
     model: VipiModel,
     listState: LazyListState,
@@ -179,52 +412,83 @@ internal fun ChatsInbox(
     var accountSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(model.notificationPrompts) { model.notificationPrompts.refreshAvailability() }
     var requestsSheet by rememberSaveable { mutableStateOf(false) }
-    val threads = chat?.threads.orEmpty()
-    val acceptedThreads =
-        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
-            chat?.acceptedThreads.orEmpty()
-        }
-    val requestThreads =
-        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
-            chat?.messageRequestThreads.orEmpty()
-        }
     val groups = chat?.takeIf { it.userID == model.authentication.userID }?.groups
-    val activeGroups =
-        remember(groups, groups?.groups) {
-            if (groups == null) emptyList()
-            else groups.groups.filter { it.role(groups.account) != null }
-        }
-    var summaries by remember(groups) { mutableStateOf(emptyMap<UUID, Pair<GroupMessage?, Int>>()) }
-    LaunchedEffect(groups, activeGroups, groups?.revision) {
-        if (groups != null && activeGroups.isNotEmpty()) {
-            // Older histories build their encrypted summary once, outside the UI thread.
-            summaries =
-                withContext(Dispatchers.IO) {
-                    activeGroups.associate { it.id to groups.store.inboxSummary(it.id) }
-                }
-        }
-    }
-    val groupRows = rememberInboxGroupRows(activeGroups, summaries)
-    val rows = rememberSortedInboxRows(acceptedThreads, groupRows)
+    val sets = rememberInboxRowSets(chat, groups)
+    val acceptedThreads = sets.acceptedThreads
+    val requestThreads = sets.requestThreads
+    val activeGroups = sets.activeGroups
+    val summaries = sets.summaries
+    val groupPrefs = sets.groupPrefs
+    val directPrefs = sets.directPrefs
+    val groupRows = sets.groupRows
+    val baseRows = sets.baseRows
+    val mainRows = sets.mainRows
+    val archivedRows = sets.archivedRows
+    val mgmt = rememberInboxManagementUiState(model.authentication.userID)
     val matchedKeys =
         rememberInboxMatchedKeys(
-            chat = chat,
-            groups = groups,
-            searchQuery = searchQuery,
-            rows = rows,
-            acceptedThreads = acceptedThreads,
-            activeGroups = activeGroups,
-            summaries = summaries,
+            chat,
+            groups,
+            searchQuery,
+            baseRows,
+            acceptedThreads,
+            activeGroups,
+            summaries,
         )
-    val visibleRows = rememberInboxVisibleRows(rows, searchQuery, matchedKeys)
+    val rows = mainRows
+    val filteredRows =
+        rememberInboxFilteredRows(
+            mainRows,
+            archivedRows,
+            mgmt.filterMode,
+            directPrefs,
+            groupPrefs,
+            searchQuery,
+        )
+    val visibleRows = rememberInboxVisibleRows(filteredRows, searchQuery, matchedKeys)
     val groupIds = remember(groupRows) { groupRows.map { it.group.id } }
+    val activeGroupIds = remember(groupIds) { groupIds.toSet() }
     val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
+    val acceptedPeerSet = remember(acceptedPeerIds) { acceptedPeerIds.toSet() }
     val groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0)
     val streaks = streakCounts(chat?.streakVault, false, acceptedPeerIds, chat?.revision ?: 0)
     val ready = chat?.ready == true
     val needsRecovery = chat?.needsDeviceRecovery == true
     val needsSignIn = chat?.needsReauthentication == true
     val isGuest = model.authentication.isGuest || chat?.isGuest == true
+    val motionEnabled = rememberVipiMotionEnabled()
+    if (mgmt.showingArchived && chat != null && !isGuest) {
+        val archivedInput =
+            ArchivedChatsInput(
+                model,
+                chat,
+                groups,
+                archivedRows,
+                directPrefs,
+                groupPrefs,
+                acceptedPeerSet,
+                activeGroupIds,
+                streaks,
+                groupStreaks,
+                motionEnabled,
+            )
+        ArchivedChatsScreen(archivedInput) { mgmt.showingArchived = false }
+        return
+    }
+    BackHandler(enabled = mgmt.selectMode) { mgmt.clearSelection() }
+    val view = LocalView.current
+    val snackbarHost = remember { SnackbarHostState() }
+    val pinLimitMessage = stringResource(R.string.inbox_pin_limit_reached, ChatListRules.MAX_PINNED)
+    val ownerSkippedMessage = stringResource(R.string.inbox_bulk_leave_owner_skipped)
+    val activeSelected = pruneAndFilterSelected(visibleRows, mgmt.selectedKeys)
+    SyncInboxSelectionEffect(
+        mgmt.selectMode,
+        visibleRows,
+        mainRows.isNotEmpty(),
+        mgmt.selectedKeys,
+        { mgmt.selectedKeys = it },
+        mgmt::clearSelection,
+    )
     val loading =
         isInboxLoading(
             model.authentication.userID,
@@ -259,41 +523,30 @@ internal fun ChatsInbox(
     InboxDeveloperChatEffect(model, chat, originActive, devChat.start)
     fun shareInvite() {
         if (inviteBusy || !canInvite) return
-        inviteBusy = true
-        scope.launch {
-            try {
-                val text = model.personalInvitationText(context)
-                val intent =
-                    Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(intent, inviteTitle))
-                inviteError = false
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                inviteError = true
-            } finally {
-                inviteBusy = false
-            }
-        }
+        launchPersonalInviteShare(
+            model,
+            context,
+            scope,
+            inviteTitle,
+            { inviteBusy = it },
+            { inviteError = it },
+        )
     }
     val newChatLabel = stringResource(R.string.nav_new_chat)
-    val motionEnabled = rememberVipiMotionEnabled()
     var searchOpen by
         rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
     val searchActive = searchOpen || searchQuery.isNotEmpty()
     val inviteCardEndPadding =
         inboxInviteCardEndPaddingDp(
                 screenHeightDp = LocalConfiguration.current.screenHeightDp,
-                fabVisible = !searchActive && (canCompose || rows.isNotEmpty()),
+                fabVisible = !searchActive && !mgmt.selectMode && (canCompose || rows.isNotEmpty()),
             )
             .dp
     InboxInitialTopAnchorEffect(
-        resetKey = model.authentication.userID to groups,
+        resetKey = Triple(model.authentication.userID, groups, mgmt.filterMode),
         listState = listState,
-        rows = rows,
-        searchActive = searchActive,
+        rows = visibleRows,
+        searchActive = searchActive || mgmt.selectMode,
     )
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
@@ -313,9 +566,26 @@ internal fun ChatsInbox(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(snackbarHost) },
+            bottomBar = {
+                if (mgmt.selectMode && chat != null && !isGuest) {
+                    InboxManagedBulkBar(
+                        chat,
+                        groups,
+                        activeSelected,
+                        directPrefs,
+                        groupPrefs,
+                        isArchivedList = false,
+                        busy = mgmt.bulkBusy,
+                        onBusyChange = { mgmt.bulkBusy = it },
+                        onSelectionCleared = mgmt::clearSelection,
+                        onDeleteRequest = { mgmt.pendingDelete = activeSelected },
+                    )
+                }
+            },
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                if (!searchActive) {
+                if (!searchActive && !mgmt.selectMode) {
                     InboxComposeFab(
                         canCompose = canCompose,
                         hasRows = rows.isNotEmpty(),
@@ -333,7 +603,7 @@ internal fun ChatsInbox(
                     InboxHeaderWithSearch(
                         model,
                         canCompose,
-                        rows.isNotEmpty(),
+                        baseRows.isNotEmpty(),
                         searchQuery,
                         motionEnabled,
                         onSearchQueryChange,
@@ -350,6 +620,22 @@ internal fun ChatsInbox(
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
+                    InboxControlStripSlot(
+                        showStrip = !isGuest && baseRows.isNotEmpty() && !loading && !searchActive,
+                        selectMode = mgmt.selectMode,
+                        hasMainRows = mainRows.isNotEmpty(),
+                        filterMode = mgmt.filterMode,
+                        visibleRows = visibleRows,
+                        selectedKeys = mgmt.selectedKeys,
+                        selectedCount = activeSelected.size,
+                        onFilterChange = { mgmt.filterMode = it },
+                        onEnterSelect = {
+                            mgmt.revealedKey = null
+                            mgmt.selectMode = true
+                        },
+                        onSelectedKeysChange = { mgmt.selectedKeys = it },
+                        onDone = mgmt::clearSelection,
+                    )
                     InboxTopPromptBannerSlot(
                         model = model,
                         canCompose = canCompose,
@@ -364,205 +650,140 @@ internal fun ChatsInbox(
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
                     val listBottomPadding =
-                        if (!searchActive && (rows.isNotEmpty() || canCompose)) 88.dp else 0.dp
+                        if (
+                            !searchActive && !mgmt.selectMode && (rows.isNotEmpty() || canCompose)
+                        ) {
+                            88.dp
+                        } else 0.dp
                     InboxLazyListViewport(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         listState = listState,
                         bottomPadding = listBottomPadding,
                     ) { emptyMinHeight ->
-                        if (chat != null && chat.guestExpired)
-                            item("guest-expired") { GuestInboxExpiredSlot(model, scope) }
-                        else if (chat != null && needsRecovery)
-                            item("recovery") {
-                                Box(Modifier.padding(20.dp)) {
-                                    DeviceRecoveryCard(chat) {
-                                        model.authentication.signIn(
-                                            context,
-                                            expectedUser = chat.userID,
-                                        )
-                                    }
+                        inboxStatusItems(
+                            model,
+                            chat,
+                            context,
+                            scope,
+                            needsRecovery,
+                            needsSignIn,
+                            loading,
+                            motionEnabled,
+                        )
+                        if (!loading) {
+                            inboxTopBannerItems(
+                                model,
+                                chat,
+                                needsSignIn,
+                                needsRecovery,
+                                requestThreads,
+                                motionEnabled,
+                            ) {
+                                requestsSheet = true
+                            }
+                            if (
+                                chat != null &&
+                                    !isGuest &&
+                                    !searchActive &&
+                                    !mgmt.selectMode &&
+                                    archivedRows.isNotEmpty()
+                            ) {
+                                item("archived-row") {
+                                    ArchivedChatsEntryRow(
+                                        archivedRows.size,
+                                        { mgmt.showingArchived = true },
+                                        vipiAnimateItem(motionEnabled),
+                                    )
                                 }
                             }
-                        else if (chat != null && needsSignIn)
-                            item("authorization") {
-                                Box(Modifier.padding(20.dp)) {
-                                    ReauthenticationCard(
+                            if (
+                                shouldRenderInboxRowsSection(rows, archivedRows, searchQuery) &&
+                                    chat != null
+                            ) {
+                                val rowCtx =
+                                    InboxRowBindingContext(
+                                        model,
                                         chat,
-                                        model.authentication.busy,
-                                        model.authentication.error,
-                                        onSignOut = { model.signOutFromOnboarding() },
-                                        signOutEnabled =
-                                            !model.signingOut && !model.authentication.busy,
-                                    ) { expected ->
-                                        model.authentication.signIn(
-                                            context,
-                                            expectedUser = expected,
-                                        )
-                                    }
-                                }
-                            }
-                        if (loading)
-                            item("loading") {
-                                InboxLoadingItem(
-                                    model = model,
-                                    chat = chat,
-                                    onRetry = { scope.launch { model.activateChats() } },
+                                        groups,
+                                        isGuest,
+                                        false,
+                                        acceptedPeerSet,
+                                        activeGroupIds,
+                                        streaks,
+                                        groupStreaks,
+                                        mgmt.revealedKey,
+                                        { mgmt.revealedKey = it },
+                                        mgmt.selectMode,
+                                        mgmt.selectedKeys,
+                                        {
+                                            VipiHaptics.selectionTick(view)
+                                            mgmt.toggleSelection(it)
+                                        },
+                                        {
+                                            VipiHaptics.actionReject(view)
+                                            scope.launch {
+                                                snackbarHost.showSnackbar(pinLimitMessage)
+                                            }
+                                        },
+                                        { mgmt.pendingDelete = listOf(it) },
+                                        { mgmt.pendingLeave = it },
+                                    )
+                                inboxManagedRowsSection(
+                                    rowCtx,
+                                    visibleRows,
+                                    directPrefs,
+                                    groupPrefs,
+                                    searchQuery,
+                                    matchedKeys,
+                                    mgmt.filterMode,
+                                    motionEnabled,
                                 )
-                            }
-                        else {
-                            if (model.waitingForInviter && model.pendingInvitation != null) {
-                                item("invitation-waiting") {
-                                    Column(
-                                        vipiAnimateItem(
-                                            motionEnabled,
-                                            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                                        )
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.invitation_waiting_for_friend),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Row {
-                                            TextButton(onClick = model::retryInvitation) {
-                                                Text(stringResource(R.string.inbox_try_again))
-                                            }
-                                            TextButton(
-                                                onClick = {
-                                                    model.dismissInvitationError(discard = true)
-                                                }
-                                            ) {
-                                                Text(
-                                                    stringResource(
-                                                        R.string.dismiss_friend_invitation
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (!needsSignIn && !needsRecovery)
-                                chat?.notice?.let { notice ->
-                                    item("notice") {
-                                        Text(
-                                            notice,
-                                            vipiAnimateItem(motionEnabled, Modifier.padding(20.dp)),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            if (chat != null && requestThreads.isNotEmpty()) {
-                                item("message-requests-banner") {
-                                    MessageRequestsBanner(
-                                        chat,
-                                        requestThreads,
-                                        modifier = vipiAnimateItem(motionEnabled),
-                                    ) {
-                                        requestsSheet = true
-                                    }
-                                }
-                            }
-                            if (rows.isNotEmpty() && chat != null) {
-                                inboxSearchEmptyItem(searchQuery, matchedKeys, visibleRows)
-                                items(visibleRows, key = { it.key }) { row ->
-                                    val rowModifier = vipiAnimateItem(motionEnabled)
-                                    when (row) {
-                                        is InboxEntry.Direct ->
-                                            InboxConversationRow(
-                                                chat,
-                                                row.thread,
-                                                streaks[row.thread.peer] ?: 0,
-                                                modifier = rowModifier,
-                                            ) {
-                                                model.openConversation(row.thread.peer)
-                                            }
-                                        is InboxGroup ->
-                                            InboxRow(
-                                                row.group.id,
-                                                row.group.title,
-                                                row.unread,
-                                                row.latest?.createdAt,
-                                                groupStreaks[row.group.id] ?: 0,
-                                                true,
-                                                { model.openInboxGroup(row.group.id) },
-                                                modifier = rowModifier,
-                                            ) {
-                                                row.latest?.let { message ->
-                                                    InboxMessagePreview(
-                                                        chat,
-                                                        ConversationRef.Group(row.group.id),
-                                                        message.renderID,
-                                                        message.text,
-                                                        row.unread > 0,
-                                                        skipTranslation =
-                                                            message.hasMediaOnlyPlaceholder,
-                                                    )
-                                                }
-                                                    ?: Text(
-                                                        stringResource(R.string.groups_title),
-                                                        color =
-                                                            MaterialTheme.colorScheme
-                                                                .onSurfaceVariant,
-                                                    )
-                                            }
-                                    }
-                                }
-                                if (shouldShowInboxInviteCard(canInvite, searchQuery)) {
+                                if (
+                                    shouldShowInboxInviteCard(canInvite, searchQuery) &&
+                                        !mgmt.selectMode
+                                ) {
                                     item("inbox-invite") {
                                         InboxInviteCard(
-                                            busy = inviteBusy,
-                                            error = inviteError,
-                                            motionEnabled = motionEnabled,
-                                            modifier = vipiAnimateItem(motionEnabled),
-                                            endPadding = inviteCardEndPadding,
-                                            onInvite = ::shareInvite,
+                                            inviteBusy,
+                                            inviteError,
+                                            motionEnabled,
+                                            vipiAnimateItem(motionEnabled),
+                                            inviteCardEndPadding,
+                                            ::shareInvite,
                                         )
                                     }
                                 }
-                            } else if (model.authentication.userID == null)
-                                item("account") {
-                                    InboxSignedOutPrompt(
-                                        model,
+                            } else if (archivedRows.isNotEmpty() && chat != null && !isGuest) {
+                                // Only archived chats exist; keep archived entry row visible.
+                            } else {
+                                inboxFallbackItems(
+                                    model,
+                                    needsRecovery,
+                                    needsSignIn,
+                                    requestThreads,
+                                    canInvite,
+                                    emptyInboxState(
+                                        canCompose,
+                                        canInvite,
+                                        inviteBusy,
+                                        inviteError,
+                                        devChat,
+                                        ready,
+                                        newChatLabel,
                                         motionEnabled,
-                                        minHeight = emptyMinHeight,
-                                    ) {
-                                        accountSheet = true
-                                    }
+                                        emptyMinHeight,
+                                    ),
+                                    EmptyInboxActions(
+                                        ::shareInvite,
+                                        devChat.start,
+                                        { model.openGroups(create = true, query = "") },
+                                        newChat,
+                                    ),
+                                    inviteCardEndPadding,
+                                ) {
+                                    accountSheet = true
                                 }
-                            else if (!needsRecovery && !needsSignIn && requestThreads.isEmpty())
-                                item("empty") {
-                                    InboxEmptyPrompt(
-                                        model,
-                                        emptyInboxState(
-                                            canCompose,
-                                            canInvite,
-                                            inviteBusy,
-                                            inviteError,
-                                            devChat,
-                                            ready,
-                                            newChatLabel,
-                                            motionEnabled,
-                                            emptyMinHeight,
-                                        ),
-                                        EmptyInboxActions(
-                                            ::shareInvite,
-                                            devChat.start,
-                                            { model.openGroups(create = true, query = "") },
-                                            newChat,
-                                        ),
-                                    )
-                                }
-                            else if (!needsRecovery && !needsSignIn && canInvite)
-                                item("inbox-invite-requests-only") {
-                                    InboxInviteCard(
-                                        busy = inviteBusy,
-                                        error = inviteError,
-                                        motionEnabled = motionEnabled,
-                                        modifier = vipiAnimateItem(motionEnabled),
-                                        endPadding = inviteCardEndPadding,
-                                        onInvite = ::shareInvite,
-                                    )
-                                }
+                            }
                         }
                     }
                 }
@@ -580,6 +801,19 @@ internal fun ChatsInbox(
         ) {
             requestsSheet = false
         }
+    if (chat != null) {
+        InboxManagedDialogs(
+            chat,
+            groups,
+            mgmt.pendingDelete,
+            mgmt.pendingLeave,
+            { mgmt.pendingDelete = emptyList() },
+            { mgmt.pendingLeave = null },
+            { mgmt.bulkBusy = it },
+            mgmt::clearSelection,
+            { scope.launch { snackbarHost.showSnackbar(ownerSkippedMessage) } },
+        )
+    }
     InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
 }
 

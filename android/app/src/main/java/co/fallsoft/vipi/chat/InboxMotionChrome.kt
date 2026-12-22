@@ -122,6 +122,8 @@ internal fun InboxUnreadBadge(
     unreadCount: Int,
     modifier: Modifier = Modifier,
     motionEnabled: Boolean = rememberVipiMotionEnabled(),
+    muted: Boolean = false,
+    manualUnread: Boolean = false,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     var latestPositive by remember(id) { mutableIntStateOf(unreadCount.coerceAtLeast(1)) }
@@ -132,8 +134,15 @@ internal fun InboxUnreadBadge(
             NumberFormat.getIntegerInstance(locale).format(displayCount)
         }
     val spoken = pluralStringResource(R.plurals.inbox_unread, displayCount, formatted)
+    val dotSpoken = stringResource(R.string.inbox_badge_unread_dot)
+    val badgeBg =
+        if (muted) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary
+    val badgeFg =
+        if (muted) MaterialTheme.colorScheme.onSurfaceVariant
+        else MaterialTheme.colorScheme.onPrimary
+    val showsDotOnly = unreadCount <= 0 && manualUnread
     AnimatedVisibility(
-        visible = unreadCount > 0,
+        visible = unreadCount > 0 || manualUnread,
         modifier = modifier,
         enter =
             scaleIn(VipiMotion.bouncyMicroSpec(motionEnabled), initialScale = 0.6f) +
@@ -142,29 +151,44 @@ internal fun InboxUnreadBadge(
             scaleOut(VipiMotion.exitFastSpec(motionEnabled), targetScale = 0.6f) +
                 fadeOut(VipiMotion.fadeSpec(motionEnabled)),
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            modifier =
-                Modifier.testTag("inbox-unread-$id").semantics { contentDescription = spoken },
-        ) {
-            Box(
-                Modifier.defaultMinSize(minWidth = 23.dp, minHeight = 23.dp)
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
+        if (showsDotOnly) {
+            Surface(
+                shape = CircleShape,
+                color =
+                    if (muted) MaterialTheme.colorScheme.outline
+                    else MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.defaultMinSize(minWidth = 10.dp, minHeight = 10.dp)
+                        .testTag("inbox-unread-$id")
+                        .semantics { contentDescription = dotSpoken },
+            ) {}
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = badgeBg,
+                contentColor = badgeFg,
+                modifier =
+                    Modifier.testTag("inbox-unread-$id").semantics { contentDescription = spoken },
             ) {
-                RollingCountText(
-                    count = displayCount,
-                    style =
-                        MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    modifier = Modifier.clearAndSetSemantics {},
-                    motionEnabled = motionEnabled,
-                    label = "inbox-unread-count",
-                )
+                Box(
+                    Modifier.defaultMinSize(minWidth = 23.dp, minHeight = 23.dp)
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    RollingCountText(
+                        count = displayCount,
+                        style =
+                            MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        color = badgeFg,
+                        modifier = Modifier.clearAndSetSemantics {},
+                        motionEnabled = motionEnabled,
+                        label = "inbox-unread-count",
+                    )
+                }
             }
         }
     }

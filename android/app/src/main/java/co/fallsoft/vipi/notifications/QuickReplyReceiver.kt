@@ -451,7 +451,9 @@ class QuickReplyReceiver : BroadcastReceiver() {
                     }
                     .toSet()
             }
-        if (visibleIds.isNotEmpty()) {
+        val hasManualUnread =
+            withContext(Dispatchers.IO) { groups.preferences(groupId).manualUnread }
+        if (shouldMarkGroupReadAfterQuickReply(visibleIds, hasManualUnread)) {
             withContext(Dispatchers.Main.immediate) {
                 groups.markRead(groupId, visibleIds, clearNotification = false)
             }
@@ -672,6 +674,11 @@ class QuickReplyReceiver : BroadcastReceiver() {
 
         internal fun shouldMarkReadForQuickReplyOutcome(outcome: QuickReplyOutcome): Boolean =
             outcome == QuickReplyOutcome.SENT
+
+        internal fun shouldMarkGroupReadAfterQuickReply(
+            visibleIds: Set<UUID>,
+            manualUnread: Boolean,
+        ): Boolean = visibleIds.isNotEmpty() || manualUnread
 
         internal suspend fun ensureGroupProtocolReady(
             hasCachedProtocol: () -> Boolean,

@@ -232,6 +232,11 @@ internal class ChatSession(
 
     internal var acceptedPeers by mutableStateOf<Set<UUID>>(emptySet())
 
+    var directListPrefs by mutableStateOf<Map<UUID, ChatListPrefs>>(emptyMap())
+        internal set
+
+    internal fun isDirectMuted(peer: UUID): Boolean = directListPrefs[peer]?.muted == true
+
     var peersNeedingRecovery by mutableStateOf<Set<UUID>>(emptySet())
         internal set
 
@@ -639,6 +644,7 @@ internal class ChatSession(
         val importedUsernames: Map<UUID, String>,
         val acceptedPeers: Set<UUID>,
         val pendingRequestPeers: Set<UUID>,
+        val directListPrefs: Map<UUID, ChatListPrefs> = emptyMap(),
     )
 
     internal fun readSessionSnapshot(
@@ -654,9 +660,10 @@ internal class ChatSession(
                 emptyMap(),
                 emptySet(),
                 emptySet(),
+                emptyMap(),
             )
         }
-        val (loadedImported, loadedImportedUsernames, classified) =
+        val (loadedImported, loadedImportedUsernames, classifiedAndPrefs) =
             store.transaction {
                 val names = mutableMapOf<UUID, String>()
                 val usernames = mutableMapOf<UUID, String>()
@@ -670,18 +677,18 @@ internal class ChatSession(
                     if (displayName != null) names[peerId] = displayName
                     if (username != null) usernames[peerId] = username
                 }
-                Triple(
-                    names.toMap(),
-                    usernames.toMap(),
-                    MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked),
-                )
+                val classified =
+                    MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+                val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
+                Triple(names.toMap(), usernames.toMap(), classified to listPrefs)
             }
         return ReloadedSessionSnapshot(
             threads = loadedThreads,
             importedNames = loadedImported,
             importedUsernames = loadedImportedUsernames,
-            acceptedPeers = classified.first,
-            pendingRequestPeers = classified.second,
+            acceptedPeers = classifiedAndPrefs.first.first,
+            pendingRequestPeers = classifiedAndPrefs.first.second,
+            directListPrefs = classifiedAndPrefs.second,
         )
     }
 
@@ -691,6 +698,7 @@ internal class ChatSession(
         importedUsernames = snapshot.importedUsernames
         acceptedPeers = snapshot.acceptedPeers
         pendingRequestPeers = snapshot.pendingRequestPeers
+        directListPrefs = snapshot.directListPrefs
         revision++
     }
 
@@ -845,12 +853,15 @@ internal class ChatSession(
         commitPeerRecovery(compared)
 
     fun markRead(peer: UUID) {
-        val thread = threads.firstOrNull { it.peer == peer && it.unread > 0 } ?: return
+        val hasManualUnread = directListPrefs[peer]?.manualUnread == true
+        val thread = threads.firstOrNull { it.peer == peer && (it.unread > 0 || hasManualUnread) }
+        if (thread == null && !hasManualUnread) return
         if (
             sessionHistory?.markRead(
                 peer,
-                expectedLatestCursor = thread.latest?.cursor,
-                expectedUnread = thread.unread,
+                expectedLatestCursor =
+                    if (thread != null && thread.unread > 0) thread.latest?.cursor else null,
+                expectedUnread = thread?.unread ?: 0,
             ) == true
         ) {
             PushDelivery.clearPeer(appContext, userID, peer)
@@ -866,8 +877,11 @@ internal class ChatSession(
         val request =
             withContext(mainDispatcher) {
                 if (isSessionClosed) return@withContext null
-                val thread = threads.firstOrNull { it.peer == peer && it.unread > 0 }
-                if (thread == null) return@withContext null
+                val hasManualUnread = directListPrefs[peer]?.manualUnread == true
+                val thread = threads.firstOrNull {
+                    it.peer == peer && (it.unread > 0 || hasManualUnread)
+                }
+                if (thread == null && !hasManualUnread) return@withContext null
                 val history = sessionHistory ?: return@withContext null
                 val store = sessionVault
                 Triple(thread, history, store to blockedPeers)
@@ -878,8 +892,10 @@ internal class ChatSession(
                 val updated =
                     history.markRead(
                         peer = peer,
-                        expectedLatestCursor = thread.latest?.cursor,
-                        expectedUnread = thread.unread,
+                        expectedLatestCursor =
+                            if (thread != null && thread.unread > 0) thread.latest?.cursor
+                            else null,
+                        expectedUnread = thread?.unread ?: 0,
                     )
                 if (updated) {
                     readSessionSnapshot(history, storeAndBlocked.first, storeAndBlocked.second)
