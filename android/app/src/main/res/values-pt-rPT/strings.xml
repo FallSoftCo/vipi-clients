@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Nenhum pedido correspondente</string>
     <string name="message_requests_accept_count">Aceitar (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Bloquear e eliminar (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">Eliminar %1$d pedidos?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">Eliminar %1$d pedido?</item>
+        <item quantity="other">Eliminar %1$d pedidos?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Isto remove o pedido selecionado deste dispositivo sem bloquear nem notificar o remetente.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Isto remove os pedidos selecionados deste dispositivo sem bloquear nem notificar os remetentes.</string>
-    <string name="message_requests_bulk_block_title">Bloquear e eliminar %1$d pedidos?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">Bloquear e eliminar %1$d pedido?</item>
+        <item quantity="other">Bloquear e eliminar %1$d pedidos?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Esta pessoa não poderá voltar a enviar-lhe mensagens e o respetivo pedido será eliminado deste dispositivo.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Estas pessoas não poderão voltar a enviar-lhe mensagens e os respetivos pedidos serão eliminados deste dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">Não foi possível concluir a alteração. Tente novamente.</string>
     <string name="inbox_backup_in_progress" formatted="false">Aguarde que a cópia de segurança das conversas termine e tente novamente.</string>

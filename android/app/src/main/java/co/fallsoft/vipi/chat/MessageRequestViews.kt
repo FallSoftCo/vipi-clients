@@ -62,6 +62,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -205,6 +208,43 @@ internal fun MessageRequestsBanner(
     }
 }
 
+internal object MessageRequestSelectionPersistence {
+    val uuidSetSaver: Saver<Set<UUID>, Any> =
+        listSaver(save = { encode(it) }, restore = { decode(it) })
+
+    val uuidListSaver: Saver<List<UUID>, Any> =
+        listSaver(save = { encode(it) }, restore = { decode(it).toList() })
+
+    fun encode(peers: Collection<UUID>): List<String> = peers.map { it.toString() }.distinct()
+
+    fun decode(rawIds: Collection<String>): Set<UUID> {
+        val out = LinkedHashSet<UUID>()
+        for (raw in rawIds) {
+            parseUuidOrNull(raw)?.let { out += it }
+        }
+        return out
+    }
+
+    fun decodeFilterMode(rawName: String): RequestFilterMode =
+        RequestFilterMode.entries.firstOrNull { it.name == rawName } ?: RequestFilterMode.ALL
+
+    fun prunePeers(peers: Collection<UUID>, allowedPeers: Set<UUID>): List<UUID> =
+        peers.filter { it in allowedPeers }.distinct()
+
+    fun prunePeerSet(peers: Set<UUID>, allowedPeers: Set<UUID>): Set<UUID> =
+        peers.filterTo(LinkedHashSet()) { it in allowedPeers }
+
+    private fun parseUuidOrNull(raw: String): UUID? =
+        try {
+            UUID.fromString(raw)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+}
+
+internal fun shouldStackBulkRequestActions(maxWidthDp: Float, fontScale: Float): Boolean =
+    fontScale >= 1.3f || maxWidthDp / fontScale.coerceAtLeast(1f) < 560f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MessageRequestsSheet(
@@ -216,14 +256,24 @@ internal fun MessageRequestsSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var searchQuery by remember { mutableStateOf("") }
-    var filterMode by remember { mutableStateOf(RequestFilterMode.ALL) }
-    var selectMode by remember { mutableStateOf(false) }
-    var selectedPeers by remember { mutableStateOf<Set<UUID>>(emptySet()) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filterModeName by rememberSaveable { mutableStateOf(RequestFilterMode.ALL.name) }
+    val filterMode = MessageRequestSelectionPersistence.decodeFilterMode(filterModeName)
+    var selectMode by rememberSaveable { mutableStateOf(false) }
+    var selectedPeers by
+        rememberSaveable(stateSaver = MessageRequestSelectionPersistence.uuidSetSaver) {
+            mutableStateOf(emptySet())
+        }
     var bulkBusy by remember { mutableStateOf(false) }
     var bulkError by remember { mutableStateOf<String?>(null) }
-    var confirmDeletePeers by remember { mutableStateOf<List<UUID>>(emptyList()) }
-    var confirmBlockPeers by remember { mutableStateOf<List<UUID>>(emptyList()) }
+    var confirmDeletePeers by
+        rememberSaveable(stateSaver = MessageRequestSelectionPersistence.uuidListSaver) {
+            mutableStateOf(emptyList())
+        }
+    var confirmBlockPeers by
+        rememberSaveable(stateSaver = MessageRequestSelectionPersistence.uuidListSaver) {
+            mutableStateOf(emptyList())
+        }
 
     val hasNoAccountRequests =
         remember(requests, chat.contacts) {
@@ -231,7 +281,7 @@ internal fun MessageRequestsSheet(
         }
     LaunchedEffect(hasNoAccountRequests) {
         if (!hasNoAccountRequests && filterMode == RequestFilterMode.NO_ACCOUNT) {
-            filterMode = RequestFilterMode.ALL
+            filterModeName = RequestFilterMode.ALL.name
         }
     }
     val filteredRequests =
@@ -250,15 +300,31 @@ internal fun MessageRequestsSheet(
         remember(filteredRequests, selectedPeers) {
             filteredRequests.map { it.peer }.filter { it in selectedPeers }
         }
+    val activeConfirmDeletePeers =
+        remember(confirmDeletePeers, visiblePeerIds) {
+            MessageRequestSelectionPersistence.prunePeers(confirmDeletePeers, visiblePeerIds)
+        }
+    val activeConfirmBlockPeers =
+        remember(confirmBlockPeers, visiblePeerIds) {
+            MessageRequestSelectionPersistence.prunePeers(confirmBlockPeers, visiblePeerIds)
+        }
     LaunchedEffect(selectMode, visiblePeerIds, requests.isEmpty()) {
         if (!selectMode) return@LaunchedEffect
         if (requests.isEmpty()) {
             selectMode = false
             selectedPeers = emptySet()
+            confirmDeletePeers = emptyList()
+            confirmBlockPeers = emptyList()
             return@LaunchedEffect
         }
-        val pruned = selectedPeers.filterTo(LinkedHashSet()) { it in visiblePeerIds }
+        val pruned = MessageRequestSelectionPersistence.prunePeerSet(selectedPeers, visiblePeerIds)
         if (pruned.size != selectedPeers.size) selectedPeers = pruned
+        if (activeConfirmDeletePeers.size != confirmDeletePeers.size) {
+            confirmDeletePeers = activeConfirmDeletePeers
+        }
+        if (activeConfirmBlockPeers.size != confirmBlockPeers.size) {
+            confirmBlockPeers = activeConfirmBlockPeers
+        }
     }
     val clearSelection: () -> Unit = {
         selectMode = false
@@ -320,60 +386,25 @@ internal fun MessageRequestsSheet(
                 onSearchQueryChange = { searchQuery = it },
                 showNoAccountFilter = hasNoAccountRequests,
                 filterMode = filterMode,
-                onFilterChange = { filterMode = it },
+                onFilterChange = { filterModeName = it.name },
                 enabled = !bulkBusy,
             )
             bulkError?.let { errorText ->
                 MessageRequestsErrorBanner(errorText) { bulkError = null }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            if (filteredRequests.isEmpty()) {
-                Box(
-                    Modifier.weight(1f).fillMaxWidth().padding(32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.message_requests_filter_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("message-requests-filter-empty"),
-                    )
-                }
-            } else {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    itemsIndexed(filteredRequests, key = { _, thread -> thread.peer }) {
-                        index,
-                        thread ->
-                        val isSelected = thread.peer in selectedPeers
-                        MessageRequestSheetRow(
-                            chat = chat,
-                            thread = thread,
-                            selectionMode = selectMode,
-                            selected = isSelected,
-                        ) {
-                            if (selectMode) {
-                                if (!bulkBusy) {
-                                    selectedPeers =
-                                        if (isSelected) selectedPeers - thread.peer
-                                        else selectedPeers + thread.peer
-                                }
-                            } else {
-                                onSelect(thread.peer)
-                            }
-                        }
-                        if (index < filteredRequests.lastIndex) {
-                            HorizontalDivider(
-                                Modifier.padding(start = 80.dp, end = 20.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            )
-                        }
-                    }
-                }
-            }
+            MessageRequestsSheetList(
+                chat = chat,
+                filteredRequests = filteredRequests,
+                selectMode = selectMode,
+                selectedPeers = selectedPeers,
+                bulkBusy = bulkBusy,
+                onTogglePeer = { peer, isSelected ->
+                    selectedPeers = if (isSelected) selectedPeers - peer else selectedPeers + peer
+                },
+                onSelectPeer = onSelect,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
             if (selectMode) {
                 MessageRequestsBulkActionBar(
                     selectedCount = activeSelectedPeers.size,
@@ -389,8 +420,8 @@ internal fun MessageRequestsSheet(
         }
     }
     MessageRequestsBulkDialogs(
-        confirmDeletePeers = confirmDeletePeers,
-        confirmBlockPeers = confirmBlockPeers,
+        confirmDeletePeers = activeConfirmDeletePeers,
+        confirmBlockPeers = activeConfirmBlockPeers,
         onDismissDelete = { confirmDeletePeers = emptyList() },
         onDismissBlock = { confirmBlockPeers = emptyList() },
         onConfirmDelete = { targets ->
@@ -402,6 +433,54 @@ internal fun MessageRequestsSheet(
             runBulk { MessageRequests.blockAndDeleteBatch(chat, targets) }
         },
     )
+}
+
+@Composable
+private fun MessageRequestsSheetList(
+    chat: ChatSession,
+    filteredRequests: List<ChatThread>,
+    selectMode: Boolean,
+    selectedPeers: Set<UUID>,
+    bulkBusy: Boolean,
+    onTogglePeer: (UUID, Boolean) -> Unit,
+    onSelectPeer: (UUID) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (filteredRequests.isEmpty()) {
+        Box(modifier.padding(32.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.message_requests_filter_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("message-requests-filter-empty"),
+            )
+        }
+        return
+    }
+    LazyColumn(modifier, contentPadding = PaddingValues(vertical = 4.dp)) {
+        itemsIndexed(filteredRequests, key = { _, thread -> thread.peer }) { index, thread ->
+            val isSelected = thread.peer in selectedPeers
+            MessageRequestSheetRow(
+                chat = chat,
+                thread = thread,
+                selectionMode = selectMode,
+                selected = isSelected,
+            ) {
+                if (selectMode) {
+                    if (!bulkBusy) onTogglePeer(thread.peer, isSelected)
+                } else {
+                    onSelectPeer(thread.peer)
+                }
+            }
+            if (index < filteredRequests.lastIndex) {
+                HorizontalDivider(
+                    Modifier.padding(start = 80.dp, end = 20.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                )
+            }
+        }
+    }
 }
 
 internal fun formatBulkTriageError(context: android.content.Context, error: Exception): String =
@@ -659,7 +738,7 @@ private fun MessageRequestsBulkActionBar(
             BoxWithConstraints(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                val stacked = fontScale >= 1.3f || maxWidth < 380.dp
+                val stacked = shouldStackBulkRequestActions(maxWidth.value, fontScale)
                 if (stacked) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -726,7 +805,7 @@ private fun MessageRequestsBulkActionBar(
                             colors = destructiveColors,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier =
-                                Modifier.weight(1.2f)
+                                Modifier.weight(1.5f)
                                     .heightIn(min = 48.dp)
                                     .testTag("message-requests-bulk-block-delete"),
                         ) {
@@ -795,10 +874,17 @@ private fun MessageRequestsBulkDialogs(
         val count = confirmDeletePeers.size
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            title = { Text(stringResource(R.string.message_requests_bulk_delete_title, count)) },
+            title = {
+                Text(
+                    pluralStringResource(R.plurals.message_requests_bulk_delete_title, count, count)
+                )
+            },
             text = {
                 Text(
-                    stringResource(R.string.message_requests_bulk_delete_detail),
+                    stringResource(
+                        if (count == 1) R.string.message_requests_bulk_delete_detail_one
+                        else R.string.message_requests_bulk_delete_detail
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -824,11 +910,18 @@ private fun MessageRequestsBulkDialogs(
         val count = confirmBlockPeers.size
         AlertDialog(
             onDismissRequest = onDismissBlock,
-            title = { Text(stringResource(R.string.message_requests_bulk_block_title, count)) },
+            title = {
+                Text(
+                    pluralStringResource(R.plurals.message_requests_bulk_block_title, count, count)
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        stringResource(R.string.message_requests_bulk_block_detail),
+                        stringResource(
+                            if (count == 1) R.string.message_requests_bulk_block_detail_one
+                            else R.string.message_requests_bulk_block_detail
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(

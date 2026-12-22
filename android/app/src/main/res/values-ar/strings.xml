@@ -1583,9 +1583,25 @@
     <string name="message_requests_filter_empty" formatted="false">لا توجد طلبات مطابقة</string>
     <string name="message_requests_accept_count">قبول (%1$d)</string>
     <string name="message_requests_block_and_delete_count">حظر وحذف (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">حذف %1$d من الطلبات؟</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="zero">حذف %1$d من الطلبات؟</item>
+        <item quantity="one">حذف طلب واحد؟</item>
+        <item quantity="two">حذف طلبين؟</item>
+        <item quantity="few">حذف %1$d طلبات؟</item>
+        <item quantity="many">حذف %1$d طلباً؟</item>
+        <item quantity="other">حذف %1$d من الطلبات؟</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">يزيل هذا الطلب المحدد من هذا الجهاز دون حظر المرسل أو إشعاره.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">يزيل هذا الطلبات المحددة من هذا الجهاز دون حظر المرسلين أو إشعارهم.</string>
-    <string name="message_requests_bulk_block_title">حظر وحذف %1$d من الطلبات؟</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="zero">حظر وحذف %1$d من الطلبات؟</item>
+        <item quantity="one">حظر وحذف طلب واحد؟</item>
+        <item quantity="two">حظر وحذف طلبين؟</item>
+        <item quantity="few">حظر وحذف %1$d طلبات؟</item>
+        <item quantity="many">حظر وحذف %1$d طلباً؟</item>
+        <item quantity="other">حظر وحذف %1$d من الطلبات؟</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">لن يتمكن هذا المرسل من مراسلتك مجددًا، وسيتم حذف طلبه من هذا الجهاز.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">لن يتمكن هؤلاء المرسلون من مراسلتك مجددًا، وسيتم حذف طلباتهم من هذا الجهاز.</string>
     <string name="inbox_action_failed" formatted="false">تعذر إكمال هذا التغيير. يُرجى المحاولة مرة أخرى.</string>
     <string name="inbox_backup_in_progress" formatted="false">انتظر حتى تكتمل النسخة الاحتياطية للمحادثات ثم حاول مرة أخرى.</string>

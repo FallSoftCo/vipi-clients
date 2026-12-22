@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">No hay solicitudes que coincidan</string>
     <string name="message_requests_accept_count">Aceptar (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Bloquear y eliminar (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">¿Eliminar %1$d solicitudes?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">¿Eliminar %1$d solicitud?</item>
+        <item quantity="other">¿Eliminar %1$d solicitudes?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Esto elimina la solicitud seleccionada de este dispositivo sin bloquear ni notificar al remitente.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Esto elimina las solicitudes seleccionadas de este dispositivo sin bloquear ni notificar a los remitentes.</string>
-    <string name="message_requests_bulk_block_title">¿Bloquear y eliminar %1$d solicitudes?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">¿Bloquear y eliminar %1$d solicitud?</item>
+        <item quantity="other">¿Bloquear y eliminar %1$d solicitudes?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Esta persona no podrá volver a escribirte y su solicitud se eliminará de este dispositivo.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Estas personas no podrán volver a escribirte y sus solicitudes se eliminarán de este dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">No se pudo completar el cambio. Inténtalo de nuevo.</string>
     <string name="inbox_backup_in_progress" formatted="false">Espera a que termine la copia de seguridad de conversaciones e inténtalo de nuevo.</string>

@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Aucune demande correspondante</string>
     <string name="message_requests_accept_count">Accepter (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Bloquer et supprimer (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">Supprimer %1$d demandes ?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">Supprimer %1$d demande ?</item>
+        <item quantity="other">Supprimer %1$d demandes ?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Cela supprime la demande sélectionnée de cet appareil sans bloquer ni avertir l’expéditeur.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Cela supprime les demandes sélectionnées de cet appareil sans bloquer ni avertir les expéditeurs.</string>
-    <string name="message_requests_bulk_block_title">Bloquer et supprimer %1$d demandes ?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">Bloquer et supprimer %1$d demande ?</item>
+        <item quantity="other">Bloquer et supprimer %1$d demandes ?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Cette personne ne pourra plus vous envoyer de messages et sa demande sera supprimée de cet appareil.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Ces personnes ne pourront plus vous envoyer de messages et leurs demandes seront supprimées de cet appareil.</string>
     <string name="inbox_action_failed" formatted="false">Impossible de terminer cette modification. Veuillez réessayer.</string>
     <string name="inbox_backup_in_progress" formatted="false">Attendez la fin de la sauvegarde des conversations, puis réessayez.</string>
