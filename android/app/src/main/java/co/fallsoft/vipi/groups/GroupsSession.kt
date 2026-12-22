@@ -31,6 +31,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal fun shouldClearGroupNotificationAfterMarkRead(
+    clearNotification: Boolean,
+    remainingUnread: Int,
+): Boolean = clearNotification && remainingUnread == 0
+
 /**
  * Main-thread group session coordinator owning active/departed snapshots, incoming/outgoing message
  * fanout, and inbox synchronization. Caller serializes lifecycle with [ChatSession] and closes
@@ -175,10 +180,12 @@ internal class GroupsSession(
 
     fun unread(id: UUID) = if (closed) 0 else store.unread(id, account)
 
-    fun markRead(id: UUID, visible: Set<UUID>) {
+    fun markRead(id: UUID, visible: Set<UUID>, clearNotification: Boolean = true) {
         if (closed || visible.isEmpty()) return
         if (store.markMessagesRead(id, visible, account)) {
-            if (unread(id) == 0) onGroupRead(id)
+            if (shouldClearGroupNotificationAfterMarkRead(clearNotification, unread(id))) {
+                onGroupRead(id)
+            }
             revision++
         }
     }

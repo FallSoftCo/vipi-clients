@@ -533,6 +533,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">朋友回覆時通知我</string>
     <string name="notification_reply_allow" formatted="false">通知我</string>
     <string name="notification_reply_later" formatted="false">暫時不要</string>
+    <string name="notification_reply_send" formatted="false">傳送</string>
+    <string name="notification_reply_placeholder" formatted="false">輸入回覆…</string>
+    <string name="notification_reply_sent" formatted="false">已傳送</string>
+    <string name="notification_reply_sending_offline" formatted="false">恢復連線後自動傳送</string>
+    <string name="notification_reply_failed" formatted="false">無法傳送回覆 — 點一下開啟</string>
     <string name="notification_reply_prompt">要在通知中顯示%1$s的回覆嗎？</string>
     <string name="notification_reply_prompt_private">要在%1$s回覆時通知我，但隱藏訊息內容嗎？</string>
     <string name="notification_settings_button" formatted="false">通知設定</string>
@@ -617,8 +622,8 @@
     <string name="change_username_save" formatted="false">儲存</string>
     <string name="mambo_preview_heading" formatted="false">看看真實聊天效果</string>
     <string name="mambo_preview_detail">在單一新單字與整則 %1$s 訊息之間切換。輕觸任何訊息即可聆聽發音。</string>
-    <string name="mambo_invite_ready" formatted="false">你的邀請已就緒。登入後即可開始私密的端對端加密聊天。</string>
-    <string name="mambo_invite_ready_user">登入後即可與 @%1$s 開始私密的端對端加密聊天。</string>
+    <string name="mambo_invite_ready" formatted="false">你的邀請已就緒。立即開始私密的端對端加密聊天。</string>
+    <string name="mambo_invite_ready_user">立即與 @%1$s 開始私密的端對端加密聊天。</string>
     <string name="mambo_see_how_it_works" formatted="false">了解 Vipi 運作方式</string>
     <string name="mambo_dismiss_invitation" formatted="false">略過邀請</string>
     <string name="auth_continue_google" formatted="false">透過 Google 繼續</string>

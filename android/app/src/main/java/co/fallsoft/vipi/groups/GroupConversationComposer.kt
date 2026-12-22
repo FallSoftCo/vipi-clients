@@ -635,6 +635,7 @@ internal fun GroupConversationComposer(
                 speech.error,
                 target = target,
                 downloadsEnabled = downloadsEnabled,
+                modifier = Modifier.padding(horizontal = 18.dp),
             ) {
                 speech.prepare(warmups)
             }

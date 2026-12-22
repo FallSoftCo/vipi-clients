@@ -308,7 +308,13 @@ internal fun FriendConversationComposer(
                 }
                 ActionComposer(draftActions, text, autoLinksEnabled, author, shown)
             }
-            if (!blocked && !isMessageRequest && notificationEducation != null)
+            if (
+                shouldOfferDirectReplyNotificationPrompt(
+                    blocked,
+                    isMessageRequest,
+                    chat.isGuest,
+                ) && notificationEducation != null
+            )
                 ReplyNotificationCard(
                     notificationEducation,
                     chat.notificationPreviews,
@@ -739,6 +745,7 @@ private fun FriendSpeechPreparationBanner(
             speech.error,
             target = target,
             downloadsEnabled = downloadsEnabled,
+            modifier = Modifier.padding(horizontal = 18.dp),
         ) {
             speech.prepare(warmups)
         }

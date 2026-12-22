@@ -563,6 +563,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Get notified when friends reply</string>
     <string name="notification_reply_allow">Notify me</string>
     <string name="notification_reply_later">Not now</string>
+    <string name="notification_reply_send">Send</string>
+    <string name="notification_reply_placeholder">Type a reply…</string>
+    <string name="notification_reply_sent">Sent</string>
+    <string name="notification_reply_sending_offline">Will send when you’re back online</string>
+    <string name="notification_reply_failed">Couldn’t send reply — tap to open</string>
     <string name="notification_reply_prompt">Show a notification with %1$s’s reply?</string>
     <string name="notification_reply_prompt_private">Notify me when %1$s replies, with the message hidden?</string>
     <string name="notification_settings_button" formatted="false">Notification settings</string>
@@ -653,8 +658,8 @@
     <string name="change_username_save" formatted="false">Save</string>
     <string name="mambo_preview_heading" formatted="false">See it in a real chat</string>
     <string name="mambo_preview_detail">Switch between one new word and full messages in %1$s. Tap any message to hear it.</string>
-    <string name="mambo_invite_ready" formatted="false">Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.</string>
-    <string name="mambo_invite_ready_user">Sign in to start private, end-to-end encrypted messaging with @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Your invitation is ready. Start private, end-to-end encrypted messaging right away.</string>
+    <string name="mambo_invite_ready_user">Start private, end-to-end encrypted messaging with @%1$s right away.</string>
     <string name="mambo_see_how_it_works" formatted="false">See how Vipi works</string>
     <string name="mambo_dismiss_invitation" formatted="false">Dismiss invitation</string>
     <string name="auth_continue_google" formatted="false">Continue with Google</string>

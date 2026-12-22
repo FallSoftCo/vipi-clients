@@ -334,16 +334,16 @@ internal fun FriendConversationScreen(
         onError = { error = it },
     )
     LaunchedEffect(chat.revision) { refresh() }
+    val canOfferReplyNotification =
+        shouldOfferDirectReplyNotificationPrompt(blocked, isMessageRequest, chat.isGuest)
     ReceivedMessageNotificationEffect(
         key = peer,
-        eligible = loaded && !blocked && !isMessageRequest,
+        eligible = loaded && canOfferReplyNotification,
         hasReceivedMessages =
-            !blocked &&
-                !isMessageRequest &&
-                messages.any { !it.outgoing && it.state != "imported" },
+            canOfferReplyNotification && messages.any { !it.outgoing && it.state != "imported" },
         isScrolling = { list.isScrollInProgress },
         foreground = { foreground },
-        onClear = { if (blocked || isMessageRequest) notificationEducation?.clearPresentation() },
+        onClear = { if (!canOfferReplyNotification) notificationEducation?.clearPresentation() },
         onOffer = { notificationEducation?.receivedMessageOpened(chat.name(peer)) },
         canOffer = { revealCueVisit.canOfferNotification(gestures) },
     )
@@ -383,7 +383,7 @@ internal fun FriendConversationScreen(
             val viewDensity = LocalDensity.current
             val keyboardInsets = WindowInsets.ime
             val hasReplyInvitation =
-                hasDirectReplyInvitation(blocked, isMessageRequest, notificationEducation)
+                hasDirectReplyInvitation(canOfferReplyNotification, notificationEducation)
             val bubbleFailures = audio?.failures?.values?.toList().orEmpty()
             val hasStatus =
                 hasFriendConversationStatus(
@@ -421,7 +421,7 @@ internal fun FriendConversationScreen(
                 }
             }
             fun recordDirectSendCommitted() {
-                if (!blocked && !isMessageRequest)
+                if (canOfferReplyNotification)
                     notificationEducation?.committedUserSend(chat.name(peer))
                 chat.composerActivity(peer, false)
                 error = null
@@ -828,14 +828,17 @@ private fun isDirectOverlayOpen(
 ): Boolean =
     dialogs.overlayOpen || requestDialogs.anyOpen || qol.showSearchSheet || qol.remindTarget != null
 
-private fun hasDirectReplyInvitation(
+internal fun shouldOfferDirectReplyNotificationPrompt(
     blocked: Boolean,
     isMessageRequest: Boolean,
+    isGuest: Boolean,
+): Boolean = !blocked && !isMessageRequest && !isGuest
+
+private fun hasDirectReplyInvitation(
+    canOffer: Boolean,
     notificationEducation: ReplyNotificationEducation?,
 ): Boolean =
-    !blocked &&
-        !isMessageRequest &&
-        notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
+    canOffer && notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
 
 private data class RevealCueVisitState(
     val visible: Boolean = false,

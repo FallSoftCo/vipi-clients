@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
@@ -191,6 +193,7 @@ internal fun SpeechPreparationHelp(
     openSettings: (() -> Boolean)? = null,
     target: String? = null,
     downloadsEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
     retry: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -204,32 +207,38 @@ internal fun SpeechPreparationHelp(
     )
         return
     var settingsError by remember { mutableStateOf(false) }
-    error?.let { Text(it, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    if (state == SpeechState.UNAVAILABLE) {
-        if (error == null)
-            Text(stringResource(R.string.speech_voices_not_ready_short), fontSize = 16.sp)
-        if (settingsError)
-            Text(stringResource(R.string.speech_open_tts_settings_hint), fontSize = 16.sp)
-        Row {
-            TextButton(
-                onClick = {
-                    settingsError =
-                        !(openSettings?.invoke()
-                            ?: runCatching {
-                                context.startActivity(Intent("com.android.settings.TTS_SETTINGS"))
-                            }
-                                .isSuccess)
+    Column(modifier) {
+        error?.let {
+            Text(it, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (state == SpeechState.UNAVAILABLE) {
+            if (error == null)
+                Text(stringResource(R.string.speech_voices_not_ready_short), fontSize = 16.sp)
+            if (settingsError)
+                Text(stringResource(R.string.speech_open_tts_settings_hint), fontSize = 16.sp)
+            Row {
+                TextButton(
+                    onClick = {
+                        settingsError =
+                            !(openSettings?.invoke()
+                                ?: runCatching {
+                                    context.startActivity(
+                                        Intent("com.android.settings.TTS_SETTINGS")
+                                    )
+                                }
+                                    .isSuccess)
+                    }
+                ) {
+                    Text(stringResource(R.string.speech_settings_action))
                 }
-            ) {
-                Text(stringResource(R.string.speech_settings_action))
-            }
-            TextButton(
-                onClick = {
-                    settingsError = false
-                    retry()
+                TextButton(
+                    onClick = {
+                        settingsError = false
+                        retry()
+                    }
+                ) {
+                    Text(stringResource(R.string.speech_retry_voices_action))
                 }
-            ) {
-                Text(stringResource(R.string.speech_retry_voices_action))
             }
         }
     }

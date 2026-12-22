@@ -431,7 +431,7 @@ internal object PushDelivery {
             ?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    private const val ALERT_ID = 1
+    internal const val ALERT_ID = 1
     private const val INCOMING_CALL_ALERT_ID = 4
     private const val TAG_PREFIX = "vipi-message-"
     private const val GROUP_TAG_PREFIX = "vipi-group-"
@@ -473,7 +473,7 @@ internal object PushDelivery {
         val groupDeliveries: Map<UUID, String> = emptyMap(),
     )
 
-    private fun tag(account: String, peer: UUID): String =
+    internal fun tag(account: String, peer: UUID): String =
         TAG_PREFIX + UUID.nameUUIDFromBytes("$account/$peer".toByteArray())
 
     internal fun groupTag(account: String, groupId: UUID): String =
@@ -838,6 +838,8 @@ internal object PushDelivery {
         title: String? = null,
         body: String? = null,
         groupKey: String? = null,
+        senderName: String? = null,
+        allowReply: Boolean = false,
     ): Notification {
         val identifier =
             when {
@@ -871,10 +873,19 @@ internal object PushDelivery {
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         if (body != null && groupKey != null) {
-            builder
-                .setGroup(groupKey)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setPublicVersion(buildMessageNotification(context, account))
+            builder.setGroup(groupKey).setPublicVersion(buildMessageNotification(context, account))
+            val meta =
+                QuickReplyMeta(
+                    account,
+                    peer,
+                    groupId,
+                    groupKey,
+                    title,
+                    body,
+                    senderName,
+                    allowReply,
+                )
+            applyMessageStyleAndReply(context, builder, meta)
         }
         return builder.build()
     }
@@ -951,6 +962,7 @@ internal object PushDelivery {
                                 title = name,
                                 body = body,
                                 groupKey = peerTag,
+                                allowReply = protectedStorageAvailable,
                             ),
                         deliveries = newDelivery,
                     )
@@ -967,6 +979,7 @@ internal object PushDelivery {
         groupDeliveries: List<ChatSession.GroupNotificationDelivery>,
         alerts: MutableList<Alert>,
         hidden: HiddenAlertsAccumulator,
+        protectedStorageAvailable: Boolean,
     ) {
         for (delivery in groupDeliveries) {
             val newGroupDelivery =
@@ -988,6 +1001,8 @@ internal object PushDelivery {
                                 title = delivery.groupTitle,
                                 body = formattedBody,
                                 groupKey = gTag,
+                                senderName = delivery.senderName,
+                                allowReply = protectedStorageAvailable,
                             ),
                         groupDeliveries = newGroupDelivery,
                     )
@@ -1020,7 +1035,14 @@ internal object PushDelivery {
         val hidden = HiddenAlertsAccumulator()
         collectDirectAlerts(context, chat, protectedStorageAvailable, alerts, hidden)
         val directAlertCount = alerts.size
-        collectGroupAlerts(context, chat, groupDeliveries, alerts, hidden)
+        collectGroupAlerts(
+            context,
+            chat,
+            groupDeliveries,
+            alerts,
+            hidden,
+            protectedStorageAvailable,
+        )
         logPushInfo(
             "build_notifications direct_alerts=$directAlertCount group_deliveries=${groupDeliveries.size} group_pending=${groupDeliveries.count { it.pending }} hidden_peers=${hidden.peers.size} hidden_groups=${hidden.groups.size}"
         )

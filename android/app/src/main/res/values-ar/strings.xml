@@ -548,6 +548,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">تلقِّ إشعارات عندما يرد الأصدقاء</string>
     <string name="notification_reply_allow" formatted="false">إشعاري</string>
     <string name="notification_reply_later" formatted="false">ليس الآن</string>
+    <string name="notification_reply_send" formatted="false">إرسال</string>
+    <string name="notification_reply_placeholder" formatted="false">اكتب ردًا…</string>
+    <string name="notification_reply_sent" formatted="false">تم الإرسال</string>
+    <string name="notification_reply_sending_offline" formatted="false">سيُرسل عند عودتك للاتصال</string>
+    <string name="notification_reply_failed" formatted="false">تعذّر إرسال الرد — اضغط للفتح</string>
     <string name="notification_reply_prompt">هل تريد إشعارًا يعرض رد %1$s؟</string>
     <string name="notification_reply_prompt_private">هل تريد إشعارًا عند رد %1$s مع إخفاء الرسالة؟</string>
     <string name="notification_settings_button" formatted="false">إعدادات الإشعارات</string>
@@ -632,8 +637,8 @@
     <string name="change_username_save" formatted="false">حفظ</string>
     <string name="mambo_preview_heading" formatted="false">شاهدها في محادثة حقيقية</string>
     <string name="mambo_preview_detail">بدّل بين كلمة جديدة واحدة والرسائل الكاملة باللغة %1$s. انقر على أي رسالة لسماعها.</string>
-    <string name="mambo_invite_ready" formatted="false">دعوتك جاهزة. سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف.</string>
-    <string name="mambo_invite_ready_user">سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف مع @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">دعوتك جاهزة. ابدأ مراسلة خاصة مشفّرة من طرف إلى طرف فورًا.</string>
+    <string name="mambo_invite_ready_user">ابدأ مراسلة خاصة مشفّرة من طرف إلى طرف مع @%1$s فورًا.</string>
     <string name="mambo_see_how_it_works" formatted="false">تعرّف على كيفية عمل Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">إغلاق الدعوة</string>
     <string name="auth_continue_google" formatted="false">المتابعة باستخدام Google</string>

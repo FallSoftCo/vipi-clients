@@ -536,6 +536,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Receber notificações quando os amigos responderem</string>
     <string name="notification_reply_allow" formatted="false">Avisar-me</string>
     <string name="notification_reply_later" formatted="false">Agora não</string>
+    <string name="notification_reply_send" formatted="false">Enviar</string>
+    <string name="notification_reply_placeholder" formatted="false">Escreva uma resposta…</string>
+    <string name="notification_reply_sent" formatted="false">Enviado</string>
+    <string name="notification_reply_sending_offline" formatted="false">Será enviado quando voltar a estar online</string>
+    <string name="notification_reply_failed" formatted="false">Não foi possível enviar a resposta — toque para abrir</string>
     <string name="notification_reply_prompt">Mostrar a resposta de %1$s numa notificação?</string>
     <string name="notification_reply_prompt_private">Avisar quando %1$s responder, sem mostrar a mensagem?</string>
     <string name="notification_settings_button" formatted="false">Definições de notificações</string>
@@ -620,8 +625,8 @@
     <string name="change_username_save" formatted="false">Guardar</string>
     <string name="mambo_preview_heading" formatted="false">Veja numa conversa real</string>
     <string name="mambo_preview_detail">Alterne entre uma palavra nova e mensagens completas em %1$s. Toque em qualquer mensagem para a ouvir.</string>
-    <string name="mambo_invite_ready" formatted="false">O seu convite está pronto. Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto.</string>
-    <string name="mambo_invite_ready_user">Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto com @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">O seu convite está pronto. Comece já a trocar mensagens privadas encriptadas ponto a ponto.</string>
+    <string name="mambo_invite_ready_user">Comece já a trocar mensagens privadas encriptadas ponto a ponto com @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Veja como a Vipi funciona</string>
     <string name="mambo_dismiss_invitation" formatted="false">Dispensar convite</string>
     <string name="auth_continue_google" formatted="false">Continuar com o Google</string>

@@ -536,6 +536,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Ricevi notifiche quando gli amici rispondono</string>
     <string name="notification_reply_allow" formatted="false">Avvisami</string>
     <string name="notification_reply_later" formatted="false">Non ora</string>
+    <string name="notification_reply_send" formatted="false">Invia</string>
+    <string name="notification_reply_placeholder" formatted="false">Scrivi una risposta…</string>
+    <string name="notification_reply_sent" formatted="false">Inviato</string>
+    <string name="notification_reply_sending_offline" formatted="false">Verrà inviato quando tornerai online</string>
+    <string name="notification_reply_failed" formatted="false">Impossibile inviare la risposta — tocca per aprire</string>
     <string name="notification_reply_prompt">Mostrare la risposta di %1$s in una notifica?</string>
     <string name="notification_reply_prompt_private">Avvisarmi quando %1$s risponde, senza mostrare il messaggio?</string>
     <string name="notification_settings_button" formatted="false">Impostazioni notifiche</string>
@@ -620,8 +625,8 @@
     <string name="change_username_save" formatted="false">Salva</string>
     <string name="mambo_preview_heading" formatted="false">Guardalo in una vera chat</string>
     <string name="mambo_preview_detail">Passa da una nuova parola a messaggi completi in %1$s. Tocca un messaggio per ascoltarlo.</string>
-    <string name="mambo_invite_ready" formatted="false">Il tuo invito è pronto. Accedi per iniziare a inviare messaggi privati crittografati end-to-end.</string>
-    <string name="mambo_invite_ready_user">Accedi per iniziare a inviare messaggi privati crittografati end-to-end con @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Il tuo invito è pronto. Inizia subito a inviare messaggi privati crittografati end-to-end.</string>
+    <string name="mambo_invite_ready_user">Inizia subito a inviare messaggi privati crittografati end-to-end con @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Scopri come funziona Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Ignora invito</string>
     <string name="auth_continue_google" formatted="false">Continua con Google</string>

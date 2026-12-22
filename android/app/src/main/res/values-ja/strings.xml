@@ -533,6 +533,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">友達から返信があったら通知を受け取る</string>
     <string name="notification_reply_allow" formatted="false">通知する</string>
     <string name="notification_reply_later" formatted="false">今はしない</string>
+    <string name="notification_reply_send" formatted="false">送信</string>
+    <string name="notification_reply_placeholder" formatted="false">返信を入力…</string>
+    <string name="notification_reply_sent" formatted="false">送信済み</string>
+    <string name="notification_reply_sending_offline" formatted="false">オンラインに戻ったら送信されます</string>
+    <string name="notification_reply_failed" formatted="false">返信を送信できませんでした — タップして開く</string>
     <string name="notification_reply_prompt">%1$s さんの返信を通知に表示しますか？</string>
     <string name="notification_reply_prompt_private">%1$s さんから返信が来たら、本文を隠して通知しますか？</string>
     <string name="notification_settings_button" formatted="false">通知設定</string>
@@ -617,8 +622,8 @@
     <string name="change_username_save" formatted="false">保存</string>
     <string name="mambo_preview_heading" formatted="false">実際のチャットで体験</string>
     <string name="mambo_preview_detail">新しい単語1つだけの表示と、%1$sでの全文表示を切り替えられます。メッセージをタップすると発音を聴けます。</string>
-    <string name="mambo_invite_ready" formatted="false">招待の準備ができました。サインインして、エンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
-    <string name="mambo_invite_ready_user">サインインして、@%1$sとエンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
+    <string name="mambo_invite_ready" formatted="false">招待の準備ができました。今すぐエンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
+    <string name="mambo_invite_ready_user">今すぐ@%1$sとエンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
     <string name="mambo_see_how_it_works" formatted="false">Vipiの仕組みを見る</string>
     <string name="mambo_dismiss_invitation" formatted="false">招待を閉じる</string>
     <string name="auth_continue_google" formatted="false">Googleで続ける</string>

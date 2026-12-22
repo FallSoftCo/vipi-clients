@@ -536,6 +536,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Me prévenir quand mes amis répondent</string>
     <string name="notification_reply_allow" formatted="false">Me prévenir</string>
     <string name="notification_reply_later" formatted="false">Pas maintenant</string>
+    <string name="notification_reply_send" formatted="false">Envoyer</string>
+    <string name="notification_reply_placeholder" formatted="false">Écrire une réponse…</string>
+    <string name="notification_reply_sent" formatted="false">Envoyé</string>
+    <string name="notification_reply_sending_offline" formatted="false">Sera envoyé dès votre retour en ligne</string>
+    <string name="notification_reply_failed" formatted="false">Envoi impossible — touchez pour ouvrir</string>
     <string name="notification_reply_prompt">Afficher la réponse de %1$s dans une notification&#160;?</string>
     <string name="notification_reply_prompt_private">Me prévenir quand %1$s répond, sans afficher le message&#160;?</string>
     <string name="notification_settings_button" formatted="false">Réglages des notifications</string>
@@ -620,8 +625,8 @@
     <string name="change_username_save" formatted="false">Enregistrer</string>
     <string name="mambo_preview_heading" formatted="false">Voir dans une vraie discussion</string>
     <string name="mambo_preview_detail">Passez d’un seul mot nouveau aux messages complets en %1$s. Touchez un message pour l’écouter.</string>
-    <string name="mambo_invite_ready" formatted="false">Votre invitation est prête. Connectez-vous pour démarrer une messagerie privée chiffrée de bout en bout.</string>
-    <string name="mambo_invite_ready_user">Connectez-vous pour démarrer une messagerie privée chiffrée de bout en bout avec @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Votre invitation est prête. Démarrez dès maintenant une messagerie privée chiffrée de bout en bout.</string>
+    <string name="mambo_invite_ready_user">Démarrez dès maintenant une messagerie privée chiffrée de bout en bout avec @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Comment fonctionne Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Ignorer l’invitation</string>
     <string name="auth_continue_google" formatted="false">Continuer avec Google</string>

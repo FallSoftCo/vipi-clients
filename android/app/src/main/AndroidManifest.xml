@@ -38,6 +38,7 @@
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
         <receiver android:name=".notifications.IncomingCallActionReceiver" android:exported="false" />
+        <receiver android:name=".notifications.QuickReplyReceiver" android:exported="false" />
         <service android:name=".media.CallForegroundService" android:exported="false" android:foregroundServiceType="microphone" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>

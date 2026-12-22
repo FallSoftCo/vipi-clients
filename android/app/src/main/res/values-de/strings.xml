@@ -536,6 +536,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Benachrichtigung, wenn Freunde antworten</string>
     <string name="notification_reply_allow" formatted="false">Benachrichtigen</string>
     <string name="notification_reply_later" formatted="false">Jetzt nicht</string>
+    <string name="notification_reply_send" formatted="false">Senden</string>
+    <string name="notification_reply_placeholder" formatted="false">Antwort eingeben…</string>
+    <string name="notification_reply_sent" formatted="false">Gesendet</string>
+    <string name="notification_reply_sending_offline" formatted="false">Wird gesendet, sobald du wieder online bist</string>
+    <string name="notification_reply_failed" formatted="false">Antwort konnte nicht gesendet werden – zum Öffnen tippen</string>
     <string name="notification_reply_prompt">Die Antwort von %1$s in einer Benachrichtigung anzeigen?</string>
     <string name="notification_reply_prompt_private">Beim Antworten von %1$s benachrichtigen, ohne die Nachricht zu zeigen?</string>
     <string name="notification_settings_button" formatted="false">Benachrichtigungseinstellungen</string>
@@ -620,8 +625,8 @@
     <string name="change_username_save" formatted="false">Speichern</string>
     <string name="mambo_preview_heading" formatted="false">So sieht es im Chat aus</string>
     <string name="mambo_preview_detail">Wechsle zwischen einem neuen Wort und ganzen Nachrichten auf %1$s. Tippe auf eine Nachricht, um sie zu hören.</string>
-    <string name="mambo_invite_ready" formatted="false">Deine Einladung ist bereit. Melde dich an, um privat und Ende-zu-Ende-verschlüsselt zu schreiben.</string>
-    <string name="mambo_invite_ready_user">Melde dich an, um privat und Ende-zu-Ende-verschlüsselt mit @%1$s zu schreiben.</string>
+    <string name="mambo_invite_ready" formatted="false">Deine Einladung ist bereit. Starte sofort privat und Ende-zu-Ende-verschlüsselt.</string>
+    <string name="mambo_invite_ready_user">Schreibe sofort privat und Ende-zu-Ende-verschlüsselt mit @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">So funktioniert Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Einladung ausblenden</string>
     <string name="auth_continue_google" formatted="false">Mit Google fortfahren</string>

@@ -536,6 +536,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">Pata arifa marafiki wanapojibu</string>
     <string name="notification_reply_allow" formatted="false">Nijulishe</string>
     <string name="notification_reply_later" formatted="false">Si sasa</string>
+    <string name="notification_reply_send" formatted="false">Tuma</string>
+    <string name="notification_reply_placeholder" formatted="false">Andika jibu…</string>
+    <string name="notification_reply_sent" formatted="false">Imetumwa</string>
+    <string name="notification_reply_sending_offline" formatted="false">Itatumwa utakaporudi mtandaoni</string>
+    <string name="notification_reply_failed" formatted="false">Haikuweza kutuma jibu — gusa ili ufungue</string>
     <string name="notification_reply_prompt">Uonyeshwe jibu la %1$s kwenye arifa?</string>
     <string name="notification_reply_prompt_private">Uarifiwe %1$s akijibu bila kuonyesha ujumbe?</string>
     <string name="notification_settings_button" formatted="false">Mipangilio ya arifa</string>
@@ -620,8 +625,8 @@
     <string name="change_username_save" formatted="false">Hifadhi</string>
     <string name="mambo_preview_heading" formatted="false">Ione kwenye gumzo halisi</string>
     <string name="mambo_preview_detail">Badilisha kati ya neno moja jipya na ujumbe mzima katika %1$s. Gusa ujumbe wowote ili kuusikia.</string>
-    <string name="mambo_invite_ready" formatted="false">Mwaliko wako uko tayari. Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho.</string>
-    <string name="mambo_invite_ready_user">Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho na @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Mwaliko wako uko tayari. Anza mara moja ujumbe wa faragha uliosimbwa mwanzo hadi mwisho.</string>
+    <string name="mambo_invite_ready_user">Anza mara moja ujumbe wa faragha uliosimbwa mwanzo hadi mwisho na @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Ona jinsi Vipi inavyofanya kazi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Ondoa mwaliko</string>
     <string name="auth_continue_google" formatted="false">Endelea na Google</string>

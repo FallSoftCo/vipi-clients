@@ -533,6 +533,11 @@
     <string name="notification_prompt_received_title_fallback" formatted="false">친구가 답장할 때 알림 받기</string>
     <string name="notification_reply_allow" formatted="false">알림 받기</string>
     <string name="notification_reply_later" formatted="false">나중에</string>
+    <string name="notification_reply_send" formatted="false">보내기</string>
+    <string name="notification_reply_placeholder" formatted="false">답장 입력…</string>
+    <string name="notification_reply_sent" formatted="false">전송됨</string>
+    <string name="notification_reply_sending_offline" formatted="false">온라인 상태가 되면 전송됩니다</string>
+    <string name="notification_reply_failed" formatted="false">답장을 보낼 수 없습니다 — 탭하여 열기</string>
     <string name="notification_reply_prompt">%1$s 님의 답장을 알림에 표시할까요?</string>
     <string name="notification_reply_prompt_private">%1$s 님이 답장하면 메시지 내용을 숨기고 알릴까요?</string>
     <string name="notification_settings_button" formatted="false">알림 설정</string>
@@ -617,8 +622,8 @@
     <string name="change_username_save" formatted="false">저장</string>
     <string name="mambo_preview_heading" formatted="false">실제 채팅에서 미리 보기</string>
     <string name="mambo_preview_detail">새 단어 하나씩 보기와 %1$s 전체 메시지 보기 사이를 전환하세요. 메시지를 탭하면 소리로 들을 수 있습니다.</string>
-    <string name="mambo_invite_ready" formatted="false">초대가 준비되었습니다. 로그인하여 비공개 종단 간 암호화 대화를 시작하세요.</string>
-    <string name="mambo_invite_ready_user">로그인하여 @%1$s님과 비공개 종단 간 암호화 대화를 시작하세요.</string>
+    <string name="mambo_invite_ready" formatted="false">초대가 준비되었습니다. 지금 바로 비공개 종단 간 암호화 대화를 시작하세요.</string>
+    <string name="mambo_invite_ready_user">지금 바로 @%1$s님과 비공개 종단 간 암호화 대화를 시작하세요.</string>
     <string name="mambo_see_how_it_works" formatted="false">Vipi 작동 방식 보기</string>
     <string name="mambo_dismiss_invitation" formatted="false">초대 닫기</string>
     <string name="auth_continue_google" formatted="false">Google로 계속하기</string>
