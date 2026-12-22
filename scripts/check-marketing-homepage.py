@@ -110,35 +110,64 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: expected 55 /learn/ links")
                 span = page.evaluate("() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight")
                 states = {}
-                for frac in [0.00, 0.12, 0.285, 0.488, 0.648, 0.865, 0.932, 0.99]:
+                for frac in [0.00, 0.12, 0.165, 0.285, 0.415, 0.488, 0.648, 0.725, 0.865, 0.925, 0.99]:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
-                    page.wait_for_timeout(120)
-                    states[frac] = page.evaluate("""() => ({
-                      typed: document.getElementById('f-mom-typed').textContent,
-                      rec: document.getElementById('f-rec-bubble').textContent,
-                      brain: parseFloat(getComputedStyle(document.getElementById('brain-solid-glow')).opacity),
-                      tag: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--coffee')).opacity),
-                      fab: document.getElementById('download-fab').classList.contains('is-shown'),
-                      overflow: document.documentElement.scrollWidth > window.innerWidth,
-                      broken: [...document.querySelectorAll('img')].filter(i => i.naturalWidth === 0 && i.getAttribute('loading') !== 'lazy').map(i => i.src),
-                    })""")
+                    page.wait_for_timeout(160 if frac >= 0.95 else 110)
+                    states[frac] = page.evaluate("""() => {
+                      const pf = document.querySelector('#main-photo-frame')?.getBoundingClientRect();
+                      const dm = document.getElementById('pc-dm');
+                      const grp = document.getElementById('pc-group');
+                      return {
+                        typed: document.getElementById('f-mom-typed').textContent,
+                        rec: document.getElementById('f-rec-bubble').textContent,
+                        brain: parseFloat(getComputedStyle(document.getElementById('brain-profile-solid')).opacity),
+                        halo: parseFloat(getComputedStyle(document.getElementById('brain-halo-grp')).opacity),
+                        pHomeVis: getComputedStyle(document.getElementById('p-home')).visibility,
+                        pCityVis: getComputedStyle(document.getElementById('p-city')).visibility,
+                        dmTf: dm ? dm.style.transform : '',
+                        grpTf: grp ? grp.style.transform : '',
+                        composeTf: document.getElementById('ly-compose').style.transform,
+                        libroOp: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--book')).opacity),
+                        tag: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--coffee')).opacity),
+                        pfCenterDelta: pf ? Math.abs((pf.left + pf.width / 2) - window.innerWidth / 2) : 999,
+                        fab: document.getElementById('download-fab').classList.contains('is-shown'),
+                        overflow: document.documentElement.scrollWidth > window.innerWidth,
+                        broken: [...document.querySelectorAll('img')].filter(i => i.naturalWidth === 0 && i.getAttribute('loading') !== 'lazy').map(i => i.src),
+                      };
+                    }""")
                 if not states[0.12]["typed"]:
                     errors.append(f"{label}: typing did not start by p=0.12")
+                if "scale(1)" in states[0.165]["composeTf"] or "translate3d" not in states[0.165]["composeTf"]:
+                    errors.append(f"{label}: compose phone did not shrink/move to NYC pin at p=0.165: {states[0.165]['composeTf']}")
+                if states[0.415]["pHomeVis"] != "visible":
+                    errors.append(f"{label}: portal home window not visible at p=0.415")
+                for after in (0.488, 0.648, 0.865, 0.99):
+                    if states[after]["pHomeVis"] != "hidden" or states[after]["pCityVis"] != "hidden":
+                        errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['pHomeVis']}, city={states[after]['pCityVis']})")
                 if "コーヒー" not in states[0.488]["rec"]:
                     errors.append(f"{label}: translation did not show コーヒー at p=0.488")
-                if states[0.648]["brain"] < 0.95:
-                    errors.append(f"{label}: brain glow < 0.95 at p=0.648: {states[0.648]['brain']}")
+                if states[0.648]["brain"] < 0.95 or states[0.648]["halo"] < 0.90:
+                    errors.append(f"{label}: brain glow too low at p=0.648: solid={states[0.648]['brain']}, halo={states[0.648]['halo']}")
+                if states[0.725]["dmTf"] == states[0.725]["grpTf"] or "%" not in states[0.725]["dmTf"]:
+                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.725")
                 if not states[0.285]["fab"] or states[0.99]["fab"]:
                     errors.append(f"{label}: FAB visibility wrong (mid={states[0.285]['fab']}, end={states[0.99]['fab']})")
-                if states[0.932]["tag"] < 0.95:
-                    errors.append(f"{label}: photo tag opacity < 0.95 at p=0.932")
+                if states[0.925]["tag"] < 0.98 or states[0.925]["libroOp"] < 0.98:
+                    errors.append(f"{label}: photo tag opacity < 0.98 at p=0.925 (coffee={states[0.925]['tag']}, book={states[0.925]['libroOp']})")
+                if states[0.99]["pfCenterDelta"] > 6:
+                    errors.append(f"{label}: finale photo off-center by {states[0.99]['pfCenterDelta']:.1f}px")
                 if any(s["overflow"] for s in states.values()):
                     errors.append(f"{label}: horizontal overflow detected")
                 if any(s["broken"] for s in states.values()):
                     errors.append(f"{label}: broken eager images")
                 if errs:
                     errors.append(f"{label}: console errors: {errs}")
-                report[label] = {"span": span, "brain": states[0.648]["brain"], "tag": states[0.932]["tag"]}
+                report[label] = {
+                    "span": span,
+                    "brain": states[0.648]["brain"],
+                    "libro": states[0.925]["libroOp"],
+                    "pfCenterDelta": round(states[0.99]["pfCenterDelta"], 2),
+                }
                 page.close()
 
             for hv in range(4):

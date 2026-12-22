@@ -1,4 +1,4 @@
-/* Real Natural Earth 110m orthographic spherical globe renderer (2x DPR <canvas>, zero deps) */
+/* Real Natural Earth 110m orthographic spherical globe with zoom + exact city projection */
 
 const DEG = Math.PI / 180;
 
@@ -20,7 +20,6 @@ function slerpVec(a, b, t) {
   return [w0 * a[0] + w1 * b[0], w0 * a[1] + w1 * b[1], w0 * a[2] + w1 * b[2]];
 }
 
-// Project lon/lat (degrees) onto unit sphere rotated so (centerLon, centerLat) faces viewer (+z)
 function projectPoint(lon, lat, cosLat0, sinLat0, lam0) {
   const phi = lat * DEG;
   const dLam = lon * DEG - lam0;
@@ -28,20 +27,14 @@ function projectPoint(lon, lat, cosLat0, sinLat0, lam0) {
   const sinPhi = Math.sin(phi);
   const cosD = Math.cos(dLam);
   const sinD = Math.sin(dLam);
-  const z = sinLat0 * sinPhi + cosLat0 * cosPhi * cosD;
-  const x = cosPhi * sinD;
-  const y = -(cosLat0 * sinPhi - sinLat0 * cosPhi * cosD);
-  return [x, y, z];
+  return [cosPhi * sinD, -(cosLat0 * sinPhi - sinLat0 * cosPhi * cosD), sinLat0 * sinPhi + cosLat0 * cosPhi * cosD];
 }
 
 function projectVec(v, cosLat0, sinLat0, cosLam0, sinLam0, lift = 1) {
-  // v = [x=cos(lat)cos(lon), y=sin(lat), z=cos(lat)sin(lon)]
   const rx = v[0] * cosLam0 + v[2] * sinLam0;
   const rz = -v[0] * sinLam0 + v[2] * cosLam0;
   const ry = v[1];
-  const z = sinLat0 * ry + cosLat0 * rx;
-  const y = -(cosLat0 * ry - sinLat0 * rx);
-  return [rz * lift, y * lift, z];
+  return [rz * lift, -(cosLat0 * ry - sinLat0 * rx) * lift, sinLat0 * ry + cosLat0 * rx];
 }
 
 const PALETTES = {
@@ -58,7 +51,7 @@ const PALETTES = {
     pulseFg: '#FFF8ED',
     pinA: '#8D3652',
     pinB: '#2E6F53',
-    glow: 'rgba(245, 204, 107, 0.28)',
+    glow: 'rgba(245, 204, 107, 0.30)',
   },
   dark: {
     ocean: '#281F29',
@@ -73,11 +66,10 @@ const PALETTES = {
     pulseFg: '#1B141C',
     pinA: '#F49AAE',
     pinB: '#73C59E',
-    glow: 'rgba(245, 204, 107, 0.22)',
+    glow: 'rgba(245, 204, 107, 0.24)',
   },
 };
 
-// Coordinates [lon, lat] for sender, recipients, and branching group lines
 export const GLOBE_CITIES = {
   nyc: [-74.0, 40.7],
   tokyo: [139.7, 35.7],
@@ -96,14 +88,8 @@ export const GLOBE_CITIES = {
 
 const GROUP_TARGETS = ['madrid', 'cairo', 'nairobi', 'rio', 'london'];
 const EXTRA_LINES = [
-  ['paris', 'tokyo'],
-  ['nyc', 'mexico'],
-  ['madrid', 'rio'],
-  ['cairo', 'mumbai'],
-  ['berlin', 'nairobi'],
-  ['tokyo', 'sydney'],
-  ['seoul', 'london'],
-  ['mexico', 'paris'],
+  ['paris', 'tokyo'], ['nyc', 'mexico'], ['madrid', 'rio'], ['cairo', 'mumbai'],
+  ['berlin', 'nairobi'], ['tokyo', 'sydney'], ['seoul', 'london'], ['mexico', 'paris'],
 ];
 
 export class VipiGlobe {
@@ -113,7 +99,8 @@ export class VipiGlobe {
     this.countries = [];
     this.ready = false;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.size = 640;
+    this.vw = 1280;
+    this.vh = 720;
     this.dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches || false;
     this.dataUrl = dataUrl;
   }
@@ -126,34 +113,49 @@ export class VipiGlobe {
       const json = await resp.json();
       this.countries = json.c || [];
       this.ready = true;
-    } catch {
-      this.ready = false;
-    }
+    } catch { this.ready = false; }
   }
 
-  resize(px) {
+  // Full-viewport canvas so zooming globe fills past screen edges with zero clipping
+  resize(w, h) {
     if (!this.canvas || !this.ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.dpr = dpr;
-    this.size = Math.max(240, Math.round(px));
-    this.canvas.width = Math.round(this.size * dpr);
-    this.canvas.height = Math.round(this.size * dpr);
-    this.canvas.style.width = `${this.size}px`;
-    this.canvas.style.height = `${this.size}px`;
+    this.vw = Math.max(300, Math.round(w));
+    this.vh = Math.max(300, Math.round(h));
+    this.canvas.width = Math.round(this.vw * dpr);
+    this.canvas.height = Math.round(this.vh * dpr);
+    this.canvas.style.width = `${this.vw}px`;
+    this.canvas.style.height = `${this.vh}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   setDark(isDark) { this.dark = Boolean(isDark); }
 
-  // state: { lon, lat, highlightWave (0..1), arcProgress (0..1), targetCity, groupFanout (0..1), extraLines (0..1) }
+  baseRadius() {
+    return Math.min(this.vw, this.vh) * 0.275;
+  }
+
+  // Returns viewport-space [x, y, z] for exact match-cut portal anchoring
+  projectCity(cityName, lon, lat, radiusScale = 1) {
+    const ll = GLOBE_CITIES[cityName];
+    if (!ll) return [this.vw * 0.5, this.vh * 0.5, 1];
+    const R = this.baseRadius() * radiusScale;
+    const lam0 = lon * DEG;
+    const phi0 = lat * DEG;
+    const [x, y, z] = projectPoint(ll[0], ll[1], Math.cos(phi0), Math.sin(phi0), lam0);
+    return [this.vw * 0.5 + x * R, this.vh * 0.48 + y * R, z];
+  }
+
   draw(state) {
     const ctx = this.ctx;
     if (!ctx) return;
     const pal = this.dark ? PALETTES.dark : PALETTES.light;
-    const s = this.size;
-    const cx = s * 0.5;
-    const cy = s * 0.5;
-    const R = s * 0.405;
+    const w = this.vw;
+    const h = this.vh;
+    const cx = w * 0.5;
+    const cy = h * 0.48;
+    const R = this.baseRadius() * (state.radiusScale || 1);
     const lam0 = state.lon * DEG;
     const phi0 = state.lat * DEG;
     const cosLat0 = Math.cos(phi0);
@@ -161,21 +163,20 @@ export class VipiGlobe {
     const cosLam0 = Math.cos(lam0);
     const sinLam0 = Math.sin(lam0);
 
-    ctx.clearRect(0, 0, s, s);
+    ctx.clearRect(0, 0, w, h);
 
-    // Subtle soft aura around globe when countries light up
+    // Warm rim glow when zoomed near 1x
     const glowAmt = Math.max(0, Math.min(1, state.highlightWave || 0));
-    if (glowAmt > 0.02) {
+    if (glowAmt > 0.02 && (state.radiusScale || 1) < 2.2) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, R * (1.03 + 0.025 * glowAmt), 0, Math.PI * 2);
+      ctx.arc(cx, cy, R * (1.03 + 0.02 * glowAmt), 0, Math.PI * 2);
       ctx.strokeStyle = pal.glow;
-      ctx.lineWidth = R * 0.06;
+      ctx.lineWidth = Math.max(8, R * 0.068);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Ocean circle
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -212,7 +213,7 @@ export class VipiGlobe {
     }
 
     // Real Natural Earth 110m countries
-    ctx.lineWidth = 0.7;
+    ctx.lineWidth = 0.85;
     ctx.strokeStyle = pal.landStroke;
     for (let ci = 0; ci < this.countries.length; ci += 1) {
       const c = this.countries[ci];
@@ -220,7 +221,7 @@ export class VipiGlobe {
       const lit = c.h > 0 && glowAmt > stagger * 0.65;
       ctx.fillStyle = lit ? pal.hl[c.h] : pal.land;
       ctx.beginPath();
-      let anyVisible = false;
+      let vis = false;
       for (let pi = 0; pi < c.p.length; pi += 1) {
         const poly = c.p[pi];
         for (let ri = 0; ri < poly.length; ri += 1) {
@@ -228,113 +229,81 @@ export class VipiGlobe {
           let started = false;
           for (let k = 0; k < ring.length; k += 2) {
             const [x, y, z] = projectPoint(ring[k], ring[k + 1], cosLat0, sinLat0, lam0);
-            if (z < -0.08) { started = false; continue; }
-            anyVisible = true;
-            const px = cx + x * R;
-            const py = cy + y * R;
-            if (!started) { ctx.moveTo(px, py); started = true; }
-            else ctx.lineTo(px, py);
+            if (z < -0.1) { started = false; continue; }
+            vis = true;
+            if (!started) { ctx.moveTo(cx + x * R, cy + y * R); started = true; }
+            else ctx.lineTo(cx + x * R, cy + y * R);
           }
           if (started) ctx.closePath();
         }
       }
-      if (anyVisible) { ctx.fill(); ctx.stroke(); }
+      if (vis) { ctx.fill(); ctx.stroke(); }
     }
     ctx.restore();
 
-    // Outer crisp rim
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = pal.oceanRim;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    if (R < Math.max(w, h) * 1.1) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.oceanRim;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    const drawArc = (fromName, toName, prog, color, pulseWidth = 0, showDot = true, pulsePhase = 0) => {
+    const drawArc = (fromName, toName, prog, color, wAdj = 0, showDot = true, phase = 0) => {
       if (prog <= 0.005) return;
-      const aLL = GLOBE_CITIES[fromName];
-      const bLL = GLOBE_CITIES[toName];
+      const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
       if (!aLL || !bLL) return;
-      const av = lonLatToVec(aLL[0], aLL[1]);
-      const bv = lonLatToVec(bLL[0], bLL[1]);
-      const steps = 42;
-      const maxStep = Math.floor(steps * Math.min(1, prog));
+      const av = lonLatToVec(aLL[0], aLL[1]), bv = lonLatToVec(bLL[0], bLL[1]);
+      const steps = 42, maxStep = Math.floor(steps * Math.min(1, prog));
       ctx.save();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.4 + pulseWidth;
+      ctx.lineWidth = Math.max(1.2, 2.5 + wAdj);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      let pen = false;
-      let head = null;
+      let pen = false, head = null;
       for (let i = 0; i <= maxStep; i += 1) {
         const t = i / steps;
         const v = slerpVec(av, bv, t);
-        const lift = 1 + Math.sin(t * Math.PI) * 0.13;
+        const lift = 1 + Math.sin(t * Math.PI) * 0.105;
         const [x, y, z] = projectVec(v, cosLat0, sinLat0, cosLam0, sinLam0, lift);
         if (z > -0.15) {
-          const px = cx + x * R;
-          const py = cy + y * R;
+          const px = cx + x * R, py = cy + y * R;
           if (!pen) { ctx.moveTo(px, py); pen = true; }
           else ctx.lineTo(px, py);
           head = [px, py];
         } else pen = false;
       }
       ctx.stroke();
-
-      // Origin & destination surface pins when front-facing
       const [ax, ay, az] = projectVec(av, cosLat0, sinLat0, cosLam0, sinLam0, 1);
-      if (az > 0) {
-        ctx.beginPath();
-        ctx.arc(cx + ax * R, cy + ay * R, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = pal.pinA;
-        ctx.fill();
-      }
+      if (az > 0) { ctx.beginPath(); ctx.arc(cx + ax * R, cy + ay * R, 4.5, 0, Math.PI * 2); ctx.fillStyle = pal.pinA; ctx.fill(); }
       if (prog > 0.92) {
         const [bx, by, bz] = projectVec(bv, cosLat0, sinLat0, cosLam0, sinLam0, 1);
-        if (bz > 0) {
-          ctx.beginPath();
-          ctx.arc(cx + bx * R, cy + by * R, 5, 0, Math.PI * 2);
-          ctx.fillStyle = pal.pinB;
-          ctx.fill();
-        }
+        if (bz > 0) { ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 5.5, 0, Math.PI * 2); ctx.fillStyle = pal.pinB; ctx.fill(); }
       }
-
       if (showDot && head) {
-        const pulse = 1 + 0.35 * Math.sin(pulsePhase * Math.PI * 2);
-        ctx.beginPath();
-        ctx.arc(head[0], head[1], 10 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.globalAlpha = 0.25;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(head[0], head[1], 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = pal.pulseBg;
-        ctx.fill();
-        ctx.strokeStyle = pal.pulseFg;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+        const pulse = 1 + 0.35 * Math.sin(phase * Math.PI * 2);
+        ctx.beginPath(); ctx.arc(head[0], head[1], 11 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(head[0], head[1], 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = pal.pulseBg; ctx.fill();
+        ctx.strokeStyle = pal.pulseFg; ctx.lineWidth = 1.6; ctx.stroke();
       }
       ctx.restore();
     };
 
-    // Single encrypted message flight (Beat 3)
     if (state.arcProgress > 0.01) {
-      drawArc('nyc', state.targetCity || 'tokyo', state.arcProgress, pal.arcSingle, 0.4, true, state.arcProgress * 3);
+      drawArc('nyc', state.targetCity || 'tokyo', state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3);
     }
-
-    // Group fan-out pulsing encrypted copies + growing network lines (Beat 10)
     const gf = state.groupFanout || 0;
     if (gf > 0.01) {
       const ex = state.extraLines || 0;
       if (ex > 0.01) {
         EXTRA_LINES.forEach(([a, b], i) => {
-          const ep = Math.max(0, Math.min(1, (ex - i * 0.08) / 0.45));
-          drawArc(a, b, ep, pal.arcGroup, -0.9, false, ex * 2 + i * 0.3);
+          drawArc(a, b, Math.max(0, Math.min(1, (ex - i * 0.08) / 0.45)), pal.arcGroup, -0.9, false, ex * 2 + i * 0.3);
         });
       }
       GROUP_TARGETS.forEach((city, i) => {
-        const tp = Math.max(0, Math.min(1, (gf - i * 0.08) / 0.65));
-        drawArc('nyc', city, tp, i % 2 === 0 ? pal.arcSingle : pal.arcGroup, 0.5, true, gf * 4 + i * 0.22);
+        drawArc('nyc', city, Math.max(0, Math.min(1, (gf - i * 0.08) / 0.65)), i % 2 === 0 ? pal.arcSingle : pal.arcGroup, 0.6, true, gf * 4 + i * 0.22);
       });
     }
   }

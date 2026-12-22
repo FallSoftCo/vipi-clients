@@ -15,23 +15,16 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mambovipi.app/" />
     <meta property="og:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
-    <meta property="og:image:secure_url" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Vipi — Fluency with friends." />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vipi — Fluency with friends." />
-    <meta name="twitter:description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
-    <meta name="twitter:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
-    <meta name="twitter:image:alt" content="Vipi — Fluency with friends." />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=1c6acf7b988f" />
+    <link rel="stylesheet" href="/home.css?v=b784f7e29630" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=becf0f1756cd" />
-    <link rel="modulepreload" href="/film-engine.js?v=2022753ed202" />
-    <script type="module" src="/home.js?v=b441f405c596"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=91d819d788e5" />
+    <link rel="modulepreload" href="/film-engine.js?v=58c8705b3d4d" />
+    <script type="module" src="/home.js?v=36edab108720"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -46,7 +39,6 @@
     <main id="main">
       <section class="film-runway" id="film-runway" aria-label="Vipi interactive scroll story">
         <div class="film-stage" id="film-stage">
-          <!-- Quiet global top chrome -->
           <header class="film-bar">
             <a class="brand" href="/" aria-label="Vipi home">
               <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="38" height="38" decoding="async" />
@@ -59,8 +51,47 @@
             </div>
           </header>
 
-          <!-- Beat 0: Serene Title -->
-          <div class="scene scene--title" id="sc-title">
+          <!-- Shared full-viewport globe layer (match-cuts & Google-Earth zooms) -->
+          <div class="layer layer--globe" id="ly-globe">
+            <canvas id="film-globe-canvas" width="1440" height="900" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
+          </div>
+
+          <!-- Architectural city grid & home-window portal (zooms smoothly past viewport) -->
+          <div class="layer layer--portal" id="ly-portal" aria-hidden="true">
+            <svg class="portal-city" id="p-city" viewBox="0 0 600 600">
+              <path d="M0 100 H600 M0 200 H600 M0 300 H600 M0 400 H600 M0 500 H600 M100 0 V600 M200 0 V600 M300 0 V600 M400 0 V600 M500 0 V600" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <path d="M0 240 H600 M240 0 V600 M360 0 V600 M0 360 H600" stroke="currentColor" stroke-opacity="0.12" stroke-width="6" vector-effect="non-scaling-stroke"/>
+              <rect x="24" y="28" width="60" height="56" rx="6" class="f-land-soft"/>
+              <rect x="118" y="24" width="66" height="60" rx="6" class="f-sage-soft"/>
+              <rect x="218" y="28" width="68" height="54" rx="6" class="f-land-soft"/>
+              <rect x="416" y="24" width="68" height="60" rx="6" class="f-coral-soft"/>
+              <rect x="514" y="34" width="62" height="50" rx="6" class="f-land-soft"/>
+              <rect x="28" y="122" width="56" height="62" rx="6" class="f-coral-soft"/>
+              <rect x="122" y="120" width="60" height="62" rx="6" class="f-land-soft"/>
+              <rect x="318" y="122" width="66" height="58" rx="6" class="f-sage-soft"/>
+              <rect x="418" y="122" width="64" height="62" rx="6" class="f-land-soft"/>
+              <rect x="516" y="124" width="62" height="58" rx="6" class="f-sage-soft"/>
+              <rect x="26" y="256" width="58" height="86" rx="6" class="f-sage-soft"/>
+              <rect x="118" y="258" width="96" height="84" rx="6" class="f-land-soft"/>
+              <rect x="256" y="256" width="88" height="88" rx="10" class="f-gold-fill" stroke="currentColor" stroke-width="2.4" vector-effect="non-scaling-stroke"/>
+              <circle cx="300" cy="300" r="10" class="f-berry-fill"/>
+              <rect x="386" y="258" width="92" height="84" rx="6" class="f-coral-soft"/>
+              <rect x="514" y="258" width="62" height="82" rx="6" class="f-land-soft"/>
+              <rect x="24" y="418" width="62" height="64" rx="6" class="f-land-soft"/>
+              <rect x="122" y="416" width="64" height="68" rx="6" class="f-coral-soft"/>
+              <rect x="318" y="418" width="66" height="62" rx="6" class="f-land-soft"/>
+              <rect x="418" y="418" width="64" height="66" rx="6" class="f-sage-soft"/>
+              <rect x="516" y="416" width="62" height="66" rx="6" class="f-coral-soft"/>
+            </svg>
+            <svg class="portal-home" id="p-home" viewBox="0 0 420 420">
+              <path d="M60 190 L210 72 L360 190 V360 H60 Z" class="f-card-fill" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+              <rect x="148" y="206" width="124" height="96" rx="8" class="f-gold-fill" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <path d="M210 206 V302 M148 254 H272" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+
+          <!-- Title frame (flies past lens into Maya's chat) -->
+          <div class="layer layer--title" id="ly-title">
             <h1 id="headline">Fluency with friends.</h1>
             <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
             <p class="hero-sub">Free, encrypted messaging where each person picks a language to acquire.</p>
@@ -77,9 +108,9 @@
             <p class="scroll-hint" id="film-scroll-hint">Scroll ↓</p>
           </div>
 
-          <!-- Beat 1: Zoom into Maya's chat bubble & type/send -->
-          <div class="scene" id="sc-compose">
-            <div class="phone-card">
+          <!-- Maya's composing phone (shrinks physically straight into the NYC pin on the globe!) -->
+          <div class="layer" id="ly-compose">
+            <div class="phone-card" id="pc-maya">
               <div class="phone-head"><strong>Maya</strong><span>French</span></div>
               <div class="compose-row">
                 <div class="bubble-box"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></div>
@@ -89,138 +120,119 @@
             </div>
           </div>
 
-          <!-- Beats 2, 3 & 10: Real Natural Earth 110m orthographic rotating globe -->
-          <div class="scene" id="sc-globe">
-            <canvas id="film-globe-canvas" width="560" height="560" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
-          </div>
-
-          <!-- Beat 4: Powers-of-Ten nested dive (Region -> City -> Home -> Phone) -->
-          <div class="scene scene--dive" id="sc-dive" aria-hidden="true">
-            <svg class="dive-ring" viewBox="0 0 320 320">
-              <circle cx="160" cy="160" r="130" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>
-              <path d="M160 68 C192 92 212 128 196 172 C178 214 142 228 124 196 C108 164 128 96 160 68 Z" class="dive-fill-sage"/>
-              <circle cx="160" cy="154" r="7" class="dive-fill-berry"/>
-              <text x="160" y="258" text-anchor="middle" class="dive-lbl">Region</text>
-            </svg>
-            <svg class="dive-ring" viewBox="0 0 320 320">
-              <rect x="64" y="64" width="192" height="192" rx="22" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
-              <path d="M96 64 V256 M160 64 V256 M224 64 V256 M64 108 H256 M64 160 H256 M64 212 H256" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
-              <rect x="118" y="122" width="32" height="28" rx="4" class="dive-fill-gold"/>
-              <rect x="172" y="172" width="38" height="28" rx="4" class="dive-fill-sage"/>
-              <circle cx="134" cy="136" r="5" class="dive-fill-berry"/>
-              <text x="160" y="282" text-anchor="middle" class="dive-lbl">City</text>
-            </svg>
-            <svg class="dive-ring" viewBox="0 0 320 320">
-              <path d="M74 152 L160 82 L246 152 V246 H74 Z" class="dive-fill-card" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-              <rect x="118" y="160" width="84" height="58" rx="8" class="dive-fill-gold"/>
-              <path d="M160 160 V218 M118 189 H202" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
-              <text x="160" y="276" text-anchor="middle" class="dive-lbl">Home</text>
-            </svg>
-            <svg class="dive-ring" viewBox="0 0 320 320">
-              <circle cx="160" cy="108" r="24" class="dive-fill-skin" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              <path d="M110 218 C110 168 132 146 160 146 C188 146 210 168 210 218" class="dive-fill-sage" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              <rect x="142" y="182" width="36" height="56" rx="7" class="dive-fill-card" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              <rect x="148" y="196" width="24" height="12" rx="4" class="dive-fill-gold"/>
-              <text x="160" y="270" text-anchor="middle" class="dive-lbl">Your phone</text>
-            </svg>
-          </div>
-
-          <!-- Beat 5: Recipient phone — unscramble, Shallow -> Deep -->
-          <div class="scene" id="sc-receive">
-            <div class="phone-card phone-card--you">
-              <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Decrypted on device</span></div>
-              <div class="bubble-box bubble-box--in" id="f-rec-bubble">Waiting…</div>
-              <p class="phone-foot phone-foot--sage" id="f-rec-state">Unscrambling privately</p>
+          <!-- SINGLE CONNECTED INTERIOR STAGE: Room wall + Side-profile silhouette w/ glowing brain + Phone + PiP + Group push-nav -->
+          <div class="layer layer--room" id="ly-room">
+            <div class="room-backdrop" id="room-backdrop" aria-hidden="true">
+              <div class="room-window"><span class="rw-mullion-v"></span><span class="rw-mullion-h"></span><span class="rw-sill"></span></div>
+              <div class="room-floor"></div>
             </div>
-          </div>
 
-          <!-- Beat 6: Native voice PiP card (real human studio recording + speaker credit) -->
-          <div class="scene" id="sc-voice">
-            <div class="voice-layout">
-              <div class="tap-target">
+            <!-- Whole-person graceful side-profile silhouette (facing right, seated on chair, holding phone) + NON-GOREY glowing golden side-profile brain -->
+            <div class="profile-rig" id="profile-rig">
+              <svg class="profile-svg" viewBox="0 0 420 460" aria-label="Full side-profile silhouette of delighted user with glowing golden brain">
+                <!-- Soft warm ambient halo centered behind side-profile brain -->
+                <g id="brain-halo-grp">
+                  <circle cx="174" cy="108" r="96" class="brain-halo-1"/>
+                  <circle cx="174" cy="108" r="64" class="brain-halo-2"/>
+                  <circle cx="174" cy="108" r="44" class="brain-halo-3"/>
+                </g>
+                <!-- Minimal chair grounded firmly at y=444 -->
+                <g class="sil-chair" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M108 214 L120 342 L222 342" stroke-width="6"/>
+                  <path d="M122 342 L114 444 M206 342 L214 444" stroke-width="5"/>
+                </g>
+                <!-- Graceful full seated side-profile silhouette facing right -->
+                <path class="sil-body" d="M148 202 C128 214 122 252 128 310 C130 330 144 342 164 342 L220 342 C230 342 238 350 242 362 L262 436 C264 442 270 444 278 444 L298 444 C304 444 304 434 296 431 L279 426 L264 340 C262 324 250 314 232 314 L196 314 L198 286 L244 298 C256 301 268 298 278 290 L296 276 C301 271 296 261 288 264 L258 278 L212 260 C206 232 198 208 184 202 Z"/>
+                <!-- Elegant side-profile neck & head (facing right: brow, gentle nose, smiling lips, soft chin) -->
+                <path class="sil-body" d="M152 204 L154 170 C132 158 122 138 122 110 C122 70 148 44 182 44 C208 44 228 60 232 86 L232 98 L244 116 C247 120 244 125 239 127 L233 129 L235 136 C235 140 230 143 226 143 L228 149 C228 156 221 164 209 166 L194 168 L196 204 Z"/>
+                <!-- Subtle joyful side-profile smile highlight -->
+                <path d="M227 141 Q218 146 211 140" fill="none" stroke="#ffe588" stroke-width="2.4" stroke-linecap="round" id="sil-smile"/>
+                <!-- Phone held naturally in hand -->
+                <rect x="292" y="236" width="22" height="44" rx="5" class="sil-phone"/>
+                <rect x="296" y="244" width="14" height="22" rx="2" class="f-gold-fill"/>
+                <!-- FULL SOLID GLOWING SIDE-PROFILE BRAIN (smooth, graceful, non-gorey) -->
+                <path id="brain-profile-solid" class="brain-solid" d="M144 114 C138 98 142 76 160 66 C176 58 200 60 214 73 C224 83 225 101 216 113 C210 122 199 124 188 121 C180 119 173 123 164 127 C155 130 147 124 144 114 Z"/>
+                <!-- Smooth stylized brain stem / cerebellum curve -->
+                <path id="brain-profile-stem" class="brain-stem" d="M171 124 Q165 137 173 147 Q182 137 185 122"/>
+                <!-- Clean glowing cortical fold waves (non-gorey luminous ribbons) -->
+                <path class="brain-sulcus" d="M153 93 Q170 81 190 89 Q202 95 210 87"/>
+                <path class="brain-sulcus" d="M159 108 Q174 98 195 106"/>
+                <path class="brain-sulcus" d="M161 79 Q177 70 194 76"/>
+                <path class="brain-sulcus" d="M178 86 Q173 102 183 113"/>
+                <path class="brain-sulcus" d="M196 98 Q203 106 198 116"/>
+                <!-- Floating tiny gold acquisition sparks rising gently -->
+                <g id="brain-sparks" aria-hidden="true">
+                  <circle cx="148" cy="48" r="4" class="f-gold-fill"/>
+                  <circle cx="195" cy="34" r="3.2" class="f-coral-fill"/>
+                  <circle cx="228" cy="52" r="3.6" class="f-gold-fill"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Interactive Phone Stage (DM screen <-> Group Chat physical push-nav slide!) -->
+            <div class="phone-deck" id="phone-deck">
+              <div class="phone-card phone-card--dm" id="pc-dm">
+                <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Decrypted on device</span></div>
+                <div class="bubble-box bubble-box--in" id="f-rec-bubble">Waiting…</div>
+                <div class="dm-foot-row">
+                  <p class="phone-foot phone-foot--sage" id="f-rec-state">Unscrambling privately</p>
+                  <span class="react-chip" id="f-react-chip">♥</span>
+                </div>
                 <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
-                <span class="tap-chip">Tap word</span>
               </div>
-              <div class="pip-card" id="f-pip-card">
-                <div class="pip-studio" aria-hidden="true">
-                  <svg viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="56" class="pip-bg"/>
-                    <circle cx="52" cy="48" r="16" class="dive-fill-skin" stroke="currentColor" stroke-width="2"/>
-                    <path d="M24 106 C24 80 36 68 52 68 C68 68 80 80 80 106" class="dive-fill-coral" stroke="currentColor" stroke-width="2"/>
-                    <rect x="82" y="48" width="12" height="24" rx="6" class="dive-fill-berry" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M76 62 C76 76 100 76 100 62 M88 73 V92 M78 92 H98" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+
+              <div class="phone-card phone-card--group" id="pc-group">
+                <div class="phone-head"><strong>Dinner Crew</strong><span>5 friends</span></div>
+                <p class="grp-peek">Maya · “Still on for 8?”</p>
+                <div class="grp-vn" id="f-grp-vn">
+                  <span class="vn-dot" aria-hidden="true"></span>
+                  <svg class="vn-mini" viewBox="0 0 110 24" aria-hidden="true">
+                    <rect class="f-vn-bar" x="2" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="12" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="22" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="32" y="2" width="5" height="20" rx="2.5"/><rect class="f-vn-bar" x="42" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="52" y="4" width="5" height="16" rx="2.5"/><rect class="f-vn-bar" x="62" y="7" width="5" height="10" rx="2.5"/><rect class="f-vn-bar" x="72" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="82" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="92" y="5" width="5" height="14" rx="2.5"/>
                   </svg>
+                  <span class="vn-cap">“Grab us a <mark lang="de">Tisch</mark>!”</span>
                 </div>
-                <div class="pip-body">
-                  <p class="pip-word" id="f-pip-word" lang="ja">コーヒー</p>
-                  <p class="pip-meta" id="f-pip-meta">kōhī — coffee</p>
-                  <svg class="pip-wf" id="f-pip-wf" viewBox="0 0 180 32" aria-hidden="true">
-                    <rect x="2" y="13" width="6" height="6" rx="3"/><rect x="14" y="10" width="6" height="12" rx="3"/><rect x="26" y="4" width="6" height="24" rx="3"/><rect x="38" y="6" width="6" height="20" rx="3"/><rect x="50" y="9" width="6" height="14" rx="3"/><rect x="62" y="13" width="6" height="6" rx="3"/><rect x="74" y="8" width="6" height="16" rx="3"/><rect x="86" y="3" width="6" height="26" rx="3"/><rect x="98" y="5" width="6" height="22" rx="3"/><rect x="110" y="7" width="6" height="18" rx="3"/><rect x="122" y="10" width="6" height="12" rx="3"/><rect x="134" y="13" width="6" height="6" rx="3"/><rect x="146" y="14" width="6" height="4" rx="2"/><rect x="158" y="14" width="6" height="4" rx="2"/>
-                  </svg>
-                  <div class="pip-controls">
-                    <button type="button" class="pip-play" id="f-pip-play" data-hear-clip="ja-kohi" aria-pressed="false" aria-label="Play native pronunciation">
-                      <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
-                      <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
-                    </button>
-                    <button type="button" class="pip-slow" id="f-pip-slow" aria-pressed="false">0.7×</button>
-                    <button type="button" class="pip-credit-link" data-open-credits>Credits</button>
-                  </div>
-                  <p class="pip-speaker" id="f-pip-speaker">Japanese · Fukujinzuke</p>
+                <div class="grp-photo" id="f-grp-photo">
+                  <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Café table photo attached to group chat" width="960" height="720" loading="eager" decoding="async" />
+                  <span class="send-dot grp-send" id="f-grp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Beat 7: Delighted human + FULL solid glowing brain with glowing brain lines -->
-          <div class="scene" id="sc-brain">
-            <svg class="brain-svg" viewBox="0 0 360 320" aria-label="Delighted user with full glowing golden brain">
-              <!-- Outer warm aura when brain lights up -->
-              <g id="brain-solid-glow">
-                <circle cx="180" cy="112" r="96" class="brain-halo-outer"/>
-                <circle cx="180" cy="112" r="68" class="brain-halo-inner"/>
-              </g>
-              <!-- Unified geometric delighted human silhouette -->
-              <path d="M98 308 C98 232 132 198 180 198 C228 198 262 232 262 308 Z" class="dive-fill-sage" stroke="currentColor" stroke-width="2.4"/>
-              <path d="M164 176 H196 V206 H164 Z" class="dive-fill-skin" stroke="currentColor" stroke-width="2.2"/>
-              <path d="M118 122 C118 72 146 44 180 44 C214 44 242 72 242 122 C242 162 214 190 180 190 C146 190 118 162 118 122 Z" class="dive-fill-xray" stroke="currentColor" stroke-width="2.4"/>
-              <!-- Happy smiling expression -->
-              <path d="M150 132 Q156 125 162 132 M198 132 Q204 125 210 132" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-              <path d="M162 156 Q180 172 198 156" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
-              <!-- FULL solid glowing golden brain + bright glowing sulci lines -->
-              <path class="brain-solid" d="M180 62 C164 56 144 64 139 80 C128 84 124 100 132 112 C130 124 140 134 154 133 C162 139 173 139 180 132 C187 139 198 139 206 133 C220 134 230 124 228 112 C236 100 232 84 221 80 C216 64 196 56 180 62 Z"/>
-              <path class="brain-sulcus" d="M180 64 V130"/>
-              <path class="brain-sulcus" d="M142 84 Q158 76 172 90 Q160 100 144 98"/>
-              <path class="brain-sulcus" d="M138 112 Q156 106 170 118 Q158 128 148 124"/>
-              <path class="brain-sulcus" d="M218 84 Q202 76 188 90 Q200 100 216 98"/>
-              <path class="brain-sulcus" d="M222 112 Q204 106 190 118 Q202 128 212 124"/>
-            </svg>
-          </div>
-
-          <!-- Beats 8 & 9: React/reply -> Group chat -> Voice note + Photo compose -->
-          <div class="scene" id="sc-group">
-            <div class="phone-card phone-card--group">
-              <div class="phone-head"><strong>Dinner Crew</strong><span>5 friends</span></div>
-              <div id="f-grp-thread">
-                <div class="grp-line">Grabbing coffee &amp; bread! <span class="react-chip" id="f-react-chip">♥ 3</span></div>
-              </div>
-              <div class="grp-vn" id="f-grp-vn">
-                <span class="vn-dot" aria-hidden="true"></span>
-                <svg class="vn-mini" viewBox="0 0 110 24" aria-hidden="true">
-                  <rect class="f-vn-bar" x="2" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="12" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="22" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="32" y="2" width="5" height="20" rx="2.5"/><rect class="f-vn-bar" x="42" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="52" y="4" width="5" height="16" rx="2.5"/><rect class="f-vn-bar" x="62" y="7" width="5" height="10" rx="2.5"/><rect class="f-vn-bar" x="72" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="82" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="92" y="5" width="5" height="14" rx="2.5"/>
+            <!-- Studio Voice PiP (hinges/slides physically off the tapped word beside DM phone) -->
+            <div class="pip-card" id="f-pip-card">
+              <div class="pip-tether" aria-hidden="true"></div>
+              <div class="pip-studio" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="56" class="pip-bg"/>
+                  <circle cx="52" cy="48" r="16" class="dive-fill-skin" stroke="currentColor" stroke-width="2"/>
+                  <path d="M24 106 C24 80 36 68 52 68 C68 68 80 80 80 106" class="dive-fill-coral" stroke="currentColor" stroke-width="2"/>
+                  <rect x="82" y="48" width="12" height="24" rx="6" class="dive-fill-berry" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M76 62 C76 76 100 76 100 62 M88 73 V92 M78 92 H98" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
-                <span class="vn-cap">“Grab us a <mark lang="de">Tisch</mark>!”</span>
               </div>
-              <div class="grp-photo" id="f-grp-photo">
-                <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Café table photo attached to group chat" width="960" height="720" loading="eager" decoding="async" />
-                <span class="send-dot grp-send" id="f-grp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+              <div class="pip-body">
+                <p class="pip-word" id="f-pip-word" lang="ja">コーヒー</p>
+                <p class="pip-meta" id="f-pip-meta">kōhī — coffee</p>
+                <svg class="pip-wf" id="f-pip-wf" viewBox="0 0 180 32" aria-hidden="true">
+                  <rect x="2" y="13" width="6" height="6" rx="3"/><rect x="14" y="10" width="6" height="12" rx="3"/><rect x="26" y="4" width="6" height="24" rx="3"/><rect x="38" y="6" width="6" height="20" rx="3"/><rect x="50" y="9" width="6" height="14" rx="3"/><rect x="62" y="13" width="6" height="6" rx="3"/><rect x="74" y="8" width="6" height="16" rx="3"/><rect x="86" y="3" width="6" height="26" rx="3"/><rect x="98" y="5" width="6" height="22" rx="3"/><rect x="110" y="7" width="6" height="18" rx="3"/><rect x="122" y="10" width="6" height="12" rx="3"/><rect x="134" y="13" width="6" height="6" rx="3"/><rect x="146" y="14" width="6" height="4" rx="2"/><rect x="158" y="14" width="6" height="4" rx="2"/>
+                </svg>
+                <div class="pip-controls">
+                  <button type="button" class="pip-play" id="f-pip-play" data-hear-clip="ja-kohi" aria-pressed="false" aria-label="Play native pronunciation">
+                    <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                    <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+                  </button>
+                  <button type="button" class="pip-slow" id="f-pip-slow" aria-pressed="false">0.7×</button>
+                  <button type="button" class="pip-credit-link" data-open-credits>Credits</button>
+                </div>
+                <p class="pip-speaker" id="f-pip-speaker">Japanese · Fukujinzuke</p>
               </div>
             </div>
           </div>
 
-          <!-- Beat 11: Recipient opens photo -> Immersion bounding boxes + menu/scripts glimpse -->
-          <div class="scene" id="sc-photo">
-            <div class="photo-stage">
-              <div class="photo-frame">
+          <!-- Shared Photo Immersion -> Pulls back into Finale Gathering centerpiece! -->
+          <div class="layer layer--photo-finale" id="ly-photo-finale">
+            <div class="photo-imm-wrap" id="photo-imm-wrap">
+              <div class="photo-frame" id="main-photo-frame">
                 <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Sunlit wooden café table with plant, coffee, bread, and book" width="960" height="720" loading="eager" decoding="async" />
                 <div class="f-obj-box f-obj-box--plant" aria-hidden="true"></div>
                 <div class="f-obj-box f-obj-box--coffee" aria-hidden="true"></div>
@@ -231,102 +243,64 @@
                 <button type="button" class="f-obj-tag f-obj-tag--bread" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan"><strong>Pan</strong><span>bread</span></button>
                 <button type="button" class="f-obj-tag f-obj-tag--book" data-hear-clip="es-libro" aria-pressed="false" aria-label="Hear Libro"><strong>Libro</strong><span>book</span></button>
               </div>
-              <div class="photo-side">
-                <div class="mini-ocr">
-                  <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Chalkboard menu showing Café, Té, Pan, and Agua" width="960" height="720" loading="eager" decoding="async" />
-                  <p>Menus &amp; signs</p>
-                </div>
+              <div class="photo-side" id="photo-side">
+                <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Chalkboard menu showing Café, Té, Pan, and Agua" width="960" height="720" loading="eager" decoding="async" />
+                <p class="side-cap">Menus &amp; signs</p>
                 <p class="script-strip"><span lang="ja">パン</span> pan · <span lang="zh-Hans">面包</span> miànbāo · <span lang="ar" dir="rtl">خبز</span> khubz · <span lang="hi">रोटी</span> roṭī</p>
               </div>
             </div>
-          </div>
 
-          <!-- Beat 12: Grand Finale — 5 friends together, talking & bilingual + Download + SEO links -->
-          <div class="scene scene--finale" id="sc-finale">
-            <svg class="finale-art" viewBox="0 0 640 240" aria-label="Five friends from around the world gathered together talking across languages">
-              <!-- Floating bilingual speech bubbles -->
-              <g class="finale-bub">
-                <rect x="64" y="16" width="84" height="32" rx="14" class="dive-fill-gold" stroke="currentColor" stroke-width="1.8"/>
-                <text x="106" y="37" text-anchor="middle" class="bub-txt">Mambo!</text>
-                <rect x="190" y="6" width="88" height="32" rx="14" class="bub-fill-mint" stroke="currentColor" stroke-width="1.8"/>
-                <text x="234" y="27" text-anchor="middle" class="bub-txt" lang="ja">コーヒー</text>
-                <rect x="336" y="12" width="76" height="32" rx="14" class="dive-fill-coral" stroke="currentColor" stroke-width="1.8"/>
-                <text x="374" y="33" text-anchor="middle" class="bub-txt" lang="fr">gâteau</text>
-                <rect x="460" y="16" width="82" height="32" rx="14" class="bub-fill-cream" stroke="currentColor" stroke-width="1.8"/>
-                <text x="501" y="37" text-anchor="middle" class="bub-txt" lang="ar" dir="rtl">قهوة</text>
-              </g>
-              <!-- 5 cohesive geometric friends gathered around a shared table -->
-              <g stroke="currentColor" stroke-width="2">
-                <!-- Person 1 -->
-                <path d="M72 200 C72 150 92 132 118 132 C144 132 164 150 164 200 Z" class="dive-fill-gold"/>
-                <circle cx="118" cy="100" r="24" class="skin-3"/>
-                <path d="M108 106 Q118 115 128 106" fill="none" stroke-linecap="round"/>
-                <!-- Person 2 -->
-                <path d="M174 200 C174 146 196 126 224 126 C252 126 274 146 274 200 Z" class="dive-fill-sage"/>
-                <circle cx="224" cy="94" r="25" class="skin-1"/>
-                <path d="M214 100 Q224 110 234 100" fill="none" stroke-linecap="round"/>
-                <!-- Person 3 (center) -->
-                <path d="M270 200 C270 142 292 120 320 120 C348 120 370 142 370 200 Z" class="dive-fill-berry"/>
-                <circle cx="320" cy="88" r="26" class="skin-4"/>
-                <path d="M310 95 Q320 105 330 95" fill="none" stroke="#fff8ed" stroke-linecap="round"/>
-                <!-- Person 4 -->
-                <path d="M366 200 C366 146 388 126 416 126 C444 126 466 146 466 200 Z" class="dive-fill-coral"/>
-                <circle cx="416" cy="94" r="25" class="skin-2"/>
-                <path d="M406 100 Q416 110 426 100" fill="none" stroke-linecap="round"/>
-                <!-- Person 5 -->
-                <path d="M476 200 C476 150 496 132 522 132 C548 132 568 150 568 200 Z" class="dive-fill-gold"/>
-                <circle cx="522" cy="100" r="24" class="skin-1"/>
-                <path d="M512 106 Q522 115 532 106" fill="none" stroke-linecap="round"/>
-                <!-- Shared table line + cups -->
-                <path d="M36 200 H604" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="190" y="182" width="18" height="18" rx="4" class="dive-fill-card"/>
-                <rect x="311" y="182" width="18" height="18" rx="4" class="dive-fill-card"/>
-                <rect x="432" y="182" width="18" height="18" rx="4" class="dive-fill-card"/>
-              </g>
-            </svg>
-            <div class="finale-cta">
-              <h2>Fluency with friends.</h2>
-              <p>Open, encrypted, multilingual. Free on iOS and Android.</p>
-              <div class="store-row" role="group" aria-label="Download Vipi">
-                <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
-                  <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
-                  <span class="store-btn-copy"><small>App Store</small><strong>Download for iOS</strong></span>
-                </a>
-                <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
-                  <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
-                  <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
-                </a>
+            <!-- 5 friends literally walk/glide in from left & right edges to gather around the table! -->
+            <div class="finale-gather" id="finale-gather">
+              <div class="gather-row">
+                <div class="g-friend g-friend--l2"><span class="g-bub bub-gold">Mambo!</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-3" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-gold-fill" stroke="currentColor" stroke-width="2"/></svg></div>
+                <div class="g-friend g-friend--l1"><span class="g-bub bub-mint" lang="ja">コーヒー</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-1" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-sage-soft" stroke="currentColor" stroke-width="2"/></svg></div>
+                <div class="g-friend g-friend--c"><span class="g-bub bub-coral" lang="fr">gâteau</span><svg viewBox="0 0 90 120"><circle cx="45" cy="30" r="22" class="skin-4" stroke="currentColor" stroke-width="2"/><path d="M36 36 Q45 44 54 36" fill="none" stroke="#fff8ed" stroke-width="2" stroke-linecap="round"/><path d="M10 118 C10 68 24 54 45 54 C66 54 80 68 80 118 Z" class="f-berry-fill" stroke="currentColor" stroke-width="2"/></svg></div>
+                <div class="g-friend g-friend--r1"><span class="g-bub bub-cream" lang="ar" dir="rtl">قهوة</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-2" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-coral-soft" stroke="currentColor" stroke-width="2"/></svg></div>
+                <div class="g-friend g-friend--r2"><span class="g-bub bub-gold">¡Hola!</span><svg viewBox="0 0 90 120"><circle cx="45" cy="34" r="21" class="skin-1" stroke="currentColor" stroke-width="2"/><path d="M36 39 Q45 47 54 39" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 118 C12 72 26 58 45 58 C64 58 78 72 78 118 Z" class="f-gold-fill" stroke="currentColor" stroke-width="2"/></svg></div>
               </div>
-              <div class="finale-links">
-                <a href="/privacy.html">App privacy</a>
-                <a href="/website-privacy.html">Website privacy</a>
-                <a href="/terms.html">Terms</a>
-                <a href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">GitHub</a>
-                <button type="button" class="footer-btn" data-open-credits>Voice credits</button>
-                <a href="https://api.mambovipi.app/help">Help</a>
-                <a href="https://api.mambovipi.app/delete-account">Delete account</a>
-                <a href="#languages">55 languages</a>
+              <div class="finale-cta" id="finale-cta">
+                <h2>Fluency with friends.</h2>
+                <p>Open, encrypted, multilingual. Free on iOS and Android.</p>
+                <div class="store-row" role="group" aria-label="Download Vipi">
+                  <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
+                    <span class="store-btn-copy"><small>App Store</small><strong>Download for iOS</strong></span>
+                  </a>
+                  <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
+                    <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
+                  </a>
+                </div>
+                <div class="finale-links">
+                  <a href="/privacy.html">App privacy</a>
+                  <a href="/website-privacy.html">Website privacy</a>
+                  <a href="/terms.html">Terms</a>
+                  <a href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer">GitHub</a>
+                  <button type="button" class="footer-btn" data-open-credits>Voice credits</button>
+                  <a href="https://api.mambovipi.app/help">Help</a>
+                  <a href="https://api.mambovipi.app/delete-account">Delete account</a>
+                  <a href="#languages">55 languages</a>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Single quiet caption anchored bottom-center during beats 1-11 -->
           <div class="film-caption" id="film-caption" aria-live="polite">
             <h2 id="cap-title"></h2>
             <p id="cap-sub"></p>
           </div>
 
-          <!-- Right-edge chapter jump rail -->
           <nav class="film-rail" aria-label="Story chapters">
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
             <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Title"></button>
             <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write message"></button>
             <button type="button" class="rail-dot" data-beat-jump="2" aria-label="55 languages globe"></button>
             <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Encrypted flight"></button>
-            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Zoom to recipient"></button>
+            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Dive to recipient"></button>
             <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Translate"></button>
             <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Native voice"></button>
-            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Brain glow"></button>
+            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Glowing brain"></button>
             <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Group chat"></button>
             <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Voice and photo"></button>
             <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group fan-out"></button>
@@ -336,7 +310,6 @@
         </div>
       </section>
 
-      <!-- Compact SEO directory & legal attribution nestled cleanly below finale -->
       <section class="seo-strip" id="languages" aria-labelledby="languages-title">
         <div class="shell">
           <div class="seo-top">
@@ -364,7 +337,6 @@
       </section>
     </main>
 
-    <!-- Platform-aware Floating Download Action Button -->
     <a class="download-fab" id="download-fab" href="#languages" aria-label="Download Vipi">
       <svg class="ui-icon" aria-hidden="true"><use href="#i-download"/></svg>
       <span data-fab-label>Download Vipi</span>

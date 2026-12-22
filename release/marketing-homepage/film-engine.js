@@ -1,5 +1,5 @@
-/* 13-beat Powers-of-Ten scrollytelling engine (logarithmic zoom + damped lerp + Natural Earth globe) */
-import { VipiGlobe } from './globe-renderer.js?v=becf0f1756cd';
+/* Continuous Spatial Camera Engine — zero blank fades, match-cuts & Google-Earth zooms */
+import { VipiGlobe } from './globe-renderer.js?v=91d819d788e5';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const seg = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
@@ -12,33 +12,17 @@ const CIPHER = '9f3a c10e 7b28 4d9c';
 const HEX_POOL = '0123456789abcdef#%';
 
 export const LANGS = {
-  ja: { name: 'Japanese', dir: 'ltr', clip: 'ja-kohi', word: 'コーヒー', rt: 'kōhī', bread: 'パン', breadRt: 'pan', city: 'tokyo', destLon: 139.7, destLat: 35.7, speaker: 'Fukujinzuke', momLang: 'French', deep: 'コーヒーとパンを買って向かってるよ。' },
-  es: { name: 'Spanish', dir: 'ltr', clip: 'es-cafe', word: 'café', rt: 'ca·fé', bread: 'pan', breadRt: 'pan', city: 'madrid', destLon: -3.7, destLat: 40.4, speaker: 'AdrianAbdulBaha', momLang: 'French', deep: 'Voy llevando café y pan de camino.' },
-  fr: { name: 'French', dir: 'ltr', clip: 'fr-cafe', word: 'café', rt: 'ka·fe', bread: 'pain', breadRt: 'pɛ̃', city: 'paris', destLon: 2.35, destLat: 48.86, speaker: 'Benoît', momLang: 'Italian', deep: 'Je prends du café et du pain en chemin.' },
-  ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', momLang: 'French', deep: 'سأحضر القهوة والخبز في طريقي.' },
+  ja: { name: 'Japanese', dir: 'ltr', clip: 'ja-kohi', word: 'コーヒー', rt: 'kōhī', bread: 'パン', breadRt: 'pan', city: 'tokyo', destLon: 139.7, destLat: 35.7, speaker: 'Fukujinzuke', deep: 'コーヒーとパンを買って向かってるよ。' },
+  es: { name: 'Spanish', dir: 'ltr', clip: 'es-cafe', word: 'café', rt: 'ca·fé', bread: 'pan', breadRt: 'pan', city: 'madrid', destLon: -3.7, destLat: 40.4, speaker: 'AdrianAbdulBaha', deep: 'Voy llevando café y pan de camino.' },
+  fr: { name: 'French', dir: 'ltr', clip: 'fr-cafe', word: 'café', rt: 'ka·fe', bread: 'pain', breadRt: 'pɛ̃', city: 'paris', destLon: 2.35, destLat: 48.86, speaker: 'Benoît', deep: 'Je prends du café et du pain en chemin.' },
+  ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', deep: 'سأحضر القهوة والخبز في طريقي.' },
 };
 
-const BEATS = [
-  { id: 'title', start: 0.00, end: 0.06, label: 'Title' },
-  { id: 'compose', start: 0.06, end: 0.16, label: 'Write' },
-  { id: 'globe-langs', start: 0.16, end: 0.24, label: '55 Languages' },
-  { id: 'flight', start: 0.24, end: 0.32, label: 'Encrypted' },
-  { id: 'dive', start: 0.32, end: 0.44, label: 'Arrive' },
-  { id: 'translate', start: 0.44, end: 0.52, label: 'Translate' },
-  { id: 'voice-pip', start: 0.52, end: 0.60, label: 'Voice' },
-  { id: 'brain', start: 0.60, end: 0.68, label: 'Acquire' },
-  { id: 'group-switch', start: 0.68, end: 0.74, label: 'Group' },
-  { id: 'group-compose', start: 0.74, end: 0.82, label: 'Voice & Photo' },
-  { id: 'group-fanout', start: 0.82, end: 0.90, label: 'Fan-out' },
-  { id: 'photo-immersion', start: 0.90, end: 0.95, label: 'Photo' },
-  { id: 'finale', start: 0.95, end: 1.00, label: 'Together' },
-];
-
+const BEATS = [0.00, 0.10, 0.20, 0.28, 0.37, 0.47, 0.56, 0.65, 0.72, 0.78, 0.85, 0.91, 1.00];
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function scramble(from, to, t) {
-  const k = clamp01(t);
-  const n = Math.round(lerp(from.length, to.length, k));
+  const k = clamp01(t), n = Math.round(lerp(from.length, to.length, k));
   let out = '';
   for (let i = 0; i < n; i += 1) {
     const th = (i + 0.5) / Math.max(1, n);
@@ -50,310 +34,328 @@ function scramble(from, to, t) {
   return out;
 }
 
-function setLayer(el, op, scale = 1, tx = 0, ty = 0) {
+function showEl(el, vis, op, tf) {
   if (!el) return;
-  const o = clamp01(op);
-  el.style.opacity = o.toFixed(3);
-  el.style.visibility = o > 0.01 ? 'visible' : 'hidden';
-  el.style.pointerEvents = o > 0.45 ? 'auto' : 'none';
-  el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+  el.style.visibility = vis ? 'visible' : 'hidden';
+  el.style.opacity = clamp01(op).toFixed(3);
+  el.style.pointerEvents = vis && op > 0.5 ? 'auto' : 'none';
+  if (tf !== undefined) el.style.transform = tf;
 }
 
 export function initFilm(clips = {}) {
   const runway = document.getElementById('film-runway');
   const stage = document.getElementById('film-stage');
-  const captionTitle = document.getElementById('cap-title');
-  const captionSub = document.getElementById('cap-sub');
-  const captionBox = document.getElementById('film-caption');
+  const capBox = document.getElementById('film-caption');
+  const capTitle = document.getElementById('cap-title');
+  const capSub = document.getElementById('cap-sub');
   const railFill = document.getElementById('rail-fill');
   const dotBtns = [...document.querySelectorAll('[data-beat-jump]')];
   const langBtns = [...document.querySelectorAll('[data-film-lang]')];
   const scrollHint = document.getElementById('film-scroll-hint');
+  const fab = document.getElementById('download-fab');
 
-  // Layer elements
-  const L = {
-    title: document.getElementById('sc-title'),
-    compose: document.getElementById('sc-compose'),
-    globe: document.getElementById('sc-globe'),
-    dive: document.getElementById('sc-dive'),
-    receive: document.getElementById('sc-receive'),
-    voice: document.getElementById('sc-voice'),
-    brain: document.getElementById('sc-brain'),
-    group: document.getElementById('sc-group'),
-    photo: document.getElementById('sc-photo'),
-    finale: document.getElementById('sc-finale'),
-  };
+  const lyTitle = document.getElementById('ly-title');
+  const lyCompose = document.getElementById('ly-compose');
+  const lyGlobe = document.getElementById('ly-globe');
+  const lyPortal = document.getElementById('ly-portal');
+  const lyRoom = document.getElementById('ly-room');
+  const lyPF = document.getElementById('ly-photo-finale');
 
-  // Dynamic text nodes
-  const momTyped = document.getElementById('f-mom-typed');
-  const momCaret = document.getElementById('f-mom-caret');
-  const momSend = document.getElementById('f-mom-send');
-  const momState = document.getElementById('f-mom-state');
-  const diveRings = [...document.querySelectorAll('.dive-ring')];
-  const recBubble = document.getElementById('f-rec-bubble');
-  const recMode = document.getElementById('f-rec-mode');
-  const recState = document.getElementById('f-rec-state');
+  const pCity = document.getElementById('p-city');
+  const pHome = document.getElementById('p-home');
+  const roomBg = document.getElementById('room-backdrop');
+  const profileRig = document.getElementById('profile-rig');
+  const brainHalo = document.getElementById('brain-halo-grp');
+  const brainSolid = document.getElementById('brain-profile-solid');
+  const brainStem = document.getElementById('brain-profile-stem');
+  const brainLines = [...document.querySelectorAll('.brain-sulcus')];
+  const brainSparks = document.getElementById('brain-sparks');
+  const phoneDeck = document.getElementById('phone-deck');
+  const pcDm = document.getElementById('pc-dm');
+  const pcGroup = document.getElementById('pc-group');
   const pipCard = document.getElementById('f-pip-card');
   const pipWord = document.getElementById('f-pip-word');
   const pipMeta = document.getElementById('f-pip-meta');
   const pipSpeaker = document.getElementById('f-pip-speaker');
   const pipBtn = document.getElementById('f-pip-play');
   const tapRing = document.getElementById('f-tap-ring');
-  const brainGlow = document.getElementById('brain-solid-glow');
-  const brainLines = [...document.querySelectorAll('.brain-sulcus')];
-  const reactRow = document.getElementById('f-react-chip');
-  const grpThread = document.getElementById('f-grp-thread');
+
+  const momTyped = document.getElementById('f-mom-typed');
+  const momCaret = document.getElementById('f-mom-caret');
+  const momSend = document.getElementById('f-mom-send');
+  const momState = document.getElementById('f-mom-state');
+  const recBubble = document.getElementById('f-rec-bubble');
+  const recMode = document.getElementById('f-rec-mode');
+  const recState = document.getElementById('f-rec-state');
+  const reactChip = document.getElementById('f-react-chip');
   const grpVn = document.getElementById('f-grp-vn');
   const grpPhoto = document.getElementById('f-grp-photo');
   const grpSend = document.getElementById('f-grp-send');
   const grpVnBars = [...document.querySelectorAll('.f-vn-bar')];
-  const photoBoxes = [...document.querySelectorAll('.f-obj-box, .f-obj-tag')];
-  const fab = document.getElementById('download-fab');
 
-  const globeCanvas = document.getElementById('film-globe-canvas');
-  const globe = new VipiGlobe(globeCanvas);
+  const photoWrap = document.getElementById('photo-imm-wrap');
+  const photoSide = document.getElementById('photo-side');
+  const photoTags = [...document.querySelectorAll('.f-obj-box, .f-obj-tag')];
+  const finaleGather = document.getElementById('finale-gather');
+  const finaleCta = document.getElementById('finale-cta');
+  const friends = [...document.querySelectorAll('.g-friend')];
 
+  const globe = new VipiGlobe(document.getElementById('film-globe-canvas'));
   const params = new URLSearchParams(location.search);
-  const qP = params.get('p');
   const snap = params.get('snap') === '1';
-  const lockedP = qP !== null && !Number.isNaN(Number(qP)) ? clamp01(Number(qP)) : null;
+  const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   let activeLang = 'ja';
-  let targetP = lockedP !== null ? lockedP : (reduced ? 0 : 0);
+  let targetP = lockedP !== null ? lockedP : 0;
   let smoothP = targetP;
-  let lastBeatIdx = -1;
+  let lastBeat = -1;
   let lastRecKey = '';
 
-  const resizeGlobe = () => {
-    const dim = Math.min(window.innerWidth * 0.86, window.innerHeight * 0.66, 560);
-    globe.resize(dim);
-  };
-  resizeGlobe();
+  const resize = () => globe.resize(window.innerWidth, window.innerHeight);
+  resize();
   const mqDark = window.matchMedia?.('(prefers-color-scheme: dark)');
-  if (mqDark) {
-    globe.setDark(mqDark.matches);
-    mqDark.addEventListener?.('change', (e) => { globe.setDark(e.matches); render(smoothP); });
-  }
+  if (mqDark) { globe.setDark(mqDark.matches); mqDark.addEventListener?.('change', (e) => { globe.setDark(e.matches); render(smoothP); }); }
   globe.load().then(() => render(smoothP));
 
   function updateLangUI() {
     const cfg = LANGS[activeLang] || LANGS.ja;
-    langBtns.forEach((b) => {
-      const on = b.dataset.filmLang === activeLang;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    const realClip = clips[cfg.clip];
+    langBtns.forEach((b) => { const on = b.dataset.filmLang === activeLang; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+    const rc = clips[cfg.clip];
     if (pipWord) { pipWord.textContent = cfg.word; pipWord.setAttribute('lang', activeLang); pipWord.setAttribute('dir', cfg.dir); }
     if (pipMeta) pipMeta.textContent = `${cfg.rt} — coffee`;
-    if (pipSpeaker) pipSpeaker.textContent = `${cfg.name} · ${realClip?.speaker || cfg.speaker}`;
+    if (pipSpeaker) pipSpeaker.textContent = `${cfg.name} · ${rc?.speaker || cfg.speaker}`;
     if (pipBtn) pipBtn.setAttribute('data-hear-clip', cfg.clip);
-    lastRecKey = '';
-    lastBeatIdx = -1;
-    render(smoothP);
+    lastRecKey = ''; lastBeat = -1; render(smoothP);
   }
 
-  function renderCaption(beatIdx, cfg) {
-    const copy = [
+  function captionFor(i, cfg) {
+    const rows = [
       ['', ''],
       ['Write in your own language.', 'Your friends never have to switch.'],
       ['One messenger. 55 languages.', 'Every highlighted country has speakers on Vipi.'],
-      ['Locked before it leaves.', 'Servers only ever see scrambled ciphertext.'],
-      ['Arrives privately.', 'Zooming straight into your friend’s home and phone.'],
-      [`Translated into ${cfg.name}.`, 'Shallow swaps a few words. Deep translates the whole message.'],
-      ['Learn from real native voices.', 'Tap any word to hear it at normal or 0.7× speed.'],
-      ['Words stick in real context.', 'You acquire a language from chats you actually care about.'],
-      ['React, reply, bring the group.', 'Everyone reads each message in the language they chose.'],
-      ['Voice notes and photo immersion.', 'Record a clip or attach a photo to share with everyone.'],
-      ['Encrypted separately for everyone.', 'Each friend gets their own locked copy across the world.'],
-      ['Tap what you see.', 'Learn words directly from friends’ photos, menus, and links.'],
+      ['Locked before it leaves.', 'Only scrambled ciphertext crosses our servers.'],
+      ['Diving straight home.', 'From region to city, straight into your friend’s phone.'],
+      [`Translated into ${cfg.name}.`, 'Shallow swaps words. Deep translates the whole message.'],
+      ['Hear real native voices.', 'Tap any word to hear it at normal or 0.7× speed.'],
+      ['Words stick in context.', 'You acquire a language from chats you care about.'],
+      ['React, reply, join the group.', 'Everyone reads each message in the language they chose.'],
+      ['Voice notes and photos.', 'Record a clip or attach a photo to share with the group.'],
+      ['Encrypted separately for everyone.', 'Pulsing copies travel to each friend across the world.'],
+      ['Tap what you see.', 'Learn words straight from photos, menus, and signs.'],
       ['', ''],
-    ][beatIdx] || ['', ''];
-    if (captionTitle) captionTitle.textContent = copy[0];
-    if (captionSub) captionSub.textContent = copy[1];
-    if (captionBox) captionBox.style.opacity = beatIdx === 0 || beatIdx === 12 ? '0' : '1';
+    ];
+    if (capTitle) capTitle.textContent = rows[i][0];
+    if (capSub) capSub.textContent = rows[i][1];
+    if (capBox) capBox.style.opacity = i === 0 || i === 12 ? '0' : '1';
   }
 
   function render(p) {
     if (reduced) return;
     const cfg = LANGS[activeLang] || LANGS.ja;
-    const beatIdx = Math.max(0, BEATS.findIndex((b) => p < b.end || b === BEATS[BEATS.length - 1]));
-    if (beatIdx !== lastBeatIdx) {
-      lastBeatIdx = beatIdx;
-      renderCaption(beatIdx, cfg);
-      dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beatIdx));
-    }
+    const mobile = window.innerWidth <= 768;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+
+    let beat = 0;
+    for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
+    if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.04));
-    if (fab) fab.classList.toggle('is-shown', p > 0.055 && p < 0.925);
+    if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.925);
 
-    // 0: Title zooms gently toward camera as Beat 1 emerges
-    const tOut = easeIO(seg(p, 0.035, 0.085));
-    setLayer(L.title, 1 - tOut, logZoom(1, 0.72, tOut));
+    // === 0 -> 1: Title flies past lens as Maya's phone rises into center ===
+    const tFly = easeIO(seg(p, 0.02, 0.075));
+    showEl(lyTitle, p < 0.085, 1 - seg(tFly, 0.22, 0.85), `translate3d(0, ${lerp(0, -vh * 0.26, tFly).toFixed(1)}px, 0) scale(${logZoom(1, 2.05, tFly).toFixed(3)})`);
 
-    // 1: Zoom into Maya's phone chat bubble -> type -> send
-    const cIn = easeIO(seg(p, 0.045, 0.085));
-    const cOut = easeIO(seg(p, 0.15, 0.185));
-    setLayer(L.compose, cIn * (1 - cOut), logZoom(1.45, 1.0, cIn) * logZoom(1.0, 0.25, cOut));
-    const typedN = Math.round(seg(p, 0.075, 0.135) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= 0.14 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= 0.07 && p < 0.14 ? '1' : '0';
-    if (momSend) {
-      const ready = p >= 0.132;
-      momSend.classList.toggle('is-ready', ready);
-      const press = p >= 0.138 && p <= 0.155 ? 0.85 : 1;
-      momSend.style.transform = `scale(${press})`;
+    // === Globe state (used for match-cuts at BOTH Beat 1->2->3->4 AND Beat 9->10->11) ===
+    const gPhase1 = p < 0.5;
+    let gLon = -55, gLat = 24, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gOp = 0;
+    if (gPhase1 && p > 0.135 && p < 0.375) {
+      gVis = true;
+      const enter = easeIO(seg(p, 0.14, 0.185));
+      const dive = easeIO(seg(p, 0.305, 0.365));
+      gLon = lerp(-55, cfg.destLon, easeIO(seg(p, 0.18, 0.345)));
+      gLat = lerp(28, cfg.destLat, easeIO(seg(p, 0.18, 0.345)));
+      gRScale = logZoom(0.62, 1.0, enter) * logZoom(1.0, 4.4, dive);
+      gHl = easeIO(seg(p, 0.17, 0.235));
+      gArc = easeIO(seg(p, 0.23, 0.305));
+      gOp = enter * (1 - seg(dive, 0.72, 1));
+    } else if (!gPhase1 && p > 0.795 && p < 0.922) {
+      gVis = true;
+      const enter = easeIO(seg(p, 0.795, 0.832));
+      const dive = easeIO(seg(p, 0.882, 0.918));
+      gLon = lerp(-35, -3.7, easeIO(seg(p, 0.805, 0.91)));
+      gLat = lerp(26, 40.4, easeIO(seg(p, 0.805, 0.91)));
+      gRScale = logZoom(0.65, 1.0, enter) * logZoom(1.0, 3.8, dive);
+      gHl = 1;
+      gFan = easeIO(seg(p, 0.822, 0.882));
+      gEx = easeIO(seg(p, 0.832, 0.888));
+      gOp = enter * (1 - seg(dive, 0.7, 1));
     }
-    if (momState) momState.textContent = p < 0.138 ? 'Typing in English' : 'Sent · Locked on device';
+    showEl(lyGlobe, gVis, gOp);
+    if (gVis) globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
 
-    // 2 & 3 (Globe #1: 55-lang wave + single encrypted flight) AND 10 (Globe #2: group fan-out!)
-    const g1In = easeIO(seg(p, 0.155, 0.19));
-    const g1Out = easeIO(seg(p, 0.31, 0.34));
-    const g2In = easeIO(seg(p, 0.805, 0.835));
-    const g2Out = easeIO(seg(p, 0.885, 0.915));
-    const showG1 = p < 0.55;
-    const gOp = showG1 ? g1In * (1 - g1Out) : g2In * (1 - g2Out);
-    const gScale = showG1 ? logZoom(2.1, 1.0, g1In) * logZoom(1.0, 2.4, g1Out) : logZoom(2.0, 1.0, g2In) * logZoom(1.0, 2.2, g2Out);
-    setLayer(L.globe, gOp, gScale);
-    if (gOp > 0.01) {
-      if (showG1) {
-        const hl = easeIO(seg(p, 0.17, 0.24));
-        const arc = easeIO(seg(p, 0.235, 0.315));
-        const lon = lerp(-55, cfg.destLon * 0.45, seg(p, 0.16, 0.33));
-        const lat = lerp(24, Math.max(12, cfg.destLat * 0.55), seg(p, 0.16, 0.33));
-        globe.draw({ lon, lat, highlightWave: hl, arcProgress: arc, targetCity: cfg.city, groupFanout: 0, extraLines: 0 });
-      } else {
-        const gf = easeIO(seg(p, 0.815, 0.89));
-        const ex = easeIO(seg(p, 0.83, 0.895));
-        const lon = lerp(-20, 22, seg(p, 0.81, 0.90));
-        globe.draw({ lon, lat: 22, highlightWave: 1, arcProgress: 0, groupFanout: gf, extraLines: ex });
-      }
+    // === 1: Maya's phone rises in, types message, sends, THEN SHRINKS INTO NYC PIN ===
+    const cRise = easeIO(seg(p, 0.04, 0.088));
+    const cShrink = easeIO(seg(p, 0.145, 0.19));
+    let cX = 0, cY = lerp(vh * 0.42, 0, cRise), cS = logZoom(0.38, 1.0, cRise);
+    if (cShrink > 0) {
+      const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
+      cX = lerp(0, px - vw * 0.5, cShrink);
+      cY = lerp(0, py - vh * 0.5, cShrink);
+      cS *= logZoom(1.0, 0.035, cShrink);
     }
+    showEl(lyCompose, p > 0.035 && p < 0.195, cRise * (1 - seg(cShrink, 0.75, 1)), `translate3d(${cX.toFixed(1)}px, ${cY.toFixed(1)}px, 0) scale(${cS.toFixed(3)})`);
+    const typedN = Math.round(seg(p, 0.075, 0.132) * MSG_TEXT.length);
+    if (momTyped) momTyped.textContent = p >= 0.135 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+    if (momCaret) momCaret.style.opacity = p >= 0.07 && p < 0.135 ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.135 && p <= 0.148 ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < 0.136 ? 'Typing in English' : 'Sent · Locked on device';
 
-    // 4: Powers-of-Ten nested logarithmic dive (Region -> City -> Home -> Phone)
-    const dOp = easeIO(seg(p, 0.315, 0.34)) * (1 - easeIO(seg(p, 0.425, 0.45)));
-    setLayer(L.dive, dOp, 1);
-    const dp = seg(p, 0.32, 0.44);
-    diveRings.forEach((ring, i) => {
-      const start = i * 0.24;
-      const local = seg(dp, start, start + 0.44);
-      const rScale = logZoom(0.28, 3.2, local);
-      const rOp = Math.sin(local * Math.PI);
-      ring.style.opacity = rOp.toFixed(3);
-      ring.style.transform = `translate(-50%, -50%) scale(${rScale.toFixed(3)})`;
-    });
-
-    // 5: Recipient phone — unscramble -> Shallow translate -> Deep peek
-    const rIn = easeIO(seg(p, 0.425, 0.455));
-    const rOut = easeIO(seg(p, 0.515, 0.545));
-    setLayer(L.receive, rIn * (1 - rOut), logZoom(0.55, 1.0, rIn) * logZoom(1.0, 0.86, rOut));
-    if (recBubble) {
-      if (p < 0.475) {
-        lastRecKey = 'dec';
-        recBubble.textContent = scramble(CIPHER, MSG_TEXT, seg(p, 0.435, 0.47));
-        if (recMode) recMode.textContent = 'Decrypted on device';
-        if (recState) recState.textContent = 'Unscrambling privately';
-      } else if (p < 0.502) {
-        const key = `sh-${activeLang}`;
-        if (lastRecKey !== key) {
-          lastRecKey = key;
-          recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`;
-        }
-        if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
-        if (recState) recState.textContent = 'Words swap inside your chat';
-      } else {
-        const key = `dp-${activeLang}`;
-        if (lastRecKey !== key) {
-          lastRecKey = key;
-          recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`;
-        }
-        if (recMode) recMode.textContent = `${cfg.name} · Deep`;
-        if (recState) recState.textContent = 'Hold any message to read the original';
-      }
+    // === 4: City grid -> Home window portal wipe directly into room ===
+    const portVis = p > 0.33 && p < 0.445;
+    showEl(lyPortal, portVis, 1);
+    if (portVis) {
+      const cp = seg(p, 0.33, 0.405);
+      showEl(pCity, cp > 0 && cp < 1, Math.sin(cp * Math.PI), `translate(-50%, -50%) scale(${logZoom(0.22, 3.6, cp).toFixed(3)})`);
+      const hp = seg(p, 0.375, 0.445);
+      showEl(pHome, hp > 0 && hp < 1, Math.min(1, hp * 4) * (1 - seg(hp, 0.72, 1)), `translate(-50%, -50%) scale(${logZoom(0.24, 6.2, easeIO(hp)).toFixed(3)})`);
+    } else {
+      // Explicit reset so child inline visibility never overrides hidden parent
+      showEl(pCity, false, 0);
+      showEl(pHome, false, 0);
     }
 
-    // 6: Native voice PiP card (real audio play + 0.7x slow + studio speaker attribution)
-    const vIn = easeIO(seg(p, 0.52, 0.55));
-    const vOut = easeIO(seg(p, 0.59, 0.615));
-    setLayer(L.voice, vIn * (1 - vOut), logZoom(1.2, 1.0, vIn) * logZoom(1.0, 0.85, vOut));
-    if (tapRing) {
-      const tp = seg(p, 0.53, 0.56);
-      tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85);
-      tapRing.style.transform = `scale(${lerp(0.6, 1.75, tp).toFixed(2)})`;
-    }
-    if (pipCard) {
-      const pp = easeIO(seg(p, 0.54, 0.57));
-      pipCard.style.transform = `translate3d(0, ${lerp(22, 0, pp).toFixed(1)}px, 0) scale(${lerp(0.88, 1, pp).toFixed(3)})`;
-    }
+    // === 5 -> 6 -> 7 -> 8 -> 9: ONE CONTINUOUS ROOM (Phone -> Voice PiP -> Side-Profile Brain Glow -> Push to Group -> Shrink to NYC!) ===
+    const roomVis = p > 0.425 && p < 0.838;
+    const roomIn = easeIO(seg(p, 0.425, 0.455));
+    const roomToGlobe = easeIO(seg(p, 0.798, 0.835));
+    showEl(lyRoom, roomVis, roomIn * (1 - seg(roomToGlobe, 0.72, 1)));
+    if (roomVis) {
+      // Room wall & floor stay grounded; dim slightly when zoomed tight onto phone, clear during full-person brain beat
+      const dollyOut = easeIO(seg(p, 0.59, 0.63)) * (1 - easeIO(seg(p, 0.675, 0.71)));
+      if (roomBg) roomBg.style.opacity = lerp(0.55, 1, dollyOut).toFixed(3);
 
-    // 7: Delight + FULL brain glowing solid gold with glowing brain lines!
-    const bIn = easeIO(seg(p, 0.595, 0.625));
-    const bOut = easeIO(seg(p, 0.67, 0.695));
-    setLayer(L.brain, bIn * (1 - bOut), logZoom(1.28, 1.0, bIn) * logZoom(1.0, 0.86, bOut));
-    const gp = easeIO(seg(p, 0.605, 0.64));
-    if (brainGlow) brainGlow.style.opacity = lerp(0.18, 1.0, gp).toFixed(3);
-    brainLines.forEach((line, i) => {
-      const lp = easeIO(seg(p, 0.608 + i * 0.005, 0.642));
-      line.style.opacity = lerp(0.28, 1, lp).toFixed(3);
-      line.style.strokeDasharray = '120';
-      line.style.strokeDashoffset = (120 * (1 - lp)).toFixed(1);
-    });
-
-    // 8 & 9: React/reply -> Group chat -> Voice note + Photo message compose
-    const grpIn = easeIO(seg(p, 0.68, 0.705));
-    const grpOut = easeIO(seg(p, 0.80, 0.822));
-    setLayer(L.group, grpIn * (1 - grpOut), logZoom(0.88, 1.0, grpIn) * logZoom(1.0, 0.4, grpOut));
-    if (reactRow) {
-      const rp = easeIO(seg(p, 0.69, 0.715));
-      reactRow.style.opacity = rp.toFixed(3);
-      reactRow.style.transform = `scale(${lerp(0.6, 1, rp).toFixed(2)})`;
-    }
-    const isCompose = p >= 0.735;
-    if (grpThread) grpThread.style.opacity = isCompose ? '0.35' : '1';
-    if (grpVn) {
-      const vp = easeIO(seg(p, 0.738, 0.765));
-      grpVn.style.opacity = vp.toFixed(3);
-      grpVn.style.transform = `translate3d(0, ${lerp(18, 0, vp).toFixed(1)}px, 0)`;
-      grpVnBars.forEach((bar, i) => {
-        const s = 0.5 + 0.5 * Math.sin(p * 42 + i * 0.85);
-        bar.style.transform = `scaleY(${(0.35 + s * 0.65).toFixed(2)})`;
+      // Side-profile whole-person silhouette enters grounded on the floor (Beat 7)
+      showEl(profileRig, dollyOut > 0.02, dollyOut, `translateX(-50%) scale(${logZoom(1.16, 1.0, dollyOut).toFixed(3)})`);
+      const gp = easeIO(seg(p, 0.615, 0.655));
+      if (brainHalo) brainHalo.style.opacity = lerp(0.15, 1, gp).toFixed(3);
+      if (brainSolid) brainSolid.style.opacity = lerp(0.45, 1, gp).toFixed(3);
+      if (brainStem) brainStem.style.opacity = lerp(0.3, 0.95, gp).toFixed(3);
+      if (brainSparks) { brainSparks.style.opacity = gp.toFixed(3); brainSparks.style.transform = `translateY(${lerp(10, -8, gp).toFixed(1)}px)`; }
+      brainLines.forEach((line, i) => {
+        const lp = easeIO(seg(p, 0.618 + i * 0.006, 0.656));
+        line.style.opacity = lerp(0.2, 1, lp).toFixed(3);
+        line.style.strokeDasharray = '120';
+        line.style.strokeDashoffset = (120 * (1 - lp)).toFixed(1);
       });
-    }
-    if (grpPhoto) {
-      const ph = easeIO(seg(p, 0.765, 0.792));
-      grpPhoto.style.opacity = ph.toFixed(3);
-      grpPhoto.style.transform = `translate3d(0, ${lerp(22, 0, ph).toFixed(1)}px, 0) scale(${lerp(0.92, 1, ph).toFixed(3)})`;
-    }
-    if (grpSend) grpSend.classList.toggle('is-ready', p >= 0.785);
 
-    // 11: Recipient opens photo -> immersion bounding boxes light up
-    const phIn = easeIO(seg(p, 0.892, 0.912));
-    const phOut = easeIO(seg(p, 0.942, 0.962));
-    setLayer(L.photo, phIn * (1 - phOut), logZoom(0.65, 1.0, phIn) * logZoom(1.0, 0.9, phOut));
-    photoBoxes.forEach((el, i) => {
-      el.style.opacity = easeIO(seg(p, 0.896 + i * 0.003, 0.916 + i * 0.003)).toFixed(3);
-    });
+      // Phone deck slides left during Voice PiP, shrinks into NYC pin on Beat 9->10 match-cut!
+      const pipOpen = easeIO(seg(p, 0.515, 0.548)) * (1 - easeIO(seg(p, 0.585, 0.608)));
+      let dX = mobile ? 0 : lerp(0, -175, pipOpen);
+      let dY = mobile ? lerp(0, -110, pipOpen) : 0;
+      let dS = logZoom(1.0, 0.86, pipOpen) * logZoom(1.0, 0.25, dollyOut);
+      if (roomToGlobe > 0) {
+        const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
+        dX = lerp(dX, px - vw * 0.5, roomToGlobe);
+        dY = lerp(dY, py - vh * 0.5, roomToGlobe);
+        dS *= logZoom(1.0, 0.035, roomToGlobe);
+      }
+      showEl(phoneDeck, dollyOut < 0.96, 1 - seg(dollyOut, 0.15, 0.65), `translate3d(${dX.toFixed(1)}px, ${dY.toFixed(1)}px, 0) scale(${dS.toFixed(3)})`);
 
-    // 12: Grand Finale — all 5 characters together, talking & bilingual + Download + SEO links
-    const fIn = easeIO(seg(p, 0.948, 0.975));
-    setLayer(L.finale, fIn, logZoom(0.92, 1.0, fIn));
+      // Lateral push-navigation inside phone deck: DM slides LEFT, Group slides IN from RIGHT!
+      const push = easeIO(seg(p, 0.705, 0.742));
+      if (pcDm) { pcDm.style.transform = `translate(calc(-50% - ${(push * 125).toFixed(1)}%), -50%)`; pcDm.style.opacity = (1 - push).toFixed(3); }
+      if (pcGroup) { pcGroup.style.transform = `translate(calc(-50% + ${((1 - push) * 125).toFixed(1)}%), -50%)`; pcGroup.style.opacity = push.toFixed(3); }
+
+      // Studio PiP slides right out of tapped word
+      const pipX = mobile ? 0 : lerp(40, 195, pipOpen);
+      const pipY = mobile ? lerp(170, 96, pipOpen) : 0;
+      showEl(pipCard, pipOpen > 0.02, pipOpen, `translate(calc(-50% + ${pipX.toFixed(1)}px), calc(-50% + ${pipY.toFixed(1)}px)) scale(${lerp(0.84, 1, pipOpen).toFixed(3)})`);
+      if (tapRing) { const tp = seg(p, 0.505, 0.535); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
+
+      // DM text unscramble -> Shallow -> Deep + reaction heart
+      if (recBubble) {
+        if (p < 0.468) {
+          lastRecKey = 'dec';
+          recBubble.textContent = scramble(CIPHER, MSG_TEXT, seg(p, 0.435, 0.466));
+          if (recMode) recMode.textContent = 'Decrypted on device';
+          if (recState) recState.textContent = 'Unscrambling privately';
+        } else if (p < 0.495) {
+          const k = `sh-${activeLang}`;
+          if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`; }
+          if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
+          if (recState) recState.textContent = 'Words swap inside your chat';
+        } else {
+          const k = `dp-${activeLang}`;
+          if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+          if (recMode) recMode.textContent = `${cfg.name} · Deep`;
+          if (recState) recState.textContent = 'Hold any message to read the original';
+        }
+      }
+      if (reactChip) reactChip.style.opacity = easeIO(seg(p, 0.685, 0.708)).toFixed(3);
+
+      // Group compose: voice note waveform visible early during push-nav -> photo slides up -> send ready
+      if (grpVn) {
+        const vp = easeIO(seg(p, 0.712, 0.742));
+        grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(16, 0, vp).toFixed(1)}px, 0)`;
+        grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
+      }
+      if (grpPhoto) {
+        const ph = easeIO(seg(p, 0.742, 0.778));
+        grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(36, 0, ph).toFixed(1)}px, 0)`;
+      }
+      if (grpSend) grpSend.classList.toggle('is-ready', p >= 0.778);
+    } else {
+      showEl(profileRig, false, 0);
+      showEl(phoneDeck, false, 0);
+      showEl(pipCard, false, 0);
+    }
+
+    // === 11 -> 12: Photo Immersion expands out of Madrid pin -> PULLS BACK dead-center as 5 friends walk in! ===
+    const pfVis = p > 0.892;
+    showEl(lyPF, pfVis, 1);
+    if (pfVis) {
+      const phIn = easeIO(seg(p, 0.892, 0.916));
+      const pull = easeIO(seg(p, 0.935, 0.972));
+      const [mx, my] = globe.projectCity('madrid', gLon, gLat, gRScale);
+      const sc = logZoom(0.1, 1.0, phIn) * logZoom(1.0, mobile ? 0.44 : 0.36, pull);
+      const sideW = photoSide ? photoSide.offsetWidth : 0;
+      const sideH = photoSide ? photoSide.offsetHeight : 0;
+      const centerShiftX = mobile ? 0 : (sideW + 21) * 0.5 * sc * pull;
+      const centerShiftY = mobile ? (sideH + 11) * 0.5 * sc * pull : 0;
+      const tx = lerp(mx - vw * 0.5, 0, phIn) + centerShiftX;
+      const ty = lerp(my - vh * 0.5, 0, phIn) + lerp(0, mobile ? -vh * 0.165 : -vh * 0.24, pull) + centerShiftY;
+      if (photoWrap) { photoWrap.style.opacity = Math.min(1, phIn * 2).toFixed(3); photoWrap.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`; }
+      if (photoSide) { photoSide.style.opacity = (phIn * (1 - seg(pull, 0, 0.55))).toFixed(3); photoSide.style.transform = `translate3d(${lerp(90, 0, phIn).toFixed(1)}px, 0, 0)`; }
+      photoTags.forEach((el, i) => { el.style.opacity = (easeIO(seg(p, 0.900 + (i % 4) * 0.003, 0.913 + (i % 4) * 0.003)) * (1 - seg(pull, 0, 0.45))).toFixed(3); });
+
+      // 5 friends physically glide in from left & right edges toward the shared table!
+      const gEnter = easeIO(seg(p, 0.938, 0.98));
+      showEl(finaleGather, gEnter > 0.01, gEnter);
+      const offsets = [-320, -170, 0, 170, 320];
+      friends.forEach((f, i) => {
+        const dx = lerp(offsets[i], 0, gEnter);
+        const dy = i === 2 ? lerp(120, 0, gEnter) : lerp(48, 0, gEnter);
+        f.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        f.style.opacity = gEnter.toFixed(3);
+      });
+      if (finaleCta) { finaleCta.style.opacity = easeIO(seg(p, 0.955, 0.99)).toFixed(3); finaleCta.style.transform = `translate3d(0, ${lerp(28, 0, seg(p, 0.955, 0.99)).toFixed(1)}px, 0)`; }
+    } else {
+      showEl(finaleGather, false, 0);
+    }
   }
 
-  function jumpToBeat(idx) {
-    const b = BEATS[idx];
-    if (!b || !runway || !stage) return;
-    const mid = (b.start + b.end) * 0.5;
+  dotBtns.forEach((btn) => btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.beatJump);
     const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
-    const y = runway.getBoundingClientRect().top + window.scrollY + span * (idx === 0 ? 0 : idx === BEATS.length - 1 ? 1 : mid);
-    window.scrollTo({ top: y, behavior: snap ? 'auto' : 'smooth' });
-  }
-
-  dotBtns.forEach((btn) => btn.addEventListener('click', () => jumpToBeat(Number(btn.dataset.beatJump))));
-  langBtns.forEach((btn) => btn.addEventListener('click', () => { activeLang = btn.dataset.filmLang || 'ja'; updateLangUI(); }));
+    const pTarget = idx === 0 ? 0 : idx === BEATS.length - 1 ? 0.995 : BEATS[idx];
+    window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + span * pTarget, behavior: snap ? 'auto' : 'smooth' });
+  }));
+  langBtns.forEach((b) => b.addEventListener('click', () => { activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
 
   updateLangUI();
-
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;
     const tick = () => {
@@ -365,12 +367,11 @@ export function initFilm(clips = {}) {
     };
     const onScroll = () => {
       const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
-      const top = runway.getBoundingClientRect().top + window.scrollY;
-      targetP = clamp01((window.scrollY - top) / span);
+      targetP = clamp01((window.scrollY - (runway.getBoundingClientRect().top + window.scrollY)) / span);
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { resizeGlobe(); onScroll(); render(smoothP); }, { passive: true });
+    window.addEventListener('resize', () => { resize(); onScroll(); render(smoothP); }, { passive: true });
     onScroll();
   }
 }
