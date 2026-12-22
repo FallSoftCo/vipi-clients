@@ -718,6 +718,93 @@ final class V113BulkTriageTests: XCTestCase {
     }
 
     @MainActor
+    func testBulkMarkReadUsesLatestDisplayForRaceCheck() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        let transport = BulkTriageMockTransport()
+        let chat = try makeChatSession(harness: harness, transport: transport)
+        let peerMatch = UUID(), peerRaced = UUID()
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+
+        func seedOutOfOrder(peer: UUID, latestTs: Int64, displayTs: Int64) throws -> (String, String) {
+            let pk = peer.uuidString.lowercased()
+            let olderID = UUID(), displayID = UUID()
+            let olderKey = olderID.uuidString.lowercased()
+            let displayKey = displayID.uuidString.lowercased()
+            let latestCursor = "\(pk)/" + String(format: "%019lld", latestTs) + "/" + olderKey
+            let displayCursor = "\(pk)/" + String(format: "%019lld", displayTs) + "/" + displayKey
+            let env1 = ChatEnvelope(
+                id: olderID, sender: peer, recipient: harness.account,
+                createdAt: latestTs, type: 2, ciphertext: Data([1]))
+            let env2 = ChatEnvelope(
+                id: displayID, sender: peer, recipient: harness.account,
+                createdAt: displayTs, type: 2, ciphertext: Data([2]))
+            try harness.vault.transaction {
+                try harness.vault.put(
+                    "incoming", olderKey, encoder.encode(StoredChat(envelope: env1, text: "older", state: "received")))
+                try harness.vault.put(
+                    "history", latestCursor,
+                    encoder.encode(ConversationHistory.Reference(kind: "incoming", id: olderID)))
+                try harness.vault.put(
+                    "incoming", displayKey,
+                    encoder.encode(StoredChat(envelope: env2, text: "display", state: "received")))
+                try harness.vault.put(
+                    "history", displayCursor,
+                    encoder.encode(ConversationHistory.Reference(kind: "incoming", id: displayID)))
+                let summary = ConversationHistory.Summary(
+                    peer: peer, latest: latestCursor, latestDisplay: displayCursor, unread: 1)
+                try harness.vault.put("thread", pk, encoder.encode(summary))
+                try ChatListPreferencesStore.saveDirectInTransaction(
+                    harness.vault, peer: peer, ChatListPrefs(manual_unread: true))
+            }
+            return (latestCursor, displayCursor)
+        }
+
+        _ = try seedOutOfOrder(peer: peerMatch, latestTs: 1_700_000_600_000, displayTs: 1_700_000_599_000)
+        let (racedLatestCursor, _) = try seedOutOfOrder(
+            peer: peerRaced, latestTs: 1_700_000_610_000, displayTs: 1_700_000_609_000)
+        try chat.reload()
+
+        // Race a newer latestDisplay on peerRaced while keeping summary.latest and unread identical.
+        let newerDisplayID = UUID()
+        let racedKey = peerRaced.uuidString.lowercased()
+        let newerKey = newerDisplayID.uuidString.lowercased()
+        let newerCursor = "\(racedKey)/" + String(format: "%019lld", 1_700_000_611_000) + "/" + newerKey
+        let newerEnv = ChatEnvelope(
+            id: newerDisplayID, sender: peerRaced, recipient: harness.account,
+            createdAt: 1_700_000_611_000, type: 2, ciphertext: Data([3]))
+        try harness.vault.transaction {
+            try harness.vault.put(
+                "incoming", newerKey, encoder.encode(StoredChat(envelope: newerEnv, text: "newer", state: "received")))
+            try harness.vault.put(
+                "history", newerCursor,
+                encoder.encode(ConversationHistory.Reference(kind: "incoming", id: newerDisplayID)))
+            let racedSummary = ConversationHistory.Summary(
+                peer: peerRaced, latest: racedLatestCursor, latestDisplay: newerCursor, unread: 1)
+            try harness.vault.put("thread", racedKey, encoder.encode(racedSummary))
+        }
+
+        try await chat.bulkUpdateConversationsAsync(
+            directPeers: [peerMatch, peerRaced], groupIDs: [], action: .markReadOrUnread(markUnread: false))
+
+        let results = try harness.vault.readTransaction {
+            let matchSummary = try decoder.decode(
+                ConversationHistory.Summary.self,
+                from: try XCTUnwrap(harness.vault.get("thread", peerMatch.uuidString.lowercased())))
+            let matchPrefs = try ChatListPreferencesStore.loadDirectInTransaction(harness.vault, peer: peerMatch)
+            let racedSummary = try decoder.decode(
+                ConversationHistory.Summary.self, from: try XCTUnwrap(harness.vault.get("thread", racedKey)))
+            let racedPrefs = try ChatListPreferencesStore.loadDirectInTransaction(harness.vault, peer: peerRaced)
+            return (matchSummary.unread, matchPrefs.manual_unread, racedSummary.unread, racedPrefs.manual_unread)
+        }
+        XCTAssertEqual(results.0, 0, "Matching latestDisplay != latest must still mark read")
+        XCTAssertFalse(results.1, "Matching latestDisplay must clear manual_unread")
+        XCTAssertEqual(results.2, 1, "Newer mid-hop latestDisplay must preserve unread")
+        XCTAssertTrue(results.3, "Newer mid-hop latestDisplay must preserve manual_unread")
+    }
+
+    @MainActor
     func testBatchBlockPartialFailureCommitsFirstChunkAndSurfacesError() async throws {
         let harness = try makeHarness()
         defer { harness.cleanup() }

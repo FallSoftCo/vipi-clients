@@ -683,17 +683,19 @@ extension ChatSession {
         case .unpin:
             prefs.pinned_at_ms = nil
         case .markReadOrUnread(let markUnread):
-            prefs.manual_unread = markUnread
-            if !markUnread {
+            if markUnread {
+                prefs.manual_unread = true
+            } else {
                 let peerKey = peer.uuidString.lowercased()
                 if let data = try vault.get("thread", peerKey) {
                     var summary = try decoder.decode(ConversationHistory.Summary.self, from: data)
-                    let persistedLatest = latestIDFromCursor(summary.latest)
+                    let persistedLatest = latestIDFromCursor(summary.latestDisplay ?? summary.latest)
                     let arrivalRaced =
                         expectedReadState.map { expected in
                             summary.unread > expected.unread || persistedLatest != expected.latestMessageID
                         } ?? false
                     if !arrivalRaced {
+                        prefs.manual_unread = false
                         clearNotification = true
                         if summary.unread != 0 {
                             summary.unread = 0
@@ -702,6 +704,7 @@ extension ChatSession {
                         }
                     }
                 } else {
+                    prefs.manual_unread = false
                     clearNotification = true
                 }
             }
