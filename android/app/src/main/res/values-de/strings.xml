@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Keine passenden Anfragen</string>
     <string name="message_requests_accept_count">Annehmen (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Blockieren &amp; löschen (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">%1$d Anfragen löschen?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">%1$d Anfrage löschen?</item>
+        <item quantity="other">%1$d Anfragen löschen?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Dadurch wird die ausgewählte Anfrage von diesem Gerät entfernt, ohne den Absender zu blockieren oder zu benachrichtigen.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Dadurch werden die ausgewählten Anfragen von diesem Gerät entfernt, ohne die Absender zu blockieren oder zu benachrichtigen.</string>
-    <string name="message_requests_bulk_block_title">%1$d Anfragen blockieren &amp; löschen?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">%1$d Anfrage blockieren &amp; löschen?</item>
+        <item quantity="other">%1$d Anfragen blockieren &amp; löschen?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Dieser Absender kann dir nicht mehr schreiben, und seine Anfrage wird von diesem Gerät gelöscht.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Diese Absender können dir nicht mehr schreiben, und ihre Anfragen werden von diesem Gerät gelöscht.</string>
     <string name="inbox_action_failed" formatted="false">Änderung konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
     <string name="inbox_backup_in_progress" formatted="false">Warte, bis das Chat-Backup abgeschlossen ist, und versuche es erneut.</string>

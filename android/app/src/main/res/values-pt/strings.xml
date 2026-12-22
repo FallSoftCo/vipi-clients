@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Nenhuma solicitação correspondente</string>
     <string name="message_requests_accept_count">Aceitar (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Bloquear e excluir (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">Excluir %1$d solicitações?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">Excluir %1$d solicitação?</item>
+        <item quantity="other">Excluir %1$d solicitações?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Isso remove a solicitação selecionada deste dispositivo sem bloquear nem notificar o remetente.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Isso remove as solicitações selecionadas deste dispositivo sem bloquear nem notificar os remetentes.</string>
-    <string name="message_requests_bulk_block_title">Bloquear e excluir %1$d solicitações?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">Bloquear e excluir %1$d solicitação?</item>
+        <item quantity="other">Bloquear e excluir %1$d solicitações?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Essa pessoa não poderá enviar mensagens novamente, e a solicitação será excluída deste dispositivo.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Essas pessoas não poderão enviar mensagens novamente, e as solicitações serão excluídas deste dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">Não foi possível concluir a alteração. Tente novamente.</string>
     <string name="inbox_backup_in_progress" formatted="false">Aguarde a conclusão do backup das conversas e tente novamente.</string>

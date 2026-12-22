@@ -1513,10 +1513,16 @@
     <string name="message_requests_filter_empty" formatted="false">没有匹配的请求</string>
     <string name="message_requests_accept_count">接受 (%1$d)</string>
     <string name="message_requests_block_and_delete_count">屏蔽并删除 (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">删除 %1$d 个请求？</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="other">删除 %1$d 个请求？</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">这将从此设备移除所选请求，不会屏蔽或通知发送者。</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">这将从此设备移除所选请求，不会屏蔽或通知发送者。</string>
-    <string name="message_requests_bulk_block_title">屏蔽并删除 %1$d 个请求？</string>
-    <string name="message_requests_bulk_block_detail" formatted="false">这些发送者将无法再给你发消息，其请求也将从此设备删除。</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="other">屏蔽并删除 %1$d 个请求？</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">所选发送者将无法再给你发消息，其请求也将从此设备删除。</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">所选发送者将无法再给你发消息，其请求也将从此设备删除。</string>
     <string name="inbox_action_failed" formatted="false">无法完成此更改，请重试。</string>
     <string name="inbox_backup_in_progress" formatted="false">请等待聊天备份完成后再试。</string>
 </resources>

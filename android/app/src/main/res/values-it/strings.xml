@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Nessuna richiesta corrispondente</string>
     <string name="message_requests_accept_count">Accetta (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Blocca ed elimina (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">Eliminare %1$d richieste?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">Eliminare %1$d richiesta?</item>
+        <item quantity="other">Eliminare %1$d richieste?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Questo rimuove la richiesta selezionata da questo dispositivo senza bloccare né avvisare il mittente.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Questo rimuove le richieste selezionate da questo dispositivo senza bloccare né avvisare i mittenti.</string>
-    <string name="message_requests_bulk_block_title">Bloccare ed eliminare %1$d richieste?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">Bloccare ed eliminare %1$d richiesta?</item>
+        <item quantity="other">Bloccare ed eliminare %1$d richieste?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Questa persona non potrà più inviarti messaggi e la sua richiesta verrà eliminata da questo dispositivo.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Queste persone non potranno più inviarti messaggi e le loro richieste verranno eliminate da questo dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">Impossibile completare la modifica. Riprova.</string>
     <string name="inbox_backup_in_progress" formatted="false">Attendi il termine del backup delle conversazioni e riprova.</string>

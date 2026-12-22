@@ -10,11 +10,13 @@ import co.fallsoft.vipi.chat.ChatThread
 import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.DraftChat
 import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.MessageRequestSelectionPersistence
 import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.PinDecision
 import co.fallsoft.vipi.chat.RequestFilterMode
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.chat.hasMainInboxGuestPeers
+import co.fallsoft.vipi.chat.shouldStackBulkRequestActions
 import co.fallsoft.vipi.chat.shouldUseCompactDmChrome
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
@@ -27,6 +29,7 @@ import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -733,6 +736,143 @@ class V113BulkTriageUnitTest {
             }
             assertEquals(setOf(p1), cancelConfirmed.toSet())
         }
+
+    @Test
+    fun bulkRequestActionStackThresholdSelectionPersistenceAndDialogPluralsWorkAcross14Locales() {
+        // 1. Bulk action bar stacks on 360-411dp portrait phones (even at font_scale=1.0) so
+        // "Block & delete (N)" never ellipsizes the count, and stays single-row on wider sheets.
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 336f, fontScale = 1.0f))
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 387f, fontScale = 1.0f))
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 411f, fontScale = 1.0f))
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 559f, fontScale = 1.0f))
+        assertFalse(shouldStackBulkRequestActions(maxWidthDp = 576f, fontScale = 1.0f))
+        assertFalse(shouldStackBulkRequestActions(maxWidthDp = 616f, fontScale = 1.0f))
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 616f, fontScale = 1.2f))
+        assertTrue(shouldStackBulkRequestActions(maxWidthDp = 891f, fontScale = 1.3f))
+        assertFalse(shouldStackBulkRequestActions(maxWidthDp = 891f, fontScale = 1.0f))
+
+        // 2. Saveable selection helpers round-trip UUIDs, skip malformed entries, decode filter
+        // mode safely, and prune stale peers against currently visible requests.
+        val p1 = UUID.nameUUIDFromBytes("persist-1".toByteArray())
+        val p2 = UUID.nameUUIDFromBytes("persist-2".toByteArray())
+        val p3 = UUID.nameUUIDFromBytes("persist-3".toByteArray())
+        val encoded = MessageRequestSelectionPersistence.encode(listOf(p1, p2, p1))
+        assertEquals(listOf(p1.toString(), p2.toString()), encoded)
+        assertEquals(
+            setOf(p1, p2),
+            MessageRequestSelectionPersistence.decode(encoded + listOf("not-a-uuid", "")),
+        )
+        assertEquals(
+            listOf(p2),
+            MessageRequestSelectionPersistence.prunePeers(listOf(p1, p2, p2, p3), setOf(p2)),
+        )
+        assertEquals(
+            RequestFilterMode.NO_ACCOUNT,
+            MessageRequestSelectionPersistence.decodeFilterMode(RequestFilterMode.NO_ACCOUNT.name),
+        )
+        assertEquals(
+            RequestFilterMode.ALL,
+            MessageRequestSelectionPersistence.decodeFilterMode("UNKNOWN_LEGACY_MODE"),
+        )
+
+        // 3. All 14 locales define bulk request confirmation titles as <plurals> and details as
+        // singular/plural <string> pairs (avoids Android ImpliedQuantity lint errors in fr/pt)
+        // with proper singular/plural grammar and zero "Guest" wording.
+        val candidates =
+            listOf(File("app/src/main/res"), File("src/main/res"), File("android/app/src/main/res"))
+        val resDir =
+            candidates.firstOrNull { it.isDirectory }
+                ?: error("res dir not found from ${File(".").absolutePath}")
+        val pluralTitleKeys =
+            listOf("message_requests_bulk_delete_title", "message_requests_bulk_block_title")
+        val detailPairs =
+            listOf(
+                "message_requests_bulk_delete_detail_one" to "message_requests_bulk_delete_detail",
+                "message_requests_bulk_block_detail_one" to "message_requests_bulk_block_detail",
+            )
+        val cjkLocales = setOf("values-ja", "values-ko", "values-zh", "values-zh-rTW")
+        val arQuantities = setOf("zero", "one", "two", "few", "many", "other")
+        val dirs =
+            resDir
+                .listFiles { f -> f.isDirectory && f.name.startsWith("values") }!!
+                .sortedBy { it.name }
+        assertEquals(14, dirs.size)
+        val dbf = DocumentBuilderFactory.newInstance()
+        for (dir in dirs) {
+            val doc = dbf.newDocumentBuilder().parse(File(dir, "strings.xml"))
+            val pluralsByName = mutableMapOf<String, Map<String, String>>()
+            val pluralNodes = doc.getElementsByTagName("plurals")
+            for (i in 0 until pluralNodes.length) {
+                val elem = pluralNodes.item(i) as org.w3c.dom.Element
+                val name = elem.getAttribute("name")
+                val items = mutableMapOf<String, String>()
+                val children = elem.getElementsByTagName("item")
+                for (j in 0 until children.length) {
+                    val item = children.item(j) as org.w3c.dom.Element
+                    items[item.getAttribute("quantity")] = item.textContent
+                }
+                pluralsByName[name] = items
+            }
+            val stringsByName = mutableMapOf<String, String>()
+            val stringNodes = doc.getElementsByTagName("string")
+            for (i in 0 until stringNodes.length) {
+                val elem = stringNodes.item(i) as org.w3c.dom.Element
+                stringsByName[elem.getAttribute("name")] = elem.textContent
+            }
+            val expectedQuantities =
+                when (dir.name) {
+                    "values-ar" -> arQuantities
+                    in cjkLocales -> setOf("other")
+                    else -> setOf("one", "other")
+                }
+            for (key in pluralTitleKeys) {
+                val items =
+                    pluralsByName[key]
+                        ?: error("${dir.name}/strings.xml missing <plurals name=\"$key\">")
+                assertEquals("${dir.name}/$key quantities", expectedQuantities, items.keys)
+                for ((qty, text) in items) {
+                    assertTrue("${dir.name}/$key[$qty] blank", text.isNotBlank())
+                    assertFalse(
+                        "No 'Guest' copy allowed in ${dir.name}/$key[$qty]: $text",
+                        text.contains("guest", ignoreCase = true),
+                    )
+                }
+                if (dir.name == "values") {
+                    assertFalse(
+                        "English singular title leaked 'requests': ${items.getValue("one")}",
+                        "requests" in items.getValue("one"),
+                    )
+                    assertTrue(
+                        "English plural title missing 'requests': ${items.getValue("other")}",
+                        "requests" in items.getValue("other"),
+                    )
+                }
+            }
+            for ((oneKey, pluralKey) in detailPairs) {
+                val one =
+                    stringsByName[oneKey]
+                        ?: error("${dir.name}/strings.xml missing <string name=\"$oneKey\">")
+                val many =
+                    stringsByName[pluralKey]
+                        ?: error("${dir.name}/strings.xml missing <string name=\"$pluralKey\">")
+                assertTrue("${dir.name}/$oneKey blank", one.isNotBlank())
+                assertTrue("${dir.name}/$pluralKey blank", many.isNotBlank())
+                assertFalse("No 'Guest' copy in $oneKey", one.contains("guest", ignoreCase = true))
+                assertFalse(
+                    "No 'Guest' copy in $pluralKey",
+                    many.contains("guest", ignoreCase = true),
+                )
+                if (dir.name == "values") {
+                    assertFalse("English singular leaked 'requests': $one", "requests" in one)
+                    assertFalse("English singular leaked 'senders': $one", "senders" in one)
+                    assertTrue(
+                        "English plural missing expected noun: $many",
+                        "requests" in many || "senders" in many,
+                    )
+                }
+            }
+        }
+    }
 
     private fun jsonList(arr: JSONArray): List<String> =
         (0 until arr.length()).map { arr.getString(it) }

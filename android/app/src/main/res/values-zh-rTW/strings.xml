@@ -1513,10 +1513,16 @@
     <string name="message_requests_filter_empty" formatted="false">沒有相符的請求</string>
     <string name="message_requests_accept_count">接受 (%1$d)</string>
     <string name="message_requests_block_and_delete_count">封鎖並刪除 (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">刪除 %1$d 個請求？</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="other">刪除 %1$d 個請求？</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">這會從此裝置移除所選請求，不會封鎖或通知傳送者。</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">這會從此裝置移除所選請求，不會封鎖或通知傳送者。</string>
-    <string name="message_requests_bulk_block_title">封鎖並刪除 %1$d 個請求？</string>
-    <string name="message_requests_bulk_block_detail" formatted="false">這些傳送者將無法再傳送訊息給你，其請求也會從此裝置刪除。</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="other">封鎖並刪除 %1$d 個請求？</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">所選傳送者將無法再傳送訊息給你，其請求也會從此裝置刪除。</string>
+    <string name="message_requests_bulk_block_detail" formatted="false">所選傳送者將無法再傳送訊息給你，其請求也會從此裝置刪除。</string>
     <string name="inbox_action_failed" formatted="false">無法完成這項變更，請再試一次。</string>
     <string name="inbox_backup_in_progress" formatted="false">請等候對話備份完成後再試一次。</string>
 </resources>

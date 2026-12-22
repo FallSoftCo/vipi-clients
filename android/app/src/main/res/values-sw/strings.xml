@@ -1527,9 +1527,17 @@
     <string name="message_requests_filter_empty" formatted="false">Hakuna maombi yanayolingana</string>
     <string name="message_requests_accept_count">Kubali (%1$d)</string>
     <string name="message_requests_block_and_delete_count">Zuia na ufute (%1$d)</string>
-    <string name="message_requests_bulk_delete_title">Futa maombi %1$d?</string>
+    <plurals name="message_requests_bulk_delete_title">
+        <item quantity="one">Futa ombi %1$d?</item>
+        <item quantity="other">Futa maombi %1$d?</item>
+    </plurals>
+    <string name="message_requests_bulk_delete_detail_one" formatted="false">Hii inaondoa ombi lililochaguliwa kwenye kifaa hiki bila kumzuia au kumjulisha aliyetuma.</string>
     <string name="message_requests_bulk_delete_detail" formatted="false">Hii inaondoa maombi yaliyochaguliwa kwenye kifaa hiki bila kuwazuia au kuwajulisha waliotuma.</string>
-    <string name="message_requests_bulk_block_title">Zuia na ufute maombi %1$d?</string>
+    <plurals name="message_requests_bulk_block_title">
+        <item quantity="one">Zuia na ufute ombi %1$d?</item>
+        <item quantity="other">Zuia na ufute maombi %1$d?</item>
+    </plurals>
+    <string name="message_requests_bulk_block_detail_one" formatted="false">Mtu huyu hataweza kukutumia ujumbe tena, na ombi lake litafutwa kwenye kifaa hiki.</string>
     <string name="message_requests_bulk_block_detail" formatted="false">Watu hawa hawataweza kukutumia ujumbe tena, na maombi yao yatafutwa kwenye kifaa hiki.</string>
     <string name="inbox_action_failed" formatted="false">Imeshindwa kukamilisha badiliko hilo. Tafadhali jaribu tena.</string>
     <string name="inbox_backup_in_progress" formatted="false">Subiri hifadhi nakala ya mazungumzo ikamilike kisha ujaribu tena.</string>
