@@ -354,7 +354,7 @@ extension ChatSession {
     }
 
     func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {
-        guard isInBackground, !closed, !syncing, !historyBusy, !hasActiveVoiceCall,
+        guard isInBackground, !closed, !syncing, !historyBusy, !quickReplyActive, !hasActiveVoiceCall,
             let vault, vault.isHandleOpen
         else { return }
         backgroundSuspendTask?.cancel()

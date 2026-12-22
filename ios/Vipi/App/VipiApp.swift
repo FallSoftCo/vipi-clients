@@ -36,6 +36,7 @@ import VipiCore
         _authentication = State(initialValue: bootstrap.authentication)
         _deletion = State(initialValue: bootstrap.deletion)
         SessionKeepAlive.shared.bind(authentication: bootstrap.authentication)
+        PushNotifications.shared.bind(authentication: bootstrap.authentication)
         if !Self.isRunningXCTest {
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
             LegacyUpgradeCleanup.scheduleLaunchCleanup()
@@ -101,6 +102,7 @@ import VipiCore
             .preferredColorScheme(state.appearance.scheme)
             .onChange(of: authentication.session?.userID, initial: true) { previous, value in
                 SessionKeepAlive.shared.bind(authentication: authentication)
+                PushNotifications.shared.bind(authentication: authentication)
                 guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
                 let accountSignedOut = previous != nil && value == nil && !authentication.pendingProtectedDataReload
                 state.handleAuthSessionTransition(

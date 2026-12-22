@@ -103,8 +103,14 @@ extension FriendConversationView {
         ComposerLayoutPolicy.isCompactHeight(ComposerLayoutPolicy.currentWindowHeight())
     }
     private var shouldShowComposerNotificationPrompt: Bool {
-        !blocked && !isMessageRequest && ui.notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
-            && !(ui.composing && (typeSize.isAccessibilitySize || isCompactScreenHeight))
+        Self.shouldShowComposerNotificationPrompt(
+            blocked: blocked,
+            isMessageRequest: isMessageRequest,
+            isGuestAccount: chat.isGuestAccount,
+            hasPrompt: ui.notificationPrompt != nil,
+            canShowAlerts: PushNotifications.shared.canShowAlerts,
+            suppressForCompactKeyboard: ui.composing && (typeSize.isAccessibilitySize || isCompactScreenHeight)
+        )
     }
     private var hasComposerNotices: Bool {
         (!blocked && chat.changedIdentities.contains(peer))
@@ -195,7 +201,7 @@ extension FriendConversationView {
 
     var composer: some View {
         VStack(spacing: 9) {
-            if chat.isGuestAccount {
+            if shouldShowGuestMeterBanner(isGuest: chat.isGuestAccount, guestCapCardActive: guestCapCardActive) {
                 GuestOutboundMeterBanner(
                     outboundCount: effectiveGuestOutboundCount(
                         serverCount: chat.guestOutboundCount,

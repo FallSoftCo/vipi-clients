@@ -2,6 +2,12 @@ import CoreGraphics
 import Foundation
 import VipiCore
 
+enum QuickReplyGroupOutcome: Equatable, Sendable {
+    case sent
+    case queuedOffline
+    case terminalFailure
+}
+
 extension ChatSession {
     func observeNewMessages(_ callback: @escaping (ChatMessageArrival) -> Void) -> UUID {
         let id = UUID()
@@ -533,6 +539,75 @@ extension ChatSession {
         try reload()
         outboxRetryAttempt = 0
         return id
+    }
+    nonisolated static func isTerminalGroupQuickReplyError(_ error: Error) -> Bool? {
+        guard let groupError = error as? GroupsFailure else { return nil }
+        switch groupError {
+        case .identityChanged, .notMember, .unapprovedMembership, .membershipChanged, .invalidMessage:
+            return true
+        default:
+            return false
+        }
+    }
+    static func collectGroupQuickReplyReadIDs(
+        groups: GroupsSession,
+        groupID: UUID,
+        account: UUID,
+        localMessageID: UUID?
+    ) -> Set<UUID> {
+        let prefs = groups.preferences(groupID)
+        var visibleIDs = Set<UUID>()
+        for message in groups.recentMessages(groupID, limit: 50)
+        where !message.isNonTimelineEvent && message.sender != account && message.delivery == .received
+            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
+        {
+            visibleIDs.insert(message.id)
+        }
+        if let localMessageID {
+            visibleIDs.insert(localMessageID)
+        }
+        return visibleIDs
+    }
+    func sendQuickReplyGroup(
+        groupID: UUID,
+        localMessageID: UUID?,
+        text: String,
+        onCommitted: (UUID) -> Void
+    ) async -> QuickReplyGroupOutcome {
+        if groups == nil, let vault, let core {
+            try? openGroups(vault, core: core)
+        }
+        guard let groups, let group = groups.snapshot(groupID),
+            groups.isActive(groupID), group.isV2
+        else {
+            return .terminalFailure
+        }
+        let messageID = UUID()
+        guard await groups.send(group, text: text, messageID: messageID) else {
+            return .terminalFailure
+        }
+        onCommitted(messageID)
+        if let sendTask = groups.inFlightSendTasks[messageID] {
+            await sendTask.value
+        }
+        if needsReauthentication || needsDeviceReplacement || guestExpired {
+            return .terminalFailure
+        }
+        let store = groups.store
+        let outcome = await Task.detached(priority: .utility) { () -> QuickReplyGroupOutcome in
+            guard let message = try? store.message(groupID, id: messageID) else { return .terminalFailure }
+            if message.delivery == .accepted || message.broadcastSeq != nil { return .sent }
+            if message.delivery == .queued || message.delivery == .sending { return .queuedOffline }
+            return .terminalFailure
+        }.value
+        if outcome == .sent {
+            let visibleIDs = Self.collectGroupQuickReplyReadIDs(
+                groups: groups, groupID: groupID, account: groups.account, localMessageID: localMessageID)
+            if !visibleIDs.isEmpty {
+                groups.markRead(groupID, visible: visibleIDs)
+            }
+        }
+        return outcome
     }
     func uploadAttachments(_ attachments: [AttachmentManifest], core: MessagingCore, peer: UUID? = nil) async throws {
         if attachments.isEmpty { return }

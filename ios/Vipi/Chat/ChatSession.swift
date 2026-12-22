@@ -255,6 +255,7 @@ struct AuthenticatedChatProfile: Decodable {
     var lastProfileErrorCode: String?
     var syncAgain = false
     var isInBackground = false
+    @ObservationIgnored var quickReplyActive = false
     @ObservationIgnored var syncWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored var backgroundSuspendTask: Task<Void, Never>?
     var events: ForegroundEvents?
@@ -281,7 +282,7 @@ struct AuthenticatedChatProfile: Decodable {
     var changingBlocks = Set<UUID>()
     var nameLookupAfter: [UUID: Date] = [:]
     var cacheKey: String { "profile-" + userID }
-    convenience init(authentication: AuthenticationManager, userID: String) throws {
+    convenience init(authentication: AuthenticationManager, userID: String, startInBackground: Bool = false) throws {
         try self.init(
             api: ServiceClient(authentication: authentication, userID: userID), userID: userID,
             signInSeedProvider: { [weak authentication] in
@@ -289,7 +290,8 @@ struct AuthenticatedChatProfile: Decodable {
                 return SignInProfileSeed(
                     method: session?.signInMethod,
                     suggestedDisplayName: session?.suggestedDisplayName)
-            })
+            },
+            startInBackground: startInBackground)
         if authentication.isGuest, let guest = authentication.guestSession, guest.subject == userID {
             configureGuestSession(guest)
         }
@@ -297,11 +299,14 @@ struct AuthenticatedChatProfile: Decodable {
     init(
         api: any ChatTransport, userID: String, media: CiphertextTransport? = nil,
         signInSeed: SignInProfileSeed = SignInProfileSeed(),
-        signInSeedProvider: (@MainActor () -> SignInProfileSeed)? = nil
+        signInSeedProvider: (@MainActor () -> SignInProfileSeed)? = nil,
+        startInBackground: Bool = false
     ) throws {
         self.userID = userID
         self.api = api
         self.signInSeedProvider = signInSeedProvider ?? { signInSeed }
+        self.isInBackground = startInBackground
+        self.backgroundGate.isInBackground = startInBackground
         mediaOverride = media
         if let data = try KeychainStore.read(account: cacheKey) {
             let value = try JSONDecoder().decode(ChatProfile.self, from: data)
@@ -475,12 +480,12 @@ struct AuthenticatedChatProfile: Decodable {
         }
         return String(localized: "Can’t connect. Messages are saved here.")
     }
-    static func terminalSendState(_ failure: ServiceFailure) -> String? {
+    nonisolated static func terminalSendState(_ failure: ServiceFailure) -> String? {
         if failure.status == 410 && failure.code == "message_expired" { return "expired" }
         if failure.status == 403
             && [
                 "call_conversation_required", "guest_cap_reached", "guest_peer_not_allowed",
-                "guest_text_only", "guest_calls_disabled", "full_account_required"
+                "guest_text_only", "guest_calls_disabled", "full_account_required", "account_deleted"
             ].contains(failure.code)
         {
             return "failed"
@@ -504,7 +509,7 @@ struct AuthenticatedChatProfile: Decodable {
         }
         return nil
     }
-    static func terminalDraftState(_ failure: ServiceFailure) -> String? {
+    nonisolated static func terminalDraftState(_ failure: ServiceFailure) -> String? {
         if let state = terminalSendState(failure) { return state }
         if ["peer_media_unavailable", "recipient_media_unsupported"].contains(failure.code) {
             return "failed"
@@ -667,7 +672,7 @@ struct ChatAuthenticationRecovery {
             return
         }
         if let failure = error as? ServiceFailure,
-            ["sign_in_required", "recent_sign_in_required", "guest_expired"].contains(failure.code)
+            ["sign_in_required", "recent_sign_in_required", "guest_expired", "account_deleted"].contains(failure.code)
         {
             required = true
         }

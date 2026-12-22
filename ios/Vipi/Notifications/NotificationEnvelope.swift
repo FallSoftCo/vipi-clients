@@ -14,6 +14,15 @@ struct NotificationEnvelope: Decodable {
     /// Bounded recency window for HTTP 404 local-vault preview fallback when APNs carries no message ID.
     static let localFallbackMaxAgeMs: Int64 = 5 * 60 * 1_000
 
+    struct DirectPreviewCard: Sendable {
+        let sender: String
+        let body: String
+        let repeated: Bool
+        let immersion: NotificationImmersion?
+        let peer: UUID
+        let allowReply: Bool
+    }
+
     struct LocalFallbackCard: Sendable {
         let id: UUID
         let peer: UUID
@@ -22,6 +31,7 @@ struct NotificationEnvelope: Decodable {
         let body: String
         let repeated: Bool
         let immersion: NotificationImmersion?
+        let allowReply: Bool
     }
 
     let id: UUID
@@ -70,6 +80,19 @@ struct NotificationEnvelope: Decodable {
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID) {
+        let card = try previewCardWithPeer(
+            grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+            nowMs: nowMs, onStage: onStage, checkGrant: checkGrant)
+        return (card.sender, card.body, card.repeated, card.immersion, card.peer)
+    }
+
+    func previewCardWithPeer(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        nowMs: Int64? = nil,
+        onStage: ((String) -> Void)? = nil,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> DirectPreviewCard {
         guard grant.account == vault.account, peer != grant.account,
             messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
         else { throw MessageVault.Failure.invalidRecord }
@@ -236,7 +259,7 @@ struct NotificationEnvelope: Decodable {
             }
             guard let saved = candidate else { return (nil, "fallback_no_unread_head") }
             let targetPeer = saved.envelope.sender
-            let card: (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID)
+            let card: DirectPreviewCard
             do {
                 card = try Self.buildPreviewCardInTransaction(
                     saved: saved,
@@ -258,7 +281,8 @@ struct NotificationEnvelope: Decodable {
                     sender: card.sender,
                     body: card.body,
                     repeated: card.repeated,
-                    immersion: card.immersion
+                    immersion: card.immersion,
+                    allowReply: card.allowReply
                 ),
                 nil
             )
@@ -271,7 +295,7 @@ struct NotificationEnvelope: Decodable {
         vault: MessageVault,
         effectiveNowMs: Int64,
         serverDisplayName: String?
-    ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID) {
+    ) throws -> DirectPreviewCard {
         let id = saved.envelope.id
         let idKey = id.uuidString.lowercased()
         let peerKey = targetPeer.uuidString.lowercased()
@@ -295,7 +319,9 @@ struct NotificationEnvelope: Decodable {
             if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
             let displaySender = try resolveDisplaySender(
                 vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
-            return (displaySender, String(localized: "Incoming voice call"), repeated, nil, targetPeer)
+            return DirectPreviewCard(
+                sender: displaySender, body: String(localized: "Incoming voice call"),
+                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false)
         }
         guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
             throw MessageVault.Failure.invalidRecord
@@ -307,26 +333,27 @@ struct NotificationEnvelope: Decodable {
         let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
         let blocked = try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)
         if !trusted && !blocked {
-            return (
-                String(localized: "Vipi"),
-                String(localized: "New message request"),
-                repeated,
-                nil,
-                targetPeer
-            )
+            return DirectPreviewCard(
+                sender: String(localized: "Vipi"), body: String(localized: "New message request"),
+                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false)
         }
+        let allowReply = trusted && !blocked
         let displaySender = try resolveDisplaySender(
             vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
         let rawText = NotificationAccess.line(saved.text)
         if !rawText.isEmpty {
             let immersion = try? NotificationImmersion.plan(
                 vault: vault, peer: targetPeer, id: id, original: saved.text)
-            return (displaySender, rawText, repeated, immersion, targetPeer)
+            return DirectPreviewCard(
+                sender: displaySender, body: rawText, repeated: repeated,
+                immersion: immersion, peer: targetPeer, allowReply: allowReply)
         }
         if let attachments = saved.attachments, !attachments.isEmpty {
             let label = NotificationAccess.line(attachmentPreviewLabel(for: attachments))
             guard !label.isEmpty else { throw MessageVault.Failure.invalidRecord }
-            return (displaySender, label, repeated, nil, targetPeer)
+            return DirectPreviewCard(
+                sender: displaySender, body: label, repeated: repeated,
+                immersion: nil, peer: targetPeer, allowReply: allowReply)
         }
         throw MessageVault.Failure.invalidRecord
     }

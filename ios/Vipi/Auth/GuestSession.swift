@@ -364,6 +364,10 @@ func shouldShowGuestCapCard(
         ) >= max(1, cap)
 }
 
+func shouldShowGuestMeterBanner(isGuest: Bool, guestCapCardActive: Bool) -> Bool {
+    isGuest && !guestCapCardActive
+}
+
 struct GuestClaimResult: Equatable, Sendable {
     let id: UUID
     let username: String

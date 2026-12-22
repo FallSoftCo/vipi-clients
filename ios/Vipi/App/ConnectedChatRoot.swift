@@ -444,6 +444,8 @@ struct ConnectedChatRoot: View {
             try? chat?.close()
             chat = nil
             guard let userID = authentication.session?.userID else { return }
+            await NotificationQuickReply.awaitTransientFinish()
+            guard !Task.isCancelled else { return }
             do {
                 #if DEBUG
                 let value =

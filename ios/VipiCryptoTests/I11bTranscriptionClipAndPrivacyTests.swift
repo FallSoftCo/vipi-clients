@@ -768,13 +768,19 @@ import XCTest
         XCTAssertEqual(
             OnboardingView.pendingInvitationCopy(
                 for: InvitationContinuation(id: UUID(), token: String(repeating: "a", count: 43), kind: .friend)),
-            String(localized: "Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.")
+            String(localized: "Your invitation is ready. Start chatting privately with end-to-end encryption.")
         )
 
         let expectedLocales = [
             "ar", "de", "en", "es", "fr", "it", "ja", "ko", "pt", "pt-BR", "pt-PT", "sw", "zh-Hans", "zh-Hant"
         ]
-        let keys = [groupInviteKey, backupExclusionsKey, deleteSubReminderKey]
+        let keys = [
+            groupInviteKey,
+            "Your invitation is ready. Start chatting privately with end-to-end encryption.",
+            "Your invitation from @%@ is ready. Start chatting privately with end-to-end encryption.",
+            backupExclusionsKey,
+            deleteSubReminderKey
+        ]
         for locale in expectedLocales {
             let lprojURL = try XCTUnwrap(
                 Bundle.main.url(forResource: locale, withExtension: "lproj"),

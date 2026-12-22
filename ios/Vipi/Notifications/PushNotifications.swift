@@ -23,6 +23,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
     nonisolated static let badgeUpgradeDefaultsKey = "notifications-badge-upgrade-requested-version"
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "push")
     private weak var chat: ChatSession?
+    private weak var authentication: AuthenticationManager?
     private var token: String?
     private var registered: String?
     private var sessionEpoch: UInt64 = 0
@@ -139,6 +140,13 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
     var notice: String?
     private var preferenceKey: String? {
         chat?.profile.map { "notifications-enabled-" + $0.id.uuidString.lowercased() }
+    }
+
+    var attachedChat: ChatSession? { chat }
+    var boundAuthentication: AuthenticationManager? { authentication }
+
+    func bind(authentication: AuthenticationManager) {
+        self.authentication = authentication
     }
 
     func attach(_ chat: ChatSession) async {
@@ -504,6 +512,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        NotificationQuickReply.registerCategories()
         SessionKeepAlive.shared.register()
         #if DEBUG
         let skipLaunchHooksForTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -556,6 +565,17 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         let userInfo = response.notification.request.content.userInfo
+        if response.actionIdentifier == NotificationQuickReply.actionIdentifier,
+            let textResponse = response as? UNTextInputNotificationResponse
+        {
+            let payload = NotificationQuickReply.Payload(
+                rawText: textResponse.userText,
+                originalTitle: response.notification.request.content.title,
+                userInfo: userInfo
+            )
+            await NotificationQuickReply.handleReplyPayload(payload)
+            return
+        }
         let kind = userInfo["kind"] as? String
         if kind == MessageReminderScheduler.notificationKind {
             let target = MessageReminderScheduler.parseNavigationTarget(from: userInfo)

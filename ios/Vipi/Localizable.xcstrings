@@ -29243,6 +29243,94 @@
         }
       }
     },
+    "Couldn’t send reply — tap to open" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إرسال الرد — اضغط للفتح"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort konnte nicht gesendet werden — zum Öffnen tippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t send reply — tap to open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar la respuesta — toca para abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’envoyer la réponse — touchez pour ouvrir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile inviare la risposta — tocca per aprire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信を送信できませんでした — タップして開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답장을 보내지 못했습니다 — 탭하여 열기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar a resposta — toque para abrir"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar a resposta — toque para abrir"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar a resposta — toca para abrir"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imeshindwa kutuma jibu — gusa kufungua"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法发送回复 — 轻点打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法傳送回覆 — 點一下開啟"
+          }
+        }
+      }
+    },
     "Couldn’t send to everyone" : {
       "localizations" : {
         "ar" : {
@@ -100897,94 +100985,6 @@
         }
       }
     },
-    "Sign in to start private, end-to-end encrypted messaging with @%@." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف مع @%@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich an, um privat und Ende-zu-Ende-verschlüsselt mit @%@ zu schreiben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to start private, end-to-end encrypted messaging with @%@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión para empezar a chatear en privado y con cifrado de extremo a extremo con @%@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez-vous pour démarrer une messagerie privée chiffrée de bout en bout avec @%@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi per iniziare a inviare messaggi privati crittografati end-to-end con @%@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サインインして、@%@とエンドツーエンド暗号化されたプライベートチャットを始めましょう。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로그인하여 @%@님과 비공개 종단 간 암호화 대화를 시작하세요."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entre para iniciar mensagens privadas com criptografia de ponta a ponta com @%@."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entre para iniciar mensagens privadas com criptografia de ponta a ponta com @%@."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto com @%@."
-          }
-        },
-        "sw" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho na @%@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录后即可与 @%@ 开始私密的端到端加密聊天。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入後即可與 @%@ 開始私密的端對端加密聊天。"
-          }
-        }
-      }
-    },
     "Sign in to the same account once more to confirm it’s you, then continue." : {
       "localizations" : {
         "ar" : {
@@ -127513,6 +127513,94 @@
         }
       }
     },
+    "Type a reply…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب ردًا…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort eingeben…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a reply…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe una respuesta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez une réponse…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi una risposta…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信を入力…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답장 입력…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva uma resposta…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva uma resposta…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva uma resposta…"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andika jibu…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入回复…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入回覆…"
+          }
+        }
+      }
+    },
     "Typing…" : {
       "localizations" : {
         "ar" : {
@@ -136831,6 +136919,94 @@
         }
       }
     },
+    "Will send when you’re back online" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيتم الإرسال عند عودة الاتصال"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesendet, sobald du wieder online bist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will send when you’re back online"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se enviará cuando vuelvas a conectarte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi automatique dès que vous êtes de nouveau en ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrà inviato quando torni online"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンラインに戻り次第送信されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 온라인 상태가 되면 전송됩니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Será enviado quando você voltar a ficar online"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Será enviado quando você voltar a ficar online"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Será enviado quando voltares a estar online"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itatumwa ukirudi mtandaoni"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新联网后将自动发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線後將自動傳送"
+          }
+        }
+      }
+    },
     "Withdraw DeepSeek consent" : {
       "localizations" : {
         "ar" : {
@@ -141252,6 +141428,94 @@
         }
       }
     },
+    "Your invitation from @%@ is ready. Start chatting privately with end-to-end encryption." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوتك من @%@ جاهزة. ابدأ الدردشة الخاصة بتشفير من طرف إلى طرف."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Einladung von @%@ ist bereit. Starte privat und Ende-zu-Ende-verschlüsselt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your invitation from @%@ is ready. Start chatting privately with end-to-end encryption."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu invitación de @%@ está lista. Empieza a chatear en privado con cifrado de extremo a extremo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre invitation de @%@ est prête. Commencez à discuter en privé avec chiffrement de bout en bout."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo invito da @%@ è pronto. Inizia a chattare in privato con crittografia end-to-end."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ からの招待の準備ができました。エンドツーエンド暗号化でプライベートにチャットを始めましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@님의 초대가 준비되었습니다. 종단 간 암호화로 안전하게 대화를 시작하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu convite de @%@ está pronto. Comece a conversar em privado com criptografia de ponta a ponta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu convite de @%@ está pronto. Comece a conversar em privado com criptografia de ponta a ponta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu convite de @%@ está pronto. Comece a conversar em privado com encriptação ponto a ponto."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mwaliko wako kutoka kwa @%@ uko tayari. Anza kupiga soga faraghani kwa usimbaji fiche wa mwanzo hadi mwisho."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 @%@ 的邀请已准备就绪。立即开启端到端加密私聊。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 @%@ 的邀請已準備就緒。立即開啟端對端加密私聊。"
+          }
+        }
+      }
+    },
     "Your invitation is ready. Sign in to open your conversation." : {
       "localizations" : {
         "ar" : {
@@ -141334,90 +141598,90 @@
         }
       }
     },
-    "Your invitation is ready. Sign in to start private, end-to-end encrypted messaging." : {
+    "Your invitation is ready. Start chatting privately with end-to-end encryption." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "دعوتك جاهزة. سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف."
+            "value" : "دعوتك جاهزة. ابدأ الدردشة الخاصة بتشفير من طرف إلى طرف."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Einladung ist bereit. Melde dich an, um privat und Ende-zu-Ende-verschlüsselt zu schreiben."
+            "value" : "Deine Einladung ist bereit. Starte privat und Ende-zu-Ende-verschlüsselt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your invitation is ready. Sign in to start private, end-to-end encrypted messaging."
+            "value" : "Your invitation is ready. Start chatting privately with end-to-end encryption."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu invitación está lista. Inicia sesión para empezar a chatear en privado y con cifrado de extremo a extremo."
+            "value" : "Tu invitación está lista. Empieza a chatear en privado con cifrado de extremo a extremo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre invitation est prête. Connectez-vous pour démarrer une messagerie privée chiffrée de bout en bout."
+            "value" : "Votre invitation est prête. Commencez à discuter en privé avec chiffrement de bout en bout."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo invito è pronto. Accedi per iniziare a inviare messaggi privati crittografati end-to-end."
+            "value" : "Il tuo invito è pronto. Inizia a chattare in privato con crittografia end-to-end."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "招待の準備ができました。サインインして、エンドツーエンド暗号化されたプライベートチャットを始めましょう。"
+            "value" : "招待の準備ができました。エンドツーエンド暗号化でプライベートにチャットを始めましょう。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "초대가 준비되었습니다. 로그인하여 비공개 종단 간 암호화 대화를 시작하세요."
+            "value" : "초대가 준비되었습니다. 종단 간 암호화로 안전하게 대화를 시작하세요."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu convite está pronto. Entre para iniciar mensagens privadas com criptografia de ponta a ponta."
+            "value" : "Seu convite está pronto. Comece a conversar em privado com criptografia de ponta a ponta."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu convite está pronto. Entre para iniciar mensagens privadas com criptografia de ponta a ponta."
+            "value" : "Seu convite está pronto. Comece a conversar em privado com criptografia de ponta a ponta."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O seu convite está pronto. Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto."
+            "value" : "O seu convite está pronto. Comece a conversar em privado com encriptação ponto a ponto."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mwaliko wako uko tayari. Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho."
+            "value" : "Mwaliko wako uko tayari. Anza kupiga soga faraghani kwa usimbaji fiche wa mwanzo hadi mwisho."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的邀请已就绪。登录后即可开始私密的端到端加密聊天。"
+            "value" : "你的邀请已准备就绪。立即开启端到端加密私聊。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的邀請已就緒。登入後即可開始私密的端對端加密聊天。"
+            "value" : "你的邀請已準備就緒。立即開啟端對端加密私聊。"
           }
         }
       }

@@ -651,12 +651,25 @@ import XCTest
         // Generate a real 1.2s 16kHz PCM WAV voice payload on iPhone SE, encrypt & upload
         try await chat.confirmMediaCapability(pixelID)
         let wavData = makeSyntheticWavData(sampleRate: 16_000, durationSeconds: 1.2, frequencyHz: 660.0)
-        let voiceSha = sha256Hex(wavData)
         let wavURL = FileManager.default.temporaryDirectory.appendingPathComponent("e2e-ios-voice-\(UUID()).wav")
         try wavData.write(to: wavURL)
         defer { try? FileManager.default.removeItem(at: wavURL) }
 
-        let voiceManifest = try await AttachmentRepository(account: me).prepare(source: wavURL, kind: .voice)
+        let voiceRepo = try AttachmentRepository(account: me)
+        let voiceManifest = try await voiceRepo.prepare(source: wavURL, kind: .voice)
+        XCTAssertEqual(voiceManifest.contentType, "audio/mp4")
+        XCTAssertEqual(voiceManifest.filename, "voice.m4a")
+        let sealedVoiceURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("e2e-ios-voice-sealed-\(UUID()).m4a")
+        defer { try? FileManager.default.removeItem(at: sealedVoiceURL) }
+        let openedVoiceURL = try await MediaCryptography.shared.open(
+            source: voiceRepo.ciphertext(voiceManifest.original),
+            destination: sealedVoiceURL,
+            key: voiceManifest.key,
+            attachment: voiceManifest.id,
+            part: voiceManifest.original)
+        let sealedVoiceData = try Data(contentsOf: openedVoiceURL)
+        let voiceSha = sha256Hex(sealedVoiceData)
         let voiceMsgID = try chat.sendAttachments(
             "E2E_S2_VOICE:\(voiceSha)", peer: pixelID, attachments: [voiceManifest])
         await chat.synchronize()
@@ -670,7 +683,7 @@ import XCTest
             "pixel_photo_bytes": openedPhotoData.count,
             "ios_voice_msg_id": voiceMsgID.uuidString.lowercased(),
             "ios_voice_sha256": voiceSha,
-            "ios_voice_bytes": wavData.count
+            "ios_voice_bytes": sealedVoiceData.count
         ]
     }
 

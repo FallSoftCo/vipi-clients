@@ -84,8 +84,18 @@ struct FriendConversationView: View {
         guard hasReceivedMessages else { return }
         offerConversationNotifications(trigger: .receivedMessage)
     }
+    static func shouldShowComposerNotificationPrompt(
+        blocked: Bool,
+        isMessageRequest: Bool,
+        isGuestAccount: Bool,
+        hasPrompt: Bool,
+        canShowAlerts: Bool,
+        suppressForCompactKeyboard: Bool
+    ) -> Bool {
+        !blocked && !isMessageRequest && !isGuestAccount && hasPrompt && !canShowAlerts && !suppressForCompactKeyboard
+    }
     private func offerConversationNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard !blocked, !isMessageRequest, ui.notificationPrompt == nil else { return }
+        guard !blocked, !isMessageRequest, !chat.isGuestAccount, ui.notificationPrompt == nil else { return }
         ui.notificationTask?.cancel()
         ui.notificationTask = Task { @MainActor in
             if trigger == .receivedMessage {
@@ -95,7 +105,7 @@ struct FriendConversationView: View {
             await PushNotifications.shared.refresh()
             guard !Task.isCancelled, ui.conversationActive,
                 ui.autoplay.sceneActive && UIApplication.shared.applicationState == .active,
-                !blocked, !isMessageRequest
+                !blocked, !isMessageRequest, !chat.isGuestAccount
             else {
                 return
             }

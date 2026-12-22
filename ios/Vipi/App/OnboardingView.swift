@@ -92,7 +92,7 @@ struct OnboardingView: View {
                     "Your group invitation is ready. Sign in to review the group before joining; an admin may need to approve your request."
             )
         }
-        return String(localized: "Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.")
+        return String(localized: "Your invitation is ready. Start chatting privately with end-to-end encryption.")
     }
 
     var body: some View {
@@ -953,7 +953,7 @@ struct PendingFriendInvitation: View {
     @Environment(AppState.self) private var state
     var body: some View {
         HStack {
-            Text("Sign in to start private, end-to-end encrypted messaging with @\(username).")
+            Text("Your invitation from @\(username) is ready. Start chatting privately with end-to-end encryption.")
                 .accessibilityIdentifier("pending-friend-invitation")
             Button {
                 if state.invitationUsername == username { state.invitationUsername = nil }

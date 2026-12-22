@@ -18,6 +18,7 @@ final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate
 /// and directly unit-tested against real `NotificationEnvelope`, `NotificationGroupV2Envelope`, `URLProtocol`,
 /// redirect refusal, 800 KB stream cap, grant revocation, wall-clock budget, and expiration handling.
 final class NotificationServiceProcessor: @unchecked Sendable {
+    static let replyCategoryIdentifier = "vipi.message.reply"
     static let maxEnvelopeBytes = 800_000
     static let defaultEndpoint = URL(string: "https://api.mambovipi.app/v1/notifications/envelope")!
     static let defaultInvocationBudgetSeconds: TimeInterval = 28
@@ -46,6 +47,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let body: String
         let repeated: Bool
         let badgeCount: Int?
+        let allowReply: Bool
     }
 
     private struct PendingInvocation {
@@ -287,7 +289,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 invocationID: invocationID,
                 card: Display(
                     account: grant.account, target: card.target, message: card.id,
-                    title: card.title, body: body, repeated: card.repeated, badgeCount: card.badgeCount),
+                    title: card.title, body: body, repeated: card.repeated,
+                    badgeCount: card.badgeCount, allowReply: card.allowReply),
                 outcome: resolution.outcome,
                 reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
@@ -314,6 +317,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let device: DeviceCredential
         let didCommitNewMessage: Bool
         let badgeCount: Int?
+        let allowReply: Bool
     }
 
     private struct CardResolution: Sendable {
@@ -408,7 +412,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                         card: nil, outcome: .fallback,
                         reason: "already_delivered:\(fallback.dropReason ?? "fallback_nil")")
                 }
-                let card = try match.previewWithPeer(
+                let card = try match.previewCardWithPeer(
                     grant: grant, vault: vault, device: device, trustRoots: trustRoots,
                     nowMs: nowMs?(), onStage: { stage.set($0) }
                 ) {
@@ -423,7 +427,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     card: ResolvedCard(
                         id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
                         title: card.sender, body: card.body, repeated: card.repeated,
-                        immersion: card.immersion, device: device, didCommitNewMessage: true, badgeCount: badge),
+                        immersion: card.immersion, device: device, didCommitNewMessage: true,
+                        badgeCount: badge, allowReply: card.allowReply),
                     outcome: .decryptedDM,
                     reason: "ok")
             case .groupV2(let groupMatch):
@@ -444,7 +449,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                         id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
                         title: card.title, body: card.body, repeated: card.repeated,
                         immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
-                        badgeCount: card.badgeCount),
+                        badgeCount: card.badgeCount, allowReply: true),
                     outcome: .decryptedGroup,
                     reason: "ok")
             case .notFound(let responseHintID):
@@ -489,7 +494,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             ResolvedCard(
                 id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
                 title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
-                immersion: fallback.immersion, device: device, didCommitNewMessage: false, badgeCount: badge),
+                immersion: fallback.immersion, device: device, didCommitNewMessage: false,
+                badgeCount: badge, allowReply: fallback.allowReply),
             nil
         )
     }
@@ -550,6 +556,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
             display.title = card.title
             display.body = card.body
+            display.categoryIdentifier = card.allowReply ? Self.replyCategoryIdentifier : ""
             if card.repeated { display.sound = nil }
             if let badge = card.badgeCount, badge >= 0 {
                 display.badge = NSNumber(value: badge)
