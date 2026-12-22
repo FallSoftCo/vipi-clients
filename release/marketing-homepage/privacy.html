@@ -127,7 +127,7 @@
         ><p class="deck"
           >Your phone holds the words you exchange. Here’s what Vipi handles to deliver your
           messages, groups and calls, what stays on your device, and what you can delete.</p
-        ><p class="updated">Updated <time datetime="2026-12-20">December 20, 2026</time></p></header
+        ><p class="updated">Updated <time datetime="2026-12-22">December 22, 2026</time></p></header
       ><div class="reading"
         ><aside
           ><nav aria-label="On this page"
@@ -240,6 +240,20 @@
               seven days, and extends to 30 days once attached to your account. Vipi removes expired
               records during scheduled cleanup. If you install through Google Play from the
               invitation page, Google Play carries the code to Vipi on your phone.</p
+            >
+            <p
+              >If you choose “Try it now” before signing up, Vipi creates a temporary guest session
+              encrypted end-to-end with the Signal Protocol so you can exchange up to four outbound
+              text messages with Vipi’s developer (<code>@rjuniyer</code>) or the friend who invited
+              you (calls and media attachments are disabled for guests). Unsaved guest sessions
+              expire automatically after seven days, and you can delete a guest session immediately
+              with one tap in Settings or convert it in place to a full account using Sign in with
+              Apple or WorkOS. To deter automated spam when starting a guest session, your phone
+              requests a single-use random challenge (valid for 120 seconds) and checks app and
+              device integrity with Apple App Attest (iOS) or Google Play Integrity (Android). Vipi
+              processes only the verification token and minimal non-content metadata (and, on iOS,
+              the attested hardware key identifier, public key, counter, environment and device
+              ID)—never your message text or sign-in email.</p
             >
             <p
               >You can enter a username or share your own link without giving Vipi access to your
@@ -476,6 +490,14 @@
               ><dd
                 >A minimal receipt is kept for seven days so you can check that deletion
                 finished.</dd
+              ><dt>Guest sessions and anti-spam attestation</dt
+              ><dd
+                >Unsaved guest sessions expire after seven days unless saved or deleted earlier in
+                Settings. Single-use attestation challenges (no message content) expire after 120
+                seconds and are removed by scheduled cleanup. On iOS, attested App Attest hardware
+                key records (key identifier, public key, signature counter, environment and device
+                ID, with no sign-in email or message text) are retained as anti-spam verification
+                records.</dd
               ></dl
             >
             <p
