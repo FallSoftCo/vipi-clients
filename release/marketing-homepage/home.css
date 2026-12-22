@@ -1835,3 +1835,11 @@ footer a:hover,
     transition: none !important;
   }
 }
+
+.hero-chat-caption {
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-muted, #6a5865);
+  text-align: center;
+}

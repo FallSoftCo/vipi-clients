@@ -29,6 +29,10 @@ BANNED_JARGON = re.compile(
 )
 BANNED_EMOJI = re.compile(r"[✨🔒🎙🔊🛡⚓]")
 BANNED_DARK_HEX = re.compile(r"#(?:271928|1c131d|251926|17111a)\b", re.I)
+BANNED_EXCHANGE_COPY = re.compile(
+    r"\b(?:learn theirs|chat in your language\.\s*learn theirs|language exchange|language partner|pen pal)\b",
+    re.I,
+)
 ANTI_SLOGAN = re.compile(
     r"\b(?:not\s+(?:just|a|an|robotic|synthetic)|no\s+[^,.]{1,20},\s*no\s+[^,.]{1,20},\s*just)\b",
     re.I,
@@ -72,6 +76,9 @@ def static_checks() -> list[str]:
         em = BANNED_EMOJI.findall(content)
         if em:
             errors.append(f"{name}: banned UI emoji chrome found: {sorted(set(em))}")
+    exm = BANNED_EXCHANGE_COPY.findall(html_no_comments)
+    if exm:
+        errors.append(f"index.html: banned language-exchange framing found: {sorted(set(exm))}")
 
     for name, content in [("index.html", html_no_comments), ("home.css", css)]:
         dm = BANNED_DARK_HEX.findall(content)
