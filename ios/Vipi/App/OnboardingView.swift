@@ -207,10 +207,14 @@ struct OnboardingView: View {
         .padding(.horizontal, 20).padding(.top, 8).frame(minHeight: 52)
     }
 
+    static func isCompactHeight(_ containerHeight: CGFloat) -> Bool {
+        containerHeight > 0 && containerHeight < 640
+    }
+
     private var namePage: some View {
-        fullPage {
-            Spacer(minLength: typeSize.isAccessibilitySize ? 6 : 12)
-            VStack(alignment: .leading, spacing: 10) {
+        fullPageWithMetrics { compact in
+            Spacer(minLength: compact ? 0 : (typeSize.isAccessibilitySize ? 6 : 12))
+            VStack(alignment: .leading, spacing: compact ? 6 : 10) {
                 Text("Mambo Vipi")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiDesign.highlight)
@@ -218,9 +222,10 @@ struct OnboardingView: View {
                 onboardingCopy(
                     "Chat with friends. Pick up a language.",
                     "Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.",
-                    titleIdentifier: "mambo-name-title")
+                    titleIdentifier: "mambo-name-title",
+                    compact: compact)
             }
-            OnboardingHeroChatCard()
+            OnboardingHeroChatCard(compact: compact)
             Text("A Swahili greeting meaning “What’s up?” It’s where our name comes from.")
                 .font(.footnote)
                 .foregroundStyle(VipiDesign.secondary)
@@ -299,7 +304,7 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("mambo-continue")
             } else {
-                Spacer(minLength: typeSize.isAccessibilitySize ? 8 : 14)
+                Spacer(minLength: compact ? 2 : (typeSize.isAccessibilitySize ? 8 : 14))
                 if !isReplay, let guestError = authentication.errorMessage,
                     case .failed = authentication.guestFlowState
                 {
@@ -740,10 +745,17 @@ struct OnboardingView: View {
     }
 
     private func fullPage<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
+        fullPageWithMetrics { _ in content() }
+    }
+
+    private func fullPageWithMetrics<Content: View>(@ViewBuilder content: @escaping (Bool) -> Content) -> some View {
         GeometryReader { proxy in
+            let compact = Self.isCompactHeight(proxy.size.height)
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) { content() }
-                    .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 16)
+                VStack(alignment: .leading, spacing: compact ? 10 : 18) { content(compact) }
+                    .padding(.horizontal, 24)
+                    .padding(.top, compact ? 4 : 10)
+                    .padding(.bottom, compact ? 12 : 16)
                     .frame(minHeight: proxy.size.height, alignment: .top)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
@@ -808,13 +820,14 @@ struct OnboardingView: View {
 
     private func onboardingCopy(
         _ title: LocalizedStringKey, _ detail: LocalizedStringKey?,
-        titleIdentifier: String
+        titleIdentifier: String,
+        compact: Bool = false
     ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             Text(title).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleIdentifier)
             if let detail {
-                Text(detail).font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(4)
+                Text(detail).font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(compact ? 2 : 4)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -887,6 +900,8 @@ struct OnboardingView: View {
 }
 
 struct OnboardingHeroChatCard: View {
+    var compact = false
+
     private var mayaAttributed: AttributedString {
         let message = String(localized: "Café tomorrow?")
         let word = String(localized: "Café")
@@ -935,7 +950,7 @@ struct OnboardingHeroChatCard: View {
             .foregroundStyle(VipiDesign.secondary)
             .padding(.top, 2)
         }
-        .padding(14)
+        .padding(compact ? 10 : 14)
         .background(VipiDesign.surface.opacity(0.92), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)

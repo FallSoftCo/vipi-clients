@@ -38,7 +38,7 @@ enum NotificationQuickReply {
         }
     }
 
-    struct Payload: Sendable {
+    struct Payload: Equatable, Sendable {
         let rawText: String
         let originalTitle: String
         let target: Target?

@@ -393,6 +393,103 @@ struct HomeChatListModifiers: ViewModifier {
     }
 }
 
+/// Pure visibility gate determining when pending group invitations surface on `HomeView`.
+enum HomeGroupInvitationsVisibility {
+    static func shouldShow(
+        invitationCount: Int,
+        hasGroupSession: Bool,
+        isSearching: Bool,
+        isGuest: Bool
+    ) -> Bool {
+        hasGroupSession && invitationCount > 0 && !isSearching && !isGuest
+    }
+}
+
+/// Compact, 375pt iPhone SE–safe pending group invitations section rendered in `HomeView`.
+struct HomeGroupInvitationsSection: View {
+    let groups: GroupsSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Invitations")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+            if let notice = groups.notice {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(notice)
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Try again") {
+                        Task { await groups.refresh() }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("home-group-invite-retry")
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(VipiDesign.destructiveText.opacity(0.35), lineWidth: 1)
+                }
+                .accessibilityIdentifier("home-group-invite-notice")
+            }
+            ForEach(groups.invitations) { invitation in
+                let idSuffix = invitation.id.uuidString.lowercased()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(invitation.title)
+                        .font(.headline)
+                        .foregroundStyle(VipiDesign.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "You’re invited to join. You’ll receive messages sent after you join; earlier messages stay private."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button {
+                            Task { await groups.answer(invitation, accept: true) }
+                        } label: {
+                            Text("Join group")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(VipiProminentButtonStyle(cornerRadius: 10, verticalPadding: 0))
+                        .accessibilityIdentifier("home-group-invite-join-\(idSuffix)")
+                        Button {
+                            Task { await groups.answer(invitation, accept: false) }
+                        } label: {
+                            Text("Decline")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .frame(minHeight: 30)
+                        }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("home-group-invite-decline-\(idSuffix)")
+                    }
+                    .disabled(groups.busy)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(VipiPalette.color(.outline).opacity(0.35), lineWidth: 1)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home-group-invitation-\(idSuffix)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-group-invitations")
+    }
+}
+
 /// Compact inline notice surfaced when a user attempts to pin a 6th conversation.
 struct PinLimitNoticeBanner: View {
     let onDismiss: () -> Void

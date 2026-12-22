@@ -585,7 +585,13 @@ extension ChatSession {
         if groups == nil, let vault, let core {
             try? openGroups(vault, core: core)
         }
-        guard let groups, let group = groups.snapshot(groupID),
+        guard let groups else {
+            return .terminalFailure
+        }
+        if groups.snapshot(groupID) == nil {
+            await groups.reloadSavedGroupsAsync(shouldAbort: { false })
+        }
+        guard let group = groups.snapshot(groupID),
             groups.isActive(groupID), group.isV2
         else {
             return .terminalFailure

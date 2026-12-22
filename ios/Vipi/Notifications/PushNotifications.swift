@@ -555,56 +555,126 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         // present `[.banner, .sound]` so incoming alerts are never silently dropped.
         return applicationStateProvider() == .active ? [] : [.banner, .sound]
     }
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        let kind = notification.request.content.userInfo["kind"] as? String
-        return await presentForegroundNotification(kind: kind)
-    }
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        let userInfo = response.notification.request.content.userInfo
-        if response.actionIdentifier == NotificationQuickReply.actionIdentifier,
-            let textResponse = response as? UNTextInputNotificationResponse
-        {
-            let payload = NotificationQuickReply.Payload(
-                rawText: textResponse.userText,
-                originalTitle: response.notification.request.content.title,
-                userInfo: userInfo
-            )
-            await NotificationQuickReply.handleReplyPayload(payload)
-            return
-        }
-        let kind = userInfo["kind"] as? String
-        if kind == MessageReminderScheduler.notificationKind {
-            let target = MessageReminderScheduler.parseNavigationTarget(from: userInfo)
-            let action = response.actionIdentifier
-            if let target {
-                await MainActor.run {
-                    PushNotifications.shared.reminderOpened(target: target, actionIdentifier: action)
-                }
+    enum NotificationResponsePayload: Equatable, Sendable {
+        case quickReply(NotificationQuickReply.Payload)
+        case reminder(target: ReminderNavigationTarget?, actionIdentifier: String)
+        case callMeSnooze(account: UUID?, peer: UUID?, actionIdentifier: String)
+        case standard(
+            kind: String?,
+            actionIdentifier: String,
+            account: UUID?,
+            peer: UUID?,
+            group: UUID?,
+            message: UUID?
+        )
+
+        static func extract(
+            userInfo: [AnyHashable: Any],
+            actionIdentifier: String,
+            originalTitle: String,
+            replyText: String?
+        ) -> Self {
+            if actionIdentifier == NotificationQuickReply.actionIdentifier, let replyText {
+                return .quickReply(
+                    NotificationQuickReply.Payload(
+                        rawText: replyText,
+                        originalTitle: originalTitle,
+                        userInfo: userInfo
+                    )
+                )
             }
-            return
-        }
-        if kind == CallMeSnoozeScheduler.notificationKind {
+            let kind = userInfo["kind"] as? String
             let account = (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:))
             let peer = (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:))
-            let action = response.actionIdentifier
-            if let account, let peer {
-                await MainActor.run {
-                    PushNotifications.shared.callMeSnoozeOpened(
-                        account: account, peer: peer, actionIdentifier: action)
-                }
+            if kind == MessageReminderScheduler.notificationKind {
+                return .reminder(
+                    target: MessageReminderScheduler.parseNavigationTarget(from: userInfo),
+                    actionIdentifier: actionIdentifier
+                )
             }
-            return
+            if kind == CallMeSnoozeScheduler.notificationKind {
+                return .callMeSnooze(account: account, peer: peer, actionIdentifier: actionIdentifier)
+            }
+            return .standard(
+                kind: kind,
+                actionIdentifier: actionIdentifier,
+                account: account,
+                peer: peer,
+                group: (userInfo["vipi_group_id"] as? String).flatMap(UUID.init(uuidString:)),
+                message: (userInfo["local_message"] as? String).flatMap(UUID.init(uuidString:))
+            )
         }
-        await PushNotifications.shared.notificationOpened(
-            kind: kind,
+    }
+    func handleNotificationResponsePayload(_ payload: NotificationResponsePayload) async {
+        switch payload {
+        case .quickReply(let reply):
+            await NotificationQuickReply.handleReplyPayload(reply)
+        case .reminder(let target, let action):
+            if let target {
+                PushNotifications.shared.reminderOpened(target: target, actionIdentifier: action)
+            }
+        case .callMeSnooze(let account, let peer, let action):
+            if let account, let peer {
+                PushNotifications.shared.callMeSnoozeOpened(
+                    account: account, peer: peer, actionIdentifier: action)
+            }
+        case .standard(let kind, let actionIdentifier, let account, let peer, let group, let message):
+            await PushNotifications.shared.notificationOpened(
+                kind: kind,
+                actionIdentifier: actionIdentifier,
+                account: account,
+                peer: peer,
+                group: group,
+                message: message
+            )
+        }
+    }
+    @objc(userNotificationCenter:willPresentNotification:withCompletionHandler:)
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        let kind = notification.request.content.userInfo["kind"] as? String
+        Self.invokeOnMainActor(
+            { await self.presentForegroundNotification(kind: kind) },
+            completionHandler: completionHandler
+        )
+    }
+    @objc(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:)
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        let content = response.notification.request.content
+        let payload = NotificationResponsePayload.extract(
+            userInfo: content.userInfo,
             actionIdentifier: response.actionIdentifier,
-            account: (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:)),
-            peer: (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:)),
-            group: (userInfo["vipi_group_id"] as? String).flatMap(UUID.init(uuidString:)),
-            message: (userInfo["local_message"] as? String).flatMap(UUID.init(uuidString:)))
+            originalTitle: content.title,
+            replyText: (response as? UNTextInputNotificationResponse)?.userText
+        )
+        Self.invokeOnMainActor(
+            { await self.handleNotificationResponsePayload(payload) },
+            completionHandler: completionHandler
+        )
+    }
+    nonisolated static func invokeOnMainActor(
+        _ work: @escaping @MainActor () async -> Void,
+        completionHandler: @escaping @Sendable () -> Void
+    ) {
+        Task { @MainActor in
+            await work()
+            completionHandler()
+        }
+    }
+    nonisolated static func invokeOnMainActor<Value: Sendable>(
+        _ work: @escaping @MainActor () async -> Value,
+        completionHandler: @escaping @Sendable (Value) -> Void
+    ) {
+        Task { @MainActor in
+            let value = await work()
+            completionHandler(value)
+        }
     }
 }

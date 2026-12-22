@@ -146,7 +146,9 @@ extension ChatSession {
             guard let self else {
                 return SyncTaskOutcome(didCompleteNormally: false, hitFatalStorageError: false)
             }
-            if backgroundLease.wasLeaseDenied && self.isInBackground && !self.hasActiveVoiceCall {
+            if backgroundLease.wasLeaseDenied && self.isInBackground && !self.hasActiveVoiceCall
+                && !self.quickReplyActive
+            {
                 return SyncTaskOutcome(didCompleteNormally: false, hitFatalStorageError: false)
             }
             var fatal = false
@@ -182,7 +184,9 @@ extension ChatSession {
             syncTask.cancel()
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                if !self.hasActiveVoiceCall, self.backgroundGate.isInBackground, let vault = self.vault {
+                if !self.hasActiveVoiceCall, !self.quickReplyActive, self.backgroundGate.isInBackground,
+                    let vault = self.vault
+                {
                     let gate = self.backgroundGate
                     Task.detached(priority: .userInitiated) {
                         guard gate.isInBackground else { return }

@@ -20,6 +20,7 @@ struct InboxRowActions {
 /// `NavigationStack` interactive back-pop gestures (e.g. on `ArchivedChatsView`).
 enum InboxSwipeGesturePolicy {
     static let leadingEdgePopExclusionWidth: CGFloat = 20
+    static let horizontalVelocityRatio: CGFloat = 1.4
 
     static func shouldIgnoreDragStart(
         startX: CGFloat,
@@ -32,6 +33,190 @@ enum InboxSwipeGesturePolicy {
             return rowWidth > 0 && (rowWidth - startX) < leadingEdgePopExclusionWidth
         }
         return startX < leadingEdgePopExclusionWidth
+    }
+
+    static func shouldBeginHorizontalPan(
+        velocityX: CGFloat,
+        velocityY: CGFloat,
+        startX: CGFloat,
+        rowWidth: CGFloat,
+        settledOffset: CGFloat,
+        isRightToLeft: Bool
+    ) -> Bool {
+        if shouldIgnoreDragStart(
+            startX: startX,
+            rowWidth: rowWidth,
+            settledOffset: settledOffset,
+            isRightToLeft: isRightToLeft
+        ) {
+            return false
+        }
+        return abs(velocityX) > abs(velocityY) * horizontalVelocityRatio
+    }
+}
+
+/// UIKit-backed horizontal pan matching `MessagePan` so two-way inbox swipes
+/// win reliably inside `ScrollView` + `LazyVStack` + `.contextMenu` on iOS 27.
+struct InboxSwipePan: UIGestureRecognizerRepresentable {
+    let enabled: Bool
+    let rtl: Bool
+    let settledOffset: CGFloat
+    let onBegan: () -> Void
+    let onChanged: (CGFloat) -> Void
+    let onEnded: (CGFloat) -> Void
+    let onCancelled: () -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Delegate {
+        Delegate(rtl: rtl, settledOffset: settledOffset)
+    }
+
+    final class Pan: UIPanGestureRecognizer {
+        var startedAt: TimeInterval = 0
+        var startWindowX: CGFloat = .greatestFiniteMagnitude
+        var windowWidth: CGFloat = 0
+        var startedInExcludedRegion = false
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            startedAt = ProcessInfo.processInfo.systemUptime
+            if let touch = touches.first, let window = view?.window {
+                let point = touch.location(in: window)
+                startWindowX = point.x
+                windowWidth = window.bounds.width
+                startedInExcludedRegion = SwipeExclusionRegistry.shared.contains(point)
+            } else {
+                startWindowX = .greatestFiniteMagnitude
+                windowWidth = 0
+                startedInExcludedRegion = false
+            }
+            super.touchesBegan(touches, with: event)
+        }
+
+        func effectiveOrigin(in fallbackView: UIView) -> (startX: CGFloat, width: CGFloat) {
+            if startWindowX.isFinite, startWindowX < .greatestFiniteMagnitude, windowWidth > 0 {
+                return (startWindowX, windowWidth)
+            }
+            if let window = fallbackView.window {
+                return (location(in: window).x, window.bounds.width)
+            }
+            return (location(in: fallbackView).x, fallbackView.bounds.width)
+        }
+
+        func isInBackEdge(rtl: Bool, settledOffset: CGFloat) -> Bool {
+            guard let view else { return false }
+            let origin = effectiveOrigin(in: view)
+            return InboxSwipeGesturePolicy.shouldIgnoreDragStart(
+                startX: origin.startX,
+                rowWidth: origin.width,
+                settledOffset: settledOffset,
+                isRightToLeft: rtl
+            )
+        }
+    }
+
+    final class Delegate: NSObject, UIGestureRecognizerDelegate {
+        var rtl: Bool
+        var settledOffset: CGFloat
+
+        init(rtl: Bool, settledOffset: CGFloat) {
+            self.rtl = rtl
+            self.settledOffset = settledOffset
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if let window = touch.window ?? gestureRecognizer.view?.window {
+                let point = touch.location(in: window)
+                if SwipeExclusionRegistry.shared.contains(point) { return false }
+            }
+            return true
+        }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? Pan, let view = pan.view,
+                !pan.startedInExcludedRegion,
+                ProcessInfo.processInfo.systemUptime - pan.startedAt < 0.35
+            else { return false }
+            let origin = pan.effectiveOrigin(in: view)
+            let velocity = pan.velocity(in: view)
+            return InboxSwipeGesturePolicy.shouldBeginHorizontalPan(
+                velocityX: velocity.x,
+                velocityY: velocity.y,
+                startX: origin.startX,
+                rowWidth: origin.width,
+                settledOffset: settledOffset,
+                isRightToLeft: rtl
+            )
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool { false }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool { false }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            guard let pan = gestureRecognizer as? Pan,
+                !pan.isInBackEdge(rtl: rtl, settledOffset: settledOffset)
+            else { return false }
+            if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer { return true }
+            let className = NSStringFromClass(type(of: otherGestureRecognizer))
+            if className.contains("ScreenEdge") || className.contains("EdgePan")
+                || className.contains("Navigation") || className.contains("Parallax")
+                || className.contains("ContentPop")
+            {
+                return true
+            }
+            if let scrollView = otherGestureRecognizer.view as? UIScrollView,
+                otherGestureRecognizer === scrollView.panGestureRecognizer,
+                scrollView.contentSize.width <= scrollView.bounds.width + 2
+            {
+                return true
+            }
+            return false
+        }
+    }
+
+    static func configure(_ pan: Pan, enabled: Bool, delegate: Delegate) {
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = delegate
+        pan.cancelsTouchesInView = true
+        pan.isEnabled = enabled
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = Pan()
+        Self.configure(pan, enabled: enabled, delegate: context.coordinator)
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        recognizer.isEnabled = enabled
+        context.coordinator.rtl = rtl
+        context.coordinator.settledOffset = settledOffset
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let translation = pan.translation(in: pan.view)
+        switch pan.state {
+        case .began:
+            onBegan()
+            onChanged(translation.x)
+        case .changed:
+            onChanged(translation.x)
+        case .ended:
+            let velocity = pan.velocity(in: pan.view)
+            onEnded(translation.x + velocity.x * 0.15)
+        case .cancelled, .failed:
+            onCancelled()
+        default:
+            break
+        }
     }
 }
 
@@ -53,10 +238,9 @@ struct HomeInboxSwipeRow<Content: View>: View {
 
     @State private var settledOffset: CGFloat = 0
     @State private var activeTranslation: CGFloat = 0
-    @State private var dragLockedHorizontal = false
-    @State private var dragRejectedForEdge = false
-    @State private var rowWidth: CGFloat = 0
     @State private var crossedThreshold = false
+    @State private var isPanning = false
+    @State private var lastPanEndedUptime: TimeInterval = 0
 
     private var leadingActionWidth: CGFloat {
         actions.isGuest ? 76 : 144
@@ -109,14 +293,19 @@ struct HomeInboxSwipeRow<Content: View>: View {
                 .background(VipiDesign.canvas.opacity(selectionMode || directionalOffset != 0 ? 0.98 : 0.001))
                 .offset(x: selectionMode ? 0 : directionalOffset * directionSign)
                 .contentShape(Rectangle())
-                .simultaneousGesture(swipeGesture, including: selectionMode ? .none : .all)
         }
         .clipped()
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-        } action: {
-            rowWidth = $0
-        }
+        .gesture(
+            InboxSwipePan(
+                enabled: !selectionMode,
+                rtl: layoutDirection == .rightToLeft,
+                settledOffset: settledOffset,
+                onBegan: handlePanBegan,
+                onChanged: handlePanChanged,
+                onEnded: handlePanEnded,
+                onCancelled: handlePanCancelled
+            )
+        )
         .sensoryFeedback(.impact(weight: .light), trigger: crossedThreshold)
         .onChange(of: openSwipeID) { _, current in
             if current != id && settledOffset != 0 {
@@ -127,10 +316,13 @@ struct HomeInboxSwipeRow<Content: View>: View {
             }
         }
         .onChange(of: selectionMode) { _, selecting in
-            if selecting && settledOffset != 0 {
-                settledOffset = 0
-                activeTranslation = 0
-                if openSwipeID == id { openSwipeID = nil }
+            if selecting {
+                isPanning = false
+                if settledOffset != 0 {
+                    settledOffset = 0
+                    activeTranslation = 0
+                    if openSwipeID == id { openSwipeID = nil }
+                }
             }
         }
         .contextMenu {
@@ -157,13 +349,19 @@ struct HomeInboxSwipeRow<Content: View>: View {
         )
     }
 
+    private var shouldSuppressTapForPan: Bool {
+        isPanning || (lastPanEndedUptime > 0 && ProcessInfo.processInfo.systemUptime - lastPanEndedUptime < 0.15)
+    }
+
     private var foregroundRow: some View {
         Button {
+            guard !shouldSuppressTapForPan else { return }
             if selectionMode {
                 onToggleSelect()
             } else if isOpen || abs(directionalOffset) > 4 {
                 closeRow()
             } else {
+                if openSwipeID != nil { openSwipeID = nil }
                 actions.onOpen()
             }
         } label: {
@@ -177,6 +375,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
                 }
                 content()
             }
+            .padding(.horizontal, selectionMode ? 12 : 0)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -184,53 +383,45 @@ struct HomeInboxSwipeRow<Content: View>: View {
         .accessibilityAddTraits(selectionMode && isSelected ? [.isSelected] : [])
     }
 
-    private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 14, coordinateSpace: .local)
-            .onChanged { value in
-                let dx = value.translation.width
-                let dy = value.translation.height
-                if !dragLockedHorizontal && !dragRejectedForEdge {
-                    if InboxSwipeGesturePolicy.shouldIgnoreDragStart(
-                        startX: value.startLocation.x,
-                        rowWidth: rowWidth,
-                        settledOffset: settledOffset,
-                        isRightToLeft: layoutDirection == .rightToLeft
-                    ) {
-                        dragRejectedForEdge = true
-                        return
-                    }
-                    guard abs(dx) > abs(dy) * 1.4 else { return }
-                    dragLockedHorizontal = true
-                    if openSwipeID != id {
-                        openSwipeID = id
-                    }
-                }
-                guard dragLockedHorizontal else { return }
-                let shifted = dx * directionSign
-                activeTranslation = shifted
-                let projected = settledOffset + shifted
-                let overThreshold =
-                    projected >= leadingActionWidth * 0.45 || projected <= -trailingActionWidth * 0.45
-                if overThreshold != crossedThreshold {
-                    crossedThreshold = overThreshold
-                }
-            }
-            .onEnded { value in
-                defer {
-                    dragLockedHorizontal = false
-                    dragRejectedForEdge = false
-                    crossedThreshold = false
-                }
-                guard dragLockedHorizontal else { return }
-                let projected = settledOffset + value.predictedEndTranslation.width * directionSign
-                if projected >= leadingActionWidth * 0.45 {
-                    snapOpen(leadingActionWidth)
-                } else if projected <= -trailingActionWidth * 0.45 {
-                    snapOpen(-trailingActionWidth)
-                } else {
-                    snapOpen(0)
-                }
-            }
+    private func handlePanBegan() {
+        isPanning = true
+        if openSwipeID != id {
+            openSwipeID = id
+        }
+    }
+
+    private func handlePanChanged(_ translationX: CGFloat) {
+        let shifted = translationX * directionSign
+        activeTranslation = shifted
+        let projected = settledOffset + shifted
+        let overThreshold =
+            projected >= leadingActionWidth * 0.45 || projected <= -trailingActionWidth * 0.45
+        if overThreshold != crossedThreshold {
+            crossedThreshold = overThreshold
+        }
+    }
+
+    private func handlePanEnded(_ predictedTranslationX: CGFloat) {
+        isPanning = false
+        lastPanEndedUptime = ProcessInfo.processInfo.systemUptime
+        crossedThreshold = false
+        let projected = settledOffset + predictedTranslationX * directionSign
+        if projected >= leadingActionWidth * 0.45 {
+            snapOpen(leadingActionWidth)
+        } else if projected <= -trailingActionWidth * 0.45 {
+            snapOpen(-trailingActionWidth)
+        } else {
+            snapOpen(0)
+        }
+    }
+
+    private func handlePanCancelled() {
+        isPanning = false
+        lastPanEndedUptime = ProcessInfo.processInfo.systemUptime
+        crossedThreshold = false
+        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+            activeTranslation = 0
+        }
     }
 
     private var leadingActionsTray: some View {
@@ -292,7 +483,10 @@ struct HomeInboxSwipeRow<Content: View>: View {
         width: CGFloat,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        Button {
+            guard !shouldSuppressTapForPan else { return }
+            action()
+        } label: {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.body.weight(.semibold))

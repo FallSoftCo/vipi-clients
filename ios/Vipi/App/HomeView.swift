@@ -216,6 +216,12 @@ struct HomeView: View {
                     let showsChatNotice = visibleChatNotice != nil
                     let showsFunding = showsFundingBanner
                     let showsRequests = chat != nil && !requests.isEmpty && !searching
+                    let showsGroupInvitations = HomeGroupInvitationsVisibility.shouldShow(
+                        invitationCount: groupSession?.invitations.count ?? 0,
+                        hasGroupSession: groupSession != nil,
+                        isSearching: searching,
+                        isGuest: chat?.isGuestAccount == true
+                    )
                     let showsPopulatedNotification =
                         chat != nil && !baseInbox.isEmpty && !searching && !showsFunding && requests.isEmpty
                         && NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
@@ -255,6 +261,10 @@ struct HomeView: View {
                                 showingMessageRequests = true
                             }
                             .vipiBannerTransition()
+                        }
+                        if showsGroupInvitations, let groups = groupSession {
+                            HomeGroupInvitationsSection(groups: groups)
+                                .vipiBannerTransition()
                         }
                         inboxListHeader(
                             chat: chat, baseInbox: baseInbox, searching: searching, archivedCount: archivedCount)
@@ -330,9 +340,10 @@ struct HomeView: View {
                         .vipiDynamicBannerGroup(
                             activeFlags: [
                                 showsReauth, showsInvitationNotice, showsChatNotice, showsFunding, showsRequests,
-                                showsPopulatedNotification
+                                showsGroupInvitations, showsPopulatedNotification
                             ],
-                            extra: "\(state.invitations.notice ?? "")|\(visibleChatNotice ?? "")|\(requests.count)"
+                            extra:
+                                "\(state.invitations.notice ?? "")|\(visibleChatNotice ?? "")|\(requests.count)|\(groupSession?.invitations.count ?? 0)"
                         )
                 }.clipped()
             }
