@@ -14,6 +14,7 @@ import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.PinDecision
 import co.fallsoft.vipi.chat.RequestFilterMode
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.chat.hasMainInboxGuestPeers
 import co.fallsoft.vipi.chat.shouldUseCompactDmChrome
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
@@ -21,6 +22,7 @@ import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupNotificationSupport
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.util.UUID
@@ -661,6 +663,76 @@ class V113BulkTriageUnitTest {
             }
         }
     }
+
+    @Test
+    fun followUpsSplitBlocksBatchCooldownExcludeArchivedGuestChipAndConfirmFallbackPartial() =
+        runBlocking {
+            // 1. Cooldown scope isolates /v1/blocks/batch (10/60s) from /v1/blocks/{id} (30/60s).
+            assertEquals("blocks-batch", ServiceClient.cooldownScope("/v1/blocks/batch"))
+            assertEquals("blocks", ServiceClient.cooldownScope("/v1/blocks/1234"))
+
+            // 2. Main Inbox guest chip ignores archived-only no-account peers.
+            val archivedGuest = UUID.nameUUIDFromBytes("arch-guest".toByteArray())
+            val mainRegular = UUID.nameUUIDFromBytes("main-reg".toByteArray())
+            val mainGuest = UUID.nameUUIDFromBytes("main-guest".toByteArray())
+            val contacts =
+                mapOf(
+                    archivedGuest to ChatProfile(archivedGuest, "ag_u", "Arch", isGuest = true),
+                    mainRegular to ChatProfile(mainRegular, "mr_u", "Reg", isGuest = false),
+                    mainGuest to ChatProfile(mainGuest, "mg_u", "Main", isGuest = true),
+                )
+            val mainOnlyRegular =
+                listOf(co.fallsoft.vipi.chat.InboxEntry.Direct(ChatThread(mainRegular, null, 0)))
+            val mainWithGuest =
+                mainOnlyRegular +
+                    co.fallsoft.vipi.chat.InboxEntry.Direct(ChatThread(mainGuest, null, 0))
+            assertFalse(hasMainInboxGuestPeers(mainOnlyRegular, contacts))
+            assertTrue(hasMainInboxGuestPeers(mainWithGuest, contacts))
+
+            // 3. Fallback partial failure confirms peers 1..k before propagating peer k+1 error.
+            val p1 = UUID.nameUUIDFromBytes("fb-1".toByteArray())
+            val p2 = UUID.nameUUIDFromBytes("fb-2".toByteArray())
+            val p3 = UUID.nameUUIDFromBytes("fb-3".toByteArray())
+            val confirmed = mutableListOf<UUID>()
+            try {
+                BulkTriageRules.blockPeersBatchWithTransport(
+                    rawPeers = listOf(p1, p2, p3),
+                    selfId = null,
+                    requestBatch = { throw ServiceFailure(404, "not_found") },
+                    requestSingleFallback = { peer ->
+                        when (peer) {
+                            p1 -> true
+                            p2 -> false // expired guest (unavailable)
+                            else -> throw ServiceFailure(503, "server_down")
+                        }
+                    },
+                    onChunkConfirmed = { chunk -> confirmed += chunk.localBlockTargets },
+                )
+                fail("503 from fallback peer 3 must propagate")
+            } catch (expected: ServiceFailure) {
+                assertEquals(503, expected.status)
+            }
+            assertEquals(setOf(p1, p2), confirmed.toSet())
+
+            // Fallback cancellation also confirms peers 1..k before rethrowing
+            // CancellationException.
+            val cancelConfirmed = mutableListOf<UUID>()
+            try {
+                BulkTriageRules.blockPeersBatchWithTransport(
+                    rawPeers = listOf(p1, p2),
+                    selfId = null,
+                    requestBatch = { throw ServiceFailure(405, "method_not_allowed") },
+                    requestSingleFallback = { peer ->
+                        if (peer == p1) true else throw CancellationException("abort")
+                    },
+                    onChunkConfirmed = { chunk -> cancelConfirmed += chunk.localBlockTargets },
+                )
+                fail("CancellationException must be rethrown")
+            } catch (_: CancellationException) {
+                // Expected
+            }
+            assertEquals(setOf(p1), cancelConfirmed.toSet())
+        }
 
     private fun jsonList(arr: JSONArray): List<String> =
         (0 until arr.length()).map { arr.getString(it) }

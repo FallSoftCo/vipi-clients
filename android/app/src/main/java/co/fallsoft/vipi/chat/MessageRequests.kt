@@ -20,6 +20,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -128,11 +129,11 @@ internal object BulkTriageRules {
         val unavailable = LinkedHashSet<UUID>()
         val skippedSelf = LinkedHashSet<UUID>()
         for (chunk in chunks) {
-            val chunkResult = executeBlockChunk(chunk, requestBatch, requestSingleFallback)
+            val chunkResult =
+                executeBlockChunk(chunk, requestBatch, requestSingleFallback, onChunkConfirmed)
             blocked += chunkResult.blocked
             unavailable += chunkResult.unavailable
             skippedSelf += chunkResult.skippedSelf
-            onChunkConfirmed(chunkResult)
         }
         return BatchBlockResult(blocked, unavailable, skippedSelf)
     }
@@ -141,26 +142,38 @@ internal object BulkTriageRules {
         chunk: List<UUID>,
         requestBatch: suspend (List<UUID>) -> JSONObject,
         requestSingleFallback: suspend (UUID) -> Boolean,
+        onChunkConfirmed: suspend (BatchBlockResult) -> Unit,
     ): BatchBlockResult =
         try {
-            parseBatchBlockResponse(requestBatch(chunk))
+            val parsed = parseBatchBlockResponse(requestBatch(chunk))
+            onChunkConfirmed(parsed)
+            parsed
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: ServiceFailure) {
             if (failure.status != 404 && failure.status != 405) throw failure
-            executeSingleBlockFallback(chunk, requestSingleFallback)
+            executeSingleBlockFallback(chunk, requestSingleFallback, onChunkConfirmed)
         }
 
     private suspend fun executeSingleBlockFallback(
         chunk: List<UUID>,
         requestSingleFallback: suspend (UUID) -> Boolean,
+        onChunkConfirmed: suspend (BatchBlockResult) -> Unit,
     ): BatchBlockResult {
         val blocked = LinkedHashSet<UUID>()
         val unavailable = LinkedHashSet<UUID>()
-        for (peer in chunk) {
-            if (requestSingleFallback(peer)) blocked += peer else unavailable += peer
+        try {
+            for (peer in chunk) {
+                if (requestSingleFallback(peer)) blocked += peer else unavailable += peer
+            }
+            return BatchBlockResult(blocked = blocked, unavailable = unavailable)
+        } finally {
+            if (blocked.isNotEmpty() || unavailable.isNotEmpty()) {
+                withContext(NonCancellable) {
+                    onChunkConfirmed(BatchBlockResult(blocked = blocked, unavailable = unavailable))
+                }
+            }
         }
-        return BatchBlockResult(blocked = blocked, unavailable = unavailable)
     }
 }
 
@@ -884,6 +897,12 @@ internal object MessageRequests {
             }
             result
         } catch (cancelled: CancellationException) {
+            if (confirmedLocal.isNotEmpty()) {
+                withContext(NonCancellable) {
+                    applyLocalBlocksBatch(chat, store, confirmedLocal)
+                    suspendRunCatching { chat.groups?.refresh() }
+                }
+            }
             throw cancelled
         } catch (error: Exception) {
             if (confirmedLocal.isNotEmpty()) {
@@ -921,6 +940,12 @@ internal object MessageRequests {
             }
             result
         } catch (cancelled: CancellationException) {
+            if (confirmedLocal.isNotEmpty()) {
+                withContext(NonCancellable) {
+                    applyLocalBlocksBatch(chat, store, confirmedLocal)
+                    suspendRunCatching { chat.groups?.refresh() }
+                }
+            }
             throw cancelled
         } catch (error: Exception) {
             if (confirmedLocal.isNotEmpty()) {

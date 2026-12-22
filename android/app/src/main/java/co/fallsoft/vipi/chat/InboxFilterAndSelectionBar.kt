@@ -3,7 +3,10 @@ package co.fallsoft.vipi.chat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -287,6 +291,7 @@ internal fun SyncInboxSelectionEffect(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InboxSelectionHeaderBar(
     selectedCount: Int,
@@ -295,40 +300,79 @@ internal fun InboxSelectionHeaderBar(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val fontScale = LocalDensity.current.fontScale
+    val selectAllLabel =
+        stringResource(
+            if (allVisibleSelected) R.string.inbox_deselect_all else R.string.inbox_select_all
+        )
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .heightIn(min = 48.dp)
-            .testTag("inbox-selection-header"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .testTag("inbox-selection-header")
     ) {
-        Text(
-            stringResource(R.string.inbox_selected_count, selectedCount),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
-        )
-        TextButton(
-            onClick = onToggleSelectAll,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-all"),
-        ) {
-            Text(
-                stringResource(
-                    if (allVisibleSelected) R.string.inbox_deselect_all
-                    else R.string.inbox_select_all
-                ),
-                maxLines = 1,
-            )
-        }
-        TextButton(
-            onClick = onDone,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-done"),
-        ) {
-            Text(stringResource(R.string.inbox_select_done), maxLines = 1)
+        val stacked = fontScale >= 1.3f || maxWidth < 380.dp
+        if (stacked) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.inbox_selected_count, selectedCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    TextButton(
+                        onClick = onToggleSelectAll,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-all"),
+                    ) {
+                        Text(selectAllLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(
+                        onClick = onDone,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-done"),
+                    ) {
+                        Text(
+                            stringResource(R.string.inbox_select_done),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.inbox_selected_count, selectedCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp),
+                )
+                TextButton(
+                    onClick = onToggleSelectAll,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-all"),
+                ) {
+                    Text(selectAllLabel, maxLines = 1)
+                }
+                TextButton(
+                    onClick = onDone,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-select-done"),
+                ) {
+                    Text(stringResource(R.string.inbox_select_done), maxLines = 1)
+                }
+            }
         }
     }
 }

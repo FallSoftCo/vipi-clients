@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -445,6 +447,7 @@ private fun MessageRequestsErrorBanner(errorText: String, onDismiss: () -> Unit)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageRequestsSheetHeader(
     selectMode: Boolean,
@@ -456,60 +459,101 @@ private fun MessageRequestsSheetHeader(
     onToggleSelectAll: () -> Unit,
     onDone: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text =
-                    if (selectMode) stringResource(R.string.inbox_selected_count, selectedCount)
-                    else stringResource(R.string.message_requests_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (selectMode) {
-                TextButton(
-                    onClick = onToggleSelectAll,
-                    enabled = !bulkBusy,
-                    modifier =
-                        Modifier.heightIn(min = 48.dp).testTag("message-requests-select-all"),
+    val fontScale = LocalDensity.current.fontScale
+    val title =
+        if (selectMode) stringResource(R.string.inbox_selected_count, selectedCount)
+        else stringResource(R.string.message_requests_title)
+    val selectAllLabel =
+        stringResource(
+            if (allVisibleSelected) R.string.inbox_deselect_all else R.string.inbox_select_all
+        )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+        val stacked = selectMode && (fontScale >= 1.3f || maxWidth < 380.dp)
+        Column(Modifier.fillMaxWidth()) {
+            if (stacked) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    TextButton(
+                        onClick = onToggleSelectAll,
+                        enabled = !bulkBusy,
+                        modifier =
+                            Modifier.heightIn(min = 48.dp).testTag("message-requests-select-all"),
+                    ) {
+                        Text(selectAllLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(
+                        onClick = onDone,
+                        enabled = !bulkBusy,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("message-requests-done"),
+                    ) {
+                        Text(
+                            stringResource(R.string.inbox_select_done),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        stringResource(
-                            if (allVisibleSelected) R.string.inbox_deselect_all
-                            else R.string.inbox_select_all
-                        ),
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                }
-                TextButton(
-                    onClick = onDone,
-                    enabled = !bulkBusy,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("message-requests-done"),
-                ) {
-                    Text(stringResource(R.string.inbox_select_done), maxLines = 1)
-                }
-            } else if (hasRows) {
-                TextButton(
-                    onClick = onEnterSelect,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("message-requests-select"),
-                ) {
-                    Text(stringResource(R.string.inbox_select_action), maxLines = 1)
+                    if (selectMode) {
+                        TextButton(
+                            onClick = onToggleSelectAll,
+                            enabled = !bulkBusy,
+                            modifier =
+                                Modifier.heightIn(min = 48.dp)
+                                    .testTag("message-requests-select-all"),
+                        ) {
+                            Text(selectAllLabel, maxLines = 1)
+                        }
+                        TextButton(
+                            onClick = onDone,
+                            enabled = !bulkBusy,
+                            modifier =
+                                Modifier.heightIn(min = 48.dp).testTag("message-requests-done"),
+                        ) {
+                            Text(stringResource(R.string.inbox_select_done), maxLines = 1)
+                        }
+                    } else if (hasRows) {
+                        TextButton(
+                            onClick = onEnterSelect,
+                            modifier =
+                                Modifier.heightIn(min = 48.dp).testTag("message-requests-select"),
+                        ) {
+                            Text(stringResource(R.string.inbox_select_action), maxLines = 1)
+                        }
+                    }
                 }
             }
-        }
-        if (!selectMode) {
-            Text(
-                stringResource(R.string.message_requests_sheet_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            if (!selectMode) {
+                Text(
+                    stringResource(R.string.message_requests_sheet_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
         }
     }
 }

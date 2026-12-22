@@ -454,9 +454,7 @@ internal fun ChatsInbox(
     val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
     val contacts = chat?.contacts.orEmpty()
     val hasNoAccountChats =
-        remember(acceptedPeerIds, contacts) {
-            BulkTriageRules.hasGuestPeers(acceptedPeerIds, contacts)
-        }
+        remember(mainRows, contacts) { hasMainInboxGuestPeers(mainRows, contacts) }
     LaunchedEffect(hasNoAccountChats) { if (!hasNoAccountChats) mgmt.noAccountOnly = false }
     val filteredRows =
         rememberInboxFilteredRows(
@@ -652,7 +650,10 @@ internal fun ChatsInbox(
                             activeSelected.size,
                         ),
                         { mgmt.filterMode = it },
-                        { mgmt.noAccountOnly = it },
+                        { enabled ->
+                            mgmt.noAccountOnly = enabled
+                            if (!enabled) mgmt.filterMode = InboxFilterMode.ALL
+                        },
                         {
                             mgmt.revealedKey = null
                             mgmt.selectMode = true
@@ -1148,6 +1149,15 @@ private fun InboxComposeFab(
         }
     }
 }
+
+internal fun hasMainInboxGuestPeers(
+    mainRows: List<InboxEntry>,
+    contacts: Map<UUID, ChatProfile>,
+): Boolean =
+    BulkTriageRules.hasGuestPeers(
+        mainRows.filterIsInstance<InboxEntry.Direct>().map { it.thread.peer },
+        contacts,
+    )
 
 internal sealed interface InboxEntry {
     val time: Long?

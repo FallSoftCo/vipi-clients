@@ -486,11 +486,11 @@ internal class ServiceClient(
         }
     }
 
-    private companion object {
-        const val MAX_COOLDOWN_WAIT_MS = 30_000L
-        val NON_REFRESHABLE_401_ERRORS =
+    internal companion object {
+        private const val MAX_COOLDOWN_WAIT_MS = 30_000L
+        private val NON_REFRESHABLE_401_ERRORS =
             setOf("device_revoked", "recent_sign_in_required", "guest_expired")
-        val QUOTA_CAP_429_ERRORS =
+        private val QUOTA_CAP_429_ERRORS =
             setOf(
                 "report_limit_reached",
                 "group_limit_reached",
@@ -498,11 +498,12 @@ internal class ServiceClient(
                 "username_change_cooldown",
             )
 
-        fun cooldownScope(path: String): String =
+        internal fun cooldownScope(path: String): String =
             when {
                 path.startsWith("/v1/reports") -> "reports"
                 path.startsWith("/v1/groups") -> "groups"
                 path.startsWith("/v1/invitations") -> "invitations"
+                path.startsWith("/v1/blocks/batch") -> "blocks-batch"
                 path.startsWith("/v1/blocks") -> "blocks"
                 path.startsWith("/v1/media") -> "media"
                 path.startsWith("/v1/keys") || path.startsWith("/v1/people") -> "keys"
