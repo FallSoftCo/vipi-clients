@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Anti-AI-slop static + Playwright gate for Vipi's marketing homepage."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "release" / "marketing-homepage"
+INDEX = SITE / "index.html"
+CSS = SITE / "home.css"
+JS = SITE / "home.js"
+DEMO_JS = SITE / "demo-conversation.js"
+
+CHROME_CANDIDATES = [
+    "/usr/bin/google-chrome",
+    "/home/ai/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "/home/ai/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome",
+]
+
+BANNED_JARGON = re.compile(
+    r"\b(?:LUFS|DSP|DTLS-SRTP|X3DH|Double Ratchet|Bergamot|ML Kit|Opus)\b|\.vpack\b",
+    re.I,
+)
+BANNED_EMOJI = re.compile(r"[✨🔒🎙🔊🛡⚓]")
+BANNED_DARK_HEX = re.compile(r"#(?:271928|1c131d|251926|17111a)\b", re.I)
+ANTI_SLOGAN = re.compile(
+    r"\b(?:not\s+(?:just|a|an|robotic|synthetic)|no\s+[^,.]{1,20},\s*no\s+[^,.]{1,20},\s*just)\b",
+    re.I,
+)
+MAX_999_RADII = 12
+MAX_DESKTOP_HEIGHT = 5200
+MAX_MOBILE_HEIGHT = 8500
+MAX_VISIBLE_BUTTONS = 20
+MAX_VISIBLE_WORDS = 550
+
+
+def parse_speakers_from_demo_js(text: str) -> dict[str, str]:
+    speakers: dict[str, str] = {}
+    m = re.search(r"export const studioVoiceData = (\{.*?\n\});", text, re.S)
+    if not m:
+        return speakers
+    block = m.group(1)
+    for cm in re.finditer(r"'([a-z]{2}-[a-z0-9-]+)': \{(.*?)\n    \},", block, re.S):
+        cid, body = cm.group(1), cm.group(2)
+        sm = re.search(r"speaker:\s*'([^']+)'", body)
+        if sm:
+            speakers[cid] = sm.group(1)
+    return speakers
+
+
+def static_checks() -> list[str]:
+    errors: list[str] = []
+    html = INDEX.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    demo_js = DEMO_JS.read_text(encoding="utf-8")
+
+    # Strip <dialog> from visible jargon check? Keep strict: zero anywhere in index/css/js
+    html_no_comments = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    html_visible = re.sub(r"<script.*?</script>|<style.*?</style>", "", html_no_comments, flags=re.S)
+
+    for name, content in [("index.html", html_visible), ("home.css", css), ("home.js", js)]:
+        jm = BANNED_JARGON.findall(content)
+        if jm:
+            errors.append(f"{name}: banned jargon found: {sorted(set(jm))}")
+        em = BANNED_EMOJI.findall(content)
+        if em:
+            errors.append(f"{name}: banned UI emoji chrome found: {sorted(set(em))}")
+
+    for name, content in [("index.html", html_no_comments), ("home.css", css)]:
+        dm = BANNED_DARK_HEX.findall(content)
+        if dm:
+            errors.append(f"{name}: banned dark SaaS gradient hex found: {sorted(set(dm))}")
+
+    if ".vs-dot" in css or "vs-dot" in html:
+        errors.append("Glowing status dot (.vs-dot) must not exist in homepage")
+
+    html_no_dialog = re.sub(r"<dialog.*?</dialog>", "", html_visible, flags=re.S)
+    for tag in re.findall(r"<(?:div|section|article)\b[^>]*\s+hidden(?:\s|=|>)[^>]*>", html_no_dialog):
+        errors.append(f"index.html: hidden showcase container found: {tag[:80]}")
+
+    for hm in re.finditer(r"<h[1-3]\b[^>]*>(.*?)</h[1-3]>", html_visible, re.S):
+        heading = re.sub(r"<[^>]+>", "", hm.group(1)).strip()
+        if ANTI_SLOGAN.search(heading):
+            errors.append(f"index.html: banned 'X, not Y' heading pattern: {heading!r}")
+
+    radii_count = css.count("border-radius: 999px")
+    if radii_count > MAX_999_RADII:
+        errors.append(f"home.css: border-radius: 999px count {radii_count} > {MAX_999_RADII}")
+
+    js_lines = len(js.splitlines())
+    if js_lines >= 500:
+        errors.append(f"home.js: {js_lines} LOC >= 500 LOC limit")
+
+    # Verify voice card speaker credits match demo-conversation.js
+    speakers = parse_speakers_from_demo_js(demo_js)
+    card_matches = re.findall(
+        r'<article class="voice-card"[^>]*data-clip="([^"]+)"[^>]*>(.*?)</article>',
+        html_visible,
+        re.S,
+    )
+    if len(card_matches) < 3:
+        errors.append(f"Expected >= 3 voice cards in #voices, found {len(card_matches)}")
+    for cid, body in card_matches:
+        expected = speakers.get(cid)
+        if not expected:
+            errors.append(f"Voice card {cid}: missing speaker metadata in demo-conversation.js")
+            continue
+        cm = re.search(r'class="voice-credit"[^>]*>(.*?)</', body, re.S)
+        shown = re.sub(r"<[^>]+>", "", cm.group(1)).strip() if cm else ""
+        if expected not in shown:
+            errors.append(f"Voice card {cid}: expected speaker {expected!r}, got {shown!r}")
+
+    return errors
+
+
+def find_chrome() -> str | None:
+    for path in CHROME_CANDIDATES:
+        if Path(path).exists():
+            return path
+    return None
+
+
+def runtime_checks() -> tuple[list[str], dict]:
+    errors: list[str] = []
+    report: dict = {}
+    chrome = find_chrome()
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        return [f"Playwright unavailable: {exc}"], report
+
+    srv = subprocess.Popen(
+        [sys.executable, "-m", "http.server", "18893", "--bind", "127.0.0.1"],
+        cwd=SITE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    time.sleep(0.45)
+    try:
+        with sync_playwright() as p:
+            launch_kwargs = {"executable_path": chrome} if chrome else {}
+            browser = p.chromium.launch(**launch_kwargs)
+            for name, vw, vh, max_h in [
+                ("desktop", 1440, 900, MAX_DESKTOP_HEIGHT),
+                ("mobile", 390, 844, MAX_MOBILE_HEIGHT),
+            ]:
+                page = browser.new_page(viewport={"width": vw, "height": vh})
+                console_errors: list[str] = []
+                page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: console_errors.append(str(e)))
+                page.goto("http://127.0.0.1:18893/", wait_until="networkidle")
+                page.wait_for_timeout(350)
+                # Scroll once so lazy images load before checking naturalWidth
+                page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+                page.wait_for_timeout(300)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(150)
+
+                data = page.evaluate(
+                    """() => {
+                      const btns = [...document.querySelectorAll('button')].filter(el => el.offsetParent !== null);
+                      const brokenImgs = [...document.querySelectorAll('img')]
+                        .filter(img => {
+                          const style = window.getComputedStyle(img);
+                          const hiddenAncestor = img.closest('[hidden], dialog:not([open])');
+                          if (hiddenAncestor || style.display === 'none' || img.offsetParent === null) return false;
+                          return img.naturalWidth === 0;
+                        })
+                        .map(img => img.getAttribute('src'));
+                      const dotViolations = [];
+                      for (const el of document.querySelectorAll('p, span, strong, h1, h2, h3, h4, li, button, a, figcaption')) {
+                        if (el.closest('dialog, script, style, #languages')) continue;
+                        if (el.offsetParent === null) continue;
+                        const direct = [...el.childNodes]
+                          .filter(n => n.nodeType === Node.TEXT_NODE)
+                          .map(n => n.nodeValue || '')
+                          .join(' ');
+                        const dots = (direct.match(/·/g) || []).length;
+                        if (dots > 1) dotViolations.push({ tag: el.tagName, text: direct.trim().slice(0, 80), dots });
+                      }
+                      const clone = document.body.cloneNode(true);
+                      clone.querySelectorAll('#languages, script, style, svg, dialog, option, [hidden]').forEach(n => n.remove());
+                      const words = (clone.textContent || '').trim().split(/\\s+/).filter(Boolean).length;
+                      return {
+                        scrollHeight: document.documentElement.scrollHeight,
+                        scrollWidth: document.documentElement.scrollWidth,
+                        innerWidth: window.innerWidth,
+                        visibleButtons: btns.length,
+                        brokenImgs,
+                        dotViolations,
+                        visibleWordsExclLangs: words,
+                      };
+                    }"""
+                )
+                data["consoleErrors"] = console_errors
+                report[name] = data
+
+                if data["scrollHeight"] > max_h:
+                    errors.append(f"{name}: scrollHeight {data['scrollHeight']}px > {max_h}px")
+                if data["scrollWidth"] > data["innerWidth"]:
+                    errors.append(f"{name}: horizontal overflow {data['scrollWidth']} > {data['innerWidth']}")
+                if data["visibleButtons"] > MAX_VISIBLE_BUTTONS:
+                    errors.append(f"{name}: visible buttons {data['visibleButtons']} > {MAX_VISIBLE_BUTTONS}")
+                if data["visibleWordsExclLangs"] > MAX_VISIBLE_WORDS:
+                    errors.append(f"{name}: visible words {data['visibleWordsExclLangs']} > {MAX_VISIBLE_WORDS}")
+                if data["brokenImgs"]:
+                    errors.append(f"{name}: broken images: {data['brokenImgs']}")
+                if data["dotViolations"]:
+                    errors.append(f"{name}: >1 middle-dot in element: {data['dotViolations'][:3]}")
+                if console_errors:
+                    errors.append(f"{name}: console errors: {console_errors}")
+                page.close()
+            browser.close()
+    finally:
+        srv.terminate()
+        srv.wait()
+    return errors, report
+
+
+def main() -> int:
+    errors = static_checks()
+    rt_errors, report = runtime_checks()
+    errors.extend(rt_errors)
+
+    print(json.dumps(report, indent=2))
+    print(f"home.css border-radius:999px={CSS.read_text().count('border-radius: 999px')} home.js LOC={len(JS.read_text().splitlines())}")
+    if errors:
+        print("\nFAILED:")
+        for e in errors:
+            print(f"  - {e}")
+        return 1
+    print("\nPASS: check-marketing-homepage.py")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
