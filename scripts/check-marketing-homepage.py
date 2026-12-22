@@ -110,9 +110,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: expected 55 /learn/ links")
                 span = page.evaluate("() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight")
                 states = {}
-                for frac in [0.00, 0.12, 0.165, 0.285, 0.415, 0.488, 0.648, 0.725, 0.865, 0.925, 0.99]:
+                for frac in [0.00, 0.055, 0.12, 0.165, 0.285, 0.358, 0.415, 0.488, 0.648, 0.725, 0.865, 0.925, 0.99]:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
-                    page.wait_for_timeout(160 if frac >= 0.95 else 110)
+                    page.wait_for_timeout(180 if frac >= 0.95 else 110)
                     states[frac] = page.evaluate("""() => {
                       const pf = document.querySelector('#main-photo-frame')?.getBoundingClientRect();
                       const dm = document.getElementById('pc-dm');
@@ -124,21 +124,30 @@ def runtime_checks() -> tuple[list[str], dict]:
                         halo: parseFloat(getComputedStyle(document.getElementById('brain-halo-grp')).opacity),
                         pHomeVis: getComputedStyle(document.getElementById('p-home')).visibility,
                         pCityVis: getComputedStyle(document.getElementById('p-city')).visibility,
+                        isoCityTf: document.getElementById('iso-city-rig').style.transform,
                         dmTf: dm ? dm.style.transform : '',
                         grpTf: grp ? grp.style.transform : '',
-                        composeTf: document.getElementById('ly-compose').style.transform,
+                        composeTf: document.getElementById('pc-maya').style.transform,
+                        tableTf: document.getElementById('main-photo-frame').style.transform,
                         libroOp: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--book')).opacity),
                         tag: parseFloat(getComputedStyle(document.querySelector('.f-obj-tag--coffee')).opacity),
                         pfCenterDelta: pf ? Math.abs((pf.left + pf.width / 2) - window.innerWidth / 2) : 999,
+                        pfBottom: pf ? pf.bottom : 0,
+                        ctaTop: document.querySelector('#finale-cta h2')?.getBoundingClientRect().top ?? 9999,
+                        gatherBottom: document.querySelector('.gather-row')?.getBoundingClientRect().bottom ?? 0,
                         fab: document.getElementById('download-fab').classList.contains('is-shown'),
                         overflow: document.documentElement.scrollWidth > window.innerWidth,
                         broken: [...document.querySelectorAll('img')].filter(i => i.naturalWidth === 0 && i.getAttribute('loading') !== 'lazy').map(i => i.src),
                       };
                     }""")
+                if "rotateX(" not in states[0.055]["composeTf"]:
+                    errors.append(f"{label}: compose phone did not tilt isometrically at p=0.055: {states[0.055]['composeTf']}")
                 if not states[0.12]["typed"]:
                     errors.append(f"{label}: typing did not start by p=0.12")
                 if "scale(1)" in states[0.165]["composeTf"] or "translate3d" not in states[0.165]["composeTf"]:
                     errors.append(f"{label}: compose phone did not shrink/move to NYC pin at p=0.165: {states[0.165]['composeTf']}")
+                if "rotateX(" not in states[0.358]["isoCityTf"] or "rotateZ(" not in states[0.358]["isoCityTf"]:
+                    errors.append(f"{label}: city map did not tilt isometrically at p=0.358: {states[0.358]['isoCityTf']}")
                 if states[0.415]["pHomeVis"] != "visible":
                     errors.append(f"{label}: portal home window not visible at p=0.415")
                 for after in (0.488, 0.648, 0.865, 0.99):
@@ -154,8 +163,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: FAB visibility wrong (mid={states[0.285]['fab']}, end={states[0.99]['fab']})")
                 if states[0.925]["tag"] < 0.98 or states[0.925]["libroOp"] < 0.98:
                     errors.append(f"{label}: photo tag opacity < 0.98 at p=0.925 (coffee={states[0.925]['tag']}, book={states[0.925]['libroOp']})")
+                if "rotateX(" not in states[0.99]["tableTf"]:
+                    errors.append(f"{label}: finale photo did not tilt into tabletop at p=0.99: {states[0.99]['tableTf']}")
                 if states[0.99]["pfCenterDelta"] > 6:
                     errors.append(f"{label}: finale photo off-center by {states[0.99]['pfCenterDelta']:.1f}px")
+                if label == "desktop" and states[0.99]["pfBottom"] >= states[0.99]["ctaTop"] - 4:
+                    errors.append(f"{label}: finale tabletop overlaps headline (tableBottom={states[0.99]['pfBottom']:.1f}, ctaTop={states[0.99]['ctaTop']:.1f})")
                 if any(s["overflow"] for s in states.values()):
                     errors.append(f"{label}: horizontal overflow detected")
                 if any(s["broken"] for s in states.values()):

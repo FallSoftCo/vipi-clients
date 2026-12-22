@@ -20,11 +20,11 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=787538ec8366" />
+    <link rel="stylesheet" href="/home.css?v=17849398db79" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=91d819d788e5" />
-    <link rel="modulepreload" href="/film-engine.js?v=e20942f11d82" />
-    <script type="module" src="/home.js?v=a056b855db2c"></script>
+    <link rel="modulepreload" href="/film-engine.js?v=ab802d61ae36" />
+    <script type="module" src="/home.js?v=8e69fd4e6edc"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -32,6 +32,7 @@
       <symbol id="i-ios" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></symbol>
       <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.95 6.45a.7.7 0 0 1 1.2-.7l1.7 2.95a9.2 9.2 0 0 1 4.3 0l1.7-2.95a.7.7 0 0 1 1.2.7l-1.7 2.93A9.2 9.2 0 0 1 21 18c0 .83-.67 1.5-1.5 1.5h-15C3.67 19.5 3 18.83 3 18a9.2 9.2 0 0 1 5.65-8.62L6.95 6.45zM8.5 14.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></symbol>
       <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     </svg>
 
     <a class="skip" href="#main">Skip to content</a>
@@ -51,18 +52,28 @@
             </div>
           </header>
 
-          <!-- Shared full-viewport globe layer (match-cuts & Google-Earth zooms) -->
+          <!-- Full-viewport Natural Earth 110m globe layer -->
           <div class="layer layer--globe" id="ly-globe">
             <canvas id="film-globe-canvas" width="1440" height="900" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
           </div>
 
-          <!-- Hand-inked aerial city map & cozy house facade portal (zooms smoothly straight through the glowing window!) -->
+          <!-- Multi-strata ISOMETRIC city map -> rising 3D house & parting window portal -->
           <div class="layer layer--portal" id="ly-portal" aria-hidden="true">
-            <img class="portal-city" id="p-city" src="/assets/art/city-map.svg?v=dfbb9affb27f" alt="" width="640" height="640" loading="eager" decoding="async" />
-            <img class="portal-home" id="p-home" src="/assets/art/home-facade.svg?v=d701e746c794" alt="" width="480" height="460" loading="eager" decoding="async" />
+            <div class="iso-city-rig" id="iso-city-rig">
+              <img class="portal-city" id="p-city" src="/assets/art/city-map.svg?v=dfbb9affb27f" alt="" width="640" height="640" loading="eager" decoding="async" />
+              <div class="iso-extrude iso-ex-a"></div>
+              <div class="iso-extrude iso-ex-b"></div>
+              <div class="iso-extrude iso-ex-c"></div>
+              <div class="iso-beacon-ring"></div>
+            </div>
+            <div class="portal-home-rig" id="portal-home-rig">
+              <img class="portal-home" id="p-home" src="/assets/art/home-facade.svg?v=d701e746c794" alt="" width="480" height="460" loading="eager" decoding="async" />
+            </div>
+            <div class="win-wing win-wing--l" id="win-wing-l"></div>
+            <div class="win-wing win-wing--r" id="win-wing-r"></div>
           </div>
 
-          <!-- Title frame (flies past lens into Maya's chat) -->
+          <!-- Hero Title frame (pitches over camera into Maya's isometric phone) -->
           <div class="layer layer--title" id="ly-title">
             <h1 id="headline">Fluency with friends.</h1>
             <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
@@ -80,114 +91,139 @@
             <p class="scroll-hint" id="film-scroll-hint">Scroll ↓</p>
           </div>
 
-          <!-- Maya's composing phone (shrinks physically straight into the NYC pin on the globe!) -->
-          <div class="layer" id="ly-compose">
-            <div class="phone-card" id="pc-maya">
-              <div class="phone-head"><strong>Maya</strong><span>French</span></div>
-              <div class="compose-row">
-                <div class="bubble-box"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></div>
-                <span class="send-dot" id="f-mom-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+          <!-- Maya's 3D phone chassis (starts isometric angled -> straightens -> launches encrypted capsule!) -->
+          <div class="layer layer--compose" id="ly-compose">
+            <div class="phone-chassis" id="pc-maya">
+              <span class="chassis-slab" aria-hidden="true"></span>
+              <span class="chassis-notch" aria-hidden="true"></span>
+              <div class="phone-screen">
+                <div class="phone-head"><strong>Maya</strong><span>French</span></div>
+                <div class="compose-row">
+                  <div class="bubble-box"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></div>
+                  <span class="send-dot" id="f-mom-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+                </div>
+                <p class="phone-foot" id="f-mom-state">Typing in English</p>
               </div>
-              <p class="phone-foot" id="f-mom-state">Typing in English</p>
+              <div class="flying-cipher" id="flying-cipher" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>
+                <span>9f3a c10e 7b28</span>
+              </div>
             </div>
           </div>
 
-          <!-- SINGLE CONNECTED INTERIOR STAGE: Room wall + Side-profile silhouette w/ glowing brain + Phone + PiP + Group push-nav -->
+          <!-- UNIFIED 3D CONNECTED ROOM: Back wall + Floor rug + Whole-person Reader + Docked Device Viewport + Hinged 3D Voice PiP -->
           <div class="layer layer--room" id="ly-room">
-            <div class="room-backdrop" id="room-backdrop" aria-hidden="true">
-              <img class="room-window-art" src="/assets/art/room-window.svg?v=d3164b9843b2" alt="" width="260" height="320" loading="eager" decoding="async" />
-              <div class="room-rug"></div>
-              <div class="room-floor"></div>
-            </div>
-
-            <!-- Hand-drawn CC0 Open Doodles whole-person seated side profile (facing right, holding device, coffee & plant) + glowing golden side-profile brain -->
-            <div class="profile-rig" id="profile-rig">
-              <div class="reader-stage">
-                <img class="reader-art" src="/assets/art/reader-side.svg?v=712a5384e43c" alt="Seated side-profile reader smiling at phone beside coffee and plant" width="1024" height="768" loading="eager" decoding="async" />
-                <div class="brain-xray-anchor" id="brain-halo-grp" aria-hidden="true">
-                  <span class="xray-halo xray-halo--outer"></span>
-                  <span class="xray-halo xray-halo--mid"></span>
-                  <span class="xray-halo xray-halo--skull"></span>
-                  <img class="brain-glow-img" id="brain-profile-solid" src="/assets/art/brain-glow.svg?v=14954501a4e6" alt="" width="36" height="36" loading="eager" decoding="async" />
-                  <svg class="brain-sparks-svg" id="brain-sparks" viewBox="0 0 120 120" aria-hidden="true">
-                    <circle cx="22" cy="18" r="3.6" class="f-gold-fill"/>
-                    <circle cx="62" cy="8" r="3" class="f-coral-fill"/>
-                    <circle cx="98" cy="24" r="3.4" class="f-gold-fill"/>
-                    <circle cx="14" cy="54" r="2.6" class="f-gold-fill"/>
-                    <circle cx="108" cy="58" r="2.8" class="f-coral-fill"/>
-                  </svg>
+            <div class="room-world" id="room-world">
+              <div class="room-wall" id="room-wall" aria-hidden="true">
+                <img class="room-window-art" src="/assets/art/room-window.svg?v=d3164b9843b2" alt="" width="260" height="320" loading="eager" decoding="async" />
+                <div class="wall-print">
+                  <span class="wp-sun"></span>
+                  <span class="wp-hill"></span>
                 </div>
+                <div class="room-baseboard"></div>
               </div>
-            </div>
-
-            <!-- Interactive Phone Stage (DM screen <-> Group Chat physical push-nav slide!) -->
-            <div class="phone-deck" id="phone-deck">
-              <div class="phone-card phone-card--dm" id="pc-dm">
-                <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Decrypted on device</span></div>
-                <div class="bubble-box bubble-box--in" id="f-rec-bubble">Waiting…</div>
-                <div class="dm-foot-row">
-                  <p class="phone-foot phone-foot--sage" id="f-rec-state">Unscrambling privately</p>
-                  <span class="react-chip" id="f-react-chip">♥</span>
-                </div>
-                <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
+              <div class="room-floor-plane" id="room-floor" aria-hidden="true">
+                <div class="room-rug"></div>
               </div>
 
-              <div class="phone-card phone-card--group" id="pc-group">
-                <div class="phone-head"><strong>Dinner Crew</strong><span>5 friends</span></div>
-                <p class="grp-peek">Maya · “Still on for 8?”</p>
-                <div class="grp-vn" id="f-grp-vn">
-                  <span class="vn-dot" aria-hidden="true"></span>
-                  <svg class="vn-mini" viewBox="0 0 110 24" aria-hidden="true">
-                    <rect class="f-vn-bar" x="2" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="12" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="22" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="32" y="2" width="5" height="20" rx="2.5"/><rect class="f-vn-bar" x="42" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="52" y="4" width="5" height="16" rx="2.5"/><rect class="f-vn-bar" x="62" y="7" width="5" height="10" rx="2.5"/><rect class="f-vn-bar" x="72" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="82" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="92" y="5" width="5" height="14" rx="2.5"/>
-                  </svg>
-                  <span class="vn-cap">“Grab us a <mark lang="de">Tisch</mark>!”</span>
-                </div>
-                <div class="grp-photo" id="f-grp-photo">
-                  <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Café table photo attached to group chat" width="960" height="720" loading="eager" decoding="async" />
-                  <span class="send-dot grp-send" id="f-grp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+              <!-- Continuous seated side-profile reader (CC0 Open Doodles) staying live in the room! -->
+              <div class="profile-rig" id="profile-rig">
+                <div class="reader-stage">
+                  <img class="reader-art" src="/assets/art/reader-side.svg?v=712a5384e43c" alt="Seated side-profile reader smiling at phone beside coffee and plant" width="1024" height="768" loading="eager" decoding="async" />
+                  <span class="hand-screen-anchor" id="hand-screen-anchor" aria-hidden="true"></span>
+                  <div class="brain-xray-anchor" id="brain-halo-grp" aria-hidden="true">
+                    <span class="xray-halo xray-halo--outer"></span>
+                    <span class="xray-halo xray-halo--mid"></span>
+                    <span class="xray-halo xray-halo--skull"></span>
+                    <img class="brain-glow-img" id="brain-profile-solid" src="/assets/art/brain-glow.svg?v=14954501a4e6" alt="" width="36" height="36" loading="eager" decoding="async" />
+                    <svg class="brain-sparks-svg" id="brain-sparks" viewBox="0 0 120 120" aria-hidden="true">
+                      <circle cx="22" cy="18" r="3.6" class="f-gold-fill"/>
+                      <circle cx="62" cy="8" r="3" class="f-coral-fill"/>
+                      <circle cx="98" cy="24" r="3.4" class="f-gold-fill"/>
+                      <circle cx="14" cy="54" r="2.6" class="f-gold-fill"/>
+                      <circle cx="108" cy="58" r="2.8" class="f-coral-fill"/>
+                    </svg>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Studio Voice PiP (hinges/slides physically off the tapped word beside DM phone) -->
-            <div class="pip-card" id="f-pip-card">
-              <div class="pip-tether" aria-hidden="true"></div>
-              <div class="pip-studio" aria-hidden="true">
-                <div class="pip-avatar"><img src="/assets/art/voice-speaker.svg?v=3fd47234944d" alt="" width="704" height="704" loading="eager" decoding="async" /></div>
-                <span class="pip-mic-badge"><img src="/assets/art/ic-mic.svg?v=40927c33df0f" alt="" width="24" height="24" loading="eager" decoding="async" /></span>
-              </div>
-              <div class="pip-body">
-                <p class="pip-word" id="f-pip-word" lang="ja">コーヒー</p>
-                <p class="pip-meta" id="f-pip-meta">kōhī — coffee</p>
-                <svg class="pip-wf" id="f-pip-wf" viewBox="0 0 180 32" aria-hidden="true">
-                  <rect x="2" y="13" width="6" height="6" rx="3"/><rect x="14" y="10" width="6" height="12" rx="3"/><rect x="26" y="4" width="6" height="24" rx="3"/><rect x="38" y="6" width="6" height="20" rx="3"/><rect x="50" y="9" width="6" height="14" rx="3"/><rect x="62" y="13" width="6" height="6" rx="3"/><rect x="74" y="8" width="6" height="16" rx="3"/><rect x="86" y="3" width="6" height="26" rx="3"/><rect x="98" y="5" width="6" height="22" rx="3"/><rect x="110" y="7" width="6" height="18" rx="3"/><rect x="122" y="10" width="6" height="12" rx="3"/><rect x="134" y="13" width="6" height="6" rx="3"/><rect x="146" y="14" width="6" height="4" rx="2"/><rect x="158" y="14" width="6" height="4" rx="2"/>
-                </svg>
-                <div class="pip-controls">
-                  <button type="button" class="pip-play" id="f-pip-play" data-hear-clip="ja-kohi" aria-pressed="false" aria-label="Play native pronunciation">
-                    <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
-                    <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
-                  </button>
-                  <button type="button" class="pip-slow" id="f-pip-slow" aria-pressed="false">0.7×</button>
-                  <button type="button" class="pip-credit-link" data-open-credits>Credits</button>
+              <!-- Real Smartphone Bezel Viewport: DM slides LEFT inside screen while Group slides IN from RIGHT -->
+              <div class="phone-deck-3d" id="phone-deck">
+                <div class="phone-chassis phone-chassis--room">
+                  <span class="chassis-slab" aria-hidden="true"></span>
+                  <span class="chassis-notch" aria-hidden="true"></span>
+                  <div class="phone-screen phone-screen--nav">
+                    <div class="nav-card nav-card--dm" id="pc-dm">
+                      <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Decrypted on device</span></div>
+                      <div class="bubble-box bubble-box--in" id="f-rec-bubble">Waiting…</div>
+                      <div class="dm-foot-row">
+                        <p class="phone-foot phone-foot--sage" id="f-rec-state">Unscrambling privately</p>
+                        <span class="react-chip" id="f-react-chip">♥</span>
+                      </div>
+                      <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
+                    </div>
+
+                    <div class="nav-card nav-card--group" id="pc-group">
+                      <div class="phone-head"><strong>Dinner Crew</strong><span>5 friends</span></div>
+                      <p class="grp-peek">Maya · “Still on for 8?”</p>
+                      <div class="grp-vn" id="f-grp-vn">
+                        <span class="vn-dot" aria-hidden="true"></span>
+                        <svg class="vn-mini" viewBox="0 0 110 24" aria-hidden="true">
+                          <rect class="f-vn-bar" x="2" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="12" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="22" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="32" y="2" width="5" height="20" rx="2.5"/><rect class="f-vn-bar" x="42" y="6" width="5" height="12" rx="2.5"/><rect class="f-vn-bar" x="52" y="4" width="5" height="16" rx="2.5"/><rect class="f-vn-bar" x="62" y="7" width="5" height="10" rx="2.5"/><rect class="f-vn-bar" x="72" y="3" width="5" height="18" rx="2.5"/><rect class="f-vn-bar" x="82" y="8" width="5" height="8" rx="2.5"/><rect class="f-vn-bar" x="92" y="5" width="5" height="14" rx="2.5"/>
+                        </svg>
+                        <span class="vn-cap">“Grab us a <mark lang="de">Tisch</mark>!”</span>
+                      </div>
+                      <div class="grp-photo" id="f-grp-photo">
+                        <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Café table photo attached to group chat" width="960" height="720" loading="eager" decoding="async" />
+                        <span class="send-dot grp-send" id="f-grp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <p class="pip-speaker" id="f-pip-speaker">Japanese · Fukujinzuke</p>
+
+                <!-- 3D Hinged Studio Voice PiP (folds open physically from the right edge of the phone!) -->
+                <div class="pip-card" id="f-pip-card">
+                  <div class="pip-studio" aria-hidden="true">
+                    <div class="pip-avatar"><img src="/assets/art/voice-speaker.svg?v=3fd47234944d" alt="" width="704" height="704" loading="eager" decoding="async" /></div>
+                    <span class="pip-mic-badge"><img src="/assets/art/ic-mic.svg?v=40927c33df0f" alt="" width="24" height="24" loading="eager" decoding="async" /></span>
+                  </div>
+                  <div class="pip-body">
+                    <p class="pip-word" id="f-pip-word" lang="ja">コーヒー</p>
+                    <p class="pip-meta" id="f-pip-meta">kōhī — coffee</p>
+                    <svg class="pip-wf" id="f-pip-wf" viewBox="0 0 180 32" aria-hidden="true">
+                      <rect x="2" y="13" width="6" height="6" rx="3"/><rect x="14" y="10" width="6" height="12" rx="3"/><rect x="26" y="4" width="6" height="24" rx="3"/><rect x="38" y="6" width="6" height="20" rx="3"/><rect x="50" y="9" width="6" height="14" rx="3"/><rect x="62" y="13" width="6" height="6" rx="3"/><rect x="74" y="8" width="6" height="16" rx="3"/><rect x="86" y="3" width="6" height="26" rx="3"/><rect x="98" y="5" width="6" height="22" rx="3"/><rect x="110" y="7" width="6" height="18" rx="3"/><rect x="122" y="10" width="6" height="12" rx="3"/><rect x="134" y="13" width="6" height="6" rx="3"/><rect x="146" y="14" width="6" height="4" rx="2"/><rect x="158" y="14" width="6" height="4" rx="2"/>
+                    </svg>
+                    <div class="pip-controls">
+                      <button type="button" class="pip-play" id="f-pip-play" data-hear-clip="ja-kohi" aria-pressed="false" aria-label="Play native pronunciation">
+                        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                        <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+                      </button>
+                      <button type="button" class="pip-slow" id="f-pip-slow" aria-pressed="false">0.7×</button>
+                      <button type="button" class="pip-credit-link" data-open-credits>Credits</button>
+                    </div>
+                    <p class="pip-speaker" id="f-pip-speaker">Japanese · Fukujinzuke</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Shared Photo Immersion -> Pulls back into Finale Gathering centerpiece! -->
+          <!-- Isometric Photo Immersion -> Lays flat as ONE shared wooden café tabletop surrounded by 5 friends! -->
           <div class="layer layer--photo-finale" id="ly-photo-finale">
             <div class="photo-imm-wrap" id="photo-imm-wrap">
-              <div class="photo-frame" id="main-photo-frame">
+              <div class="photo-table-3d" id="main-photo-frame">
+                <div class="photo-slab" aria-hidden="true"></div>
                 <img src="/assets/photo-vision-demo.webp?v=5ecc90a31d27" alt="Sunlit wooden café table with plant, coffee, bread, and book" width="960" height="720" loading="eager" decoding="async" />
-                <div class="f-obj-box f-obj-box--plant" aria-hidden="true"></div>
-                <div class="f-obj-box f-obj-box--coffee" aria-hidden="true"></div>
-                <div class="f-obj-box f-obj-box--bread" aria-hidden="true"></div>
-                <div class="f-obj-box f-obj-box--book" aria-hidden="true"></div>
-                <button type="button" class="f-obj-tag f-obj-tag--plant" data-hear-clip="es-planta" aria-pressed="false" aria-label="Hear Planta"><strong>Planta</strong><span>plant</span></button>
-                <button type="button" class="f-obj-tag f-obj-tag--coffee" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café"><strong>Café</strong><span>coffee</span></button>
-                <button type="button" class="f-obj-tag f-obj-tag--bread" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan"><strong>Pan</strong><span>bread</span></button>
-                <button type="button" class="f-obj-tag f-obj-tag--book" data-hear-clip="es-libro" aria-pressed="false" aria-label="Hear Libro"><strong>Libro</strong><span>book</span></button>
+                <div class="photo-labels-3d" id="photo-labels-3d">
+                  <div class="f-obj-box f-obj-box--plant" aria-hidden="true"></div>
+                  <div class="f-obj-box f-obj-box--coffee" aria-hidden="true"></div>
+                  <div class="f-obj-box f-obj-box--bread" aria-hidden="true"></div>
+                  <div class="f-obj-box f-obj-box--book" aria-hidden="true"></div>
+                  <button type="button" class="f-obj-tag f-obj-tag--plant" data-hear-clip="es-planta" aria-pressed="false" aria-label="Hear Planta"><strong>Planta</strong><span>plant</span></button>
+                  <button type="button" class="f-obj-tag f-obj-tag--coffee" data-hear-clip="es-cafe" aria-pressed="false" aria-label="Hear Café"><strong>Café</strong><span>coffee</span></button>
+                  <button type="button" class="f-obj-tag f-obj-tag--bread" data-hear-clip="es-pan" aria-pressed="false" aria-label="Hear Pan"><strong>Pan</strong><span>bread</span></button>
+                  <button type="button" class="f-obj-tag f-obj-tag--book" data-hear-clip="es-libro" aria-pressed="false" aria-label="Hear Libro"><strong>Libro</strong><span>book</span></button>
+                </div>
               </div>
               <div class="photo-side" id="photo-side">
                 <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Chalkboard menu showing Café, Té, Pan, and Agua" width="960" height="720" loading="eager" decoding="async" />
@@ -196,8 +232,9 @@
               </div>
             </div>
 
-            <!-- 5 friends literally walk/glide in from left & right edges to gather around the table! -->
+            <!-- Unified Café Gathering: 5 friends seated in a depth arc behind the isometric tabletop! -->
             <div class="finale-gather" id="finale-gather">
+              <div class="table-glow-shadow" id="table-shadow" aria-hidden="true"></div>
               <div class="gather-row">
                 <div class="g-friend g-friend--l2"><span class="g-bub bub-gold">Mambo!</span><span class="peep-badge"><img src="/assets/art/friend-sw.svg?v=58da21c087b1" alt="Friend speaking Swahili" width="704" height="704" loading="eager" decoding="async"/></span></div>
                 <div class="g-friend g-friend--l1"><span class="g-bub bub-mint" lang="ja">コーヒー</span><span class="peep-badge"><img src="/assets/art/friend-jp.svg?v=f7a4ed185e98" alt="Friend speaking Japanese" width="704" height="704" loading="eager" decoding="async"/></span></div>

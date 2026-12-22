@@ -1,4 +1,4 @@
-/* Continuous Spatial Camera Engine — zero blank fades, match-cuts & Google-Earth zooms */
+/* Unified 3D Isometric Camera Engine — continuous one-take transitions, real bezels & shared tabletop */
 import { VipiGlobe } from './globe-renderer.js?v=91d819d788e5';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -56,14 +56,20 @@ export function initFilm(clips = {}) {
 
   const lyTitle = document.getElementById('ly-title');
   const lyCompose = document.getElementById('ly-compose');
+  const pcMaya = document.getElementById('pc-maya');
+  const flyCipher = document.getElementById('flying-cipher');
   const lyGlobe = document.getElementById('ly-globe');
   const lyPortal = document.getElementById('ly-portal');
-  const lyRoom = document.getElementById('ly-room');
-  const lyPF = document.getElementById('ly-photo-finale');
-
+  const isoCityRig = document.getElementById('iso-city-rig');
   const pCity = document.getElementById('p-city');
+  const homeRig = document.getElementById('portal-home-rig');
   const pHome = document.getElementById('p-home');
-  const roomBg = document.getElementById('room-backdrop');
+  const winL = document.getElementById('win-wing-l');
+  const winR = document.getElementById('win-wing-r');
+
+  const lyRoom = document.getElementById('ly-room');
+  const roomWall = document.getElementById('room-wall');
+  const roomFloor = document.getElementById('room-floor');
   const profileRig = document.getElementById('profile-rig');
   const brainHalo = document.getElementById('brain-halo-grp');
   const brainSolid = document.getElementById('brain-profile-solid');
@@ -91,10 +97,14 @@ export function initFilm(clips = {}) {
   const grpSend = document.getElementById('f-grp-send');
   const grpVnBars = [...document.querySelectorAll('.f-vn-bar')];
 
+  const lyPF = document.getElementById('ly-photo-finale');
   const photoWrap = document.getElementById('photo-imm-wrap');
+  const photoFrame = document.getElementById('main-photo-frame');
+  const photoLabels = document.getElementById('photo-labels-3d');
   const photoSide = document.getElementById('photo-side');
   const photoTags = [...document.querySelectorAll('.f-obj-box, .f-obj-tag')];
   const finaleGather = document.getElementById('finale-gather');
+  const tableShadow = document.getElementById('table-shadow');
   const finaleCta = document.getElementById('finale-cta');
   const friends = [...document.querySelectorAll('.g-friend')];
 
@@ -133,7 +143,7 @@ export function initFilm(clips = {}) {
       ['Write in your own language.', 'Your friends never have to switch.'],
       ['One messenger. 55 languages.', 'Every highlighted country has speakers on Vipi.'],
       ['Locked before it leaves.', 'Only scrambled ciphertext crosses our servers.'],
-      ['Diving straight home.', 'From region to city, straight into your friend’s phone.'],
+      ['Diving straight home.', 'From region to city, straight through your friend’s window.'],
       [`Translated into ${cfg.name}.`, 'Shallow swaps words. Deep translates the whole message.'],
       ['Hear real native voices.', 'Tap any word to hear it at normal or 0.7× speed.'],
       ['Words stick in context.', 'You acquire a language from chats you care about.'],
@@ -145,7 +155,6 @@ export function initFilm(clips = {}) {
     ];
     if (capTitle) capTitle.textContent = rows[i][0];
     if (capSub) capSub.textContent = rows[i][1];
-    if (capBox) capBox.style.opacity = i === 0 || i === 12 ? '0' : '1';
   }
 
   function render(p) {
@@ -158,20 +167,19 @@ export function initFilm(clips = {}) {
     let beat = 0;
     for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
-    // Keep caption completely clear while camera dives through the full-bleed house window portal
     if (capBox) {
-      const capDim = (beat === 0 || beat === 12) ? 0 : (1 - seg(p, 0.39, 0.405) * (1 - seg(p, 0.432, 0.448)));
+      const capDim = (beat === 0 || beat === 12) ? 0 : (1 - seg(p, 0.388, 0.402) * (1 - seg(p, 0.435, 0.452)));
       capBox.style.opacity = capDim.toFixed(3);
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
-    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.04));
+    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.035));
     if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.925);
 
-    // === 0 -> 1: Title flies past lens as Maya's phone rises into center ===
-    const tFly = easeIO(seg(p, 0.02, 0.075));
-    showEl(lyTitle, p < 0.085, 1 - seg(tFly, 0.22, 0.85), `translate3d(0, ${lerp(0, -vh * 0.26, tFly).toFixed(1)}px, 0) scale(${logZoom(1, 2.05, tFly).toFixed(3)})`);
+    // === 0 -> 1: Title pitches overhead into Maya's isometric phone chassis ===
+    const tFly = easeIO(seg(p, 0.018, 0.075));
+    showEl(lyTitle, p < 0.085, 1 - seg(tFly, 0.25, 0.85), `translate3d(0, ${lerp(0, -vh * 0.22, tFly).toFixed(1)}px, ${(tFly * 240).toFixed(1)}px) rotateX(${lerp(0, 32, tFly).toFixed(1)}deg)`);
 
-    // === Globe state (used for match-cuts at BOTH Beat 1->2->3->4 AND Beat 9->10->11) ===
+    // === Globe state (Beat 1->4 AND Beat 9->11 match-cuts) ===
     const gPhase1 = p < 0.5;
     let gLon = -55, gLat = 24, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gOp = 0;
     if (gPhase1 && p > 0.135 && p < 0.375) {
@@ -180,7 +188,7 @@ export function initFilm(clips = {}) {
       const dive = easeIO(seg(p, 0.305, 0.365));
       gLon = lerp(-55, cfg.destLon, easeIO(seg(p, 0.18, 0.345)));
       gLat = lerp(28, cfg.destLat, easeIO(seg(p, 0.18, 0.345)));
-      gRScale = logZoom(0.62, 1.0, enter) * logZoom(1.0, 4.4, dive);
+      gRScale = logZoom(0.62, 1.0, enter) * logZoom(1.0, 4.5, dive);
       gHl = easeIO(seg(p, 0.17, 0.235));
       gArc = easeIO(seg(p, 0.23, 0.305));
       gOp = enter * (1 - seg(dive, 0.72, 1));
@@ -190,7 +198,7 @@ export function initFilm(clips = {}) {
       const dive = easeIO(seg(p, 0.882, 0.918));
       gLon = lerp(-35, -3.7, easeIO(seg(p, 0.805, 0.91)));
       gLat = lerp(26, 40.4, easeIO(seg(p, 0.805, 0.91)));
-      gRScale = logZoom(0.65, 1.0, enter) * logZoom(1.0, 3.8, dive);
+      gRScale = logZoom(0.65, 1.0, enter) * logZoom(1.0, 3.9, dive);
       gHl = 1;
       gFan = easeIO(seg(p, 0.822, 0.882));
       gEx = easeIO(seg(p, 0.832, 0.888));
@@ -199,76 +207,109 @@ export function initFilm(clips = {}) {
     showEl(lyGlobe, gVis, gOp);
     if (gVis) globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
 
-    // === 1: Maya's phone rises in, types message, sends, THEN SHRINKS INTO NYC PIN ===
-    const cRise = easeIO(seg(p, 0.04, 0.088));
+    // === 1: Maya's 3D phone chassis rotates from isometric desk -> flat typing -> shrinks onto NYC + capsule launch ===
+    const cRise = easeIO(seg(p, 0.036, 0.088));
     const cShrink = easeIO(seg(p, 0.145, 0.19));
-    let cX = 0, cY = lerp(vh * 0.42, 0, cRise), cS = logZoom(0.38, 1.0, cRise);
+    let cX = 0, cY = lerp(vh * 0.34, 0, cRise), cS = logZoom(0.55, 1.0, cRise);
+    let cRx = lerp(mobile ? 28 : 42, 0, cRise), cRz = lerp(mobile ? -12 : -20, 0, cRise), cRy = lerp(12, 0, cRise);
     if (cShrink > 0) {
       const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
       cX = lerp(0, px - vw * 0.5, cShrink);
       cY = lerp(0, py - vh * 0.5, cShrink);
-      cS *= logZoom(1.0, 0.035, cShrink);
+      cS *= logZoom(1.0, 0.04, cShrink);
+      cRx = lerp(0, 52, cShrink);
+      cRz = lerp(0, -18, cShrink);
     }
-    showEl(lyCompose, p > 0.035 && p < 0.195, cRise * (1 - seg(cShrink, 0.75, 1)), `translate3d(${cX.toFixed(1)}px, ${cY.toFixed(1)}px, 0) scale(${cS.toFixed(3)})`);
+    showEl(lyCompose, p > 0.034 && p < 0.196, cRise * (1 - seg(cShrink, 0.78, 1)));
+    if (pcMaya) pcMaya.style.transform = `translate3d(${cX.toFixed(1)}px, ${cY.toFixed(1)}px, 0) rotateX(${cRx.toFixed(1)}deg) rotateY(${cRy.toFixed(1)}deg) rotateZ(${cRz.toFixed(1)}deg) scale(${cS.toFixed(3)})`;
     const typedN = Math.round(seg(p, 0.075, 0.132) * MSG_TEXT.length);
     if (momTyped) momTyped.textContent = p >= 0.135 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
     if (momCaret) momCaret.style.opacity = p >= 0.07 && p < 0.135 ? '1' : '0';
     if (momSend) { momSend.classList.toggle('is-ready', p >= 0.128); momSend.style.transform = `scale(${p >= 0.135 && p <= 0.148 ? 0.84 : 1})`; }
     if (momState) momState.textContent = p < 0.136 ? 'Typing in English' : 'Sent · Locked on device';
-
-    // === 4: City grid -> Home window portal wipe directly into room ===
-    const portVis = p > 0.33 && p < 0.445;
-    showEl(lyPortal, portVis, 1);
-    if (portVis) {
-      const cp = seg(p, 0.33, 0.405);
-      showEl(pCity, cp > 0 && cp < 1, Math.sin(cp * Math.PI), `translate(-50%, -50%) scale(${logZoom(0.22, 3.6, cp).toFixed(3)})`);
-      const hp = seg(p, 0.375, 0.445);
-      showEl(pHome, hp > 0 && hp < 1, Math.min(1, hp * 4) * (1 - seg(hp, 0.72, 1)), `translate(-50%, -50%) scale(${logZoom(0.24, 6.2, easeIO(hp)).toFixed(3)})`);
-    } else {
-      // Explicit reset so child inline visibility never overrides hidden parent
-      showEl(pCity, false, 0);
-      showEl(pHome, false, 0);
+    if (flyCipher) {
+      const lp = seg(p, 0.136, 0.18);
+      flyCipher.style.opacity = lp > 0.01 && lp < 0.99 ? Math.sin(lp * Math.PI).toFixed(3) : '0';
+      flyCipher.style.transform = `translate3d(${lerp(0, -24, lp).toFixed(1)}px, ${lerp(0, -135, lp).toFixed(1)}px, ${lerp(12, 110, lp).toFixed(1)}px) scale(${lerp(0.7, 1.35, lp).toFixed(2)})`;
     }
 
-    // === 5 -> 6 -> 7 -> 8 -> 9: ONE CONTINUOUS ROOM (Phone -> Voice PiP -> Side-Profile Brain Glow -> Push to Group -> Shrink to NYC!) ===
-    const roomVis = p > 0.425 && p < 0.838;
-    const roomIn = easeIO(seg(p, 0.425, 0.455));
-    const roomToGlobe = easeIO(seg(p, 0.798, 0.835));
+    // === 4: TRUE ISOMETRIC neighborhood strata -> swoops to eye-level house -> parts window frame into room! ===
+    const portVis = p > 0.325 && p < 0.455;
+    showEl(lyPortal, portVis, 1);
+    if (portVis) {
+      const cp = seg(p, 0.325, 0.408);
+      const cityRx = lerp(60, 44, easeIO(cp));
+      const cityRz = lerp(-32, -16, easeIO(cp));
+      const cityTf = `translate(-50%, -50%) perspective(1100px) rotateX(${cityRx.toFixed(1)}deg) rotateZ(${cityRz.toFixed(1)}deg) scale(${logZoom(0.32, 2.35, easeIO(cp)).toFixed(3)})`;
+      showEl(isoCityRig, cp > 0 && cp < 1, Math.sin(cp * Math.PI), cityTf);
+      showEl(pCity, cp > 0 && cp < 1, 1);
+
+      const hp = seg(p, 0.372, 0.452);
+      const hEase = easeIO(hp);
+      const hRx = lerp(34, 0, seg(hp, 0, 0.48));
+      const hTf = `translate(-50%, -50%) rotateX(${hRx.toFixed(1)}deg) scale(${logZoom(0.28, 3.6, hEase).toFixed(3)})`;
+      showEl(homeRig, hp > 0 && hp < 1, Math.min(1, hp * 4) * (1 - seg(hp, 0.72, 1)), hTf);
+      showEl(pHome, hp > 0 && hp < 1, 1);
+
+      // Parting 3D window wings rush noticeably past viewport edges as we fly inside the room!
+      const wp = seg(p, 0.415, 0.452);
+      if (winL) { winL.style.opacity = (Math.sin(wp * Math.PI) * 0.95).toFixed(3); winL.style.transform = `translate3d(${lerp(18, -26, wp).toFixed(1)}vw, 0, 0)`; }
+      if (winR) { winR.style.opacity = (Math.sin(wp * Math.PI) * 0.95).toFixed(3); winR.style.transform = `translate3d(${lerp(-18, 26, wp).toFixed(1)}vw, 0, 0)`; }
+    } else {
+      showEl(isoCityRig, false, 0); showEl(pCity, false, 0);
+      showEl(homeRig, false, 0); showEl(pHome, false, 0);
+      if (winL) winL.style.opacity = '0'; if (winR) winR.style.opacity = '0';
+    }
+
+    // === 5 -> 9: ONE UNIFIED 3D CONNECTED ROOM (Reader stays grounded; Phone docks on her hand; Hinged 3D PiP; Real bezel push-nav!) ===
+    const roomVis = p > 0.43 && p < 0.836;
+    const roomIn = easeIO(seg(p, 0.43, 0.456));
+    const roomToGlobe = easeIO(seg(p, 0.798, 0.834));
     showEl(lyRoom, roomVis, roomIn * (1 - seg(roomToGlobe, 0.72, 1)));
     if (roomVis) {
-      // Room wall & floor stay grounded; dim slightly when zoomed tight onto phone, clear during full-person brain beat
-      const dollyOut = easeIO(seg(p, 0.59, 0.63)) * (1 - easeIO(seg(p, 0.675, 0.71)));
-      if (roomBg) roomBg.style.opacity = lerp(0.55, 1, dollyOut).toFixed(3);
+      const dollyOut = easeIO(seg(p, 0.59, 0.632)) * (1 - easeIO(seg(p, 0.675, 0.712)));
+      const pipOpen = easeIO(seg(p, 0.515, 0.548)) * (1 - easeIO(seg(p, 0.585, 0.608)));
+      const push = easeIO(seg(p, 0.706, 0.742));
 
-      // Side-profile whole-person silhouette enters grounded on the floor (Beat 7)
-      showEl(profileRig, dollyOut > 0.02, dollyOut, `translateX(-50%) scale(${logZoom(1.16, 1.0, dollyOut).toFixed(3)})`);
+      // Subtle continuous camera parallax panning across room wall (Z=-180) & floor!
+      const camPanX = lerp(0, mobile ? 0 : -26, pipOpen) + lerp(0, 18, push);
+      if (roomWall) { roomWall.style.transform = `translate3d(${(camPanX * 0.45).toFixed(1)}px, 0, -180px) scale(${lerp(1.18, 1.13, dollyOut).toFixed(3)})`; roomWall.style.opacity = lerp(0.75, 1, dollyOut).toFixed(3); }
+      if (roomFloor) roomFloor.style.opacity = lerp(0.72, 1, dollyOut).toFixed(3);
+
+      // Continuous whole-person reader stays safely at Z=-80px behind floating phone bezel (zero Z-clipping!)
+      showEl(profileRig, true, lerp(0.18, 1, dollyOut), `translate3d(calc(-50% + ${(camPanX * 0.8).toFixed(1)}px), 0, -80px) scale(${lerp(1.16, 1.06, dollyOut).toFixed(3)})`);
+
+      // Glowing golden side-profile brain illuminates her cranium on dolly-out
       const gp = easeIO(seg(p, 0.612, 0.652));
-      if (brainHalo) brainHalo.style.opacity = lerp(0.12, 1, gp).toFixed(3);
+      if (brainHalo) brainHalo.style.opacity = (dollyOut * lerp(0.12, 1, gp)).toFixed(3);
       if (brainSolid) brainSolid.style.opacity = lerp(0.35, 1, gp).toFixed(3);
       if (brainSparks) { brainSparks.style.opacity = gp.toFixed(3); brainSparks.style.transform = `translateY(${lerp(8, -6, gp).toFixed(1)}px)`; }
 
-      // Phone deck slides left during Voice PiP, shrinks into NYC pin on Beat 9->10 match-cut!
-      const pipOpen = easeIO(seg(p, 0.515, 0.548)) * (1 - easeIO(seg(p, 0.585, 0.608)));
-      let dX = mobile ? 0 : lerp(0, -175, pipOpen);
-      let dY = mobile ? lerp(0, -110, pipOpen) : 0;
-      let dS = logZoom(1.0, 0.86, pipOpen) * logZoom(1.0, 0.25, dollyOut);
+      // Real phone bezel floats strictly in front at Z=+120px (zero Z-intersection with reader at ANY tilt angle!)
+      let dX = mobile ? 0 : lerp(0, -162, pipOpen);
+      let dY = mobile ? lerp(0, -118, pipOpen) : 0;
+      let dS = logZoom(0.92, 0.78, pipOpen) * logZoom(1.0, 0.14, dollyOut);
+      let dRy = lerp(lerp(-7, 6, pipOpen), 0, dollyOut);
+      let dRx = lerp(4, 0, dollyOut);
+      if (push > 0.02 && dollyOut < 0.1) { dRy = lerp(0, mobile ? 4 : -10, Math.sin(push * Math.PI)); dRx = lerp(0, 6, Math.sin(push * Math.PI)); }
       if (roomToGlobe > 0) {
         const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
         dX = lerp(dX, px - vw * 0.5, roomToGlobe);
         dY = lerp(dY, py - vh * 0.5, roomToGlobe);
-        dS *= logZoom(1.0, 0.035, roomToGlobe);
+        dS *= logZoom(1.0, 0.04, roomToGlobe);
+        dRx = lerp(0, 48, roomToGlobe);
       }
-      showEl(phoneDeck, dollyOut < 0.96, 1 - seg(dollyOut, 0.15, 0.65), `translate3d(${dX.toFixed(1)}px, ${dY.toFixed(1)}px, 0) scale(${dS.toFixed(3)})`);
+      showEl(phoneDeck, dollyOut < 0.94, 1 - seg(dollyOut, 0.25, 0.85), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 120px) rotateX(${dRx.toFixed(1)}deg) rotateY(${dRy.toFixed(1)}deg) scale(${dS.toFixed(3)})`);
 
-      // Lateral push-navigation inside phone deck: DM slides LEFT, Group slides IN from RIGHT!
-      const push = easeIO(seg(p, 0.705, 0.742));
-      if (pcDm) { pcDm.style.transform = `translate(calc(-50% - ${(push * 125).toFixed(1)}%), -50%)`; pcDm.style.opacity = (1 - push).toFixed(3); }
-      if (pcGroup) { pcGroup.style.transform = `translate(calc(-50% + ${((1 - push) * 125).toFixed(1)}%), -50%)`; pcGroup.style.opacity = push.toFixed(3); }
+      // Physical push-navigation CLIPPED cleanly inside the real smartphone bezel!
+      if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 104).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = (1 - push * 0.65).toFixed(3); }
+      if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 104).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = Math.min(1, push * 1.4).toFixed(3); }
 
-      // Studio PiP slides right out of tapped word
-      const pipX = mobile ? 0 : lerp(40, 195, pipOpen);
-      const pipY = mobile ? lerp(170, 96, pipOpen) : 0;
-      showEl(pipCard, pipOpen > 0.02, pipOpen, `translate(calc(-50% + ${pipX.toFixed(1)}px), calc(-50% + ${pipY.toFixed(1)}px)) scale(${lerp(0.84, 1, pipOpen).toFixed(3)})`);
+      // Studio Voice PiP physically HINGES OPEN off the edge of the phone in 3D!
+      const pipTf = mobile
+        ? `translate3d(-50%, 0, 0) rotateX(${lerp(-78, 0, pipOpen).toFixed(1)}deg) scale(${lerp(0.88, 1, pipOpen).toFixed(3)})`
+        : `translate3d(0, -50%, 0) rotateY(${lerp(-82, 0, pipOpen).toFixed(1)}deg) scale(${lerp(0.9, 1, pipOpen).toFixed(3)})`;
+      showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.4), pipTf);
       if (tapRing) { const tp = seg(p, 0.505, 0.535); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       // DM text unscramble -> Shallow -> Deep + reaction heart
@@ -292,52 +333,62 @@ export function initFilm(clips = {}) {
       }
       if (reactChip) reactChip.style.opacity = easeIO(seg(p, 0.685, 0.708)).toFixed(3);
 
-      // Group compose: voice note waveform visible early during push-nav -> photo slides up -> send ready
+      // Group compose waveform & café photo preview
       if (grpVn) {
         const vp = easeIO(seg(p, 0.712, 0.742));
-        grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(16, 0, vp).toFixed(1)}px, 0)`;
+        grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(14, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
       if (grpPhoto) {
         const ph = easeIO(seg(p, 0.742, 0.778));
-        grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(36, 0, ph).toFixed(1)}px, 0)`;
+        grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(30, 0, ph).toFixed(1)}px, 0)`;
       }
       if (grpSend) grpSend.classList.toggle('is-ready', p >= 0.778);
     } else {
-      showEl(profileRig, false, 0);
-      showEl(phoneDeck, false, 0);
-      showEl(pipCard, false, 0);
+      showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
-    // === 11 -> 12: Photo Immersion expands out of Madrid pin -> PULLS BACK dead-center as 5 friends walk in! ===
+    // === 11 -> 12: Isometric photo immersion -> Lays flat as SHARED WOODEN CAFE TABLETOP with 5 seated friends! ===
     const pfVis = p > 0.892;
     showEl(lyPF, pfVis, 1);
     if (pfVis) {
       const phIn = easeIO(seg(p, 0.892, 0.916));
-      const pull = easeIO(seg(p, 0.935, 0.972));
+      const pull = easeIO(seg(p, 0.935, 0.978));
       const [mx, my] = globe.projectCity('madrid', gLon, gLat, gRScale);
-      const sc = logZoom(0.1, 1.0, phIn) * logZoom(1.0, mobile ? 0.44 : 0.36, pull);
+      const sc = logZoom(0.1, 1.0, phIn) * logZoom(1.0, mobile ? 0.64 : 0.56, pull);
       const sideW = photoSide ? photoSide.offsetWidth : 0;
       const sideH = photoSide ? photoSide.offsetHeight : 0;
-      const centerShiftX = mobile ? 0 : (sideW + 21) * 0.5 * sc * pull;
+      const centerShiftX = mobile ? 0 : (sideW + 22) * 0.5 * sc * pull;
       const centerShiftY = mobile ? (sideH + 11) * 0.5 * sc * pull : 0;
       const tx = lerp(mx - vw * 0.5, 0, phIn) + centerShiftX;
-      const ty = lerp(my - vh * 0.5, 0, phIn) + lerp(0, mobile ? -vh * 0.165 : -vh * 0.24, pull) + centerShiftY;
+      const ty = lerp(my - vh * 0.5, 0, phIn) + lerp(0, mobile ? -vh * 0.18 : vh * 0.042, pull) + centerShiftY;
       if (photoWrap) { photoWrap.style.opacity = Math.min(1, phIn * 2).toFixed(3); photoWrap.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`; }
-      if (photoSide) { photoSide.style.opacity = (phIn * (1 - seg(pull, 0, 0.55))).toFixed(3); photoSide.style.transform = `translate3d(${lerp(90, 0, phIn).toFixed(1)}px, 0, 0)`; }
-      photoTags.forEach((el, i) => { el.style.opacity = (easeIO(seg(p, 0.900 + (i % 4) * 0.003, 0.913 + (i % 4) * 0.003)) * (1 - seg(pull, 0, 0.45))).toFixed(3); });
 
-      // 5 friends physically glide in from left & right edges toward the shared table!
-      const gEnter = easeIO(seg(p, 0.938, 0.98));
+      // Photo starts subtly tilted in 3D during Beat 11 -> lays flat into an isometric wooden café TABLETOP on Beat 12!
+      const pRx = lerp(lerp(14, 0, phIn), mobile ? 44 : 52, pull);
+      const pRy = lerp(lerp(-8, 0, phIn), 0, pull);
+      if (photoFrame) photoFrame.style.transform = `perspective(900px) rotateX(${pRx.toFixed(1)}deg) rotateY(${pRy.toFixed(1)}deg)`;
+      if (photoLabels) photoLabels.style.transform = `translateZ(${lerp(28, 6, pull).toFixed(1)}px)`;
+      if (photoSide) {
+        photoSide.style.opacity = (phIn * (1 - seg(pull, 0, 0.5))).toFixed(3);
+        photoSide.style.transform = `translate3d(${lerp(80, 0, phIn).toFixed(1)}px, 0, 14px) rotateY(${lerp(-24, -12, phIn).toFixed(1)}deg)`;
+      }
+      photoTags.forEach((el, i) => { el.style.opacity = (easeIO(seg(p, 0.900 + (i % 4) * 0.003, 0.913 + (i % 4) * 0.003)) * (1 - seg(pull, 0, 0.35))).toFixed(3); });
+
+      // 5 smiling Open Peeps step in along a curved depth arc behind the shared tabletop!
+      const gEnter = easeIO(seg(p, 0.938, 0.982));
       showEl(finaleGather, gEnter > 0.01, gEnter);
-      const offsets = [-320, -170, 0, 170, 320];
+      if (tableShadow) tableShadow.style.opacity = pull.toFixed(3);
+      const xStart = [-260, -140, 0, 140, 260];
+      const yArc = [22, 8, -4, 8, 22];
+      const scArc = [0.88, 0.95, 1.04, 0.95, 0.88];
       friends.forEach((f, i) => {
-        const dx = lerp(offsets[i], 0, gEnter);
-        const dy = i === 2 ? lerp(120, 0, gEnter) : lerp(48, 0, gEnter);
-        f.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        const dx = lerp(xStart[i], 0, gEnter);
+        const dy = lerp(yArc[i] + 56, yArc[i], gEnter);
+        f.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scArc[i]})`;
         f.style.opacity = gEnter.toFixed(3);
       });
-      if (finaleCta) { finaleCta.style.opacity = easeIO(seg(p, 0.955, 0.99)).toFixed(3); finaleCta.style.transform = `translate3d(0, ${lerp(28, 0, seg(p, 0.955, 0.99)).toFixed(1)}px, 0)`; }
+      if (finaleCta) { finaleCta.style.opacity = easeIO(seg(p, 0.956, 0.99)).toFixed(3); finaleCta.style.transform = `translate3d(0, ${lerp(24, 0, seg(p, 0.956, 0.99)).toFixed(1)}px, 0)`; }
     } else {
       showEl(finaleGather, false, 0);
     }
