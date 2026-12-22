@@ -206,24 +206,34 @@ export class VipiGlobe {
 
   setDark(isDark) { this.dark = Boolean(isDark); }
 
+  isPortraitMobile() {
+    return this.vw <= 768 && this.vh > this.vw;
+  }
+
+  centerY() {
+    return this.vh * (this.isPortraitMobile() ? 0.43 : 0.48);
+  }
+
   baseRadius() {
-    return Math.min(this.vw, this.vh) * 0.275;
+    return this.isPortraitMobile()
+      ? Math.min(this.vw * 0.44, this.vh * 0.25)
+      : Math.min(this.vw, this.vh) * 0.275;
   }
 
   // Returns viewport-space [x, y, z] for exact match-cut portal anchoring
   projectCity(cityName, lon, lat, radiusScale = 1) {
     const ll = GLOBE_CITIES[cityName];
-    if (!ll) return [this.vw * 0.5, this.vh * 0.5, 1];
+    if (!ll) return [this.vw * 0.5, this.centerY(), 1];
     const R = this.baseRadius() * radiusScale;
     const lam0 = lon * DEG;
     const phi0 = lat * DEG;
     const [x, y, z] = projectPoint(ll[0], ll[1], Math.cos(phi0), Math.sin(phi0), lam0);
-    return [this.vw * 0.5 + x * R, this.vh * 0.48 + y * R, z];
+    return [this.vw * 0.5 + x * R, this.centerY() + y * R, z];
   }
 
   // Returns viewport-space [px, py, z, angleRad] along the elevated great-circle arc
   projectArcPoint(fromName, toName, t, lon, lat, radiusScale = 1) {
-    const cx = this.vw * 0.5, cy = this.vh * 0.48;
+    const cx = this.vw * 0.5, cy = this.centerY();
     const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
     if (!aLL || !bLL) return [cx, cy, 1, 0];
     const tt = Math.max(0, Math.min(1, t));
@@ -244,7 +254,7 @@ export class VipiGlobe {
     const w = this.vw;
     const h = this.vh;
     const cx = w * 0.5;
-    const cy = h * 0.48;
+    const cy = this.centerY();
     const R = this.baseRadius() * (state.radiusScale || 1);
     const lam0 = state.lon * DEG;
     const phi0 = state.lat * DEG;

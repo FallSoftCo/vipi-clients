@@ -1,5 +1,5 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
-import { VipiGlobe } from './globe-renderer.js?v=1d47454cd261';
+import { VipiGlobe } from './globe-renderer.js?v=17002dd8e209';
 import { createChoreographer, clamp01, seg, easeIO, lerp, showEl } from './scene-choreography.js';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
@@ -169,6 +169,8 @@ export function initFilm(clips = {}) {
     const mobile = window.innerWidth <= 768;
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 720;
+    const portrait = globe.isPortraitMobile();
+    const maxPan = mobile ? 10 : 42;
 
     let beat = 0;
     for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
@@ -198,8 +200,8 @@ export function initFilm(clips = {}) {
       gLat = lerp(34, cfg.destLat, pan);
       const arcPt = globe.projectArcPoint?.('nyc', cfg.city, gArc, gLon, gLat, 1);
       gPanX = Array.isArray(arcPt)
-        ? Math.max(-42, Math.min(42, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
-        : lerp(32, -34, pan) * (1 - dive);
+        ? Math.max(-maxPan, Math.min(maxPan, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
+        : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
       gRScale = lerp(0.68, 1.0, enter) * lerp(1.0, 2.35, dive);
       gHl = easeIO(seg(p, 0.175, 0.240));
       gOp = enter * (1 - seg(dive, 0.68, 1));
@@ -219,17 +221,17 @@ export function initFilm(clips = {}) {
       gOp = enter * (1 - seg(dive, 0.65, 1));
       gSweep = pull;
       gDir = -1;
-      gPanX = lerp(-28, 22, pull) * (1 - dive);
+      gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(-28, 22, pull) * (1 - dive)));
     }
     showEl(lyGlobe, gVis, gOp);
     if (gVis) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gPanX.toFixed(1)}px, 0, 0)`;
       globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
     }
-    choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir);
+    choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, mobile, vh, portrait);
 
     // === 1 & 1->2: Lateral Desk Enter + Scroll-Scrubbed Launch + Zoom-Out to NYC ===
-    choreo.desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale);
+    choreo.desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale, mobile);
     const typedN = Math.round(seg(p, 0.072, 0.130) * MSG_TEXT.length);
     if (momTyped) momTyped.textContent = p >= 0.132 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
     if (momCaret) momCaret.style.opacity = p >= 0.070 && p < 0.132 ? '1' : '0';
@@ -237,7 +239,7 @@ export function initFilm(clips = {}) {
     if (momState) momState.textContent = p < 0.132 ? 'Typing in English' : 'Sent · Locked on device';
 
     // === 4a & 4b: Canal Dolly Pan (Scrubbed Tram) -> Window Portal Dive (Parting Curtains) ===
-    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh);
+    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile);
 
     // === 5 -> 8: Room Lateral Pan + Sound-Wave Bridge + Zoom-Out Brain + Whip-Pan Right ===
     const roomVis = p > 0.435 && p < 0.768;
@@ -248,11 +250,11 @@ export function initFilm(clips = {}) {
       const dollyOut = easeIO(seg(p, 0.595, 0.632)) * (1 - easeIO(seg(p, 0.674, 0.706)));
       const pipOpen = easeIO(seg(p, 0.520, 0.556)) * (1 - easeIO(seg(p, 0.584, 0.606)));
       const push = easeIO(seg(p, 0.694, 0.732));
-      choreo.roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut);
+      choreo.roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut, mobile);
 
       const dX = mobile ? 0 : lerp(0, -184, pipOpen);
-      const dY = mobile ? lerp(0, -138, pipOpen) : 0;
-      const dS = lerp(1.0, 0.88, pipOpen) * lerp(1.0, 0.36, dollyOut);
+      const dY = mobile ? lerp(0, -162, pipOpen) : 0;
+      const dS = (mobile ? lerp(1.0, 0.80, pipOpen) : lerp(1.0, 0.88, pipOpen)) * lerp(1.0, 0.36, dollyOut);
       showEl(phoneDeck, dollyOut < 0.96, 1 - seg(dollyOut, 0.18, 0.72), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 108).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = (1 - push * 0.65).toFixed(3); }
@@ -299,13 +301,13 @@ export function initFilm(clips = {}) {
     }
 
     // === 9: Vertical Crane-Up + Path-Driven Packets + Waking Phones ===
-    choreo.groupIso(lyGroupIso, groupIsoSlot, p, vh);
+    choreo.groupIso(lyGroupIso, groupIsoSlot, p, vh, mobile);
 
     // === 11: Diagonal Tilt-Down + Brass Loupe Tracking + Table Match-Cut ===
     choreo.flatlay(lyPhoto, photoWrap, p, vw, vh, mobile);
 
     // === 12: Pull-Back & Lift-Up Match-Cut into Shared Café Room ===
-    choreo.finale(lyFinale, slotCafe, finaleCta, p);
+    choreo.finale(lyFinale, slotCafe, finaleCta, p, mobile);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {

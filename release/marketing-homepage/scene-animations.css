@@ -20,7 +20,7 @@
   transform-origin: center;
 }
 .anim-anchor { transform-box: view-box; }
-#anim-sender-hand { transform-box: view-box; transform-origin: 236px 180px; }
+#anim-sender-hand { transform-box: view-box; transform-origin: 336px 158px; }
 #anim-tree-sway, [id^="anim-plant"], #anim-leaf, [id^="anim-char"], #anim-head-nod,
 [id^="anim-eq"], .a-sway, .a-breathe { transform-box: fill-box; transform-origin: center bottom; }
 #anim-vine-sway, [id^="anim-curtain"], [id^="anim-ribbon"] { transform-box: fill-box; transform-origin: center top; }

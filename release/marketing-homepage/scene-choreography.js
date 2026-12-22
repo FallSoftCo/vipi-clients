@@ -141,16 +141,17 @@ export function createChoreographer() {
   }
 
   // Beat 1: Lateral drift & crane-up desk entrance + scroll-scrubbed send arc, lock pop, typing hand
-  function desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale) {
+  function desk(lyCompose, pcMaya, p, vw, vh, globe, gLon, gLat, gRScale, mobile = false) {
     const cIn = easeIO(seg(p, 0.036, 0.084));
     const cShrink = easeIO(seg(p, 0.155, 0.212));
-    let cX = lerp(-vw * 0.095, 0, cIn);
-    let cY = lerp(vh * 0.16, 0, cIn);
+    let cX = lerp(-vw * (mobile ? 0.06 : 0.095), 0, cIn);
+    let cY = lerp(vh * (mobile ? 0.10 : 0.16), 0, cIn);
     let cS = lerp(0.94, 1.0, cIn);
     if (cShrink > 0) {
       const [px, py] = globe.projectCity('nyc', gLon, gLat, gRScale);
+      const originY = globe.isPortraitMobile?.() ? 0.43 : 0.5;
       cX = lerp(cX, px - vw * 0.5, cShrink);
-      cY = lerp(cY, py - vh * 0.5, cShrink);
+      cY = lerp(cY, py - vh * originY, cShrink);
       cS *= logZoom(1.0, 0.08, cShrink);
     }
     showEl(lyCompose, p > 0.032 && p < 0.216, cIn * (1 - seg(cShrink, 0.72, 1)));
@@ -182,12 +183,14 @@ export function createChoreographer() {
   }
 
   // Beats 2-3 & 10: Counter-rotating armillary brass rings + lateral pill parallax
-  function globeFx(globeFxSlot, gVis, gRScale, baseScale, p, sweep, dirSign = 1) {
+  function globeFx(globeFxSlot, gVis, gRScale, baseScale, p, sweep, dirSign = 1, mobile = false, vh = 0, portrait = mobile) {
     const d = cache();
     const fade = gVis ? (gRScale > 1.35 ? 1 - seg(gRScale, 1.35, 2.45) : 1) : 0;
-    const fxX = lerp(-24 * dirSign, 24 * dirSign, sweep);
+    const fxAmp = mobile ? 10 : 24;
+    const fxX = lerp(-fxAmp * dirSign, fxAmp * dirSign, sweep);
+    const fxY = portrait ? -vh * 0.05 : 0;
     if (globeFxSlot) {
-      showEl(globeFxSlot, gVis, fade, `translate3d(${fxX.toFixed(1)}px, 0, 0) scale(${(baseScale * Math.min(1.85, gRScale)).toFixed(3)})`);
+      showEl(globeFxSlot, gVis, fade, `translate3d(${fxX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.85, gRScale)).toFixed(3)})`);
     }
     const deg1 = (p - 0.16) * 265 * dirSign;
     const deg2 = -(p - 0.16) * 195 * dirSign;
@@ -205,7 +208,7 @@ export function createChoreographer() {
   }
 
   // Beats 4a & 4b: Isometric canal dolly pan (scrubbed tram) -> window portal dive (parting curtains + edge wipe)
-  function portal(lyPortal, isoCityRig, homeRig, p, vw, vh) {
+  function portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile = false) {
     const portVis = p > 0.32 && p < 0.468;
     const d = cache();
     showEl(lyPortal, portVis, 1);
@@ -213,14 +216,15 @@ export function createChoreographer() {
       const cp = seg(p, 0.322, 0.405);
       const ce = easeIO(cp);
       const panEase = Math.sin(cp * Math.PI);
-      const cityX = lerp(-vw * 0.07, vw * 0.03, ce) * panEase;
-      const cityY = lerp(vh * 0.035, -vh * 0.055, ce) * panEase;
+      const cityX = (mobile ? lerp(-vw * 0.035, vw * 0.035, ce) : lerp(-vw * 0.07, vw * 0.03, ce)) * panEase;
+      const cityY = (mobile ? lerp(vw * 0.035, -vw * 0.035, ce) : lerp(vh * 0.035, -vh * 0.055, ce)) * panEase;
+      const cityScale = logZoom(0.76, mobile ? 1.72 : 2.15, ce);
       if (isoCityRig) isoCityRig.style.transformOrigin = '49.68% 34.76%';
       showEl(
         isoCityRig,
         cp > 0 && cp < 1,
         Math.min(1, cp * 3.8) * (1 - seg(cp, 0.72, 1)),
-        `translate3d(calc(-50% + ${cityX.toFixed(1)}px), calc(-50% + ${cityY.toFixed(1)}px), 0) scale(${logZoom(0.76, 2.15, ce).toFixed(3)})`,
+        `translate3d(calc(-50% + ${cityX.toFixed(1)}px), calc(-50% + ${cityY.toFixed(1)}px), 0) scale(${cityScale.toFixed(3)})`,
       );
       if (d.tram) {
         const tTram = easeIO(seg(p, 0.325, 0.405));
@@ -254,10 +258,10 @@ export function createChoreographer() {
   }
 
   // Beats 5-7: Room horizontal pan + parallax, sound-wave bridge draw, zoom-out X-ray brain synapses
-  function roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut) {
+  function roomFx(roomBackdrop, profileRig, p, vw, pipOpen, dollyOut, mobile = false) {
     const d = cache();
     const panT = easeIO(seg(p, 0.440, 0.520));
-    const roomX = lerp(vw * 0.085, -vw * 0.045, panT) * (1 - dollyOut * 0.8);
+    const roomX = (mobile ? lerp(vw * 0.04, -vw * 0.04, panT) : lerp(vw * 0.085, -vw * 0.045, panT)) * (1 - dollyOut * 0.8);
     const roomScale = lerp(1.12, 1.04, panT) * lerp(1.0, 0.92, dollyOut);
     const roomOp = lerp(0.72, 1.0, dollyOut);
     showEl(roomBackdrop, true, roomOp, `translate3d(calc(-50% + ${roomX.toFixed(1)}px), -50%, 0) scale(${roomScale.toFixed(3)})`);
@@ -278,7 +282,8 @@ export function createChoreographer() {
     }
 
     // Zoom-out X-ray brain reveal (ALL 5 synapses 100% lit by p=0.648!)
-    showEl(profileRig, dollyOut > 0.02, dollyOut, `translate3d(-50%, -50%, 0) scale(${logZoom(1.22, 0.96, dollyOut).toFixed(3)})`);
+    const brainZoom = mobile ? logZoom(1.12, 1.0, dollyOut) : logZoom(1.22, 0.96, dollyOut);
+    showEl(profileRig, dollyOut > 0.02, dollyOut, `translate3d(-50%, -50%, 0) scale(${brainZoom.toFixed(3)})`);
     const ringT = easeOut(seg(p, 0.600, 0.642));
     if (d.xray1) {
       d.xray1.style.opacity = (ringT * 0.86).toFixed(3);
@@ -302,7 +307,7 @@ export function createChoreographer() {
   }
 
   // Beat 9: Vertical crane-up + envelopes flying strictly along SVGPathElement arcs + phones waking
-  function groupIso(lyGroupIso, groupIsoSlot, p, vh) {
+  function groupIso(lyGroupIso, groupIsoSlot, p, vh, mobile = false) {
     const gIsoVis = p > 0.742 && p < 0.828;
     const gIsoOp = Math.min(1, seg(p, 0.742, 0.766) * 1.45) * (1 - seg(p, 0.802, 0.828));
     showEl(lyGroupIso, gIsoVis, gIsoOp);
@@ -313,6 +318,18 @@ export function createChoreographer() {
     const ct = easeIO(seg(p, 0.742, 0.822));
     const craneY = lerp(vh * 0.26, -vh * 0.04, ct);
     showEl(groupIsoSlot, true, 1, `translate3d(0, ${craneY.toFixed(1)}px, 0) scale(${lerp(0.95, 1.02, ct).toFixed(3)})`);
+
+    const gmRoot = mobile ? byId('group-iso-mobile') : null;
+    if (gmRoot) {
+      const cards = [...gmRoot.querySelectorAll('.gm-card[data-gm-idx]')]
+        .sort((a, b) => (Number(a.dataset.gmIdx) || 0) - (Number(b.dataset.gmIdx) || 0));
+      cards.forEach((card, i) => {
+        const kt = easeOut(seg(p, 0.745 + i * 0.005, 0.761 + i * 0.005));
+        card.style.opacity = kt.toFixed(3);
+        card.style.transform = `translate3d(0, ${lerp(18, 0, kt).toFixed(1)}px, 0) scale(${lerp(0.88, 1.0, kt).toFixed(3)})`;
+        card.classList.toggle('is-lit', kt > 0.85);
+      });
+    }
 
     const d = cache();
     for (let i = 0; i < 4; i += 1) {
@@ -352,28 +369,30 @@ export function createChoreographer() {
     if (lyPhoto) lyPhoto.style.pointerEvents = phVis && p < 0.942 ? 'auto' : 'none';
     if (!phVis) return;
 
-    const dx = lerp(-vw * 0.045, 0, inT);
-    const dyIn = lerp(-vh * 0.14, 0, inT);
+    const dx = lerp(-vw * (mobile ? 0.035 : 0.045), 0, inT);
+    const dyIn = lerp(-vh * (mobile ? 0.09 : 0.14), 0, inT);
     const targetDy = (mobile ? -vh * 0.01 : vh * 0.10) + 6;
     const dy = dyIn + lerp(0, targetDy, mcT);
-    const sc = lerp(1.10, 1.0, inT) * lerp(1.0, 0.24, mcT);
+    const sc = lerp(1.10, 1.0, inT) * lerp(1.0, mobile ? 0.34 : 0.24, mcT);
     if (photoWrap) photoWrap.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
 
     const d = cache();
-    if (d.scanLine) {
-      const scanT = easeIO(seg(p, 0.890, 0.922));
-      d.scanLine.style.transform = `translate3d(0, ${lerp(-158, 294, scanT).toFixed(1)}px, 0)`;
-      d.scanLine.style.opacity = (Math.sin(scanT * Math.PI) * 0.92 + (scanT >= 0.99 ? 0 : 0.08)).toFixed(3);
-    }
-    if (d.loupe) {
-      const lt = seg(p, 0.890, 0.922) * 3;
-      const idx = Math.min(2, Math.floor(lt));
-      const frac = easeIO(lt - idx);
-      const a = LOUPE_TARGETS[idx];
-      const b = LOUPE_TARGETS[idx + 1];
-      const lx = lerp(a.x, b.x, frac);
-      const ly = lerp(a.y, b.y, frac);
-      d.loupe.setAttribute('transform', `translate(${lx.toFixed(1)} ${ly.toFixed(1)})`);
+    if (!mobile) {
+      if (d.scanLine) {
+        const scanT = easeIO(seg(p, 0.890, 0.922));
+        d.scanLine.style.transform = `translate3d(0, ${lerp(-158, 294, scanT).toFixed(1)}px, 0)`;
+        d.scanLine.style.opacity = (Math.sin(scanT * Math.PI) * 0.92 + (scanT >= 0.99 ? 0 : 0.08)).toFixed(3);
+      }
+      if (d.loupe) {
+        const lt = seg(p, 0.890, 0.922) * 3;
+        const idx = Math.min(2, Math.floor(lt));
+        const frac = easeIO(lt - idx);
+        const a = LOUPE_TARGETS[idx];
+        const b = LOUPE_TARGETS[idx + 1];
+        const lx = lerp(a.x, b.x, frac);
+        const ly = lerp(a.y, b.y, frac);
+        d.loupe.setAttribute('transform', `translate(${lx.toFixed(1)} ${ly.toFixed(1)})`);
+      }
     }
     LOUPE_TARGETS.forEach((t, i) => {
       const lit = easeOut(seg(p, t.start - 0.004, t.start + 0.008));
@@ -383,7 +402,7 @@ export function createChoreographer() {
   }
 
   // Beat 12: Cafe room opens wide around match-cut table with vertical parallax + sequential speech bubbles
-  function finale(lyFinale, slotCafe, finaleCta, p) {
+  function finale(lyFinale, slotCafe, finaleCta, p, mobile = false) {
     const finVis = p > 0.938;
     const finIn = easeIO(seg(p, 0.940, 0.976));
     showEl(lyFinale, finVis, finIn);

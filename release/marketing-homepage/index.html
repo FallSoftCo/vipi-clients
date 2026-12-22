@@ -20,13 +20,13 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=5dfc8552dce8" />
-    <link rel="stylesheet" href="/scene-animations.css?v=a487591746c1" />
+    <link rel="stylesheet" href="/home.css?v=c7981eba860a" />
+    <link rel="stylesheet" href="/scene-animations.css?v=d67e40bc4a53" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=1d47454cd261" />
+    <link rel="modulepreload" href="/globe-renderer.js?v=17002dd8e209" />
     <link rel="modulepreload" href="/scene-choreography.js" />
-    <link rel="modulepreload" href="/film-engine.js?v=ba96d3ad3359" />
-    <script type="module" src="/home.js?v=d1df9835fb88"></script>
+    <link rel="modulepreload" href="/film-engine.js?v=f3dce36dd1e6" />
+    <script type="module" src="/home.js?v=d1290de93a05"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -77,7 +77,7 @@
           <!-- Beat 1: True 30° Isometric Morning Writing Desk (scene-01-compose-desk.svg) + live typing pill -->
           <div class="layer layer--compose" id="ly-compose">
             <div class="desk-wrap" id="pc-maya">
-              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=41e1a4135def" aria-hidden="true"></div>
+              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=9ab99dfedcf6" aria-hidden="true"></div>
               <div class="live-compose-pill">
                 <span class="cp-meta">Maya · French</span>
                 <span class="cp-text"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
@@ -172,9 +172,79 @@
             </div>
           </div>
 
-          <!-- Beat 9: True 30° Isometric 4-Device Group Fan-Out (scene-08-group-devices.svg) -->
+          <!-- Beat 9: True 30° Isometric 4-Device Group Fan-Out (scene-08-group-devices.svg on desktop, 2×2 portrait constellation on mobile) -->
           <div class="layer layer--group-iso" id="ly-group-iso" aria-hidden="true">
             <div class="svg-slot group-iso-slot" id="slot-group-iso" data-svg-src="/assets/scenes/scene-08-group-devices.svg?v=76b6d93989ba"></div>
+            <div class="group-iso-mobile" id="group-iso-mobile" aria-hidden="true">
+              <div class="gm-hub">
+                <svg class="gm-lock" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  <rect x="5" y="10" width="14" height="10" rx="2.5" fill="currentColor"/>
+                  <circle cx="12" cy="14.5" r="1.4" fill="#2e1d2c"/>
+                </svg>
+                <span>Encrypted per friend</span>
+              </div>
+              <div class="gm-branches" aria-hidden="true">
+                <span class="gm-branch gm-branch--sage"></span>
+                <span class="gm-branch gm-branch--gold"></span>
+                <span class="gm-branch gm-branch--berry"></span>
+                <span class="gm-branch gm-branch--coral"></span>
+              </div>
+              <div class="gm-grid">
+                <article class="gm-card gm-card--sage" data-gm-idx="0">
+                  <header class="gm-card-head">
+                    <span class="gm-lang" lang="ja">日本語</span>
+                    <code class="gm-pkt">9f3a</code>
+                  </header>
+                  <div class="gm-msg">
+                    <strong lang="ja">コーヒー</strong>
+                    <span>kōhī</span>
+                  </div>
+                  <div class="gm-wave" aria-hidden="true">
+                    <span style="height:38%"></span><span style="height:78%"></span><span style="height:100%"></span><span style="height:60%"></span><span style="height:88%"></span><span style="height:52%"></span><span style="height:70%"></span><span style="height:34%"></span>
+                  </div>
+                </article>
+                <article class="gm-card gm-card--gold" data-gm-idx="1">
+                  <header class="gm-card-head">
+                    <span class="gm-lang" lang="es">Español</span>
+                    <code class="gm-pkt">c10e</code>
+                  </header>
+                  <div class="gm-msg">
+                    <strong lang="es">¡Hola!</strong>
+                    <span>coffee</span>
+                  </div>
+                  <div class="gm-wave" aria-hidden="true">
+                    <span style="height:50%"></span><span style="height:92%"></span><span style="height:64%"></span><span style="height:100%"></span><span style="height:44%"></span><span style="height:82%"></span><span style="height:56%"></span><span style="height:40%"></span>
+                  </div>
+                </article>
+                <article class="gm-card gm-card--berry" data-gm-idx="2">
+                  <header class="gm-card-head">
+                    <span class="gm-lang" lang="fr">Français</span>
+                    <code class="gm-pkt">7b28</code>
+                  </header>
+                  <div class="gm-msg">
+                    <strong lang="fr">gâteau</strong>
+                    <span>cake</span>
+                  </div>
+                  <div class="gm-wave" aria-hidden="true">
+                    <span style="height:42%"></span><span style="height:68%"></span><span style="height:100%"></span><span style="height:80%"></span><span style="height:48%"></span><span style="height:90%"></span><span style="height:60%"></span><span style="height:36%"></span>
+                  </div>
+                </article>
+                <article class="gm-card gm-card--coral" data-gm-idx="3">
+                  <header class="gm-card-head">
+                    <span class="gm-lang" lang="ar" dir="rtl">العربية</span>
+                    <code class="gm-pkt">4d9c</code>
+                  </header>
+                  <div class="gm-msg">
+                    <strong lang="ar" dir="rtl">قهوة</strong>
+                    <span>qahwa</span>
+                  </div>
+                  <div class="gm-wave" aria-hidden="true">
+                    <span style="height:54%"></span><span style="height:86%"></span><span style="height:62%"></span><span style="height:100%"></span><span style="height:74%"></span><span style="height:46%"></span><span style="height:82%"></span><span style="height:40%"></span>
+                  </div>
+                </article>
+              </div>
+            </div>
           </div>
 
           <!-- Beat 11: Tactile Editorial Flat-Lay Photo & Menu Immersion (scene-11-photo-immersion.svg + real .webp apertures) -->

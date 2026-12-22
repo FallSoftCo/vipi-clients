@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 780" role="img" aria-label="A smiling friend sitting at a cozy morning isometric writing desk composing a message to Maya on a smartphone" class="sc-01">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 780" role="img" aria-label="A smiling friend sitting beside a smartphone at a cozy morning isometric writing desk composing a message to Maya" class="sc-01">
   <title>Compose on a cozy morning desk</title>
   <metadata xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/">
     <rdf:RDF><rdf:Description>
@@ -70,15 +70,15 @@
   </defs>
 
   <g id="sender-chair-shadow">
-  <polygon points="320.8,356.2 393.6,398.2 313.9,444.2 241.2,402.2" fill="var(--shadow-ink)" fill-opacity="var(--shadow-desk-op)"/>
-<polygon points="245.8,340.6 254.3,346.1 282.8,355.1 285.3,347.1 255.8,335.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
-<ellipse cx="254.9" cy="342.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
-<polygon points="185.2,375.6 193.7,381.1 222.2,390.1 224.7,382.1 195.2,370.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
-<ellipse cx="194.3" cy="377.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
-<polygon points="299.5,371.6 308.0,377.1 336.5,386.1 339.0,378.1 309.5,366.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
-<ellipse cx="308.6" cy="373.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
-<polygon points="238.9,406.6 247.4,412.1 275.9,421.1 278.4,413.1 248.9,401.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
-<ellipse cx="248.0" cy="408.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+  <polygon points="419.9,327.7 492.6,369.7 413.0,415.7 340.2,373.7" fill="var(--shadow-ink)" fill-opacity="var(--shadow-desk-op)"/>
+<polygon points="337.6,309.6 346.1,315.1 374.6,324.1 377.1,316.1 347.6,304.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
+<ellipse cx="346.7" cy="311.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+<polygon points="277.0,344.6 285.5,350.1 314.0,359.1 316.5,351.1 287.0,339.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
+<ellipse cx="286.1" cy="346.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+<polygon points="391.3,340.6 399.8,346.1 428.3,355.1 430.8,347.1 401.3,335.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
+<ellipse cx="400.4" cy="342.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+<polygon points="330.6,375.6 339.1,381.1 367.6,390.1 370.1,382.1 340.6,370.6" fill="var(--shadow-ink)" fill-opacity="var(--shadow-leg-op)"/>
+<ellipse cx="339.7" cy="377.3" rx="8.6" ry="4.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
 </g>
   <g id="floor-shadows">
 <polygon points="565.4,372.0 988.0,616.0 764.5,745.0 341.9,501.0" fill="var(--shadow-ink)" fill-opacity="var(--shadow-desk-op)"/>
@@ -92,126 +92,115 @@
 <ellipse cx="650.1" cy="676.5" rx="11.5" ry="6.5" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
 </g>
 <g id="sender-chair">
-<polygon points="241.8,242.1 254.3,249.3 254.3,337.5 245.8,332.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="254.3,249.3 266.7,242.1 262.8,332.6 254.3,337.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="245.8,332.6 254.3,337.5 254.3,348.7 246.3,344.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="254.3,337.5 262.8,332.6 262.2,344.1 254.3,348.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<line x1="246.3" y1="247.1" x2="248.9" y2="331.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
-<polygon points="181.2,277.1 193.7,284.3 193.7,372.5 185.2,367.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="193.7,284.3 206.1,277.1 202.1,367.6 193.7,372.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="185.2,367.6 193.7,372.5 193.7,383.7 185.7,379.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="193.7,372.5 202.1,367.6 201.6,379.1 193.7,383.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<line x1="185.7" y1="282.1" x2="188.2" y2="366.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
-<polygon points="256.2,303.2 195.6,338.2 195.6,344.7 256.2,309.7" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="252.3,301.0 191.7,336.0 195.6,338.2 256.2,303.2" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="252.5,299.1 306.2,330.1 306.2,336.6 252.5,305.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="252.5,299.1 306.2,330.1 309.8,328.1 256.1,297.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="191.8,334.1 245.5,365.1 245.5,371.6 191.8,340.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="191.8,334.1 245.5,365.1 249.2,363.1 195.5,332.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="295.5,273.1 308.0,280.3 308.0,368.5 299.5,363.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="308.0,280.3 320.4,273.1 316.4,363.6 308.0,368.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="299.5,363.6 308.0,368.5 308.0,379.7 300.0,375.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="308.0,368.5 316.4,363.6 315.9,375.1 308.0,379.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<line x1="300.0" y1="278.1" x2="302.5" y2="362.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
-<polygon points="234.9,308.1 247.4,315.3 247.4,403.5 238.9,398.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="247.4,315.3 259.8,308.1 255.8,398.6 247.4,403.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
-<polygon points="238.9,398.6 247.4,403.5 247.4,414.7 239.4,410.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="247.4,403.5 255.8,398.6 255.3,410.1 247.4,414.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<line x1="239.4" y1="313.1" x2="241.9" y2="397.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
-<polygon points="309.8,334.1 249.2,369.1 249.2,375.6 309.8,340.6" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="306.2,332.1 245.5,367.1 249.2,369.1 309.8,334.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
-  <line x1="250.8" y1="227.1" x2="235.2" y2="116.1" stroke="var(--line)" stroke-width="9.4" stroke-linecap="round"/>
-  <line x1="250.8" y1="227.1" x2="235.2" y2="116.1" stroke="var(--wood-right)" stroke-width="5.6" stroke-linecap="round"/>
-<line x1="234.3" y1="236.6" x2="218.7" y2="135.6" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
-<line x1="234.3" y1="236.6" x2="218.7" y2="135.6" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
-<line x1="221.4" y1="244.1" x2="205.8" y2="143.1" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
-<line x1="221.4" y1="244.1" x2="205.8" y2="143.1" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
-<line x1="208.4" y1="251.6" x2="192.8" y2="150.6" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
-<line x1="208.4" y1="251.6" x2="192.8" y2="150.6" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
-  <line x1="188.5" y1="263.1" x2="172.9" y2="152.1" stroke="var(--line)" stroke-width="9.4" stroke-linecap="round"/>
-  <line x1="188.5" y1="263.1" x2="172.9" y2="152.1" stroke="var(--wood-left)" stroke-width="5.6" stroke-linecap="round"/>
-  <path d="M271.6,127.1 Q240.4,103.1 195.4,117.1 Q164.2,147.1 188.5,175.1 C191.5,174.1 191.5,196.1 188.5,195.1 Q164.2,169.1 195.4,140.1 Q240.4,125.1 271.6,147.1 C268.6,146.1 268.6,128.1 271.6,127.1 Z" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.9" stroke-linejoin="round"/>
-  <path d="M272.6,126.1 Q240.4,100.9 195.4,114.9 Q164.2,144.9 187.5,174.1" fill="none" stroke="var(--wood-top)" stroke-width="3.6" stroke-linecap="round"/>
-  <path d="M272.6,124.6 Q240.4,99.5 195.4,113.5 Q164.2,143.5 187.5,172.6" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-linecap="round"/>
-<polygon points="321.3,263.9 321.3,266.3 320.0,268.6 317.5,270.6 256.9,305.6 253.5,307.0 249.5,307.8 249.5,318.3 253.5,317.5 256.9,316.1 317.5,281.1 320.0,279.1 321.3,276.8 321.3,274.4" fill="var(--wood-right)" stroke="var(--wood-right)" stroke-width="0.6" stroke-linejoin="round"/>
-<polygon points="249.5,307.8 245.2,307.8 241.2,307.0 237.8,305.6 184.1,274.6 181.7,272.6 180.4,270.3 180.4,267.9 180.4,278.4 180.4,280.8 181.7,283.1 184.1,285.1 237.8,316.1 241.2,317.5 245.2,318.3 249.5,318.3" fill="var(--wood-left)" stroke="var(--wood-left)" stroke-width="0.6" stroke-linejoin="round"/>
-<path d="M321.3,274.4 L321.3,276.8 L320.0,279.1 L317.5,281.1 L256.9,316.1 L253.5,317.5 L249.5,318.3 L245.2,318.3 L241.2,317.5 L237.8,316.1 L184.1,285.1 L181.7,283.1 L180.4,280.8 L180.4,278.4" fill="none" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<line x1="180.4" y1="267.9" x2="180.4" y2="278.4" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round"/>
-<line x1="321.3" y1="263.9" x2="321.3" y2="274.4" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round"/>
-<polygon points="317.5,259.6 320.0,261.6 321.3,263.9 321.3,266.3 320.0,268.6 317.5,270.6 256.9,305.6 253.5,307.0 249.5,307.8 245.2,307.8 241.2,307.0 237.8,305.6 184.1,274.6 181.7,272.6 180.4,270.3 180.4,267.9 181.7,265.6 184.1,263.6 244.8,228.6 248.2,227.2 252.2,226.4 256.4,226.4 260.4,227.2 263.8,228.6" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.8" stroke-linejoin="round"/>
-<polygon points="311.6,254.7 311.6,257.5 310.0,260.3 307.1,262.6 258.6,290.6 254.6,292.3 249.8,293.2 249.8,302.7 254.6,301.8 258.6,300.1 307.1,272.1 310.0,269.8 311.6,267.0 311.6,264.2" fill="var(--chair-cushion-shade)" stroke="var(--chair-cushion-shade)" stroke-width="0.6" stroke-linejoin="round"/>
-<polygon points="249.8,293.2 244.9,293.2 240.1,292.3 236.1,290.6 194.5,266.6 191.6,264.3 190.1,261.5 190.1,258.7 190.1,268.2 190.1,271.0 191.6,273.8 194.5,276.1 236.1,300.1 240.1,301.8 244.9,302.7 249.8,302.7" fill="var(--chair-cushion)" stroke="var(--chair-cushion)" stroke-width="0.6" stroke-linejoin="round"/>
-<path d="M311.6,264.2 L311.6,267.0 L310.0,269.8 L307.1,272.1 L258.6,300.1 L254.6,301.8 L249.8,302.7 L244.9,302.7 L240.1,301.8 L236.1,300.1 L194.5,276.1 L191.6,273.8 L190.1,271.0 L190.1,268.2" fill="none" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<line x1="190.1" y1="258.7" x2="190.1" y2="268.2" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round"/>
-<line x1="311.6" y1="254.7" x2="311.6" y2="264.2" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round"/>
-<polygon points="307.1,249.6 310.0,251.9 311.6,254.7 311.6,257.5 310.0,260.3 307.1,262.6 258.6,290.6 254.6,292.3 249.8,293.2 244.9,293.2 240.1,292.3 236.1,290.6 194.5,266.6 191.6,264.3 190.1,261.5 190.1,258.7 191.6,255.9 194.5,253.6 243.0,225.6 247.0,223.9 251.8,223.0 256.8,223.0 261.5,223.9 265.5,225.6" fill="var(--chair-cushion-lit)" stroke="var(--line)" stroke-width="1.7" stroke-linejoin="round"/>
+<polygon points="333.6,199.1 346.1,206.3 346.1,306.5 337.7,301.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="346.1,206.3 358.5,199.1 354.5,301.6 346.1,306.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="337.7,301.6 346.1,306.5 346.1,317.7 338.1,313.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="346.1,306.5 354.5,301.6 354.0,313.1 346.1,317.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="338.1" y1="204.1" x2="340.7" y2="300.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+<polygon points="273.0,234.1 285.5,241.3 285.5,341.5 277.0,336.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="285.5,241.3 297.9,234.1 293.9,336.6 285.5,341.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="277.0,336.6 285.5,341.5 285.5,352.7 277.5,348.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="285.5,341.5 293.9,336.6 293.4,348.1 285.5,352.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="277.5" y1="239.1" x2="280.1" y2="335.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+<polygon points="348.0,272.2 287.4,307.2 287.4,313.7 348.0,278.7" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="344.1,270.0 283.5,305.0 287.4,307.2 348.0,272.2" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="344.3,268.1 398.0,299.1 398.0,305.6 344.3,274.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="344.3,268.1 398.0,299.1 401.6,297.0 347.9,266.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="283.6,303.1 337.3,334.1 337.3,340.6 283.6,309.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="283.6,303.1 337.3,334.1 341.0,332.1 287.3,301.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="387.3,230.1 399.8,237.3 399.8,337.5 391.3,332.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="399.8,237.3 412.2,230.1 408.2,332.6 399.8,337.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="391.3,332.6 399.8,337.5 399.8,348.7 391.8,344.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="399.8,337.5 408.2,332.6 407.7,344.1 399.8,348.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="391.8" y1="235.1" x2="394.4" y2="331.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+<polygon points="326.7,265.1 339.1,272.3 339.1,372.5 330.7,367.6" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="339.1,272.3 351.6,265.1 347.6,367.6 339.1,372.5" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="330.7,367.6 339.1,372.5 339.1,383.7 331.2,379.1" fill="var(--gold)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="339.1,372.5 347.6,367.6 347.1,379.1 339.1,383.7" fill="var(--gold-shade)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="331.2" y1="270.1" x2="333.8" y2="366.3" stroke="var(--paper)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+<polygon points="401.6,303.1 341.0,338.1 341.0,344.6 401.6,309.6" fill="var(--wood-right)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="398.0,301.0 337.3,336.0 341.0,338.1 401.6,303.1" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.4" stroke-linejoin="round"/>
+  <line x1="342.6" y1="184.1" x2="327.0" y2="69.1" stroke="var(--line)" stroke-width="9.4" stroke-linecap="round"/>
+  <line x1="342.6" y1="184.1" x2="327.0" y2="69.1" stroke="var(--wood-right)" stroke-width="5.6" stroke-linecap="round"/>
+<line x1="326.1" y1="193.6" x2="310.5" y2="88.6" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
+<line x1="326.1" y1="193.6" x2="310.5" y2="88.6" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="313.2" y1="201.1" x2="297.6" y2="96.1" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
+<line x1="313.2" y1="201.1" x2="297.6" y2="96.1" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="300.2" y1="208.6" x2="284.6" y2="103.6" stroke="var(--line)" stroke-width="6.4" stroke-linecap="round"/>
+<line x1="300.2" y1="208.6" x2="284.6" y2="103.6" stroke="var(--wood-left)" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="280.3" y1="220.1" x2="264.7" y2="105.1" stroke="var(--line)" stroke-width="9.4" stroke-linecap="round"/>
+  <line x1="280.3" y1="220.1" x2="264.7" y2="105.1" stroke="var(--wood-left)" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M363.4,80.1 Q332.2,56.1 287.2,70.1 Q256.0,100.1 280.3,128.1 C283.3,127.1 283.3,149.1 280.3,148.1 Q256.0,122.1 287.2,93.1 Q332.2,78.1 363.4,100.1 C360.4,99.1 360.4,81.1 363.4,80.1 Z" fill="var(--wood-left)" stroke="var(--line)" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M364.4,79.1 Q332.2,53.9 287.2,67.9 Q256.0,97.9 279.3,127.1" fill="none" stroke="var(--wood-top)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M364.4,77.6 Q332.2,52.5 287.2,66.5 Q256.0,96.5 279.3,125.6" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-linecap="round"/>
+<polygon points="413.1,220.9 413.1,223.3 411.8,225.6 409.3,227.6 348.7,262.6 345.3,264.0 341.3,264.8 341.3,275.3 345.3,274.5 348.7,273.1 409.3,238.1 411.8,236.1 413.1,233.8 413.1,231.4" fill="var(--wood-right)" stroke="var(--wood-right)" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon points="341.3,264.8 337.0,264.8 333.0,264.0 329.6,262.6 275.9,231.6 273.5,229.6 272.1,227.3 272.1,237.8 273.5,240.1 275.9,242.1 329.6,273.1 333.0,274.5 337.0,275.3 341.3,275.3" fill="var(--wood-left)" stroke="var(--wood-left)" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M413.1,231.4 L413.1,233.8 L411.8,236.1 L409.3,238.1 L348.7,273.1 L345.3,274.5 L341.3,275.3 L337.0,275.3 L333.0,274.5 L329.6,273.1 L275.9,242.1 L273.5,240.1 L272.1,237.8" fill="none" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="272.1" y1="227.3" x2="272.1" y2="237.8" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="413.1" y1="220.9" x2="413.1" y2="231.4" stroke="var(--line)" stroke-width="1.8" stroke-linecap="round"/>
+<polygon points="409.3,216.6 411.8,218.6 413.1,220.9 413.1,223.3 411.8,225.6 409.3,227.6 348.7,262.6 345.3,264.0 341.3,264.8 337.0,264.8 333.0,264.0 329.6,262.6 275.9,231.6 273.5,229.6 272.1,227.3 272.1,224.9 273.5,222.6 275.9,220.6 336.6,185.6 340.0,184.2 344.0,183.4 348.2,183.4 352.2,184.2 355.6,185.6" fill="var(--wood-top)" stroke="var(--line)" stroke-width="1.8" stroke-linejoin="round"/>
+<polygon points="403.4,211.7 403.4,214.5 401.8,217.3 398.9,219.6 350.4,247.6 346.4,249.3 341.6,250.2 341.6,259.7 346.4,258.8 350.4,257.1 398.9,229.1 401.8,226.8 403.4,224.0 403.4,221.2" fill="var(--chair-cushion-shade)" stroke="var(--chair-cushion-shade)" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon points="341.6,250.2 336.7,250.2 331.9,249.3 327.9,247.6 286.3,223.6 283.4,221.3 281.9,218.5 281.9,215.7 281.9,225.2 281.9,228.0 283.4,230.8 286.3,233.1 327.9,257.1 331.9,258.8 336.7,259.7 341.6,259.7" fill="var(--chair-cushion)" stroke="var(--chair-cushion)" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M403.4,221.2 L403.4,224.0 L401.8,226.8 L398.9,229.1 L350.4,257.1 L346.4,258.8 L341.6,259.7 L336.7,259.7 L331.9,258.8 L327.9,257.1 L286.3,233.1 L283.4,230.8 L281.9,228.0 L281.9,225.2" fill="none" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="281.9" y1="215.7" x2="281.9" y2="225.2" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="403.4" y1="211.7" x2="403.4" y2="221.2" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round"/>
+<polygon points="398.9,206.6 401.8,208.9 403.4,211.7 403.4,214.5 401.8,217.3 398.9,219.6 350.4,247.6 346.4,249.3 341.6,250.2 336.7,250.2 331.9,249.3 327.9,247.6 286.3,223.6 283.4,221.3 281.9,218.5 281.9,215.7 283.4,212.9 286.3,210.6 334.8,182.6 338.8,180.9 343.6,180.0 348.6,180.0 353.3,180.9 357.3,182.6" fill="var(--chair-cushion-lit)" stroke="var(--line)" stroke-width="1.7" stroke-linejoin="round"/>
 <g id="sender-legs">
-  <path d="M235.2,266.1 L283.7,298.1 L271.9,402.1 L251.9,404.1 L261.7,308.1 L213.2,274.1 Z" fill="var(--trousers)" stroke="var(--line)" stroke-width="1.9" stroke-linejoin="round"/>
-  <path d="M257.7,251.1 L288.9,269.1 L310.0,392.1 L292.0,394.1 L268.9,279.1 Z" fill="var(--trousers-shade)" stroke="var(--line)" stroke-width="1.8" stroke-linejoin="round"/>
-  <ellipse cx="273.9" cy="411.1" rx="18" ry="7.5" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
-  <ellipse cx="312.0" cy="401.1" rx="16" ry="6.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
-  <path d="M253.9,400.1 C259.9,396.1 271.9,400.1 283.9,406.1 C287.9,409.1 285.9,414.1 277.9,415.1 L255.9,413.1 C251.9,410.1 251.9,404.1 253.9,400.1 Z" fill="var(--shoe)" stroke="var(--line)" stroke-width="1.7" stroke-linejoin="round"/>
-  <path d="M255.9,411.1 L279.9,413.1" stroke="var(--paper)" stroke-opacity="0.28" stroke-width="1.4" stroke-linecap="round"/>
-  <path d="M294.0,390.1 C300.0,387.1 312.0,391.1 321.0,397.1 C324.0,400.1 322.0,404.1 315.0,405.1 L295.0,403.1 Z" fill="var(--shoe-shade)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M321.8,242.1 L370.3,274.1 L355.0,376.1 L335.0,378.1 L348.3,284.1 L299.8,250.1 Z" fill="var(--trousers)" stroke="var(--line)" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M344.3,227.1 L375.5,245.1 L391.4,365.1 L373.4,367.1 L355.5,255.1 Z" fill="var(--trousers-shade)" stroke="var(--line)" stroke-width="1.8" stroke-linejoin="round"/>
+  <ellipse cx="357.0" cy="385.1" rx="18" ry="7.5" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+  <ellipse cx="393.4" cy="374.1" rx="16" ry="6.8" fill="var(--shadow-ink)" fill-opacity="var(--shadow-contact-op)"/>
+  <path d="M337.0,374.1 C343.0,370.1 355.0,374.1 367.0,380.1 C371.0,383.1 369.0,388.1 361.0,389.1 L339.0,387.1 C335.0,384.1 335.0,378.1 337.0,374.1 Z" fill="var(--shoe)" stroke="var(--line)" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M375.4,363.1 C381.4,360.1 393.4,364.1 402.4,370.1 C405.4,373.1 403.4,377.1 396.4,378.1 L376.4,376.1 Z" fill="var(--shoe-shade)" stroke="var(--line)" stroke-width="1.6" stroke-linejoin="round"/>
 </g>
 </g>
 <g id="anim-sender-body">
-  <!-- Rounded cozy chunky-knit berry-rose sweater torso extending behind the desk slab edge -->
-  <path d="M218,248 C210,214 214,174 236,158 C248,149 266,147 286,148 C312,150 334,161 346,181 C355,196 357,218 351,254 L238,262 C227,260 221,255 218,248 Z" fill="var(--sweater)" stroke="var(--char-ink)" stroke-width="2.1" stroke-linejoin="round"/>
-  <!-- Shaded back fold for plush knit volume -->
-  <path d="M219,248 C211,215 215,175 237,159 C242,155 248,152 255,150 C240,176 239,216 248,261 L238,261 C227,259 221,254 219,248 Z" fill="var(--sweater-shade)" opacity="0.50"/>
-  <!-- Subtle golden lamp-side rim light on right shoulder -->
-  <path d="M306,153 C324,159 337,171 344,186" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.55" stroke-width="3.2" stroke-linecap="round"/>
-  <!-- Soft knit vertical ribs & subtle stitch ticks -->
+  <!-- Cozy berry-rose knit sweater torso angled in a natural 3/4 seated pose leaning toward the phone -->
+  <path d="M312,240 C306,204 312,156 336,138 C349,128 366,125 388,125 C413,126 433,134 444,151 C455,167 458,192 453,224 L312,240 Z" fill="var(--sweater)" stroke="var(--char-ink)" stroke-width="2.1" stroke-linejoin="round"/>
+  <!-- Soft shaded back fold for plush knit volume -->
+  <path d="M313,239 C307,204 313,157 337,139 C342,135 348,132 355,130 C340,154 339,192 346,236 Z" fill="var(--sweater-shade)" opacity="0.48"/>
+  <!-- Subtle golden phone-screen rim glow on right chest/shoulder facing Maya's chat -->
+  <path d="M408,129 C425,134 437,145 445,160" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.62" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Soft knit vertical ribs -->
   <g fill="none" stroke="var(--sweater-lit)" stroke-opacity="0.46" stroke-width="1.5" stroke-linecap="round">
-    <path d="M262,182 C260,201 260,220 263,241"/>
-    <path d="M284,184 C284,203 284,222 286,241"/>
-    <path d="M306,180 C309,199 312,217 313,236"/>
+    <path d="M364,158 C364,176 366,193 369,210"/>
+    <path d="M387,158 C389,176 392,192 396,208"/>
+    <path d="M410,154 C414,171 419,186 423,201"/>
   </g>
-  <g fill="none" stroke="var(--sweater-shade)" stroke-opacity="0.52" stroke-width="1.2" stroke-linecap="round">
-    <path d="M267,182 C265,201 265,220 268,241"/>
-    <path d="M289,184 C289,203 289,222 291,241"/>
-    <path d="M311,180 C314,199 317,217 318,236"/>
+  <g fill="none" stroke="var(--sweater-shade)" stroke-opacity="0.50" stroke-width="1.2" stroke-linecap="round">
+    <path d="M369,158 C369,176 371,193 374,210"/>
+    <path d="M392,158 C394,176 397,192 401,208"/>
+    <path d="M415,154 C419,171 424,186 428,201"/>
   </g>
-  <!-- Raglan shoulder seam ticks for handcrafted sweater feel -->
-  <path d="M308,165 C317,175 325,187 331,199" fill="none" stroke="var(--char-ink)" stroke-opacity="0.32" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round"/>
+  <!-- Raglan shoulder seam ticks -->
+  <path d="M410,142 C420,151 428,162 434,174" fill="none" stroke="var(--char-ink)" stroke-opacity="0.32" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round"/>
   <!-- Crisp cream shirt collar peeking neatly above ribbed crewneck -->
-  <path d="M249,149 C258,169 278,180 299,174 C308,170 314,163 317,154 L309,144 L256,142 Z" fill="var(--collar)" stroke="var(--char-ink)" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M354,127 C364,148 385,157 405,149 C413,145 419,138 421,130 L412,120 L360,120 Z" fill="var(--collar)" stroke="var(--char-ink)" stroke-width="1.8" stroke-linejoin="round"/>
   <!-- Chunky ribbed crewneck band -->
-  <path d="M245,154 C255,176 278,186 300,178 C309,174 315,165 318,157" fill="none" stroke="var(--sweater-lit)" stroke-width="7.2" stroke-linecap="round"/>
-  <path d="M245,154 C255,176 278,186 300,178 C309,174 315,165 318,157" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round"/>
-  <path d="M249,148 C258,168 278,176 298,169 C306,166 311,159 314,152" fill="none" stroke="var(--char-ink)" stroke-width="1.8" stroke-linecap="round"/>
-  <!-- Neck rising smoothly into head -->
-  <path d="M264,125 L263,152 C272,167 291,168 301,155 L302,125 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.9" stroke-linejoin="round"/>
-  <path d="M264,129 C274,142 288,145 300,136 L301,128 Z" fill="var(--skin-shade)" opacity="0.54"/>
-  <!-- Far/left upper arm flowing smoothly behind the desk edge -->
-  <path d="M318,159 C340,168 358,187 368,207 L336,219 C328,200 318,185 308,177 Z" fill="var(--sweater-shade)" stroke="var(--char-ink)" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M350,132 C361,155 385,163 407,153 C416,149 421,141 423,133" fill="none" stroke="var(--sweater-lit)" stroke-width="7.0" stroke-linecap="round"/>
+  <path d="M350,132 C361,155 385,163 407,153 C416,149 421,141 423,133" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round"/>
+  <path d="M354,126 C364,147 385,154 404,145 C411,142 416,135 418,128" fill="none" stroke="var(--char-ink)" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Neck tilted gently forward into head (clearly visible above collar & desk!) -->
+  <path d="M370,104 L368,131 C378,145 397,145 406,131 L405,102 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M370,108 C380,120 393,122 405,112 L405,104 Z" fill="var(--skin-shade)" opacity="0.54"/>
   <!-- CC0 Open Peeps head, curly afro hair, ear, and smiling face (Pablo Stanley, CC0 1.0) -->
-  <g transform="translate(282.0,106.0) rotate(4.5) scale(0.256) translate(-356,-317)">
+  <g transform="translate(384.0,83.0) rotate(15) scale(0.242) translate(-356,-317)">
     <g transform="matrix(.99789 0 0 1 156 62)">
-      <!-- Crisp dark-mode hair rim silhouette clipped strictly to the afro crown/sides (zero chin halo!) -->
       <g clip-path="url(#sc01-hair-rim-clip)">
         <path d="M211 8c-8.2-.4-17.3 2-22.8 8.3a51 51 0 0 0-48.2 7c-13-4.9-28.1-.6-36.2 10.6-16-4-33.7 6-38.9 21.5-10.5 1.1-19.6 12.1-16.4 22.3-12.8-7-28 4.6-29.5 18.2a32.2 32.2 0 0 0-14.2 13.4A19 19 0 0 0 3.7 123c-6.6 4.4-12.6 10-14 18A19 19 0 0 0-7.8 154a34 34 0 0 0-11.6 37.2 31 31 0 0 0-9.5 20c-.1 5.3 1.8 10.9 5.4 14.9a47 47 0 0 0-9.4 23.7c-.3 7 1.9 13.7 6.2 18.9-6.3 10.9-4 25.4 4.5 34.6a31 31 0 0 0 7.2 33.5 20 20 0 0 0-.6 7.1c-.6 2.2-.8 4.5-.7 6.7.5 8 5.5 13.6 12 17l.4.5c-1.4 5.3-1 11 1.9 16.4 3 5.8 8.8 10 15 11.7a23.9 23.9 0 0 0 19.7 20.5c.7 5.2 3 10.3 7 14.2a23.7 23.7 0 0 0 16.3 6.5c1.8 4.8 5 9 9.7 12.2 7.2 5 16.5 5.5 24.4 2.5l1 .2.3.1a35.3 35.3 0 0 0 32.7 2.3c4.4 2.8 9.7 3.9 14.6 2.5l1.3 3c1.2 3.2 2.2 6.5 3.2 9.7l2.3 7.3c2.6 7.5 5.5 13.2 14 14.3 3 .4 6.2-2 7.6-4.4 3.2-5.5 1.1-10.7-1-16l-.9-1.9-.3-1-1.5-3.9c-1.6-4.3-3.2-8.6-5-12.8A105.2 105.2 0 0 0 141 426c-5.1-6-11-11.3-16.7-16.7l-4.2-3.9a229.9 229.9 0 0 1-18.4-19.7c4-.7 6.6-2.4 8.1-6.8.5-1.5 0-3-1-4-3.1-3.6-7.2-3.5-11.4-3.4-2 0-4 0-6-.3-5.7-1-11.3-3.4-15.6-7.2A34.8 34.8 0 0 1 65 332.8c1.3-10.6 5.8-19.4 15.5-24.4a47 47 0 0 1 15.7-4.5c1.2 1.6 3 2.6 5.8 2.6h.5c7.7 3.2 17.5 3.6 23.7-2 .6-.5 1.1-1 1.5-1.6l1.5-.8c9.8-5.6 15.7-15.9 16.2-26.8A33.3 33.3 0 0 0 156 258c1-4.8.5-9.5-1.4-13.4a32 32 0 0 0 3.3-11.7 22 22 0 0 0-.7-8 34 34 0 0 0 9.9-10.5c12 4.3 25.7 3.3 36.9-3 6 4.1 14 5.7 21.3 4.8 5-.6 9.7-2.4 14-5a32.6 32.6 0 0 0 28.8-1.6l.4-.3c2.2.2 4.4 0 6.5-.4 3 2.3 6.6 4 10 4.8a28 28 0 0 0 22.3-4.8 35 35 0 0 0 35.6-.7 30.6 30.6 0 0 0 31-.2c4.3 4 9.7 6.8 15.6 8l-.5 3.3c-1.3 9.2-2.2 18.4-2.5 27.7-.4 18.8.8 37.6 2.8 56.3l3 22.5c1.2 8.5 2.4 17 3.3 25.4l-.1 2.2a144 144 0 0 1-2.8 53.4c-12.2 45.7-52.8 83.7-101.2 81a197.8 197.8 0 0 1-13-1.1l-1.8-.3h-.4l-.7-.1c-6.5-1-13-2-19.5-3.6-6.2-1.4-12.2-3.3-18.3-5.4l-.4-.2a21.4 21.4 0 0 0-11.2-1h-.6l-.7.1h-2.5c-3.4.1-5.4 3.5-4.8 6.7a19.9 19.9 0 0 0 8.8 13.7c4.5 2.8 10 4.4 15.2 5.8l2 .5c12.6 3.4 25.5 5.3 38.4 6.6 10.3 1 20.2 1.4 30.4-.1 14.2-2.1 28.2-7 40.6-14.4a131.2 131.2 0 0 0 63-98.3c1 0 2-.1 3-.4a25.2 25.2 0 0 0 17.5-28.1 29.2 29.2 0 0 0 8.1-20.5c3.3-1.8 6.1-4.5 8.2-8.2 3-5 3.7-10.7 2.8-16a30 30 0 0 0 9-25 26.2 26.2 0 0 0 8.1-16.8c.5-5.8-1.2-11.5-4.4-16 1.8-4.4 1.9-9.2.7-13.7 2.7-7 3.2-15-.3-22-1-2-2.2-3.6-3.7-4.9l.5-2.5.2-.6c1-5.4.3-9.7-1.7-15-1.6-4-1.2-7.9-.9-12 .2-1.6.3-3.3.3-5 0-6.6-2.8-13.8-8.3-17a25.2 25.2 0 0 0-8.9-24c-1-9.2-5-18-13-22 .8-8 .1-16-4-23.1A26.9 26.9 0 0 0 413 91.3a36.4 36.4 0 0 0-34.5-31A29.6 29.6 0 0 0 347 41a43.2 43.2 0 0 0-45.7-15.5c-4.9-6-12.4-9.4-20-10.6-7-1.1-13.7-.3-20.5.6-5.3.7-10.6 1.3-16 1-6-.2-11.5-2.2-17-4.2s-11-3.9-16.9-4.2Z" fill="none" stroke="var(--hair-rim)" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
       </g>
-      <!-- Exact scalloped warm golden morning-lamp rim light on the right puffs facing the lamp/phone -->
       <g clip-path="url(#sc01-hair-sun-clip)">
-        <path d="M211 8c-8.2-.4-17.3 2-22.8 8.3a51 51 0 0 0-48.2 7c-13-4.9-28.1-.6-36.2 10.6-16-4-33.7 6-38.9 21.5-10.5 1.1-19.6 12.1-16.4 22.3-12.8-7-28 4.6-29.5 18.2a32.2 32.2 0 0 0-14.2 13.4A19 19 0 0 0 3.7 123c-6.6 4.4-12.6 10-14 18A19 19 0 0 0-7.8 154a34 34 0 0 0-11.6 37.2 31 31 0 0 0-9.5 20c-.1 5.3 1.8 10.9 5.4 14.9a47 47 0 0 0-9.4 23.7c-.3 7 1.9 13.7 6.2 18.9-6.3 10.9-4 25.4 4.5 34.6a31 31 0 0 0 7.2 33.5 20 20 0 0 0-.6 7.1c-.6 2.2-.8 4.5-.7 6.7.5 8 5.5 13.6 12 17l.4.5c-1.4 5.3-1 11 1.9 16.4 3 5.8 8.8 10 15 11.7a23.9 23.9 0 0 0 19.7 20.5c.7 5.2 3 10.3 7 14.2a23.7 23.7 0 0 0 16.3 6.5c1.8 4.8 5 9 9.7 12.2 7.2 5 16.5 5.5 24.4 2.5l1 .2.3.1a35.3 35.3 0 0 0 32.7 2.3c4.4 2.8 9.7 3.9 14.6 2.5l1.3 3c1.2 3.2 2.2 6.5 3.2 9.7l2.3 7.3c2.6 7.5 5.5 13.2 14 14.3 3 .4 6.2-2 7.6-4.4 3.2-5.5 1.1-10.7-1-16l-.9-1.9-.3-1-1.5-3.9c-1.6-4.3-3.2-8.6-5-12.8A105.2 105.2 0 0 0 141 426c-5.1-6-11-11.3-16.7-16.7l-4.2-3.9a229.9 229.9 0 0 1-18.4-19.7c4-.7 6.6-2.4 8.1-6.8.5-1.5 0-3-1-4-3.1-3.6-7.2-3.5-11.4-3.4-2 0-4 0-6-.3-5.7-1-11.3-3.4-15.6-7.2A34.8 34.8 0 0 1 65 332.8c1.3-10.6 5.8-19.4 15.5-24.4a47 47 0 0 1 15.7-4.5c1.2 1.6 3 2.6 5.8 2.6h.5c7.7 3.2 17.5 3.6 23.7-2 .6-.5 1.1-1 1.5-1.6l1.5-.8c9.8-5.6 15.7-15.9 16.2-26.8A33.3 33.3 0 0 0 156 258c1-4.8.5-9.5-1.4-13.4a32 32 0 0 0 3.3-11.7 22 22 0 0 0-.7-8 34 34 0 0 0 9.9-10.5c12 4.3 25.7 3.3 36.9-3 6 4.1 14 5.7 21.3 4.8 5-.6 9.7-2.4 14-5a32.6 32.6 0 0 0 28.8-1.6l.4-.3c2.2.2 4.4 0 6.5-.4 3 2.3 6.6 4 10 4.8a28 28 0 0 0 22.3-4.8 35 35 0 0 0 35.6-.7 30.6 30.6 0 0 0 31-.2c4.3 4 9.7 6.8 15.6 8l-.5 3.3c-1.3 9.2-2.2 18.4-2.5 27.7-.4 18.8.8 37.6 2.8 56.3l3 22.5c1.2 8.5 2.4 17 3.3 25.4l-.1 2.2a144 144 0 0 1-2.8 53.4c-12.2 45.7-52.8 83.7-101.2 81a197.8 197.8 0 0 1-13-1.1l-1.8-.3h-.4l-.7-.1c-6.5-1-13-2-19.5-3.6-6.2-1.4-12.2-3.3-18.3-5.4l-.4-.2a21.4 21.4 0 0 0-11.2-1h-.6l-.7.1h-2.5c-3.4.1-5.4 3.5-4.8 6.7a19.9 19.9 0 0 0 8.8 13.7c4.5 2.8 10 4.4 15.2 5.8l2 .5c12.6 3.4 25.5 5.3 38.4 6.6 10.3 1 20.2 1.4 30.4-.1 14.2-2.1 28.2-7 40.6-14.4a131.2 131.2 0 0 0 63-98.3c1 0 2-.1 3-.4a25.2 25.2 0 0 0 17.5-28.1 29.2 29.2 0 0 0 8.1-20.5c3.3-1.8 6.1-4.5 8.2-8.2 3-5 3.7-10.7 2.8-16a30 30 0 0 0 9-25 26.2 26.2 0 0 0 8.1-16.8c.5-5.8-1.2-11.5-4.4-16 1.8-4.4 1.9-9.2.7-13.7 2.7-7 3.2-15-.3-22-1-2-2.2-3.6-3.7-4.9l.5-2.5.2-.6c1-5.4.3-9.7-1.7-15-1.6-4-1.2-7.9-.9-12 .2-1.6.3-3.3.3-5 0-6.6-2.8-13.8-8.3-17a25.2 25.2 0 0 0-8.9-24c-1-9.2-5-18-13-22 .8-8 .1-16-4-23.1A26.9 26.9 0 0 0 413 91.3a36.4 36.4 0 0 0-34.5-31A29.6 29.6 0 0 0 347 41a43.2 43.2 0 0 0-45.7-15.5c-4.9-6-12.4-9.4-20-10.6-7-1.1-13.7-.3-20.5.6-5.3.7-10.6 1.3-16 1-6-.2-11.5-2.2-17-4.2s-11-3.9-16.9-4.2Z" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.56" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M211 8c-8.2-.4-17.3 2-22.8 8.3a51 51 0 0 0-48.2 7c-13-4.9-28.1-.6-36.2 10.6-16-4-33.7 6-38.9 21.5-10.5 1.1-19.6 12.1-16.4 22.3-12.8-7-28 4.6-29.5 18.2a32.2 32.2 0 0 0-14.2 13.4A19 19 0 0 0 3.7 123c-6.6 4.4-12.6 10-14 18A19 19 0 0 0-7.8 154a34 34 0 0 0-11.6 37.2 31 31 0 0 0-9.5 20c-.1 5.3 1.8 10.9 5.4 14.9a47 47 0 0 0-9.4 23.7c-.3 7 1.9 13.7 6.2 18.9-6.3 10.9-4 25.4 4.5 34.6a31 31 0 0 0 7.2 33.5 20 20 0 0 0-.6 7.1c-.6 2.2-.8 4.5-.7 6.7.5 8 5.5 13.6 12 17l.4.5c-1.4 5.3-1 11 1.9 16.4 3 5.8 8.8 10 15 11.7a23.9 23.9 0 0 0 19.7 20.5c.7 5.2 3 10.3 7 14.2a23.7 23.7 0 0 0 16.3 6.5c1.8 4.8 5 9 9.7 12.2 7.2 5 16.5 5.5 24.4 2.5l1 .2.3.1a35.3 35.3 0 0 0 32.7 2.3c4.4 2.8 9.7 3.9 14.6 2.5l1.3 3c1.2 3.2 2.2 6.5 3.2 9.7l2.3 7.3c2.6 7.5 5.5 13.2 14 14.3 3 .4 6.2-2 7.6-4.4 3.2-5.5 1.1-10.7-1-16l-.9-1.9-.3-1-1.5-3.9c-1.6-4.3-3.2-8.6-5-12.8A105.2 105.2 0 0 0 141 426c-5.1-6-11-11.3-16.7-16.7l-4.2-3.9a229.9 229.9 0 0 1-18.4-19.7c4-.7 6.6-2.4 8.1-6.8.5-1.5 0-3-1-4-3.1-3.6-7.2-3.5-11.4-3.4-2 0-4 0-6-.3-5.7-1-11.3-3.4-15.6-7.2A34.8 34.8 0 0 1 65 332.8c1.3-10.6 5.8-19.4 15.5-24.4a47 47 0 0 1 15.7-4.5c1.2 1.6 3 2.6 5.8 2.6h.5c7.7 3.2 17.5 3.6 23.7-2 .6-.5 1.1-1 1.5-1.6l1.5-.8c9.8-5.6 15.7-15.9 16.2-26.8A33.3 33.3 0 0 0 156 258c1-4.8.5-9.5-1.4-13.4a32 32 0 0 0 3.3-11.7 22 22 0 0 0-.7-8 34 34 0 0 0 9.9-10.5c12 4.3 25.7 3.3 36.9-3 6 4.1 14 5.7 21.3 4.8 5-.6 9.7-2.4 14-5a32.6 32.6 0 0 0 28.8-1.6l.4-.3c2.2.2 4.4 0 6.5-.4 3 2.3 6.6 4 10 4.8a28 28 0 0 0 22.3-4.8 35 35 0 0 0 35.6-.7 30.6 30.6 0 0 0 31-.2c4.3 4 9.7 6.8 15.6 8l-.5 3.3c-1.3 9.2-2.2 18.4-2.5 27.7-.4 18.8.8 37.6 2.8 56.3l3 22.5c1.2 8.5 2.4 17 3.3 25.4l-.1 2.2a144 144 0 0 1-2.8 53.4c-12.2 45.7-52.8 83.7-101.2 81a197.8 197.8 0 0 1-13-1.1l-1.8-.3h-.4l-.7-.1c-6.5-1-13-2-19.5-3.6-6.2-1.4-12.2-3.3-18.3-5.4l-.4-.2a21.4 21.4 0 0 0-11.2-1h-.6l-.7.1h-2.5c-3.4.1-5.4 3.5-4.8 6.7a19.9 19.9 0 0 0 8.8 13.7c4.5 2.8 10 4.4 15.2 5.8l2 .5c12.6 3.4 25.5 5.3 38.4 6.6 10.3 1 20.2 1.4 30.4-.1 14.2-2.1 28.2-7 40.6-14.4a131.2 131.2 0 0 0 63-98.3c1 0 2-.1 3-.4a25.2 25.2 0 0 0 17.5-28.1 29.2 29.2 0 0 0 8.1-20.5c3.3-1.8 6.1-4.5 8.2-8.2 3-5 3.7-10.7 2.8-16a30 30 0 0 0 9-25 26.2 26.2 0 0 0 8.1-16.8c.5-5.8-1.2-11.5-4.4-16 1.8-4.4 1.9-9.2.7-13.7 2.7-7 3.2-15-.3-22-1-2-2.2-3.6-3.7-4.9l.5-2.5.2-.6c1-5.4.3-9.7-1.7-15-1.6-4-1.2-7.9-.9-12 .2-1.6.3-3.3.3-5 0-6.6-2.8-13.8-8.3-17a25.2 25.2 0 0 0-8.9-24c-1-9.2-5-18-13-22 .8-8 .1-16-4-23.1A26.9 26.9 0 0 0 413 91.3a36.4 36.4 0 0 0-34.5-31A29.6 29.6 0 0 0 347 41a43.2 43.2 0 0 0-45.7-15.5c-4.9-6-12.4-9.4-20-10.6-7-1.1-13.7-.3-20.5.6-5.3.7-10.6 1.3-16 1-6-.2-11.5-2.2-17-4.2s-11-3.9-16.9-4.2Z" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.62" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
       </g>
-      <!-- Head skin base -->
       <path fill-rule="evenodd" clip-rule="evenodd" d="M195.4 82.7c151.6-7.5 220 99.2 224.4 147 3 33-16.5 71.1-16.5 100.7 0 15 18.5 47.5 9.9 69.5-19.2 49-59.7 103.3-111.4 103.3-51.6 0-118.9 14.3-176-67.5-5.3-7.6-73-51.2-79.6-92.6C29.8 239.9 87.2 88 195.4 82.7Z" fill="var(--skin)"/>
-      <!-- Harmonized deep plum curly afro fill -->
       <path fill-rule="evenodd" clip-rule="evenodd" d="M211 8c-8.2-.4-17.3 2-22.8 8.3a51 51 0 0 0-48.2 7c-13-4.9-28.1-.6-36.2 10.6-16-4-33.7 6-38.9 21.5-10.5 1.1-19.6 12.1-16.4 22.3-12.8-7-28 4.6-29.5 18.2a32.2 32.2 0 0 0-14.2 13.4A19 19 0 0 0 3.7 123c-6.6 4.4-12.6 10-14 18A19 19 0 0 0-7.8 154a34 34 0 0 0-11.6 37.2 31 31 0 0 0-9.5 20c-.1 5.3 1.8 10.9 5.4 14.9a47 47 0 0 0-9.4 23.7c-.3 7 1.9 13.7 6.2 18.9-6.3 10.9-4 25.4 4.5 34.6a31 31 0 0 0 7.2 33.5 20 20 0 0 0-.6 7.1c-.6 2.2-.8 4.5-.7 6.7.5 8 5.5 13.6 12 17l.4.5c-1.4 5.3-1 11 1.9 16.4 3 5.8 8.8 10 15 11.7a23.9 23.9 0 0 0 19.7 20.5c.7 5.2 3 10.3 7 14.2a23.7 23.7 0 0 0 16.3 6.5c1.8 4.8 5 9 9.7 12.2 7.2 5 16.5 5.5 24.4 2.5l1 .2.3.1a35.3 35.3 0 0 0 32.7 2.3c4.4 2.8 9.7 3.9 14.6 2.5l1.3 3c1.2 3.2 2.2 6.5 3.2 9.7l2.3 7.3c2.6 7.5 5.5 13.2 14 14.3 3 .4 6.2-2 7.6-4.4 3.2-5.5 1.1-10.7-1-16l-.9-1.9-.3-1-1.5-3.9c-1.6-4.3-3.2-8.6-5-12.8A105.2 105.2 0 0 0 141 426c-5.1-6-11-11.3-16.7-16.7l-4.2-3.9a229.9 229.9 0 0 1-18.4-19.7c4-.7 6.6-2.4 8.1-6.8.5-1.5 0-3-1-4-3.1-3.6-7.2-3.5-11.4-3.4-2 0-4 0-6-.3-5.7-1-11.3-3.4-15.6-7.2A34.8 34.8 0 0 1 65 332.8c1.3-10.6 5.8-19.4 15.5-24.4a47 47 0 0 1 15.7-4.5c1.2 1.6 3 2.6 5.8 2.6h.5c7.7 3.2 17.5 3.6 23.7-2 .6-.5 1.1-1 1.5-1.6l1.5-.8c9.8-5.6 15.7-15.9 16.2-26.8A33.3 33.3 0 0 0 156 258c1-4.8.5-9.5-1.4-13.4a32 32 0 0 0 3.3-11.7 22 22 0 0 0-.7-8 34 34 0 0 0 9.9-10.5c12 4.3 25.7 3.3 36.9-3 6 4.1 14 5.7 21.3 4.8 5-.6 9.7-2.4 14-5a32.6 32.6 0 0 0 28.8-1.6l.4-.3c2.2.2 4.4 0 6.5-.4 3 2.3 6.6 4 10 4.8a28 28 0 0 0 22.3-4.8 35 35 0 0 0 35.6-.7 30.6 30.6 0 0 0 31-.2c4.3 4 9.7 6.8 15.6 8l-.5 3.3c-1.3 9.2-2.2 18.4-2.5 27.7-.4 18.8.8 37.6 2.8 56.3l3 22.5c1.2 8.5 2.4 17 3.3 25.4l-.1 2.2a144 144 0 0 1-2.8 53.4c-12.2 45.7-52.8 83.7-101.2 81a197.8 197.8 0 0 1-13-1.1l-1.8-.3h-.4l-.7-.1c-6.5-1-13-2-19.5-3.6-6.2-1.4-12.2-3.3-18.3-5.4l-.4-.2a21.4 21.4 0 0 0-11.2-1h-.6l-.7.1h-2.5c-3.4.1-5.4 3.5-4.8 6.7a19.9 19.9 0 0 0 8.8 13.7c4.5 2.8 10 4.4 15.2 5.8l2 .5c12.6 3.4 25.5 5.3 38.4 6.6 10.3 1 20.2 1.4 30.4-.1 14.2-2.1 28.2-7 40.6-14.4a131.2 131.2 0 0 0 63-98.3c1 0 2-.1 3-.4a25.2 25.2 0 0 0 17.5-28.1 29.2 29.2 0 0 0 8.1-20.5c3.3-1.8 6.1-4.5 8.2-8.2 3-5 3.7-10.7 2.8-16a30 30 0 0 0 9-25 26.2 26.2 0 0 0 8.1-16.8c.5-5.8-1.2-11.5-4.4-16 1.8-4.4 1.9-9.2.7-13.7 2.7-7 3.2-15-.3-22-1-2-2.2-3.6-3.7-4.9l.5-2.5.2-.6c1-5.4.3-9.7-1.7-15-1.6-4-1.2-7.9-.9-12 .2-1.6.3-3.3.3-5 0-6.6-2.8-13.8-8.3-17a25.2 25.2 0 0 0-8.9-24c-1-9.2-5-18-13-22 .8-8 .1-16-4-23.1A26.9 26.9 0 0 0 413 91.3a36.4 36.4 0 0 0-34.5-31A29.6 29.6 0 0 0 347 41a43.2 43.2 0 0 0-45.7-15.5c-4.9-6-12.4-9.4-20-10.6-7-1.1-13.7-.3-20.5.6-5.3.7-10.6 1.3-16 1-6-.2-11.5-2.2-17-4.2s-11-3.9-16.9-4.2Z" fill="var(--hair)"/>
-      <!-- Delicate curl sheen arcs inside afro crown for soft editorial depth -->
       <path d="M168,66 C188,52 214,48 238,56" fill="none" stroke="var(--hair-sheen)" stroke-opacity="0.48" stroke-width="9" stroke-linecap="round"/>
       <path d="M62,144 C78,120 100,104 128,96" fill="none" stroke="var(--hair-sheen)" stroke-opacity="0.40" stroke-width="8.5" stroke-linecap="round"/>
       <path d="M22,258 C28,228 42,200 62,182" fill="none" stroke="var(--hair-sheen)" stroke-opacity="0.34" stroke-width="8.5" stroke-linecap="round"/>
-      <!-- Clean inner ear contour -->
       <path d="M110 337.2c-5.2-7.5-12.7-15.6-22.6-15-6.3.3-13.6 4.8-13.3 11.7 0 .6.7.9 1 .5 2.8-3 6.6-4.3 10.4-3.6-4 1.7-7.6 5.6-6 10 1 2.8 4 5.2 7.1 4a7.7 7.7 0 0 0 5-4.9l.3-1 .6-1v-.1l.4-.5 1-1.5c2 2.4 3.4 5.3 4.7 8 3.7 7.7 16.4.3 11.4-6.6Z" fill="var(--char-ink)"/>
     </g>
-    <!-- Soft warm cheek blush -->
     <ellipse cx="428" cy="410" rx="22" ry="12" fill="var(--coral)" opacity="0.42"/>
     <ellipse cx="526" cy="396" rx="14" ry="9" fill="var(--coral)" opacity="0.32"/>
-    <!-- Expressive smiling Open Peeps face looking directly right toward Maya's message -->
     <g transform="translate(315 248)">
       <path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="var(--char-ink)"/>
     </g>
@@ -322,7 +311,7 @@
 <polygon points="538.3,313.0 690.8,361.0 656.1,439.0 500.2,393.0" fill="var(--gold-lit)" fill-opacity="var(--sun-op)"/>
 </g>
 </g>
-  <g id="desk-lamp">
+  <g id="desk-lamp" transform="translate(302 176)">
 <ellipse cx="463.9" cy="234.0" rx="74" ry="39" fill="var(--gold-lit)" fill-opacity="var(--lamp-pool-op)"/>
 <ellipse cx="471.7" cy="207.5" rx="34" ry="18" fill="var(--shadow-ink)" fill-opacity="0.22"/>
 <polygon points="489.6,202.3 488.0,207.5 484.2,212.3 478.6,216.5 471.4,219.8 463.0,221.9 462.3,210.6 470.1,208.5 476.8,205.5 482.1,201.6 485.6,197.1 487.2,192.2" fill="var(--gold-shade)" stroke="var(--gold-shade)" stroke-width="0.6" stroke-linejoin="round"/>
@@ -353,7 +342,7 @@
 <line x1="443.1" y1="118.0" x2="463.9" y2="91.0" stroke="var(--mint)" stroke-opacity="0.65" stroke-width="3.0" stroke-linecap="round"/>
 <circle cx="478.6" cy="84.5" r="4.6" fill="var(--gold-lit)" stroke="var(--line)" stroke-width="1.7"/>
 </g>
-  <g id="desk-succulent">
+  <g id="desk-succulent" transform="translate(-468 -86)">
 <polygon points="754.8,404.8 832.8,401.8 810.3,400.0 765.2,416.0 727.1,396.0" fill="var(--shadow-ink)" fill-opacity="0.22"/>
 <polygon points="800.2,393.0 799.0,398.5 795.3,403.6 789.5,408.0 781.9,411.4 773.0,413.5 773.6,408.9 783.1,406.6 791.2,403.0 797.4,398.3 801.4,392.9 802.7,387.0" fill="var(--terra-shade)" stroke="var(--terra-shade)" stroke-width="0.6" stroke-linejoin="round"/>
 <polygon points="773.0,413.5 763.5,414.2 754.0,413.5 745.1,411.4 737.5,408.0 731.7,403.6 728.0,398.5 726.8,393.0 724.3,387.0 725.6,392.9 729.6,398.3 735.8,403.0 743.9,406.6 753.4,408.9 763.5,409.6 773.6,408.9" fill="var(--terra)" stroke="var(--terra)" stroke-width="0.6" stroke-linejoin="round"/>
@@ -427,15 +416,7 @@
 <ellipse cx="553.9" cy="353.9" rx="28" ry="15" fill="none" stroke="var(--gold)" stroke-opacity="0.72" stroke-width="1.8"/>
 <path d="M450.0,339.5 L467.3,349.5 L466.5,353.0 L461.3,353.0 L447.4,345.0 L448.3,342.5 L459.5,349.0" fill="none" stroke="var(--gold-shade)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<g id="sender-far-arm">
-  <path d="M326,214 C348,201 376,196 399,202 L396,214 C376,209 352,214 334,224 Z" fill="var(--shadow-ink)" fill-opacity="0.16"/>
-  <!-- Continuous rounded forearm emerging seamlessly from behind torso shoulder -->
-  <path d="M321,196 C342,186 370,184 391,192 C395,193 396,206 390,209 C371,205 346,208 327,216 Z" fill="var(--sweater-shade)"/>
-  <path d="M328,193 C348,185 372,185 391,192 M390,209 C371,205 348,208 331,215" fill="none" stroke="var(--char-ink)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M377,189 C383,191 386,197 385,207" fill="none" stroke="var(--char-ink)" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M390,193 C401,194 411,199 414,205 C415,209 410,213 404,211 L389,208 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.7" stroke-linejoin="round"/>
-</g>
-  <g id="desk-notebooks">
+  <g id="desk-notebooks" transform="translate(46 58) scale(0.92)">
 <polygon points="397.5,234.5 491.9,306.8 401.9,345.9 307.6,273.6" fill="var(--shadow-ink)" fill-opacity="0.20"/>
 <polygon points="479.8,302.6 389.8,341.7 389.8,338.9 479.8,299.8" fill="var(--sage-deep)" stroke="var(--sage-deep)" stroke-width="0.6" stroke-linejoin="round"/>
 <polygon points="389.8,341.7 295.5,269.4 295.5,266.6 389.8,338.9" fill="var(--sage-mid)" stroke="var(--sage-mid)" stroke-width="0.6" stroke-linejoin="round"/>
@@ -503,32 +484,42 @@
 <line x1="423.2" y1="351.7" x2="441.3" y2="357.8" stroke="#2E1D2C" stroke-width="1.0"/>
 <line x1="341.7" y1="323.7" x2="373.4" y2="333.6" stroke="var(--gold-lit)" stroke-width="2.4" stroke-linecap="round"/>
 </g>
+<g id="sender-far-arm">
+  <!-- Soft contact shadow where far forearm rests along upper-back desk corner -->
+  <path d="M430,174 C446,184 466,192 486,197 L484,207 C462,202 442,193 426,183 Z" fill="var(--shadow-ink)" fill-opacity="0.14"/>
+  <!-- Continuous shaded far sleeve flowing seamlessly from torso shoulder (426, 139) over the desk corner -->
+  <path d="M427,134 C446,144 462,158 474,175 L460,192 C446,178 432,166 416,158 Z" fill="var(--sweater-shade)"/>
+  <path d="M428,136 C446,146 462,159 474,175 M460,192 C446,178 432,167 418,159" fill="none" stroke="var(--char-ink)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Subtle ribbed cuff on far wrist -->
+  <path d="M469,170 C473,174 475,177 476,179 L463,195 C459,193 456,190 454,187 Z" fill="var(--sweater)" stroke="var(--char-ink)" stroke-width="1.7" stroke-linejoin="round"/>
+  <!-- Relaxed far hand resting cleanly on the desk just beside the upper-left phone bezel -->
+  <path d="M475,178 C485,180 494,185 496,192 C497,196 491,199 485,198 C479,198 471,196 464,194 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M478,187 C485,189 490,191 493,193" fill="none" stroke="var(--skin-shade)" stroke-width="1.2" stroke-linecap="round"/>
+</g>
 <g id="anim-sender-hand">
-  <!-- Soft floating contact shadow cast by forearm & hand onto coral notebook and cork mat -->
-  <path d="M276,254 C306,269 344,276 388,281 C428,285 462,290 482,296 C489,299 486,307 477,308 C452,307 416,299 378,294 C334,288 294,279 266,264 Z" fill="var(--shadow-ink)" fill-opacity="0.14"/>
-  <!-- Seamless filled sweater sleeve (no harsh stroke cap across the shoulder!) -->
-  <path d="M250,174 C244,190 248,210 264,228 C276,242 294,248 322,251 C356,254 394,259 422,264 L417,289 C388,285 350,281 312,276 C276,271 252,261 238,242 C222,221 217,194 222,172 Z" fill="var(--sweater)"/>
-  <!-- Soft shaded underside tracing inside the bent arm -->
-  <path d="M225,184 C224,206 232,229 246,245 C260,261 282,269 316,273 C352,277 388,281 417,285 L416,289 C388,285 350,281 312,276 C276,271 252,261 238,242 C224,222 219,200 222,180 Z" fill="var(--sweater-shade)" opacity="0.54"/>
-  <!-- Subtle morning sun top-edge highlight along sleeve -->
-  <path d="M249,186 C250,204 258,223 272,235 C286,247 306,252 334,255 C364,258 394,262 414,266" fill="none" stroke="var(--sweater-lit)" stroke-opacity="0.70" stroke-width="3.0" stroke-linecap="round"/>
-  <!-- Outer & inner contour strokes only (leaves shoulder cap open so knit flows seamlessly from torso!) -->
-  <path d="M250,180 C246,196 250,213 264,228 C276,242 294,248 322,251 C356,254 394,259 422,264" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M222,176 C217,197 223,222 238,242 C252,261 276,271 312,276 C350,281 388,285 417,289" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Subtle inner-elbow fabric fold creases -->
-  <path d="M262,232 C269,238 278,241 288,242" fill="none" stroke="var(--char-ink)" stroke-opacity="0.36" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M270,245 C276,250 284,253 292,254" fill="none" stroke="var(--sweater-shade)" stroke-opacity="0.62" stroke-width="1.3" stroke-linecap="round"/>
-  <!-- Plush ribbed sweater cuff -->
-  <path d="M412,260 C420,261 426,263 428,265 L421,290 C416,290 411,289 406,287 C410,278 412,270 412,260 Z" fill="var(--sweater-lit)" stroke="var(--char-ink)" stroke-width="1.9" stroke-linejoin="round"/>
-  <path d="M417,263 L411,287 M422,264 L416,288" stroke="var(--char-ink)" stroke-opacity="0.36" stroke-width="1.2" stroke-linecap="round"/>
-  <!-- Natural relaxed wrist & articulated hand poised gracefully to tap beside the compose field -->
-  <path d="M427,266 L447,269 C458,270 467,270 478,271 C487,272 491,276 487,280 C484,282 477,282 468,281 L474,285 C480,289 478,294 470,293 L458,290 C451,293 443,292 435,289 L422,288 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.8" stroke-linejoin="round"/>
-  <!-- Thumb tucked gently along top wrist -->
-  <path d="M438,269 C446,262 456,262 461,267 C462,270 460,272 456,272" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Soft finger crease contours & warm dorsal knuckle highlight -->
-  <path d="M452,275 C460,276 466,277 469,280" fill="none" stroke="var(--skin-shade)" stroke-width="1.3" stroke-linecap="round"/>
-  <path d="M449,282 C456,283 462,285 465,288" fill="none" stroke="var(--skin-shade)" stroke-width="1.3" stroke-linecap="round"/>
-  <path d="M436,274 C443,274 449,274 454,275" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.34" stroke-width="2.0" stroke-linecap="round"/>
+  <!-- Soft contact shadow cast under bent elbow, forearm & hand onto tabletop & coral notebook -->
+  <path d="M342,232 C364,250 394,264 430,274 C454,281 474,286 488,292 C493,295 490,302 481,302 C462,298 436,289 408,280 C376,269 348,255 332,240 Z" fill="var(--shadow-ink)" fill-opacity="0.14"/>
+  <!-- Seamless cozy sweater sleeve: raised shoulder -> ~102° bent elbow -> tapered forearm -> cuff -->
+  <path d="M350,156 C348,178 353,204 364,219 C373,230 392,240 428,251 L421,277 C384,267 355,255 340,238 C322,216 315,186 321,154 Z" fill="var(--sweater)"/>
+  <!-- Soft shaded underside tracing outer elbow & bottom forearm -->
+  <path d="M324,166 C321,192 328,219 344,238 C358,254 386,265 422,274 L421,277 C384,267 355,255 340,238 C323,217 316,189 321,162 Z" fill="var(--sweater-shade)" opacity="0.54"/>
+  <!-- Warm top-edge highlight facing Maya's phone glow -->
+  <path d="M349,165 C349,185 355,207 366,221 C377,232 397,242 422,251" fill="none" stroke="var(--sweater-lit)" stroke-opacity="0.72" stroke-width="3.0" stroke-linecap="round"/>
+  <!-- Outer & inner contour strokes only (open shoulder cap blends seamlessly into sweater torso!) -->
+  <path d="M350,160 C349,181 354,205 364,219 C373,230 392,240 428,251" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M321,159 C316,187 322,216 340,238 C355,255 384,267 421,277" fill="none" stroke="var(--char-ink)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Organic inner-elbow fabric crease ticks -->
+  <path d="M358,217 C364,223 371,227 380,231" fill="none" stroke="var(--char-ink)" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M364,230 C370,235 377,238 385,241" fill="none" stroke="var(--sweater-shade)" stroke-opacity="0.62" stroke-width="1.3" stroke-linecap="round"/>
+  <!-- Ribbed sweater cuff angled perpendicular to forearm -->
+  <path d="M419,247 C427,249 433,251 435,253 L426,279 C421,279 416,277 411,275 C416,266 418,257 419,247 Z" fill="var(--sweater-lit)" stroke="var(--char-ink)" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M424,250 L416,276 M429,251 L421,277" stroke="var(--char-ink)" stroke-opacity="0.36" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Relaxed articulated wrist & hand poised right beside the phone's compose field -->
+  <path d="M434,255 L453,259 C463,261 472,262 482,265 C491,267 494,272 489,276 C486,278 479,277 471,275 L476,280 C481,285 478,290 471,288 L459,284 C452,286 445,284 438,280 L427,278 Z" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M444,258 C453,252 462,253 466,259 C467,262 464,264 460,263" fill="var(--skin)" stroke="var(--char-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M456,266 C463,268 469,270 472,273" fill="none" stroke="var(--skin-shade)" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M452,274 C459,276 464,279 467,282" fill="none" stroke="var(--skin-shade)" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M441,263 C448,264 453,265 458,267" fill="none" stroke="var(--gold-lit)" stroke-opacity="0.34" stroke-width="2.0" stroke-linecap="round"/>
 </g>
   <polygon id="phone-cast-shadow" points="509.9,339.9 624.2,405.9 667.6,421.7 746.8,435.2 624.8,368.6 528.5,344.5" fill="var(--shadow-ink)" fill-opacity="0.22"/>
 <g id="anim-phone-group">
@@ -650,18 +641,18 @@
 </g>
 </g>
   <g id="anim-sun-dust">
-<circle cx="152" cy="86" r="3.6" fill="var(--gold-lit)" opacity="0.72"/>
+<circle cx="215" cy="96" r="3.6" fill="var(--gold-lit)" opacity="0.72"/>
 <circle cx="238" cy="174" r="2.4" fill="var(--paper)" opacity="0.56"/>
 <circle cx="158" cy="218" r="3.0" fill="var(--gold)" opacity="0.65"/>
 <circle cx="302" cy="248" r="2.6" fill="var(--gold-lit)" opacity="0.48"/>
 <circle cx="212" cy="298" r="3.4" fill="var(--paper)" opacity="0.52"/>
-<circle cx="366" cy="138" r="2.8" fill="var(--gold-lit)" opacity="0.54"/>
+<circle cx="268" cy="72" r="2.8" fill="var(--gold-lit)" opacity="0.54"/>
 <circle cx="694" cy="96" r="3.2" fill="var(--gold)" opacity="0.58"/>
 <circle cx="736" cy="166" r="2.5" fill="var(--paper)" opacity="0.54"/>
 <circle cx="782" cy="232" r="3.6" fill="var(--gold-lit)" opacity="0.48"/>
 <circle cx="430" cy="404" r="2.2" fill="var(--gold-lit)" opacity="0.44"/>
-<path d="M138,118 L140.2,123.8 L146,126 L140.2,128.2 L138,134 L135.8,128.2 L130,126 L135.8,123.8 Z" fill="var(--gold-lit)" opacity="0.88"/>
+<path d="M188,136 L190.2,141.8 L196,144 L190.2,146.2 L188,152 L185.8,146.2 L180,144 L185.8,141.8 Z" fill="var(--gold-lit)" opacity="0.88"/>
 <path d="M724,110.5 L726.1,115.9 L731.5,118 L726.1,120.1 L724,125.5 L721.9,120.1 L716.5,118 L721.9,115.9 Z" fill="var(--gold-lit)" opacity="0.88"/>
-<path d="M388,108 L389.7,112.3 L394,114 L389.7,115.7 L388,120 L386.3,115.7 L382,114 L386.3,112.3 Z" fill="var(--gold-lit)" opacity="0.88"/>
+<path d="M226,144 L227.7,148.3 L232,150 L227.7,151.7 L226,156 L224.3,151.7 L220,150 L224.3,148.3 Z" fill="var(--gold-lit)" opacity="0.88"/>
 </g>
 </svg>
