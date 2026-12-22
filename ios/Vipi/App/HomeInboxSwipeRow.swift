@@ -228,6 +228,10 @@ struct HomeInboxSwipeRow<Content: View>: View {
     static var readUnreadTileForeground: Color { VipiPalette.color(.ink) }
     static var readUnreadTileBackgroundUI: UIColor { VipiPalette.uiColor(.practiceFill) }
     static var readUnreadTileForegroundUI: UIColor { VipiPalette.uiColor(.ink) }
+    static var muteTileBackground: Color { VipiPalette.color(.secondary) }
+    static var muteTileForeground: Color { VipiPalette.color(.onAction) }
+    static var muteTileBackgroundUI: UIColor { VipiPalette.uiColor(.secondary) }
+    static var muteTileForegroundUI: UIColor { VipiPalette.uiColor(.onAction) }
     let id: HomeDestination
     let accessibilityID: String
     let selectionMode: Bool
@@ -295,8 +299,8 @@ struct HomeInboxSwipeRow<Content: View>: View {
             }
             foregroundRow
                 .background(VipiDesign.canvas.opacity(selectionMode || directionalOffset != 0 ? 0.98 : 0.001))
-                .offset(x: selectionMode ? 0 : directionalOffset * directionSign)
                 .contentShape(Rectangle())
+                .offset(x: selectionMode ? 0 : directionalOffset * directionSign)
         }
         .clipped()
         .gesture(
@@ -462,7 +466,8 @@ struct HomeInboxSwipeRow<Content: View>: View {
             swipeButton(
                 title: actions.isMuted ? "Unmute" : "Mute",
                 systemImage: actions.isMuted ? "bell.fill" : "bell.slash.fill",
-                tint: VipiDesign.secondary,
+                tint: Self.muteTileBackground,
+                foreground: Self.muteTileForeground,
                 width: actions.isGuest ? 76 : 72
             ) {
                 closeRow()
@@ -487,7 +492,7 @@ struct HomeInboxSwipeRow<Content: View>: View {
         title: LocalizedStringKey,
         systemImage: String,
         tint: Color,
-        foreground: Color = .white,
+        foreground: Color,
         width: CGFloat,
         action: @escaping () -> Void
     ) -> some View {

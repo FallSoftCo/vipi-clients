@@ -337,6 +337,33 @@ struct SettingsView: View {
     }
 }
 
+enum BlockedPeopleCopy {
+    static func realDisplayName(contactName: String?, importedName: String?) -> String? {
+        let generic = String(localized: "Blocked person")
+        for candidate in [contactName, importedName] {
+            guard let trimmed = candidate?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !trimmed.isEmpty,
+                trimmed != "Blocked person",
+                trimmed != generic
+            else { continue }
+            return trimmed
+        }
+        return nil
+    }
+
+    static func rowTitle(contactName: String?, importedName: String?) -> String {
+        realDisplayName(contactName: contactName, importedName: importedName)
+            ?? String(localized: "Blocked person")
+    }
+
+    static func unblockConfirmationTitle(contactName: String?, importedName: String?) -> String {
+        if let name = realDisplayName(contactName: contactName, importedName: importedName) {
+            return String(localized: "Unblock \(name)?")
+        }
+        return String(localized: "Unblock this person?")
+    }
+}
+
 private struct BlockedPeopleSection: View {
     let chat: ChatSession
     @State private var confirmUnblock: UUID?
@@ -386,7 +413,12 @@ private struct BlockedPeopleSection: View {
             }
         }
         .alert(
-            confirmUnblock.map { String(localized: "Unblock \(displayName(for: $0))?") } ?? "",
+            confirmUnblock.map { peer in
+                BlockedPeopleCopy.unblockConfirmationTitle(
+                    contactName: chat.contacts[peer]?.display_name,
+                    importedName: chat.importedPeers[peer]?.displayName
+                )
+            } ?? "",
             isPresented: Binding(get: { confirmUnblock != nil }, set: { if !$0 { confirmUnblock = nil } }),
             presenting: confirmUnblock
         ) { peer in
@@ -398,9 +430,10 @@ private struct BlockedPeopleSection: View {
     }
 
     private func displayName(for peer: UUID) -> String {
-        if let contact = chat.contacts[peer] { return contact.display_name }
-        if let imported = chat.importedPeers[peer]?.displayName, !imported.isEmpty { return imported }
-        return String(localized: "Blocked person")
+        BlockedPeopleCopy.rowTitle(
+            contactName: chat.contacts[peer]?.display_name,
+            importedName: chat.importedPeers[peer]?.displayName
+        )
     }
 
     private func unblock(_ peer: UUID) {

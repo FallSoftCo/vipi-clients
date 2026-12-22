@@ -434,6 +434,31 @@ struct MessageRequestsSheet: View {
     }
 }
 
+/// Legible enabled/disabled palette tokens for `MessageRequestBulkActionBar` (avoids container opacity dimming).
+enum MessageRequestBulkActionStyle {
+    static func acceptBackgroundUI(enabled: Bool) -> UIColor {
+        VipiPalette.uiColor(enabled ? .action : .subdued)
+    }
+    static func acceptForegroundUI(enabled: Bool) -> UIColor {
+        VipiPalette.uiColor(enabled ? .onAction : .secondary)
+    }
+    static func destructiveBackgroundUI() -> UIColor {
+        VipiPalette.uiColor(.surface)
+    }
+    static func destructiveDisabledForegroundUI() -> UIColor {
+        VipiPalette.uiColor(.secondary)
+    }
+    static func acceptBackground(enabled: Bool) -> Color {
+        Color(uiColor: acceptBackgroundUI(enabled: enabled))
+    }
+    static func acceptForeground(enabled: Bool) -> Color {
+        Color(uiColor: acceptForegroundUI(enabled: enabled))
+    }
+    static func destructiveForeground(enabled: Bool) -> Color {
+        enabled ? VipiDesign.destructiveText : Color(uiColor: destructiveDisabledForegroundUI())
+    }
+}
+
 private struct MessageRequestBulkActionBar: View {
     let selectedCount: Int
     let busy: Bool
@@ -464,7 +489,6 @@ private struct MessageRequestBulkActionBar: View {
         .background(.regularMaterial)
         .overlay(alignment: .top) { Divider() }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.55)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("requests-bulk-action-bar")
     }
@@ -475,8 +499,8 @@ private struct MessageRequestBulkActionBar: View {
                 title: selectedCount > 0
                     ? String(localized: "Accept (\(selectedCount))")
                     : String(localized: "Accept"),
-                background: VipiDesign.highlight,
-                foreground: VipiDesign.onHighlight,
+                background: MessageRequestBulkActionStyle.acceptBackground(enabled: enabled),
+                foreground: MessageRequestBulkActionStyle.acceptForeground(enabled: enabled),
                 flexible: flexible,
                 action: onAccept
             )
@@ -486,7 +510,7 @@ private struct MessageRequestBulkActionBar: View {
                     ? String(localized: "Delete (\(selectedCount))")
                     : String(localized: "Delete"),
                 background: VipiDesign.surface,
-                foreground: VipiDesign.destructiveText,
+                foreground: MessageRequestBulkActionStyle.destructiveForeground(enabled: enabled),
                 flexible: flexible,
                 action: onDelete
             )
@@ -496,7 +520,7 @@ private struct MessageRequestBulkActionBar: View {
                     ? String(localized: "Block & Delete (\(selectedCount))")
                     : String(localized: "Block & Delete"),
                 background: VipiDesign.surface,
-                foreground: VipiDesign.destructiveText,
+                foreground: MessageRequestBulkActionStyle.destructiveForeground(enabled: enabled),
                 flexible: flexible,
                 action: onBlockDelete
             )
@@ -523,7 +547,10 @@ private struct MessageRequestBulkActionBar: View {
                 .overlay {
                     if background == VipiDesign.surface {
                         RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(VipiPalette.color(.outline).opacity(0.45), lineWidth: 1)
+                            .strokeBorder(
+                                VipiPalette.color(.outline).opacity(enabled ? 0.45 : 0.30),
+                                lineWidth: 1
+                            )
                     }
                 }
                 .fixedSize(horizontal: !flexible, vertical: false)
