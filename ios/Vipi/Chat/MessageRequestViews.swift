@@ -173,11 +173,29 @@ struct MessageRequestsSheet: View {
                         .accessibilityIdentifier("requests-bulk-error")
                     }
                 }
-                if hasNoAccount {
+                if hasNoAccount || selectionMode {
                     Section {
-                        requestFilterChips
-                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                            .listRowBackground(Color.clear)
+                        HStack(spacing: 8) {
+                            if hasNoAccount {
+                                requestFilterChips
+                            } else {
+                                Spacer(minLength: 0)
+                            }
+                            if selectionMode {
+                                Button(allVisibleSelected ? "Deselect all" : "Select all") {
+                                    selectedIDs = BulkSelectionHelper.toggledSelection(
+                                        visible: visiblePeers, selected: selectedIDs)
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.highlight)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .frame(minHeight: 44)
+                                .disabled(bulkBusy || visible.isEmpty)
+                                .accessibilityIdentifier("requests-select-all-toggle")
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
                     }
                 }
                 Section {
@@ -215,15 +233,8 @@ struct MessageRequestsSheet: View {
             .navigationTitle("Message requests")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    if selectionMode {
-                        Button(allVisibleSelected ? "Deselect all" : "Select all") {
-                            selectedIDs = BulkSelectionHelper.toggledSelection(
-                                visible: visiblePeers, selected: selectedIDs)
-                        }
-                        .disabled(bulkBusy || visible.isEmpty)
-                        .accessibilityIdentifier("requests-select-all-toggle")
-                    } else {
+                if !selectionMode {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { dismiss() }
                             .disabled(bulkBusy)
                     }

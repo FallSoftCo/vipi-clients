@@ -501,6 +501,7 @@ final class MessageVault: @unchecked Sendable {
         }
         do {
             let value = try operation()
+            if shouldAbort?() == true { throw CancellationError() }
             try execute("COMMIT")
             return value
         } catch {

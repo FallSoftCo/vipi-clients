@@ -522,8 +522,10 @@ final class GroupsStore: @unchecked Sendable {
         vault: MessageVault,
         group: UUID,
         decoder: JSONDecoder = JSONDecoder(),
-        encoder: JSONEncoder = JSONEncoder()
+        encoder: JSONEncoder = JSONEncoder(),
+        shouldAbort: (() -> Bool)? = nil
     ) throws -> Bool {
+        if shouldAbort?() == true { throw CancellationError() }
         let groupKey = group.uuidString.lowercased()
         var prefs =
             try vault.get("group-preferences", groupKey).map {
@@ -537,12 +539,13 @@ final class GroupsStore: @unchecked Sendable {
         prefs.legacyReadIDs.removeAll()
         prefs.outOfOrderReadIDs.removeAll()
         if let newest = try latestReceivedMessageInTransaction(
-            vault: vault, group: group, groupKey: groupKey, decoder: decoder),
+            vault: vault, group: group, groupKey: groupKey, decoder: decoder, shouldAbort: shouldAbort),
             !prefs.isAtOrBeforeWatermark(id: newest.id, createdAt: newest.createdAt)
         {
             prefs.advanceWatermark(timestamp: newest.createdAt, messageID: newest.id)
             changed = true
         }
+        if shouldAbort?() == true { throw CancellationError() }
         if changed {
             try vault.put("group-preferences", groupKey, encoder.encode(prefs))
         }
@@ -553,13 +556,16 @@ final class GroupsStore: @unchecked Sendable {
         vault: MessageVault,
         group: UUID,
         groupKey: String,
-        decoder: JSONDecoder
+        decoder: JSONDecoder,
+        shouldAbort: (() -> Bool)? = nil
     ) throws -> (createdAt: Int64, id: UUID)? {
         var cursor: String? = nil
         while true {
+            if shouldAbort?() == true { throw CancellationError() }
             let page = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: cursor, limit: 32)
             if page.isEmpty { break }
             for hKey in page {
+                if shouldAbort?() == true { throw CancellationError() }
                 guard let idBytes = try vault.get(Self.historyKind, hKey) else { continue }
                 let msgKey = String(decoding: idBytes, as: UTF8.self)
                 guard let raw = try vault.get("group-message", groupKey + "/" + msgKey),
@@ -575,8 +581,10 @@ final class GroupsStore: @unchecked Sendable {
         var legacyCursor: String? = nil
         var latestReceived: GroupMessage? = nil
         while true {
+            if shouldAbort?() == true { throw CancellationError() }
             let page = try vault.pageIDs("group-message", prefix: groupKey + "/", before: legacyCursor, limit: 100)
             for id in page {
+                if shouldAbort?() == true { throw CancellationError() }
                 guard let bytes = try vault.get("group-message", id),
                     let msg = try? decoder.decode(GroupMessage.self, from: bytes),
                     !msg.isNonTimelineEvent && msg.sender != vault.account && msg.delivery == .received

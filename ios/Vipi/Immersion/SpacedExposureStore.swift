@@ -218,8 +218,10 @@ enum SpacedExposureStore {
     static func wipeInTransaction(
         _ vault: MessageVault,
         attachmentIDs: Set<String>,
-        messageIDs: Set<String>
+        messageIDs: Set<String>,
+        shouldAbort: (() -> Bool)? = nil
     ) throws {
+        if shouldAbort?() == true { throw CancellationError() }
         guard !attachmentIDs.isEmpty || !messageIDs.isEmpty else { return }
         let removedTokens = Set(
             attachmentIDs.map { "a:" + $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -228,6 +230,7 @@ enum SpacedExposureStore {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
         for id in try vault.ids(recordKind) {
+            if shouldAbort?() == true { throw CancellationError() }
             guard let bytes = try vault.get(recordKind, id),
                 var entry = try? decoder.decode(Entry.self, from: bytes)
             else { continue }

@@ -294,9 +294,10 @@ enum MessageRequests {
         var cancelledSnoozes: [String] = []
         var cancelledReminders: [String] = []
         if !blockOnlyPeers.isEmpty {
+            try PeerLearningStore.wipeBlockedPeersBatchInTransaction(
+                vault, peers: blockOnlyPeers, shouldAbort: shouldAbort)
             for peer in blockOnlyPeers.sorted(by: { $0.uuidString < $1.uuidString }) {
                 if shouldAbort?() == true { throw CancellationError() }
-                try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
                 try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
                 try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
                 cancelledSnoozes.append(contentsOf: try CallMeStore.purgeDirectInTransaction(vault, peer: peer))
@@ -467,7 +468,7 @@ enum MessageRequests {
             try vault.remove("voice-resume", attachmentID)
         }
         try SpacedExposureStore.wipeInTransaction(
-            vault, attachmentIDs: deletedAttachmentIDs, messageIDs: allRemovedIDs)
+            vault, attachmentIDs: deletedAttachmentIDs, messageIDs: allRemovedIDs, shouldAbort: shouldAbort)
 
         // 6 & 7. Remove per-peer metadata while preserving Signal ratchet/identity and block markers.
         var results: [UUID: DeletedConversation] = [:]
@@ -523,11 +524,17 @@ enum MessageRequests {
         try vault.remove("conversation-language", directStorageKey)
         try vault.remove(ChatListRules.dmVaultKind, directStorageKey)
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
         try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
         try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
         let cancelledCallMe = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
         try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
         let cancelledReminders = try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer) + cancelledCallMe
+        if shouldAbort?() == true { throw CancellationError() }
         try ChatMediaDrawerStore.purgeDirectInTransaction(vault, peer: peer)
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)
@@ -843,7 +850,7 @@ extension ChatSession {
                 shouldAbort: shouldAbort
             )
         }
-        guard !closed, self.vault === vault else { return 0 }
+        guard !closed, !isInBackground, !gate.isInBackground, self.vault === vault else { return 0 }
         try finishBatchConversationDeletion(
             peers: targetPeers, vault: vault, keepContacts: keepContacts, deletedByPeer: deletedByPeer
         )

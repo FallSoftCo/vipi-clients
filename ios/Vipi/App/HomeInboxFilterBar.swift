@@ -448,6 +448,8 @@ enum InboxBulkActions {
             let joined = skippedSoleOwnerTitles.joined(separator: ", ")
             return String(localized: "Transfer ownership before leaving: \(joined).")
         }
+
+        var shouldClearSelection: Bool { errorMessage == nil }
     }
 
     static func isSoleOwnerGroup(_ group: GroupSnapshot, account: UUID) -> Bool {
@@ -719,8 +721,10 @@ struct HomeChatListModifiers: ViewModifier {
             if let errorMessage = outcome.errorMessage {
                 bulkError = errorMessage
             }
-            selectedIDs.removeAll()
-            selectionMode = false
+            if outcome.shouldClearSelection {
+                selectedIDs.removeAll()
+                selectionMode = false
+            }
         }
     }
 }

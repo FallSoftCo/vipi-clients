@@ -306,6 +306,7 @@ extension ChatSession {
         var allBlocked: [UUID] = []
         var allUnavailable: [UUID] = []
         var allSkippedSelf: [UUID] = []
+        var useLegacySinglePUT = false
         let encoder = JSONEncoder()
         do {
             for start in stride(from: 0, to: uniquePeers.count, by: Self.maxBatchBlockUserIDs) {
@@ -315,22 +316,37 @@ extension ChatSession {
                 }
                 let end = min(start + Self.maxBatchBlockUserIDs, uniquePeers.count)
                 let chunk = Array(uniquePeers[start..<end])
-                let payload = try encoder.encode(
-                    BatchBlockRequest(user_ids: chunk.map { $0.uuidString.lowercased() })
+                if !useLegacySinglePUT {
+                    do {
+                        let payload = try encoder.encode(
+                            BatchBlockRequest(user_ids: chunk.map { $0.uuidString.lowercased() })
+                        )
+                        let response: BatchBlockResult = try await request(
+                            "POST", "/v1/blocks/batch", body: payload, device: core.device
+                        )
+                        allBlocked.append(contentsOf: response.blocked)
+                        allUnavailable.append(contentsOf: response.unavailable)
+                        allSkippedSelf.append(contentsOf: response.skipped_self)
+                        continue
+                    } catch let failure as ServiceFailure where failure.status == 404 || failure.status == 405 {
+                        useLegacySinglePUT = true
+                    }
+                }
+                try await blockPeersLegacySinglePUT(
+                    chunk,
+                    device: core.device,
+                    blocked: &allBlocked,
+                    unavailable: &allUnavailable
                 )
-                let response: BatchBlockResult = try await request(
-                    "POST", "/v1/blocks/batch", body: payload, device: core.device
-                )
-                allBlocked.append(contentsOf: response.blocked)
-                allUnavailable.append(contentsOf: response.unavailable)
-                allSkippedSelf.append(contentsOf: response.skipped_self)
             }
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
-            // Preserve local consistency for chunks already committed server-side before surfacing the error.
-            if !allBlocked.isEmpty && !closed && !isInBackground && !backgroundGate.isInBackground {
-                let committedBlocked = Set(allBlocked.filter { $0 != selfID })
+            // Preserve local consistency for peers already confirmed server-side before surfacing the error.
+            let committedTargets = Set(allBlocked + allUnavailable).subtracting(selfID.map { [$0] } ?? [])
+            if !committedTargets.isEmpty && !closed && !isInBackground && !backgroundGate.isInBackground {
                 try? await applyBatchBlockLocally(
-                    blockedSet: committedBlocked,
+                    blockedSet: committedTargets,
                     deleteSet: [],
                     vault: vault
                 )
@@ -339,20 +355,45 @@ extension ChatSession {
         }
         let blockedSet = Set(allBlocked.filter { $0 != selfID })
         let unavailableSet = Set(allUnavailable.filter { $0 != selfID })
-        let deleteSet = deleteLocalChats ? blockedSet.union(unavailableSet) : Set<UUID>()
-        guard !blockedSet.isEmpty || !deleteSet.isEmpty else {
+        let localBlockTargets = blockedSet.union(unavailableSet)
+        let deleteSet = deleteLocalChats ? localBlockTargets : Set<UUID>()
+        guard !localBlockTargets.isEmpty || !deleteSet.isEmpty else {
             return BatchBlockResult(
                 blocked: allBlocked, unavailable: allUnavailable, skipped_self: allSkippedSelf
             )
         }
         try await applyBatchBlockLocally(
-            blockedSet: blockedSet,
+            blockedSet: localBlockTargets,
             deleteSet: deleteSet,
             vault: vault
         )
         return BatchBlockResult(
             blocked: allBlocked, unavailable: allUnavailable, skipped_self: allSkippedSelf
         )
+    }
+
+    private func blockPeersLegacySinglePUT(
+        _ chunk: [UUID],
+        device: DeviceCredential,
+        blocked: inout [UUID],
+        unavailable: inout [UUID]
+    ) async throws {
+        for peer in chunk {
+            try Task.checkCancellation()
+            guard !closed, !isInBackground, !backgroundGate.isInBackground else {
+                throw CancellationError()
+            }
+            do {
+                let value: BlockStatus = try await request(
+                    "PUT", "/v1/blocks/" + peer.uuidString.lowercased(),
+                    body: body(["blocked": true]), device: device
+                )
+                guard value.blocked else { throw ServiceFailure(status: 0, code: "invalid_block_response") }
+                blocked.append(peer)
+            } catch let failure as ServiceFailure where failure.status == 404 || failure.status == 410 {
+                unavailable.append(peer)
+            }
+        }
     }
 
     private func applyBatchBlockLocally(
@@ -379,7 +420,7 @@ extension ChatSession {
                 shouldAbort: shouldAbort
             )
         }
-        guard !closed, self.vault === vault else { return }
+        guard !closed, !isInBackground, !gate.isInBackground, self.vault === vault else { return }
         if !outcome.cancelledSnoozeIDs.isEmpty {
             CallMeSnoozeScheduler.cancel(identifiers: outcome.cancelledSnoozeIDs)
         }
@@ -409,7 +450,7 @@ extension ChatSession {
             try reload()
             scheduleBadgeReconciliation()
         }
-        if !blockedSet.isEmpty, let groups {
+        if !blockedSet.isEmpty, !isInBackground, !gate.isInBackground, let groups {
             await groups.refresh()
         }
     }

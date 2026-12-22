@@ -173,6 +173,14 @@ final class V113BulkTriageTests: XCTestCase {
         XCTAssertEqual(guestWithExtraFields.is_guest, true)
         XCTAssertTrue(guestWithExtraFields.isGuestPeer)
 
+        let omittedEncoded = try JSONEncoder().encode(omitted)
+        let omittedJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: omittedEncoded) as? [String: Any])
+        XCTAssertNil(omittedJSON["is_guest"], "nil is_guest must be omitted from encoded JSON")
+
+        let falseEncoded = try JSONEncoder().encode(explicitFalse)
+        let falseJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: falseEncoded) as? [String: Any])
+        XCTAssertNil(falseJSON["is_guest"], "false is_guest must be omitted from encoded JSON")
+
         let encoded = try JSONEncoder().encode(guestWithExtraFields)
         let jsonObject = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         XCTAssertEqual(jsonObject["is_guest"] as? Bool, true)
@@ -509,8 +517,204 @@ final class V113BulkTriageTests: XCTestCase {
         XCTAssertEqual(result.unavailable, [expiredGuest])
         XCTAssertEqual(groupRefreshCount, 1, "Must refresh groups exactly once at the end")
         XCTAssertTrue(chat.threads.isEmpty, "Expired unavailable guest chat must also be deleted cleanly")
-        XCTAssertFalse(chat.blockedPeers.contains(expiredGuest), "Unavailable peer is not marked blocked")
-        XCTAssertEqual(chat.blockedPeers.count, 104)
+        XCTAssertTrue(
+            chat.blockedPeers.contains(expiredGuest),
+            "Unavailable expired guest must also be blocked locally"
+        )
+        XCTAssertEqual(chat.blockedPeers.count, 105)
+        let blockedMarker = try harness.vault.readTransaction {
+            try harness.vault.get("blocked", expiredGuest.uuidString.lowercased())
+        }
+        XCTAssertEqual(blockedMarker, Data([1]))
+    }
+
+    @MainActor
+    func testBatchBlockDeleteFalseAlsoBlocksUnavailableLocally() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        let transport = BulkTriageMockTransport()
+        let chat = try makeChatSession(harness: harness, transport: transport)
+        let livePeer = UUID()
+        let expiredPeer = UUID()
+        _ = try seedIncomingRequest(
+            vault: harness.vault, account: harness.account, peer: livePeer,
+            text: "Live", createdAt: 1_700_000_410_000)
+        _ = try seedIncomingRequest(
+            vault: harness.vault, account: harness.account, peer: expiredPeer,
+            text: "Expired", createdAt: 1_700_000_411_000, isGuestPeer: true)
+        try chat.reload()
+        transport.handler = { method, path, _ in
+            if method == "POST", path == "/v1/blocks/batch" {
+                return try JSONSerialization.data(
+                    withJSONObject: [
+                        "blocked": [livePeer.uuidString.lowercased()],
+                        "unavailable": [expiredPeer.uuidString.lowercased()],
+                        "skipped_self": []
+                    ]
+                )
+            }
+            return Data("{}".utf8)
+        }
+        _ = try await chat.blockPeersBatch([livePeer, expiredPeer], deleteLocalChats: false)
+        XCTAssertEqual(chat.blockedPeers, Set([livePeer, expiredPeer]))
+        XCTAssertEqual(chat.threads.count, 2, "deleteLocalChats: false must keep local threads")
+    }
+
+    @MainActor
+    func testBatchBlockFallsBackToSinglePUTOn404AndHandlesExpiredPeer() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        let transport = BulkTriageMockTransport()
+        let chat = try makeChatSession(harness: harness, transport: transport)
+        let p1 = UUID(), p2 = UUID(), expired = UUID()
+        for (idx, p) in [p1, p2, expired].enumerated() {
+            _ = try seedIncomingRequest(
+                vault: harness.vault, account: harness.account, peer: p,
+                text: "Msg \(idx)", createdAt: 1_700_000_420_000 + Int64(idx))
+        }
+        try chat.reload()
+        var batchCalls = 0
+        var singleCalls = 0
+        transport.handler = { method, path, _ in
+            if method == "POST", path == "/v1/blocks/batch" {
+                batchCalls += 1
+                throw ServiceFailure(status: 404, code: "not_found")
+            }
+            if method == "PUT", path.hasPrefix("/v1/blocks/") {
+                singleCalls += 1
+                if path.hasSuffix(expired.uuidString.lowercased()) {
+                    throw ServiceFailure(status: 404, code: "recipient_unavailable")
+                }
+                return Data(#"{"blocked":true}"#.utf8)
+            }
+            return Data("{}".utf8)
+        }
+        let result = try await chat.blockPeersBatch([p1, p2, expired], deleteLocalChats: true)
+        XCTAssertEqual(batchCalls, 1)
+        XCTAssertEqual(singleCalls, 3)
+        XCTAssertEqual(Set(result.blocked), Set([p1, p2]))
+        XCTAssertEqual(result.unavailable, [expired])
+        XCTAssertEqual(chat.blockedPeers, Set([p1, p2, expired]))
+        XCTAssertTrue(chat.threads.isEmpty)
+    }
+
+    func testBlockOnlyBatchWipesPeerLearningInSinglePass() throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        let groupID = UUID()
+        let groupKey = groupID.uuidString.lowercased()
+        let keptPeer = UUID()
+        let keptKey = keptPeer.uuidString.lowercased()
+        var blockedPeers: Set<UUID> = []
+        try harness.vault.transaction {
+            try harness.vault.put("peer-learning-context", "group:\(groupKey):\(keptKey)", Data([1]))
+            try harness.vault.put("sent-learning-context", "group:\(groupKey)/\(keptKey)/dev1", Data([1]))
+            for _ in 0..<50 {
+                let peer = UUID()
+                blockedPeers.insert(peer)
+                let pk = peer.uuidString.lowercased()
+                try harness.vault.put("peer-learning-context", "group:\(groupKey):\(pk)", Data([1]))
+                try harness.vault.put("sent-learning-context", "group:\(groupKey)/\(pk)/dev1", Data([1]))
+            }
+        }
+        #if DEBUG
+        harness.vault.resetDebugQueryCounts()
+        #endif
+        try MessageRequests.blockAndDeleteBatch(harness.vault, blockedPeers: blockedPeers, deletePeers: [])
+        #if DEBUG
+        XCTAssertEqual(harness.vault.debugIDsQueryCount(for: "peer-learning-context"), 1)
+        XCTAssertEqual(harness.vault.debugIDsQueryCount(for: "sent-learning-context"), 1)
+        #endif
+        try harness.vault.readTransaction {
+            XCTAssertEqual(
+                try harness.vault.ids("peer-learning-context"), ["group:\(groupKey):\(keptKey)"])
+            XCTAssertEqual(
+                try harness.vault.ids("sent-learning-context"), ["group:\(groupKey)/\(keptKey)/dev1"])
+        }
+    }
+
+    func testShouldAbortBeforeCommitRollsBackTransaction() throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        var checks = 0
+        XCTAssertThrowsError(
+            try harness.vault.transaction(shouldAbort: {
+                checks += 1
+                return checks >= 2
+            }) {
+                try harness.vault.put("local", "abort-before-commit", Data([1]))
+            }
+        ) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        let persisted = try harness.vault.readTransaction {
+            try harness.vault.get("local", "abort-before-commit")
+        }
+        XCTAssertNil(persisted, "shouldAbort right before COMMIT must roll back write")
+
+        XCTAssertThrowsError(
+            try harness.vault.transaction {
+                try SpacedExposureStore.wipeInTransaction(
+                    harness.vault, attachmentIDs: ["att1"], messageIDs: ["m1"], shouldAbort: { true })
+            }
+        ) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertThrowsError(
+            try harness.vault.transaction {
+                try GroupsStore.markAllReadInTransaction(
+                    vault: harness.vault, group: UUID(), shouldAbort: { true })
+            }
+        ) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+    }
+
+    @MainActor
+    func testBulkMarkReadPreservesMidHopIncomingUnread() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        let transport = BulkTriageMockTransport()
+        let chat = try makeChatSession(harness: harness, transport: transport)
+        let peerA = UUID(), peerB = UUID()
+        _ = try seedIncomingRequest(
+            vault: harness.vault, account: harness.account, peer: peerA,
+            text: "A1", createdAt: 1_700_000_430_000)
+        _ = try seedIncomingRequest(
+            vault: harness.vault, account: harness.account, peer: peerB,
+            text: "B1", createdAt: 1_700_000_431_000)
+        try chat.reload()
+
+        // Simulate a new incoming message arriving on peerB after UI snapshot, before vault tx runs.
+        let racingMsgID = UUID()
+        let peerBKey = peerB.uuidString.lowercased()
+        let racingKey = racingMsgID.uuidString.lowercased()
+        let racingCursor = "\(peerBKey)/" + String(format: "%019lld", 1_700_000_432_000) + "/" + racingKey
+        let racingEnv = ChatEnvelope(
+            id: racingMsgID, sender: peerB, recipient: harness.account,
+            createdAt: 1_700_000_432_000, type: 2, ciphertext: Data([4, 5, 6]))
+        let racingStored = StoredChat(envelope: racingEnv, text: "B2 racing", state: "received")
+        let racingRef = ConversationHistory.Reference(kind: "incoming", id: racingMsgID)
+        try harness.vault.transaction {
+            let encoder = JSONEncoder()
+            try harness.vault.put("incoming", racingKey, encoder.encode(racingStored))
+            try harness.vault.put("history", racingCursor, encoder.encode(racingRef))
+            let summary = ConversationHistory.Summary(peer: peerB, latest: racingCursor, unread: 2)
+            try harness.vault.put("thread", peerBKey, encoder.encode(summary))
+        }
+
+        try await chat.bulkUpdateConversationsAsync(
+            directPeers: [peerA, peerB], groupIDs: [], action: .markReadOrUnread(markUnread: false))
+
+        let (unreadA, unreadB) = try harness.vault.readTransaction {
+            let aData = try XCTUnwrap(harness.vault.get("thread", peerA.uuidString.lowercased()))
+            let a = try JSONDecoder().decode(ConversationHistory.Summary.self, from: aData)
+            let b = try JSONDecoder().decode(
+                ConversationHistory.Summary.self, from: try XCTUnwrap(harness.vault.get("thread", peerBKey)))
+            return (a.unread, b.unread)
+        }
+        XCTAssertEqual(unreadA, 0, "Peer without racing arrival must be marked read")
+        XCTAssertEqual(unreadB, 2, "Peer with mid-hop arrival must keep its unread count")
     }
 
     @MainActor
@@ -587,12 +791,19 @@ final class V113BulkTriageTests: XCTestCase {
         XCTAssertEqual(outcome.deletedDirectCount, 0)
         XCTAssertEqual(outcome.leftGroupCount, 0)
         XCTAssertNotNil(outcome.errorMessage, "Backup-in-progress error must never be swallowed")
+        XCTAssertFalse(outcome.shouldClearSelection, "Error must preserve selection so user can retry")
+        XCTAssertTrue(
+            InboxBulkActions.DestructiveOutcome(
+                deletedDirectCount: 1, leftGroupCount: 0, skippedSoleOwnerTitles: [], errorMessage: nil
+            ).shouldClearSelection
+        )
         XCTAssertEqual(outcome.skippedSoleOwnerTitles, ["Core Team"])
         XCTAssertNotNil(outcome.skippedNotice)
     }
 
     // MARK: - 5. Polishes: Unread Swipe Contrast, Group Preview Refresh, Compact SE Onboarding
 
+    @MainActor
     func testUnreadSwipeTileContrastAcrossAllAppearances() {
         let traits: [UITraitCollection] = [
             UITraitCollection {

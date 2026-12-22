@@ -393,15 +393,35 @@ enum PeerLearningStore {
     }
 
     static func wipeBlockedPeerInTransaction(_ vault: MessageVault, peer: UUID) throws {
-        let peerKey = key(peer)
-        try wipeDirectInTransaction(vault, peer: peer)
-        let groupPeerSuffix = ":" + peerKey
-        for id in try vault.ids(peerContextKind) where id.hasSuffix(groupPeerSuffix) {
-            try vault.remove(peerContextKind, id)
+        try wipeBlockedPeersBatchInTransaction(vault, peers: [peer])
+    }
+
+    /// Single-pass O(M + N) batch wipe of blocked peers' learning contexts and sent receipts.
+    static func wipeBlockedPeersBatchInTransaction(
+        _ vault: MessageVault,
+        peers: Set<UUID>,
+        shouldAbort: (() -> Bool)? = nil
+    ) throws {
+        guard !peers.isEmpty else { return }
+        let peerKeys = Set(peers.map(key))
+        for peer in peers.sorted(by: { $0.uuidString < $1.uuidString }) {
+            if shouldAbort?() == true { throw CancellationError() }
+            try wipeDirectInTransaction(vault, peer: peer)
         }
-        let receiptPeerSegment = "/\(peerKey)/"
-        for id in try vault.ids(sentReceiptKind) where id.contains(receiptPeerSegment) {
-            try vault.remove(sentReceiptKind, id)
+        for id in try vault.ids(peerContextKind) {
+            if shouldAbort?() == true { throw CancellationError() }
+            guard let colon = id.lastIndex(of: ":") else { continue }
+            let suffix = String(id[id.index(after: colon)...])
+            if peerKeys.contains(suffix) {
+                try vault.remove(peerContextKind, id)
+            }
+        }
+        for id in try vault.ids(sentReceiptKind) {
+            if shouldAbort?() == true { throw CancellationError() }
+            let parts = id.split(separator: "/")
+            if parts.count >= 2 && peerKeys.contains(String(parts[1])) {
+                try vault.remove(sentReceiptKind, id)
+            }
         }
     }
 

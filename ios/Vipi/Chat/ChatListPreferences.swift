@@ -558,6 +558,16 @@ extension ChatSession {
         let uniqueDirect = Array(Set(directPeers))
         let uniqueGroups = groups != nil ? Array(Set(groupIDs)) : []
         guard !uniqueDirect.isEmpty || !uniqueGroups.isEmpty else { return }
+        var expectedDirectState: [UUID: ExpectedDirectReadState] = [:]
+        if case .markReadOrUnread(false) = action {
+            for thread in threads where uniqueDirect.contains(thread.peer) {
+                expectedDirectState[thread.peer] = ExpectedDirectReadState(
+                    unread: thread.unread,
+                    latestMessageID: thread.latest?.id
+                )
+            }
+        }
+        let expectedSnapshot = expectedDirectState
         let gate = backgroundGate
         let runner = vaultWork
         let generation = runner.currentGeneration
@@ -570,6 +580,7 @@ extension ChatSession {
                 directPeers: uniqueDirect,
                 groupIDs: uniqueGroups,
                 action: action,
+                expectedDirectReadState: expectedSnapshot,
                 shouldAbort: shouldAbort
             )
         }
@@ -577,8 +588,14 @@ extension ChatSession {
         try finishBulkChatListUpdate(batchResult, action: action)
     }
 
+    private struct ExpectedDirectReadState: Sendable {
+        let unread: Int
+        let latestMessageID: UUID?
+    }
+
     private struct BulkChatListBatchResult: Sendable {
         let direct: [UUID: ChatListPrefs]
+        let clearedDirectUnreadPeers: Set<UUID>
         let groups: [UUID: GroupLocalPreferences]
         let invalidatedGroups: Set<UUID>
         let touchedDirectThreadUnread: Bool
@@ -589,31 +606,51 @@ extension ChatSession {
         directPeers: [UUID],
         groupIDs: [UUID],
         action: BulkChatListAction,
+        expectedDirectReadState: [UUID: ExpectedDirectReadState],
         shouldAbort: @escaping () -> Bool
     ) throws -> BulkChatListBatchResult {
         try vault.transaction(shouldAbort: shouldAbort) {
             let decoder = JSONDecoder()
             let encoder = JSONEncoder()
             var directUpdated: [UUID: ChatListPrefs] = [:]
+            var clearedDirectUnreadPeers = Set<UUID>()
             var groupUpdated: [UUID: GroupLocalPreferences] = [:]
             var invalidatedGroups = Set<UUID>()
             var touchedUnread = false
             for peer in directPeers {
                 if shouldAbort() { throw CancellationError() }
                 let outcome = try applyBulkDirectInTransaction(
-                    vault: vault, peer: peer, action: action, decoder: decoder, encoder: encoder)
+                    vault: vault,
+                    peer: peer,
+                    action: action,
+                    expectedReadState: expectedDirectReadState[peer],
+                    decoder: decoder,
+                    encoder: encoder
+                )
                 directUpdated[peer] = outcome.prefs
-                if outcome.touchedUnread { touchedUnread = true }
+                if outcome.touchedUnread {
+                    touchedUnread = true
+                    clearedDirectUnreadPeers.insert(peer)
+                } else if outcome.clearNotification {
+                    clearedDirectUnreadPeers.insert(peer)
+                }
             }
             for groupID in groupIDs {
                 if shouldAbort() { throw CancellationError() }
                 let outcome = try applyBulkGroupInTransaction(
-                    vault: vault, groupID: groupID, action: action, decoder: decoder, encoder: encoder)
+                    vault: vault,
+                    groupID: groupID,
+                    action: action,
+                    decoder: decoder,
+                    encoder: encoder,
+                    shouldAbort: shouldAbort
+                )
                 groupUpdated[groupID] = outcome.prefs
                 if outcome.invalidated { invalidatedGroups.insert(groupID) }
             }
             return BulkChatListBatchResult(
                 direct: directUpdated,
+                clearedDirectUnreadPeers: clearedDirectUnreadPeers,
                 groups: groupUpdated,
                 invalidatedGroups: invalidatedGroups,
                 touchedDirectThreadUnread: touchedUnread
@@ -621,16 +658,23 @@ extension ChatSession {
         }
     }
 
+    nonisolated private static func latestIDFromCursor(_ cursor: String?) -> UUID? {
+        guard let cursor, let slash = cursor.lastIndex(of: "/") else { return nil }
+        return UUID(uuidString: String(cursor[cursor.index(after: slash)...]))
+    }
+
     nonisolated private static func applyBulkDirectInTransaction(
         vault: MessageVault,
         peer: UUID,
         action: BulkChatListAction,
+        expectedReadState: ExpectedDirectReadState?,
         decoder: JSONDecoder,
         encoder: JSONEncoder
-    ) throws -> (prefs: ChatListPrefs, touchedUnread: Bool) {
+    ) throws -> (prefs: ChatListPrefs, touchedUnread: Bool, clearNotification: Bool) {
         let original = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
         var prefs = original
         var touchedUnread = false
+        var clearNotification = false
         switch action {
         case .archive(let archived):
             ChatListRules.applyArchive(to: &prefs, archived: archived)
@@ -644,18 +688,28 @@ extension ChatSession {
                 let peerKey = peer.uuidString.lowercased()
                 if let data = try vault.get("thread", peerKey) {
                     var summary = try decoder.decode(ConversationHistory.Summary.self, from: data)
-                    if summary.unread != 0 {
-                        summary.unread = 0
-                        try vault.put("thread", peerKey, encoder.encode(summary))
-                        touchedUnread = true
+                    let persistedLatest = latestIDFromCursor(summary.latest)
+                    let arrivalRaced =
+                        expectedReadState.map { expected in
+                            summary.unread > expected.unread || persistedLatest != expected.latestMessageID
+                        } ?? false
+                    if !arrivalRaced {
+                        clearNotification = true
+                        if summary.unread != 0 {
+                            summary.unread = 0
+                            try vault.put("thread", peerKey, encoder.encode(summary))
+                            touchedUnread = true
+                        }
                     }
+                } else {
+                    clearNotification = true
                 }
             }
         }
         if prefs != original {
             try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
         }
-        return (prefs, touchedUnread)
+        return (prefs, touchedUnread, clearNotification)
     }
 
     nonisolated private static func applyBulkGroupInTransaction(
@@ -663,12 +717,13 @@ extension ChatSession {
         groupID: UUID,
         action: BulkChatListAction,
         decoder: JSONDecoder,
-        encoder: JSONEncoder
+        encoder: JSONEncoder,
+        shouldAbort: (() -> Bool)? = nil
     ) throws -> (prefs: GroupLocalPreferences, invalidated: Bool) {
         let groupKey = groupID.uuidString.lowercased()
         if case .markReadOrUnread(false) = action {
             let changed = try GroupsStore.markAllReadInTransaction(
-                vault: vault, group: groupID, decoder: decoder, encoder: encoder)
+                vault: vault, group: groupID, decoder: decoder, encoder: encoder, shouldAbort: shouldAbort)
             let reloaded =
                 try vault.get("group-preferences", groupKey).map {
                     try decoder.decode(GroupLocalPreferences.self, from: $0)
@@ -704,9 +759,10 @@ extension ChatSession {
         action: BulkChatListAction
     ) throws {
         let shouldClearDirect = action == .archive(true) || action == .mute(true)
+        let isMarkRead = action == .markReadOrUnread(markUnread: false)
         for (peer, prefs) in batchResult.direct {
             applyLocalDirectPrefs(peer: peer, prefs)
-            if shouldClearDirect {
+            if shouldClearDirect || (isMarkRead && batchResult.clearedDirectUnreadPeers.contains(peer)) {
                 clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
             }
         }
@@ -724,12 +780,13 @@ extension ChatSession {
         action: BulkChatListAction
     ) {
         guard let groups, !batchResult.groups.isEmpty else { return }
+        let isMarkRead = action == .markReadOrUnread(markUnread: false)
         for (groupID, prefs) in batchResult.groups {
             groups.recordPreferencesWrite(groupID, prefs)
             if batchResult.invalidatedGroups.contains(groupID) {
                 groups.store.invalidateInbox(groupID)
             }
-            if action == .archive(true) {
+            if action == .archive(true) || isMarkRead {
                 clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
             } else if case .mute(let muted) = action {
                 applyBulkGroupMute(groupID: groupID, muted: muted, groups: groups)
