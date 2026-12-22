@@ -217,7 +217,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                       const explainer = document.getElementById('hero-explainer')?.textContent?.trim() || '';
                       const jb = document.getElementById('journey');
                       const js = jb?.querySelector('.journey-sticky');
-                      const stickyRunway = jb && js && window.innerWidth > 720
+                      const stickyRunway = jb && js && window.getComputedStyle(js).position === 'sticky'
                         ? Math.max(0, jb.getBoundingClientRect().height - js.getBoundingClientRect().height)
                         : 0;
                       const contentHeight = Math.round(document.documentElement.scrollHeight - stickyRunway);
@@ -264,9 +264,9 @@ def runtime_checks() -> tuple[list[str], dict]:
 
             expected_exp = {
                 0: "Your friends are now bilingual.",
-                1: "Acquire Spanish while you text friends.",
+                1: "Acquire a new language while you text friends.",
                 2: "Acquire a language in your daily chats.",
-                3: "Text in English. Acquire Spanish on your phone.",
+                3: "Text normally. Acquire any of 55 languages.",
             }
             for v_idx, want in expected_exp.items():
                 vp = browser.new_page(viewport={"width": 1440, "height": 900})
@@ -277,21 +277,59 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"hero={v_idx}: H1 drifted to {h1!r}")
                 if got != want:
                     errors.append(f"hero={v_idx}: expected explainer {want!r}, got {got!r}")
+                if "spanish" in got.lower():
+                    errors.append(f"hero={v_idx}: hero explainer must not lock onto Spanish: {got!r}")
                 if vp.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
                     errors.append(f"hero={v_idx}: horizontal overflow on desktop")
                 tops = vp.evaluate("[...document.querySelectorAll('.journey-lang-tabs .hero-lang-tab')].map(el => el.getBoundingClientRect().top)")
                 if len(tops) != 5 or (max(tops) - min(tops)) > 2:
                     errors.append(f"hero={v_idx}: language tabs wrapped onto multiple lines: {tops}")
                 if v_idx == 1:
-                    vp.locator('.hero-lang-tab[data-hero-lang="ja"]').click()
-                    if vp.locator("#hero-explainer").inner_text().strip() != "Acquire Japanese while you text friends.":
-                        errors.append("hero=1 + ja click did not update explainer to Japanese")
                     if "コーヒー" not in vp.locator("#j-you-bubble").inner_text():
-                        errors.append("ja click did not update journey You bubble to コーヒー")
+                        errors.append("default journey You bubble must showcase non-Spanish script (コーヒー)")
+                    vp.locator('.hero-lang-tab[data-hero-lang="es"]').click()
+                    if "café" not in vp.locator("#j-you-bubble").inner_text():
+                        errors.append("es click did not update journey You bubble to café")
+                    if "spanish" in vp.locator("#hero-explainer").inner_text().lower():
+                        errors.append("clicking Spanish must not rewrite universal hero explainer")
                     vp.locator('.hero-lang-tab[data-hero-lang="fr"]').click()
                     if "Italian" not in vp.locator("#j-mom-lang").inner_text():
-                        errors.append("fr click did not flip Mom to Italian")
+                        errors.append("fr click did not flip Maya to Italian")
                 vp.close()
+
+            # Causal scroll-scrubbing check (real scrolling drives typing, world rotation, ciphertext, translation)
+            for label, vw, vh, min_runway in [("desktop", 1440, 900, 2200), ("mobile", 390, 844, 1600)]:
+                sp = browser.new_page(viewport={"width": vw, "height": vh})
+                sp.goto("http://127.0.0.1:18893/?hero=0", wait_until="networkidle")
+                sp.wait_for_timeout(150)
+                metrics = sp.evaluate("""() => {
+                  const b = document.getElementById('journey');
+                  const s = b.querySelector('.journey-sticky');
+                  return { top: b.getBoundingClientRect().top + window.scrollY, span: b.offsetHeight - s.offsetHeight };
+                }""")
+                if metrics["span"] < min_runway:
+                    errors.append(f"{label}: scroll runway {metrics['span']}px < {min_runway}px")
+                snaps = {}
+                for frac in [0.06, 0.16, 0.48, 0.72, 0.96]:
+                    y = int(metrics["top"] + metrics["span"] * frac)
+                    sp.evaluate(f"window.scrollTo(0, {y})")
+                    sp.wait_for_timeout(80)
+                    snaps[frac] = sp.evaluate("""() => ({
+                      typed: document.getElementById('j-mom-typed').textContent,
+                      worldT: document.getElementById('world-turntable').style.transform,
+                      flyerOp: parseFloat(document.getElementById('j-flyer').style.opacity || '0'),
+                      flyerTxt: document.getElementById('j-flyer-text').textContent,
+                      youTxt: document.getElementById('j-you-bubble').textContent,
+                    })""")
+                if len(snaps[0.16]["typed"]) <= len(snaps[0.06]["typed"]):
+                    errors.append(f"{label}: typing did not advance with scroll: {snaps[0.06]['typed']!r} -> {snaps[0.16]['typed']!r}")
+                if snaps[0.06]["worldT"] == snaps[0.96]["worldT"]:
+                    errors.append(f"{label}: world turntable did not rotate/move across scroll")
+                if snaps[0.48]["flyerOp"] < 0.7 or "9f3a" not in snaps[0.48]["flyerTxt"]:
+                    errors.append(f"{label}: encrypted packet missing at mid-flight: {snaps[0.48]}")
+                if "コーヒー" not in snaps[0.96]["youTxt"]:
+                    errors.append(f"{label}: final scroll beat did not translate to コーヒー: {snaps[0.96]['youTxt']!r}")
+                sp.close()
             browser.close()
     finally:
         srv.terminate()
