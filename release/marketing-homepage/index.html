@@ -27,16 +27,18 @@
     <meta name="twitter:image:alt" content="Vipi — Fluency with friends." />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=7583093ddbd8" />
+    <link rel="stylesheet" href="/home.css?v=1eb52d74404e" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <script type="module" src="/home.js?v=db5c4ffa8ce1"></script>
+    <link rel="modulepreload" href="/home-scrolly.js?v=edea749a59ac" />
+    <script type="module" src="/home.js?v=df0e4703980c"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
       <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"></path></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"></path></symbol>
       <symbol id="i-ios" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></symbol>
       <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.95 6.45a.7.7 0 0 1 1.2-.7l1.7 2.95a9.2 9.2 0 0 1 4.3 0l1.7-2.95a.7.7 0 0 1 1.2.7l-1.7 2.93A9.2 9.2 0 0 1 21 18c0 .83-.67 1.5-1.5 1.5h-15C3.67 19.5 3 18.83 3 18a9.2 9.2 0 0 1 5.65-8.62L6.95 6.45zM8.5 14.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></symbol>
-      <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </svg>
 
     <a class="skip" href="#main">Skip to content</a>
@@ -67,7 +69,7 @@
                 <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
               </a>
             </div>
-            <p class="hero-note">Free for iOS and Android · 55 languages</p>
+            <p class="hero-note">iOS &amp; Android · 55 languages</p>
           </div>
         </section>
 
@@ -75,8 +77,8 @@
           <div class="journey-sticky">
             <div class="journey-top shell">
               <div class="journey-meta">
-                <h2 class="journey-step-label" id="journey-step-label">Scroll to send the message</h2>
-                <p class="journey-step-sub" id="journey-step-sub">One message, from her phone across the world to yours.</p>
+                <h2 class="journey-step-label" id="journey-step-label">Scroll to play.</h2>
+                <p class="journey-step-sub" id="journey-step-sub">One message locks, travels, and translates on your phone.</p>
               </div>
               <div class="journey-lang-tabs" role="group" aria-label="Preview language on your phone">
                 <button type="button" class="hero-lang-tab is-active" data-hero-lang="ja" aria-pressed="true">Japanese</button>
@@ -88,37 +90,80 @@
             </div>
 
             <div class="journey-stage" id="journey-stage" dir="ltr">
-              <!-- Layer 0: far sky arcs & warm sun -->
-              <svg class="sky-layer" id="sky-layer" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <circle cx="720" cy="430" r="190" fill="#fff8e3" opacity="0.58" />
-                <circle cx="720" cy="430" r="310" fill="none" stroke="#c8ad85" stroke-width="1" stroke-dasharray="3 9" opacity="0.35" />
-                <circle cx="720" cy="430" r="450" fill="none" stroke="#c8ad85" stroke-width="1" stroke-dasharray="2 12" opacity="0.25" />
+              <!-- Layer 0: Hand-inked latitude sky rings + warm sun disc -->
+              <svg class="sky-layer" id="sky-layer" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <circle cx="720" cy="410" r="196" fill="#fff6de" stroke="#d9c3a2" stroke-width="1.5" stroke-dasharray="6 8"/>
+                <circle cx="720" cy="410" r="320" fill="none" stroke="#c8ab89" stroke-width="1.4" stroke-dasharray="3 11" opacity="0.65"/>
+                <circle cx="720" cy="410" r="460" fill="none" stroke="#c8ab89" stroke-width="1.2" stroke-dasharray="2 14" opacity="0.45"/>
               </svg>
 
-              <!-- Layer 1: slow far clouds -->
+              <!-- Layer 1: Far clouds + drifting multilingual greeting chips (WhatsApp-inspired depth) -->
               <div class="cloud-layer cloud-layer--far" id="clouds-far" aria-hidden="true">
-                <svg class="cloud cloud--f1" viewBox="0 0 220 74"><path d="M18 58c-9 0-16-6-16-14s7-14 16-14c2-11 12-19 25-19 7 0 14 2 19 7 6-9 17-15 30-15 19 0 35 13 38 30 3-1 6-2 10-2 15 0 27 10 28 24 1 1 1 2 1 3H18Z" fill="#fffdf6" opacity="0.72" stroke="#d5c09e" stroke-width="1"/></svg>
-                <svg class="cloud cloud--f2" viewBox="0 0 190 64"><path d="M16 50c-8 0-14-5-14-12s6-12 14-12c3-10 13-17 24-17 8 0 15 3 20 8 6-8 16-13 27-13 17 0 31 12 33 28h5c12 0 22 8 22 18H16Z" fill="#fffdf6" opacity="0.65" stroke="#d5c09e" stroke-width="1"/></svg>
-                <svg class="cloud cloud--f3" viewBox="0 0 240 78"><path d="M20 62c-10 0-18-7-18-16s8-15 18-15c4-13 16-22 31-22 10 0 19 4 25 11 7-10 19-16 33-16 21 0 38 14 41 33 4-1 7-2 11-2 16 0 29 11 29 27H20Z" fill="#fffdf6" opacity="0.58" stroke="#d5c09e" stroke-width="1"/></svg>
+                <svg class="cloud cloud--f1" viewBox="0 0 220 76"><path d="M22 60c-10 0-18-6-18-14s8-14 18-14c3-11 13-19 26-19 8 0 15 3 21 8 6-9 18-15 31-15 19 0 36 13 39 30h8c14 0 26 9 27 22v2H22Z" fill="#352233" transform="translate(3 4)"/><path d="M22 60c-10 0-18-6-18-14s8-14 18-14c3-11 13-19 26-19 8 0 15 3 21 8 6-9 18-15 31-15 19 0 36 13 39 30h8c14 0 26 9 27 22v2H22Z" fill="#fffdf6" stroke="#352233" stroke-width="2.6" stroke-linejoin="round"/></svg>
+                <svg class="cloud cloud--f2" viewBox="0 0 180 64"><path d="M18 50c-8 0-14-5-14-12s6-12 14-12c3-10 12-17 24-17 8 0 14 3 19 8 5-8 15-13 26-13 17 0 31 11 33 27h6c11 0 21 8 21 19H18Z" fill="#352233" transform="translate(2.5 3.5)"/><path d="M18 50c-8 0-14-5-14-12s6-12 14-12c3-10 12-17 24-17 8 0 14 3 19 8 5-8 15-13 26-13 17 0 31 11 33 27h6c11 0 21 8 21 19H18Z" fill="#fffdf6" stroke="#352233" stroke-width="2.4" stroke-linejoin="round"/></svg>
+                <span class="sky-echo sky-echo--1">Bonjour</span>
+                <span class="sky-echo sky-echo--2" lang="ja">おはよう</span>
+                <span class="sky-echo sky-echo--3" lang="ar" dir="rtl">مرحبا</span>
+                <span class="sky-echo sky-echo--4">Mambo!</span>
               </div>
 
-              <!-- Layer 2: camera rig wrapping world + characters + phones + route + flyer -->
-              <div class="stage-camera" id="stage-camera">
-                <div class="world-turntable" id="world-turntable" aria-hidden="true">
-                  <img class="world-img" src="/assets/world-arc-cutout.webp?v=1e6f9bce034d" alt="" width="1344" height="326" decoding="async" />
-                  <span class="world-pin world-pin--west" id="pin-west"></span>
-                  <span class="world-pin world-pin--east" id="pin-east"></span>
-                </div>
+              <!-- Layer 2: Faster drifting clouds (strictly behind phones/text) -->
+              <div class="cloud-layer cloud-layer--near" id="clouds-near" aria-hidden="true">
+                <svg class="cloud cloud--n1" viewBox="0 0 240 78"><path d="M22 62c-11 0-19-7-19-16s8-15 19-15c4-13 16-22 31-22 10 0 19 4 25 11 7-10 19-16 33-16 21 0 38 14 41 32h10c15 0 27 10 27 24v2H22Z" fill="#f6db8d" opacity="0.55" transform="translate(4 5)"/><path d="M22 62c-11 0-19-7-19-16s8-15 19-15c4-13 16-22 31-22 10 0 19 4 25 11 7-10 19-16 33-16 21 0 38 14 41 32h10c15 0 27 10 27 24v2H22Z" fill="#fff8ed" stroke="#352233" stroke-width="2.5" stroke-linejoin="round"/></svg>
+                <svg class="cloud cloud--n2" viewBox="0 0 190 66"><path d="M18 52c-9 0-15-6-15-13s6-13 15-13c3-11 14-18 26-18 9 0 17 4 22 10 6-9 17-14 29-14 18 0 33 12 35 28h7c12 0 22 9 22 20H18Z" fill="#f4baaa" opacity="0.55" transform="translate(3 4)"/><path d="M18 52c-9 0-15-6-15-13s6-13 15-13c3-11 14-18 26-18 9 0 17 4 22 10 6-9 17-14 29-14 18 0 33 12 35 28h7c12 0 22 9 22 20H18Z" fill="#fff8ed" stroke="#352233" stroke-width="2.4" stroke-linejoin="round"/></svg>
+              </div>
 
-                <svg class="journey-arc-svg" id="journey-arc-svg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-                  <path id="j-arc-guide" d="M 280 280 Q 500 60 720 280" fill="none" stroke="#c7a98d" stroke-width="1.5" stroke-dasharray="4 8" opacity="0.55" />
-                  <path id="j-arc-path" d="M 280 280 Q 500 60 720 280" fill="none" stroke="#7c304c" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 8" />
+              <!-- Layer 3: Camera rig wrapping pure-SVG turning globe + sticker phones + paper plane + flyer -->
+              <div class="stage-camera" id="stage-camera">
+                <svg class="svg-globe" id="svg-globe" viewBox="0 0 1600 700" aria-hidden="true">
+                  <defs>
+                    <clipPath id="globe-clip"><circle cx="800" cy="1160" r="1030"/></clipPath>
+                  </defs>
+                  <!-- Offset comic-ink rim shadow -->
+                  <circle cx="800" cy="1168" r="1030" fill="#352233" opacity="0.95"/>
+                  <!-- Ocean disc -->
+                  <circle cx="800" cy="1160" r="1030" fill="#fbf0d9" stroke="#352233" stroke-width="5"/>
+                  <g clip-path="url(#globe-clip)">
+                    <!-- Subtle hand-inked latitude & meridian rings -->
+                    <ellipse cx="800" cy="1160" rx="1030" ry="910" fill="none" stroke="#d5bda0" stroke-width="2" stroke-dasharray="10 12"/>
+                    <ellipse cx="800" cy="1160" rx="1030" ry="780" fill="none" stroke="#d5bda0" stroke-width="2" stroke-dasharray="10 12"/>
+                    <path d="M800 130 Q 800 600 800 1200 M520 170 Q 430 560 390 1200 M1080 170 Q 1170 560 1210 1200" fill="none" stroke="#d5bda0" stroke-width="1.8" stroke-dasharray="8 12"/>
+                    <!-- Americas (hand-inked coastline wobble) -->
+                    <path d="M135 390 Q 185 315 245 275 Q 290 250 320 262 Q 350 228 405 222 Q 445 215 478 242 Q 518 260 502 294 Q 478 318 485 338 Q 452 365 446 392 Q 422 418 402 448 Q 372 470 368 502 Q 332 528 315 588 L 260 660 L 185 620 Q 170 515 135 450 Z" fill="#cde0c5" stroke="#352233" stroke-width="3.6" stroke-linejoin="round"/>
+                    <path d="M352 505 Q 395 516 426 555 Q 452 588 430 665 L 330 665 Q 312 560 352 505 Z" fill="#f4baaa" opacity="0.58" stroke="#352233" stroke-width="2.6" stroke-linejoin="round"/>
+                    <!-- Greenland -->
+                    <path d="M585 178 Q 618 152 662 158 Q 698 148 738 168 Q 765 184 745 216 Q 730 236 720 258 Q 686 278 648 274 Q 618 264 606 238 Q 582 225 574 202 Z" fill="#fff8ed" stroke="#352233" stroke-width="3.2" stroke-linejoin="round"/>
+                    <!-- Iceland -->
+                    <path d="M808 242 Q 826 226 854 232 Q 868 244 850 256 Q 822 260 808 242 Z" fill="#fff8ed" stroke="#352233" stroke-width="2.6" stroke-linejoin="round"/>
+                    <!-- UK & Ireland -->
+                    <path d="M898 308 Q 912 288 926 306 Q 934 328 922 350 Q 898 358 892 338 Q 890 322 898 308 Z" fill="#f6db8d" stroke="#352233" stroke-width="2.8" stroke-linejoin="round"/>
+                    <circle cx="876" cy="336" r="8" fill="#cde0c5" stroke="#352233" stroke-width="2.4"/>
+                    <!-- Europe, North Africa, Middle East & Asia horizon -->
+                    <path d="M956 232 Q 992 206 1038 214 Q 1076 196 1126 216 Q 1185 212 1245 236 Q 1335 268 1425 348 Q 1495 430 1505 640 L 948 640 Q 932 515 964 468 Q 1018 424 1078 428 Q 1126 402 1096 376 Q 1044 374 1002 362 Q 960 358 952 322 Q 942 276 956 232 Z" fill="#cde0c5" stroke="#352233" stroke-width="3.6" stroke-linejoin="round"/>
+                    <path d="M1006 446 Q 1078 422 1152 448 Q 1218 476 1254 532 L 1264 660 L 958 660 Q 958 492 1006 446 Z" fill="#f6db8d" opacity="0.65" stroke="#352233" stroke-width="2.8" stroke-linejoin="round"/>
+                    <!-- Subtle decorative wave ticks -->
+                    <path d="M565 365 q 14 -8 28 0 q 14 -8 28 0 M685 430 q 16 -8 32 0 q 16 -8 32 0 M795 350 q 12 -7 24 0" fill="none" stroke="#873852" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+                  </g>
+                  <!-- Hand-inked pin markers riding continents -->
+                  <g transform="translate(385 335)"><circle r="16" fill="#873852" opacity="0.2"/><circle r="8" fill="#873852" stroke="#352233" stroke-width="2.8"/></g>
+                  <g transform="translate(1155 318)"><circle r="16" fill="#2d6c50" opacity="0.22"/><circle r="8" fill="#2d6c50" stroke="#352233" stroke-width="2.8"/></g>
+                  <!-- Tiny compass sparkle stars (simple 4-pt vector) -->
+                  <path d="M500 105 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 l12 -4 z" fill="#f6db8d" stroke="#352233" stroke-width="1.8"/>
+                  <path d="M1090 95 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 z" fill="#f4baaa" stroke="#352233" stroke-width="1.8"/>
+                </svg>
+
+                <svg class="journey-arc-svg" id="journey-arc-svg" viewBox="0 0 1000 540" preserveAspectRatio="none" aria-hidden="true">
+                  <path id="j-arc-guide" d="M 250 280 Q 500 40 750 280" fill="none" stroke="#b99c80" stroke-width="2" stroke-dasharray="5 9" opacity="0.7" />
+                  <path id="j-arc-path" d="M 250 280 Q 500 40 750 280" fill="none" stroke="#873852" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="8 9" />
                 </svg>
 
                 <div class="actor-pair actor-pair--mom" id="actor-mom">
-                  <img class="friend-figure friend-figure--sender" src="/assets/friend-sender.webp?v=fa64ab6ba9cd" alt="Maya typing a message on her phone" width="439" height="600" fetchpriority="high" decoding="async" />
                   <div class="j-phone j-phone--mom" id="j-mom-phone">
-                    <div class="j-phone-head"><strong>Maya</strong><span id="j-mom-lang">French</span></div>
+                    <div class="j-phone-head">
+                      <span class="j-avatar"><img src="/assets/new-chat.svg?v=acabedd5f139" alt="" width="30" height="18" decoding="async"/></span>
+                      <strong>Maya</strong>
+                      <span class="j-lang-note" id="j-mom-lang">French</span>
+                    </div>
                     <div class="j-compose-wrap">
                       <div class="j-phone-bubble j-phone-bubble--mom" id="j-mom-bubble">
                         <span id="j-mom-typed"></span><span class="j-caret" id="j-caret" aria-hidden="true"></span>
@@ -133,28 +178,32 @@
 
                 <div class="actor-pair actor-pair--you" id="actor-you">
                   <div class="j-phone j-phone--you" id="j-you-phone">
-                    <div class="j-phone-head"><strong>You</strong><span id="j-you-lang">Japanese · Shallow</span></div>
+                    <div class="j-phone-head">
+                      <span class="j-avatar"><img src="/assets/new-group.svg?v=98bfc41cdbc6" alt="" width="30" height="18" decoding="async"/></span>
+                      <strong>You</strong>
+                      <span class="j-lang-note" id="j-you-lang">Japanese · Shallow</span>
+                    </div>
                     <div class="j-phone-bubble j-phone-bubble--you" id="j-you-bubble">Waiting for message</div>
                     <p class="j-phone-status" id="j-you-status"></p>
                   </div>
-                  <img class="friend-figure friend-figure--receiver" src="/assets/friend-receiver.webp?v=5491f2ac056b" alt="You reading the translated message on your phone" width="433" height="600" fetchpriority="high" decoding="async" />
                 </div>
 
-                <div class="j-transit-label" id="j-transit-label" aria-hidden="true">Encrypted in transit · Unreadable on servers</div>
+                <div class="j-transit-label" id="j-transit-label" aria-hidden="true">Encrypted in transit</div>
+
+                <!-- Folded hand-inked SVG paper airplane leading the encrypted packet -->
+                <svg class="j-plane" id="j-plane" viewBox="0 0 48 34" aria-hidden="true">
+                  <path d="M3 16 L44 4 L25 30 L19 19 Z" fill="#352233" transform="translate(2 3)"/>
+                  <path d="M3 16 L44 4 L19 19 Z" fill="#f6db8d" stroke="#352233" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M19 19 L44 4 L25 30 Z" fill="#f4baaa" stroke="#352233" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
 
                 <div class="j-flyer" id="j-flyer" aria-hidden="true">
                   <svg class="j-lock" viewBox="0 0 20 20" aria-hidden="true">
-                    <path class="j-lock-shackle" id="j-lock-shackle" d="M6.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    <path class="j-lock-shackle" id="j-lock-shackle" d="M6.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     <rect x="4" y="9" width="12" height="8" rx="2" fill="currentColor"/>
                   </svg>
                   <span id="j-flyer-text">Grabbing coffee and bread on my way.</span>
                 </div>
-              </div>
-
-              <!-- Layer 3: fast foreground clouds crossing ahead of lower horizon -->
-              <div class="cloud-layer cloud-layer--near" id="clouds-near" aria-hidden="true">
-                <svg class="cloud cloud--n1" viewBox="0 0 260 80"><path d="M22 66c-11 0-20-7-20-17s9-16 20-16c4-14 17-24 33-24 11 0 21 5 27 12 8-10 21-17 36-17 23 0 42 15 45 36 4-1 8-2 12-2 18 0 32 12 32 28H22Z" fill="#fffaf0" opacity="0.82"/></svg>
-                <svg class="cloud cloud--n2" viewBox="0 0 210 68"><path d="M18 55c-9 0-16-6-16-14s7-13 16-13c3-11 14-19 27-19 9 0 17 4 22 10 6-9 17-15 30-15 19 0 35 13 37 31 3-1 6-2 10-2 14 0 26 10 26 22H18Z" fill="#fffaf0" opacity="0.76"/></svg>
               </div>
             </div>
 
@@ -337,10 +386,10 @@
             <div class="vision-media">
               <img src="/assets/photo-ocr-menu.webp?v=5af7b328bce3" alt="Wooden framed chalkboard café menu listing Café 3€, Té 3€, Pan 2€, and Agua 2€" width="960" height="720" loading="lazy" decoding="async" />
               <svg class="ocr-lines" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
-                <line x1="44.5" y1="29.6" x2="65.5" y2="29.6" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                <line x1="41.2" y1="39.0" x2="65.5" y2="39.0" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                <line x1="43.4" y1="48.2" x2="65.5" y2="48.2" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
-                <line x1="47.5" y1="58.1" x2="65.5" y2="58.1" stroke="#f9db87" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+                <line x1="44.5" y1="29.6" x2="65.5" y2="29.6" stroke="#f9db87" stroke-width="0.45" stroke-dasharray="1.2 1"/>
+                <line x1="41.2" y1="39.0" x2="65.5" y2="39.0" stroke="#f9db87" stroke-width="0.45" stroke-dasharray="1.2 1"/>
+                <line x1="43.4" y1="48.2" x2="65.5" y2="48.2" stroke="#f9db87" stroke-width="0.45" stroke-dasharray="1.2 1"/>
+                <line x1="47.5" y1="58.1" x2="65.5" y2="58.1" stroke="#f9db87" stroke-width="0.45" stroke-dasharray="1.2 1"/>
               </svg>
               <div class="ocr-box ocr-box--cafe" aria-hidden="true"></div>
               <div class="ocr-box ocr-box--te" aria-hidden="true"></div>
@@ -375,7 +424,7 @@
 
             <div class="feat-moment">
               <div class="feat-visual" aria-hidden="true">
-                <span class="spot-mat spot-mat--fish"><img class="feat-mackerel" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="lazy" decoding="async" /></span>
+                <span class="spot-mat spot-mat--fish"><img class="feat-mackerel" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="eager" decoding="async" /></span>
                 <span class="spot-mat">
                   <img class="feat-spot" src="/assets/new-chat.svg?v=acabedd5f139" alt="" width="160" height="96" loading="lazy" decoding="async" />
                   <span class="streak-chip"><img src="/assets/friend-streak-wave.svg?v=f1cdd340d280" alt="" width="14" height="14" loading="lazy" decoding="async" />12</span>
@@ -550,6 +599,41 @@
         </nav>
       </footer>
     </div>
+
+    <!-- Platform-aware Floating Download Action Button -->
+    <a class="download-fab" id="download-fab" href="#download" aria-label="Download Vipi">
+      <svg class="ui-icon" aria-hidden="true"><use href="#i-download"/></svg>
+      <span data-fab-label>Download Vipi</span>
+    </a>
+
+    <dialog class="credits-dialog" id="download-dialog" aria-labelledby="download-dialog-title">
+      <div class="credits-head">
+        <h2 id="download-dialog-title">Get Vipi</h2>
+        <button type="button" class="credits-close" data-dl-close aria-label="Close download dialog">×</button>
+      </div>
+      <div class="dl-dialog-body">
+        <div class="store-row">
+          <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
+            <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
+            <span class="store-btn-copy"><small>App Store</small><strong>iOS</strong></span>
+          </a>
+          <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
+            <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
+            <span class="store-btn-copy"><small>Google Play</small><strong>Android</strong></span>
+          </a>
+        </div>
+        <div class="qr-pair dl-dialog-qr" dir="ltr">
+          <figure class="qr-card">
+            <img src="/assets/qr-ios.svg?v=b9b1e6852fa2" alt="QR code for iOS App Store" width="120" height="120" loading="lazy" decoding="async" />
+            <figcaption>App Store</figcaption>
+          </figure>
+          <figure class="qr-card">
+            <img src="/assets/qr-android.svg?v=ce8a336746e3" alt="QR code for Google Play" width="120" height="120" loading="lazy" decoding="async" />
+            <figcaption>Google Play</figcaption>
+          </figure>
+        </div>
+      </div>
+    </dialog>
 
     <dialog class="credits-dialog" id="voice-credits-dialog" aria-labelledby="credits-dialog-title">
       <div class="credits-head">

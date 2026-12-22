@@ -297,10 +297,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                         errors.append("fr click did not flip Maya to Italian")
                 vp.close()
 
-            # Causal scroll-scrubbing check (real scrolling drives typing, world rotation, ciphertext, translation)
+            # Causal scroll-scrubbing check (real scrolling drives typing, SVG globe rotation, ciphertext, translation)
             for label, vw, vh, min_runway in [("desktop", 1440, 900, 2200), ("mobile", 390, 844, 1600)]:
                 sp = browser.new_page(viewport={"width": vw, "height": vh})
-                sp.goto("http://127.0.0.1:18893/?hero=0", wait_until="networkidle")
+                sp.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
                 sp.wait_for_timeout(150)
                 metrics = sp.evaluate("""() => {
                   const b = document.getElementById('journey');
@@ -316,20 +316,36 @@ def runtime_checks() -> tuple[list[str], dict]:
                     sp.wait_for_timeout(80)
                     snaps[frac] = sp.evaluate("""() => ({
                       typed: document.getElementById('j-mom-typed').textContent,
-                      worldT: document.getElementById('world-turntable').style.transform,
+                      globeT: document.getElementById('svg-globe').style.transform,
                       flyerOp: parseFloat(document.getElementById('j-flyer').style.opacity || '0'),
                       flyerTxt: document.getElementById('j-flyer-text').textContent,
                       youTxt: document.getElementById('j-you-bubble').textContent,
+                      fabShown: document.getElementById('download-fab').classList.contains('is-shown'),
                     })""")
                 if len(snaps[0.16]["typed"]) <= len(snaps[0.06]["typed"]):
                     errors.append(f"{label}: typing did not advance with scroll: {snaps[0.06]['typed']!r} -> {snaps[0.16]['typed']!r}")
-                if snaps[0.06]["worldT"] == snaps[0.96]["worldT"]:
-                    errors.append(f"{label}: world turntable did not rotate/move across scroll")
+                if snaps[0.06]["globeT"] == snaps[0.96]["globeT"]:
+                    errors.append(f"{label}: SVG globe did not rotate/move across scroll")
                 if snaps[0.48]["flyerOp"] < 0.7 or "9f3a" not in snaps[0.48]["flyerTxt"]:
                     errors.append(f"{label}: encrypted packet missing at mid-flight: {snaps[0.48]}")
                 if "コーヒー" not in snaps[0.96]["youTxt"]:
                     errors.append(f"{label}: final scroll beat did not translate to コーヒー: {snaps[0.96]['youTxt']!r}")
+                if not snaps[0.48]["fabShown"]:
+                    errors.append(f"{label}: platform-aware Download FAB did not appear mid-scroll")
                 sp.close()
+
+            # Platform-aware Download FAB routing check
+            for plat, ua, want_href, want_label in [
+                ("ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "apps.apple.com", "App Store"),
+                ("android", "Mozilla/5.0 (Linux; Android 15; Pixel 8)", "play.google.com", "Google Play"),
+            ]:
+                fp = browser.new_page(viewport={"width": 390, "height": 844}, user_agent=ua)
+                fp.goto("http://127.0.0.1:18893/?hero=0", wait_until="networkidle")
+                href = fp.locator("#download-fab").get_attribute("href") or ""
+                lbl = fp.locator("#download-fab [data-fab-label]").inner_text().strip()
+                if want_href not in href or lbl != want_label:
+                    errors.append(f"FAB {plat}: expected {want_href}/{want_label}, got {href}/{lbl}")
+                fp.close()
             browser.close()
     finally:
         srv.terminate()
