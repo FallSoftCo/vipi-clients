@@ -1,8 +1,7 @@
 import { studioVoiceData } from './demo-conversation.js?v=7cb23c1c3fbf';
-import { initScrollytelling, initDownloadFab } from './home-scrolly.js?v=edea749a59ac';
+import { initFilm, initDownloadFab } from './film-engine.js?v=2022753ed202';
 
 const clips = studioVoiceData?.clips || {};
-const slowByRow = new WeakMap();
 let activeAudio = null;
 let activeRaf = 0;
 let activeReset = null;
@@ -10,17 +9,11 @@ let activeReset = null;
 function stopPlayback() {
   if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = 0; }
   if (activeAudio) {
-    const audio = activeAudio;
-    activeAudio = null;
-    audio.onended = null;
-    audio.onerror = null;
-    try { audio.pause(); } catch { /* ignore */ }
+    const a = activeAudio; activeAudio = null;
+    a.onended = null; a.onerror = null;
+    try { a.pause(); } catch { /* ignore */ }
   }
-  if (activeReset) {
-    const fn = activeReset;
-    activeReset = null;
-    fn();
-  }
+  if (activeReset) { const fn = activeReset; activeReset = null; fn(); }
 }
 
 const preferOgg = (() => {
@@ -37,9 +30,7 @@ function playClip(clipId, { rate = 1.0, onProgress, onStart, onDone } = {}) {
     const src = !useMp3 && preferOgg && clip.ogg ? clip.ogg : clip.mp3 || clip.ogg;
     if (!src) { onDone?.(); return; }
     const audio = new Audio();
-    audio.preload = 'none';
-    audio.src = src;
-    audio.playbackRate = rate;
+    audio.preload = 'none'; audio.src = src; audio.playbackRate = rate;
     if ('preservesPitch' in audio) audio.preservesPitch = true;
     if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
     activeAudio = audio;
@@ -64,68 +55,33 @@ function playClip(clipId, { rate = 1.0, onProgress, onStart, onDone } = {}) {
   trySource(false);
 }
 
-function escapeHtml(text) {
-  return String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-}
+const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-function initVoiceRows() {
-  for (const row of document.querySelectorAll('.voice-row[data-clip]')) {
-    const clipId = row.dataset.clip;
-    const clip = clips[clipId];
-    const playBtn = row.querySelector('.voice-play');
-    const slowBtn = row.querySelector('.slow-toggle');
-    const bars = [...row.querySelectorAll('.wf-bar')];
-    const playhead = row.querySelector('.wf-head');
-    const creditEl = row.querySelector('.voice-credit');
-    if (clip && creditEl && clip.speaker) {
-      creditEl.textContent = `${row.dataset.langLabel || clip.lang.toUpperCase()} \u00b7 ${clip.speaker}`;
-    }
-    const setProgress = (pct) => {
-      const lit = Math.max(1, Math.round(pct * bars.length));
-      bars.forEach((bar, i) => { bar.style.transform = ''; bar.classList.toggle('is-lit', i < lit); });
-      if (playhead) {
-        const x = (pct * 238 + 1).toFixed(1);
-        playhead.setAttribute('x1', x);
-        playhead.setAttribute('x2', x);
-      }
-    };
-    const reset = () => {
-      row.classList.remove('is-playing');
-      playBtn?.setAttribute('aria-pressed', 'false');
-      bars.forEach((b) => b.classList.remove('is-lit'));
-      if (playhead?.dataset.restX) {
-        playhead.setAttribute('x1', playhead.dataset.restX);
-        playhead.setAttribute('x2', playhead.dataset.restX);
-      }
-    };
-    slowBtn?.addEventListener('click', () => {
-      const next = !slowByRow.get(row);
-      slowByRow.set(row, next);
-      slowBtn.setAttribute('aria-pressed', String(next));
+function initAudioControls() {
+  let slowMode = false;
+  const slowBtn = document.getElementById('f-pip-slow');
+  slowBtn?.addEventListener('click', () => {
+    slowMode = !slowMode;
+    slowBtn.setAttribute('aria-pressed', String(slowMode));
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-hear-clip]');
+    if (!btn) return;
+    if (btn.classList.contains('is-playing')) { stopPlayback(); return; }
+    const bars = btn.id === 'f-pip-play' ? [...document.querySelectorAll('#f-pip-wf rect')] : [];
+    playClip(btn.dataset.hearClip, {
+      rate: btn.id === 'f-pip-play' && slowMode ? 0.7 : 1.0,
+      onStart: () => { btn.classList.add('is-playing'); btn.setAttribute('aria-pressed', 'true'); },
+      onProgress: (pct) => {
+        const lit = Math.max(1, Math.round(pct * bars.length));
+        bars.forEach((b, i) => b.classList.toggle('is-lit', i < lit));
+      },
+      onDone: () => {
+        btn.classList.remove('is-playing'); btn.setAttribute('aria-pressed', 'false');
+        bars.forEach((b) => b.classList.remove('is-lit'));
+      },
     });
-    playBtn?.addEventListener('click', () => {
-      if (row.classList.contains('is-playing')) { stopPlayback(); return; }
-      playClip(clipId, {
-        rate: slowByRow.get(row) ? 0.7 : 1.0,
-        onStart: () => { row.classList.add('is-playing'); playBtn.setAttribute('aria-pressed', 'true'); setProgress(0.04); },
-        onProgress: setProgress,
-        onDone: reset,
-      });
-    });
-  }
-}
-
-function initTapToHear() {
-  for (const btn of document.querySelectorAll('[data-hear-clip]')) {
-    btn.addEventListener('click', () => {
-      if (btn.classList.contains('is-playing')) { stopPlayback(); return; }
-      playClip(btn.dataset.hearClip, {
-        rate: 1.0,
-        onStart: () => { btn.classList.add('is-playing'); btn.setAttribute('aria-pressed', 'true'); },
-        onDone: () => { btn.classList.remove('is-playing'); btn.setAttribute('aria-pressed', 'false'); },
-      });
-    });
-  }
+  });
 }
 
 function initCreditsDialog() {
@@ -138,59 +94,45 @@ function initCreditsDialog() {
     if (populated) return;
     populated = true;
     const notices = studioVoiceData?.notices || {};
-    if (noticesEl) {
-      noticesEl.innerHTML = [notices.modification, notices.share_alike, notices.warranty]
-        .filter(Boolean).map((l) => `<p class="credits-notice">${escapeHtml(l)}</p>`).join('');
-    }
+    if (noticesEl) noticesEl.innerHTML = [notices.modification, notices.share_alike, notices.warranty].filter(Boolean).map((l) => `<p class="credits-notice">${esc(l)}</p>`).join('');
     if (listEl) {
-      const ids = ['es-cafe', 'ja-kohi', 'ar-qahwa', 'es-pan', 'es-parque', 'es-planta', 'es-libro'];
+      const ids = ['ja-kohi', 'es-cafe', 'fr-cafe', 'ar-qahwa', 'es-pan', 'es-planta', 'es-libro'];
       listEl.innerHTML = ids.map((id) => clips[id]).filter(Boolean).map((c) => {
-        const lic = c.license_url
-          ? `<a href="${escapeHtml(c.license_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.license || 'CC')}</a>`
-          : escapeHtml(c.license || 'CC');
-        const src = c.source_url ? ` / <a href="${escapeHtml(c.source_url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
-        return `<div class="credit-row"><span><strong>${escapeHtml(c.word)}</strong> (${escapeHtml(c.gloss)})</span><span>${escapeHtml(c.speaker)} — ${lic}${src}</span></div>`;
+        const lic = c.license_url ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license || 'CC')}</a>` : esc(c.license || 'CC');
+        const src = c.source_url ? ` / <a href="${esc(c.source_url)}" target="_blank" rel="noopener noreferrer">Source</a>` : '';
+        return `<div class="credit-row"><span><strong>${esc(c.word)}</strong> (${esc(c.gloss)})</span><span>${esc(c.speaker)} — ${lic}${src}</span></div>`;
       }).join('');
     }
   };
-  for (const btn of document.querySelectorAll('[data-open-credits]')) {
-    btn.addEventListener('click', () => { populate(); dialog.showModal?.(); });
-  }
+  document.querySelectorAll('[data-open-credits]').forEach((b) => b.addEventListener('click', () => { populate(); dialog.showModal?.(); }));
   dialog.querySelector('[data-credits-close]')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 }
 
-/* Language-agnostic rotating hero explainers (never locked to a single language) */
-const HERO_STORAGE_KEY = 'vipi_hero_variant';
 const HERO_VARIANTS = [
-  { explainer: 'Your friends are now bilingual.', sub: 'Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.' },
-  { explainer: 'Acquire a new language while you text friends.', sub: 'Free, encrypted messaging. Each person picks a language to acquire, and Vipi translates words inside your chats.' },
-  { explainer: 'Acquire a language in your daily chats.', sub: 'Free, encrypted messaging for friends and family. Everyone types normally, and each phone translates into the language you pick.' },
-  { explainer: 'Text normally. Acquire any of 55 languages.', sub: 'Vipi is a free, encrypted messenger. You and your friends each pick a language, and every message shows words from it.' },
+  'Your friends are now bilingual.',
+  'Acquire a new language while you text friends.',
+  'Acquire a language in your daily chats.',
+  'Text normally. Acquire any of 55 languages.',
 ];
-
 function initHeroVariant() {
-  const explainerEl = document.getElementById('hero-explainer');
-  const subEl = document.getElementById('hero-sub');
-  const override = new URLSearchParams(location.search).get('hero');
+  const el = document.getElementById('hero-explainer');
+  if (!el) return;
+  const ov = new URLSearchParams(location.search).get('hero');
   let idx = 0;
-  if (override !== null && /^[0-3]$/.test(override)) {
-    idx = Number(override);
-  } else {
+  if (ov !== null && /^[0-3]$/.test(ov)) idx = Number(ov);
+  else {
     try {
-      const raw = localStorage.getItem(HERO_STORAGE_KEY);
-      if (raw === null) { localStorage.setItem(HERO_STORAGE_KEY, '0'); idx = 0; }
-      else { idx = ((parseInt(raw, 10) || 0) + 1) % HERO_VARIANTS.length; localStorage.setItem(HERO_STORAGE_KEY, String(idx)); }
+      const raw = localStorage.getItem('vipi_hero_variant');
+      idx = raw === null ? 0 : ((parseInt(raw, 10) || 0) + 1) % HERO_VARIANTS.length;
+      localStorage.setItem('vipi_hero_variant', String(idx));
     } catch { idx = 0; }
   }
-  const v = HERO_VARIANTS[idx];
-  if (explainerEl) explainerEl.textContent = v.explainer;
-  if (subEl) subEl.textContent = v.sub;
+  el.textContent = HERO_VARIANTS[idx];
 }
 
 initHeroVariant();
-initVoiceRows();
-initTapToHear();
+initAudioControls();
 initCreditsDialog();
-initScrollytelling();
+initFilm(clips);
 initDownloadFab();
