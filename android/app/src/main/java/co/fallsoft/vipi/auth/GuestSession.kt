@@ -495,7 +495,7 @@ internal class GuestSessionApi(
     endpoint: String = "https://api.mambovipi.app",
     private val http: OkHttpClient = VipiHttpClients.apiClient,
 ) {
-    private val base =
+    internal val baseUrl =
         endpoint.toHttpUrl().also {
             require(
                 it.encodedPath == "/" &&
@@ -509,27 +509,24 @@ internal class GuestSessionApi(
             )
         }
 
+    internal val httpClient: OkHttpClient
+        get() = http
+
     suspend fun createSession(
         requestKind: GuestStartRequestKind,
         device: DeviceCredential,
         attestationToken: String? = null,
+        attestationProvider: String? = null,
+        attestationChallengeId: String? = null,
     ): GuestStartOutcome {
-        if (requestKind is GuestStartRequestKind.GroupInviteRequiresSignIn) {
-            return GuestStartOutcome.GroupRequiresFullSignIn
-        }
         val body =
-            JSONObject()
-                .put("device_id", device.id.toString().lowercase(Locale.ROOT))
-                .put("device_secret", device.secret)
-        when (requestKind) {
-            is GuestStartRequestKind.InviteToken -> body.put("invite_token", requestKind.token)
-            is GuestStartRequestKind.InviteUsername ->
-                body.put("invite_username", requestKind.username)
-            GuestStartRequestKind.Organic -> Unit
-            GuestStartRequestKind.GroupInviteRequiresSignIn ->
-                return GuestStartOutcome.GroupRequiresFullSignIn
-        }
-        attestationToken?.takeIf { it.isNotBlank() }?.let { body.put("attestation_token", it) }
+            buildCreateSessionBody(
+                requestKind = requestKind,
+                device = device,
+                attestationToken = attestationToken,
+                attestationProvider = attestationProvider,
+                attestationChallengeId = attestationChallengeId,
+            ) ?: return GuestStartOutcome.GroupRequiresFullSignIn
         val (code, json) =
             try {
                 postJson(GuestProtocol.PATH_CREATE_SESSION, body, accessToken = null, device = null)
@@ -639,7 +636,7 @@ internal class GuestSessionApi(
             val requestBody = body.toString().toRequestBody("application/json".toMediaType())
             val builder =
                 Request.Builder()
-                    .url(base.newBuilder().encodedPath(path).build())
+                    .url(baseUrl.newBuilder().encodedPath(path).build())
                     .post(requestBody)
                     .header("Accept", "application/json")
             accessToken?.let { builder.header("Authorization", "Bearer $it") }
@@ -664,6 +661,44 @@ internal class GuestSessionApi(
         }
 
     companion object {
+        internal fun buildCreateSessionBody(
+            requestKind: GuestStartRequestKind,
+            device: DeviceCredential,
+            attestationToken: String? = null,
+            attestationProvider: String? = null,
+            attestationChallengeId: String? = null,
+        ): JSONObject? {
+            if (requestKind is GuestStartRequestKind.GroupInviteRequiresSignIn) return null
+            val body =
+                JSONObject()
+                    .put("device_id", device.id.toString().lowercase(Locale.ROOT))
+                    .put("device_secret", device.secret)
+            when (requestKind) {
+                is GuestStartRequestKind.InviteToken -> body.put("invite_token", requestKind.token)
+                is GuestStartRequestKind.InviteUsername ->
+                    body.put("invite_username", requestKind.username)
+                GuestStartRequestKind.Organic -> Unit
+                GuestStartRequestKind.GroupInviteRequiresSignIn -> return null
+            }
+            val token = attestationToken?.trim()?.takeIf { it.isNotEmpty() }
+            if (token != null) {
+                body.put(GuestAttestation.FIELD_ATTESTATION_TOKEN, token)
+                attestationProvider
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let {
+                        body.put(GuestAttestation.FIELD_ATTESTATION_PROVIDER, it)
+                    }
+                attestationChallengeId
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let {
+                        body.put(GuestAttestation.FIELD_ATTESTATION_CHALLENGE_ID, it)
+                    }
+            }
+            return body
+        }
+
         internal fun parseErrorCode(json: JSONObject): String =
             (if (!json.has("error") || json.isNull("error")) null else json.opt("error") as? String)
                 ?.ifBlank { null } ?: "service_unavailable"

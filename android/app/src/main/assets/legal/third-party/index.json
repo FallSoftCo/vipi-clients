@@ -1277,6 +1277,20 @@
       "notices": []
     },
     {
+      "coordinate": "androidx.webkit:webkit:1.12.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "18a0a51ad129e0c8563f031d46c8a7e61169f56ae84e562a0d75686941262111",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/webkit/webkit/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.window:window-core-android:1.5.0",
       "classifier": null,
       "type": "aar",
@@ -1724,6 +1738,32 @@
           "asset": "legal/third-party/texts/138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07.txt",
           "sha256": "138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07",
           "bytes": 733504
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.play:integrity:1.6.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "e6a0a877245b1f8c59aeccfa6c2b9bc07a7e44b551e3a372ce091533976b5188",
+      "notices": [
+        {
+          "original_path": "LICENSE",
+          "asset": "legal/third-party/texts/2b9dd96dace9273b9e045818e6e5adec502544413d56b6d165ca82dfa2fdac26.txt",
+          "sha256": "2b9dd96dace9273b9e045818e6e5adec502544413d56b6d165ca82dfa2fdac26",
+          "bytes": 835573
+        },
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/eb2ccdf655a255308d1740cb3092f0034ea2739d6c0e0cc3dfd3962c51ceeef6.txt",
+          "sha256": "eb2ccdf655a255308d1740cb3092f0034ea2739d6c0e0cc3dfd3962c51ceeef6",
+          "bytes": 4242
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/2b9dd96dace9273b9e045818e6e5adec502544413d56b6d165ca82dfa2fdac26.txt",
+          "sha256": "2b9dd96dace9273b9e045818e6e5adec502544413d56b6d165ca82dfa2fdac26",
+          "bytes": 835573
         }
       ]
     },

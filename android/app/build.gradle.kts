@@ -477,6 +477,7 @@ dependencies {
     implementation("com.android.installreferrer:installreferrer:2.2")
     implementation("com.google.android.play:review:2.0.2")
     implementation("com.google.android.play:asset-delivery:2.3.0")
+    implementation("com.google.android.play:integrity:1.6.0")
     implementation("com.google.firebase:firebase-messaging:26.0.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")

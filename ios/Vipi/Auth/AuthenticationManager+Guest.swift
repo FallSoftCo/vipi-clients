@@ -13,6 +13,9 @@ extension AuthenticationManager {
         pendingInvitation: InvitationContinuation?,
         invitationUsername: String?,
         attestationToken: String? = nil,
+        attestationProvider: String? = nil,
+        attestationChallengeID: String? = nil,
+        attestationKeyID: String? = nil,
         forceOrganic: Bool = false
     ) async -> GuestStartOutcome {
         let requestKind: GuestStartRequestKind =
@@ -42,10 +45,25 @@ extension AuthenticationManager {
             return .failed(code: "service_unavailable", status: 0)
         }
 
+        let resolved = await resolveGuestAttestation(
+            deviceID: device.id,
+            attestationToken: attestationToken,
+            attestationProvider: attestationProvider,
+            attestationChallengeID: attestationChallengeID,
+            attestationKeyID: attestationKeyID
+        )
+        if Task.isCancelled {
+            setGuestFlowState(.idle)
+            return .failed(code: "cancelled", status: 0)
+        }
+
         let outcome = await guestAPI.createSession(
             requestKind: requestKind,
             device: device,
-            attestationToken: attestationToken
+            attestationToken: resolved.token,
+            attestationProvider: resolved.provider,
+            attestationChallengeID: resolved.challengeID,
+            attestationKeyID: resolved.keyID
         )
         switch outcome {
         case .started(let record, let peerProfile):
@@ -96,12 +114,36 @@ extension AuthenticationManager {
             return outcome
 
         case .failed(let code, let status):
+            if code == "cancelled" {
+                setGuestFlowState(.idle)
+                return outcome
+            }
             setGuestFlowState(.failed(code: code, status: status))
             errorMessage =
                 VipiErrorCopy.message(for: ServiceFailure(status: status, code: code), context: .auth)
                 ?? String(localized: "We couldn’t start a chat right now. Please try again.")
             return outcome
         }
+    }
+
+    private func resolveGuestAttestation(
+        deviceID: UUID,
+        attestationToken: String?,
+        attestationProvider: String?,
+        attestationChallengeID: String?,
+        attestationKeyID: String?
+    ) async -> (token: String?, provider: String?, challengeID: String?, keyID: String?) {
+        let hasExplicit = [attestationToken, attestationProvider, attestationChallengeID, attestationKeyID].contains {
+            guard let value = $0?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+            return !value.isEmpty
+        }
+        if hasExplicit {
+            return (attestationToken, attestationProvider, attestationChallengeID, attestationKeyID)
+        }
+        guard let attested = await guestAPI.attestGuestSession(deviceID: deviceID) else {
+            return (nil, nil, nil, nil)
+        }
+        return (attested.token, attested.provider, attested.challengeID, attested.keyID)
     }
 
     func clearGuestFlowState() {

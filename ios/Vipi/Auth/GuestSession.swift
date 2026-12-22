@@ -449,20 +449,32 @@ final class GuestSessionAPI: Sendable {
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "guest")
     private let endpoint: URL
     private let protocolClasses: [AnyClass]?
+    private let appAttestDriver: any AppAttestDriving
+    private let challengeTimeout: TimeInterval
+    private let attestTimeout: TimeInterval
 
-    init(endpoint: URL = GuestSessionAPI.defaultEndpoint, protocolClasses: [AnyClass]? = nil) {
+    init(
+        endpoint: URL = GuestSessionAPI.defaultEndpoint,
+        protocolClasses: [AnyClass]? = nil,
+        appAttestDriver: any AppAttestDriving = SystemAppAttestDriver(),
+        challengeTimeout: TimeInterval = GuestAttestationProtocol.requestTimeoutSeconds,
+        attestTimeout: TimeInterval = GuestAttestationProtocol.requestTimeoutSeconds
+    ) {
         self.endpoint = endpoint
         self.protocolClasses = protocolClasses
+        self.appAttestDriver = appAttestDriver
+        self.challengeTimeout = challengeTimeout
+        self.attestTimeout = attestTimeout
     }
 
-    func createSession(
+    static func makeCreateSessionPayload(
         requestKind: GuestStartRequestKind,
         device: DeviceCredential,
-        attestationToken: String? = nil
-    ) async -> GuestStartOutcome {
-        if requestKind == .groupInviteRequiresSignIn {
-            return .groupRequiresFullSignIn
-        }
+        attestationToken: String? = nil,
+        attestationProvider: String? = nil,
+        attestationChallengeID: String? = nil,
+        attestationKeyID: String? = nil
+    ) -> [String: Any]? {
         var payload: [String: Any] = [
             "device_id": device.id.uuidString.lowercased(),
             "device_secret": device.secret
@@ -475,10 +487,84 @@ final class GuestSessionAPI: Sendable {
         case .inviteUsername(let username):
             payload["invite_username"] = username
         case .groupInviteRequiresSignIn:
-            return .groupRequiresFullSignIn
+            return nil
         }
-        if let attestationToken, !attestationToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            payload["attestation_token"] = attestationToken
+        if let token = attestationToken?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty {
+            payload["attestation_token"] = token
+            let metadataFields: [(String, String?)] = [
+                ("attestation_provider", attestationProvider),
+                ("attestation_challenge_id", attestationChallengeID),
+                ("attestation_key_id", attestationKeyID)
+            ]
+            for (key, raw) in metadataFields {
+                if let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
+                    payload[key] = value
+                }
+            }
+        }
+        return payload
+    }
+
+    func fetchAttestationChallenge(
+        deviceID: UUID,
+        timeout: TimeInterval? = nil
+    ) async -> GuestAttestationChallenge? {
+        guard !Task.isCancelled else { return nil }
+        let payload: [String: Any] = [
+            "device_id": deviceID.uuidString.lowercased(),
+            "platform": GuestAttestationProtocol.platform
+        ]
+        do {
+            let (status, data) = try await postJSON(
+                path: GuestAttestationProtocol.challengePath,
+                body: try JSONSerialization.data(withJSONObject: payload),
+                accessToken: nil,
+                device: nil,
+                timeoutInterval: timeout ?? challengeTimeout
+            )
+            guard status == GuestAttestationProtocol.challengeStatus else {
+                Self.logger.notice("guest_attest_challenge_status status=\(status, privacy: .public)")
+                return nil
+            }
+            return try GuestAttestationChallenge.parse(data: data)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            Self.logger.notice("guest_attest_challenge_failed")
+            return nil
+        }
+    }
+
+    func attestGuestSession(deviceID: UUID) async -> GuestAttestationPayload? {
+        let client = GuestAttestationClient(
+            driver: appAttestDriver,
+            challengeTimeout: challengeTimeout,
+            attestTimeout: attestTimeout
+        ) { [self] id in
+            await self.fetchAttestationChallenge(deviceID: id)
+        }
+        return await client.attest(deviceID: deviceID)
+    }
+
+    func createSession(
+        requestKind: GuestStartRequestKind,
+        device: DeviceCredential,
+        attestationToken: String? = nil,
+        attestationProvider: String? = nil,
+        attestationChallengeID: String? = nil,
+        attestationKeyID: String? = nil
+    ) async -> GuestStartOutcome {
+        guard
+            let payload = Self.makeCreateSessionPayload(
+                requestKind: requestKind,
+                device: device,
+                attestationToken: attestationToken,
+                attestationProvider: attestationProvider,
+                attestationChallengeID: attestationChallengeID,
+                attestationKeyID: attestationKeyID
+            )
+        else {
+            return .groupRequiresFullSignIn
         }
         do {
             let (status, data) = try await postJSON(
@@ -599,7 +685,8 @@ final class GuestSessionAPI: Sendable {
         path: String,
         body: Data,
         accessToken: String?,
-        device: DeviceCredential?
+        device: DeviceCredential?,
+        timeoutInterval: TimeInterval = 20
     ) async throws -> (Int, Data) {
         let session = await MainActor.run {
             ServiceClient.makeEphemeralSession(protocolClasses: protocolClasses)
@@ -611,7 +698,7 @@ final class GuestSessionAPI: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = body
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeoutInterval
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

@@ -215,6 +215,10 @@ final class Rc6GuestChatTests: XCTestCase {
         var nextPayload: [String: Any] = ["status": "awaiting_inviter"]
 
         StubURLProtocol.setHandler { request in
+            if request.url?.path == GuestAttestationProtocol.challengePath {
+                let data = try JSONSerialization.data(withJSONObject: ["error": "attestation_not_configured"])
+                return (self.makeHTTPResponse(url: request.url!, status: 503), data)
+            }
             let body = self.makeBodyData(from: request)
             if let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
                 requestBodies.append(json)
@@ -275,6 +279,10 @@ final class Rc6GuestChatTests: XCTestCase {
         // Active friend invite (201): opens inviter chat directly (not @rjuniyer).
         let expectedGuestID = UUID()
         StubURLProtocol.setHandler { request in
+            if request.url?.path == GuestAttestationProtocol.challengePath {
+                let data = try JSONSerialization.data(withJSONObject: ["error": "attestation_not_configured"])
+                return (self.makeHTTPResponse(url: request.url!, status: 503), data)
+            }
             let body = try JSONSerialization.jsonObject(with: self.makeBodyData(from: request)) as! [String: Any]
             let devID = UUID(uuidString: body["device_id"] as! String)!
             let secret = body["device_secret"] as! String

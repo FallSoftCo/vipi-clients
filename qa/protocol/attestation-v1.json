@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "challenge_endpoint": {
+    "method": "POST",
+    "path": "/v1/guest/challenge",
+    "status": 200,
+    "ttl_seconds": 120,
+    "nonce_bytes": 32,
+    "request_fields": [
+      "device_id",
+      "platform"
+    ],
+    "response_fields": [
+      "challenge_id",
+      "nonce",
+      "expires_at"
+    ]
+  },
+  "session_attestation_fields": [
+    "attestation_token",
+    "attestation_provider",
+    "attestation_challenge_id",
+    "attestation_key_id"
+  ],
+  "providers": [
+    "app_attest",
+    "play_integrity"
+  ],
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "ios_app_attest": {
+    "team_id": "3TNL2455JT",
+    "bundle_id": "co.fallsoft.vipi",
+    "fmt": "apple-appattest",
+    "nonce_extension_oid": "1.2.840.113635.100.8.2",
+    "prod_aaguid_ascii": "appattest",
+    "dev_aaguid_ascii": "appattestdevelop",
+    "root_ca_sha256": "1CB9823BA28BA6AD2D33A006941DE2AE4F513EF1D4E831B9F7E0FA7B6242C932"
+  },
+  "android_play_integrity": {
+    "package_name": "co.fallsoft.vipi",
+    "cloud_project_number": "712167704443",
+    "required_app_verdict": "PLAY_RECOGNIZED",
+    "accepted_device_verdicts": [
+      "MEETS_DEVICE_INTEGRITY",
+      "MEETS_STRONG_INTEGRITY"
+    ],
+    "max_timestamp_skew_ms": 300000
+  },
+  "error_codes": [
+    "attestation_failed",
+    "attestation_not_configured"
+  ]
+}

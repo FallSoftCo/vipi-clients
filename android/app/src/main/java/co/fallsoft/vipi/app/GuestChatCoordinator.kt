@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.GuestAttestation
 import co.fallsoft.vipi.auth.GuestClaimCollision
 import co.fallsoft.vipi.auth.GuestClaimOutcome
 import co.fallsoft.vipi.auth.GuestOrigin
@@ -89,11 +90,26 @@ internal suspend fun startGuestSessionFlow(
     model.guestInviteUnavailableCode = null
     model.guestAwaitingInviter = false
     return try {
+        val app = model.getApplication<android.app.Application>().applicationContext
         val device = GuestSessionStore.generateDeviceCredential()
-        val outcome = model.authentication.guestSessionApi.createSession(requestKind, device)
+        val api = model.authentication.guestSessionApi
+        val attestation =
+            GuestAttestation.fetch(
+                context = app,
+                deviceId = device.id,
+                baseUrl = api.baseUrl,
+                http = api.httpClient,
+            )
+        val outcome =
+            api.createSession(
+                requestKind = requestKind,
+                device = device,
+                attestationToken = attestation?.token,
+                attestationProvider = attestation?.provider,
+                attestationChallengeId = attestation?.challengeId,
+            )
         when (outcome) {
             is GuestStartOutcome.Started -> {
-                val app = model.getApplication<android.app.Application>().applicationContext
                 withContext(Dispatchers.IO) {
                     seedGuestVaultAndProfileCache(
                         context = app,
