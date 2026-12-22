@@ -612,8 +612,10 @@ private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
                     )
             }
             TourDownloadStatus(model)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(12.dp))
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Spacer(Modifier.height(12.dp))
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
         Spacer(Modifier.height(12.dp))
     }
@@ -735,7 +737,10 @@ private fun MamboPreviewPage(
                 downloadsEnabled = model.translationFactory == null,
             )
             TourDownloadStatus(model)
+            Spacer(Modifier.height(12.dp))
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Spacer(Modifier.height(12.dp))
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
         Spacer(Modifier.height(12.dp))
     }
@@ -771,7 +776,7 @@ internal fun TourDownloadStatus(model: VipiModel) {
     val state = setup.downloads
     Column(
         Modifier.fillMaxWidth().testTag("mambo-pack-status"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             stringResource(

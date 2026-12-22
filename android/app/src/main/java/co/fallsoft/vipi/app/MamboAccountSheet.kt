@@ -385,6 +385,7 @@ private fun MamboAccountTermsSection(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = accepted, onCheckedChange = null)
+        Spacer(Modifier.width(10.dp))
         Text(
             stringResource(R.string.mambo_terms_agree),
             fontSize = 15.sp,

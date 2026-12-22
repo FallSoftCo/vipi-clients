@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -338,8 +339,10 @@ internal fun MamboNotificationsPage(
                 onRequestSignIn = onRequestSignIn,
                 onFinishWithPreference = ::finishWithPreference,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(12.dp))
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Spacer(Modifier.height(12.dp))
         MamboNotificationsFooter(
             model = model,
             allowed = allowed,
