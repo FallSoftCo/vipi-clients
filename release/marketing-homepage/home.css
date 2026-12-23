@@ -68,7 +68,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 4000vh; margin: 0; padding: 0; background: var(--bg); }
+.film-runway { position: relative; height: 4140vh; margin: 0; padding: 0; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 .zoom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; visibility: hidden; }
@@ -76,9 +76,11 @@ body[data-zoom-canvas="1"] #sender-block-rig > svg,
 body[data-zoom-canvas="1"] #portal-home-rig > svg,
 body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 
-.film-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: flex-start; padding: 0.85rem clamp(1rem, 3vw, 2.2rem); pointer-events: none; }
-.brand { pointer-events: auto; }
-.brand img { width: 2.35rem; height: 2.35rem; }
+.hero-brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink); margin-bottom: 0.15rem; }
+.hero-brand img { width: 2.5rem; height: 2.5rem; flex: none; }
+.hero-brand span { font-family: var(--display); font-size: 1.55rem; letter-spacing: -0.025em; }
+.phone-app-logo { width: 1.35rem; height: 1.35rem; flex: none; display: inline-block; vertical-align: middle; }
+.phone-head-title { display: inline-flex; align-items: center; gap: 0.42rem; }
 .film-lang-switch { position: fixed; left: clamp(1rem, 3vw, 2.2rem); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 32; display: inline-flex; align-items: center; gap: 0.24rem; padding: 0.32rem; border-radius: 1rem; background: var(--bg); box-shadow: var(--shadow), inset 0 0 0 1.5px var(--hairline); transition: opacity 160ms ease, bottom 180ms ease; }
 .film-lang-switch.is-hidden-finale { opacity: 0; pointer-events: none; }
 .lang-btn { min-height: 40px; padding: 0.4rem 0.78rem; border: 0; border-radius: 0.72rem; background: transparent; color: var(--muted); font-size: 0.86rem; font-weight: 600; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease; }
@@ -105,13 +107,14 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .scroll-hint { margin-top: 0.85rem; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
 
 /* Beat 1: True 30° Isometric Desk Scene + bold live typing pill (balanced cleanly below top caption) */
-.layer--compose { z-index: 9; padding: 6.4rem 0 4.6rem; background: transparent; }
+.layer--compose { z-index: 9; padding: 5.2rem 0 6.8rem; background: transparent; }
 .sender-block-slot { position: absolute; left: 50%; top: 53%; width: min(1060px, 94vw, calc((100svh - 190px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
 .desk-wrap { position: relative; z-index: 2; width: min(860px, 94vw, calc((100svh - 270px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
 .desk-art-slot { width: 100%; height: 100%; }
 .live-compose-pill { position: absolute; left: 50%; top: calc(100% - 34px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.18rem 0.78rem; min-width: min(460px, 90vw); padding: 0.72rem 0.88rem 0.7rem 1.15rem; border-radius: 1.08rem; background: var(--surface); color: var(--ink); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); }
-.cp-meta { grid-column: 1 / 3; font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
-.cp-text { grid-column: 1 / 3; font-size: 1.06rem; min-height: 1.4em; line-height: 1.32; }
+.cp-meta { grid-column: 1 / 3; display: inline-flex; align-items: center; gap: 0.36rem; font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
+.cp-text { grid-column: 1 / 3; font-size: 1.06rem; min-height: 1.4em; line-height: 1.42; }
+.cp-text.is-immersion { padding: 0.28rem 0.52rem; border-radius: 0.6rem; background: var(--mint); line-height: 1.72; }
 .cp-text[data-empty="1"]::before { content: attr(data-placeholder); color: var(--muted); font-style: italic; }
 .cp-text.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.96em; letter-spacing: 0.05em; color: var(--berry); font-weight: 700; }
 .cp-text.is-locking { color: var(--ink); box-shadow: inset 0 -2px 0 var(--gold); }
@@ -349,7 +352,9 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 @media (max-width: 768px) {
   /* Ch 0: Cohesive portrait hero interlocking directly with the desk vignette (zero empty middle gap, generous thumb buttons) */
   .layer--title { align-items: flex-start; justify-content: center; padding-inline: 0; }
-  .hero-copy { align-items: center; text-align: center; width: 100%; padding: 3.9rem 1rem 0; gap: 0.48rem; }
+  .hero-copy { align-items: center; text-align: center; width: 100%; padding: max(1.1rem, env(safe-area-inset-top)) 1rem 0; gap: 0.42rem; }
+  .hero-brand img { width: 2.15rem; height: 2.15rem; }
+  .hero-brand span { font-size: 1.38rem; }
   .hero-copy h1 { font-size: clamp(2.55rem, 11vw, 3.1rem); line-height: 0.96; }
   .hero-explainer { font-size: clamp(1.2rem, 5.2vw, 1.38rem); }
   .hero-sub { font-size: 1.06rem; max-width: 34ch; line-height: 1.36; color: var(--ink); opacity: 0.88; }
@@ -359,10 +364,10 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .store-btn-copy strong { font-size: 0.98rem; }
   .scroll-hint { position: static; margin-top: 0.3rem; font-size: 0.94rem; z-index: 3; }
 
-  /* Beat 1: Bold desk close-up + wide legible typing pill (centered cleanly below top caption & above bottom thumb dock) */
-  .layer--compose { padding: 8.2rem 0 7.8rem; }
+  /* Beat 1: Bold desk close-up + wide legible typing/immersion pill (generous clearance above bottom thumb dock) */
+  .layer--compose { padding: 5.6rem 0 11.6rem; }
   .sender-block-slot { top: 52%; width: 128vw; max-width: 580px; }
-  .desk-wrap { flex: none; width: 118vw; max-width: 520px; }
+  .desk-wrap { flex: none; width: 112vw; max-width: 490px; }
   .live-compose-pill { min-width: 0; width: 94vw; max-width: 420px; top: calc(100% - 14px); bottom: auto; font-size: 1.12rem; padding: 0.84rem 0.95rem 0.8rem 1.1rem; }
   .cp-meta, .cp-state { font-size: 0.96rem; }
   .cp-text { font-size: 1.2rem; line-height: 1.34; }
@@ -459,16 +464,14 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .finale-cta .store-btn { flex: 1; min-width: 0; justify-content: center; min-height: 52px; padding: 0.62rem 0.56rem; white-space: nowrap; }
   .finale-links { max-width: 100%; gap: 0.36rem 0.84rem; padding-top: 0.46rem; font-size: 0.9rem; }
 
-  /* Mobile chrome, top eye-level caption, bottom thumb-zone language picker & footer grid */
-  .film-bar { padding: 0.6rem 0.85rem; }
-  .brand img { width: 2rem; height: 2rem; }
+  /* Mobile chrome, top eye-level caption (reclaims top-bar space!), bottom thumb-zone language picker & footer grid */
   .film-lang-switch { left: 50%; transform: translate3d(-50%, 0, 0); bottom: max(0.75rem, env(safe-area-inset-bottom)); gap: 0.14rem; padding: 0.28rem; border-radius: 0.92rem; }
   .film-lang-switch.has-fab { bottom: calc(max(0.85rem, env(safe-area-inset-bottom)) + 4.45rem); }
   .lang-btn { min-height: 40px; padding: 0.36rem 0.62rem; font-size: 0.95rem; border-radius: 0.66rem; }
   .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .film-rail { display: none; }
-  .film-caption { width: calc(100% - 1.25rem); top: 2.85rem; bottom: auto; padding: 0.32rem 0.55rem 0.38rem; }
-  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.25rem); top: 2.45rem; padding: 0.2rem 0.5rem; background: transparent; white-space: nowrap; }
+  .film-caption { width: calc(100% - 1.25rem); top: max(0.8rem, env(safe-area-inset-top)); bottom: auto; padding: 0.32rem 0.55rem 0.38rem; }
+  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.25rem); top: max(1.1rem, env(safe-area-inset-top)); padding: 0.2rem 0.5rem; background: transparent; white-space: nowrap; }
   .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.82rem; }
   .film-caption h2 { font-size: 1.66rem; line-height: 1.08; }
   .film-caption p { font-size: 1.08rem; line-height: 1.32; }
@@ -485,14 +488,16 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 }
 
 @media (max-width: 768px) and (max-height: 700px) {
-  .hero-copy { padding: 3.45rem 0.75rem 0; gap: 0.24rem; }
+  .hero-copy { padding: max(0.8rem, env(safe-area-inset-top)) 0.75rem 0; gap: 0.22rem; }
+  .hero-brand img { width: 1.85rem; height: 1.85rem; }
+  .hero-brand span { font-size: 1.22rem; }
   .hero-copy h1 { font-size: 2.24rem; }
   .hero-explainer { font-size: 1.12rem; }
   .hero-sub { font-size: 0.96rem; line-height: 1.28; }
   .hero-copy .store-btn { min-height: 48px; padding: 0.54rem 0.42rem; }
   .scroll-hint { margin-top: 0.1rem; font-size: 0.88rem; }
-  .layer--compose { padding: 6.2rem 0 7.6rem; }
-  .desk-wrap { width: 82vw; max-width: 288px; }
+  .layer--compose { padding: 4.4rem 0 10.6rem; }
+  .desk-wrap { width: 76vw; max-width: 268px; }
   .live-compose-pill { top: calc(100% - 16px); padding: 0.52rem 0.74rem; font-size: 1.04rem; }
   .cp-meta, .cp-state { font-size: 0.9rem; }
   .cp-text { font-size: 1.08rem; }
@@ -530,8 +535,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .side-cap { font-size: 1.04rem; }
   .side-sub { font-size: 0.88rem; }
   .script-strip { font-size: 0.92rem; line-height: 1.38; }
-  .film-caption { top: 2.5rem; bottom: auto; padding: 0.22rem 0.5rem 0.26rem; }
-  .film-caption.is-finale { top: 2.2rem; }
+  .film-caption { top: max(0.55rem, env(safe-area-inset-top)); bottom: auto; padding: 0.22rem 0.5rem 0.26rem; }
+  .film-caption.is-finale { top: max(0.85rem, env(safe-area-inset-top)); }
   .film-caption.is-finale h2 { font-size: 1.62rem; }
   .film-caption h2 { font-size: 1.38rem; }
   .film-caption p { font-size: 0.94rem; line-height: 1.26; }

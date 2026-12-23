@@ -146,12 +146,12 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
   if (carrierEnv) showEl(carrierEnv, false, 0);
 
   if (d?.lockPulse) {
-    const lT = chSeg(p, 1, 0.54, 0.80);
+    const lT = chSeg(p, 1, 0.80, 0.96);
     d.lockPulse.style.transform = `scale(${(lT <= 0 ? 0.88 : 1 + Math.sin(lT * Math.PI) * 0.24).toFixed(3)})`;
-    d.lockPulse.style.opacity = lerp(0.45, 1.0, lT).toFixed(3);
+    d.lockPulse.style.opacity = lerp(0.0, 1.0, lT).toFixed(3);
   }
   if (d?.senderHand) {
-    const hEnv = p >= ch(1.10) && p <= ch(1.44) ? Math.sin(chSeg(p, 1, 0.10, 0.44) * Math.PI) : 0;
+    const hEnv = p >= ch(1.06) && p <= ch(1.34) ? Math.sin(chSeg(p, 1, 0.06, 0.34) * Math.PI) : 0;
     d.senderHand.style.transform = `rotate(${(Math.sin(p * 260) * hEnv * 2.2).toFixed(2)}deg)`;
   }
 }

@@ -144,10 +144,10 @@ def find_chrome() -> str | None:
     return None
 
 
-# Weighted 15-chapter geometry + 16-beat story cadence (exact sum = 3900)
-CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300]
+# Weighted 15-chapter geometry + 17-beat story cadence (exact sum = 4040)
+CH_WEIGHTS = [50, 380, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300]
 N_CH = len(CH_WEIGHTS)
-EXPECTED_RAIL_DOTS = 16
+EXPECTED_RAIL_DOTS = 17
 CH_TOTAL = sum(CH_WEIGHTS)
 CH_STARTS = [0.0]
 for _w in CH_WEIGHTS:
@@ -444,11 +444,12 @@ def runtime_checks() -> tuple[list[str], dict]:
             browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
             probes = [
                 ("hero", 0.0),
-                ("ch1_pre", ch(1.04)),
-                ("ch1_type_a", ch(1.22)),
-                ("ch1_type_b", ch(1.36)),
-                ("ch1_ready", ch(1.46)),
-                ("ch1_lock", ch(1.86)),
+                ("ch1_pre", ch(1.03)),
+                ("ch1_type_a", ch(1.14)),
+                ("ch1_type_b", ch(1.24)),
+                ("ch1_ready", ch(1.36)),
+                ("ch1_imm", ch(1.56)),
+                ("ch1_lock", ch(1.96)),
                 ("ch2_block", ch(2.24)),
                 ("ch3_flight", ch(3.64)),
                 ("ch4_city", ch(4.80)),
@@ -634,6 +635,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: momTyped not monotonic: {[states[k]['typed'] for k in ('ch1_pre','ch1_type_a','ch1_type_b','ch1_ready')]}")
                 if not states["ch1_ready"]["typed"].endswith("."):
                     errors.append(f"{label}: momTyped missing period before send: {states['ch1_ready']['typed']!r}")
+                if "コーヒー" not in states["ch1_imm"]["typed"] or "translates words" not in states["ch1_imm"]["capTitle"]:
+                    errors.append(f"{label}: Ch 1 immersion-before-encryption preview missing (typed={states['ch1_imm']['typed']!r}, cap={states['ch1_imm']['capTitle']!r})")
                 if states["ch1_lock"]["typed"] != "9f3a c10e 7b28 4d9c":
                     errors.append(f"{label}: Ch 1 did not lock to CIPHER: {states['ch1_lock']['typed']!r}")
                 if not el_handed_off(states["ch1_lock"]["envState"], 0.05):
@@ -650,6 +653,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                 if not el_handed_off(states["ch3_flight"]["envState"], 0.05):
                     errors.append(f"{label}: #carrier-env not hidden at ch3_flight: {states['ch3_flight']['envState']}")
                 for ck in (
+                    "ch1_imm",
                     "ch1_lock",
                     "ch2_block",
                     "ch3_flight",
