@@ -800,14 +800,17 @@ def runtime_checks() -> tuple[list[str], dict]:
                 if "spanish" in exp.lower():
                     errors.append(f"hero={hv}: Spanish lock found: {exp!r}")
                 hp.close()
-            for plat, ua, want in [
+            for plat, ua, want_primary in [
                 ("ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "apps.apple.com"),
                 ("android", "Mozilla/5.0 (Linux; Android 15; Pixel 8)", "play.google.com"),
             ]:
                 fp = browser.new_page(viewport={"width": 390, "height": 844}, user_agent=ua)
                 fp.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
-                if want not in (fp.locator("#download-fab").get_attribute("href") or ""):
-                    errors.append(f"FAB {plat} did not point to {want}")
+                hrefs = fp.evaluate("() => [...document.querySelectorAll('#download-fab a[href]')].map(a => a.getAttribute('href') || '')")
+                if not any("apps.apple.com" in h for h in hrefs) or not any("play.google.com" in h for h in hrefs):
+                    errors.append(f"FAB {plat} missing both iOS and Android links: {hrefs}")
+                elif want_primary not in (hrefs[0] if hrefs else ""):
+                    errors.append(f"FAB {plat} did not prioritize {want_primary} first: {hrefs}")
                 fp.close()
             browser.close()
     finally:

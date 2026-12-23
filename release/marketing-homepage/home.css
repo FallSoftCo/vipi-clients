@@ -252,9 +252,17 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .site-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.5rem; margin-top: 0.35rem; padding-top: 0.9rem; border-top: 1px solid var(--hairline); font-size: 0.8rem; color: var(--muted); }
 .inline-plug { display: inline-block; vertical-align: middle; margin-left: 0.25rem; }
 
-/* Platform-aware Download FAB */
-.download-fab { position: fixed; right: max(1.1rem, env(safe-area-inset-right)); bottom: max(1.1rem, env(safe-area-inset-bottom)); z-index: 32; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.68rem 1.05rem; border-radius: 0.72rem; background: var(--cta-bg); color: var(--cta-ink); font-size: 0.88rem; font-weight: 600; text-decoration: none; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transform: translate3d(0, 12px, 0); }
+/* Dual-platform Download FAB (both iOS & Android always accessible, platform-prioritized) */
+.download-fab { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 32; display: inline-flex; align-items: center; gap: 0.34rem; padding: 0.3rem; border-radius: 0.88rem; background: var(--bg); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); opacity: 0; pointer-events: none; transform: translate3d(0, 12px, 0); }
 .download-fab.is-shown { opacity: 1; pointer-events: auto; transform: translate3d(0, 0, 0); }
+.fab-btn { display: inline-flex; align-items: center; gap: 0.36rem; padding: 0.46rem 0.76rem; border-radius: 0.62rem; border: 0; font-size: 0.84rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 140ms ease; }
+.fab-btn:hover { transform: translateY(-1px); }
+.fab-btn .ui-icon { width: 1rem; height: 1rem; }
+.fab-btn--primary { background: var(--cta-bg); color: var(--cta-ink); }
+.fab-btn--secondary { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); }
+.fab-btn--qr { background: transparent; color: var(--muted); padding: 0.46rem 0.56rem; font-size: 0.78rem; }
+.fab-btn--qr:hover { color: var(--ink); }
+.fab-btn[hidden] { display: none; }
 
 /* Dialogs */
 .modal-dialog { width: min(640px, calc(100% - 2rem)); max-height: min(82vh, 720px); padding: 0; border: 0; border-radius: 1rem; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
@@ -405,7 +413,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .film-caption { width: calc(100% - 1.5rem); bottom: max(5.2rem, env(safe-area-inset-bottom)); padding: 0.42rem 0.7rem; }
   .film-caption h2 { font-size: 1.62rem; line-height: 1.1; }
   .film-caption p { font-size: 1.02rem; line-height: 1.36; }
-  .download-fab { padding: 0.74rem 1.16rem; font-size: 0.94rem; }
+  .download-fab { right: 50%; transform: translate3d(50%, 12px, 0); bottom: max(0.85rem, env(safe-area-inset-bottom)); }
+  .download-fab.is-shown { transform: translate3d(50%, 0, 0); }
+  .fab-btn { padding: 0.52rem 0.88rem; font-size: 0.88rem; }
 }
 
 @media (max-width: 380px) {
@@ -455,7 +465,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .film-caption { bottom: max(4.35rem, env(safe-area-inset-bottom)); padding: 0.32rem 0.6rem; }
   .film-caption h2 { font-size: 1.32rem; }
   .film-caption p { font-size: 0.86rem; line-height: 1.28; }
-  .download-fab { padding: 0.58rem 0.92rem; font-size: 0.84rem; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .download-fab { bottom: max(0.65rem, env(safe-area-inset-bottom)); padding: 0.24rem; }
+  .fab-btn { padding: 0.44rem 0.76rem; font-size: 0.82rem; }
   .finale-cta { bottom: max(1rem, env(safe-area-inset-bottom)); gap: 0.32rem; }
   .finale-cta h2 { font-size: 1.92rem; }
   .finale-cta p { font-size: 0.86rem; }

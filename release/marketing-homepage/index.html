@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=af1fc2fc4da5" />
+    <link rel="stylesheet" href="/home.css?v=3ce53c5a10c8" />
     <link rel="stylesheet" href="/scenes.css?v=8e33b179be46" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=761dcf2ad447" />
     <link rel="modulepreload" href="/scene-choreography.js?v=5fb0be269009" />
-    <link rel="modulepreload" href="/film-engine.js?v=254384dc9ee3" />
-    <script type="module" src="/home.js?v=6e7d811b6fbf"></script>
+    <link rel="modulepreload" href="/film-engine.js?v=9fb788536b88" />
+    <script type="module" src="/home.js?v=368b32e5d32c"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -343,10 +343,17 @@
       </section>
     </main>
 
-    <a class="download-fab" id="download-fab" href="#finale-cta" aria-label="Download Vipi">
-      <svg class="ui-icon" aria-hidden="true"><use href="#i-download"/></svg>
-      <span data-fab-label>Download Vipi</span>
-    </a>
+    <div class="download-fab" id="download-fab" role="group" aria-label="Download Vipi">
+      <a class="fab-btn fab-btn--primary" data-fab-platform="ios" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer" aria-label="Download Vipi on the App Store">
+        <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
+        <span>iOS</span>
+      </a>
+      <a class="fab-btn fab-btn--secondary" data-fab-platform="android" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer" aria-label="Get Vipi on Google Play">
+        <svg class="ui-icon" aria-hidden="true"><use href="#i-android"/></svg>
+        <span>Android</span>
+      </a>
+      <button type="button" class="fab-btn fab-btn--qr" data-open-download aria-label="Show download QR codes">QR</button>
+    </div>
 
     <dialog class="modal-dialog" id="download-dialog" aria-labelledby="download-dialog-title">
       <div class="modal-head">

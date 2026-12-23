@@ -349,18 +349,18 @@ export function initDownloadFab() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  const label = fab.querySelector('[data-fab-label]');
-  const useEl = fab.querySelector('use');
-  if (isIOS) {
-    fab.href = 'https://apps.apple.com/app/id6832624092'; fab.target = '_blank'; fab.rel = 'noopener noreferrer';
-    if (label) label.textContent = 'App Store'; if (useEl) useEl.setAttribute('href', '#i-ios');
-    fab.setAttribute('aria-label', 'Download Vipi on the App Store');
-  } else if (isAndroid) {
-    fab.href = 'https://play.google.com/store/apps/details?id=co.fallsoft.vipi'; fab.target = '_blank'; fab.rel = 'noopener noreferrer';
-    if (label) label.textContent = 'Google Play'; if (useEl) useEl.setAttribute('href', '#i-android');
-    fab.setAttribute('aria-label', 'Get Vipi on Google Play');
-  } else {
-    fab.addEventListener('click', (e) => { if (dialog?.showModal) { e.preventDefault(); dialog.showModal(); } });
+  const iosBtn = fab.querySelector('[data-fab-platform="ios"]');
+  const androidBtn = fab.querySelector('[data-fab-platform="android"]');
+  const qrBtn = fab.querySelector('[data-open-download]');
+  if (isAndroid && iosBtn && androidBtn) {
+    fab.insertBefore(androidBtn, iosBtn);
+    androidBtn.classList.replace('fab-btn--secondary', 'fab-btn--primary');
+    iosBtn.classList.replace('fab-btn--primary', 'fab-btn--secondary');
+  }
+  if ((isIOS || isAndroid) && qrBtn) {
+    qrBtn.hidden = true;
+  } else if (qrBtn) {
+    qrBtn.addEventListener('click', () => { dialog?.showModal?.(); });
   }
   dialog?.querySelector('[data-dl-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
