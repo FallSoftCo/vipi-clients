@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=34c0ee95ab66" />
+    <link rel="stylesheet" href="/home.css?v=5d8b7adc6a46" />
     <link rel="stylesheet" href="/scenes.css?v=79f71d4944eb" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=b3712fa8ed3d" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=1531fdf8a154" />
-    <link rel="modulepreload" href="/film-engine.js?v=f9164d29984c" />
-    <script type="module" src="/home.js?v=91f38cdb13fc"></script>
+    <link rel="modulepreload" href="/scene-choreography.js?v=433df058f4cf" />
+    <link rel="modulepreload" href="/film-engine.js?v=821ddda5bdc0" />
+    <script type="module" src="/home.js?v=793e4fbcb444"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -70,6 +70,7 @@
 
           <!-- Beat 1: True 30° Isometric Morning Writing Desk (scene-01-compose-desk.svg) + live typing pill -->
           <div class="layer layer--compose" id="ly-compose">
+            <canvas class="zoom-canvas zoom-canvas--block" id="sender-block-canvas" aria-hidden="true"></canvas>
             <div class="svg-slot sender-block-slot" id="sender-block-rig" data-svg-src="/assets/scenes/scene-01b-sender-block.svg" aria-hidden="true"></div>
             <div class="desk-wrap" id="pc-maya">
               <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=8c1a26d6175c" aria-hidden="true"></div>
@@ -90,6 +91,7 @@
 
           <!-- Beat 4a & 4b: True 30° Isometric City Island -> True 30° Isometric Townhouse Window Portal -->
           <div class="layer layer--portal" id="ly-portal" aria-hidden="true">
+            <canvas class="zoom-canvas zoom-canvas--home" id="portal-home-canvas" aria-hidden="true"></canvas>
             <div class="svg-slot iso-city-slot" id="iso-city-rig" data-svg-src="/assets/scenes/scene-04a-iso-city.svg?v=a5f845fe46f1"></div>
             <div class="svg-slot iso-home-slot" id="portal-home-rig" data-svg-src="/assets/scenes/scene-04b-iso-home.svg?v=47b24e47a3bc"></div>
           </div>
@@ -99,6 +101,7 @@
           <!-- Beats 5, 6, 7, 8: True 30° Isometric Room Diorama (scene-05) + Reader & Golden Brain (scene-07) + Phone + Voice Studio PiP (scene-06) -->
           <div class="layer layer--room" id="ly-room">
             <div class="room-bg-wash" id="room-bg-wash" aria-hidden="true"></div>
+            <canvas class="zoom-canvas zoom-canvas--room" id="room-bg-canvas" aria-hidden="true"></canvas>
             <div class="svg-slot iso-room-slot" id="room-backdrop" data-svg-src="/assets/scenes/scene-05-iso-room.svg?v=ef3d09a95b29" aria-hidden="true"></div>
             <div class="svg-slot reader-brain-slot" id="profile-rig" data-svg-src="/assets/scenes/scene-07-reader-brain.svg?v=4f775a5b9d79" aria-hidden="true"></div>
 

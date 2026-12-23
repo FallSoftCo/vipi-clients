@@ -2,7 +2,8 @@
 import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=1531fdf8a154';
+import { createZoomCanvases } from './zoom-canvas.js?v=a100076837f6';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=433df058f4cf';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -100,13 +101,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const lyPhoto = byId('ly-photo'), photoWrap = byId('photo-imm-wrap');
   const lyFinale = byId('ly-finale'), cafeStage = byId('cafe-finale-stage'), slotCafe = byId('slot-cafe'), finaleCta = byId('finale-cta');
 
-  const choreo = createChoreographer();
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const zoomCanvases = createZoomCanvases({
+    blockCanvas: byId('sender-block-canvas'),
+    homeCanvas: byId('portal-home-canvas'),
+    roomCanvas: byId('room-bg-canvas'),
+    reduced,
+  });
+  const choreo = createChoreographer(zoomCanvases);
   const globeCanvas = byId('film-globe-canvas');
   const globe = new VipiGlobe(globeCanvas);
   const params = new URLSearchParams(location.search);
   const snap = params.get('snap') === '1';
   const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const cafeLoop = initCafeTagLoop({ cafeStage, slotCafe, reduced });
 
   let activeLang = 'ja';
@@ -137,7 +144,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
   };
   resize();
   const mqDark = window.matchMedia?.('(prefers-color-scheme: dark)');
-  if (mqDark) { globe.setDark(mqDark.matches); mqDark.addEventListener?.('change', (e) => { globe.setDark(e.matches); render(smoothP); }); }
+  if (mqDark) {
+    globe.setDark(mqDark.matches);
+    mqDark.addEventListener?.('change', (e) => {
+      globe.setDark(e.matches);
+      zoomCanvases.setDark(e.matches).then(() => render(smoothP));
+      render(smoothP);
+    });
+  }
 
   function updateLangUI() {
     const cfg = LANGS[activeLang] || LANGS.ja;
@@ -368,6 +382,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0) scale(1)');
       if (roomBgWash) roomBgWash.style.opacity = '0';
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
+      zoomCanvases.drawRoom({ vis: false, op: 0, vw, vh, mobile, anchorShiftX: 0, anchorShiftY: 0, camRot: 0, camZoom: 1, focusX: 0, focusY: 0 });
     }
 
     // === Ch 10–11 (4 persistent carriers -> NYC hub) -> Ch 13 (Photo) -> Ch 14 (Café Finale) ===
@@ -394,7 +409,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.addEventListener('pointercancel', endHold);
   }
 
-  Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
+  Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), zoomCanvases.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;

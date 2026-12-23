@@ -71,6 +71,10 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .film-runway { position: relative; height: 4000vh; margin: 0; padding: 0; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
+.zoom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; visibility: hidden; }
+body[data-zoom-canvas="1"] #sender-block-rig > svg,
+body[data-zoom-canvas="1"] #portal-home-rig > svg,
+body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 
 .film-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: flex-start; padding: 0.85rem clamp(1rem, 3vw, 2.2rem); pointer-events: none; }
 .brand { pointer-events: auto; }
@@ -583,7 +587,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .cafe-finale-slot > svg { height: 100%; width: 100%; }
   .finale-cta { position: relative; left: auto; bottom: auto; transform: none; margin: 1.25rem auto 0; }
   .film-lang-switch { position: sticky; top: 0.75rem; bottom: auto; left: auto; transform: none; margin: 0 auto 1rem; opacity: 1 !important; pointer-events: auto !important; }
-  .carrier-layer, .film-rail, .film-caption, .scroll-hint, .caret, .portal-curtain, .download-fab { display: none; }
+  .zoom-canvas, .carrier-layer, .film-rail, .film-caption, .scroll-hint, .caret, .portal-curtain, .download-fab { display: none; }
   #slot-cafe [id^="anim-bub-"] { animation: none !important; transform: none !important; }
   .voice-bridge .bridge-wave { stroke-dashoffset: 0 !important; }
   .gm-card { opacity: 1 !important; transform: none !important; }

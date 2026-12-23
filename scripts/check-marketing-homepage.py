@@ -31,6 +31,7 @@ MODULAR_JS = [
     SITE / "seam-math-open.js",
     SITE / "seam-math-close.js",
     SITE / "scene-choreography.js",
+    SITE / "zoom-canvas.js",
 ]
 SCENES = SITE / "assets" / "scenes"
 
@@ -588,6 +589,11 @@ def runtime_checks() -> tuple[list[str], dict]:
                         profileState,
                         cityVis: getComputedStyle(document.getElementById('iso-city-rig')).visibility,
                         homeVis: getComputedStyle(document.getElementById('portal-home-rig')).visibility,
+                        zoomCanvasOn: document.body.dataset.zoomCanvas === '1',
+                        homeCanvasVis: getComputedStyle(document.getElementById('portal-home-canvas')).visibility,
+                        homeCanvasTf: getComputedStyle(document.getElementById('portal-home-canvas')).transform,
+                        blockCanvasTf: getComputedStyle(document.getElementById('sender-block-canvas')).transform,
+                        roomCanvasTf: getComputedStyle(document.getElementById('room-bg-canvas')).transform,
                         roomClip: roomLy ? (roomLy.style.clipPath || getComputedStyle(roomLy).clipPath || '') : 'missing',
                         beaconOp: beacon ? parseFloat(getComputedStyle(beacon).opacity) : -1,
                         pinOp: pin ? parseFloat(getComputedStyle(pin).opacity) : -1,
@@ -715,6 +721,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                         f"{label}: group compose elements not settled at ch9_grp "
                         f"(grpVn={states['ch9_grp']['grpVnOp']}, grpPhoto={states['ch9_grp']['grpPhotoOp']})"
                     )
+                if not states["ch10_out"]["zoomCanvasOn"] or states["ch10_out"]["homeCanvasVis"] != "visible":
+                    errors.append(f"{label}: zero-scale #portal-home-canvas not active at ch10_out: {states['ch10_out']}")
+                if any(states["ch10_out"][k] != "none" for k in ("homeCanvasTf", "blockCanvasTf", "roomCanvasTf")):
+                    errors.append(f"{label}: zoom canvases must never CSS-scale (transform must stay 'none'): {states['ch10_out']}")
                 if not el_vis_above(states["ch10_out"]["roomState"], 0.5) or not all(el_handed_off(c, 0.05) for c in states["ch10_out"]["carrierG"]):
                     errors.append(
                         f"{label}: #ly-room not visible or kludged #carrier-g1..4 visible at ch10_out "

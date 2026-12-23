@@ -87,15 +87,22 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const anchorShiftY = focusY * (1 - centerStrength) + portalTy;
   const camTf = `translate3d(calc(-50% + ${anchorShiftX.toFixed(1)}px), calc(-50% + ${anchorShiftY.toFixed(1)}px), 0) rotate(${camRot.toFixed(2)}deg) scale(${camZoom.toFixed(3)}) translate3d(${(-focusX).toFixed(1)}px, ${(-focusY).toFixed(1)}px, 0)`;
 
-  // Optical rack-focus: smoothly defocus & clear the room to a pure studio canvas (opacity 0) once inside the phone screen,
-  // then rack crisply back into focus on Ch 8 (brain) and Ch 10 (window pullback) so interfaces have zero background clutter.
+  // Optical rack-focus: smoothly clear the room canvas as we enter the phone screen (zero CSS scale/blur on 93KB room SVG!).
   const inPhoneFocus = seg(camZoom, 3.2, 5.4);
   const bgOp = (1 - inPhoneFocus) * portalRoomOp;
-  const blurPx = inPhoneFocus > 0.01 && bgOp > 0.004 ? (inPhoneFocus * 10).toFixed(1) : '';
-  const bgFilter = blurPx ? `blur(${blurPx}px)` : 'none';
-  if (roomBackdrop) roomBackdrop.style.filter = bgFilter;
-  if (profileRig) profileRig.style.filter = bgFilter;
-  showEl(roomBackdrop, bgOp > 0.004, bgOp, camTf);
+  const drewRoomCanvas = h.zoomCanvases?.drawRoom?.({
+    vis: bgOp > 0.004, op: bgOp, vw, vh, mobile, anchorShiftX, anchorShiftY, camRot, camZoom, focusX, focusY,
+  });
+  if (drewRoomCanvas) {
+    if (roomBackdrop) roomBackdrop.style.filter = 'none';
+    showEl(roomBackdrop, false, 0, 'none');
+  } else {
+    const blurPx = inPhoneFocus > 0.01 && bgOp > 0.004 ? (inPhoneFocus * 10).toFixed(1) : '';
+    const bgFilter = blurPx ? `blur(${blurPx}px)` : 'none';
+    if (roomBackdrop) roomBackdrop.style.filter = bgFilter;
+    showEl(roomBackdrop, bgOp > 0.004, bgOp, camTf);
+  }
+  if (profileRig) profileRig.style.filter = 'none';
   showEl(profileRig, bgOp > 0.004, bgOp, camTf);
 
   // Fade the SVG #smartphone bezel smoothly out once the leveled #phone-deck seamlessly covers it.

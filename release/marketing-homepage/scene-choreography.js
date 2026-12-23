@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=9ef61f0429c5';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=d4a285c212f9';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=44d21b2ac02d';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=727c4dd0256c';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -198,10 +198,11 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
   return out;
 }
 
-export function createChoreographer() {
+export function createChoreographer(zoomCanvases = null) {
   let dom = null;
   const byId = (id) => document.getElementById(id);
   const qsa = (sel) => [...document.querySelectorAll(sel)];
+  const H = { ...HELPERS, zoomCanvases };
 
   function cache() {
     if (dom) return dom;
@@ -256,17 +257,17 @@ export function createChoreographer() {
   function portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile = false, destAnchor = null) {
     const d = cache();
     if (lyPortal) d.lyPortal = lyPortal;
-    return cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobile, destAnchor, HELPERS);
+    return cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobile, destAnchor, H);
   }
 
   return {
     resetCache: () => { dom = null; },
-    hero: (lyTitle, p, vh) => heroMatch(lyTitle, p, vh, HELPERS),
-    desk: (lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile = false, nycAnchor = null) => deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrierEnv, cache(), p, vw, vh, mobile, nycAnchor, HELPERS),
+    hero: (lyTitle, p, vh) => heroMatch(lyTitle, p, vh, H),
+    desk: (lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile = false, nycAnchor = null) => deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrierEnv, cache(), p, vw, vh, mobile, nycAnchor, H),
     globeFx,
     portal,
-    roomFx: (roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile = false, portal = null) => roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, cache(), p, vw, vh, pipOpen, mobile, HELPERS, portal),
-    groupCarriers: (carrierEls, p, vw, vh, hubAnchor = null) => groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, HELPERS),
-    flatlayToCafe: (lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, HELPERS, inCafeLoop),
+    roomFx: (roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile = false, portal = null) => roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, cache(), p, vw, vh, pipOpen, mobile, H, portal),
+    groupCarriers: (carrierEls, p, vw, vh, hubAnchor = null) => groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, H),
+    flatlayToCafe: (lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, H, inCafeLoop),
   };
 }

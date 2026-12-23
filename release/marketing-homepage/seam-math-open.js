@@ -14,8 +14,8 @@ const DESK_IN_BAY_SCALE = 0.19;
 const BLOCK_NYC_SCALE = 0.04;
 
 // Exact structural mirror of Ch 2 for the townhouse portal:
-// Cap peak scale at 4.8x (3.1x smaller GPU texture footprint than 8.5x) & pre-warm at scale(1) before Ch 10 pullback so Chrome/Safari never evict tiles.
-const HOME_START_SCALE = 4.8;
+// Rendered onto fixed-viewport #portal-home-canvas (scale 1 always, zero CSS GPU tile scaling) so full 8.5x window clearance is rock-solid on every device.
+const HOME_START_SCALE = 8.5;
 const ROOM_IN_WIN_SCALE = 0.14;
 const HOME_GLOBE_SCALE = 0.045;
 
@@ -37,7 +37,25 @@ function coversViewport(quad, vw, vh) {
   });
 }
 
-// Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip via getScreenCTM().
+// Analytic window clip directly from #portal-home-canvas draw rect (zero getScreenCTM() layout reflow!).
+export function applyAnalyticWindowClip(el, rect, vw, vh, expand = 1) {
+  if (!el || !rect || !(vw > 0) || !(vh > 0)) return false;
+  const raw = HOME_WIN_PTS.map(([px, py]) => [rect.dx + (px / 1100) * rect.dw, rect.dy + (py / 840) * rect.dh]);
+  const cx = (raw[0][0] + raw[2][0]) * 0.5;
+  const cy = (raw[0][1] + raw[2][1]) * 0.5;
+  const quad = expand > 1.001
+    ? raw.map(([x, y]) => [cx + (x - cx) * expand, cy + (y - cy) * expand])
+    : raw;
+  if (coversViewport(quad, vw, vh)) {
+    el.style.clipPath = 'none';
+    return false;
+  }
+  const poly = quad.map(([x, y]) => `${clampPct((x / vw) * 100)}% ${clampPct((y / vh) * 100)}%`).join(', ');
+  el.style.clipPath = `polygon(${poly})`;
+  return true;
+}
+
+// Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip via getScreenCTM() (fallback when canvas sprites unavailable).
 export function applyExactWindowClip(el, homeSvg, vw, vh, expand = 1) {
   if (!el) return false;
   const ctm = homeSvg?.getScreenCTM?.();
@@ -104,11 +122,16 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
     showEl(pcMaya, active && endFade > 0.004, endFade, `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`);
   }
 
+  const bVis = p >= ch(1.98) && active && blockOp > 0.002;
+  const bSc = logZoom(BLOCK_START_SCALE, 1.0, pullA) * globeShrink;
+  const drewCanvas = h.zoomCanvases?.drawBlock?.({ vis: bVis, op: blockOp, vw, vh, mobile, tx, ty, scale: bSc });
   if (senderBlockRig) {
-    const bVis = p >= ch(1.98) && active && blockOp > 0.002;
-    const bSc = logZoom(BLOCK_START_SCALE, 1.0, pullA) * globeShrink;
-    senderBlockRig.style.transformOrigin = BLOCK_ORIGIN;
-    showEl(senderBlockRig, bVis, blockOp, `translate3d(calc(-50% + ${tx.toFixed(1)}px), calc(-47.56% + ${ty.toFixed(1)}px), 0) scale(${bSc.toFixed(3)})`);
+    if (drewCanvas) {
+      showEl(senderBlockRig, bVis, blockOp, 'none');
+    } else {
+      senderBlockRig.style.transformOrigin = BLOCK_ORIGIN;
+      showEl(senderBlockRig, bVis, blockOp, `translate3d(calc(-50% + ${tx.toFixed(1)}px), calc(-47.56% + ${ty.toFixed(1)}px), 0) scale(${bSc.toFixed(3)})`);
+    }
   }
 
   if (d?.livePill) {
@@ -140,36 +163,24 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   const lyPortal = d?.lyPortal || homeRig?.closest?.('#ly-portal') || null;
   if (isoCityRig) showEl(isoCityRig, false, 0);
 
-  // Pre-warm the 178KB townhouse SVG at scale(1) right before Ch 10.66 pullback (10.48..10.66) so its GPU tiles are already rasterized before scaling.
-  if (p > ch(10.48) && p <= ch(10.66)) {
-    setClip(lyPortal, 'none');
-    setClip(homeRig, 'none');
-    showEl(lyPortal, true, 0.002);
-    if (homeRig) {
-      homeRig.style.transformOrigin = HOME_WIN_ORIGIN;
-      showEl(homeRig, true, 0.002, 'translate3d(-40.52%, -49.07%, 0) scale(1)');
-    }
-    return { active: false, roomClipped: false, roomScale: 1, tx: 0, ty: 0, roomOp: 1 };
-  }
-
   if (p <= ch(4.14) || (p >= ch(5.96) && p <= ch(10.66)) || p >= ch(11.58)) {
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
     showEl(lyPortal, false, 0);
-    // Reset to scale(1) when hidden so Chromium never keeps an evicted multi-megapixel GPU layer across Ch 6-10.
-    showEl(homeRig, false, 0, 'translate3d(-40.52%, -49.07%, 0) scale(1)');
+    h.zoomCanvases?.drawHome?.({ vis: false, op: 0, vw, vh, mobile, tx: 0, ty: 0, scale: 1 });
+    showEl(homeRig, false, 0, 'none');
     return { active: false, roomClipped: false, roomScale: 1, tx: 0, ty: 0, roomOp: 1 };
   }
 
   const forward = p < ch(8.0);
-  // pullA = 0 at full room (4.8x townhouse), pullA = 1 at full townhouse (1.0x)
+  // pullA = 0 at full room (8.5x townhouse), pullA = 1 at full townhouse (1.0x)
   // pullB = 0 at full townhouse (1.0x), pullB = 1 at tiny globe speck (0.045x on destAnchor)
   const pullB = forward ? 1 - chSeg(p, 4, 0.16, 0.96) : seg(p, ch(10.98), ch(11.54));
   const pullA = forward ? 1 - chSeg(p, 5, 0.00, 0.92) : chSeg(p, 10, 0.68, 0.98);
   const curtT = forward ? seg(p, ch(4.78), ch(5.32)) : 1 - seg(p, ch(10.80), ch(11.16));
 
-  // Reveal townhouse cleanly once walls enter safe raster scale and fade only at final tiny globe speck.
-  const frameIn = seg(pullA, 0.06, 0.22);
+  // Reveal townhouse cleanly once walls enter viewport and fade only at final tiny globe speck.
+  const frameIn = seg(pullA, 0.04, 0.16);
   const speckFade = 1 - seg(pullB, 0.78, 0.94);
   const homeOp = frameIn * speckFade;
 
@@ -186,31 +197,36 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   setClip(homeRig, 'none');
   showEl(lyPortal, true, 1);
 
+  const hVis = homeOp > 0.002;
+  const canvasRect = h.zoomCanvases?.drawHome?.({ vis: hVis, op: homeOp, vw, vh, mobile, tx, ty, scale: homeScale });
   if (homeRig) {
-    homeRig.style.transformOrigin = HOME_WIN_ORIGIN;
-    const hVis = homeOp > 0.002;
-    showEl(
-      homeRig,
-      hVis,
-      homeOp,
-      hVis
-        ? `translate3d(calc(-40.52% + ${tx.toFixed(1)}px), calc(-49.07% + ${ty.toFixed(1)}px), 0) scale(${homeScale.toFixed(3)})`
-        : 'translate3d(-40.52%, -49.07%, 0) scale(1)',
-    );
+    if (canvasRect) {
+      showEl(homeRig, hVis, homeOp, 'none');
+    } else {
+      homeRig.style.transformOrigin = HOME_WIN_ORIGIN;
+      showEl(
+        homeRig,
+        hVis,
+        homeOp,
+        hVis
+          ? `translate3d(calc(-40.52% + ${tx.toFixed(1)}px), calc(-49.07% + ${ty.toFixed(1)}px), 0) scale(${homeScale.toFixed(3)})`
+          : 'translate3d(-40.52%, -49.07%, 0) scale(1)',
+      );
+    }
   }
   const homeSvg = d?.homeSvg || homeRig?.querySelector?.('svg');
-  if (homeSvg) {
+  if (homeSvg && !canvasRect) {
     homeSvg.style.transform = '';
     homeSvg.style.transformOrigin = '';
   }
 
-  if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
-  if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
+  if (!canvasRect && d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
+  if (!canvasRect && d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  // Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip; gently clear as walls leave viewport.
-  const clipExpand = lerp(3.0, 1.0, seg(pullA, 0.06, 0.24));
-  const roomClipped = Boolean(lyRoom && homeSvg && pullA > 0.06)
-    ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand)
+  // Clip #ly-room strictly to the exact window glass quad (analytic from canvas rect = zero layout reflow!).
+  const clipExpand = lerp(2.8, 1.0, seg(pullA, 0.04, 0.18));
+  const roomClipped = Boolean(lyRoom && pullA > 0.04)
+    ? (canvasRect ? applyAnalyticWindowClip(lyRoom, canvasRect, vw, vh, clipExpand) : (homeSvg ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand) : false))
     : false;
   if (!roomClipped && lyRoom) lyRoom.style.clipPath = 'none';
 
