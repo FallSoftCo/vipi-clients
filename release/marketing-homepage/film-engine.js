@@ -2,7 +2,7 @@
 import { VipiGlobe } from './globe-renderer.js?v=698695dbd190';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=a73152a88467';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=fd9656e4aa40';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';

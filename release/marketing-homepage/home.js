@@ -1,5 +1,5 @@
 import { studioVoiceData } from './demo-conversation.js?v=7cb23c1c3fbf';
-import { initFilm, initDownloadFab } from './film-engine.js?v=80a43597a53c';
+import { initFilm, initDownloadFab } from './film-engine.js?v=3a4a21232477';
 
 const clips = studioVoiceData?.clips || {};
 let activeAudio = null;
@@ -111,8 +111,8 @@ function initCreditsDialog() {
 
 const HERO_VARIANTS = [
   'Your friends are now bilingual.',
-  'Acquire a new language while you text friends.',
-  'Acquire a language in your daily chats.',
+  'Learn a new language inside your daily chats.',
+  'Acquire a language just by texting friends.',
   'Text normally. Acquire any of 55 languages.',
 ];
 function initHeroVariant() {
