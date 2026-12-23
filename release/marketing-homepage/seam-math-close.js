@@ -127,11 +127,12 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   if (props) props.style.transform = `translate3d(${(-22 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (rug) rug.style.transform = 'translate3d(0px, 0, 0)';
 
-  // Desktop: slide tall portrait phone left for side-by-side Voice Studio PiP. Mobile: keep full-size portrait phone centered cleanly between lower top plaque & bottom dock!
-  const baseX = mobile ? 0 : lerp(0, -232, pipOpen);
+  // Desktop: slide portrait phone left proportionally to viewport so it never collides with bottom-left language picker on 1280px laptops.
+  const deskShift = Math.min(220, vw * 0.155);
+  const baseX = mobile ? 0 : lerp(0, -deskShift, pipOpen);
   const baseY = 0;
   const pipScale = mobile ? 1.0 : lerp(1.0, 0.96, pipOpen);
-  const restOffsetY = mobile ? 0.022 * vh : 0.056 * vh;
+  const restOffsetY = mobile ? 0.022 * vh : Math.min(0.042 * vh, 30);
 
   // Sub-pixel exact screen position, size & angle of #smartphone in her palm through zoom + camera leveling!
   const relX = (handX - focusX) * camZoom;
