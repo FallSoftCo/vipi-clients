@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=e6ff2f2b507a';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=6b1c65606881';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=fd21840f7bf3';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=7b1f6f7c8f9c';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -76,11 +76,11 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     gVis: false, gDive: 0, gAscent: 0, gSweep: 0, gDir: 1, gPanX: 0, gPanY: 0,
     gOp: 1, gFxFade: 1, groupOrigin: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
   };
-  if (gPhase1 && p > ch(2.04) && p < ch(4.92)) {
+  if (gPhase1 && p > ch(2.04) && p < ch(5.32)) {
     const pullback = chSeg(p, 2, 0.38, 0.86);
     const pan0 = chSeg(p, 2, 0.54, 0.90);
     const pan = chSeg(p, 3, 0.00, 0.62);
-    const dive = chSeg(p, 4, 0.00, 0.56);
+    const dive = chSeg(p, 4, 0.00, 0.94);
     out.gVis = true;
     out.gDive = dive;
     out.gAscent = 1 - chSeg(p, 2, 0.38, 0.82);
@@ -98,18 +98,19 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gHl = chSeg(p, 2, 0.56, 0.88);
     out.gSweep = pan;
     out.gFxFade = chSeg(p, 2, 0.56, 0.86) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = 1 - chSeg(p, 4, 0.72, 0.90);
+    // Solid globe (gOp = 1) the entire time townhouse grows out of Tokyo (exact mirror of Ch 2), only clearing once townhouse pushes past viewport!
+    out.gOp = 1 - chSeg(p, 5, 0.16, 0.30);
     const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
-  } else if (!gPhase1 && p > ch(11.08) && p < ch(13.30)) {
-    const pull = chSeg(p, 11, 0.26, 0.56);
+  } else if (!gPhase1 && p > ch(10.72) && p < ch(13.30)) {
+    const pull = seg(p, ch(10.96), ch(11.54));
     const lonPan = chSeg(p, 11, 0.54, 0.90);
     const dive = chSeg(p, 12, 0.00, 0.85);
     out.gVis = true;
     out.gDive = dive;
-    out.gAscent = 1 - chSeg(p, 11, 0.26, 0.54);
-    // Keep globe locked squarely on reader's city during pullback (zero sideways drift!), then rotate smoothly toward Madrid.
+    out.gAscent = 1 - seg(p, ch(10.96), ch(11.50));
+    // Exact mirror of Ch 2: solid globe underneath townhouse pullback, locked on reader's city (zero sideways drift!), then rotates toward Madrid.
     const midLon = cfg.destLon > 60 ? 52 : lerp(cfg.destLon, -3.7, 0.5);
     const midLat = lerp(cfg.destLat, 38, 0.5);
     out.gLon = lerp(lerp(cfg.destLon, midLon, lonPan), -3.7, dive);
@@ -124,8 +125,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     const rawLand = globe.projectCity('madrid', out.gLon, out.gLat, out.gRScale);
     out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - dive);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    // Smooth atmospheric emergence of the street grid & Japan underneath the shrinking city (zero hard cream-to-map pop!).
-    out.gOp = chSeg(p, 11, 0.10, 0.30) * (1 - chSeg(p, 13, 0.14, 0.28));
+    out.gOp = seg(p, ch(10.74), ch(10.94)) * (1 - chSeg(p, 13, 0.14, 0.28));
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
     out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];
@@ -199,7 +199,7 @@ export function createChoreographer() {
     desk: (lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile = false, nycAnchor = null) => deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrierEnv, cache(), p, vw, vh, mobile, nycAnchor, HELPERS),
     globeFx,
     portal,
-    roomFx: (roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile = false) => roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, cache(), p, vw, vh, pipOpen, mobile, HELPERS),
+    roomFx: (roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile = false, portal = null) => roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, cache(), p, vw, vh, pipOpen, mobile, HELPERS, portal),
     groupCarriers: (carrierEls, p, vw, vh, hubAnchor = null) => groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, HELPERS),
     flatlayToCafe: (lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, HELPERS, inCafeLoop),
   };

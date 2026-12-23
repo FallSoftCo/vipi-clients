@@ -28,8 +28,8 @@ function getRigMetrics(profileRig, vw, mobile) {
   };
 }
 
-// Palindromic Ch 5 (parallax window entry) -> Ch 6 (leveled palm-to-phone) -> Ch 7 (voice) -> Ch 8 (brain) -> Ch 9 (group) -> Ch 10 (window pullback).
-export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h) {
+// Palindromic Ch 4-5 (rigid lockstep inside townhouse window) -> Ch 6 (leveled palm) -> Ch 7 (voice) -> Ch 8 (brain) -> Ch 9 (group) -> Ch 10-11 (mirror pullback).
+export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h, portal = null) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
   const { handX, handY, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
   const brainZoom = mobile ? BRAIN_ZOOM_MOBILE : BRAIN_ZOOM_DESKTOP;
@@ -38,17 +38,24 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   let focusX = handX;
   let focusY = handY;
   let centerStrength = 0;
+  let portalTx = 0;
+  let portalTy = 0;
+  let portalRoomOp = 1;
 
-  if (p < ch(5.90)) {
-    // True 3D depth through the open townhouse window: room & reader gently move closer (0.76x -> 1.12x) as window rushes past!
-    const winEnter = chSeg(p, 5, 0.44, 0.90);
-    camZoom = logZoom(0.76, 1.12, winEnter);
-    centerStrength = winEnter * 0.14;
+  if (portal?.active && (p < ch(5.92) || p >= ch(10.36))) {
+    // Exact mirror of Ch 2's pcMaya inside senderBlockRig: room stays bolted to townhouse window center (tx, ty) at exact lockstep scale!
+    camZoom = portal.roomScale;
+    focusX = 0;
+    focusY = 0;
+    centerStrength = 0;
+    portalTx = portal.tx;
+    portalTy = portal.ty;
+    portalRoomOp = portal.roomOp;
   } else if (p < ch(8.00)) {
-    // Unbroken continuous dive straight from the window clearance (5.90) right into her palm (6.36) — zero pause!
-    const t = seg(p, ch(5.90), ch(6.36));
-    camZoom = logZoom(1.12, PHONE_ZOOM, t);
-    centerStrength = lerp(0.14, 1.0, t);
+    // Unbroken continuous dive straight from window clearance (5.92) right into her palm (6.36) — zero pause!
+    const t = seg(p, ch(5.92), ch(6.36));
+    camZoom = logZoom(1.0, PHONE_ZOOM, t);
+    centerStrength = t;
   } else if (p < ch(9.00)) {
     const t = chSeg(p, 8, 0.00, 0.36);
     camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
@@ -61,16 +68,11 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     focusX = lerp(brainX, handX, t);
     focusY = lerp(brainY, handY, t);
     centerStrength = 1.0;
-  } else if (p < ch(10.42)) {
-    // Immediate unbroken pullback right off Send (10.00 -> 10.42) — zero dead pause!
-    const t = chSeg(p, 10, 0.00, 0.42);
-    camZoom = logZoom(PHONE_ZOOM, 1.12, t);
-    centerStrength = lerp(1.0, 0.14, t);
   } else {
-    // Mirror parallax depth as we pull back out through her open window into the townhouse!
-    const winExit = chSeg(p, 10, 0.42, 0.88);
-    camZoom = logZoom(1.12, 0.76, winExit);
-    centerStrength = lerp(0.14, 0.0, winExit);
+    // Immediate unbroken pullback right off Send (10.00 -> 10.36) back to 1.0x room ready for window lockstep!
+    const t = chSeg(p, 10, 0.00, 0.36);
+    camZoom = logZoom(PHONE_ZOOM, 1.0, t);
+    centerStrength = 1 - t;
   }
 
   // Smoothly counter-rotate camera by -22deg as we dive into her palm so her tilted #smartphone levels upright to 0deg!
@@ -79,15 +81,15 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const rad = camRot * DEG;
   const cosR = Math.cos(rad), sinR = Math.sin(rad);
 
-  // Focal-locked transform: (focusX, focusY) stays anchored cleanly through zoom AND rotation.
-  const anchorShiftX = focusX * (1 - centerStrength);
-  const anchorShiftY = focusY * (1 - centerStrength);
+  // Focal-locked transform: (focusX, focusY) stays anchored cleanly through zoom, rotation, AND portal globe translation.
+  const anchorShiftX = focusX * (1 - centerStrength) + portalTx;
+  const anchorShiftY = focusY * (1 - centerStrength) + portalTy;
   const camTf = `translate3d(calc(-50% + ${anchorShiftX.toFixed(1)}px), calc(-50% + ${anchorShiftY.toFixed(1)}px), 0) rotate(${camRot.toFixed(2)}deg) scale(${camZoom.toFixed(3)}) translate3d(${(-focusX).toFixed(1)}px, ${(-focusY).toFixed(1)}px, 0)`;
 
   // Optical rack-focus: smoothly defocus & clear the room to a pure studio canvas (opacity 0) once inside the phone screen,
   // then rack crisply back into focus on Ch 8 (brain) and Ch 10 (window pullback) so interfaces have zero background clutter.
   const inPhoneFocus = seg(camZoom, 3.2, 5.4);
-  const bgOp = 1 - inPhoneFocus;
+  const bgOp = (1 - inPhoneFocus) * portalRoomOp;
   const blurPx = inPhoneFocus > 0.01 && bgOp > 0.004 ? (inPhoneFocus * 10).toFixed(1) : '';
   const bgFilter = blurPx ? `blur(${blurPx}px)` : 'none';
   if (roomBackdrop) roomBackdrop.style.filter = bgFilter;

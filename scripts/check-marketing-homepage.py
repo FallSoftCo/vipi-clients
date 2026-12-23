@@ -635,10 +635,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                         errors.append(f"{label}: caption not settled at {ck} (capOp={states[ck]['capOp']})")
                 if states["hero"]["capOp"] > 0.01 or states["ch14_fin"]["capOp"] > 0.01:
                     errors.append(f"{label}: caption leaked onto hero/finale")
-                if states["ch4_city"]["cityVis"] != "visible":
-                    errors.append(f"{label}: iso city not visible at ch4_city")
-                if states["ch4_city"]["beaconOp"] < 0.95 or states["ch4_city"]["pinOp"] < 0.95:
-                    errors.append(f"{label}: city beacon/pin not solid at ch4_city (beacon={states['ch4_city']['beaconOp']}, pin={states['ch4_city']['pinOp']})")
+                if states["ch4_city"]["homeVis"] != "visible" or not el_vis_above(states["ch4_city"]["globeState"], 0.95):
+                    errors.append(f"{label}: townhouse/globe lockstep missing at ch4_city (home={states['ch4_city']['homeVis']}, globe={states['ch4_city']['globeState']})")
                 if states["ch5_home"]["homeVis"] != "visible":
                     errors.append(f"{label}: iso townhouse not visible at ch5_home")
                 if not el_vis_above(states["ch5_win"]["roomState"], 0.5) or not el_vis_above(states["ch5_win"]["profileState"], 0.95, inclusive=True):
@@ -675,10 +673,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                         f"{label}: #ly-room not visible or kludged #carrier-g1..4 visible at ch10_out "
                         f"(room={states['ch10_out']['roomState']}, carriers={states['ch10_out']['carrierG']})"
                     )
-                if states["ch11_city_out"]["cityVis"] != "visible" or not all(el_handed_off(c, 0.05) for c in states["ch11_city_out"]["carrierG"]):
+                if states["ch11_city_out"]["homeVis"] != "visible" or not el_vis_above(states["ch11_city_out"]["globeState"], 0.95) or not all(el_handed_off(c, 0.05) for c in states["ch11_city_out"]["carrierG"]):
                     errors.append(
-                        f"{label}: skipped city scale or kludged #carrier-g1..4 visible at ch11_city_out "
-                        f"(cityVis={states['ch11_city_out']['cityVis']}, carriers={states['ch11_city_out']['carrierG']})"
+                        f"{label}: townhouse-on-globe lockstep missing or #carrier-g1..4 visible at ch11_city_out "
+                        f"(homeVis={states['ch11_city_out']['homeVis']}, globe={states['ch11_city_out']['globeState']}, carriers={states['ch11_city_out']['carrierG']})"
                     )
                 if not el_vis_above(states["ch11_fan"]["globeState"], 0.95) or not all(el_handed_off(c, 0.05) for c in states["ch11_fan"]["carrierG"]):
                     errors.append(

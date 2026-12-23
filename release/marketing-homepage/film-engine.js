@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=761dcf2ad447';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=650f5ddcd8ac';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=fb9f84a92191';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=a2341e3efd4a';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -226,19 +226,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (momState) momState.textContent = p < ch(1.44) ? 'Typing…' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Encrypting…' : 'Encrypted';
 
-    // === Ch 4–5 (City -> Townhouse -> Window open) & reverse Ch 10–11 (Window close -> Townhouse -> City) ===
+    // === Ch 4–5 (Globe -> Townhouse -> Window) & reverse Ch 10–11 (Window -> Townhouse -> Globe) ===
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
 
-    // === Ch 5–10: Room (window-clipped Ch 5 & Ch 10 u>0.44) -> Decrypt -> Shallow/Deep + Voice -> Brain -> Group ===
-    const roomVis = p > ch(5.38) && p < ch(10.94);
+    // === Ch 4.20–11.50: Room (bolted inside townhouse window during Ch 4-5 & Ch 10-11, exact mirror of Ch 2) ===
+    const roomVis = p > ch(4.20) && p < ch(11.50);
     if (roomVis) {
-      const roomShown = p >= ch(5.42);
-      if (p >= ch(6.02) && p <= ch(10.40)) setClip(lyRoom, 'none');
+      const roomShown = portalRes.active ? portalRes.roomOp > 0.004 : true;
+      if (p >= ch(5.96) && p <= ch(10.34)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
-      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(6.00) && p <= ch(10.44) ? '1' : '0';
+      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(5.94) && p <= ch(10.36) ? '1' : '0';
       const pipOpen = chSeg(p, 7, 0.08, 0.24) * (1 - chSeg(p, 7, 0.46, 0.58));
       const push = chSeg(p, 9, 0.30, 0.50);
-      choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile);
+      choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
       if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
