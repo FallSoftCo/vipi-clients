@@ -71,8 +71,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { overflow-x: clip; background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.48; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+html { overflow-x: clip; overscroll-behavior-y: contain; background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.48; overflow-x: clip; overscroll-behavior-y: contain; -webkit-font-smoothing: antialiased; }
 img, svg, canvas { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: var(--berry); text-underline-offset: 0.22em; }

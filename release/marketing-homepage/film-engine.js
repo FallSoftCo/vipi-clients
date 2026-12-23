@@ -575,13 +575,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const startHold = () => { if (smoothP >= ch(7.06)) { manualHold = true; render(smoothP); } };
     const endHold = () => { if (manualHold) { manualHold = false; render(smoothP); } };
     recBubble.addEventListener('pointerdown', startHold);
-    recBubble.addEventListener('dblclick', () => {
-      if (smoothP >= ch(7.00) && (LANGS[activeLang]?.hasAltScript)) {
-        manualScript = manualScript === null ? false : !manualScript;
-        lastRecKey = '';
-        render(smoothP);
-      }
-    });
+    recBubble.addEventListener('dblclick', () => { if (smoothP >= ch(7.00) && LANGS[activeLang]?.hasAltScript) { manualScript = manualScript === null ? false : !manualScript; lastRecKey = ''; render(smoothP); } });
     window.addEventListener('pointerup', endHold);
     window.addEventListener('pointercancel', endHold);
   }
@@ -589,22 +583,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
   Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), zoomCanvases.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
-    // Pure 1:1 direct control at normal scroll speeds; constant linear velocity cap at max momentum so flings never skip chapters or snap the finale!
-    const MAX_P_PER_SEC = 0.062;
-    let rafId = 0;
-    let lastNow = 0;
+    // 1:1 direct control at normal speeds; linear velocity cap downward (0.062/s) and brisker upward catch-up (0.16/s) so scrollY doesn't strand at 0 before the Hero lands.
+    const MAX_DOWN_PER_SEC = 0.062, MAX_UP_PER_SEC = 0.16;
+    let rafId = 0, lastNow = 0, topSettledAt = performance.now(), ptrY = null;
     const tick = (now) => {
       rafId = 0;
       const dt = lastNow ? Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000)) : 1 / 60;
       lastNow = now;
       const diff = targetP - smoothP;
-      const maxStep = MAX_P_PER_SEC * dt;
-      if (snap || bypassCap || Math.abs(diff) <= maxStep) {
-        smoothP = targetP;
-        bypassCap = false;
-      } else {
-        smoothP += Math.sign(diff) * maxStep;
-      }
+      const maxStep = (diff < 0 ? MAX_UP_PER_SEC : MAX_DOWN_PER_SEC) * dt;
+      if (snap || bypassCap || Math.abs(diff) <= maxStep) { smoothP = targetP; bypassCap = false; }
+      else { smoothP += Math.sign(diff) * maxStep; }
+      if (smoothP > 0.002) topSettledAt = 0;
+      else if (!topSettledAt) topSettledAt = now;
       render(smoothP);
       if (Math.abs(targetP - smoothP) > 1e-5) rafId = requestAnimationFrame(tick);
       else lastNow = 0;
@@ -614,33 +605,40 @@ export function initFilm(clips = {}, stopPlayback = null) {
       targetP = clamp01((window.scrollY - (runway.getBoundingClientRect().top + window.scrollY)) / span);
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
+    const clearPtr = () => { ptrY = null; };
+    window.addEventListener('touchstart', (e) => { ptrY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (ptrY === null || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY, dy = y - ptrY;
+      ptrY = y;
+      const stillRewinding = smoothP > 0.002 || (topSettledAt && performance.now() - topSettledAt < 700);
+      if (dy > 0 && window.scrollY <= 2 && stillRewinding && !document.querySelector('dialog[open]')) {
+        e.preventDefault();
+        if (smoothP > 0.002) { smoothP = Math.max(0, smoothP - dy / Math.max(1, stage.offsetHeight * 4)); render(smoothP); }
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', clearPtr, { passive: true });
+    window.addEventListener('touchcancel', clearPtr, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => { resize(); bypassCap = true; onScroll(); }, { passive: true });
-    bypassCap = true;
-    onScroll();
+    bypassCap = true; onScroll();
   }
 }
 
 export function initDownloadFab() {
-  const fab = document.getElementById('download-fab');
-  const dialog = document.getElementById('download-dialog');
+  const fab = document.getElementById('download-fab'), dialog = document.getElementById('download-dialog');
   if (!fab) return;
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  const iosBtn = fab.querySelector('[data-fab-platform="ios"]');
-  const androidBtn = fab.querySelector('[data-fab-platform="android"]');
-  const qrBtn = fab.querySelector('[data-open-download]');
+  const iosBtn = fab.querySelector('[data-fab-platform="ios"]'), androidBtn = fab.querySelector('[data-fab-platform="android"]'), qrBtn = fab.querySelector('[data-open-download]');
   if (isAndroid && iosBtn && androidBtn) {
     fab.insertBefore(androidBtn, iosBtn);
     androidBtn.classList.replace('fab-btn--secondary', 'fab-btn--primary');
     iosBtn.classList.replace('fab-btn--primary', 'fab-btn--secondary');
   }
-  if ((isIOS || isAndroid) && qrBtn) {
-    qrBtn.hidden = true;
-  } else if (qrBtn) {
-    qrBtn.addEventListener('click', () => { dialog?.showModal?.(); });
-  }
+  if ((isIOS || isAndroid) && qrBtn) qrBtn.hidden = true;
+  else qrBtn?.addEventListener('click', () => dialog?.showModal?.());
   dialog?.querySelector('[data-dl-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 }
