@@ -1,6 +1,8 @@
-# Disabled upgrade: CONTROL routing recovery checkpoint
+# CONTROL routing recovery contract
 
-At `befc3fc9`, CONTROL fanout is exactly the current eligible non-sender routes.
+> **Status:** Reconciled into the main backend (`20261121_02_group_operation_recovery` through `20261223_01_guest_attestation`, `groups/routes_fanout.py`, `groups/cancellations.py`) and wired in both native clients (`GroupsOperationRecovery.swift` / `GroupsAPI.swift` on iOS; `GroupsRecoveryCoordinator.kt` / `GroupsAPI.kt` on Android). See [GROUPS_PROTOCOL.md](GROUPS_PROTOCOL.md) for current Groups v1/v2 flags and routes.
+
+For CONTROL fanout, the relay selects the current eligible non-sender routes.
 Missing/inactive devices, deleted/suspended users and peers blocked with the
 **authenticated sender** are omitted. Both block directions count. A snapshot
 returned to that actor gives these members `device_id: null`; their people and
@@ -49,12 +51,6 @@ Qualification is explicitly split:
   offline vault catch-up, exact four message IDs and0duplicates;17envelopes all
   delivered. That proves the original all-eligible path, not the new repair UI.
 
-These are component/native and normal-API qualifications, not a complete group
-customer journey. New-route end-to-end UI/recovery, durable native cancellation
-and saved-outcome reconciliation, returning-member control-history recovery,
-remote per-member read, private CAS mute/push,16-person integration, localization
-and alias-migration reconciliation remain gates. Android's typed recovery API
-is qualified only for original-device/body capture and reply binding; existing
-Session mutation journals do not yet use it. Apple typed recovery parity is
-pending. No implicit discard, new request ID, ratchet rollback or production
-activation follows. Groups remains OFF and independent of launch.
+## Remaining qualification edges
+
+The earlier component/PostgreSQL/native receipts above remain historical point-in-time evidence. Both native clients now wire `/v1/groups/{group_id}/operations/{request_id}/cancel` (`GroupsOperationRecovery.swift` on iOS; `GroupsRecoveryCoordinator.kt` on Android) and `muteDeliveryQualified = true`. Remaining open edges are returning-member control-chain recovery (when an unavailable member returns without its authenticated chain), full multi-hour large-room cross-platform offline soak testing, and ongoing localization/accessibility checks. No implicit discard, new request ID, or silent ratchet rollback is permitted.

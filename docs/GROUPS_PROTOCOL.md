@@ -1,12 +1,8 @@
-# Groups upgrade protocol v1 — isolated, disabled by default
+# Groups protocol (v1 pairwise + v2 Sender Keys)
 
-This is a separately qualified upgrade. `VIPI_GROUPS_ENABLED=false` by default;
-all `/v1/groups` routes return `groups_not_available` (404) until deliberately
-enabled. It requires migration `20261119_02`; it does not change free one-to-one
-admission. No billing, trial, or server translation participates.
-
-See [required authenticated membership](GROUPS_MEMBERSHIP_AUTH.md); the native
-approval chain and coordinator must be qualified before enablement.
+> **Status:** Implemented in source (Alembic head `20261223_01_guest_attestation`). Code defaults in `core/config.py` keep `groups_enabled=False` and `groups_v2_enabled=True` (`max_group_members=250`, configurable `2..500`, optional cohort filter `groups_user_ids`). Production-default flags in `deploy/env/features.env.example` set `VIPI_GROUPS_ENABLED=true` and `VIPI_GROUPS_V2_ENABLED=true`.
+>
+> See [required authenticated membership](GROUPS_MEMBERSHIP_AUTH.md), [GROUPS_CONTROL_RECOVERY_WIRE.md](GROUPS_CONTROL_RECOVERY_WIRE.md), and [GROUPS_OPERATION_RECOVERY_WIRE.md](GROUPS_OPERATION_RECOVERY_WIRE.md) for membership authorization and recovery details. No billing, trial, vBot, or server translation participates.
 
 ## Security and privacy boundary
 
@@ -123,13 +119,18 @@ fetch or decrypt chat history. Account deletion removes membership/invitations,
 purges its queued messages and erases its operation/message retry metadata;
 remaining members retain their group and already delivered messages.
 
+## Groups v1 vs. Groups v2 capacity & transport
+
+- **Groups v1 (`protocol_version < 2`):** Pairwise `libsignal` sessions capped at `CAP = 16` current members (including creator) in `groups/locks.py`.
+- **Groups v2 (`protocol_version >= 2`, added in `20261215_01_groups_v2_sender_keys_and_broadcast`):** Signal Sender Key broadcast messaging (`POST /v1/groups/{id}/broadcast`, `GET /v1/groups/{id}/broadcast`, `POST /v1/groups/{id}/broadcast/ack`) up to `max_group_members` (`250` default, up to `500`), batch prekey claims (`POST /v1/groups/{id}/keys/claim`), Sender Key Distribution Messages (`POST /v1/groups/{id}/skdm`, `POST /v1/groups/{id}/skdm-request`, `GET /v1/groups/skdm-requests`), v1→v2 upgrade (`POST /v1/groups/{id}/upgrade-v2`), per-member push levels (`PUT /v1/groups/{id}/push-level`, defaulting to `"mentions"` above `LARGE_GROUP_PUSH_THRESHOLD = 25`), invite links (`20261208_02_group_invite_links`: `POST /v1/groups/{id}/invite-links`, `DELETE /v1/groups/{id}/invite-links`, `POST /v1/groups/invite-links/preview`, `POST /v1/groups/invite-links/join`), and join-request admin approvals (`POST /v1/groups/{id}/join-requests/approve`, `POST /v1/groups/{id}/join-requests/{join_request_id}/decline`).
+- **Operation & leave recovery routes (`groups/routes_fanout.py`):** `POST /v1/groups/{id}/operations/{request_id}/cancel` and `POST /v1/groups/{id}/recover-leave`.
+- **Locking invariant:** Broadcast hot path locks `User(actor_id) FOR KEY SHARE` + `ChatGroup FOR UPDATE`; mutations acquire `User` locks in ascending `User.id` order before `ChatGroup`.
+
+Note: `POST /v1/groups/{id}/broadcast` is strictly for member-scoped Groups v2 chatrooms (distinct from any future ephemeral personal-circle broadcast relay).
+
 ## Qualification boundary
 
-SQLite unit/integration tests exercise authorization, exact fanout, retries,
-expiry, queue rollback, blocked joins, deletion and revocation. PostgreSQL row
-lock/race qualification, actual iOS↔Android libsignal exchange, native persistence
-crash/restart, identity confirmation UX, report UI, push/reconnect and rollout
-remain release gates. Passing opaque-byte relay tests is not encryption proof.
+Unit, PostgreSQL lock/race, and native client suites cover v1 pairwise fanout, v2 Sender Key broadcast/SKDM, invite links, join-request approvals, and operation recovery. Returning-member control-chain recovery edge cases, full multi-hour split-node surge soak testing at large room sizes, and ongoing cross-device E2E verification remain tracked release gates. Passing opaque-byte relay tests alone is not encryption proof.
 
 ## Atomic membership/control mutation extension
 
@@ -161,6 +162,4 @@ group_control_already_admitted`). Unsupported atomic control actions are rejecte
 A definitive rejection permits explicit recovery; an uncertain network result
 requires retrying the saved mutation/control bytes before creating new IDs.
 
-The old-revision withheld/resend policy in [the independent review](GROUPS_REVIEW_20261119.md)
-is an unresolved offline UX/security tradeoff requiring review before release.
-It must not be described as seamless, lossless offline group delivery.
+The old-revision withheld/resend policy in historical review notes remains an offline UX/security tradeoff to consider during release review and must not be described as lossless offline group delivery in all disconnect scenarios.
