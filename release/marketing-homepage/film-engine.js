@@ -155,8 +155,8 @@ export function initFilm(clips = {}) {
       ['Locked on your phone.', 'Servers carry a copy they can’t read.'],
       ['Across borders in seconds.', 'Private all the way to their city.'],
       ['Straight to your friend.', 'No ads, tracking, or readable logs.'],
-      [`Translated into ${cfg.name}.`, 'Shallow swaps words. Deep translates all.'],
-      ['Learn from native voices.', 'Tap any word. Hear normal or 0.7×.'],
+      ['Unlocked on your phone.', 'Only your phone turns it back into words.'],
+      ['Learn from native voices.', 'Shallow swaps words, then Deep translates all.'],
       ['Learn faster in context.', 'Acquire new words from friends you know.'],
       ['Works in group chats.', 'Voice notes, photos, and your own language.'],
       ['One chat. Separate locks.', 'Each phone unlocks and translates alone.'],
@@ -256,14 +256,24 @@ export function initFilm(clips = {}) {
     }
     choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, gFxFade, vh, portrait, gPanX, gPanY);
 
-    // === Ch 0 -> Ch 1 -> Ch 2 (linear motion from p = 0) ===
+    // === Ch 0 -> Ch 1 -> Ch 2 (visible typing -> send -> scramble to cipher!) ===
     choreo.hero(lyTitle, p, vh);
     choreo.desk(lyCompose, pcMaya, p, vw, vh, nycAnchor);
-    const typedN = Math.round(chSeg(p, 1, 0.00, 0.72) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= ch(1.74) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= ch(1.00) && p < ch(1.74) ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.70)); momSend.style.transform = `scale(${p >= ch(1.70) && p <= ch(1.90) ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < ch(1.74) ? 'Typing in English' : 'Sent · Locked on device';
+    if (momTyped) {
+      const momTextWrap = momTyped.parentElement;
+      if (p < ch(1.60)) {
+        const typedN = Math.round(chSeg(p, 1, 0.00, 0.52) * MSG_TEXT.length);
+        momTyped.textContent = p >= ch(1.52) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+        momTextWrap?.classList.remove('is-cipher');
+      } else {
+        const encT = chSeg(p, 1, 0.60, 0.88);
+        momTyped.textContent = encT >= 0.99 ? CIPHER : scramble(MSG_TEXT, CIPHER, encT);
+        momTextWrap?.classList.toggle('is-cipher', encT > 0.08);
+      }
+    }
+    if (momCaret) momCaret.style.opacity = p >= ch(1.00) && p < ch(1.52) ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.50)); momSend.style.transform = `scale(${p >= ch(1.50) && p <= ch(1.68) ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < ch(1.52) ? 'Typing in English' : p < ch(1.62) ? 'Sending…' : 'Locked before leaving phone';
 
     // === Ch 4 (City) -> Ch 5 (Townhouse) ===
     choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, destAnchor);
@@ -274,7 +284,7 @@ export function initFilm(clips = {}) {
       const craneOut = chSeg(p, 10, 0.00, 0.48);
       choreo.roomWindowPortal(lyRoom, p, vw, vh);
       showEl(lyRoom, true, 1, `translate3d(0, ${lerp(0, vh, craneOut).toFixed(1)}px, 0)`);
-      const phoneIn = chSeg(p, 6, 0.20, 0.52);
+      const phoneIn = chSeg(p, 6, 0.14, 0.34);
       const dollyOut = chSeg(p, 8, 0.00, 0.45) * (1 - chSeg(p, 9, 0.00, 0.32));
       const pipOpen = chSeg(p, 7, 0.04, 0.42) * (1 - chSeg(p, 8, 0.00, 0.28));
       const push = chSeg(p, 9, 0.14, 0.52);
@@ -295,18 +305,36 @@ export function initFilm(clips = {}) {
       if (tapRing) { const tp = chSeg(p, 7, 0.00, 0.26); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       if (recBubble) {
-        if (p < ch(6.52)) {
+        if (p < ch(6.46)) {
+          lastRecKey = 'cipher';
+          recBubble.textContent = CIPHER;
+          recBubble.classList.add('is-cipher');
+          recBubble.classList.remove('is-unlocking');
+          if (recMode) recMode.textContent = 'Locked copy arrived';
+          if (recState) recState.textContent = 'Unreadable gibberish until unlocked';
+        } else if (p < ch(6.82)) {
+          const decT = chSeg(p, 6, 0.46, 0.82);
           lastRecKey = 'dec';
-          recBubble.textContent = scramble(CIPHER, MSG_TEXT, chSeg(p, 6, 0.22, 0.52));
-          if (recMode) recMode.textContent = 'Unlocked on phone';
-          if (recState) recState.textContent = 'Unscrambling privately';
-        } else if (p < ch(6.78)) {
+          recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
+          recBubble.classList.toggle('is-cipher', decT < 0.18);
+          recBubble.classList.toggle('is-unlocking', decT >= 0.18);
+          if (recMode) recMode.textContent = 'Unlocking on phone…';
+          if (recState) recState.textContent = `Turning back into plain words (${Math.round(decT * 100)}%)`;
+        } else if (p < ch(6.92)) {
+          lastRecKey = 'en';
+          recBubble.textContent = MSG_TEXT;
+          recBubble.classList.remove('is-cipher', 'is-unlocking');
+          if (recMode) recMode.textContent = 'Unlocked privately';
+          if (recState) recState.textContent = 'Now translating on your phone…';
+        } else if (p < ch(7.42)) {
           const k = `sh-${activeLang}`;
+          recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`; }
           if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
-          if (recState) recState.textContent = 'Words swap inside your chat';
+          if (recState) recState.textContent = 'Key words swap inside your chat';
         } else {
           const k = `dp-${activeLang}`;
+          recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
           if (recMode) recMode.textContent = `${cfg.name} · Deep`;
           if (recState) recState.textContent = 'Hold any message to read the original';

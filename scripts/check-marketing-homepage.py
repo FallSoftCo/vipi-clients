@@ -239,8 +239,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                 for after in (0.474, 0.618, 0.832, 0.992):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
                         errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
-                if "コーヒー" not in states[0.474]["rec"]:
-                    errors.append(f"{label}: translation did not show コーヒー at p=0.474")
+                if "Unlock" not in states[0.474]["rec"] and states[0.474]["rec"] == "Grabbing coffee and bread on my way.":
+                    errors.append(f"{label}: Ch 6 finished unscrambling too early at p=0.474: {states[0.474]['rec']!r}")
+                if "コーヒー" not in states[0.546]["rec"]:
+                    errors.append(f"{label}: translation did not show コーヒー at p=0.546: {states[0.546]['rec']!r}")
                 if states[0.618]["profileOp"] < 0.95 or states[0.618]["brainOp"] < 0.85:
                     errors.append(f"{label}: reader/brain visibility too low at p=0.618 (profile={states[0.618]['profileOp']}, brain={states[0.618]['brainOp']})")
                 if states[0.688]["dmTf"] == states[0.688]["grpTf"] or "%" not in states[0.688]["dmTf"]:
