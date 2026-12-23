@@ -286,11 +286,10 @@ export function createChoreographer(zoomCanvases = null) {
 const TAP_IGNORE_SEL = 'a, button, dialog, input, textarea, select, .store-row, .film-lang-switch, .download-fab, .film-rail, .mode-pills, .pip-card, .f-obj-tag, .finale-cta';
 
 export function bindStoryTaps({ stage, scrollHint, composePill, dmComposer, grpComposer, recBubble, getP, jumpToP, onFinaleTap }) {
-  let downPt = null;
+  let downInfo = null;
   let pendingP = -1;
   const clearPending = () => { pendingP = -1; };
   window.addEventListener('wheel', clearPending, { passive: true });
-  window.addEventListener('touchstart', clearPending, { passive: true });
   const advanceNext = () => {
     const cur = getP();
     if (pendingP >= 0 && Math.abs(cur - pendingP) < 0.005) pendingP = -1;
@@ -299,17 +298,26 @@ export function bindStoryTaps({ stage, scrollHint, composePill, dmComposer, grpC
     const next = TAP_STOPS.find((s) => s > base + 0.006);
     if (next !== undefined) { pendingP = next; jumpToP(next); }
   };
+  const shouldIgnore = (target) => {
+    if (!target || document.querySelector('dialog[open]')) return true;
+    if (target.closest?.(TAP_IGNORE_SEL)) return true;
+    if (recBubble && target.closest?.('#f-rec-bubble') && getP() >= ch(7.00)) return true;
+    if (target.closest?.('.hero-copy') && !target.closest?.('#film-scroll-hint')) return true;
+    return false;
+  };
   [scrollHint, composePill, dmComposer, grpComposer].forEach((el) => {
+    el?.addEventListener('mousedown', (e) => { e.preventDefault(); });
     el?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advanceNext(); } });
   });
-  stage?.addEventListener('pointerdown', (e) => { downPt = e.isPrimary ? [e.clientX, e.clientY] : null; }, { passive: true });
-  stage?.addEventListener('click', (e) => {
-    if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
-    if (downPt && Math.hypot(e.clientX - downPt[0], e.clientY - downPt[1]) > 10) { downPt = null; return; }
-    downPt = null;
-    if (e.target.closest?.(TAP_IGNORE_SEL)) return;
-    if (recBubble && e.target.closest?.('#f-rec-bubble') && getP() >= ch(7.00)) return;
-    if (e.target.closest?.('.hero-copy') && !e.target.closest?.('#film-scroll-hint')) return;
+  stage?.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || shouldIgnore(e.target)) { downInfo = null; return; }
+    downInfo = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }, { passive: true });
+  stage?.addEventListener('pointercancel', () => { downInfo = null; pendingP = -1; }, { passive: true });
+  stage?.addEventListener('pointerup', (e) => {
+    const d = downInfo; downInfo = null;
+    if (!d || !e.isPrimary || shouldIgnore(e.target)) return;
+    if (performance.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
     advanceNext();
-  });
+  }, { passive: true });
 }
