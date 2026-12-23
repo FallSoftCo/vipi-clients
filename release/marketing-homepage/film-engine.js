@@ -4,7 +4,7 @@ import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
 import { createChoreographer, computeGlobeState, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2afe82b4b089';
-import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, measureImmTokens, applyImmStage } from './caption-immersion.js';
+import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -215,17 +215,16 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (pipMeta) pipMeta.textContent = `${cfg.rt} — coffee`;
     if (pipSpeaker) pipSpeaker.textContent = `${cfg.name} · ${rc?.speaker || cfg.speaker}`;
     if (pipBtn) pipBtn.setAttribute('data-hear-clip', cfg.clip);
-    if (heroSub) { heroSub.innerHTML = buildImmHtml(HERO_SUB_TEMPLATE, activeLang, cfg.name, cfg.hasAltScript, cfg.dir); measureImmTokens(heroSub); }
+    if (heroSub) heroSub.innerHTML = buildImmHtml(HERO_SUB_TEMPLATE, activeLang, cfg.name, false, cfg.dir);
     lastMomKey = ''; lastRecKey = ''; lastBeat = -1; lastCapKey = ''; render(smoothP);
   }
   function paintCaption(i) {
     const cfg = LANGS[activeLang] || LANGS.ja, key = `${i}-${activeLang}`;
     if (lastCapKey === key) return;
     lastCapKey = key;
-    const row = IMM_CAPTIONS[i] || ['', ''];
-    if (capTitle) capTitle.innerHTML = buildImmHtml(row[0], activeLang, cfg.name, cfg.hasAltScript, cfg.dir);
-    if (capSub) capSub.innerHTML = buildImmHtml(row[1], activeLang, cfg.name, cfg.hasAltScript, cfg.dir);
-    measureImmTokens(capBox);
+    const row = IMM_CAPTIONS[i] || ['', ''], nat = useNativeForBeat(i, cfg.hasAltScript);
+    if (capTitle) capTitle.innerHTML = buildImmHtml(row[0], activeLang, cfg.name, nat, cfg.dir);
+    if (capSub) capSub.innerHTML = buildImmHtml(row[1], activeLang, cfg.name, nat, cfg.dir);
   }
 
   function render(p) {
@@ -272,7 +271,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const forceCap = forceImmAtP >= 0;
     if (beat !== lastBeat) { lastBeat = beat; dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     paintCaption(beat);
-    if (heroSub) applyImmStage(heroSub, chSeg(p, 0, 0.06, 0.72), cfg.hasAltScript, forceCap);
+    if (heroSub) applyImmStage(heroSub, chSeg(p, 0, 0.06, 0.72), forceCap);
     if (capBox) {
       const isFinaleCap = beat === CAPTION_SPANS.length - 1;
       const capIn = isFinaleCap ? chSeg(p, 14, 0.50, 0.72) : seg(u, 0.00, 0.055);
@@ -282,7 +281,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       capBox.style.opacity = capOp.toFixed(3);
       capBox.style.transform = `translate3d(-50%, ${capDy.toFixed(1)}px, 0)`;
       capBox.classList.toggle('is-finale', isFinaleCap);
-      if (beat > 0 && !isFinaleCap) applyImmStage(capBox, u, cfg.hasAltScript, forceCap);
+      if (beat > 0 && !isFinaleCap) applyImmStage(capBox, u, forceCap);
     }
     if (rail) {
       const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 14, 0.00, 0.14));
@@ -626,7 +625,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.addEventListener('touchend', clearPtr, { passive: true });
     window.addEventListener('touchcancel', clearPtr, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { resize(); lastCapKey = ''; if (heroSub) measureImmTokens(heroSub); bypassCap = true; onScroll(); }, { passive: true });
+    window.addEventListener('resize', () => { resize(); bypassCap = true; onScroll(); }, { passive: true });
     bypassCap = true; onScroll();
   }
 }
