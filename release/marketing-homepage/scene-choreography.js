@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=8814bfee73da';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=1055a22b5fdf';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=59137d092f1c';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=0b32af784cb3';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -72,18 +72,19 @@ const HELPERS = { ch, chSeg, seg, lerp, logZoom, showEl, setClip, clamp01, setTr
 export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
   const gPhase1 = p < 0.5;
   const out = {
-    gPhase1, gLon: -70, gLat: 36, gRScale: 1, gHl: 0, gArc: 0, gFan: 0, gEx: 0,
+    gPhase1, gLon: -70, gLat: 36, gRScale: 1, gHl: 0, gArc: 0, gEnvReveal: 0, gFan: 0, gEx: 0,
     gVis: false, gDive: 0, gAscent: 0, gSweep: 0, gDir: 1, gPanX: 0, gPanY: 0,
-    gOp: 1, gFxFade: 1, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
+    gOp: 1, gFxFade: 1, groupOrigin: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
   };
   if (gPhase1 && p > ch(2.04) && p < ch(4.58)) {
-    const pullback = chSeg(p, 2, 0.36, 0.86);
-    const pan0 = chSeg(p, 2, 0.50, 0.88);
+    const pullback = chSeg(p, 2, 0.38, 0.86);
+    const pan0 = chSeg(p, 2, 0.54, 0.90);
     const pan = chSeg(p, 3, 0.00, 0.62);
     const dive = chSeg(p, 4, 0.00, 0.44);
     out.gVis = true;
     out.gDive = dive;
     out.gAscent = 1 - chSeg(p, 2, 0.38, 0.82);
+    out.gEnvReveal = chSeg(p, 2, 0.72, 0.94);
     out.gArc = chSeg(p, 3, 0.00, 0.62);
     out.gLon = lerp(lerp(-74.0, -70, pan0), cfg.destLon, pan);
     out.gLat = lerp(lerp(40.7, 36, pan0), cfg.destLat, pan);
@@ -101,29 +102,31 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
-  } else if (!gPhase1 && p > ch(11.24) && p < ch(13.26)) {
-    const pull = chSeg(p, 11, 0.28, 0.62);
-    const lonPan = chSeg(p, 11, 0.28, 0.54);
+  } else if (!gPhase1 && p > ch(11.24) && p < ch(13.30)) {
+    const pull = chSeg(p, 11, 0.28, 0.58);
+    const lonPan = chSeg(p, 11, 0.54, 0.90);
     const dive = chSeg(p, 12, 0.00, 0.85);
     out.gVis = true;
     out.gDive = dive;
-    out.gAscent = 1 - chSeg(p, 11, 0.28, 0.56);
-    out.gLon = lerp(lerp(cfg.destLon, -34, lonPan), -3.7, dive);
-    out.gLat = lerp(lerp(cfg.destLat, 34, lonPan), 40.4, dive);
-    out.gRScale = logZoom(14.0, 0.92, pull) * logZoom(1.0, 10.5 / 0.92, dive);
+    out.gAscent = 1 - chSeg(p, 11, 0.28, 0.54);
+    // Keep globe locked squarely on reader's city during pullback (zero sideways drift!), then rotate smoothly toward Madrid.
+    const midLon = cfg.destLon > 60 ? 52 : lerp(cfg.destLon, -3.7, 0.5);
+    const midLat = lerp(cfg.destLat, 38, 0.5);
+    out.gLon = lerp(lerp(cfg.destLon, midLon, lonPan), -3.7, dive);
+    out.gLat = lerp(lerp(cfg.destLat, midLat, lonPan), 40.4, dive);
+    out.gRScale = logZoom(14.0, 0.94, pull) * logZoom(1.0, 10.8 / 0.94, dive);
     out.gHl = 1;
-    out.gFan = chSeg(p, 11, 0.54, 0.86);
+    out.gFan = chSeg(p, 11, 0.52, 0.88);
     out.gEx = chSeg(p, 11, 0.62, 0.92);
     out.gSweep = pull;
     out.gDir = -1;
     const rawCity = globe.projectCity(cfg.city, out.gLon, out.gLat, out.gRScale);
-    const rawNyc = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     const rawLand = globe.projectCity('madrid', out.gLon, out.gLat, out.gRScale);
-    out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(-24, 20, pull))) * lonPan * (1 - dive);
-    out.gFxFade = chSeg(p, 11, 0.42, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = 1 - chSeg(p, 12, 0.82, 1.04);
+    out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - dive);
+    out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
+    out.gOp = 1 - chSeg(p, 13, 0.14, 0.28);
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
-    out.hubAnchor = [rawNyc[0] + out.gPanX, rawNyc[1] + out.gPanY];
+    out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];
   }
   return out;
@@ -149,7 +152,7 @@ export function createChoreographer() {
       orbit1: byId('anim-orbit-1'), orbit2: byId('anim-orbit-2'), pillL: byId('pill-cluster-l'), pillR: byId('pill-cluster-r'),
       pillsL: [1, 2, 3].map((n) => byId(`anim-pill-${n}`)).filter(Boolean),
       pillsR: [4, 5, 6].map((n) => byId(`anim-pill-${n}`)).filter(Boolean),
-      tram: byId('anim-tram'), curtainL: byId('anim-curtain-l'), curtainR: byId('anim-curtain-r'),
+      tram: byId('anim-tram'), cityBeacon: byId('anim-city-beacon'), curtainL: byId('anim-curtain-l'), curtainR: byId('anim-curtain-r'),
       homeSvg: document.querySelector('#portal-home-rig > svg'),
       readerPhone: byId('smartphone'),
       mainPhotoFrame: byId('main-photo-frame'), flatlayMenu: document.querySelector('.flatlay-photo-menu'),

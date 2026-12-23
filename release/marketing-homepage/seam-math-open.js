@@ -10,14 +10,15 @@ const HOME_WIN_PTS = [
   [393.2, 417.6],
 ];
 
-const BLOCK_START_SCALE = 6.2;
+const BLOCK_START_SCALE = 9.5;
 const DESK_IN_BAY_SCALE = 0.19;
-const BLOCK_NYC_SCALE = 0.045;
+const BLOCK_NYC_SCALE = 0.04;
 
 const CITY_SPAWN_SCALE = 0.06;
 const CITY_PUSH_SCALE = 4.6;
-const HOME_MATCH_SCALE = 0.22;
-const HOME_WIN_PUSH_SCALE = 26.0;
+const HOME_MATCH_START = 0.96;
+const HOME_MATCH_MID = 1.44;
+const HOME_WIN_PUSH_SCALE = 15.0;
 
 const clampPct = (v) => v.toFixed(2);
 
@@ -37,15 +38,20 @@ function coversViewport(quad, vw, vh) {
   });
 }
 
-// Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip via getScreenCTM().
-export function applyExactWindowClip(el, homeSvg, vw, vh) {
+// Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip via getScreenCTM() (with smooth corner clear).
+export function applyExactWindowClip(el, homeSvg, vw, vh, expand = 1) {
   if (!el) return false;
   const ctm = homeSvg?.getScreenCTM?.();
   if (!ctm || !(vw > 0) || !(vh > 0) || !Number.isFinite(ctm.a) || !Number.isFinite(ctm.d) || (Math.abs(ctm.a) < 1e-6 && Math.abs(ctm.c) < 1e-6)) {
     el.style.clipPath = 'none';
     return false;
   }
-  const quad = HOME_WIN_PTS.map(([x, y]) => [ctm.a * x + ctm.c * y + ctm.e, ctm.b * x + ctm.d * y + ctm.f]);
+  const raw = HOME_WIN_PTS.map(([x, y]) => [ctm.a * x + ctm.c * y + ctm.e, ctm.b * x + ctm.d * y + ctm.f]);
+  const cx = (raw[0][0] + raw[2][0]) * 0.5;
+  const cy = (raw[0][1] + raw[2][1]) * 0.5;
+  const quad = expand > 1.001
+    ? raw.map(([x, y]) => [cx + (x - cx) * expand, cy + (y - cy) * expand])
+    : raw;
   if (coversViewport(quad, vw, vh)) {
     el.style.clipPath = 'none';
     return false;
@@ -65,14 +71,15 @@ export function heroMatch(lyTitle, p, vh, { ch, seg, lerp, showEl, setClip }) {
   if (copy) copy.style.pointerEvents = t < 0.35 ? 'auto' : 'none';
 }
 
-// Ch 0 -> Ch 3.00: Desk -> rigid lockstep brownstone bay pullback -> NYC globe anchor + unified carrier envelope.
+// Ch 0 -> Ch 3.00: Desk -> smooth off-screen brownstone bay pullback -> NYC globe pinpoint (envelope emerges natively on globe).
 export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrierEnv, d, p, vw, vh, mobile, nycAnchor, h) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip } = h;
   const centerT = seg(p, 0, ch(1.12));
-  const pullA = chSeg(p, 2, 0.00, 0.36);
-  const pullB = chSeg(p, 2, 0.36, 0.86);
-  const endFade = 1 - chSeg(p, 2, 0.80, 0.90);
-  const blockOp = p >= ch(1.98) ? endFade : 0;
+  const pullA = chSeg(p, 2, 0.00, 0.38);
+  const pullB = chSeg(p, 2, 0.38, 0.86);
+  const blockIn = chSeg(p, 2, 0.00, 0.06);
+  const endFade = 1 - chSeg(p, 2, 0.74, 0.86);
+  const blockOp = blockIn * endFade;
 
   const shortMob = mobile && vh < 700;
   const startX = mobile ? 0 : vw * 0.19;
@@ -86,7 +93,7 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
   const ty = lerp(0, ay, pullB);
   const globeShrink = logZoom(1.0, BLOCK_NYC_SCALE, pullB);
 
-  const active = p < ch(2.92);
+  const active = p < ch(2.88);
   setClip(lyCompose, 'none');
   showEl(lyCompose, active, active ? 1 : 0, 'translate3d(0, 0px, 0)');
 
@@ -116,22 +123,8 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
     d.msgLift.style.visibility = 'hidden';
   }
 
-  if (carrierEnv) {
-    const envActive = p >= ch(1.52) && p < ch(3.00);
-    if (!envActive) {
-      showEl(carrierEnv, false, 0);
-    } else {
-      const glideT = chSeg(p, 1, 0.52, 1.00);
-      const envOp = chSeg(p, 1, 0.52, 0.56);
-      const gx = lerp(vw * 0.56, vw * 0.5, glideT);
-      const gy = lerp(vh * 0.24, bayY - 12, glideT);
-      const ex = nycAnchor ? lerp(gx, nycAnchor[0], pullB) : gx;
-      const ey = nycAnchor ? lerp(gy, nycAnchor[1], pullB) : gy;
-      const eRot = lerp(-8, 0, glideT);
-      const eSc = lerp(0.72, 1.0, glideT) * lerp(1.0, 0.62, pullB);
-      showEl(carrierEnv, envOp > 0.004, envOp, `translate3d(${ex.toFixed(1)}px, ${ey.toFixed(1)}px, 0) rotate(${eRot.toFixed(1)}deg) scale(${eSc.toFixed(3)})`);
-    }
-  }
+  // Never kludge a DOM envelope sticker over Maya's desk; globe-renderer draws the courier envelope natively at NYC.
+  if (carrierEnv) showEl(carrierEnv, false, 0);
 
   if (d?.lockPulse) {
     const lT = chSeg(p, 1, 0.54, 0.80);
@@ -144,11 +137,11 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
   }
 }
 
-// Forward Ch 4-5 (beacon -> city -> townhouse -> window push) & reverse palindrome Ch 10-11.
+// Forward Ch 4-5 (beacon -> city -> lockstep townhouse -> 36x window push) & exact reverse palindrome Ch 10-11.
 export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobile, destAnchor, h) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip } = h;
   const lyPortal = d?.lyPortal || homeRig?.closest?.('#ly-portal') || isoCityRig?.closest?.('#ly-portal') || null;
-  if (p <= ch(4.24) || (p >= ch(6.02) && p <= ch(10.40)) || p >= ch(11.60)) {
+  if (p <= ch(4.24) || (p >= ch(6.02) && p <= ch(10.36)) || p >= ch(11.60)) {
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
     showEl(lyPortal, false, 0);
@@ -159,12 +152,15 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
 
   const forward = p < ch(8.0);
   const enterT = forward ? chSeg(p, 4, 0.28, 0.62) : 1 - chSeg(p, 11, 0.28, 0.56);
-  const pushT = forward ? chSeg(p, 5, 0.00, 0.44) : 1 - chSeg(p, 11, 0.00, 0.28);
-  const hPush = forward ? chSeg(p, 5, 0.54, 1.00) : 1 - chSeg(p, 10, 0.44, 0.92);
-  const curtT = forward ? chSeg(p, 5, 0.46, 0.72) : 1 - chSeg(p, 10, 0.66, 0.94);
+  const pushT = forward ? chSeg(p, 5, 0.00, 0.46) : 1 - seg(p, ch(10.88), ch(11.28));
+  const hPush = forward ? chSeg(p, 5, 0.46, 0.96) : 1 - chSeg(p, 10, 0.40, 0.92);
+  const curtT = forward ? chSeg(p, 5, 0.40, 0.68) : 1 - chSeg(p, 10, 0.62, 0.90);
 
-  const cityOp = (enterT > 0.01 ? 1 : 0) * (forward ? 1 - chSeg(p, 5, 0.38, 0.46) : chSeg(p, 11, 0.00, 0.06));
-  const homeOp = forward ? chSeg(p, 5, 0.34, 0.42) : 1 - chSeg(p, 11, 0.02, 0.08);
+  // Lockstep overlap: city zooms 3.1x -> 4.6x while hero townhouse matches 0.96x -> 1.44x (zero void, zero pin stab).
+  const swapT = seg(pushT, 0.60, 0.96);
+  const cityOp = (enterT > 0.01 ? 1 : 0) * (1 - seg(pushT, 0.72, 1.00));
+  const homeFrameOut = 1 - seg(hPush, 0.84, 0.98);
+  const homeOp = seg(pushT, 0.58, 0.84) * homeFrameOut;
   const anchorY = vh * (mobile ? 0.41 : 0.44);
 
   setClip(lyPortal, 'none');
@@ -179,6 +175,10 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
     const cy = lerp(ay, 0, enterT);
     isoCityRig.style.transformOrigin = CITY_ORIGIN;
     showEl(isoCityRig, enterT > 0.01 && cityOp > 0.004, cityOp, `translate3d(calc(-49.68% + ${cx.toFixed(1)}px), calc(-38.54% + ${cy.toFixed(1)}px), 0) scale(${citySc.toFixed(3)})`);
+    if (d?.cityBeacon) {
+      const bOp = 1 - seg(pushT, 0.14, 0.48);
+      d.cityBeacon.style.opacity = bOp.toFixed(3);
+    }
     if (d?.tram && cityOp > 0.004) {
       const tTram = forward ? chSeg(p, 4, 0.30, 0.96) : 1 - chSeg(p, 11, 0.00, 0.56);
       d.tram.style.transform = `translate3d(${lerp(-48.5, 64.1, tTram).toFixed(1)}px, ${lerp(28.0, -37.0, tTram).toFixed(1)}px, 0)`;
@@ -186,25 +186,21 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   }
 
   const homeSvg = d?.homeSvg || homeRig?.querySelector?.('svg');
-  const inWinPush = forward ? p >= ch(5.44) : p < ch(11.00);
-  const homeScale = inWinPush ? logZoom(1.0, HOME_WIN_PUSH_SCALE, hPush) : logZoom(HOME_MATCH_SCALE, 1.0, pushT);
+  // Single consistent transformOrigin (HOME_WIN_ORIGIN) across the entire townhouse & window push — zero origin snap!
+  const homeScale = hPush > 0.001
+    ? logZoom(HOME_MATCH_MID, HOME_WIN_PUSH_SCALE, hPush)
+    : logZoom(HOME_MATCH_START, HOME_MATCH_MID, swapT);
   showEl(homeRig, homeOp > 0.004, homeOp);
   if (homeSvg) {
-    if (inWinPush) {
-      homeSvg.style.transformOrigin = HOME_WIN_ORIGIN;
-      homeSvg.style.transform = `translate3d(0, 0, 0) scale(${homeScale.toFixed(3)})`;
-    } else {
-      const homeCy = homeSvg.offsetHeight ? homeSvg.offsetTop + homeSvg.offsetHeight * 0.5 : vh * (mobile ? 0.43 : 0.445);
-      const by = lerp(anchorY - homeCy, 0, pushT);
-      homeSvg.style.transformOrigin = '50% 50%';
-      homeSvg.style.transform = `translate3d(0, ${by.toFixed(1)}px, 0) scale(${homeScale.toFixed(3)})`;
-    }
+    homeSvg.style.transformOrigin = HOME_WIN_ORIGIN;
+    homeSvg.style.transform = `translate3d(0, 0, 0) scale(${homeScale.toFixed(3)})`;
   }
 
   if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
   if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.54) : p < ch(11.08)));
-  const roomClipped = shouldClip ? applyExactWindowClip(lyRoom, homeSvg, vw, vh) : false;
+  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.46) : p < ch(11.02)));
+  const clipExpand = lerp(1.0, 2.2, seg(hPush, 0.82, 0.96));
+  const roomClipped = shouldClip ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand) : false;
   return { roomClipped, homeScale };
 }

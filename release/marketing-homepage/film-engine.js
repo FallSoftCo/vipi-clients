@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=70f0bc07982d';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=7e24dcb9596f';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=249ab015c9d0';
+import { VipiGlobe } from './globe-renderer.js?v=761dcf2ad447';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=633e247071fa';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=91eaf86accaa';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -189,7 +189,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gs.gPanX.toFixed(1)}px, ${gs.gPanY.toFixed(1)}px, 0)`;
       globe.draw({
         lon: gs.gLon, lat: gs.gLat, radiusScale: gs.gRScale, highlightWave: gs.gHl,
-        arcProgress: gs.gArc, targetCity: cfg.city, groupFanout: gs.gFan, extraLines: gs.gEx,
+        arcProgress: gs.gArc, envReveal: gs.gEnvReveal, targetCity: cfg.city,
+        groupOrigin: gs.groupOrigin, groupFanout: gs.gFan, extraLines: gs.gEx,
         diveT: gs.gDive, ascentT: gs.gAscent,
       });
     }

@@ -302,12 +302,14 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         const t = document.getElementById('anim-bub-' + i)?.querySelector('text');
         bubTexts.push(t ? (t.textContent || '').trim() : '');
       }
+      const slotTf = document.getElementById('slot-cafe')?.style.transform || '';
       return {
         inLoop: st.inLoop,
         loopOffset: st.loopOffset,
         step: st.step,
         langIdx: st.langIdx,
         bubTexts,
+        slotTf,
       };
     }""")
     if down["loopOffset"] <= 0 or down["step"] < 1 or down["langIdx"] == init["langIdx"]:
@@ -315,8 +317,14 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     if down["bubTexts"] == init["bubTexts"]:
         errors.append(f"{label}: SVG #anim-bub-1..6 <text> contents did not change after downward wheel: {down['bubTexts']}")
     distinct_bubs = sorted({t for t in down["bubTexts"] if t})
-    if len(distinct_bubs) < 2:
-        errors.append(f"{label}: café loop bubbles did not show multiple distinct languages simultaneously: {down['bubTexts']}")
+    if len(distinct_bubs) != 6:
+        errors.append(f"{label}: café loop bubbles must show 6 distinct languages simultaneously (got {len(distinct_bubs)}): {down['bubTexts']}")
+    changed_count = sum(1 for a, b in zip(init["bubTexts"], down["bubTexts"]) if a != b)
+    if changed_count < 6:
+        errors.append(f"{label}: café loop must update all 6 speech bubbles simultaneously (only {changed_count}/6 changed): init={init['bubTexts']} down={down['bubTexts']}")
+    m_sc = re.search(r"scale\(([\d.]+)\)", down.get("slotTf", ""))
+    if not m_sc or float(m_sc.group(1)) < 1.50:
+        errors.append(f"{label}: café loop must frame friends closely (scale >= 1.50, got {down.get('slotTf')!r})")
 
     up = None
     for _ in range(12):
@@ -592,19 +600,19 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: momTyped missing period before send: {states['ch1_ready']['typed']!r}")
                 if states["ch1_lock"]["typed"] != "9f3a c10e 7b28 4d9c":
                     errors.append(f"{label}: Ch 1 did not lock to CIPHER: {states['ch1_lock']['typed']!r}")
-                if not el_vis_above(states["ch1_lock"]["envState"], 0.9):
-                    errors.append(f"{label}: #carrier-env not visible (op > 0.9) at ch1_lock: {states['ch1_lock']['envState']}")
+                if not el_handed_off(states["ch1_lock"]["envState"], 0.05):
+                    errors.append(f"{label}: #carrier-env must not kludge over Maya's desk at ch1_lock: {states['ch1_lock']['envState']}")
                 min_gap = 6 if label == "mobile" else 12
                 if states["ch1_lock"]["pillGap"] < min_gap:
                     errors.append(f"{label}: compose pill too close to caption (gap={states['ch1_lock']['pillGap']:.1f}px)")
                 if not el_vis_above(states["ch2_block"]["blockState"], 0.9):
                     errors.append(f"{label}: #sender-block-rig not visible (op > 0.9) at ch2_block: {states['ch2_block']['blockState']}")
-                if not el_vis_above(states["ch2_block"]["envState"], 0.9):
-                    errors.append(f"{label}: #carrier-env not visible (op > 0.9) at ch2_block: {states['ch2_block']['envState']}")
+                if not el_handed_off(states["ch2_block"]["envState"], 0.05):
+                    errors.append(f"{label}: #carrier-env must stay hidden while globe draws native courier envelope at ch2_block: {states['ch2_block']['envState']}")
                 if not el_vis_above(states["ch2_block"]["globeState"], 0.95):
                     errors.append(f"{label}: #ly-globe not solid (op > 0.95) at ch2_block: {states['ch2_block']['globeState']}")
                 if not el_handed_off(states["ch3_flight"]["envState"], 0.05):
-                    errors.append(f"{label}: #carrier-env not handed off (op < 0.05) at ch3_flight: {states['ch3_flight']['envState']}")
+                    errors.append(f"{label}: #carrier-env not hidden at ch3_flight: {states['ch3_flight']['envState']}")
                 for ck in (
                     "ch1_lock",
                     "ch2_block",

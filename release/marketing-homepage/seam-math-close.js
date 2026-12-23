@@ -1,7 +1,8 @@
 /* Closing-half 1:1 linear scroll-lock seam math — pure f(p) continuity, zero clip shapes. */
 
 const PHONE_ZOOM = 7.6;
-const BRAIN_ZOOM = 1.25;
+const BRAIN_ZOOM_DESKTOP = 2.05;
+const BRAIN_ZOOM_MOBILE = 1.75;
 const CARRIER_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const LOUPE_TARGETS = [
   { x: 252.8, y: 190.8, uStart: 0.20 },
@@ -12,38 +13,76 @@ const LOUPE_TARGETS = [
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-// Scale-invariant resting offset of #smartphone (translate(416, 378) rotate(22) in 900x720) inside profileRig.
-function getRestingHandOffset(profileRig, readerPhone, vw, vh) {
-  const rr = profileRig?.getBoundingClientRect?.(), sr = readerPhone?.getBoundingClientRect?.();
+// Scale-invariant resting offset of an SVG target (in 900x720 profileRig) relative to rig center.
+function getRestingOffset(profileRig, targetEl, fallbackX, fallbackY) {
+  const rr = profileRig?.getBoundingClientRect?.(), sr = targetEl?.getBoundingClientRect?.();
   if (rr && rr.width > 12 && rr.height > 12 && sr && sr.width > 4) {
     const nx = (sr.left + sr.width * 0.5 - rr.left) / rr.width;
     const ny = (sr.top + sr.height * 0.5 - rr.top) / rr.height;
     return [(nx - 0.5) * (profileRig.offsetWidth || rr.width), (ny - 0.5) * (profileRig.offsetHeight || rr.height)];
   }
-  return [-vw * 0.025, vh * 0.015];
+  return [fallbackX, fallbackY];
 }
 
-// Palindromic Ch 5 -> Ch 6 (phone) -> Ch 7 (voice) -> Ch 8 (brain) -> Ch 9 (group) -> Ch 10 (room pullback).
+// Palindromic Ch 5 -> Ch 6 (phone) -> Ch 7 (voice) -> Ch 8 (close-up golden brain) -> Ch 9 (group) -> Ch 10 (room pullback).
 export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
-  const [handX, handY] = getRestingHandOffset(profileRig, d?.readerPhone, vw, vh);
+  const [handX, handY] = getRestingOffset(profileRig, d?.readerPhone, -vw * 0.025, vh * 0.015);
+  // Head/brain in 900x720 is around (230, 183) -> normalized (-0.244, -0.246) from center.
+  const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 0.98, 410) : Math.min(560, vw * 0.84));
+  const rigH = profileRig?.offsetHeight || rigW * 0.8;
+  const brainX = -0.22 * rigW;
+  const brainY = -0.17 * rigH;
+  const brainZoom = mobile ? BRAIN_ZOOM_MOBILE : BRAIN_ZOOM_DESKTOP;
 
   let camZoom = 1.0;
-  if (p < ch(6.00)) camZoom = 1.0;
-  else if (p < ch(8.00)) camZoom = logZoom(1.0, PHONE_ZOOM, chSeg(p, 6, 0.00, 0.34));
-  else if (p < ch(9.00)) camZoom = logZoom(PHONE_ZOOM, BRAIN_ZOOM, chSeg(p, 8, 0.00, 0.34));
-  else if (p < ch(10.00)) camZoom = logZoom(BRAIN_ZOOM, PHONE_ZOOM, chSeg(p, 9, 0.00, 0.24));
-  else camZoom = logZoom(PHONE_ZOOM, 1.0, chSeg(p, 10, 0.14, 0.46));
+  let focusX = handX;
+  let focusY = handY;
+  let centerStrength = 0;
 
-  // Rigidly locks #smartphone from resting hand offset at 1.0x into exact viewport center at 7.6x.
-  const zoomFrac = clamp((camZoom - 1.0) / (PHONE_ZOOM - 1.0), 0, 1);
-  const rigShiftX = handX * (1 - camZoom - zoomFrac), rigShiftY = handY * (1 - camZoom - zoomFrac);
+  if (p < ch(6.00)) {
+    camZoom = 1.0;
+    centerStrength = 0;
+  } else if (p < ch(8.00)) {
+    const t = chSeg(p, 6, 0.00, 0.34);
+    camZoom = logZoom(1.0, PHONE_ZOOM, t);
+    centerStrength = t;
+  } else if (p < ch(9.00)) {
+    const t = chSeg(p, 8, 0.00, 0.36);
+    camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
+    focusX = lerp(handX, brainX, t);
+    focusY = lerp(handY, brainY, t);
+    centerStrength = 1.0;
+  } else if (p < ch(10.00)) {
+    const t = chSeg(p, 9, 0.00, 0.24);
+    camZoom = logZoom(brainZoom, PHONE_ZOOM, t);
+    focusX = lerp(brainX, handX, t);
+    focusY = lerp(brainY, handY, t);
+    centerStrength = 1.0;
+  } else {
+    const t = chSeg(p, 10, 0.14, 0.44);
+    camZoom = logZoom(PHONE_ZOOM, 1.0, t);
+    centerStrength = 1 - t;
+  }
+
+  // Rigidly locks focal point (hand phone or golden brain) cleanly into viewport center as camZoom climbs.
+  const rigShiftX = focusX * (1 - camZoom - centerStrength);
+  const rigShiftY = focusY * (1 - camZoom - centerStrength);
   const camTf = `translate3d(calc(-50% + ${rigShiftX.toFixed(1)}px), calc(-50% + ${rigShiftY.toFixed(1)}px), 0) scale(${camZoom.toFixed(3)})`;
 
-  // Reader stays visible (opacity: 1) sitting on the rug inside the room across Ch 5–10.
-  showEl(roomBackdrop, true, 1, camTf);
-  showEl(profileRig, true, 1, camTf);
+  // Gently soften ultra-zoomed room lines while focused inside the crisp UI phone screen; crisp 1.0 in room & brain beats.
+  const inPhoneFocus = seg(camZoom, 4.4, 6.8);
+  const bgOp = lerp(1.0, 0.26, inPhoneFocus);
+  showEl(roomBackdrop, true, bgOp, camTf);
+  showEl(profileRig, true, lerp(1.0, 0.32, inPhoneFocus), camTf);
 
+  // Fade the tilted portrait SVG #smartphone out cleanly as #phone-deck takes over (zero double-phone overlap!).
+  if (d?.readerPhone) {
+    const svgPhoneOp = 1 - seg(camZoom, 2.3, 3.8);
+    d.readerPhone.style.opacity = svgPhoneOp.toFixed(3);
+  }
+
+  const zoomFrac = clamp((camZoom - 1.0) / (PHONE_ZOOM - 1.0), 0, 1);
   const { walls, win, props, rug } = d?.roomPlanes || {};
   if (win) win.style.transform = `translate3d(${(-8 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (walls) walls.style.transform = `translate3d(${(-14 * zoomFrac).toFixed(1)}px, 0, 0)`;
@@ -55,10 +94,17 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const baseY = mobile ? lerp(0, shortMob ? -112 : -154, pipOpen) : 0;
   const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.88, pipOpen);
   const topDelta = (mobile ? -0.03 : -0.01) * vh;
-  const dX = handX * (1 - zoomFrac) + baseX, dY = (handY + topDelta) * (1 - zoomFrac) + baseY;
-  const phoneVis = camZoom >= 2.2, phoneOp = phoneVis ? seg(camZoom, 2.2, 3.8) : 0;
-  const phoneScale = clamp(camZoom / PHONE_ZOOM, 0.16, 1.0) * pipScale;
-  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${phoneScale.toFixed(3)})`);
+  // Track the exact transformed screen position of #smartphone so #phone-deck stays locked on her hand (never crosses her face!).
+  const phoneScreenX = rigShiftX + handX * camZoom;
+  const phoneScreenY = rigShiftY + handY * camZoom;
+  const deckReady = seg(camZoom, 2.25, PHONE_ZOOM);
+  const dX = phoneScreenX + baseX;
+  const dY = phoneScreenY + topDelta * (1 - deckReady) + baseY;
+  const dRot = lerp(22, 0, seg(camZoom, 2.25, 5.2));
+  const phoneVis = camZoom >= 2.35;
+  const phoneOp = phoneVis ? seg(camZoom, 2.35, 4.1) : 0;
+  const phoneScale = clamp(camZoom / PHONE_ZOOM, 0.24, 1.0) * pipScale;
+  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(1)}deg) scale(${phoneScale.toFixed(3)})`);
 
   if (d?.voiceBridge) {
     d.voiceBridge.style.opacity = clamp01(pipOpen * 1.35).toFixed(3);
@@ -67,23 +113,23 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     });
   }
 
-  const ringT = chSeg(p, 8, 0.22, 0.52) * (1 - chSeg(p, 9, 0.00, 0.20));
-  if (d?.xray1) { d.xray1.style.opacity = (ringT * 0.86).toFixed(3); d.xray1.style.transform = `scale(${lerp(0.84, 1.0, ringT).toFixed(3)})`; }
-  if (d?.xray2) { d.xray2.style.opacity = (ringT * 0.62).toFixed(3); d.xray2.style.transform = `scale(${lerp(0.78, 1.0, ringT).toFixed(3)})`; }
+  const ringT = chSeg(p, 8, 0.18, 0.46) * (1 - chSeg(p, 9, 0.00, 0.18));
+  if (d?.xray1) { d.xray1.style.opacity = (ringT * 0.92).toFixed(3); d.xray1.style.transform = `scale(${lerp(0.84, 1.06, ringT).toFixed(3)})`; }
+  if (d?.xray2) { d.xray2.style.opacity = (ringT * 0.68).toFixed(3); d.xray2.style.transform = `scale(${lerp(0.78, 1.04, ringT).toFixed(3)})`; }
   if (d?.brainRig) d.brainRig.style.opacity = ringT.toFixed(3);
   (d?.synapses || []).forEach((s, i) => {
-    const st = chSeg(p, 8, 0.22 + i * 0.04, 0.36 + i * 0.04);
+    const st = chSeg(p, 8, 0.18 + i * 0.04, 0.34 + i * 0.04);
     if (s.core) { s.core.style.strokeDashoffset = (100 * (1 - st)).toFixed(1); s.core.style.opacity = (st > 0.01 ? 0.98 : 0).toFixed(3); }
-    if (s.aura) s.aura.style.opacity = lerp(0.08, 0.72, st).toFixed(3);
+    if (s.aura) s.aura.style.opacity = lerp(0.12, 0.82, st).toFixed(3);
   });
   return [handX, handY];
 }
 
-// Persistent 4 packet pills (#carrier-g1..4: a4d2, 7e91, c30b, f856) traveling Send -> diamond -> NYC hubAnchor.
+// Persistent 4 packet pills (#carrier-g1..4) launching from Send -> sleek rising cluster -> reader's city hub on globe.
 export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
   if (!carrierEls || !carrierEls.length) return;
   const { ch, chSeg, lerp, logZoom } = h;
-  if (p < ch(10.02) || p > ch(11.60)) {
+  if (p < ch(10.02) || p > ch(11.56)) {
     carrierEls.forEach((el) => {
       if (!el) return;
       el.style.visibility = 'hidden';
@@ -93,21 +139,22 @@ export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
     return;
   }
 
-  const startX = Math.min(vw * 0.34, 152), startY = -vh * 0.05 + Math.min(vh * 0.14, 82);
+  const startX = Math.min(vw * 0.24, 128), startY = Math.min(vh * 0.11, 68);
   const endX = Array.isArray(hubAnchor) ? hubAnchor[0] - vw * 0.5 : 0;
-  const endY = Array.isArray(hubAnchor) ? hubAnchor[1] - vh * 0.5 : -vh * 0.04;
-  const rx = Math.min(vw * 0.16, 132), ry = Math.min(vh * 0.13, 86);
-  const op = chSeg(p, 10, 0.02, 0.06) * (1 - chSeg(p, 11, 0.52, 0.60));
+  const endY = Array.isArray(hubAnchor) ? hubAnchor[1] - vh * 0.5 : -vh * 0.05;
+  const rx = Math.min(vw * 0.09, 76), ry = Math.min(vh * 0.08, 54);
+  const op = chSeg(p, 10, 0.02, 0.07) * (1 - chSeg(p, 11, 0.48, 0.55));
 
   carrierEls.forEach((el, i) => {
     if (!el) return;
     const [dx, dy] = CARRIER_DIRS[i % CARRIER_DIRS.length];
     const burstT = chSeg(p, 10, 0.04 + i * 0.02, 0.24 + i * 0.02);
-    const convergeT = chSeg(p, 11, 0.14 + i * 0.02, 0.50 + i * 0.02);
-    const spread = burstT * (1 - convergeT);
-    const px = lerp(lerp(startX, 0, burstT), endX, convergeT) + dx * rx * spread;
-    const py = lerp(lerp(startY, 0, burstT), endY, convergeT) + dy * ry * spread;
-    const sc = logZoom(0.55, 1.0, burstT) * logZoom(1.0, 0.42, convergeT);
+    const tightenT = chSeg(p, 10, 0.42, 0.96);
+    const convergeT = chSeg(p, 11, 0.16 + i * 0.02, 0.50 + i * 0.02);
+    const orbitMult = lerp(1.0, 0.58, tightenT) * (1 - convergeT);
+    const px = lerp(lerp(startX, 0, burstT), endX, convergeT) + dx * rx * burstT * orbitMult;
+    const py = lerp(lerp(startY, -vh * 0.04, burstT), endY, convergeT) + dy * ry * burstT * orbitMult;
+    const sc = logZoom(0.50, 0.94, burstT) * logZoom(1.0, 0.72, tightenT) * logZoom(1.0, 0.36, convergeT);
     el.style.visibility = op > 0.004 ? 'visible' : 'hidden';
     el.style.opacity = op.toFixed(3);
     el.style.pointerEvents = 'none';
@@ -115,30 +162,33 @@ export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
   });
 }
 
-// Seam Ch 13 (flat-lay) -> Ch 14 (edge-to-edge photo zoom into shared 1440x820 café finale).
+// Seam Ch 12.84 (Madrid pinpoint) -> Ch 13 (flat-lay over map) -> Ch 14 (seamless close-up café table handoff).
 export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, d, p, vw, vh, mobile, landAnchor, h, inCafeLoop = false) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip, setTranslate } = h;
-  if (p <= ch(12.94) || p >= ch(14.44)) {
+  if (p <= ch(12.82) || p >= ch(14.34)) {
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, false, 0);
     if (lyPhoto) lyPhoto.style.pointerEvents = 'none';
   } else {
-    const inT = chSeg(p, 13, 0.00, 0.24), pushIntoCafe = chSeg(p, 14, 0.00, 0.38);
-    const op = seg(inT, 0.0, 0.20) * (1 - seg(chSeg(p, 14, 0.32, 0.40), 0, 1));
+    const inT = seg(p, ch(12.84), ch(13.22));
+    const pushIntoCafe = chSeg(p, 14, 0.00, 0.32);
+    const op = seg(inT, 0.0, 0.22) * (1 - chSeg(p, 14, 0.24, 0.32));
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, op > 0.004, op);
     if (lyPhoto) lyPhoto.style.pointerEvents = op > 0.5 && p < ch(14.02) ? 'auto' : 'none';
-    const ax = landAnchor ? landAnchor[0] - vw * 0.5 : 0, ay = landAnchor ? landAnchor[1] - vh * 0.46 : 0;
-    const sc = logZoom(0.08, 1.0, inT) * logZoom(1.0, mobile ? 2.1 : 3.15, pushIntoCafe);
+    const ax = landAnchor ? landAnchor[0] - vw * 0.5 : 0;
+    const ay = landAnchor ? landAnchor[1] - vh * 0.46 : 0;
+    const sc = logZoom(0.06, 1.0, inT) * logZoom(1.0, mobile ? 2.15 : 2.85, pushIntoCafe);
     let pOffX = 0, pOffY = 0;
     if (pushIntoCafe > 0.001 && d?.mainPhotoFrame && photoWrap && d.mainPhotoFrame.offsetParent === photoWrap) {
+      const centerFrac = seg(pushIntoCafe, 0.0, 0.52);
       const localDx = d.mainPhotoFrame.offsetLeft + d.mainPhotoFrame.offsetWidth * 0.5 - photoWrap.offsetWidth * 0.5;
       const localDy = d.mainPhotoFrame.offsetTop + d.mainPhotoFrame.offsetHeight * 0.5 - photoWrap.offsetHeight * 0.5;
-      pOffX = (vw * 0.5 - (photoWrap.offsetLeft + photoWrap.offsetWidth * 0.5) - localDx * sc) * pushIntoCafe;
-      pOffY = (vh * 0.5 - (photoWrap.offsetTop + photoWrap.offsetHeight * 0.5) - localDy * sc) * pushIntoCafe;
+      pOffX = (vw * 0.5 - (photoWrap.offsetLeft + photoWrap.offsetWidth * 0.5) - localDx * sc) * centerFrac;
+      pOffY = (vh * 0.5 - (photoWrap.offsetTop + photoWrap.offsetHeight * 0.5) - localDy * sc) * centerFrac;
     }
     if (photoWrap) photoWrap.style.transform = `translate3d(${(lerp(ax, 0, inT) + pOffX).toFixed(1)}px, ${(lerp(ay, 0, inT) + pOffY).toFixed(1)}px, 0) rotate(0deg) scale(${sc.toFixed(3)})`;
-    const sideOp = 1 - chSeg(p, 14, 0.00, 0.12);
+    const sideOp = 1 - chSeg(p, 14, 0.00, 0.24);
     if (d?.flatlayMenu) d.flatlayMenu.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayNote) d.flatlayNote.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayFrame) d.flatlayFrame.style.opacity = sideOp.toFixed(3);
@@ -160,8 +210,8 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, final
     }
   }
 
-  const cafeBaseReady = p >= ch(14.90);
-  if (p <= ch(13.96)) {
+  const cafeBaseReady = p >= 0.992;
+  if (p <= ch(14.16)) {
     setClip(lyFinale, 'none');
     lyFinale?.classList.remove('is-active');
     slotCafe?.classList.remove('is-active');
@@ -169,26 +219,37 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, final
     showEl(slotCafe, false, 0);
     return { cafeBaseReady: false };
   }
-  const finIn = chSeg(p, 14, 0.10, 0.48), finOp = seg(chSeg(p, 14, 0.24, 0.40), 0, 1);
+  const finIn = chSeg(p, 14, 0.20, 0.56);
+  const finOp = chSeg(p, 14, 0.24, 0.32);
   setClip(lyFinale, 'none');
   showEl(lyFinale, finOp > 0.004, finOp);
-  showEl(slotCafe, true, 1, inCafeLoop || cafeBaseReady ? undefined : `scale(${logZoom(0.84, 1.0, finIn).toFixed(3)})`);
+  if (!inCafeLoop && !cafeBaseReady && slotCafe) {
+    // Enter zoomed closely into the café table and settle directly into the close-up friends framing (zero 0.84x letterboxing!).
+    const startSc = mobile ? 2.15 : 2.05;
+    const baseSc = mobile ? 1.72 : 1.56;
+    const sc = logZoom(startSc, baseSc, finIn);
+    const panY = mobile ? lerp(18, 10, finIn) : lerp(22, 14, finIn);
+    slotCafe.style.transformOrigin = '50% 27%';
+    showEl(slotCafe, true, 1, `translate3d(0px, ${panY.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`);
+  } else {
+    showEl(slotCafe, true, 1);
+  }
   const finOn = finOp > 0.25;
   lyFinale?.classList.toggle('is-active', finOn);
   slotCafe?.classList.toggle('is-active', finOn);
-  (d?.cafeBulbs || []).forEach((el) => setTranslate(el, 0, lerp(-24, 0, finIn)));
-  (d?.cafeChars || []).forEach((el) => setTranslate(el, 0, lerp(10, 0, finIn)));
-  setTranslate(d?.cafeTable, 0, lerp(16, 0, finIn));
+  (d?.cafeBulbs || []).forEach((el) => setTranslate(el, 0, lerp(-16, 0, finIn)));
+  (d?.cafeChars || []).forEach((el) => setTranslate(el, 0, lerp(8, 0, finIn)));
+  setTranslate(d?.cafeTable, 0, lerp(12, 0, finIn));
   (d?.cafeBubs || []).forEach((bub, i) => {
     if (!bub) return;
-    const bt = chSeg(p, 14, 0.38 + i * 0.03, 0.49 + i * 0.03);
+    const bt = chSeg(p, 14, 0.40 + i * 0.025, 0.52 + i * 0.025);
     bub.style.opacity = bt.toFixed(3);
-    if (!inCafeLoop) bub.style.transform = `translate3d(0, ${lerp(14, 0, bt).toFixed(1)}px, 0) scale(${lerp(0.84, 1.0, bt).toFixed(3)})`;
+    if (!inCafeLoop) bub.style.transform = `translate3d(0, ${lerp(12, 0, bt).toFixed(1)}px, 0) scale(${lerp(0.86, 1.0, bt).toFixed(3)})`;
   });
   if (finaleCta) {
     const ct = chSeg(p, 14, 0.48, 0.68);
     finaleCta.style.opacity = ct.toFixed(3);
-    finaleCta.style.transform = `translate3d(-50%, ${lerp(20, 0, ct).toFixed(1)}px, 0)`;
+    finaleCta.style.transform = `translate3d(-50%, ${lerp(18, 0, ct).toFixed(1)}px, 0)`;
   }
   return { cafeBaseReady };
 }
