@@ -157,13 +157,13 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 
 /* Beats 2, 3, 10: Real Natural Earth 110m Globe + Brass Armillary Overlay */
 .layer--globe { z-index: 8; background: transparent; }
-#film-globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+#film-globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; will-change: transform; }
 .globe-fx-slot { position: absolute; left: 50%; top: 58.5%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; contain: layout style; will-change: transform, opacity; }
 .globe-fx-slot #anim-orbit-1, .globe-fx-slot #anim-orbit-2 { transform-origin: 600px 365px; will-change: transform; }
 .globe-fx-slot #anim-cipher-env { display: none; }
 
 /* Beats 4 & 10-11: Hero Isometric Townhouse Portal (scaled generously to fill stage) */
-.layer--portal { z-index: 9; background: transparent; }
+.layer--portal { z-index: 9; background: transparent; cursor: pointer; }
 .iso-city-slot { position: absolute; left: 50%; top: 53%; width: min(1220px, 96vw, calc((100svh - 155px) * 1.56)); aspect-ratio: 1280 / 820; visibility: hidden; pointer-events: none; }
 .iso-home-slot { position: absolute; left: 50%; top: 53%; width: min(1080px, 95vw, calc((100svh - 150px) * 1.31)); aspect-ratio: 1100 / 840; transform-origin: 40.52% 49.07%; background: transparent; visibility: hidden; pointer-events: none; will-change: transform, opacity; contain: layout style; }
 .iso-home-slot > svg { width: 100%; height: 100%; display: block; }
@@ -259,7 +259,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 
 /* Beat 11: Generous 1160×660 Flat-Lay Photo & Menu Immersion (clear of top title & bottom docks) */
 .layer--photo { z-index: 13; padding: clamp(7.2rem, 13.5svh, 11.4rem) 0.8rem clamp(4.2rem, 7.2svh, 5rem); background: transparent; }
-.flatlay-stage { position: relative; width: min(1160px, 88vw, calc((100svh - 230px) * 1.757)); aspect-ratio: 1160 / 660; will-change: transform, opacity; }
+.flatlay-stage { position: relative; width: min(1160px, 88vw, calc((100svh - 230px) * 1.757)); aspect-ratio: 1160 / 660; cursor: pointer; will-change: transform, opacity; }
 .flatlay-photo-main { position: absolute; left: 6.90%; top: 13.64%; width: 55.17%; height: 72.73%; z-index: 1; overflow: hidden; box-shadow: 0 14px 32px -16px rgba(46, 29, 44, 0.34); }
 .flatlay-photo-menu { position: absolute; left: 67.24%; top: 19.70%; width: 25.86%; height: 34.09%; z-index: 1; overflow: hidden; box-shadow: 0 12px 26px -14px rgba(46, 29, 44, 0.32); }
 .flatlay-photo-main img, .flatlay-photo-menu img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -283,7 +283,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 
 /* Beat 12: GRAND FINALE — Full-Bleed Sunlit Madrid Café + Multilingual Speech Bubbles */
 .layer--finale { z-index: 15; overflow: hidden; background: var(--bg); }
-.cafe-finale-stage { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform, opacity; }
+.cafe-finale-stage { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; cursor: pointer; will-change: transform, opacity; }
 .cafe-photo-wrap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cafe-vector-wrap { z-index: 1; opacity: 1; will-change: opacity; }
 .cafe-photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }

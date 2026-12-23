@@ -47,8 +47,9 @@ export function chOf(p) {
   return { beat, u: clamp01((q - a) / Math.max(0.0001, b - a)) };
 }
 
-// Weighted 17-beat story cadence: immersion preview on Ch 1 BEFORE encryption -> consolidated in-phone tour -> single monotonic Brain/Window/Globe pullback
-export const BEATS = [0, ch(1.26), ch(1.56), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.68), ch(8.48), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
+// Weighted 17-beat story cadence: every stop lands cleanly on a fully settled, 100%-visible message and scene
+export const BEATS = [0, ch(1.345), ch(1.64), ch(1.96), ch(3.62), ch(4.78), ch(5.65), ch(6.86), ch(7.72), ch(8.50), ch(9.84), ch(10.42), ch(11.28), ch(11.90), ch(12.68), ch(13.66), 0.995];
+export const TAP_STOPS = [ch(1.345), ch(1.64), ch(1.96), ch(3.62), ch(4.78), ch(5.65), ch(6.86), ch(7.72), ch(8.50), ch(8.74), ch(9.84), ch(10.42), ch(11.28), ch(11.90), ch(12.68), ch(13.66), 0.995];
 
 export const CAPTION_SPANS = [
   [0, ch(1.00)],
@@ -250,7 +251,10 @@ export function createChoreographer(zoomCanvases = null) {
       return;
     }
     const fxY = gPanY + (portrait ? -vh * 0.04 : 0);
-    if (globeFxSlot) showEl(globeFxSlot, true, fade, `translate3d(${gPanX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.65, gRScale)).toFixed(3)})`);
+    if (globeFxSlot) {
+      showEl(globeFxSlot, true, fade, `translate3d(${gPanX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.65, gRScale)).toFixed(3)})`);
+      globeFxSlot.style.pointerEvents = 'none';
+    }
     if (d.orbit1) d.orbit1.style.transform = `rotate(${((p - 0.08) * 245 * dirSign).toFixed(1)}deg)`;
     if (d.orbit2) d.orbit2.style.transform = `rotate(${(-(p - 0.08) * 180 * dirSign).toFixed(1)}deg)`;
     const pxL = lerp(-18 * dirSign, 16 * dirSign, sweep), pyL = lerp(14, -10, sweep);
@@ -279,28 +283,33 @@ export function createChoreographer(zoomCanvases = null) {
   };
 }
 
-export function bindStoryTaps({ scrollHint, composePill, deskSlot, dmComposer, grpComposer, grpPhoto, recBubble, getP, jumpToP }) {
-  const onActivate = (el, fn) => {
-    if (!el) return;
-    el.addEventListener('click', (e) => { if (!e.defaultPrevented) fn(e); });
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
+const TAP_IGNORE_SEL = 'a, button, dialog, input, textarea, select, .store-row, .film-lang-switch, .download-fab, .film-rail, .mode-pills, .pip-card, .f-obj-tag, .finale-cta';
+
+export function bindStoryTaps({ stage, scrollHint, composePill, dmComposer, grpComposer, recBubble, getP, jumpToP, onFinaleTap }) {
+  let downPt = null;
+  let pendingP = -1;
+  const clearPending = () => { pendingP = -1; };
+  window.addEventListener('wheel', clearPending, { passive: true });
+  window.addEventListener('touchstart', clearPending, { passive: true });
+  const advanceNext = () => {
+    const cur = getP();
+    if (pendingP >= 0 && Math.abs(cur - pendingP) < 0.005) pendingP = -1;
+    const base = Math.max(cur, pendingP);
+    if (base >= 0.992) { onFinaleTap?.(); return; }
+    const next = TAP_STOPS.find((s) => s > base + 0.006);
+    if (next !== undefined) { pendingP = next; jumpToP(next); }
   };
-  onActivate(scrollHint, () => { if (getP() < ch(1.06)) jumpToP(BEATS[1]); });
-  const advanceDesk = () => {
-    const p = getP();
-    if (p < ch(1.34)) jumpToP(BEATS[2]);
-    else if (p < ch(2.05)) jumpToP(BEATS[3]);
-  };
-  onActivate(composePill, advanceDesk);
-  onActivate(deskSlot, advanceDesk);
-  onActivate(dmComposer, () => {
-    const p = getP();
-    if (p < ch(7.15)) jumpToP(BEATS[8]);
-    else if (p < ch(8.15)) jumpToP(BEATS[9]);
-    else if (p < ch(9.35)) jumpToP(BEATS[10]);
+  [scrollHint, composePill, dmComposer, grpComposer].forEach((el) => {
+    el?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advanceNext(); } });
   });
-  const advanceGroup = () => { const p = getP(); if (p >= ch(9.20) && p < ch(10.60)) jumpToP(BEATS[13]); };
-  onActivate(grpComposer, advanceGroup);
-  onActivate(grpPhoto, advanceGroup);
-  recBubble?.addEventListener('click', () => { const p = getP(); if (p >= ch(5.90) && p < ch(6.95)) jumpToP(ch(7.20)); });
+  stage?.addEventListener('pointerdown', (e) => { downPt = e.isPrimary ? [e.clientX, e.clientY] : null; }, { passive: true });
+  stage?.addEventListener('click', (e) => {
+    if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    if (downPt && Math.hypot(e.clientX - downPt[0], e.clientY - downPt[1]) > 10) { downPt = null; return; }
+    downPt = null;
+    if (e.target.closest?.(TAP_IGNORE_SEL)) return;
+    if (recBubble && e.target.closest?.('#f-rec-bubble') && getP() >= ch(7.00)) return;
+    if (e.target.closest?.('.hero-copy') && !e.target.closest?.('#film-scroll-hint')) return;
+    advanceNext();
+  });
 }
