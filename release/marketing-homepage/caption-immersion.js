@@ -40,6 +40,8 @@ export const IMM_CAPTIONS = [
 export const HERO_SUB_TEMPLATE = 'A free, end-to-end encrypted messaging app with built-in immersion across 55 learnable [[languages]].';
 
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const WORDMARK_HTML = '<span class="vipi-wm"><svg class="vipi-wm-svg" viewBox="0 0 119 84" aria-hidden="true" focusable="false"><use href="#i-vipi-wordmark"/></svg><span class="sr-only">Vipi</span></span>';
+const brandify = (s) => esc(s).replace(/\bVipi\b/g, WORDMARK_HTML);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const seg = (v, a, b) => clamp01((v - a) / Math.max(0.0001, b - a));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -51,10 +53,10 @@ export function useNativeForBeat(beat, hasAltScript) {
 
 export function buildImmHtml(template, langCode, langName, useNative = false, langDir = 'ltr') {
   const raw = String(template || '').replaceAll('{lang}', langName);
-  if (!raw.includes('[[')) return esc(raw);
+  if (!raw.includes('[[')) return brandify(raw);
   return raw.split(/(\[\[[a-z]+\]\])/g).map((part) => {
     const m = part.match(/^\[\[([a-z]+)\]\]$/);
-    if (!m) return esc(part);
+    if (!m) return brandify(part);
     const entry = VOCAB[m[1]];
     if (!entry) return esc(m[1]);
     const pair = entry[langCode] || entry.ja;
