@@ -11,8 +11,10 @@ import {
   photoVisionLabels,
   photoVisionObjects,
   photoVisionReadings,
+  studioVoiceData,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=5b44e80492a5';
+} from './demo-conversation.js?v=7cb23c1c3fbf';
+import { initializeV111Demos } from './demos-v111.js?v=a07bf8ffbf90';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {
@@ -1258,7 +1260,22 @@ function initializeReadingDemo(firstUi) {
   };
 }
 
-function initializePhotoVisionDemo(firstPair, firstUi) {
+const STUDIO_PV_MAP = {
+  es: {
+    plant: 'es-planta',
+    coffee: 'es-cafe',
+    bread: 'es-pan',
+    orange: 'es-naranja',
+    book: 'es-libro',
+  },
+  ja: { plant: 'ja-shokubutsu', coffee: 'ja-kohi', bread: 'ja-pan', book: 'ja-hon' },
+  fr: { plant: 'fr-plante', coffee: 'fr-cafe', bread: 'fr-pain', book: 'fr-livre' },
+  ar: { plant: 'ar-nabta', coffee: 'ar-qahwa', bread: 'ar-khubz', book: 'ar-kitab' },
+  de: { coffee: 'de-kaffee', bread: 'de-brot' },
+  sw: { coffee: 'sw-kahawa', bread: 'sw-mkate', book: 'sw-kitabu' },
+};
+
+function initializePhotoVisionDemo(firstPair, firstUi, studioAudio) {
   const root = document.getElementById('photo-vision-demo');
   if (!root) return { setPair() {}, setUi() {} };
 
@@ -1477,6 +1494,24 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
     const spoken = targetLabels[idx];
     const targetCode = sampleCode.toLowerCase();
     const objId = photoVisionObjects[idx]?.id;
+
+    const studioClipId = objId && STUDIO_PV_MAP[targetCode]?.[objId];
+    if (studioClipId && studioAudio && studioVoiceData?.clips?.[studioClipId]) {
+      await studioAudio.playClip(studioClipId, {
+        rate: 1.0,
+        onStart: () => {
+          speakingIdx = idx;
+          render();
+        },
+        onDone: () => {
+          if (speakingIdx === idx) {
+            speakingIdx = null;
+            render();
+          }
+        },
+      });
+      return;
+    }
 
     if (objId && photoVisionAudioLangs.has(targetCode)) {
       const mp3Url = `/assets/voice/pv/${targetCode}-${objId}.mp3`;
@@ -1982,13 +2017,19 @@ let currentFrom = initialState.fromCode;
 let currentTo = initialState.toCode;
 let currentIsRoot = initialState.isRoot;
 
+const v111Demos = initializeV111Demos(studioVoiceData);
 const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((panel) =>
   initializeConversation(panel, initialPair, initialUiStrings),
 );
 const immersionCtrl = initializeImmersionDemos(initialPair, initialUiStrings);
 const readingCtrl = initializeReadingDemo(initialUiStrings);
-const photoVisionCtrl = initializePhotoVisionDemo(initialPair, initialUiStrings);
+const photoVisionCtrl = initializePhotoVisionDemo(
+  initialPair,
+  initialUiStrings,
+  v111Demos.studioAudio,
+);
 const waitlistCtrl = initializeWaitlist(initialUiStrings);
+v111Demos.setTargetLanguage(currentTo);
 
 const localeCache = new Map();
 let activeSwitchToken = 0;
@@ -2037,6 +2078,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
   immersionCtrl.setPair(pair, immediateUi);
   readingCtrl.setUi(immediateUi);
   photoVisionCtrl.setPair(pair, immediateUi);
+  v111Demos.setTargetLanguage(pair.to.c);
   waitlistCtrl?.setI18n?.(immediateUi);
 
   if (hash) {

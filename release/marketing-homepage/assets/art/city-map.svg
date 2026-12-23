@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <style>
+    :root { --ink:#2E1D2C; --bg:#FBF4E6; --road:#E7D8BC; --river:#C9DEC0; --park:#B7D4B0; --b1:#EFE3CA; --b2:#E4D5B8; --b3:#EEAE9B; --gold:#F5CC6B; --berry:#8D3652; --roof:#D98D76; --tree:#6FA37A; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink:#F7ECE0; --bg:#1B141C; --road:#312533; --river:#2E5947; --park:#2B4C3C; --b1:#3A2C3C; --b2:#443446; --b3:#8C524A; --gold:#F5CC6B; --berry:#F49AAE; --roof:#B86B5B; --tree:#559972; }
+    }
+    .ink { stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  </style>
+  <!-- Winding river sweeping softly through the neighborhood -->
+  <path d="M-20 490 C90 450 150 560 270 500 C370 450 420 535 530 470 C590 434 625 450 660 440 L660 512 C610 526 570 514 510 550 C410 610 340 530 250 572 C135 628 70 526 -20 566 Z" fill="var(--river)" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="2"/>
+  <path d="M22 528 C110 498 165 574 264 532 M386 520 C442 524 472 518 522 496" stroke="var(--ink)" stroke-opacity="0.2" stroke-width="1.6" stroke-dasharray="10 10" fill="none" stroke-linecap="round"/>
+
+  <!-- Soft street avenues & side lanes -->
+  <g stroke="var(--road)" fill="none" stroke-linecap="round">
+    <path d="M-10 120 Q320 108 650 128" stroke-width="22"/>
+    <path d="M-10 264 Q320 254 650 262" stroke-width="26"/>
+    <path d="M-10 398 Q320 390 650 404" stroke-width="20"/>
+    <path d="M126 -10 Q138 320 122 650" stroke-width="20"/>
+    <path d="M256 -10 Q248 320 260 650" stroke-width="22"/>
+    <path d="M402 -10 Q412 320 396 650" stroke-width="24"/>
+    <path d="M532 -10 Q522 320 536 650" stroke-width="18"/>
+  </g>
+  <!-- Bridges crossing the river -->
+  <g fill="var(--b1)" stroke="var(--ink)" stroke-width="2" stroke-opacity="0.55">
+    <rect x="242" y="476" width="32" height="106" rx="4" transform="rotate(-6 258 529)"/>
+    <rect x="386" y="468" width="32" height="92" rx="4" transform="rotate(5 402 514)"/>
+  </g>
+  <!-- Center dashes & crosswalks -->
+  <g stroke="var(--ink)" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 9" fill="none">
+    <path d="M140 260 H242 M276 260 H384 M418 260 H518 M254 140 V240 M254 282 V384"/>
+  </g>
+
+  <!-- Leafy neighborhood park blocks -->
+  <g>
+    <rect x="28" y="146" width="76" height="92" rx="14" fill="var(--park)" stroke="var(--ink)" stroke-opacity="0.3" stroke-width="1.8"/>
+    <circle cx="52" cy="176" r="14" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="78" cy="196" r="16" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="54" cy="214" r="11" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+
+    <rect x="424" y="284" width="90" height="92" rx="14" fill="var(--park)" stroke="var(--ink)" stroke-opacity="0.3" stroke-width="1.8"/>
+    <circle cx="452" cy="314" r="15" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="484" cy="322" r="13" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="468" cy="348" r="14" fill="var(--tree)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.5"/>
+  </g>
+
+  <!-- Architectural rooftops with pitched ridge & skylight details -->
+  <g stroke="var(--ink)" stroke-opacity="0.42" stroke-width="1.8" stroke-linejoin="round">
+    <!-- Top row -->
+    <rect x="34" y="34" width="72" height="66" rx="6" fill="var(--b1)"/>
+    <path d="M34 67 H106" stroke-dasharray="3 3" opacity="0.5"/>
+    <rect x="150" y="28" width="84" height="72" rx="6" fill="var(--b3)"/>
+    <path d="M150 64 H234 M192 28 V100" opacity="0.45"/>
+    <rect x="280" y="32" width="102" height="68" rx="6" fill="var(--b2)"/>
+    <rect x="296" y="48" width="22" height="16" rx="2" fill="var(--bg)" opacity="0.7"/>
+    <rect x="330" y="48" width="22" height="16" rx="2" fill="var(--bg)" opacity="0.7"/>
+    <rect x="424" y="28" width="88" height="72" rx="6" fill="var(--b1)"/>
+    <path d="M424 64 H512" opacity="0.4"/>
+    <rect x="548" y="36" width="66" height="62" rx="6" fill="var(--b2)"/>
+
+    <!-- Second row -->
+    <rect x="150" y="142" width="86" height="98" rx="6" fill="var(--b2)"/>
+    <rect x="166" y="158" width="20" height="24" rx="2" fill="var(--bg)" opacity="0.6"/>
+    <rect x="198" y="158" width="20" height="24" rx="2" fill="var(--bg)" opacity="0.6"/>
+    <rect x="280" y="140" width="98" height="98" rx="6" fill="var(--b1)"/>
+    <path d="M280 189 H378" opacity="0.45"/>
+    <rect x="424" y="144" width="86" height="92" rx="6" fill="var(--roof)"/>
+    <path d="M424 190 H510" opacity="0.5"/>
+    <rect x="550" y="146" width="64" height="90" rx="6" fill="var(--b1)"/>
+
+    <!-- Third row flanking center hero block -->
+    <rect x="28" y="286" width="76" height="90" rx="6" fill="var(--b3)"/>
+    <path d="M28 331 H104" opacity="0.45"/>
+    <rect x="148" y="284" width="86" height="94" rx="6" fill="var(--b1)"/>
+    <rect x="164" y="302" width="54" height="24" rx="3" fill="var(--bg)" opacity="0.65"/>
+    <rect x="550" y="286" width="64" height="88" rx="6" fill="var(--b2)"/>
+
+    <!-- Bottom blocks -->
+    <rect x="34" y="420" width="68" height="44" rx="6" fill="var(--b2)"/>
+    <rect x="150" y="422" width="82" height="58" rx="6" fill="var(--b1)"/>
+    <rect x="546" y="416" width="68" height="36" rx="6" fill="var(--b3)"/>
+  </g>
+
+  <!-- Radiating target destination home block (dead center 320,320!) -->
+  <circle cx="326" cy="328" r="56" fill="var(--gold)" opacity="0.22"/>
+  <circle cx="326" cy="328" r="44" fill="var(--gold)" opacity="0.34"/>
+  <g transform="translate(278, 280)">
+    <rect x="4" y="4" width="88" height="88" rx="12" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.6"/>
+    <!-- Pitched editorial roof peak on target home -->
+    <path d="M12 48 L48 16 L84 48 L48 80 Z" fill="var(--roof)" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M24 38 L48 16 L72 38" class="ink" stroke-width="2.2"/>
+    <circle cx="48" cy="48" r="10" fill="var(--berry)" stroke="#FFF8ED" stroke-width="2.6"/>
+  </g>
+</svg>

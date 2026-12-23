@@ -1,0 +1,611 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" width="560" height="360" role="img" aria-labelledby="vs-title vs-desc" class="sc-06">
+  <title id="vs-title">Vipi Native Voice Recording Studio</title>
+  <desc id="vs-desc">A smiling native speaker wearing studio headphones inside a circular oak acoustic booth window, speaking into a vintage brass and plum condenser microphone on an articulated boom arm with sound waves, a glowing REC indicator, and console equalizer bars.</desc>
+  <metadata xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"><rdf:RDF><rdf:Description><dc:title>Open Peeps</dc:title><dc:creator>Pablo Stanley</dc:creator><dc:source xsi:type="dcterms:URI">https://www.openpeeps.com/</dc:source><dcterms:license xsi:type="dcterms:URI">https://creativecommons.org/publicdomain/zero/1.0/</dcterms:license><dc:rights>Remix of „Open Peeps” (https://www.openpeeps.com/) by „Pablo Stanley”, licensed under „CC0 1.0” (https://creativecommons.org/publicdomain/zero/1.0/)</dc:rights></rdf:Description></rdf:RDF></metadata>
+  <style>
+.sc-06 {
+      --ink: #2E1D2C;
+      --paper: #FBF4E6;
+      --gold: #F5CC6B;
+      --coral: #EEAE9B;
+      --terra: #C96A52;
+      --sage: #2E6F53;
+      --berry: #8D3652;
+      --wood-top: #E6C79C;
+      --wood-left: #C99E6F;
+      --wood-right: #A37649;
+
+      /* Flat matte studio surfaces and gear */
+      --gear-line: #2E1D2C;
+      --card-line: #2E1D2C;
+      --felt-wall: #E9D9BF;
+      --slat-light: #DFBE92;
+      --slat-edge: #C29665;
+      --booth-cream: #FBF4E6;
+      --booth-halo: #F5CC6B;
+      --booth-accent: #8D3652;
+      --plum-deep: #2E1D2C;
+      --plum-mid: #4B3348;
+      --plum-cushion: #563B52;
+      --brass-mid: #D8A749;
+      --brass-dark: #9B7128;
+      --console-body: #3A2538;
+      --console-face: #4B3249;
+      --console-bay: #241623;
+      --rec-pill: #FFF8EC;
+      --rec-dot: #D14949;
+      --cable-outer: #2E1D2C;
+      --cable-core: #664962;
+      --shadow-flat: #CEB48F;
+      --desk-shadow: #B88D5E;
+      --wave-a: #C96A52;
+      --wave-b: #E0A839;
+      --wave-c: #8D3652;
+      --eq-sage: #4E9B77;
+      --eq-gold: #F5CC6B;
+      --eq-coral: #EEAE9B;
+      --pop-mesh: #382436;
+      --art-bg: #FFF9EE;
+      --art-sun: #EEAE9B;
+      --dial-tick: #A88D9E;
+    }
+@media (prefers-color-scheme: dark) {.sc-06 {
+        --ink: #F7ECE0;
+        --paper: #1B141C;
+        --gold: #F5CC6B;
+        --coral: #E39E8C;
+        --terra: #D67A62;
+        --sage: #73C59E;
+        --berry: #F49AAE;
+        --wood-top: #8A6445;
+        --wood-left: #6B4C33;
+        --wood-right: #4E3624;
+
+        --gear-line: #CFB9AA;
+        --card-line: #8F7970;
+        --felt-wall: #221923;
+        --slat-light: #4D3727;
+        --slat-edge: #37261A;
+        --booth-cream: #FBF4E6;
+        --booth-halo: #F5CC6B;
+        --booth-accent: #8D3652;
+        --plum-deep: #2E1D2C;
+        --plum-mid: #4B3348;
+        --plum-cushion: #563B52;
+        --brass-mid: #D1A044;
+        --brass-dark: #8E6723;
+        --console-body: #1E141F;
+        --console-face: #2F2130;
+        --console-bay: #130C14;
+        --rec-pill: #312333;
+        --rec-dot: #F06262;
+        --cable-outer: #160E17;
+        --cable-core: #785B73;
+        --shadow-flat: #19121A;
+        --desk-shadow: #473120;
+        --wave-a: #E39E8C;
+        --wave-b: #F5CC6B;
+        --wave-c: #F49AAE;
+        --eq-sage: #73C59E;
+        --eq-gold: #F5CC6B;
+        --eq-coral: #E39E8C;
+        --pop-mesh: #241724;
+        --art-bg: #322534;
+        --art-sun: #D67A62;
+        --dial-tick: #826E7C;
+      }
+
+    }
+.sc-06 .eq-bar {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+.sc-06 #anim-head-nod {
+      transform-origin: 148px 236px;
+    }
+.sc-06 #anim-rec-dot {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+  
+</style>
+
+  <defs>
+    <clipPath id="vs-frame-clip">
+      <rect x="6" y="6" width="548" height="348" rx="22"/>
+    </clipPath>
+    <clipPath id="vs-booth-clip">
+      <circle cx="148" cy="158" r="86"/>
+    </clipPath>
+    <clipPath id="vs-mic-mesh-clip">
+      <rect x="-15" y="-4" width="30" height="44" rx="13"/>
+    </clipPath>
+    <clipPath id="vs-art-clip">
+      <rect x="297" y="26" width="54" height="38" rx="2.5"/>
+    </clipPath>
+    <clipPath id="vs-pop-mesh-clip">
+      <ellipse cx="0" cy="0" rx="7.6" ry="25"/>
+    </clipPath>
+  </defs>
+
+  <!-- Entire studio vignette clipped cleanly to rounded editorial frame -->
+  <g clip-path="url(#vs-frame-clip)">
+    <!-- 1. Felt acoustic rear wall -->
+    <rect x="6" y="6" width="548" height="270" fill="var(--felt-wall)"/>
+
+    <!-- 2. Vertical oak acoustic wall slats (extend edge-to-edge under frame clip) -->
+    <g aria-hidden="true">
+      <rect x="20" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="27.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="38" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="45.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="56" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="63.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="74" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="81.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="92" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="99.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="110" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="117.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="128" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="135.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="146" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="153.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="164" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="171.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="182" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="189.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="200" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="207.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="218" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="225.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="236" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="243.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="254" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="261.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="272" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="279.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="290" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="297.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="308" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="315.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="326" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="333.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="344" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="351.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="362" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="369.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="380" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="387.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="398" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="405.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="416" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="423.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="434" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="441.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="452" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="459.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="470" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="477.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="488" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="495.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="506" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="513.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+      <rect x="524" y="6" width="9.5" height="266" rx="1.5" fill="var(--slat-light)"/>
+      <rect x="531.2" y="6" width="2.3" height="266" rx="0.8" fill="var(--slat-edge)"/>
+    </g>
+
+    <!-- Subtle acoustic horizontal shadow rail clear of mug rim, booth sill, and clamp top -->
+    <rect x="6" y="244" width="548" height="28" fill="var(--wood-right)" opacity="0.22"/>
+    <line x1="6" y1="244" x2="554" y2="244" stroke="var(--gear-line)" stroke-width="1.3" stroke-opacity="0.26"/>
+
+    <!-- Minimalist framed acoustic wave print on upper-center wall -->
+    <g aria-hidden="true">
+      <rect x="294" y="23" width="66" height="50" rx="5" fill="var(--shadow-flat)" opacity="0.55"/>
+      <!-- Hanging wire V-cord anchoring frame cleanly to brass nail -->
+      <path d="M314 21 L324 14.5 L334 21" fill="none" stroke="var(--gear-line)" stroke-width="1.2" stroke-linejoin="round" stroke-opacity="0.72"/>
+      <rect x="291" y="20" width="66" height="50" rx="5" fill="var(--wood-left)" stroke="var(--gear-line)" stroke-width="1.8"/>
+      <rect x="297" y="26" width="54" height="38" rx="2.5" fill="var(--art-bg)" stroke="var(--gear-line)" stroke-width="1.1" stroke-opacity="0.45"/>
+      <g clip-path="url(#vs-art-clip)">
+        <circle cx="335" cy="39" r="8" fill="var(--gold)"/>
+        <path d="M296 55 Q311 35 325 48 T352 46" fill="none" stroke="var(--art-sun)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M296 60 Q312 47 327 56 T352 53" fill="none" stroke="var(--sage)" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <circle cx="324" cy="14.5" r="2.2" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1"/>
+    </g>
+
+    <!-- 3. Flat matte REC Studio Indicator Pill (upper right) -->
+    <g id="vs-rec-badge">
+      <rect x="429" y="21" width="102" height="34" rx="17" fill="var(--shadow-flat)" opacity="0.52"/>
+      <rect x="426" y="18" width="102" height="34" rx="17" fill="var(--rec-pill)" stroke="var(--gear-line)" stroke-width="2"/>
+      <!-- Flat matte pulsing REC dot & outer halo ring -->
+      <g id="anim-rec-dot">
+        <circle cx="452" cy="35" r="10.2" fill="var(--rec-dot)" opacity="0.22"/>
+        <circle cx="452" cy="35" r="6" fill="var(--rec-dot)"/>
+      </g>
+      <text x="469" y="40.2" fill="var(--ink)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="800" letter-spacing="0.14em">REC</text>
+    </g>
+
+    <!-- 4. Circular Oak Acoustic Booth Window with CC0 Open Peeps Speaker -->
+    <g id="vs-booth-window">
+      <!-- Flat matte cast shadow -->
+      <circle cx="153" cy="164" r="101" fill="var(--shadow-flat)" opacity="0.56"/>
+      <!-- Wooden sill ledge anchoring booth window to studio wall -->
+      <rect x="86" y="254" width="124" height="18" rx="4" fill="var(--wood-right)" stroke="var(--gear-line)" stroke-width="2"/>
+      <line x1="92" y1="260" x2="204" y2="260" stroke="var(--wood-top)" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+
+      <!-- Outer deep walnut bezel -->
+      <circle cx="148" cy="158" r="100" fill="var(--wood-right)" stroke="var(--gear-line)" stroke-width="2.2"/>
+      <!-- Inner warm oak chamfer ring -->
+      <circle cx="148" cy="158" r="93" fill="var(--wood-left)" stroke="var(--gear-line)" stroke-width="1.4" stroke-opacity="0.52"/>
+
+      <!-- Cream booth backing stays #FBF4E6 in dark mode so warm plum #2E1D2C hair pops! -->
+      <g clip-path="url(#vs-booth-clip)">
+        <rect x="58" y="68" width="180" height="180" fill="var(--booth-cream)"/>
+        <!-- Subtle acoustic cream wedge ribbing inside booth -->
+        <g stroke="#E3D2B6" stroke-width="1.4" opacity="0.55">
+          <line x1="80" y1="70" x2="80" y2="246"/>
+          <line x1="104" y1="70" x2="104" y2="246"/>
+          <line x1="128" y1="70" x2="128" y2="246"/>
+          <line x1="152" y1="70" x2="152" y2="246"/>
+          <line x1="176" y1="70" x2="176" y2="246"/>
+          <line x1="200" y1="70" x2="200" y2="246"/>
+          <line x1="224" y1="70" x2="224" y2="246"/>
+        </g>
+        <!-- Soft flat matte sunlit halo behind speaker -->
+        <circle cx="152" cy="148" r="64" fill="var(--booth-halo)" opacity="0.22"/>
+
+        <!-- Animated speaker + padded studio headphones group (rotates smoothly from neck base!) -->
+        <g id="anim-head-nod">
+          <!-- Far-side right earcup hugging cheek contour cleanly behind bangs with visible top slider tab -->
+          <g transform="translate(188.2, 152.5) rotate(8)">
+            <ellipse cx="0" cy="0" rx="7.6" ry="15.8" fill="var(--plum-cushion)" stroke="var(--plum-deep)" stroke-width="2"/>
+            <ellipse cx="2.6" cy="0" rx="3.8" ry="11.2" fill="var(--brass-dark)" stroke="var(--plum-deep)" stroke-width="1.4"/>
+          </g>
+
+          <!-- CC0 Open Peeps speaker portrait (Pablo Stanley, embedded verbatim!) -->
+          <g transform="translate(67, 81) scale(0.222)">
+            <g fill-rule="evenodd" clip-rule="evenodd"><path d="M705.3 1074a2351.1 2351.1 0 0 1-15.6-101c-1-7.7-2.5-16.4 2.7-22 7.3-8 14-14.8 14.8-26.2.8-10.7-2.8-22.4-5-32.8a809.4 809.4 0 0 0-17.3-64.7c-6.6-21.7-13.9-43.2-21.3-64.6-6.9-20-13.5-40.3-22.5-59.5-17-36.5-46-63.5-81.6-81.6-9-4.5-27-20.5-36.3-24-8.5-3.4-8.5 6.3-16.9 2.6-6.7-2.9-13-6.7-16.7-13.2-4-7-14.3-16.9-15.9-25-3.3-17.4.3-32.2-12-45.3a90 90 0 0 0-41.1-23.8c-33.7-9.3-78.5-2.8-98.8 28.5-9.7 14.9-13 33-26.2 45.1-11.4 10.7-8.8 18-23.6 23.4-.9.3-23.6-4.5-24.4-4.2-16.2-3.5-31.7 6.2-46.5 11.8a325.4 325.4 0 0 0-63 32.3 399.2 399.2 0 0 0-102.3 98.5 482.5 482.5 0 0 0-76.4 161c-1.7 6.4-3.5 13-1.5 19.4 1.7 5.3 5.4 9.2 9.8 12.4 6 4.3 18 7 17.7 15.7-.1 6.6-2.4 13.5-3.5 20-1.3 7.7-2.3 15.5-3.4 23.2-4.8 35.4-8.6 71-10.3 106.6a920 920 0 0 0-.5 106c.1 2.3.8 4.5 2 6.2-1 .4-1.2 2.4.1 2.7l2.7.5a12 12 0 0 0 7 2.4l5.5.2c19.3 4 38.6 7.9 58.1 10.8 23.8 3.5 47.6 6.3 71.5 8.7 49.2 4.8 98 3.2 147.1.6a1877 1877 0 0 1 147.4-2c49.2 1.4 98.4 3.5 147.6 4.4 55 1 110-.5 164.8-5 7.5-.5 12.2-6.5 10.7-14-8.9-44.7-19-89.1-27-134Z" fill="#e6b593"/><path d="m201 597.5 1.2-.4c14.5-5.7 29.6-14.8 45.4-11.4.5-.2 10.8 1.9 17.9 3.2l-6.7 7L247 598c40.7 67.1 88.8 100.7 144.3 100.7 55.5 0 97.7-33.6 126.4-100.7l4-1c.4 0 1 .2 1.5.4 9.3 3.6 27.4 19.6 36.3 24.1 35.6 18 64.5 45 81.6 81.6 8.7 18.6 15.2 38 21.8 57.5l.7 2c7.4 21.4 14.7 43 21.3 64.6 6.3 20.4 12 41 16.6 61.8l.7 2.9c2.2 10.4 5.8 22 5 32.8a29 29 0 0 1-3 10.7l-80.4 29 38.4 261.3c-35.1 1.5-70.3 2-105.5 1.3-49.2-.9-98.4-3-147.6-4.3-47.7-1.2-95.3-.7-143 1.7l-12 .6a946.3 946.3 0 0 1-139.5-1l-3.1-.3v-38.3l16.3-212.9-83-15.6-81.3-39.5a21.7 21.7 0 0 1-5.6-8.8c-1.9-6-.5-12 1-18l.5-1.3a492.8 492.8 0 0 1 76.4-161A399.3 399.3 0 0 1 138 629.7c19.8-13 40.9-23.9 63-32.3Z" fill="#8d3652"/><path d="M232.2 584.6c5.1-.3 10.3.6 15.4 1 .4.1.6.8 0 .9-9 1.9-18 4.5-26.9 7.1l-3.8 1.2c-10 3-19.8 6-29.6 10-19.4 7.9-37.8 18.5-54.8 30.8C67.2 682.8 20 754.3-9.9 828.3a526 526 0 0 0-24.3 77c-.4 1.6-2 5.4-1 7 .7 1.3 3.6 2.1 5 2.9l4.5 2.3 25.2 12.9 2.3 1.1c38 18.6 78.4 34.4 121 35.5l.4-3.7a342 342 0 0 1 9.9-60c.3-1 1.6-.6 1.7.3 3 23.1 2 46.4 1 69.7-1.8 41-4.3 82.2-6.5 123.3-1.2 20.6-2.6 41-3.9 61.7-1.3 20.5-1.7 41.6-4.7 62-.6 4.6-6 7-10 6.6-4.4-.5-7.9-4.5-8-9 0-11.9 1.5-24 2.4-35.8l2.5-33.8c3.1-41.1 6.8-82.2 10.2-123.3a4771 4771 0 0 1 3.8-43.7C76.4 979.8 34.2 963-6.1 943.5c-.6 13.2-2 26.5-3.4 39.6-3.8 36.8-7.1 73.6-9.6 110.5a2254.2 2254.2 0 0 0-4.2 92.7l-.2 7c0 4.4-.5 8.5-4.3 11.7-3.7 3.3-8.9 3.5-12.6 0-5-4.6-4.2-10.9-4-17.1a1675.6 1675.6 0 0 1 1.8-47.2 1321 1321 0 0 1 10.5-109.5l2-14c3.5-26 7.5-52.7 15.5-77.9-3.1-1.5-6.2-3-9.3-4.7-5.5-2.7-11.2-5.4-16.6-8.4-4.2-2.5-7.9-5.8-9-10.8-1.4-5.5.6-11.5 2-16.9v-.4a502 502 0 0 1 26.6-80 523.2 523.2 0 0 1 67.8-117 353.8 353.8 0 0 1 88.7-83.3 239 239 0 0 1 53.8-25.7 142.6 142.6 0 0 1 42.8-7.5Zm90.1-66c6-6.5 18.1.2 15.2 8.8a108.2 108.2 0 0 1-34.7 52A79.4 79.4 0 0 1 247 598l1.7 2.4a321.1 321.1 0 0 0 46.1 52.6c36 31.2 84.8 48 132 36 37.1-9.4 69.8-38.8 79.4-76.2-1.3.6-3 .9-4.8.5-7.7-1.7-15.3-9.8-20.3-15.6-5.3-6.3-9.5-13-12.6-20.7-5.6-14-7.4-32.1.3-45.7 1-1.7 3-.7 3.3 1l.3 2.5c1.5 12.7 3.3 25 9.3 36.6a76 76 0 0 0 18.2 23.1c2.6 2 5.8 3.6 8.1 6l.5.4c.6-5 4.1-7.3 7.6-7.2 3.3.2 7.3 1.6 8.8 2.3l.1.1a341 341 0 0 1 65.1 42 259 259 0 0 1 88.4 129c7.5 25.3 11.8 51.4 16.3 77.4l2.8 16c4.2 23.9 8.9 48.4 18.4 70.7 2.5 5.7.6 11.1-5.5 13.4A1493 1493 0 0 1 688 953c3.7 16 6 32.5 8.7 48.5 6 34.1 13.2 68 19.4 102 3.2 17.5 6.1 35 9.3 52.3l4.7 25.2 2.4 13.6.1.7c.5 2.4 1 4.9.4 7.3-.8 2.7-2.9 4.6-4.8 6.6-1.6 1.6-3.8 1.6-5.7.7l-.7-.3c-3.4-1.6-6-3.2-7.3-7-.7-2.5-1-5.2-1.5-7.7a3535.6 3535.6 0 0 1-7.8-43.6l-1.6-9.1c-5.2-31.4-10.2-62.9-12.8-94.5-1-14-2.3-28.1-3.5-42.2l-.9-10.5c-1.1-13.3-2.5-27-2.7-40.5l-4.5 1.6L657 964c-5.5 2-12.5 6-18.4 5.2-2.9-.3-5-1.2-6.8-2.9 2 28.8 4.8 57.4 8.5 86a1965.7 1965.7 0 0 0 22 135c.6 3.2 1.4 6.4 1.9 9.6.5 3.7-.5 5.9-2.5 9-1.7 2.4-5 3.7-7.8 2-3.6-2.3-5.5-4.3-6.5-8.4-1-3.7-1.6-7.6-2.3-11.4a1654.2 1654.2 0 0 1-11.4-65.2c-7.8-52-12.7-104.4-15.2-156.8a1388 1388 0 0 1-1.4-77.8c0-13.3.5-26.6 1.4-39.9 1-13.4 3-26.5 4.8-39.8 0-.5.7-.5.7 0 .8 14.9 2.1 29.8 2.8 44.7.6 14.3.9 28.5 1.4 42.8.6 18.7 1.5 37.5 2.7 56.2a9.6 9.6 0 0 1 8.5-3.1c4.7-1 9.7-3.4 14.1-5l16.8-5.5 26.4-8.7a679 679 0 0 1-18-80.8l-2-12.3c-4-24.2-8.5-48.5-15.8-72a229.8 229.8 0 0 0-34.8-68.2 370.2 370.2 0 0 0-52.7-55.3C557 627 539.7 614 523 600c.1.9.2 2 0 3-3.5 25.9-17 50-35.8 67.9-37.7 36-93.6 43.4-142 26.5-46.7-16.3-88-55-102.6-102.8-.3-.8.8-1 1.3-.5l2.4 3.3c0-.4.2-.9.7-1a129 129 0 0 0 46.6-29.2 100.2 100.2 0 0 0 21.3-33.3l.4-1c1.7-5 3.2-10.2 7-14.2Z" fill="#2e1d2c"/></g><g transform="matrix(.99789 0 0 1 156 62)"><g fill-rule="evenodd" clip-rule="evenodd"><path d="M120.4 26.5c63-3.4 118.9-21.1 163.2 18.5 0 0 71.8-53.6 83.8-33.2 8 13.7-3.1 32-.2 49 19.5 33 18.4 89.2 19.5 102.4 2.8 33.1 20.2 157.9 20.2 187.5 0 15.1-12.4 54.7-20.2 76.8-17.3 49-50.3 74-104.4 74-54 0-142.4-45.2-170.7-85.3-2.5-3.5-18.5 6.7-35.3-11C58 385.7 48 349 48 327c0-27.8-18-47.1-15.9-82.8 4.7-79.5 21-214 88.3-217.8Z" fill="#e6b593"/><path d="M367.4 11.6c8 13.7-3 32 0 49 7.4 12.7 11.9 29 14.6 44.8l-14.8 7.8-5.4.8c-88.2 13-144.6 24.7-169 35.1-24.6 10.5-54.5 47.5-89.7 110.8l-1 2-7 47.2-32 9.8-15 7.1c-.4-27.3-18-46.6-16-81.9 4.7-79.5 21-214 88.4-217.8 63-3.4 118.8-21.1 163.2 18.5C331.5 9.1 359.4-2 367.4 11.6Z" fill="#8d3652"/><path d="M113.4-66h2.5l2.7.4a22 22 0 0 1 12 6.8l.2.3a31 31 0 0 1 4.1 3.7l.7-.6 2-1.6c3-2.6 6.6-4.5 10.4-5.6l.5-.1h.3c2.7-1 5.6-1.4 8.4-1.4 3.5-.1 6.9.4 10 1.7 3.9 1.6 7.2 4 10 7 1.8 1.6 3.4 3.2 5 5a37.5 37.5 0 0 1 8.6 14.9 170.7 170.7 0 0 1 27-1.3 132.3 132.3 0 0 1 45.9 9.9c3.6 1.4 7.1 3.3 10.4 5.5l2.8 1.7 4.1 2.5c3.2 2 6.3 4.4 9.2 7A99.8 99.8 0 0 1 301.1 0c6.3 3.4 12 7.8 17.2 13a128.4 128.4 0 0 1 28.2-11.9 98.6 98.6 0 0 1 18.8-3.5l4.1-.3 1.8-.2h1.5c.4-.1 1 .9 1 1.3l.1.3.9 1h.8c.7 0 1.6 1.3 2.1 1.9l.4.4a4 4 0 0 1 1 2c.6 4.1 1 8.3 1.5 12.5.1 3.1 0 6.2-.5 9.3l-1.2 9-2 6.3-.7 2.4c-1.6 5.3-3.5 10.4-5.7 15.4 1.6 1.8 3.1 3.6 4.5 5.6l1 1 .4-.3c.5-.2.8 0 1.1.4 3.2 3 5.4 6.6 6.9 10.6l.8 2 .5 1.1a73.7 73.7 0 0 1 4.1 16.9 312 312 0 0 1 5.5 22 5 5 0 0 1-.2 3l.9 1 1.6 1.5c2.7 2.7 5.5 5.6 7.5 8.8 2 3.3 3.6 6.9 5.3 10.4l.3.8.8 1.5a37 37 0 0 1 4 14.6 30.3 30.3 0 0 1-1.9 15.6c-1 4.6-3.5 8.8-7.3 11.5-.9.8-1.7 1.5-2.7 2a8.4 8.4 0 0 1-6.8.9h-.3l-.8-.3c.4.3.6.7 0 1a5 5 0 0 1-1.6.5c.2.3.2.6-.2.8-1 .5-1.8.7-2.6.5l.2 1.4c1.3 10.5 2.5 12.6 3.5 24 .7 11.5 1.8 23 3.3 34.5l.5 4.2a444.4 444.4 0 0 0 10 56.8c1.5 4.4 2.5 8.8 3 13.4a133 133 0 0 1 1.8 14.1c1.1 3 1.7 6.1 1.7 9.3.1 4.2 0 8.4-.5 12.6-.2 4.4-.8 8.7-1.8 13a73.5 73.5 0 0 1-4.6 17 164.8 164.8 0 0 1-20.2 44c-5 7.8-10.3 15.4-16.4 22.4A153.4 153.4 0 0 1 304 504a99.8 99.8 0 0 1-47 2.8 96 96 0 0 1-19.5-4.7c-5.2-1.8-10-4-15-6.3a80 80 0 0 1-21.4-15.7c-.5-.4-.2-1 .4-1.2h.2l-.7-.7-.2-.1-.3-.3c-.4-.4 0-1.1.3-1.3h.5v-.2l-.1-.2h-.2c-.5-.5-.2-1.2.4-1.4h1.3l.2.1-.4-.3c-.6-.5-.4-1 .3-1.3.6 0 1.1.2 1.7.3h.4l.6.3-1-1c-.4-.2 0-1 .3-1.2.4-.3 1.2 0 1.6.3.9.1 2 .5 2.5.9l3.7 3.3c.8.3 1.5.6 2.1 1 1.4 1.5 3 2.8 4.5 4l1.1.8.6.4 6.6 3.9 24 8.1 1.2.3 7.7 1c5.2.5 10.3.5 15.4 0a106 106 0 0 0 30.1-6 141.3 141.3 0 0 0 29.3-15.4 181.4 181.4 0 0 0 19.8-17.5l.9-.8 5.3-6.3 1.6-1.9c6.6-8.1 12.5-17 17.7-26 5.2-9 9.5-18.5 13-28.3 1-3.5 2-7 2.8-10.6a58.3 58.3 0 0 0 3.3-15.8v-1.4l.1-.7a85.7 85.7 0 0 0 .6-8.4v-8.7l-.1-.8-.3-2-1.3-11.8-.6-4.5-.4-2.6-.2-1.5a99 99 0 0 0-1.7-8l-.3-1.1-1.8-8.8-2-8.6a681.6 681.6 0 0 1-9.8-73.1c-.7-8.6-1-17.3-1.2-26 0-.4.2-.7.6-.9v-1.6c-.1-1.5-.1.3-.2-1.4v-5.3c-5.3.4-8.9 0-14-.2h-1c-4.7-.3-9.4-.8-14-1.6 0 .3-.2.4-.5.5h-1.4l.2.7c0 .3-.1.5-.5.6h-1.3a30.2 30.2 0 0 1-10-1l-3-.8-7.5-2.4c-2.6-.6-5.3-.8-8-.1-3 .7-5.4 2-8.5 1.2l-1.8-.7h-.8c-3.2-.5-6-2.5-9-3.6a5 5 0 0 0-3.2.2l-.3.2-1 .7-1.2 1.5-.6.7a15 15 0 0 1-3.6 3.4 9.1 9.1 0 0 1-6.2 2.6c-1.3 0-2.7-.3-4-.7-5 1.6-10.3 1.9-15.3.4a22.1 22.1 0 0 1-8.3-3c-3.5 1.4-6.9 3.4-10.2 5l-.8.5A22.7 22.7 0 0 1 234 197a139.8 139.8 0 0 1-14.8-1.8l-.7-.1-2.4-.4-2-.4-1 .4c-8 3-16.7 5.4-24.8 3.3a22 22 0 0 1-10-3.9l-1.3-.8h-.1l-.1-.1a11 11 0 0 1-6.5-11.2c-.3-1.5-.3-3 0-4.6l-4.3 5a334.7 334.7 0 0 0-15.7 20.1l-1 1.6c-2.8 3.8-5.3 7.8-7.6 11.8l-7.3 12c-3.2 3.5-6.3 7.2-9.4 11l-1.2 1.5-4.4 5.7a116.5 116.5 0 0 0-13.4 24.3 97.3 97.3 0 0 0-5.2 20.7v1a60 60 0 0 0-.3 3.5l.7.5.7.3.6.1c1 .3 2.5 1 2.1 1.6l-1.9 3.7c.2.2.3.5.2.7l-4 7.4v.2l3.1 1.7c2 1.2 3.5 2.6 4.9 4.2 1.4.9 2.8 1.8 4 2.9a30.5 30.5 0 0 1 6.8 11.3c.3 1 .5 2.1.5 3.3-1.2 8.5-11 2.7-11.2 2a26 26 0 0 0-6.3-12.3l-.1-.1c-2-.9-4-1.8-6-2.4l-1 .1c.3.5.1 1-.6 1.1-3.1.6-6.3.8-9.5.5l-4.9-.7c-2 .8-4 1.8-5.7 3l-.6.4h-.1A38.8 38.8 0 0 0 60.7 341l-.3.7A55.7 55.7 0 0 0 66 380 316 316 0 0 0 76 395.2l3.4 4.5a172 172 0 0 1 6.9 6.8l3.1 1.7 1.3.4c2 1 4.1 1.5 6.4 1.6 3 .2 5.8-.2 8.6-1l.6-.3.4-.1c1.5-1 3-2.2 4.3-3.6.3-.3.8-.3 1.5-.2l1-1.1c.2-.3.6-.3.9 0 1-.2 3.5 1.3 2.8 2l-.3.6 1.3.7c2 .6 5.2 2.7 5 3.3h-.1c-.5 1-1.1 1.8-2 2.4l-.2.2-.6.4c.9.5 1.6 1.1 1.2 1.5l-.5 1 5 6.2c1.7 3.7 3.8 7 6.3 10.2 2 3.5 4.5 6.5 7.5 9.3l.7.7 6.7 4.5 1 .6c.5.3 1.4.7 1 1.5l-.2.2c1.5 1 3 1.9 4.6 2.7h.1c.6.5 1.4 1.2.6 1.7-.7.5-2.6-.8-3.5-1.4l-.6-.1.9.5.4.2c.4.3 2.1 1.4 1 1.9-.7 0-1.2-.1-1.7-.5l-1.8-.9c.2.3.2.6-.3.8a3 3 0 0 1-.5 0c1.2.8 2.4 1.5 3.7 2.1l.2.1c.5.4 1.3 1 .7 1.6-.7.6-2.6-.7-3-1l-1.5-.9a1 1 0 0 1-.4.1l1.3.8.6.4c.8.4 1.9 1 1.5 1.8-.4.7-1.6.1-2.3-.3l-.8-.5-.1-.1v.1c-.5.7-1.4.3-2 0l-.6-.4-2.6-1.6-1.3-.8a82.6 82.6 0 0 1-19.3-15.5c-4.1-4.7-7.3-10.1-10.3-15.6l.2-.6-1-2a29.6 29.6 0 0 1-14.7 0 37.3 37.3 0 0 1-15-6.1l-.7-.6c-1.9-1-3.6-2.2-5.2-3.6a87 87 0 0 1-14.8-16.1l-5.5-7.7a66 66 0 0 1-9.7-26.6 53.5 53.5 0 0 1 0-18.1l-1-.9c0 .3-.2.5-.3.4l-2.3-2.3a53.3 53.3 0 0 1-14-32.6c-.7-5.2 0-10.2.7-15.3 0-.3.2-.5.5-.7l.1-1.2a35.2 35.2 0 0 1-11-25.7c.2-3.2.8-6.4 2-9.3l.2-.3c-5.5-.9-9.9-4.8-13.2-9.6l-.8-.7c-6-5-10-12.2-12.8-19.7a46 46 0 0 1-3.9-13.9v-1a89 89 0 0 1-1.2-23 114.8 114.8 0 0 1-4-21.5v-.5l-.2-1v-.6a139 139 0 0 1 11-62.3l2.2-5.3.7-1.9c8-12.8 20-23.2 30-34.1 3.5-3.8-2.1-9.5-5.6-5.7C16 61.6 8.8 68.6 2.4 76a28.1 28.1 0 0 1-9.3-.8c-4.7-.7-9-2.6-12.8-5.4-5.2-2.4-9.7-7-10.1-13v-1.7c-.5-3 0-6 1.2-8.8a15.2 15.2 0 0 1 5.4-8l.1-.2.7-.6 1-.9a54.8 54.8 0 0 1-3.6-6.9 28.4 28.4 0 0 1-2.2-11.5l-.1-1.5c-.3-4 .2-8.1 1.7-11.8l.3-.9 1-2.5c1.5-3.1 3.6-5.8 6.2-8a25.6 25.6 0 0 1 8-5.3c2.2-1.2 5-2.2 7.2-2.3h.8c.2-5.7 1-12 3.2-17.2 1.3-3.7 3.3-7 6.3-9.5C9-42.6 11.2-44 13.9-45l.5-.2h.1a17 17 0 0 1 7.7-1.6A17.3 17.3 0 0 1 32.8-44l1.5-2.6c2-3.1 4.2-5.8 7-8.3l1-.8 4-3.3c3.2-2.1 6.6-3.8 10.2-4.8 4.1-1.5 8.5-2.2 12.8-2h1.5a38.6 38.6 0 0 1 23.8 10c.8-1 1.7-2 2.8-3l1-.8.7-.7c1.2-1 2.5-2 3.9-2.8 1.5-.9 3.2-1.5 5-1.9 1.7-.6 3.5-1 5.4-1ZM92.8 346.3c.2 0 9.5 3.4 14 5.7h.3c5.3 2.7 8 4.6 12.7 8 .3.3.6.6.6 1 0 4.9-1.2 11-5.3 8.2l-1.8-1-1-.6c-9-5.6-18.5-9.9-28.6-13-.7-.2 4.4-8 5.8-7.5-.8-.3 3.2-.8 3.3-.8Zm95-218.1a4591.5 4591.5 0 0 1-29.5 3 81.9 81.9 0 0 1-23.3-1.4c-1.4 1-2.8 2-4.2 2.8l-15.9 12.1c-10.6 8.4-21 17.3-30.4 27a176.8 176.8 0 0 0-38.2 59.4c-.7.4-1.3 1.2-1.5 2.4-1.5 9-5.8 17.4-7.4 26.4-1.5 9 .5 16.5 6.1 23.6 1.2 1.5 3.7 1.4 5.2.4.3.7 1.8.6 2.4-2.4 2.5-2.7 4.6-5.5 6-9 1-2.6-.7-4.4-2.9-4.7a136.8 136.8 0 0 1 16.2-36.6 151.8 151.8 0 0 1 16.5-20.5l1.2-1.4c.2-.2.5-.2 1 0l1-1.3c.4-.4.8-.2 1 0 .7 0 1.8.6 2.2.8.6.4.8.9.3 1.5l-.3.3c.7.2 1.4.6 1.9 1 1.8.4 4.4 2.1 4 2.7l-2.8 3c.8.5 1.3 1 1.1 1.3A122.8 122.8 0 0 0 64.3 290v.7c-.3 3.5-.3 13-.7 15.3A49.6 49.6 0 0 0 72 309l.8-.3a28.1 28.1 0 0 1 11.6-2h.6l2.1.1v-1.2c-.3 0-.4-.3-.4-.5a66.2 66.2 0 0 1 2.3-26.2 107 107 0 0 1 5.1-15.6c6-14.4 14.6-27.4 23.2-40.4 6.3-9.4 12.2-19 18.8-28.4 5.5-7.9 11.3-15.7 17.5-23a235 235 0 0 1 23.3-24.2c6.7-6 14-11 21.6-15.8.3-.2.8 0 1.2.4l1.2-.8.6-.3c.2-.1.4 0 .6.2l1.5-.8 1.2-.9c-5.7-.2-11.3-.7-16.9-1.2Zm70.5-66.7c-4.5-.9-9-1-13.7-.3-1.9.2-3.8.6-5.7 1 4.3 3.7 7.8 8.5 10 14 2.4 6-7.2 8.6-9.6 2.7-2.3-5.7-6.7-10-12-12.6l-3.3 2a36.4 36.4 0 0 0-10.6 14.3 41.4 41.4 0 0 0-1.5 8c-1 10.3 2 20.4 7 29.3h.3c4.5-2.5 9.3-4.6 14.2-6.3a132.6 132.6 0 0 1 40.1-18l1.2-.3 6.9-1.6 1.4-.2-.2-1.5a43.6 43.6 0 0 0-15.3-27v-.1c-1.7-1-3.5-1.8-5.3-2.4l-.7-.3-3.2-.7Zm-121.9-8.9a161.3 161.3 0 0 0-58.9 5.5l2.3 4.6c3.8 7.7 7.7 15.3 12.3 22.5a108.3 108.3 0 0 0 15.9 19.6c2 1.8 4.3 3.3 6.8 4.6 2 1.4 4 2.7 6.1 3.8l.8.4 7.5 2.9 1.2.3.6.2 1.2.2.8-.5.5-.2c.2-.1.4.1.4.3v.3l1-.6a31.3 31.3 0 0 0 9 2.2h.1v.1h1.1c7.5.8 15.1-.2 22.6-1.5 10.5-1 21-2.3 31.6-3.4.2 0 .3.1.3.3l.7-.1c1-.1 2 1.5 1.3 2l1.5 1.2h.3a43.5 43.5 0 0 1-3.4-8.9l-1-5.2a47.3 47.3 0 0 1-.6-8.5v-2.2l-6-2.1-17.6-2.2a249.4 249.4 0 0 0-22.4 2.1c-.3 0-1-.4-1.4-1l-1.7.2c-.9.1-1.8-1.6-.6-2l1.2-.5.7-.2h-.8c-1 0-2 .2-2.8.3-1.2.1-1-1.4-.1-1.8h.4c-.7-.5-1.3-1.7-.5-2l.2-.1 1.1-.5v-.3l-1.6.2c-.1 0 .6-1 1-1.3l.8-.2c0-.4.7-1.1 1-1.2a102.8 102.8 0 0 1 14.2-3.7c0-.2.2-.3.3-.3a68.4 68.4 0 0 1 32.6 3.7l1 .4 2.8 1.1a40.3 40.3 0 0 1 2.1-6l-1-.5c-.1.4-.6.7-.8.5-7-4.7-14.3-8.6-22-11.7a112.8 112.8 0 0 0-23.8-7.6c-6-1.6-12-2.7-18.3-3.2Zm229 16-2.6 4.2c-4.5 7-10 13.4-16.1 19.1a50 50 0 0 1 12.8 1.6c.2-.2.4-.3.6-.2l.7.5a52.6 52.6 0 0 1 15.5 7v-4.6a82 82 0 0 0-6.3-20.5v-.5c-1.3-2.3-2.9-4.6-4.6-6.7Zm1.3-56.8-6.2 1.5c-3.9.6-7.6 1.6-11.2 3a188 188 0 0 0-14.7 6c-9.3 4.3-18.1 9.7-26.1 16.1l-1.5 1.2a79.2 79.2 0 0 0-5.2 4.9l-5.2 5.6c-2.1 2.3-4.5 4.3-6.5 6.7l-1 1.5 1.1.4c1 .4.8 2.1-.1 1.9l-1-.3c.2.1.3.3.3.4 0 .5-.3 1.2-1 1l-.7-.3-.2 1h.2c.7.2 2 1.3 2 2 .2.5-.2 1-.8 1l-1.3-.6c.3.3.5.6.5.8 0 .5-.4 1.1-1 1a7 7 0 0 1-2.4-1.3c-.2.3-.5.5-.7.4l-.4-.1.3.3.2.2c2.7 3 5.1 6.2 7 9.8l.4-.3 2.8-2.2.3-.3.2-.2-2 .7c.1-.3.6-1 .8-1.1 3-2.6 6-4.8 9.5-6.6a141.6 141.6 0 0 1 24.5-10.2l2.7-.9c.2 0 .3 0 .3.2l.4-.1c.9-.3 2.3 1.2 1.7 1.9l1 .9.2.2h.3c.7-.3 1.9.8 2.6 1.6l.6.6c.4.5 1.3 1.4.2 1.8l-1.2.4c0 .3-.1.5-.5.7l-1.3.4.7.7.4.4c.5.5 1.5 1.5.6 2h-.1l-1.2.4c.1.4 0 .7-.5 1-7.1 2.4-14.2 5.2-21 8.5-5.1 2.8-10.6 5-16.3 6.3-.4.2-1.5-.5-1.9-1.2l-.8.2-.5.1a44 44 0 0 1 2.3 9.8l3.4-.2c7.7-.4 15.6-.2 23.3.7a93 93 0 0 0 11.7-8.2 100.3 100.3 0 0 0 24-31 78 78 0 0 0 8.6-34.8V17.4l-.6-5.7Zm-73.2 67-.8.2.4 1 1-.8c-.2 0-.4-.2-.6-.4Zm71.8-81.2c1.8-.6 3.2-.8 4.1-.3-1.4 0-2.7.2-4 .3Z" fill="#2e1d2c"/></g></g><g transform="translate(315 248)"><path fill-rule="evenodd" clip-rule="evenodd" d="M146.6 241a40.7 40.7 0 0 1-17.1-13.2c-1.5-2-2-4.2-1.6-6.2a8.9 8.9 0 0 1 9.6-7.2c1.9.3 3.7 1.3 5.2 3.5l.3.4a27 27 0 0 0 10 8.3c3.6 1.8 7.8 2.6 12.1 2.1 8.3-1 14-5.4 20-11.4l2.2-2.3c.5-.8 1.1-1.2 1.9-1.5a4 4 0 0 1 4.6 1.6c.4.7.7 1.5.6 2.5a25.7 25.7 0 0 1-8.5 16.2c-5.1 4.9-12 8.2-18.4 9.4-7.1 1.3-14.4.4-21-2.3Zm24.2-96.6c7.6 4.6 19 15.3 11 26.6-9.6 10-23.4-1.4-30.2-6.6-6.3-4-13.3 6.3-7.5 11 49 36.3 69-29.8 30.5-36.4-4.2-.8-5.8 4-3.8 5.4ZM83 102c.8-10.3 16.6-12.7 18.1-2.4a42 42 0 0 1-4.3 25.9c-4 7.9-14 4.2-14.7-3-1-9.7.3-14 .9-20.5Zm120-4.5c2.2-3 5.4-4.9 9.2-3.8 11.9 3.5 8.4 20.4 4.2 28.6-2.3 4.4-9.6 5.6-12.9 1.6-5.4-6.4-8-19.1-1.1-25.5l.6-1ZM96.6 56.8l1.9-.3c5.8-1 13-2 17.1 2.7 2.2 2.5 3 7 0 9.4-5.1 4.2-10.8 2.6-17 3-5.1.2-10 1-14.9 2.5C73 77 64.2 82.8 55 88.9c-1.2.8-2.4-.7-1.9-1.8a59.3 59.3 0 0 1 26-24.1 64 64 0 0 1 17.5-6.2Zm95.6-4.6 1.4.3c15.7 3.2 36 9.8 43.4 25.1.3 2.2 0 2.7-.3 3-.2.3-.4.7-1.4 1A36 36 0 0 1 226 78l-2.8-1.4a77.7 77.7 0 0 0-10.1-4.3c-7.5-2.4-15.1-4.1-23-5a9.4 9.4 0 0 1-4.5-1.8 7 7 0 0 1-2.6-4 7 7 0 0 1 .8-5.8 7.4 7.4 0 0 1 3.6-3.1c1.5-.6 3.2-.8 4.9-.4Z" fill="#2e1d2c"/></g><g transform="translate(279 400)"></g><g transform="translate(179 343)"></g><g transform="translate(203 303)"></g>
+          </g>
+
+          <!-- Clean continuous jawline bridge closing ragged Open Peeps ear-bottom stub softly into neck -->
+          <path d="M126.2 187.4 Q130.0 194.8 138.6 198.6" fill="none" stroke="var(--plum-deep)" stroke-width="2.5" stroke-linecap="round"/>
+
+          <!-- Over-ear studio headphone headband arcing cleanly above crown & outside bow tip -->
+          <path d="M113 144 C102 114 114 82 148 79 C179 76.5 193 94 190.2 132.5" fill="none" stroke="var(--plum-deep)" stroke-width="7.2" stroke-linecap="round"/>
+          <path d="M113 144 C102 114 114 82 148 79 C179 76.5 193 94 190.2 132.5" fill="none" stroke="var(--plum-cushion)" stroke-width="3.6" stroke-linecap="round"/>
+          <!-- Visible far-side right brass slider collar & yoke entering right earcup -->
+          <line x1="190.2" y1="133.5" x2="189.6" y2="140.5" stroke="var(--plum-deep)" stroke-width="4.4" stroke-linecap="round"/>
+          <line x1="190.2" y1="133.5" x2="189.6" y2="140.5" stroke="var(--brass-mid)" stroke-width="2.1" stroke-linecap="round"/>
+          <rect x="187.4" y="128.4" width="5.8" height="7.6" rx="1.8" fill="var(--brass-dark)" stroke="var(--plum-deep)" stroke-width="1.35" transform="rotate(5 190.3 132.2)"/>
+          <!-- Collinear brass slider yoke entering top center of left earcup -->
+          <line x1="114.4" y1="146.8" x2="118.0" y2="156.6" stroke="var(--plum-deep)" stroke-width="5.2" stroke-linecap="round"/>
+          <line x1="114.4" y1="146.8" x2="118.0" y2="156.6" stroke="var(--brass-mid)" stroke-width="2.6" stroke-linecap="round"/>
+          <rect x="110.2" y="139.6" width="6.4" height="9.2" rx="2" fill="var(--brass-dark)" stroke="var(--plum-deep)" stroke-width="1.4" transform="rotate(-19.5 113.4 144.2)"/>
+
+          <!-- Plush over-ear studio headphone cup seated cleanly over speaker's left ear -->
+          <g transform="translate(121.5, 173.5) rotate(-13)">
+            <ellipse cx="1.2" cy="0" rx="13.5" ry="20.2" fill="var(--plum-cushion)" stroke="var(--plum-deep)" stroke-width="2.1"/>
+            <ellipse cx="-2.4" cy="0" rx="9.8" ry="15.8" fill="var(--booth-accent)" stroke="var(--plum-deep)" stroke-width="2"/>
+            <ellipse cx="-3.8" cy="0" rx="6.0" ry="10.5" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="1.5"/>
+            <line x1="-5.4" y1="-4.5" x2="-2.2" y2="-4.5" stroke="var(--plum-deep)" stroke-width="1.3" stroke-linecap="round"/>
+            <line x1="-5.8" y1="0" x2="-1.8" y2="0" stroke="var(--plum-deep)" stroke-width="1.3" stroke-linecap="round"/>
+            <line x1="-5.4" y1="4.5" x2="-2.2" y2="4.5" stroke="var(--plum-deep)" stroke-width="1.3" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- Subtle flat matte acoustic-glass glint kept clearly away from hair bun -->
+        <g opacity="0.45" stroke="#FFFFFF" stroke-linecap="round">
+          <line x1="78" y1="126" x2="90" y2="112" stroke-width="4.2"/>
+          <line x1="74" y1="141" x2="81" y2="132" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- Crisp inner glass rim stroke -->
+      <circle cx="148" cy="158" r="86" fill="none" stroke="var(--plum-deep)" stroke-width="2.4"/>
+      <!-- 4 vintage brass bezel rivets centered on outer walnut bezel (r=96.5) -->
+      <g fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="1.2">
+        <circle cx="79.8" cy="89.8" r="2.9"/>
+        <circle cx="216.2" cy="89.8" r="2.9"/>
+        <circle cx="79.8" cy="226.2" r="2.9"/>
+        <circle cx="216.2" cy="226.2" r="2.9"/>
+      </g>
+    </g>
+
+    <!-- 5. Acoustic Sound-Wave Arcs (#anim-wave-1..4) centered on y=180 with generous pop-filter clearance -->
+    <g fill="none" stroke-linecap="round">
+      <path id="anim-wave-1" d="M253 166 Q263 180 253 194" stroke="var(--wave-a)" stroke-width="4"/>
+      <path id="anim-wave-2" d="M266 156 Q280 180 266 204" stroke="var(--wave-b)" stroke-width="3.6"/>
+      <path id="anim-wave-3" d="M280 146 Q298 180 280 214" stroke="var(--wave-a)" stroke-width="3.2"/>
+      <path id="anim-wave-4" d="M294 137 Q316 180 294 223" stroke="var(--wave-c)" stroke-width="2.6"/>
+    </g>
+
+    <!-- 6. Braided XLR Mic Cable looping cleanly from mic top boot down tangentially into continuous coil #1 -->
+    <g id="vs-mic-cable">
+      <path d="M377.4 102 C386 116 426 116 448 142 C466 164 472.6 212 471.4 254 C471.3 263 471.2 270 471.2 273" fill="none" stroke="var(--cable-outer)" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M377.4 102 C386 116 426 116 448 142 C466 164 472.6 212 471.4 254 C471.3 263 471.2 270 471.2 273" fill="none" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+    </g>
+
+    <!-- 7. Articulated Scissor-Arm Boom Mount sweeping from right desk clamp -->
+    <g id="vs-boom-arm">
+      <!-- Lower twin parallel struts: P0=(496, 250) -> P1=(490, 94), 14px c-to-c spacing -->
+      <line x1="489.0" y1="250.3" x2="483.0" y2="94.3" stroke="var(--gear-line)" stroke-width="6.4" stroke-linecap="round"/>
+      <line x1="489.0" y1="250.3" x2="483.0" y2="94.3" stroke="var(--plum-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="503.0" y1="249.7" x2="497.0" y2="93.7" stroke="var(--gear-line)" stroke-width="6.4" stroke-linecap="round"/>
+      <line x1="503.0" y1="249.7" x2="497.0" y2="93.7" stroke="var(--plum-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <!-- Lower helical tension spring centered cleanly inside open slot with brass anchor pins & rivets -->
+      <line x1="488.7" y1="228.3" x2="501.6" y2="227.8" stroke="var(--gear-line)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="488.7" y1="228.3" x2="501.6" y2="227.8" stroke="var(--brass-mid)" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="485.0" y1="132.3" x2="498.0" y2="131.8" stroke="var(--gear-line)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="485.0" y1="132.3" x2="498.0" y2="131.8" stroke="var(--brass-mid)" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M495.15 228.02 L495.04 225.02 L497.68 220.91 L491.77 212.94 L497.05 204.53 L491.14 196.55 L496.42 188.14 L490.51 180.16 L495.79 171.75 L489.88 163.77 L495.16 155.36 L489.25 147.38 L494.53 138.97 L491.58 135.08 L491.46 132.09" fill="none" stroke="var(--brass-mid)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="488.2" cy="228.3" r="1.4" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="502.1" cy="227.8" r="1.4" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="484.5" cy="132.3" r="1.4" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="498.4" cy="131.8" r="1.4" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+
+      <!-- Upper twin parallel struts: P1=(490, 94) -> P2=(379, 88), 13px c-to-c spacing -->
+      <line x1="490.4" y1="87.5" x2="379.4" y2="81.5" stroke="var(--gear-line)" stroke-width="6.4" stroke-linecap="round"/>
+      <line x1="490.4" y1="87.5" x2="379.4" y2="81.5" stroke="var(--plum-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="489.6" y1="100.5" x2="378.6" y2="94.5" stroke="var(--gear-line)" stroke-width="6.4" stroke-linecap="round"/>
+      <line x1="489.6" y1="100.5" x2="378.6" y2="94.5" stroke="var(--plum-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <!-- Upper brass tension rod anchored squarely to cross-pins between twin struts -->
+      <line x1="475.7" y1="99.2" x2="476.3" y2="87.3" stroke="var(--gear-line)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="475.7" y1="99.2" x2="476.3" y2="87.3" stroke="var(--brass-mid)" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="392.7" y1="94.7" x2="393.3" y2="82.8" stroke="var(--gear-line)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="392.7" y1="94.7" x2="393.3" y2="82.8" stroke="var(--brass-mid)" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="476.0" y1="93.2" x2="393.0" y2="88.8" stroke="var(--brass-mid)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="476.3" cy="86.8" r="1.35" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="475.7" cy="99.7" r="1.35" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="393.3" cy="82.3" r="1.35" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+      <circle cx="392.7" cy="95.2" r="1.35" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="0.9"/>
+
+      <!-- Pop-filter curved gooseneck entering top ferrule collinearly at +8 deg -->
+      <path d="M374 89.5 C344 91 334.6 118 330.5 148.2" fill="none" stroke="var(--gear-line)" stroke-width="5.6" stroke-linecap="round"/>
+      <path d="M374 89.5 C344 91 334.6 118 330.5 148.2" fill="none" stroke="var(--plum-cushion)" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- Elbow pivot wheel P1=(490, 94) -->
+      <circle cx="490" cy="94" r="11.5" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="2"/>
+      <circle cx="490" cy="94" r="6.4" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="1.5"/>
+      <line x1="486" y1="94" x2="494" y2="94" stroke="var(--plum-deep)" stroke-width="1.5" stroke-linecap="round"/>
+
+      <!-- Collinear brass mount stem from wrist P2=(379, 88) dead into mic XLR top boot -->
+      <line x1="378.8" y1="88" x2="376.2" y2="107" stroke="var(--gear-line)" stroke-width="6.4" stroke-linecap="round"/>
+      <line x1="378.8" y1="88" x2="376.2" y2="107" stroke="var(--brass-mid)" stroke-width="3.2" stroke-linecap="round"/>
+      <!-- Wrist pivot joint P2=(379, 88) -->
+      <circle cx="379" cy="88" r="9.2" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="2"/>
+      <circle cx="379" cy="88" r="4.6" fill="var(--brass-mid)" stroke="var(--plum-deep)" stroke-width="1.3"/>
+    </g>
+
+    <!-- 8. Detailed Vintage Brass & Plum Studio Condenser Microphone (inverted, grille centered dead-on y=180!) -->
+    <g transform="translate(368, 162) rotate(8)">
+      <!-- Top XLR barrel & strain-relief boot (top center maps to 377.0, 97.6) -->
+      <rect x="-6.5" y="-58" width="13" height="15" rx="3" fill="var(--brass-dark)" stroke="var(--gear-line)" stroke-width="1.8"/>
+      <rect x="-4" y="-65" width="8" height="8" rx="2" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="1.5"/>
+
+      <!-- Rear half of shock-mount brass cage rings & exact tangent side posts -->
+      <ellipse cx="0" cy="-22" rx="25" ry="7.5" fill="none" stroke="var(--brass-dark)" stroke-width="3.4"/>
+      <ellipse cx="0" cy="-6" rx="25" ry="7.5" fill="none" stroke="var(--brass-dark)" stroke-width="3.4"/>
+      <line x1="-25" y1="-22" x2="-25" y2="-6" stroke="var(--brass-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="25" y1="-22" x2="25" y2="-6" stroke="var(--brass-mid)" stroke-width="3.4" stroke-linecap="round"/>
+
+      <!-- Elastic shock suspension bands anchored fully to outer cage posts -->
+      <g stroke="var(--coral)" stroke-width="2.1" stroke-linecap="round">
+        <line x1="-24.6" y1="-20.5" x2="-13" y2="-9"/>
+        <line x1="24.6" y1="-20.5" x2="13" y2="-9"/>
+        <line x1="-24.6" y1="-7.5" x2="-13" y2="-19"/>
+        <line x1="24.6" y1="-7.5" x2="13" y2="-19"/>
+      </g>
+
+      <!-- Tapered matte plum condenser microphone chassis -->
+      <path d="M-13 -42 H13 L15 -4 H-15 Z" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-9 -40 H-3 L-4 -6 H-11 Z" fill="var(--plum-mid)"/>
+      <!-- Upper brass collar ring -->
+      <rect x="-15" y="-44" width="30" height="5.5" rx="2" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.5"/>
+      <circle cx="0" cy="-25" r="3" fill="var(--gold)"/>
+
+      <!-- Vintage Brass & Gold Capsule Mesh Grille (divider clipped cleanly inside border!) -->
+      <g clip-path="url(#vs-mic-mesh-clip)">
+        <rect x="-15" y="-4" width="30" height="44" rx="13" fill="var(--brass-mid)"/>
+        <rect x="-15" y="-4" width="11" height="44" fill="var(--gold)"/>
+        <rect x="8" y="-4" width="8" height="44" fill="var(--brass-dark)"/>
+        <g stroke="var(--plum-deep)" stroke-width="1.25" opacity="0.65">
+          <line x1="-16" y1="4" x2="16" y2="4"/>
+          <line x1="-16" y1="10" x2="16" y2="10"/>
+          <line x1="-16" y1="16" x2="16" y2="16"/>
+          <line x1="-16" y1="22" x2="16" y2="22"/>
+          <line x1="-16" y1="28" x2="16" y2="28"/>
+          <line x1="-16" y1="34" x2="16" y2="34"/>
+          <line x1="-8" y1="-4" x2="-8" y2="40" opacity="0.5"/>
+          <line x1="0" y1="-4" x2="0" y2="40" opacity="0.5"/>
+          <line x1="8" y1="-4" x2="8" y2="40" opacity="0.5"/>
+        </g>
+        <rect x="-16" y="16" width="32" height="3.2" fill="var(--brass-dark)" opacity="0.9"/>
+        <line x1="-15" y1="17.6" x2="15" y2="17.6" stroke="var(--plum-deep)" stroke-width="1.5"/>
+      </g>
+      <rect x="-15" y="-4" width="30" height="44" rx="13" fill="none" stroke="var(--gear-line)" stroke-width="2"/>
+      <!-- Lower brass collar ring drawn over capsule seam so capsule seats inside collar -->
+      <rect x="-17" y="-7.5" width="34" height="7" rx="2.5" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.6"/>
+
+      <!-- Front half of circular shock-mount suspension ring + knurled thumbscrew -->
+      <path d="M-25 -22 A25 7.5 0 0 0 25 -22" fill="none" stroke="var(--brass-mid)" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M-25 -6 A25 7.5 0 0 0 25 -6" fill="none" stroke="var(--brass-mid)" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M24.5 -14 H34" stroke="var(--brass-mid)" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="31" y="-21" width="6.5" height="14" rx="2.5" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="1.6"/>
+    </g>
+
+    <!-- 9. Circular Pop-Filter Mesh Disc aligned parallel (+8 deg) dead-level in front of brass capsule (y=180)! -->
+    <g transform="translate(326, 180) rotate(8)">
+      <ellipse cx="0" cy="0" rx="10" ry="28" fill="var(--pop-mesh)" opacity="0.82"/>
+      <g clip-path="url(#vs-pop-mesh-clip)" stroke="var(--coral)" stroke-width="0.9" opacity="0.38">
+        <line x1="-8" y1="-21" x2="8" y2="-21"/>
+        <line x1="-8" y1="-14" x2="8" y2="-14"/>
+        <line x1="-8" y1="-7" x2="8" y2="-7"/>
+        <line x1="-8" y1="0" x2="8" y2="0"/>
+        <line x1="-8" y1="7" x2="8" y2="7"/>
+        <line x1="-8" y1="14" x2="8" y2="14"/>
+        <line x1="-8" y1="21" x2="8" y2="21"/>
+        <line x1="-3.5" y1="-25" x2="-3.5" y2="25"/>
+        <line x1="3.5" y1="-25" x2="3.5" y2="25"/>
+      </g>
+      <ellipse cx="0" cy="0" rx="10" ry="28" fill="none" stroke="var(--gear-line)" stroke-width="2.1"/>
+      <ellipse cx="0" cy="0" rx="7.6" ry="25" fill="none" stroke="var(--brass-mid)" stroke-width="1.1" opacity="0.85"/>
+      <!-- Machined brass clamp collar & ferrule wrapping pop-filter top rim cleanly -->
+      <rect x="-2.4" y="-33.2" width="4.8" height="4.2" rx="1.2" fill="var(--brass-dark)" stroke="var(--gear-line)" stroke-width="1.3"/>
+      <rect x="-4.4" y="-30.4" width="8.8" height="6.8" rx="2" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.5"/>
+    </g>
+
+    <!-- 10. Warm Studio Oak Desk Top & Fascia -->
+    <rect x="6" y="272" width="548" height="22" fill="var(--wood-top)" stroke="var(--gear-line)" stroke-width="1.9"/>
+    <g stroke="var(--wood-right)" stroke-width="1.4" stroke-linecap="round" opacity="0.35">
+      <line x1="26" y1="280" x2="106" y2="280"/>
+      <line x1="36" y1="286" x2="92" y2="286"/>
+      <line x1="452" y1="281" x2="532" y2="281"/>
+    </g>
+    <rect x="6" y="294" width="548" height="60" fill="var(--wood-left)" stroke="var(--gear-line)" stroke-width="1.9"/>
+    <rect x="6" y="338" width="548" height="16" fill="var(--wood-right)"/>
+    <line x1="6" y1="338" x2="554" y2="338" stroke="var(--gear-line)" stroke-width="1.4" stroke-opacity="0.45"/>
+
+    <!-- Heavy Desk C-Clamp holding the boom mount firmly at P0=(496, 250) -->
+    <g id="vs-desk-clamp">
+      <!-- Vertical C-spine & lower jaw drawn cleanly around desk top lip (y=272..294) -->
+      <rect x="478" y="276" width="12" height="27" rx="2" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="1.8"/>
+      <!-- Upper brass thrust screw shaft + flush pressure pad seated right beneath slab underside (y=294) -->
+      <line x1="496" y1="296.5" x2="496" y2="302" stroke="var(--gear-line)" stroke-width="6.6" stroke-linecap="round"/>
+      <line x1="496" y1="296.5" x2="496" y2="302" stroke="var(--brass-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="490.8" y="294.2" width="10.4" height="3.6" rx="1.2" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.3"/>
+      <!-- Lower jaw wrapping screw shaft with machined collar boss -->
+      <rect x="476" y="300" width="34" height="9" rx="3" fill="var(--plum-mid)" stroke="var(--gear-line)" stroke-width="1.8"/>
+      <rect x="491.5" y="298.8" width="9" height="2.4" rx="0.9" fill="var(--brass-dark)" stroke="var(--gear-line)" stroke-width="1.1"/>
+      <!-- Inked lower brass T-handle screw & rounded end knobs -->
+      <line x1="496" y1="309" x2="496" y2="320.5" stroke="var(--gear-line)" stroke-width="6.6" stroke-linecap="round"/>
+      <line x1="496" y1="309" x2="496" y2="320.5" stroke="var(--brass-mid)" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="491.5" y="307.6" width="9" height="2.6" rx="0.9" fill="var(--brass-dark)" stroke="var(--gear-line)" stroke-width="1.1"/>
+      <line x1="486" y1="320.5" x2="506" y2="320.5" stroke="var(--gear-line)" stroke-width="6.8" stroke-linecap="round"/>
+      <line x1="486" y1="320.5" x2="506" y2="320.5" stroke="var(--brass-mid)" stroke-width="3.6" stroke-linecap="round"/>
+      <circle cx="485.5" cy="320.5" r="2.7" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.3"/>
+      <circle cx="506.5" cy="320.5" r="2.7" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.3"/>
+      <!-- Upper mount block & desk jaw cleanly seated flush on oak top (y=272) -->
+      <rect x="480" y="248" width="32" height="26" rx="5" fill="var(--plum-deep)" stroke="var(--gear-line)" stroke-width="1.9"/>
+      <rect x="487" y="244" width="18" height="8.5" rx="3" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.6"/>
+      <circle cx="496" cy="260.5" r="4.2" fill="var(--brass-dark)" stroke="var(--gear-line)" stroke-width="1.3"/>
+      <circle cx="496" cy="260.5" r="1.6" fill="var(--gold)"/>
+      <rect x="476" y="270" width="40" height="9" rx="3" fill="var(--plum-mid)" stroke="var(--gear-line)" stroke-width="1.8"/>
+    </g>
+
+    <!-- 11. Continuous Flat-Resting Coiled XLR Helix on oak desk flowing seamlessly from drop cable into console XLR plug! -->
+    <g id="vs-desk-coils">
+      <!-- Grounded soft contact shadows directly beneath each resting coil loop -->
+      <ellipse cx="460.4" cy="287.3" rx="7.0" ry="2.5" fill="var(--desk-shadow)" opacity="0.55"/>
+      <ellipse cx="449.8" cy="287.3" rx="7.0" ry="2.5" fill="var(--desk-shadow)" opacity="0.55"/>
+      <ellipse cx="439.2" cy="287.3" rx="7.0" ry="2.5" fill="var(--desk-shadow)" opacity="0.55"/>
+      <ellipse cx="428.6" cy="287.3" rx="7.0" ry="2.5" fill="var(--desk-shadow)" opacity="0.55"/>
+      <ellipse cx="418.0" cy="287.3" rx="7.0" ry="2.5" fill="var(--desk-shadow)" opacity="0.55"/>
+      <!-- Back arches drawn first (butt outer, round core extended only into front splice to prevent subpixel AA seam) -->
+      <g fill="none" stroke="var(--cable-outer)" stroke-width="4.4" stroke-linecap="butt">
+        <path d="M449.50 279.50 C448.62 276.04 451.64 272.90 455.05 272.90 C458.46 272.90 461.48 276.04 460.60 279.50"/>
+        <path d="M438.90 279.50 C438.02 276.04 441.04 272.90 444.45 272.90 C447.86 272.90 450.88 276.04 450.00 279.50"/>
+        <path d="M428.30 279.50 C427.42 276.04 430.44 272.90 433.85 272.90 C437.26 272.90 440.28 276.04 439.40 279.50"/>
+        <path d="M417.70 279.50 C416.82 276.04 419.84 272.90 423.25 272.90 C426.66 272.90 429.68 276.04 428.80 279.50"/>
+      </g>
+      <g fill="none" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round">
+        <path d="M449.50 279.50 C448.62 276.04 451.64 272.90 455.05 272.90 C458.46 272.90 461.48 276.04 460.60 279.50"/>
+        <path d="M438.90 279.50 C438.02 276.04 441.04 272.90 444.45 272.90 C447.86 272.90 450.88 276.04 450.00 279.50"/>
+        <path d="M428.30 279.50 C427.42 276.04 430.44 272.90 433.85 272.90 C437.26 272.90 440.28 276.04 439.40 279.50"/>
+        <path d="M417.70 279.50 C416.82 276.04 419.84 272.90 423.25 272.90 C426.66 272.90 429.68 276.04 428.80 279.50"/>
+      </g>
+      <!-- Continuous vertical entry connector + front arches + C1-tangent exit lead wire (round core eliminates all subpixel AA hairlines) -->
+      <g fill="none" stroke-linecap="butt">
+        <path d="M471.20 269.50 C471.20 274.00 471.50 277.00 471.20 279.50 C470.32 282.96 465.53 286.10 460.35 286.10 C455.17 286.10 450.38 282.96 449.50 279.50" stroke="var(--cable-outer)" stroke-width="4.4"/>
+        <path d="M471.20 269.50 C471.20 274.00 471.50 277.00 471.20 279.50 C470.32 282.96 465.53 286.10 460.35 286.10 C455.17 286.10 450.38 282.96 449.50 279.50" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M460.60 279.50 C459.72 282.96 454.93 286.10 449.75 286.10 C444.57 286.10 439.78 282.96 438.90 279.50" stroke="var(--cable-outer)" stroke-width="4.4"/>
+        <path d="M460.60 279.50 C459.72 282.96 454.93 286.10 449.75 286.10 C444.57 286.10 439.78 282.96 438.90 279.50" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M450.00 279.50 C449.12 282.96 444.33 286.10 439.15 286.10 C433.97 286.10 429.18 282.96 428.30 279.50" stroke="var(--cable-outer)" stroke-width="4.4"/>
+        <path d="M450.00 279.50 C449.12 282.96 444.33 286.10 439.15 286.10 C433.97 286.10 429.18 282.96 428.30 279.50" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M439.40 279.50 C438.52 282.96 433.73 286.10 428.55 286.10 C423.37 286.10 418.58 282.96 417.70 279.50" stroke="var(--cable-outer)" stroke-width="4.4"/>
+        <path d="M439.40 279.50 C438.52 282.96 433.73 286.10 428.55 286.10 C423.37 286.10 418.58 282.96 417.70 279.50" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M428.80 279.50 C427.92 282.96 423.13 286.10 417.95 286.10 C406.00 286.10 403.50 316.00 392.00 316.00" stroke="var(--cable-outer)" stroke-width="4.4"/>
+        <path d="M428.80 279.50 C427.92 282.96 423.13 286.10 417.95 286.10 C406.00 286.10 403.50 316.00 392.00 316.00" stroke="var(--cable-core)" stroke-width="1.9" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- 12. Low-Profile Bottom Studio Audio Console & 6 Stylized Equalizer Bars (#anim-eq-1..6) -->
+    <g id="vs-studio-console">
+      <rect x="115" y="289" width="276" height="58" rx="12" fill="var(--desk-shadow)" opacity="0.65"/>
+      <rect x="112" y="284" width="276" height="58" rx="12" fill="var(--console-body)" stroke="var(--gear-line)" stroke-width="2"/>
+      <rect x="122" y="290" width="256" height="4" rx="2" fill="var(--console-face)"/>
+
+      <!-- Left rotary gain / monitor knobs with radially symmetric non-colliding studio dial ticks -->
+      <g>
+        <g stroke="var(--dial-tick)" stroke-width="1.25" stroke-linecap="round">
+          <line x1="124.86" y1="308.20" x2="122.89" y2="306.82"/>
+          <line x1="129.72" y1="303.94" x2="128.61" y2="301.81"/>
+          <line x1="136.00" y1="302.40" x2="136.00" y2="300.00"/>
+          <line x1="142.28" y1="303.94" x2="143.39" y2="301.81"/>
+          <line x1="147.14" y1="308.20" x2="149.11" y2="306.82"/>
+          <line x1="158.86" y1="308.20" x2="156.89" y2="306.82"/>
+          <line x1="163.72" y1="303.94" x2="162.61" y2="301.81"/>
+          <line x1="170.00" y1="302.40" x2="170.00" y2="300.00"/>
+          <line x1="176.28" y1="303.94" x2="177.39" y2="301.81"/>
+          <line x1="181.14" y1="308.20" x2="183.11" y2="306.82"/>
+        </g>
+        <circle cx="136" cy="316" r="10.2" fill="var(--console-face)" stroke="var(--gear-line)" stroke-width="1.6"/>
+        <circle cx="136" cy="316" r="7.0" fill="var(--brass-mid)"/>
+        <line x1="136" y1="316" x2="140" y2="310.5" stroke="var(--plum-deep)" stroke-width="2" stroke-linecap="round"/>
+
+        <circle cx="170" cy="316" r="10.2" fill="var(--console-face)" stroke="var(--gear-line)" stroke-width="1.6"/>
+        <circle cx="170" cy="316" r="7.0" fill="var(--plum-cushion)"/>
+        <line x1="170" y1="316" x2="167" y2="310.2" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+
+        <circle cx="136" cy="333" r="2.5" fill="var(--eq-sage)"/>
+        <circle cx="170" cy="333" r="2.5" fill="var(--gold)" opacity="0.88"/>
+      </g>
+
+      <!-- Recessed Equalizer Meter Bay (exact 10px L/R and 5px T/B symmetry) -->
+      <rect x="192" y="299" width="120" height="34" rx="6" fill="var(--console-bay)" stroke="var(--gear-line)" stroke-width="1.4" stroke-opacity="0.6"/>
+      <g fill="var(--console-face)" opacity="0.42">
+        <rect x="202" y="304" width="10" height="24" rx="3.5"/>
+        <rect x="220" y="304" width="10" height="24" rx="3.5"/>
+        <rect x="238" y="304" width="10" height="24" rx="3.5"/>
+        <rect x="256" y="304" width="10" height="24" rx="3.5"/>
+        <rect x="274" y="304" width="10" height="24" rx="3.5"/>
+        <rect x="292" y="304" width="10" height="24" rx="3.5"/>
+      </g>
+
+      <!-- 6 stylized equalizer bars (#anim-eq-1..6) bottom-aligned at y=328 -->
+      <rect id="anim-eq-1" class="eq-bar" x="202" y="317" width="10" height="11" rx="3.5" fill="var(--eq-sage)"/>
+      <rect id="anim-eq-2" class="eq-bar" x="220" y="309" width="10" height="19" rx="3.5" fill="var(--eq-sage)"/>
+      <rect id="anim-eq-3" class="eq-bar" x="238" y="304" width="10" height="24" rx="3.5" fill="var(--eq-gold)"/>
+      <rect id="anim-eq-4" class="eq-bar" x="256" y="307" width="10" height="21" rx="3.5" fill="var(--eq-gold)"/>
+      <rect id="anim-eq-5" class="eq-bar" x="274" y="312" width="10" height="16" rx="3.5" fill="var(--eq-coral)"/>
+      <rect id="anim-eq-6" class="eq-bar" x="292" y="319" width="10" height="9" rx="3.5" fill="var(--berry)"/>
+
+      <!-- Right horizontal fader slider -->
+      <rect x="322" y="313" width="34" height="6" rx="3" fill="var(--console-bay)" stroke="var(--gear-line)" stroke-width="1.1" stroke-opacity="0.6"/>
+      <rect x="336" y="306" width="11" height="20" rx="3" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.5"/>
+      <line x1="341.5" y1="310" x2="341.5" y2="322" stroke="var(--plum-deep)" stroke-width="1.4" stroke-linecap="round"/>
+
+      <!-- Console right XLR socket + inserted tactile right-angle plug barrel -->
+      <circle cx="372" cy="316" r="7.2" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.6"/>
+      <circle cx="372" cy="316" r="3.6" fill="var(--plum-deep)"/>
+      <rect x="372" y="313.2" width="6.2" height="5.6" rx="1.4" fill="var(--brass-mid)" stroke="var(--gear-line)" stroke-width="1.2"/>
+      <rect x="377" y="312.2" width="15.5" height="7.6" rx="2.4" fill="var(--plum-mid)" stroke="var(--gear-line)" stroke-width="1.5"/>
+    </g>
+
+    <!-- Warm matte ceramic coffee mug tucked quietly at far left desk edge -->
+    <g aria-hidden="true">
+      <ellipse cx="52" cy="282.5" rx="13.5" ry="3.0" fill="var(--desk-shadow)" opacity="0.55"/>
+      <path d="M40 264 C32 264 32 276 40 276" fill="none" stroke="var(--gear-line)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M40 264 C32 264 32 276 40 276" fill="none" stroke="var(--terra)" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="40" y="256" width="24" height="26" rx="4.5" fill="var(--terra)" stroke="var(--gear-line)" stroke-width="1.8"/>
+      <ellipse cx="52" cy="256" rx="12" ry="3.2" fill="var(--booth-cream)" stroke="var(--gear-line)" stroke-width="1.5"/>
+      <ellipse cx="52" cy="256.3" rx="9.3" ry="1.9" fill="var(--wood-right)"/>
+      <path d="M48 249 Q45 244 49 239" fill="none" stroke="var(--ink)" stroke-opacity="0.3" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M56 248 Q59 243 55 237" fill="none" stroke="var(--ink)" stroke-opacity="0.26" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Crisp outer editorial card stroke -->
+  <rect x="6" y="6" width="548" height="348" rx="22" fill="none" stroke="var(--card-line)" stroke-width="2" stroke-opacity="0.72"/>
+</svg>

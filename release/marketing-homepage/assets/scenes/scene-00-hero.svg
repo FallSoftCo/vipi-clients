@@ -1,0 +1,822 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" width="1440" height="820" role="img" aria-labelledby="hero-scene-title" class="sc-00">
+  <title id="hero-scene-title">Vipi editorial morning horizon backdrop with floating rooftop and cafe terrace vignettes</title>
+  <style>
+.sc-00 {
+      --bg:#FBF4E6;
+      --wall:#F4EAD6;
+      --wall-shade:#E9DCC3;
+      --floor:#E3D2B4;
+      --ink:#2E1D2C;
+      --ink-soft:#634F5E;
+      --paper:#FFFDF8;
+      --gold:#F5CC6B;
+      --gold-lit:#FFE588;
+      --gold-shade:#DDA133;
+      --coral:#EEAE9B;
+      --terra:#D67A63;
+      --terra-shade:#B85F4A;
+      --sage:#2E6F53;
+      --sage-lit:#9AC0A2;
+      --sage-mid:#6E9E7A;
+      --mint:#D4E5CA;
+      --berry:#8D3652;
+      --wood-top:#C99870;
+      --wood-left:#B3815A;
+      --wood-right:#8F6242;
+      --sky:#F4E9D4;
+      --water:#B9D4C9;
+      --shadow-ink:#2E1D2C;
+      --sun-glint:#FFFDF8;
+    }
+@media (prefers-color-scheme: dark) {.sc-00 {
+        --bg:#1B141C;
+        --wall:#241B26;
+        --wall-shade:#1D151F;
+        --floor:#2F2331;
+        --ink:#F7ECE0;
+        --ink-soft:#CCB8C4;
+        --paper:#2D222F;
+        --gold:#F5CC6B;
+        --gold-lit:#FFF0AA;
+        --gold-shade:#C9922A;
+        --coral:#D98F7C;
+        --terra:#B86352;
+        --terra-shade:#914B3E;
+        --sage:#73C59E;
+        --sage-lit:#569E7B;
+        --sage-mid:#3D7A5E;
+        --mint:#243C31;
+        --berry:#F49AAE;
+        --wood-top:#8A6144;
+        --wood-left:#6E4B34;
+        --wood-right:#523624;
+        --sky:#211824;
+        --water:#2D5C4E;
+        --shadow-ink:#09060A;
+        --sun-glint:#FFF6D6;
+      }
+
+    }
+.sc-00 .ink {
+      stroke: var(--ink);
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-00 .ink-md {
+      stroke: var(--ink);
+      stroke-width: 1.25;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-00 .ink-fine {
+      stroke: var(--ink-soft);
+      stroke-width: 1.05;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-00 .ink-whisper {
+      stroke: var(--ink-soft);
+      stroke-width: 0.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+.sc-00 .glyph {
+      font-family: Georgia, "Hiragino Kaku Gothic ProN", "Noto Sans Arabic", "Noto Sans", serif;
+      fill: var(--ink);
+      opacity: 0.86;
+    }
+.sc-00 .cloud-outline {
+      stroke: var(--ink-soft);
+      stroke-width: 1.15;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-opacity: 0.42;
+    }
+
+  
+</style>
+
+  <!-- Depth plane: deep horizon orbital arcs & route nodes (subtle parallax) -->
+  <g id="hero-plane-arc">
+    <!-- Bottom horizon orbital arcs & subtle astrolabe bead markers (strictly below y=620 in center) -->
+    <g id="horizon-arcs" fill="none">
+    <!-- Whisper corner rising curves framing floating vignettes -->
+    <path d="M-20 622 Q 210 648 384 736" stroke="var(--ink-soft)" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 6" stroke-linecap="round"/>
+    <path d="M1460 622 Q 1230 648 1056 736" stroke="var(--ink-soft)" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 6" stroke-linecap="round"/>
+
+    <!-- Primary sweeping orbital latitudes (raised slightly to stay crisp at 16:9) -->
+    <path d="M-40 730 Q 720 598 1480 730" stroke="var(--ink-soft)" stroke-opacity="0.22" stroke-width="1.05" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <path d="M-40 768 Q 720 628 1480 768" stroke="var(--ink-soft)" stroke-opacity="0.28" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M-40 806 Q 720 658 1480 806" stroke="var(--ink-soft)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="10 8 2 8" stroke-linecap="round"/>
+
+    <!-- Delicate cartographic tick notches strictly perpendicular to middle arc -->
+    <g stroke="var(--ink-soft)" stroke-opacity="0.24" stroke-width="1" stroke-linecap="round">
+      <path d="M166.3 730.1 L167.7 740.0"/>
+      <path d="M461.7 701.1 L462.3 711.1"/>
+      <path d="M720.0 693.0 L720.0 703.0"/>
+      <path d="M978.3 701.1 L977.7 711.1"/>
+      <path d="M1273.7 730.1 L1272.3 740.0"/>
+    </g>
+
+    <!-- Tiny matte risograph dot markers snapped precisely onto the orbital arcs -->
+    <circle cx="173.2" cy="698.2" r="3" fill="var(--water)" stroke="var(--ink-soft)" stroke-opacity="0.38" stroke-width="0.9"/>
+    <circle cx="264.0" cy="723.2" r="3.8" fill="var(--gold)" stroke="var(--ink-soft)" stroke-opacity="0.4" stroke-width="0.9"/>
+    <circle cx="340.0" cy="680.5" r="2.2" fill="var(--coral)" opacity="0.85"/>
+    <circle cx="386.0" cy="746.3" r="2.6" fill="var(--sage-mid)" opacity="0.68"/>
+    <circle cx="462.0" cy="706.1" r="3.2" fill="var(--paper)" stroke="var(--ink-soft)" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="538.0" cy="667.8" r="2.1" fill="var(--gold-shade)" opacity="0.72"/>
+    <circle cx="720.0" cy="698.0" r="4.6" fill="var(--paper)" stroke="var(--ink-soft)" stroke-opacity="0.45" stroke-width="1.05"/>
+    <circle cx="720.0" cy="698.0" r="1.8" fill="var(--berry)" opacity="0.78"/>
+    <circle cx="902.0" cy="667.8" r="2.1" fill="var(--sage-mid)" opacity="0.72"/>
+    <circle cx="978.0" cy="706.1" r="3.2" fill="var(--paper)" stroke="var(--ink-soft)" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="1054.0" cy="746.3" r="2.6" fill="var(--coral)" opacity="0.72"/>
+    <circle cx="1100.0" cy="680.5" r="2.2" fill="var(--water)" opacity="0.85"/>
+    <circle cx="1176.0" cy="723.2" r="3.8" fill="var(--coral)" stroke="var(--ink-soft)" stroke-opacity="0.4" stroke-width="0.9"/>
+    <circle cx="1266.8" cy="698.2" r="3" fill="var(--gold)" stroke="var(--ink-soft)" stroke-opacity="0.38" stroke-width="0.9"/>
+
+    <!-- Whisper outer-edge risograph dust dots -->
+    <g fill="var(--gold)" opacity="0.52">
+      <circle cx="34" cy="368" r="2.2"/>
+      <circle cx="294" cy="400" r="1.8"/>
+      <circle cx="1150" cy="422" r="1.9"/>
+      <circle cx="1410" cy="336" r="2.3"/>
+    </g>
+    <g fill="var(--coral)" opacity="0.42">
+      <circle cx="62" cy="288" r="1.9"/>
+      <circle cx="1378" cy="602" r="2.1"/>
+      <circle cx="118" cy="624" r="1.7"/>
+    </g>
+    <g fill="var(--water)" opacity="0.52">
+      <circle cx="282" cy="566" r="2"/>
+      <circle cx="1158" cy="574" r="2.1"/>
+    </g>
+    </g>
+  </g>
+
+  <!-- Depth plane: sky (dawn glow, sun, clouds, birds — slowest parallax) -->
+  <g id="hero-plane-sky">
+    <!-- Subtle left dawn companion glow arcs peeking delicately from upper-left margin -->
+  <g id="dawn-arc-left" opacity="0.86">
+    <circle cx="-18" cy="176" r="126" fill="none" stroke="var(--gold-shade)" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="3 6"/>
+    <circle cx="-18" cy="176" r="96" fill="var(--coral)" opacity="0.14"/>
+    <circle cx="-18" cy="176" r="68" fill="var(--gold)" opacity="0.24"/>
+    <circle cx="-18" cy="176" r="42" fill="var(--gold-lit)" opacity="0.5"/>
+  </g>
+
+  <!-- Animated upper-right rising warm morning sun disc arcs -->
+  <g id="anim-sun">
+    <circle cx="1406" cy="146" r="154" fill="none" stroke="var(--gold-shade)" stroke-opacity="0.34" stroke-width="1.05" stroke-dasharray="3 6"/>
+    <circle cx="1406" cy="146" r="120" fill="var(--coral)" opacity="0.18"/>
+    <circle cx="1406" cy="146" r="88" fill="var(--gold)" opacity="0.46"/>
+    <circle cx="1406" cy="146" r="58" fill="var(--gold-lit)" opacity="0.86" stroke="var(--gold-shade)" stroke-opacity="0.42" stroke-width="1.1"/>
+    <!-- Delicate radial morning rays fanning outside top nav -->
+    <g stroke="var(--gold-shade)" stroke-opacity="0.48" stroke-width="1.25" stroke-linecap="round">
+      <path d="M1324 102 L1312 95"/>
+      <path d="M1308 134 L1288 131"/>
+      <path d="M1314 169 L1301 172"/>
+      <path d="M1332 200 L1320 208"/>
+      <path d="M1362 224 L1354 237"/>
+      <path d="M1398 236 L1397 254"/>
+    </g>
+    <!-- Whisper sun-lit crescent inner arc (never turns dark in dark mode) -->
+    <path d="M1364 118 A 50 50 0 0 0 1362 174" fill="none" stroke="var(--sun-glint)" stroke-opacity="0.72" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+
+  <!-- Animated upper-left softly layered stylized clouds -->
+  <g id="anim-cloud-l">
+    <!-- Back pale mist band -->
+    <path d="M-12 146 H156 A10 10 0 0 0 166 136 A16 16 0 0 0 144 121 A24 24 0 0 0 104 104 A28 28 0 0 0 54 109 A20 20 0 0 0 18 119 A16 16 0 0 0 -12 132 Z" fill="var(--sky)" opacity="0.95"/>
+    <!-- Primary risograph pillow cloud -->
+    <path d="M-14 172 H222 A10.5 10.5 0 0 0 232 161 A18 18 0 0 0 208 144 A22 22 0 0 0 171 131 A30 30 0 0 0 116 121 A24 24 0 0 0 74 134 A20 20 0 0 0 38 142 A18 18 0 0 0 -14 156 Z" fill="var(--paper)"/>
+    <!-- Flat underside shadow band + soft inner dawn rim strictly tucked inside contour -->
+    <path d="M-13 166 H230.2 A10.5 10.5 0 0 1 222 171.2 H-13 Z" fill="var(--wall-shade)" opacity="0.72"/>
+    <path d="M-10 170.4 H222" fill="none" stroke="var(--coral)" stroke-opacity="0.18" stroke-width="1.0" stroke-linecap="round"/>
+    <path d="M-14 172 H222 A10.5 10.5 0 0 0 232 161 A18 18 0 0 0 208 144 A22 22 0 0 0 171 131 A30 30 0 0 0 116 121 A24 24 0 0 0 74 134 A20 20 0 0 0 38 142 A18 18 0 0 0 -14 156 Z" fill="none" class="cloud-outline"/>
+    <!-- Delicate interior puff curve -->
+    <path d="M122 136 Q 138 126 154 137" fill="none" stroke="var(--wall-shade)" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Detached tiny cloud wisp (smooth rounded bottom-left corner!) -->
+    <path d="M250 158 H291.5 A6.5 6.5 0 0 0 298 151.5 A10 10 0 0 0 284 142 A13 13 0 0 0 260 144 A9 9 0 0 0 244.5 151.5 A6.5 6.5 0 0 0 250 158 Z" fill="var(--paper)" opacity="0.94"/>
+    <path d="M245.5 154.2 H297.2 A6.5 6.5 0 0 1 291.5 157.3 H250 A6.5 6.5 0 0 1 245.5 154.2 Z" fill="var(--wall-shade)" opacity="0.58"/>
+    <path d="M250 158 H291.5 A6.5 6.5 0 0 0 298 151.5 A10 10 0 0 0 284 142 A13 13 0 0 0 260 144 A9 9 0 0 0 244.5 151.5 A6.5 6.5 0 0 0 250 158 Z" fill="none" opacity="0.94" class="cloud-outline"/>
+  </g>
+
+  <!-- Animated upper-right softly layered stylized clouds crossing lower sun edge -->
+  <g id="anim-cloud-r">
+    <!-- Far soft mist cloud (rounded bottom-left & higher opacity so sun never bleeds sharply across straight base) -->
+    <path d="M1204 154 H1452 V132 A18 18 0 0 0 1420 120 A24 24 0 0 0 1374 114 A28 28 0 0 0 1326 126 A18 18 0 0 0 1290 134 A16 16 0 0 0 1256 142 A12 12 0 0 0 1202 146 A6 6 0 0 0 1204 154 Z" fill="var(--sky)" opacity="0.95"/>
+    <!-- Foreground matte cloud (smooth rounded left base + tucked underside shadow & warm dawn rim) -->
+    <path d="M1227 198 H1454 V172 A18 18 0 0 0 1422 162 A26 26 0 0 0 1372 154 A28 28 0 0 0 1322 160 A22 22 0 0 0 1280 168 A16 16 0 0 0 1248 176 A14 14 0 0 0 1218.2 189 A9 9 0 0 0 1227 198 Z" fill="var(--paper)"/>
+    <path d="M1219.2 192.2 H1454 V197.2 H1227 A8.5 8.5 0 0 1 1219.2 192.2 Z" fill="var(--wall-shade)" opacity="0.72"/>
+    <path d="M1227 196.4 H1448" fill="none" stroke="var(--gold)" stroke-opacity="0.2" stroke-width="1.0" stroke-linecap="round"/>
+    <path d="M1227 198 H1454 V172 A18 18 0 0 0 1422 162 A26 26 0 0 0 1372 154 A28 28 0 0 0 1322 160 A22 22 0 0 0 1280 168 A16 16 0 0 0 1248 176 A14 14 0 0 0 1218.2 189 A9 9 0 0 0 1227 198 Z" fill="none" class="cloud-outline"/>
+    <path d="M1324 170 Q 1342 159 1360 171" fill="none" stroke="var(--wall-shade)" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Small drifting puff closer inward (smooth rounded bottom-left corner!) -->
+    <path d="M1152.5 184 H1197.5 A6.5 6.5 0 0 0 1204 177.5 A11 11 0 0 0 1188 167 A13 13 0 0 0 1164 170 A8 8 0 0 0 1146.5 177.5 A6.5 6.5 0 0 0 1152.5 184 Z" fill="var(--paper)" opacity="0.94"/>
+    <path d="M1147.6 180.2 H1203 A6.5 6.5 0 0 1 1197.5 183.3 H1152.5 A6.5 6.5 0 0 1 1147.6 180.2 Z" fill="var(--wall-shade)" opacity="0.58"/>
+    <path d="M1152.5 184 H1197.5 A6.5 6.5 0 0 0 1204 177.5 A11 11 0 0 0 1188 167 A13 13 0 0 0 1164 170 A8 8 0 0 0 1146.5 177.5 A6.5 6.5 0 0 0 1152.5 184 Z" fill="none" opacity="0.94" class="cloud-outline"/>
+  </g>
+
+  <!-- Soft bird silhouettes near left rooftop -->
+  <g id="anim-bird-1" fill="none" stroke="var(--ink)" stroke-opacity="0.62" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M242 269 Q 250 261 257 268 Q 264 259 274 265"/>
+  </g>
+  <g id="anim-bird-2" fill="none" stroke="var(--ink)" stroke-opacity="0.48" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 220 Q 204 214 210 219 Q 216 212 224 217"/>
+  </g>
+  </g>
+
+  <!-- Depth plane: left rooftop home + waving friend + left ribbon (drifts left/up) -->
+  <g id="hero-plane-left">
+  <!-- Animated woven calligraphic speech ribbon drifting up gracefully clear of roof & chimney -->
+  <g id="anim-ribbon-l">
+    <!-- Closed tapered mint silk ribbon -->
+    <path d="M96 356 C 72 320, 82 280, 128 258 C 158 244, 162 224, 134 196 C 170 218, 178 246, 144 268 C 100 294, 90 326, 96 356 Z" fill="var(--mint)" opacity="0.82"/>
+    <path d="M96 356 C 78 322, 89 286, 136 263 C 166 246, 168 223, 138 199" fill="none" stroke="var(--sage-lit)" stroke-opacity="0.45" stroke-width="1" stroke-linecap="round"/>
+    <!-- Secondary intertwined coral silk thread clearing roof edge cleanly -->
+    <path d="M101 344 C 142 320, 166 290, 138 262 C 114 238, 108 220, 128 199" fill="none" stroke="var(--coral)" stroke-width="1.35" stroke-linecap="round" opacity="0.62"/>
+    <!-- Closed tapered warm gold-lit silk fold carrying script glyphs -->
+    <path d="M99 351 C 84 316, 100 284, 142 262 C 174 244, 174 221, 148 198 C 178 218, 184 246, 150 268 C 108 292, 94 320, 99 351 Z" fill="var(--gold-lit)" opacity="0.62"/>
+    <path d="M99 351 C 88 318, 103 288, 145 265 C 174 247, 178 222, 151 200" fill="none" stroke="var(--ink-soft)" stroke-opacity="0.32" stroke-width="0.95" stroke-linecap="round"/>
+    <!-- Tasteful calligraphic script glyphs nested cleanly along the ribbon -->
+    <text x="101" y="315" font-size="14" text-anchor="middle" class="glyph" font-family="'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', Georgia, sans-serif" transform="rotate(-8 101 315)">あ</text>
+    <text x="122" y="280" font-size="14" font-style="italic" text-anchor="middle" class="glyph" transform="rotate(6 122 280)">é</text>
+    <text x="155" y="246" font-size="17" text-anchor="middle" class="glyph" font-family="'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro', serif">ع</text>
+    <text x="151" y="213" font-size="13.5" font-style="italic" text-anchor="middle" class="glyph" transform="rotate(6 151 213)">ñ</text>
+    <!-- Whisper calligraphic rhythm dots -->
+    <circle cx="110" cy="303" r="1.4" fill="var(--berry)" opacity="0.65"/>
+    <circle cx="139" cy="270" r="1.3" fill="var(--sage)" opacity="0.68"/>
+    <circle cx="168" cy="228" r="1.25" fill="var(--gold-shade)" opacity="0.72"/>
+  </g>
+
+  <!-- LEFT EDGE VIGNETTE: Charming floating isometric rooftop cluster -->
+  <g id="vignette-rooftop">
+    <!-- Subtle floating drop shadow & delicate plumb guides below island (true shadow tint in both themes!) -->
+    <ellipse cx="164" cy="648" rx="88" ry="15" fill="var(--shadow-ink)" opacity="0.1"/>
+    <ellipse cx="164" cy="648" rx="58" ry="9" fill="var(--shadow-ink)" opacity="0.08"/>
+    <path d="M86 574 V628 M242 576 V626" stroke="var(--ink-soft)" stroke-opacity="0.18" stroke-width="0.9" stroke-dasharray="2 5" stroke-linecap="round"/>
+
+    <!-- Floating isometric stone/clay cutaway island base -->
+    <polygon points="156,458 276,518 170,571 50,511" fill="var(--floor)" class="ink"/>
+    <!-- Subtle isometric terrace paving grid lines -->
+    <g stroke="var(--ink-soft)" stroke-opacity="0.18" stroke-width="0.9">
+      <path d="M196,478 L90,531 M236,498 L130,551"/>
+      <path d="M116,478 L236,538 M84,494 L204,554"/>
+    </g>
+    <!-- Upper stone fascia -->
+    <polygon points="50,511 170,571 170,585 50,525" fill="var(--wall-shade)" class="ink"/>
+    <polygon points="170,571 276,518 276,532 170,585" fill="var(--wood-top)" class="ink"/>
+    <!-- Lower warm terracotta cutaway strata -->
+    <polygon points="50,525 170,585 170,599 50,539" fill="var(--coral)" class="ink"/>
+    <polygon points="170,585 276,532 276,546 170,599" fill="var(--terra)" class="ink"/>
+    <!-- Clean flush underside plinth bevel (exact ±0.5 isometric slopes snapped to bottom corners!) -->
+    <polygon points="50,539 170,599 170,608 58,552" fill="var(--terra-shade)" class="ink-md"/>
+    <polygon points="170,599 276,546 268,559 170,608" fill="var(--wood-right)" class="ink-md"/>
+
+    <!-- Building A: Tall corner townhouse -->
+    <g id="rooftop-house-a">
+      <!-- Lit front-left wall (+v face) -->
+      <polygon points="102,493 166,525 166,417 102,385" fill="var(--paper)" class="ink"/>
+      <!-- Subtle horizontal plaster lines on lit wall -->
+      <g stroke="var(--ink-soft)" stroke-opacity="0.12" stroke-width="0.9">
+        <path d="M106,406 L162,434 M106,436 L162,464 M106,466 L162,494"/>
+      </g>
+      <!-- Shaded right gable wall (+u face) -->
+      <polygon points="166,525 220,498 220,390 193,369.5 166,417" fill="var(--wall-shade)" class="ink"/>
+      <!-- Subtle gable attic shadow eaves trim -->
+      <path d="M167,418 L193,372 L219,392" fill="none" stroke="var(--shadow-ink)" stroke-opacity="0.16" stroke-width="1.8"/>
+      <!-- Arched French balcony door on lit wall shifted right for crisp clearance behind waving hand -->
+      <path d="M132,447 L132,421 A9.5,11.5 0 0 1 148,429 L148,455 Z" fill="var(--gold)" class="ink-md"/>
+      <path d="M134.8,445.5 L134.8,423.5 A6.8,8.2 0 0 1 145.2,428.8 L145.2,450.5 Z" fill="var(--gold-lit)" opacity="0.72"/>
+      <path d="M140,420.5 V451 M132,436 L148,444" fill="none" stroke="var(--ink)" stroke-width="1"/>
+      <!-- Tiny wood ledge -->
+      <polygon points="128,446 152,458 150,461 126,449" fill="var(--wood-left)" class="ink-fine"/>
+      <!-- Shuttered tall window on shaded gable wall -->
+      <polygon points="184,462 202,453 202,429 184,438" fill="var(--gold)" class="ink-md"/>
+      <polygon points="187,459 199,453 199,433 187,439" fill="var(--gold-lit)" opacity="0.58"/>
+      <path d="M193,433.5 V457.5 M184,450 L202,441" fill="none" stroke="var(--ink)" stroke-width="1"/>
+      <!-- Shutters flanking gable window -->
+      <polygon points="178,465 184,462 184,438 178,441" fill="var(--sage-mid)" class="ink-fine"/>
+      <polygon points="202,453 208,450 208,426 202,429" fill="var(--sage-mid)" class="ink-fine"/>
+      <!-- Tiny stone sill -->
+      <polygon points="180,464 206,451 206,455 180,468" fill="var(--wall)" class="ink-fine"/>
+      <!-- Circular attic oculus window -->
+      <ellipse cx="193" cy="404" rx="7.5" ry="9" fill="var(--gold-lit)" class="ink-md"/>
+      <path d="M193,395 V413 M186,407 L200,400" fill="none" stroke="var(--ink)" stroke-width="1"/>
+      <!-- Shaded lower doorway facing right courtyard -->
+      <path d="M185,515.5 L185,492 A8,9 0 0 1 199,485 L199,508.5 Z" fill="var(--wood-right)" class="ink-md"/>
+      <circle cx="195.5" cy="500" r="1.1" fill="var(--gold-lit)"/>
+      <!-- Tiny back stone step -->
+      <polygon points="181,517 203,506 209,509 187,520" fill="var(--wall)" class="ink-fine"/>
+
+      <!-- Pitched terracotta tiled roof with slight overhang -->
+      <polygon points="124,333 198,370 231,394.5 157,357.5" fill="var(--terra-shade)" class="ink"/>
+      <polygon points="124,333 198,370 165,427.5 91,390.5" fill="var(--terra)" class="ink"/>
+      <!-- Subtle scalloped tile courses -->
+      <g fill="none" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="0.95" stroke-linecap="round">
+        <path d="M115,349 L189,386"/>
+        <path d="M107,363 L181,400"/>
+        <path d="M99,377 L173,414"/>
+        <path d="M138,340 L108,399"/>
+        <path d="M156,349 L126,408"/>
+        <path d="M174,358 L144,417"/>
+      </g>
+      <!-- Eave trim beam -->
+      <polygon points="91,390.5 165,427.5 165,431.5 91,394.5" fill="var(--terra-shade)" class="ink-fine"/>
+      <!-- Ridge cap highlight strip snapped exactly to roof corners -->
+      <path d="M124,333 L198,370" stroke="var(--coral)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M124,333 L198,370" stroke="var(--ink)" stroke-width="1.35" stroke-linecap="round"/>
+
+      <!-- Miniature terracotta chimney saddle-flashed cleanly across roof ridge & back slope -->
+      <polygon points="152,347.5 164,353.5 164,330 152,324" fill="var(--wall)" class="ink-md"/>
+      <polygon points="164,353.5 173,360.2 173,325.5 164,330" fill="var(--wall-shade)" class="ink-md"/>
+      <polygon points="150,323 164,330 175.5,324.2 161.5,317.2" fill="var(--terra-shade)" class="ink-md"/>
+      <!-- Delicate chimney cap lip & whisper smoke curl -->
+      <path d="M150,323 L164,330 L175.5,324.2" fill="none" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M166,315 C 169,307 175,304 176.5,297 C 177.5,292 181,289 184,287" fill="none" stroke="var(--ink-soft)" stroke-opacity="0.22" stroke-width="1.05" stroke-linecap="round"/>
+    </g>
+
+    <!-- Corner courtyard stepped planter & tiny rooftop olive/lemon sapling (tucked cleanly inside deck & clear of door step!) -->
+    <g id="rooftop-tree">
+      <!-- Subtle flat ground shadow under planter -->
+      <polygon points="213,522 235,533 249,526 227,515" fill="var(--shadow-ink)" opacity="0.1"/>
+      <!-- Raised timber planter box nestled cleanly inside right terrace (7px clear of deck edge!) -->
+      <polygon points="226,502 248,513 234,520 212,509" fill="var(--wood-top)" class="ink-md"/>
+      <polygon points="212,509 234,520 234,531 212,520" fill="var(--wood-left)" class="ink-md"/>
+      <polygon points="234,520 248,513 248,524 234,531" fill="var(--wood-right)" class="ink-md"/>
+      <!-- Soil inset -->
+      <polygon points="226,505 242.5,513.2 234,517.5 217.5,509.2" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.85"/>
+      <!-- Subtle soil mound & curved trunk with soft wood branches tucked behind canopy -->
+      <ellipse cx="230" cy="511.5" rx="4.2" ry="1.6" fill="var(--wood-left)" opacity="0.6"/>
+      <path d="M230 511.5 C 231 499 229.5 491 231 478" fill="none" stroke="var(--wood-right)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M230.5 494 C 234 490 237 487 239.5 484 M230 491 C 226.5 487 224 484 222 482" fill="none" stroke="var(--wood-right)" stroke-width="1.9" stroke-linecap="round"/>
+      <!-- Complete unobstructed organic 4-lobe botanical canopy -->
+      <circle cx="221.5" cy="477" r="9.2" fill="var(--sage-mid)" class="ink-md"/>
+      <circle cx="239.5" cy="478" r="9.2" fill="var(--sage)" class="ink-md"/>
+      <circle cx="231" cy="474" r="9.5" fill="var(--sage-mid)"/>
+      <circle cx="230.5" cy="467.5" r="11.2" fill="var(--sage-lit)" class="ink-md"/>
+      <!-- Tiny delicate lemon fruit dots & gentle leaf highlight stroke -->
+      <circle cx="226" cy="468.5" r="1.9" fill="var(--gold)"/>
+      <circle cx="236" cy="473.5" r="1.8" fill="var(--gold-lit)"/>
+      <circle cx="220" cy="480" r="1.6" fill="var(--gold)"/>
+      <path d="M227.5 462 Q 232 458.5 236.5 463" fill="none" stroke="var(--ink)" stroke-opacity="0.24" stroke-width="1" stroke-linecap="round"/>
+      <!-- Small upright foreground round terracotta pot at deck right-front (true vertical axis!) -->
+      <ellipse cx="187" cy="555.5" rx="6.2" ry="2.4" fill="var(--shadow-ink)" opacity="0.11"/>
+      <path d="M181.6,544.5 L183.2,554.0 A3.9,1.7 0 0 0 190.8,554.0 L192.4,544.5 Z" fill="var(--terra)" class="ink-md"/>
+      <path d="M181.0,543.5 L181.2,545.8 A5.8,2.2 0 0 0 192.8,545.8 L193.0,543.5 Z" fill="var(--terra-shade)" class="ink-fine"/>
+      <ellipse cx="187" cy="543.5" rx="5.8" ry="2.4" fill="var(--wood-right)" class="ink-fine"/>
+      <path d="M186.2 543.2 C 181.8 535.5 180.5 529.5 183.2 525.5 C 186.8 529.5 187.8 536.5 186.2 543.2 Z" fill="var(--sage-mid)" class="ink-fine"/>
+      <path d="M187.8 543.2 C 191.6 534.5 194.2 529.5 196.8 527.5 C 194.2 534.5 191.4 539.5 187.8 543.2 Z" fill="var(--sage-lit)" class="ink-fine"/>
+      <path d="M187 543.0 C 186.2 534 187.4 527.5 189.8 524.2 C 190.5 530.5 189.2 537.5 187 543.0 Z" fill="var(--sage)" class="ink-fine"/>
+    </g>
+
+    <!-- Building B: Lower cozy wing + striped awning + potted balcony rooftop -->
+    <g id="rooftop-balcony">
+      <!-- Lit lower wall (+v face) -->
+      <polygon points="78,511 122,533 122,481 78,459" fill="var(--paper)" class="ink"/>
+      <!-- Shaded lower wall (+u face) -->
+      <polygon points="122,533 152,518 152,466 122,481" fill="var(--wall-shade)" class="ink"/>
+      <!-- Balcony rooftop floor deck -->
+      <polygon points="108,444 152,466 122,481 78,459" fill="var(--wall)" class="ink"/>
+      <!-- Terracotta coping edge on balcony -->
+      <polygon points="78,459 122,481 122,485 78,463" fill="var(--terra)" class="ink-fine"/>
+      <polygon points="122,481 152,466 152,470 122,485" fill="var(--terra-shade)" class="ink-fine"/>
+
+      <!-- Tiny arched bakery/café door clearly visible beneath raised awning -->
+      <path d="M89,516.5 L89,499 A7,8 0 0 1 101,505 L101,522.5 Z" fill="var(--wood-left)" class="ink-md"/>
+      <circle cx="98" cy="513" r="1.05" fill="var(--gold-lit)"/>
+      <!-- Tiny sunlit window beside door -->
+      <polygon points="106,519 116,524 116,510 106,505" fill="var(--gold)" class="ink-fine"/>
+
+      <!-- Striped coral & cream balcony awning raised above door arch with filled scalloped valance -->
+      <polygon points="75,475 121,498 114,505 68,482" fill="var(--sun-glint)"/>
+      <polygon points="75,475 84.2,479.6 77.2,486.6 68,482" fill="var(--coral)"/>
+      <polygon points="93.4,484.2 102.6,488.8 95.6,495.8 86.4,491.2" fill="var(--coral)"/>
+      <polygon points="111.8,493.4 121,498 114,505 104.8,500.4" fill="var(--coral)"/>
+      <!-- Filled scalloped valance tabs matching alternating stripes (zero internal chord lines!) -->
+      <path d="M68,482 Q72.6,487.5 77.2,486.6 Z" fill="var(--coral)"/>
+      <path d="M77.2,486.6 Q81.8,492.1 86.4,491.2 Z" fill="var(--sun-glint)"/>
+      <path d="M86.4,491.2 Q91.0,496.7 95.6,495.8 Z" fill="var(--coral)"/>
+      <path d="M95.6,495.8 Q100.2,501.3 104.8,500.4 Z" fill="var(--sun-glint)"/>
+      <path d="M104.8,500.4 Q109.4,505.9 114,505 Z" fill="var(--coral)"/>
+      <path d="M68,482 Q72.6,487.5 77.2,486.6 Q81.8,492.1 86.4,491.2 Q91.0,496.7 95.6,495.8 Q100.2,501.3 104.8,500.4 Q109.4,505.9 114,505" fill="none" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"/>
+      <polyline points="68,482 75,475 121,498 114,505" fill="none" class="ink-md"/>
+
+      <!-- Back-left wrought-iron railing return (drawn behind friend & pots) -->
+      <g fill="none" stroke="var(--ink)" stroke-width="1.15" stroke-linecap="round">
+        <path d="M94,451 V436 M106,445 V430"/>
+        <path d="M80,443 L106,430" stroke-width="1.3"/>
+        <path d="M80,451 L106,438" stroke-opacity="0.58" stroke-width="0.85"/>
+      </g>
+
+      <!-- Upright left balcony terracotta pot (inside deck, drawn BEHIND front railing!) -->
+      <g id="rooftop-balcony-pot-l">
+        <ellipse cx="93" cy="462.5" rx="5.2" ry="2.1" fill="var(--shadow-ink)" opacity="0.14"/>
+        <path d="M87.4,452.2 L89.0,461.5 A4.1,1.7 0 0 0 97.0,461.5 L98.6,452.2 Z" fill="var(--terra)" class="ink-md"/>
+        <path d="M86.8,450.8 L87.0,453.0 A6.0,2.2 0 0 0 99.0,453.0 L99.2,450.8 Z" fill="var(--terra-shade)" class="ink-fine"/>
+        <ellipse cx="93" cy="450.8" rx="6.0" ry="2.4" fill="var(--wood-right)" class="ink-fine"/>
+        <path d="M91.8,450.4 C 86.8,440 83.2,435.5 84.0,429 C 89.2,431 92.2,440 92.6,450.4 Z" fill="var(--sage-mid)" class="ink-fine"/>
+        <path d="M94.2,450.4 C 98.2,439 103.5,434 106.2,429.5 C 104.2,438.5 99.2,445 95.0,450.4 Z" fill="var(--sage-lit)" class="ink-fine"/>
+        <path d="M92.8,450.0 C 92.0,436 93.8,427.5 97.4,423.5 C 98.2,432.5 96.4,441.5 93.8,450.0 Z" fill="var(--sage)" class="ink-fine"/>
+      </g>
+
+      <!-- Upright right balcony golden pot (inside deck, drawn BEHIND front railing!) -->
+      <g id="rooftop-balcony-pot-r">
+        <ellipse cx="134" cy="467.8" rx="4.2" ry="1.8" fill="var(--shadow-ink)" opacity="0.14"/>
+        <path d="M129.8,459.4 L131.0,467.0 A3.1,1.3 0 0 0 137.0,467.0 L138.2,459.4 Z" fill="var(--gold-shade)" class="ink-fine"/>
+        <ellipse cx="134" cy="459.4" rx="4.2" ry="1.8" fill="var(--wood-right)" class="ink-fine"/>
+        <circle cx="132.2" cy="455.2" r="4.0" fill="var(--sage-lit)" class="ink-fine"/>
+        <circle cx="136.4" cy="456.8" r="3.2" fill="var(--sage-mid)" class="ink-fine"/>
+        <circle cx="134.0" cy="451.8" r="3.0" fill="var(--sage)" class="ink-fine"/>
+      </g>
+
+      <!-- Friend standing on balcony deck behind wrought-iron railing, waving across to cafe & texting -->
+      <g id="hero-rooftop-friend">
+        <!-- Soft grounded floor contact shadows tucked cleanly inside bay between posts x=108 & x=122 -->
+        <ellipse cx="111.7" cy="469.6" rx="2.9" ry="1.05" fill="var(--shadow-ink)" opacity="0.16"/>
+        <ellipse cx="117.7" cy="471.4" rx="3.0" ry="1.1" fill="var(--shadow-ink)" opacity="0.16"/>
+        <!-- Tapered trouser legs (subtle hip-to-ankle editorial shape!) -->
+        <path d="M110.4,453.6 L114.2,453.6 L113.0,468.1 L110.6,468.1 Z" fill="var(--sage-mid)" stroke="var(--ink)" stroke-width="0.88" stroke-linejoin="round"/>
+        <path d="M115.2,453.6 L119.0,453.6 L118.2,469.9 L115.8,469.9 Z" fill="var(--sage-mid)" stroke="var(--ink)" stroke-width="0.88" stroke-linejoin="round"/>
+        <!-- Sculpted grounded shoes facing 3/4 right toward the cafe -->
+        <path d="M109.9,469.4 C109.9,467.8 111.4,467.4 113.0,467.8 C114.2,468.1 114.9,468.7 114.7,469.5 C114.5,470.1 110.2,470.1 109.9,469.4 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round"/>
+        <path d="M115.2,471.2 C115.2,469.6 116.8,469.2 118.6,469.6 C119.8,469.9 120.6,470.5 120.4,471.3 C120.2,471.9 115.5,471.9 115.2,471.2 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round"/>
+        <!-- Raised right waving hand (sculpted open palm + thumb + tapered finger silhouette, clear of shifted French window!) -->
+        <g id="hero-rooftop-wave-hand">
+          <path d="M123.0,429.6 L125.0,430.0 L125.3,427.6 L123.3,427.2 Z" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.7" stroke-linejoin="round"/>
+          <path d="M123.3,427.6 C122.4,427.1 121.8,426.1 122.3,425.4 C122.8,424.9 123.5,425.4 123.8,426.0 C124.0,424.4 124.7,423.1 125.7,423.1 C126.6,423.1 127.1,424.3 126.9,425.9 C126.8,427.0 126.1,428.0 125.0,428.1 C124.3,428.2 123.8,428.0 123.3,427.6 Z" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round"/>
+          <!-- Delicate wave motion arcs & greeting spark clearly on plaster wall -->
+          <path d="M128.4,423.5 Q130.0,425.5 129.3,427.9 M121.2,423.2 Q119.7,425.0 120.2,427.1" fill="none" stroke="var(--gold-shade)" stroke-width="0.9" stroke-linecap="round" stroke-opacity="0.88"/>
+          <circle cx="129.6" cy="420.5" r="1.05" fill="var(--berry)" opacity="0.8"/>
+        </g>
+        <!-- Raised right arm sleeve (natural shoulder curve -> graceful bend -> cuff) -->
+        <path d="M117.8,442.4 C120.9,440.6 123.4,436.6 125.4,429.2 L122.6,428.5 C121.1,434.2 119.2,437.4 117.0,438.9 Z" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.88" stroke-linejoin="round"/>
+        <!-- Warm berry knit sweater torso with natural sloped shoulders & curved hip hem -->
+        <path d="M109.9,443.4 C110.5,440.8 118.0,440.8 118.9,443.4 L119.5,454.5 Q114.7,456.4 109.7,454.5 Z" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+        <!-- Smooth shoulder bridge blending raised arm seamlessly into sweater -->
+        <path d="M116.5,441.2 C118.2,441.0 119.2,442.1 118.8,444.4 L116.4,443.4 Z" fill="var(--berry)"/>
+        <!-- Recessed cream knit collar tucked strictly at base of neck -->
+        <path d="M112.9,441.5 Q114.7,443.2 116.5,441.5 L116.1,440.7 Q114.7,441.8 113.3,440.7 Z" fill="var(--sun-glint)"/>
+        <!-- Left arm sleeve bent outward-down naturally beside lower chest -->
+        <path d="M110.4,443.6 C106.8,444.8 105.6,448.6 107.1,451.4 C107.9,452.6 109.4,452.5 110.6,451.6 L109.6,449.2 C108.8,449.5 108.3,449.1 108.3,448.4 C108.3,447.2 109.4,446.3 110.8,446.0 Z" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.86" stroke-linejoin="round"/>
+        <path d="M109.8,443.8 L111.2,444.1 L111.0,445.8 L109.7,445.4 Z" fill="var(--berry)"/>
+        <!-- Sleek tilted glowing smartphone held clearly beside chest -->
+        <circle cx="110.8" cy="447.8" r="3.0" fill="var(--gold-lit)" opacity="0.16"/>
+        <g transform="rotate(-16 110.8 447.8)">
+          <rect x="108.9" y="445.0" width="3.8" height="5.6" rx="0.8" fill="var(--gold-lit)" stroke="var(--ink)" stroke-width="0.78"/>
+          <path d="M109.7,446.7 H111.8 M109.7,448.0 H111.2" stroke="var(--berry)" stroke-width="0.65" stroke-linecap="round" opacity="0.85"/>
+        </g>
+        <!-- Sculpted phone hand (palm + gentle thumb wrapping lower edge) -->
+        <path d="M109.3,449.3 C110.2,448.8 111.2,449.0 111.6,449.8 C111.9,450.6 111.1,451.5 110.1,451.6 C109.5,451.6 109.0,451.0 108.9,450.4 Z" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.76" stroke-linejoin="round"/>
+        <!-- Slightly tapered seamless neck tucked cleanly into collar -->
+        <path d="M113.4,438.6 H116.0 L116.3,441.4 Q114.7,442.2 113.1,441.4 Z" fill="var(--wood-top)"/>
+        <path d="M113.4,438.8 L113.1,441.2 M116.0,438.8 L116.3,441.2" fill="none" stroke="var(--ink)" stroke-width="0.8" stroke-linecap="round"/>
+        <!-- Unified hair bun + crown silhouette behind head (eliminates chalky double-stroke seam in dark mode!) -->
+        <path d="M110.0,434.2 C107.6,433.8 107.2,430.3 109.8,429.7 C110.6,429.5 111.4,429.8 112.0,430.4 C114.2,429.1 117.4,429.7 118.8,431.9 C117.0,431.2 113.6,431.9 112.0,435.0 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.86" stroke-linejoin="round"/>
+        <!-- Expressive head facing right -->
+        <circle cx="114.8" cy="434.8" r="4.5" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.9"/>
+        <!-- Hair sweep hugging crown smoothly without harsh forehead slash -->
+        <path d="M110.4,435.1 C110.0,431.1 113.8,429.2 118.1,431.6 C116.1,431.2 113.4,432.0 112.1,434.5 C111.6,435.2 110.8,435.6 110.4,435.1 Z" fill="var(--wood-right)"/>
+        <path d="M110.5,434.8 C110.1,431.1 113.8,429.2 118.1,431.6" fill="none" stroke="var(--ink)" stroke-width="0.86" stroke-linecap="round"/>
+        <!-- Warm eye & smile looking right toward the cafe -->
+        <circle cx="117.1" cy="434.4" r="0.72" fill="var(--ink)"/>
+        <path d="M116.0,436.7 Q117.4,437.7 118.4,436.5" fill="none" stroke="var(--ink)" stroke-width="0.74" stroke-linecap="round"/>
+      </g>
+
+      <!-- Delicate wrought-iron balcony front railings (drawn IN FRONT of friend's legs & pot bases!) -->
+      <g fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round">
+        <path d="M80,458 V443 M94,465 V450 M108,472 V457 M122,479 V464 M137,471.5 V456.5 M150,465 V450"/>
+        <path d="M80,443 L122,464 L150,450" stroke-width="1.45"/>
+        <path d="M80,451 L122,472 L150,458" stroke-opacity="0.65" stroke-width="0.9"/>
+      </g>
+
+      <!-- Delicate trailing vine spilling gracefully from soil rim clear of awning edge -->
+      <path d="M89.0,453 C 82.0,458.5 76.5,464.5 72.5,470.5" fill="none" stroke="var(--sage)" stroke-width="1.15" stroke-linecap="round"/>
+      <ellipse cx="81.6" cy="460.2" rx="3.0" ry="1.8" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-32 81.6 460.2)"/>
+      <ellipse cx="76.8" cy="466.0" rx="2.8" ry="1.7" fill="var(--sage-mid)" class="ink-whisper" transform="rotate(20 76.8 466.0)"/>
+      <ellipse cx="72.4" cy="471.2" rx="2.4" ry="1.5" fill="var(--sage)" class="ink-whisper" transform="rotate(-22 72.4 471.2)"/>
+    </g>
+  </g>
+  </g>
+
+  <!-- Depth plane: right cafe terrace + friends + flying envelope + right ribbon (drifts right/up) -->
+  <g id="hero-plane-right">
+  <!-- Animated gentle companion woven calligraphic ribbon drifting up right side (tapered silk clear of cloud & sun ray!) -->
+  <g id="anim-ribbon-r">
+    <path d="M1320 356 C 1368 330, 1376 292, 1332 268 C 1304 252, 1296 234, 1318 214 C 1302 232, 1308 250, 1340 264 C 1384 286, 1376 326, 1320 356 Z" fill="var(--mint)" opacity="0.8"/>
+    <path d="M1320 356 C 1368 330, 1376 292, 1332 268 C 1304 252, 1298 234, 1318 214" fill="none" stroke="var(--sage-lit)" stroke-opacity="0.44" stroke-width="1" stroke-linecap="round"/>
+    <path d="M1328 346 C 1292 322, 1286 286, 1324 263 C 1354 244, 1364 231, 1344 214" fill="none" stroke="var(--coral)" stroke-width="1.35" stroke-linecap="round" opacity="0.6"/>
+    <!-- Tapered warm gold inner ribbon sheen -->
+    <path d="M1326 350 C 1364 326, 1370 294, 1336 270 C 1310 252, 1304 236, 1324 218 C 1308 234, 1316 250, 1344 266 C 1376 288, 1372 324, 1326 350 Z" fill="var(--gold-lit)" opacity="0.34"/>
+    <circle cx="1352" cy="278" r="1.4" fill="var(--berry)" opacity="0.6"/>
+    <circle cx="1308" cy="246" r="1.3" fill="var(--gold-shade)" opacity="0.72"/>
+  </g>
+
+  <!-- Delicate dotted trajectory arc curving gracefully toward the horizon (static sky path) -->
+  <g id="envelope-arc" fill="none">
+    <path d="M1262 406 C 1242 368, 1220 328, 1192 296 C 1172 272, 1152 258, 1134 248" stroke="var(--ink-soft)" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="2.5 6" stroke-linecap="round"/>
+    <circle cx="1134" cy="248" r="1.9" fill="var(--berry)" opacity="0.62"/>
+  </g>
+
+  <!-- Animated flying paper envelope aligned along trajectory flying up-left (flutter lines strictly behind!) -->
+  <g id="anim-envelope" transform="translate(1192 296) rotate(36)">
+    <!-- Whisper motion flutter lines trailing strictly behind envelope along lower-right arc -->
+    <path d="M22 -3 H29 M20 4 H26" stroke="var(--ink-soft)" stroke-opacity="0.44" stroke-width="1" stroke-linecap="round"/>
+    <!-- Envelope body -->
+    <rect x="-15.5" y="-10" width="31" height="20" rx="2" fill="var(--paper)" class="ink-md"/>
+    <!-- Bottom folded pocket shade -->
+    <path d="M-15,9.5 L0,-1 L15,9.5 Z" fill="var(--wall-shade)" stroke="var(--ink)" stroke-width="0.95" stroke-linejoin="round"/>
+    <!-- Top V flap -->
+    <path d="M-15,-9.5 L0,1.5 L15,-9.5 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.05" stroke-linejoin="round"/>
+    <!-- Tiny berry wax seal -->
+    <circle cx="0" cy="1.5" r="2.6" fill="var(--berry)" stroke="var(--ink)" stroke-width="0.8"/>
+  </g>
+
+  <!-- RIGHT EDGE VIGNETTE: Gentle floating isometric café terrace corner -->
+  <g id="vignette-cafe">
+    <!-- Subtle floating drop shadow & vertical plumb tick lines (true shadow tint in both themes!) -->
+    <ellipse cx="1284" cy="648" rx="88" ry="15" fill="var(--shadow-ink)" opacity="0.1"/>
+    <ellipse cx="1284" cy="648" rx="56" ry="9" fill="var(--shadow-ink)" opacity="0.08"/>
+    <path d="M1206 574 V626 M1360 576 V628" stroke="var(--ink-soft)" stroke-opacity="0.18" stroke-width="0.9" stroke-dasharray="2 5" stroke-linecap="round"/>
+
+    <!-- Floating travertine terrace deck -->
+    <polygon points="1278,458 1398,518 1290,572 1170,512" fill="var(--paper)" class="ink"/>
+    <!-- Delicate isometric travertine tile grid -->
+    <g stroke="var(--wall-shade)" stroke-width="1.05">
+      <path d="M1308,473 L1200,527 M1338,488 L1230,542 M1368,503 L1260,557"/>
+      <path d="M1251,471.5 L1371,531.5 M1224,485 L1344,545 M1197,498.5 L1317,558.5"/>
+    </g>
+    <!-- Soft subtle corner checkerboard stone accents -->
+    <polygon points="1278,485 1308,500 1281,513.5 1251,498.5" fill="var(--sky)" opacity="0.65"/>
+    <polygon points="1224,512 1254,527 1227,540.5 1197,525.5" fill="var(--sky)" opacity="0.65"/>
+    <!-- Deck edge fascia (stone + warm timber strata) -->
+    <polygon points="1170,512 1290,572 1290,586 1170,526" fill="var(--wall-shade)" class="ink"/>
+    <polygon points="1290,572 1398,518 1398,532 1290,586" fill="var(--floor)" class="ink"/>
+    <polygon points="1170,526 1290,586 1290,600 1170,540" fill="var(--wood-left)" class="ink"/>
+    <polygon points="1290,586 1398,532 1398,546 1290,600" fill="var(--wood-right)" class="ink"/>
+    <!-- Clean flush underside bevel (exact ±0.5 isometric slopes snapped to bottom corners!) -->
+    <polygon points="1170,540 1290,600 1290,608 1178,552" fill="var(--terra-shade)" class="ink-md"/>
+    <polygon points="1290,600 1398,546 1390,559 1290,608" fill="var(--wood-right)" class="ink-md"/>
+
+    <!-- Back-right warm plaster café corner wall (facing viewer down-left) -->
+    <g id="cafe-wall">
+      <polygon points="1382,520 1392,515 1392,433 1382,438" fill="var(--wall-shade)" class="ink"/>
+      <polygon points="1268,463 1382,520 1382,438 1268,381" fill="var(--wall)" class="ink"/>
+      <path d="M1268,442 L1382,499" fill="none" stroke="var(--ink-soft)" stroke-opacity="0.16" stroke-width="1"/>
+      <g stroke="var(--ink-soft)" stroke-opacity="0.1" stroke-width="0.9">
+        <path d="M1274,405 L1376,456 M1274,424 L1376,475"/>
+      </g>
+      <!-- Top terracotta coping cornice -->
+      <polygon points="1268,381 1278,376 1392,433 1382,438" fill="var(--terra)" class="ink-md"/>
+      <polygon points="1268,381 1382,438 1382,443 1268,386" fill="var(--terra-shade)" class="ink-fine"/>
+
+      <!-- Charming arched café window glowing warmly in morning sun -->
+      <path d="M1312,462 L1312,432 A15,18 0 0 1 1338,445 L1338,475 Z" fill="var(--gold)" class="ink-md"/>
+      <path d="M1316,460 L1316,435 A11,13 0 0 1 1334,444 L1334,469 Z" fill="var(--gold-lit)" opacity="0.72"/>
+      <path d="M1325,429.5 V468.5 M1312,449 L1338,462" fill="none" stroke="var(--ink)" stroke-width="1.05"/>
+      <!-- Window sill + upright miniature flower pot (true vertical axis!) -->
+      <polygon points="1308,461 1342,478 1339,482 1305,465" fill="var(--wood-left)" class="ink-fine"/>
+      <path d="M1319.4,462.6 L1320.6,469.0 A2.7,1.2 0 0 0 1326.0,469.0 L1327.2,462.6 Z" fill="var(--terra)" class="ink-fine"/>
+      <ellipse cx="1323.3" cy="462.6" rx="3.9" ry="1.6" fill="var(--wood-right)" class="ink-fine"/>
+      <path d="M1322.5,462.2 C1319.2,457.5 1318.8,454.5 1321.0,453.0 C1322.8,455.2 1323.4,458.5 1322.5,462.2 Z" fill="var(--sage-mid)" class="ink-whisper"/>
+      <path d="M1324.2,462.2 C1327.0,457.2 1328.4,454.8 1326.6,453.2 C1324.8,455.5 1324.0,458.8 1324.2,462.2 Z" fill="var(--sage-lit)" class="ink-whisper"/>
+
+      <!-- Cantilevered timber pergola: 3 rafters with wall corbels + 2 flush purlins resting directly on top -->
+      <g id="cafe-pergola">
+        <!-- Tiny wall mounting brackets -->
+        <g fill="var(--wood-right)" class="ink-whisper">
+          <rect x="1285" y="400" width="4" height="5" rx="0.6"/>
+          <rect x="1319" y="417" width="4" height="5" rx="0.6"/>
+          <rect x="1353" y="434" width="4" height="5" rx="0.6"/>
+        </g>
+        <!-- 3 parallel isometric cantilevered rafters -->
+        <g stroke-linecap="round">
+          <path d="M1287,402 L1257,417 M1321,419 L1291,434 M1355,436 L1325,451" stroke="var(--wood-right)" stroke-width="3.6"/>
+          <path d="M1287,402 L1257,417 M1321,419 L1291,434 M1355,436 L1325,451" stroke="var(--ink)" stroke-width="1.15"/>
+        </g>
+        <!-- 2 flush cross-purlins seated DIRECTLY ON TOP of the 3 rafters (zero floating gap!) -->
+        <g stroke-linecap="round">
+          <path d="M1275,405.5 L1351,443.5" stroke="var(--wood-left)" stroke-width="2.8"/>
+          <path d="M1275,405.5 L1351,443.5" stroke="var(--ink)" stroke-width="0.95"/>
+          <path d="M1260,413 L1336,451" stroke="var(--wood-top)" stroke-width="3.6"/>
+          <path d="M1260,413 L1336,451" stroke="var(--ink)" stroke-width="1.1"/>
+        </g>
+        <!-- Trailing pergola vine framing left side of window cleanly without slicing window glass -->
+        <path d="M1272,407 C 1278,416 1292,418 1296,428 C 1299,438 1294,449 1290,458" fill="none" stroke="var(--sage)" stroke-width="1.2" stroke-linecap="round"/>
+        <ellipse cx="1276" cy="412" rx="4.8" ry="2.7" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-20 1276 412)"/>
+        <ellipse cx="1287" cy="419" rx="4.5" ry="2.6" fill="var(--sage-mid)" class="ink-whisper" transform="rotate(24 1287 419)"/>
+        <ellipse cx="1296" cy="431" rx="4.2" ry="2.4" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-30 1296 431)"/>
+        <ellipse cx="1294" cy="444" rx="3.8" ry="2.2" fill="var(--sage)" class="ink-whisper" transform="rotate(16 1294 444)"/>
+        <ellipse cx="1290" cy="456" rx="3.2" ry="1.9" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-20 1290 456)"/>
+        <!-- Small secondary sprig on far-right rafter tip -->
+        <ellipse cx="1338" cy="441" rx="4.0" ry="2.3" fill="var(--sage-mid)" class="ink-whisper" transform="rotate(22 1338 441)"/>
+        <ellipse cx="1346" cy="446" rx="3.4" ry="2.0" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-14 1346 446)"/>
+      </g>
+    </g>
+
+    <!-- Low back-left garden parapet wall + planter seated flush on coping -->
+    <g id="cafe-parapet">
+      <polygon points="1278,468 1192,511 1192,477 1278,434" fill="var(--wall-shade)" class="ink"/>
+      <polygon points="1182,472 1192,477 1192,511 1182,506" fill="var(--wall)" class="ink"/>
+      <polygon points="1268,429 1278,434 1192,477 1182,472" fill="var(--terra)" class="ink-md"/>
+      <!-- Planter box seated flush on top of parapet coping (zero front-wall overhang!) -->
+      <polygon points="1248,431 1258,436 1214,458 1204,453" fill="var(--terra-shade)" class="ink-fine"/>
+      <polygon points="1204,453 1214,458 1214,465 1204,460" fill="var(--terra)" class="ink-fine"/>
+      <polygon points="1214,458 1258,436 1258,443 1214,465" fill="var(--terra)" class="ink-fine"/>
+      <!-- Organic layered botanical foliage (no tennis-ball stack or harsh white sticker dot!) -->
+      <path d="M1208,452 C1204,445 1209,438 1216,440 C1218,433 1227,430 1232,434 C1237,427 1247,426 1252,431 C1257,431 1258,438 1252,441 L1214,460 Z" fill="var(--sage)" class="ink-fine"/>
+      <path d="M1210,453 C1207,448 1211,442 1217,444 C1219,438 1226,435 1231,439 C1235,434 1242,434 1245,438 L1214,458 Z" fill="var(--sage-mid)" stroke="var(--ink)" stroke-width="0.7" stroke-linejoin="round"/>
+      <circle cx="1220" cy="445" r="5.5" fill="var(--sage-lit)"/>
+      <circle cx="1234" cy="438" r="5.2" fill="var(--sage-lit)"/>
+      <circle cx="1244" cy="434" r="1.7" fill="var(--gold-lit)"/>
+      <circle cx="1228" cy="440" r="1.6" fill="var(--coral)"/>
+      <circle cx="1217" cy="447" r="1.5" fill="var(--gold)"/>
+      <!-- Trailing vine cascading from soil rim & terminating in a leaf tip -->
+      <path d="M1211,455 C 1205,468 1207,484 1201,497" fill="none" stroke="var(--sage)" stroke-width="1.2" stroke-linecap="round"/>
+      <ellipse cx="1207" cy="469" rx="3.8" ry="2.2" fill="var(--sage-lit)" class="ink-whisper" transform="rotate(-26 1207 469)"/>
+      <ellipse cx="1205" cy="483" rx="3.6" ry="2.1" fill="var(--sage-mid)" class="ink-whisper" transform="rotate(20 1205 483)"/>
+      <ellipse cx="1200.5" cy="497" rx="3.0" ry="1.8" fill="var(--sage)" class="ink-whisper" transform="rotate(-30 1200.5 497)"/>
+    </g>
+
+    <!-- Potted terrace olive tree in back-right corner -->
+    <g id="cafe-olive-tree">
+      <ellipse cx="1350" cy="527" rx="9.5" ry="3.5" fill="var(--shadow-ink)" opacity="0.12"/>
+      <path d="M1340.5,511 L1343,525 A7.1,2.6 0 0 0 1357,525 L1359.5,511 Z" fill="var(--terra)" class="ink-md"/>
+      <path d="M1339.5,509.5 L1339.8,512.5 A10.2,3.8 0 0 0 1360.2,512.5 L1360.5,509.5 Z" fill="var(--terra-shade)" class="ink-fine"/>
+      <ellipse cx="1350" cy="509.5" rx="10.2" ry="4.1" fill="var(--wood-right)" class="ink-md"/>
+      <ellipse cx="1350" cy="509.5" rx="4.4" ry="1.7" fill="var(--wood-left)" opacity="0.55"/>
+      <path d="M1350,509 C 1349,496 1351.5,487 1350,475" fill="none" stroke="var(--wood-right)" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M1350.5,490 C1354,486 1356.5,483 1358,480 M1349.8,488 C1346,484 1343.5,481 1342,479" fill="none" stroke="var(--wood-right)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="1342" cy="471" r="10.2" fill="var(--sage-mid)" class="ink-md"/>
+      <circle cx="1359" cy="472" r="9.6" fill="var(--sage)" class="ink-md"/>
+      <circle cx="1350" cy="469" r="9.8" fill="var(--sage-mid)"/>
+      <circle cx="1350" cy="462" r="11.8" fill="var(--sage-lit)" class="ink-md"/>
+      <circle cx="1345" cy="464" r="1.8" fill="var(--gold)"/>
+      <circle cx="1356" cy="469" r="1.7" fill="var(--gold-lit)"/>
+      <circle cx="1350" cy="457" r="1.5" fill="var(--coral)"/>
+    </g>
+
+    <!-- Classic arched café lamp post (scroll brace anchored cleanly into swan-neck + refined glow!) -->
+    <g id="cafe-lamp">
+      <ellipse cx="1216" cy="524" rx="6.8" ry="3.0" fill="var(--shadow-ink)" opacity="0.14"/>
+      <path d="M1210.8,522.8 A5.2,2.1 0 0 0 1221.2,522.8 L1219,511 H1213 Z" fill="var(--ink-soft)" class="ink-fine"/>
+      <!-- Tall graceful curved swan-neck pole -->
+      <path d="M1216,512 V382 C 1216,358 1246,358 1246,378" fill="none" stroke="var(--ink)" stroke-width="2.35" stroke-linecap="round"/>
+      <!-- Decorative collar & scroll brace terminating strictly inside swan-neck arch at (1224.5, 365.5) -->
+      <path d="M1216,396 C 1223,391 1227,378 1224.5,365.5" fill="none" stroke="var(--ink)" stroke-width="1.05" stroke-linecap="round"/>
+      <circle cx="1216" cy="404" r="2.2" fill="var(--ink)"/>
+      <!-- Soft warm halo behind globe (gentle opacity so dark mode avoids muddy bullseye disc) -->
+      <circle cx="1246" cy="388" r="16" fill="var(--gold)" opacity="0.11"/>
+      <circle cx="1246" cy="388" r="10.2" fill="var(--gold-lit)" opacity="0.22"/>
+      <!-- Fluted miniature lantern cap & glowing glass bulb -->
+      <circle cx="1246" cy="388" r="5.3" fill="var(--gold-lit)" class="ink-md"/>
+      <path d="M1237,384 Q1246,374.5 1255,384 Z" fill="var(--sage)" class="ink-md"/>
+      <circle cx="1246" cy="378" r="1.45" fill="var(--ink)"/>
+    </g>
+
+    <!-- Back-left bentwood café chair (centered behind Friend 1, 4 grounded legs) -->
+    <g id="cafe-chair-l">
+      <ellipse cx="1259" cy="513.5" rx="10.5" ry="4.2" fill="var(--shadow-ink)" opacity="0.12"/>
+      <g stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round">
+        <path d="M1251.5,500 L1250,512 M1266.5,500 L1267.5,512 M1258.5,502.5 L1258.5,514.5"/>
+      </g>
+      <path d="M1251,497 C 1246.5,477 1261,472 1261.5,495" fill="none" stroke="var(--wood-right)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M1251,497 C 1246.5,477 1261,472 1261.5,495" fill="none" stroke="var(--ink)" stroke-width="1.0" stroke-linecap="round"/>
+      <ellipse cx="1259" cy="498" rx="9.2" ry="4.5" fill="var(--coral)" class="ink-md"/>
+    </g>
+
+    <!-- Friend 1 seated cleanly centered on back-left chair, leaning warmly into conversation -->
+    <g id="hero-cafe-friend-l">
+      <!-- Grounded floor contact shadows beneath shoes -->
+      <ellipse cx="1267.8" cy="518.4" rx="3.7" ry="1.25" fill="var(--shadow-ink)" opacity="0.16"/>
+      <ellipse cx="1272.6" cy="516.6" rx="3.5" ry="1.15" fill="var(--shadow-ink)" opacity="0.14"/>
+      <!-- Natural seated trousers (far leg & near leg clearly separated, tapering smoothly into ankle) -->
+      <path d="M1261.5,496.5 Q1270.0,496.8 1271.5,502.6 L1271.3,514.8 L1268.6,514.8 L1268.4,503.6 Q1266.8,501.0 1261.5,500.8 Z" fill="var(--terra-shade)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <path d="M1257.6,495.8 Q1266.2,496.2 1267.5,502.4 L1267.2,516.4 L1264.2,516.4 L1264.0,503.8 Q1262.4,501.2 1257.4,500.6 Z" fill="var(--terra-shade)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <!-- Sculpted grounded shoes facing forward-right along terrace plane -->
+      <path d="M1268.3,516.3 C1268.3,514.4 1270.1,513.9 1272.0,514.5 C1273.5,514.9 1274.6,515.5 1274.4,516.4 C1274.1,517.1 1268.7,517.1 1268.3,516.3 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round"/>
+      <path d="M1263.8,518.1 C1263.8,516.1 1265.7,515.6 1267.6,516.2 C1269.2,516.7 1270.4,517.3 1270.2,518.2 C1269.9,519.0 1264.2,518.9 1263.8,518.1 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round"/>
+      <!-- Far right arm sleeve reaching warmly onto far table rim -->
+      <path d="M1262.0,473.8 C1265.8,474.4 1268.8,476.6 1271.2,479.8 L1268.6,481.4 C1266.6,478.9 1264.6,477.7 1261.8,477.3 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round"/>
+      <!-- Far hand gently resting rounded on far rim (no flat-chopped pancake!) -->
+      <path d="M1268.5,480.8 C1269.2,479.2 1271.0,478.7 1272.5,479.4 C1273.6,480.0 1274.0,481.1 1273.1,481.8 C1272.0,482.5 1269.4,482.2 1268.5,480.8 Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round"/>
+      <!-- Warm gold knit sweater torso seated squarely on coral cushion -->
+      <path d="M1253.8,476.2 C1254.6,472.0 1263.0,472.0 1264.0,476.2 L1263.6,496.0 Q1258.5,498.6 1253.4,495.5 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round"/>
+      <!-- Recessed berry knit collar rim hugging neckline -->
+      <path d="M1256.8,473.5 Q1259.2,475.5 1261.5,473.5 L1261.1,472.6 Q1259.2,474.0 1257.2,472.6 Z" fill="var(--berry)"/>
+      <!-- Slightly tapered seamless neck tucked cleanly into chin & collar -->
+      <path d="M1257.8,468.8 H1261.0 L1261.3,473.3 Q1259.3,474.2 1257.5,473.3 Z" fill="var(--coral)"/>
+      <path d="M1257.8,469.0 L1257.5,473.1 M1261.0,469.0 L1261.3,473.1" fill="none" stroke="var(--ink)" stroke-width="0.82" stroke-linecap="round"/>
+      <!-- Smiling head facing right toward Friend 2 -->
+      <circle cx="1260.4" cy="464.5" r="5.2" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.96"/>
+      <!-- Soft unified chestnut bob hair hugging crown & nape cleanly (no chalky helmet-strap seam in dark mode!) -->
+      <path d="M1255.1,466.8 C1254.0,460.8 1259.5,457.6 1264.6,460.6 C1262.1,460.4 1259.0,461.5 1257.8,465.0 C1257.4,466.3 1257.4,467.8 1257.0,468.9 C1255.8,469.0 1254.9,468.0 1255.1,466.8 Z" fill="var(--wood-right)"/>
+      <path d="M1257.0,468.9 C1255.8,469.0 1254.9,468.0 1255.1,466.8 C1254.0,460.8 1259.5,457.6 1264.6,460.6" fill="none" stroke="var(--ink)" stroke-width="0.92" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Tiny eye & warm smile looking across table -->
+      <circle cx="1263.1" cy="464.0" r="0.76" fill="var(--ink)"/>
+      <path d="M1261.8,466.8 Q1263.4,467.8 1264.6,466.4" fill="none" stroke="var(--ink)" stroke-width="0.8" stroke-linecap="round"/>
+    </g>
+
+    <!-- Little round isometric bistro table + tiny espresso cup + steam -->
+    <g id="cafe-bistro-table">
+      <ellipse cx="1284" cy="524" rx="22" ry="9" fill="var(--shadow-ink)" opacity="0.13"/>
+      <g stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round">
+        <path d="M1284,515 Q1275,519 1272,524 M1284,515 Q1293,519 1296,524 M1284,515 V526"/>
+      </g>
+      <!-- Subtle grounded tripod foot pads & collar hub -->
+      <g fill="var(--ink)">
+        <ellipse cx="1272" cy="524.2" rx="1.6" ry="0.75"/>
+        <ellipse cx="1296" cy="524.2" rx="1.6" ry="0.75"/>
+        <ellipse cx="1284" cy="526.2" rx="1.6" ry="0.75"/>
+        <circle cx="1284" cy="515" r="2.0"/>
+      </g>
+      <path d="M1284,498 V516" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="1284" cy="495.5" rx="26" ry="12.5" fill="var(--wood-left)" class="ink-md"/>
+      <ellipse cx="1284" cy="492.5" rx="26" ry="12.5" fill="var(--paper)" class="ink-md"/>
+      <!-- Tiny saucer & porcelain espresso cup -->
+      <ellipse cx="1279" cy="491" rx="6.8" ry="3.2" fill="var(--wall)" class="ink-fine"/>
+      <path d="M1275,484.5 L1275.5,490.2 A3.5,1.8 0 0 0 1282.5,490.2 L1283,484.5 Z" fill="var(--paper)" class="ink-fine"/>
+      <path d="M1275.3,487.8 Q1279,489.6 1282.7,487.8" fill="none" stroke="var(--berry)" stroke-width="1.2"/>
+      <path d="M1283,485.8 C 1285.8,485.8 1285.8,488.8 1282.8,488.8" fill="none" stroke="var(--ink)" stroke-width="0.95"/>
+      <ellipse cx="1279" cy="484.5" rx="4" ry="1.8" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.8"/>
+      <!-- Tiny folded cream postcard/book shifted slightly toward table center clear of Friend 2's sleeve -->
+      <polygon points="1288.5,491.5 1298.5,495.5 1292.5,500 1282.5,496" fill="var(--gold-lit)" class="ink-whisper"/>
+      <path d="M1286.5,495.5 L1293.5,492.5" stroke="var(--berry)" stroke-opacity="0.5" stroke-width="0.7"/>
+
+      <!-- Animated delicate curling coffee steam -->
+      <g id="anim-steam-hero" fill="none" stroke-linecap="round">
+        <path d="M1278.5,482 C 1275.5,475 1282.5,468 1278,460 C 1275.5,456 1279,452 1281,449" stroke="var(--ink-soft)" stroke-opacity="0.58" stroke-width="1.25"/>
+        <path d="M1282.2,481 C 1285,475 1281.5,469 1284.5,463" stroke="var(--ink-soft)" stroke-opacity="0.34" stroke-width="1"/>
+      </g>
+    </g>
+
+    <!-- Friend 1 near arm resting gracefully on tabletop beside espresso saucer (natural elbow, sculpted hand!) -->
+    <g id="hero-cafe-friend-l-arm">
+      <ellipse cx="1267.8" cy="489.6" rx="4.0" ry="1.15" fill="var(--shadow-ink)" opacity="0.12"/>
+      <!-- Continuous tapered closed sleeve with relaxed natural elbow outside torso -->
+      <path d="M1255.6,475.6 C1255.2,480.8 1258.0,486.0 1265.2,486.8 L1264.9,489.8 C1256.8,489.0 1253.0,483.8 1253.6,476.8 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="0.95" stroke-linejoin="round"/>
+      <!-- Seamless shoulder bridge erasing internal stroke cap -->
+      <path d="M1254.2,475.0 C1255.4,474.1 1256.9,474.6 1257.0,476.8 L1255.6,480.2 L1254.0,477.8 Z" fill="var(--gold)"/>
+      <!-- Sculpted resting hand (relaxed palm, curved fingers, subtle inner thumb) -->
+      <path d="M1265.0,486.9 C1266.0,486.1 1267.8,486.2 1269.0,487.0 C1270.0,487.6 1270.2,488.7 1269.4,489.4 C1268.4,490.2 1266.0,490.2 1264.9,489.6 Z" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round"/>
+      <path d="M1265.6,486.8 C1266.2,485.8 1267.4,485.7 1267.9,486.3 C1268.1,486.7 1267.6,487.2 1266.8,487.4" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Front-right bentwood café chair (centered smoothly behind Friend 2!) -->
+    <g id="cafe-chair-r">
+      <ellipse cx="1311" cy="536" rx="10.5" ry="4.4" fill="var(--shadow-ink)" opacity="0.12"/>
+      <g stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round">
+        <path d="M1304,523 L1302.5,535 M1317.5,523 L1319.5,535 M1310.5,525.5 L1310.5,537"/>
+      </g>
+      <path d="M1310.5,519 C 1311.5,497 1322.5,498 1318.2,520" fill="none" stroke="var(--wood-right)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M1310.5,519 C 1311.5,497 1322.5,498 1318.2,520" fill="none" stroke="var(--ink)" stroke-width="1.0" stroke-linecap="round"/>
+      <ellipse cx="1310.5" cy="521" rx="9.2" ry="4.5" fill="var(--mint)" class="ink-md"/>
+    </g>
+
+    <!-- Friend 2 seated naturally back in front-right chair, chatting & lifting phone note -->
+    <g id="hero-cafe-friend-r">
+      <!-- Grounded floor contact shadows beneath shoes -->
+      <ellipse cx="1294.8" cy="534.8" rx="3.7" ry="1.25" fill="var(--shadow-ink)" opacity="0.15"/>
+      <ellipse cx="1299.4" cy="537.0" rx="3.8" ry="1.3" fill="var(--shadow-ink)" opacity="0.17"/>
+      <!-- Natural seated thighs & tapered shins (smooth rounded knees, no stiff pipe corners!) -->
+      <path d="M1309.5,516.5 C1303.2,515.8 1297.6,517.2 1295.9,521.4 L1295.1,532.4 L1297.9,532.4 L1299.0,522.8 C1300.0,520.6 1304.2,520.4 1309.5,520.8 Z" fill="var(--wood-left)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <path d="M1313.2,518.0 C1307.2,517.4 1301.8,518.8 1300.0,523.4 L1299.4,534.6 L1302.3,534.6 L1303.4,524.8 C1304.6,522.4 1308.8,522.2 1313.2,522.4 Z" fill="var(--wood-left)" stroke="var(--ink)" stroke-width="0.92" stroke-linejoin="round"/>
+      <!-- Sculpted grounded shoes facing forward-left along terrace deck -->
+      <path d="M1298.1,534.2 C1298.2,532.2 1296.3,531.6 1294.4,532.2 C1292.7,532.8 1291.7,533.5 1291.9,534.4 C1292.2,535.1 1297.7,535.1 1298.1,534.2 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round"/>
+      <path d="M1302.6,536.4 C1302.7,534.3 1300.7,533.7 1298.8,534.3 C1297.0,534.9 1295.9,535.6 1296.2,536.6 C1296.5,537.3 1302.2,537.3 1302.6,536.4 Z" fill="var(--wood-right)" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round"/>
+      <!-- Sage sweater torso resting cleanly back against chair hoop, curved smoothly over hips -->
+      <path d="M1303.2,497.2 C1304.4,493.0 1312.2,493.0 1313.6,497.2 L1315.4,517.8 Q1309.5,521.4 1303.6,518.2 Z" fill="var(--sage)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round"/>
+      <!-- Sleek glowing smartphone lifted cleanly in clear air above table -->
+      <circle cx="1291.6" cy="482.8" r="3.2" fill="var(--gold-lit)" opacity="0.16"/>
+      <g transform="rotate(18 1291.6 482.8)">
+        <rect x="1289.5" y="479.8" width="4.2" height="6.0" rx="0.85" fill="var(--gold-lit)" stroke="var(--ink)" stroke-width="0.82"/>
+        <path d="M1290.4,481.6 H1292.8 M1290.4,483.1 H1292.2" stroke="var(--berry)" stroke-width="0.68" stroke-linecap="round" opacity="0.86"/>
+      </g>
+      <!-- Smooth relaxed arm sleeve (soft rounded elbow, tapered wrist cuff) -->
+      <path d="M1307.6,497.8 C1304.8,501.4 1300.2,501.4 1297.2,497.8 L1292.8,489.2 L1295.4,487.8 L1299.6,495.2 C1300.8,497.0 1302.8,496.6 1304.4,494.8 Z" fill="var(--sage)" stroke="var(--ink)" stroke-width="0.94" stroke-linejoin="round"/>
+      <!-- Seamless shoulder fill bridge blending sleeve smoothly into torso -->
+      <path d="M1303.8,495.4 C1305.8,495.0 1307.8,496.0 1307.8,498.2 L1304.8,498.8 L1303.4,497.0 Z" fill="var(--sage)"/>
+      <!-- Recessed coral knit collar hugging base of neck strictly at neckline -->
+      <path d="M1305.4,494.4 Q1307.8,496.6 1310.2,494.4 L1309.7,493.5 Q1307.8,494.9 1305.9,493.5 Z" fill="var(--coral)"/>
+      <!-- Sculpted phone hand gripping lower-right phone corner cleanly -->
+      <path d="M1295.4,487.8 C1295.5,486.4 1294.6,485.3 1293.4,485.3 C1292.3,485.3 1291.5,486.2 1291.7,487.4 C1291.8,488.3 1292.5,489.1 1293.1,489.3 Z" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M1293.4,485.5 C1293.0,484.6 1292.3,484.4 1291.9,485.0 C1291.7,485.4 1292.0,486.1 1292.7,486.4" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Slightly tapered seamless neck aligned cleanly beneath centered head -->
+      <path d="M1306.0,489.2 H1309.0 L1309.4,494.0 Q1307.6,494.8 1305.6,494.0 Z" fill="var(--wood-top)"/>
+      <path d="M1306.0,489.3 L1305.6,493.8 M1309.0,489.3 L1309.4,493.8" fill="none" stroke="var(--ink)" stroke-width="0.82" stroke-linecap="round"/>
+      <!-- Expressive head turned up-left toward Friend 1 (centered over neck — zero ghost gap!) -->
+      <circle cx="1306.8" cy="485.0" r="5.2" fill="var(--wood-top)" stroke="var(--ink)" stroke-width="0.96"/>
+      <!-- Cohesive chestnut hair wrapping crown & nape flush to skull (zero hollow paperclip gap!) -->
+      <path d="M1302.3,483.2 C1304.6,478.6 1311.6,479.6 1312.2,485.0 C1312.4,487.5 1310.9,489.8 1308.6,490.2 C1308.6,487.8 1308.0,485.4 1305.8,483.8 C1304.6,483.0 1303.4,483.2 1302.3,483.2 Z" fill="var(--wood-right)"/>
+      <path d="M1302.3,483.2 C1304.6,478.6 1311.6,479.6 1312.2,485.0 C1312.4,487.5 1310.9,489.8 1308.6,490.2" fill="none" stroke="var(--ink)" stroke-width="0.92" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Tiny eye & smile looking up-left at Friend 1 -->
+      <circle cx="1303.8" cy="484.8" r="0.76" fill="var(--ink)"/>
+      <path d="M1302.6,487.4 Q1304.0,488.4 1305.3,487.2" fill="none" stroke="var(--ink)" stroke-width="0.78" stroke-linecap="round"/>
+      <!-- Whisper conversation sparkle dots floating clearly ABOVE the black wall baseboard -->
+      <circle cx="1289.2" cy="467.8" r="1.25" fill="var(--berry)" opacity="0.78"/>
+      <circle cx="1293.4" cy="463.8" r="1.05" fill="var(--gold-shade)" opacity="0.82"/>
+      <path d="M1285.8,465.4 Q1288.2,462.6 1290.8,464.6" fill="none" stroke="var(--ink-soft)" stroke-opacity="0.52" stroke-width="0.9" stroke-linecap="round"/>
+    </g>
+  </g>
+  </g>
+</svg>

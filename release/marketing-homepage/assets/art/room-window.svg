@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 320">
+  <style>
+    :root { --ink:#2E1D2C; --sky:#FBF4E6; --dist:#E7DAC0; --gold:#F5CC6B; --sage:#73A381; --pot:#D97E6B; --curtain:#F2E7D3; --sill:#DCC6A4; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink:#F7ECE0; --sky:#1E1621; --dist:#2D2231; --gold:#F5CC6B; --sage:#569473; --pot:#B56657; --curtain:#382B3B; --sill:#4A3A4D; }
+    }
+    .ln { stroke: var(--ink); stroke-opacity: 0.55; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  </style>
+  <!-- Framed window glass -->
+  <rect x="26" y="18" width="208" height="248" rx="14" fill="var(--sky)" stroke="var(--ink)" stroke-opacity="0.35" stroke-width="2.4"/>
+  <!-- Soft sun/moon disc & distant neighborhood rooftops -->
+  <circle cx="176" cy="76" r="22" fill="var(--gold)" opacity="0.6"/>
+  <path d="M27 212 H70 V184 L96 168 L122 184 V212 H152 V174 H196 V212 H233 V265 H27 Z" fill="var(--dist)"/>
+  <!-- Light sheer curtains on left & right -->
+  <path d="M28 20 Q72 86 48 264 H28 Z" fill="var(--curtain)" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="1.6"/>
+  <path d="M232 20 Q188 86 212 264 H232 Z" fill="var(--curtain)" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="1.6"/>
+  <!-- Mullions -->
+  <path d="M130 18 V266 M26 150 H234" class="ln" stroke-opacity="0.3" stroke-width="2.2"/>
+  <!-- Sill -->
+  <rect x="12" y="262" width="236" height="14" rx="5" fill="var(--sill)" stroke="var(--ink)" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- Charming trailing potted plant perched on sill -->
+  <path d="M62 262 L68 232 H100 L106 262 Z" fill="var(--pot)" stroke="var(--ink)" stroke-opacity="0.55" stroke-width="2"/>
+  <ellipse cx="84" cy="232" rx="16" ry="3.5" fill="var(--sill)" stroke="var(--ink)" stroke-opacity="0.4" stroke-width="1.4"/>
+  <g fill="var(--sage)" stroke="var(--ink)" stroke-opacity="0.55" stroke-width="1.6">
+    <path d="M84 232 C76 208 58 202 58 190 C68 188 82 202 84 226 Z"/>
+    <path d="M84 232 C92 206 112 198 112 186 C100 186 88 200 84 226 Z"/>
+    <path d="M84 228 C80 198 86 178 96 172 C98 188 92 208 86 228 Z"/>
+  </g>
+  <!-- Delicate trailing vine leaf falling over the sill -->
+  <path d="M98 242 C108 256 104 282 96 298" fill="none" stroke="var(--ink)" stroke-opacity="0.42" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="105" cy="264" rx="6" ry="4" fill="var(--sage)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.3" transform="rotate(24 105 264)"/>
+  <ellipse cx="99" cy="284" rx="6" ry="4" fill="var(--sage)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="1.3" transform="rotate(-18 99 284)"/>
+</svg>

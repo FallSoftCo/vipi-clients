@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" role="img" aria-label="Multilingual speech bubbles above six friends talking around a sunlit café table" class="sc-12">
+  <style>
+.sc-12 {
+      --bub-ink: #2E1D2C;
+      --bub-shadow: rgba(28, 17, 26, 0.28);
+      --bub-gold: #F8D97E;
+      --bub-mint: #DCEAD4;
+      --bub-cream: #FFFDF8;
+      --bub-coral: #F4C3B4;
+      --sans-multi: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', 'Noto Sans Arabic', 'DejaVu Sans', Arial, sans-serif;
+    }
+@media (prefers-color-scheme: dark) {.sc-12 {
+        --bub-ink: #241620;
+        --bub-shadow: rgba(0, 0, 0, 0.45);
+        --bub-gold: #F5CC6B;
+        --bub-mint: #CFE2C5;
+        --bub-cream: #FFF8ED;
+        --bub-coral: #EEAE9B;
+      }
+    }
+.sc-12 .bub-shadow {
+      fill: var(--bub-shadow);
+    }
+.sc-12 .bub-pill {
+      stroke: var(--bub-ink);
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+.sc-12 .bub-pill--gold { fill: var(--bub-gold); }
+.sc-12 .bub-pill--mint { fill: var(--bub-mint); }
+.sc-12 .bub-pill--cream { fill: var(--bub-cream); }
+.sc-12 .bub-pill--coral { fill: var(--bub-coral); }
+.sc-12 .bub-tail {
+      stroke: var(--bub-ink);
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+.sc-12 .bub-tail--gold { fill: var(--bub-gold); }
+.sc-12 .bub-tail--mint { fill: var(--bub-mint); }
+.sc-12 .bub-tail--cream { fill: var(--bub-cream); }
+.sc-12 .bub-tail--coral { fill: var(--bub-coral); }
+.sc-12 .bub-text {
+      fill: var(--bub-ink);
+      font-family: var(--sans-multi);
+      font-size: 23px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+  </style>
+
+  <!-- Six speech bubbles aligned directly above the 6 photographed friends (staggered two tiers for zero overlap across 55 languages) -->
+  <g id="anim-bub-1" class="cafe-bub">
+    <rect class="bub-shadow" x="166" y="96" width="144" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--gold" d="M224,142 L236,164 L248,142 Z"/>
+    <rect class="bub-pill bub-pill--gold" x="164" y="92" width="144" height="52" rx="26"/>
+    <text class="bub-text" x="236" y="119" lang="sw">Mambo!</text>
+  </g>
+
+  <g id="anim-bub-2" class="cafe-bub">
+    <rect class="bub-shadow" x="357" y="162" width="140" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--mint" d="M413,208 L425,230 L437,208 Z"/>
+    <rect class="bub-pill bub-pill--mint" x="355" y="158" width="140" height="52" rx="26"/>
+    <text class="bub-text" x="425" y="185" lang="ja">コーヒー</text>
+  </g>
+
+  <g id="anim-bub-3" class="cafe-bub">
+    <rect class="bub-shadow" x="562" y="96" width="140" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--cream" d="M618,142 L630,164 L642,142 Z"/>
+    <rect class="bub-pill bub-pill--cream" x="560" y="92" width="140" height="52" rx="26"/>
+    <text class="bub-text" x="630" y="119" lang="fr">gâteau</text>
+  </g>
+
+  <g id="anim-bub-4" class="cafe-bub">
+    <rect class="bub-shadow" x="780" y="162" width="140" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--coral" d="M836,208 L848,230 L860,208 Z"/>
+    <rect class="bub-pill bub-pill--coral" x="778" y="158" width="140" height="52" rx="26"/>
+    <text class="bub-text" x="848" y="185" lang="ar" dir="rtl" direction="rtl" unicode-bidi="isolate">قهوة</text>
+  </g>
+
+  <g id="anim-bub-5" class="cafe-bub">
+    <rect class="bub-shadow" x="978" y="96" width="136" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--gold" d="M1032,142 L1044,164 L1056,142 Z"/>
+    <rect class="bub-pill bub-pill--gold" x="976" y="92" width="136" height="52" rx="26"/>
+    <text class="bub-text" x="1044" y="119" lang="es">¡Hola!</text>
+  </g>
+
+  <g id="anim-bub-6" class="cafe-bub">
+    <rect class="bub-shadow" x="1162" y="162" width="136" height="52" rx="26"/>
+    <path class="bub-tail bub-tail--mint" d="M1216,208 L1228,230 L1240,208 Z"/>
+    <rect class="bub-pill bub-pill--mint" x="1160" y="158" width="136" height="52" rx="26"/>
+    <text class="bub-text" x="1228" y="185" lang="de">Tisch!</text>
+  </g>
+</svg>
