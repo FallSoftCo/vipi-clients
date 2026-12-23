@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=30a391012e9d';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=650f5ddcd8ac';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=469a7703a88b';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=73c312447590';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -34,9 +34,12 @@ function scramble(from, to, t) {
 }
 
 function syncFullBleedSvgFraming() {
-  const mode = window.innerWidth <= 768 ? 'xMidYMid meet' : 'xMidYMid slice';
+  const isMob = window.innerWidth <= 768;
   const svg = document.querySelector('#slot-cafe > svg');
-  if (svg) svg.setAttribute('preserveAspectRatio', mode);
+  if (svg) {
+    svg.setAttribute('viewBox', isMob ? '0 0 864 1152' : '0 0 1440 810');
+    svg.setAttribute('preserveAspectRatio', isMob ? 'xMidYMid meet' : 'xMidYMid slice');
+  }
 }
 
 async function hydrateSceneSvgs() {
@@ -91,7 +94,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   const lyGroupIso = byId('ly-group-iso');
   const lyPhoto = byId('ly-photo'), photoWrap = byId('photo-imm-wrap');
-  const lyFinale = byId('ly-finale'), slotCafe = byId('slot-cafe'), finaleCta = byId('finale-cta');
+  const lyFinale = byId('ly-finale'), cafeStage = byId('cafe-finale-stage'), slotCafe = byId('slot-cafe'), finaleCta = byId('finale-cta');
 
   const choreo = createChoreographer();
   const globeCanvas = byId('film-globe-canvas');
@@ -100,7 +103,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const snap = params.get('snap') === '1';
   const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const cafeLoop = initCafeTagLoop({ slotCafe, reduced });
+  const cafeLoop = initCafeTagLoop({ cafeStage, slotCafe, reduced });
 
   let activeLang = 'ja';
   let targetP = lockedP !== null ? lockedP : 0;
@@ -115,6 +118,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const gh = reduced ? (lyGlobe?.clientHeight || (window.innerWidth <= 768 ? 340 : 500)) : window.innerHeight;
     globe.resize(window.innerWidth, gh);
     syncFullBleedSvgFraming();
+    cafeLoop.syncLayout?.();
   };
   resize();
   const mqDark = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -177,7 +181,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    if (fab) fab.classList.toggle('is-shown', p > ch(1.50) && p < ch(13.92));
+    if (fab) fab.classList.toggle('is-shown', p > ch(1.12) && p < ch(14.34));
 
     // === Globe state first (Phase 1: Ch 2–4 NYC ascent + flight, Phase 2: Ch 11–12 pullback + fan-out + Madrid dive) ===
     const gs = computeGlobeState(globe, p, vw, vh, maxPan, cfg);
@@ -311,7 +315,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     setClip(lyGroupIso, 'none');
     showEl(lyGroupIso, false, 0);
     const inCafeLoop = cafeLoop.getState().loopOffset > 0;
-    choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, inCafeLoop);
+    choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, inCafeLoop);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {
@@ -322,7 +326,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   }));
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
 
-  Promise.all([globe.load().then(() => { globeLoaded = true; }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); updateLangUI(); render(smoothP); });
+  Promise.all([globe.load().then(() => { globeLoaded = true; }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;

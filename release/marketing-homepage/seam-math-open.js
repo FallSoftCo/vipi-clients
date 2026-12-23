@@ -81,9 +81,9 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
   const blockOp = blockIn * endFade;
 
   const shortMob = mobile && vh < 700;
-  const startX = mobile ? 0 : vw * 0.19;
-  const startY = mobile ? vh * (shortMob ? 0.145 : 0.165) : -vh * 0.01;
-  const startS = mobile ? (shortMob ? 0.72 : 0.80) : 0.88;
+  const startX = mobile ? 0 : vw * 0.165;
+  const startY = mobile ? vh * (shortMob ? 0.115 : 0.10) : -vh * 0.025;
+  const startS = mobile ? (shortMob ? 0.80 : 0.90) : 0.95;
 
   const bayY = vh * (mobile ? 0.41 : 0.44);
   const ax = nycAnchor ? nycAnchor[0] - vw * 0.5 : 0;

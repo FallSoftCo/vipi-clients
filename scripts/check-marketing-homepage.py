@@ -302,7 +302,7 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         const t = document.getElementById('anim-bub-' + i)?.querySelector('text');
         bubTexts.push(t ? (t.textContent || '').trim() : '');
       }
-      const slotTf = document.getElementById('slot-cafe')?.style.transform || '';
+      const slotTf = document.getElementById('cafe-finale-stage')?.style.transform || '';
       return {
         inLoop: st.inLoop,
         loopOffset: st.loopOffset,
@@ -323,8 +323,8 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     if changed_count < 6:
         errors.append(f"{label}: café loop must update all 6 speech bubbles simultaneously (only {changed_count}/6 changed): init={init['bubTexts']} down={down['bubTexts']}")
     m_sc = re.search(r"scale\(([\d.]+)\)", down.get("slotTf", ""))
-    if not m_sc or float(m_sc.group(1)) < 1.35:
-        errors.append(f"{label}: café loop must frame friends closely (scale >= 1.35, got {down.get('slotTf')!r})")
+    if not m_sc or float(m_sc.group(1)) < 0.99:
+        errors.append(f"{label}: café loop stage must stay cleanly settled at scale >= 0.99 (got {down.get('slotTf')!r})")
 
     up = None
     for _ in range(12):
@@ -685,8 +685,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     )
                 if states["ch3_flight"]["photoPe"] != "none" or states["ch11_fan"]["photoPe"] != "none":
                     errors.append(f"{label}: lyPhoto leaked pointer-events when hidden")
-                if not states["ch3_flight"]["fab"] or states["ch14_fin"]["fab"] or states["ch1_type_a"]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (type={states['ch1_type_a']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch14_fin']['fab']})")
+                if states["hero"]["fab"] or not states["ch3_flight"]["fab"] or states["ch14_fin"]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (hero={states['hero']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch14_fin']['fab']})")
                 if min(states["ch13_photo"]["tags"]) < 0.98 or len(states["ch13_photo"]["tags"]) != 4:
                     errors.append(f"{label}: photo tags incomplete/faded at ch13_photo: {states['ch13_photo']['tags']}")
                 if label != "mobile" and states["ch13_photo"]["loupeOp"] > 0.05:

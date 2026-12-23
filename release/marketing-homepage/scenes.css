@@ -1017,152 +1017,49 @@
 
 /* ── scene-12-shared-cafe-room.svg ── */
 .sc-12 {
-      --ink-char: #2E1D2C;
-      --arch-line: #2E1D2C;
-      --bg: #FBF4E6;
-      --ceiling: #EEDFC6;
-      --beam: #C9A682;
-      --wall: #F7EBD7;
-      --wall-side: #EFE0C6;
-      --wainscot: #DDC29F;
-      --wainscot-in: #CEAE86;
-      --baseboard: #B8936C;
-      --floor: #EAD8BA;
-      --floor-check: #DFC7A2;
-      --floor-seam: rgba(118, 82, 54, 0.22);
-      --win-frame: #EFE2CA;
-      --win-mullion: #FBF4E6;
-      --sky-high: #D5E4E8;
-      --sky-mid: #ECEBE1;
-      --sky-low: #FBF1DA;
-      --win-sun: #FBE094;
-      --cloud: #FFFDF8;
-      --town-a: #EEDEC8;
-      --town-b: #E9C9B8;
-      --town-c: #E3D6C3;
-      --town-win: #FFF6E1;
-      --roof: #CE8973;
-      --roof-alt: #B97C6E;
-      --trunk: #7E5A42;
-      --tree-a: #7FA785;
-      --tree-b: #61896A;
-      --tree-hi: #B7D4B1;
-      --chair-wood: #B98861;
-      --chair-light: #D4A981;
-      --chair-dark: #8B603F;
-      --table-top: #D9B487;
-      --table-edge: #9F7049;
-      --table-leg: #926541;
-      --table-leg-dark: #6E4B30;
-      --table-grain: rgba(110, 72, 42, 0.22);
-      --bar-wood: #A87B56;
-      --bar-slat: #785338;
-      --bar-top: #FFF7EA;
-      --shelf: #AE815B;
-      --chalk: #2E2B33;
-      --brass: #DFB158;
-      --brass-dark: #BA8B3C;
-      --lamp-shade: #FFF5E0;
-      --bulb-core: #FFF2B8;
-      --bulb-glow: #F5CC6B;
-      --bulb-halo-op: 0.28;
-      --cone-op: 0.06;
-      --sunbeam: #F7D372;
-      --sunbeam-op: 0.13;
-      --sunbeam-op-2: 0.09;
-      --sunbeam-op-3: 0.11;
-      --steam: #FFFFFF;
-      --plant-a: #6E9E76;
-      --plant-b: #4B7957;
-      --plant-hi: #A5C8A3;
-      --pot: #D07D63;
-      --pot-dark: #AD5E49;
-      --gold: #F5CC6B;
-      --ochre: #E6A647;
-      --sage: #73A281;
-      --sage-dark: #547F61;
-      --mint: #D4E5CA;
-      --berry: #8D3652;
-      --plum: #693E59;
-      --coral: #EEAE9B;
-      --coral-deep: #D97E6B;
-      --shadow: #2E1D2C;
-      --shadow-op: 0.24;
+      --bub-ink: #2E1D2C;
+      --bub-shadow: rgba(28, 17, 26, 0.28);
+      --bub-gold: #F8D97E;
+      --bub-mint: #DCEAD4;
+      --bub-cream: #FFFDF8;
+      --bub-coral: #F4C3B4;
       --sans-multi: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', 'Noto Sans Arabic', 'DejaVu Sans', Arial, sans-serif;
-      --display: Georgia, 'Times New Roman', serif;
     }
 @media (prefers-color-scheme: dark) {.sc-12 {
-        /* Cozy dusk-lit café: twilight outside, warm amber lamp-lit plaster inside so #2E1D2C hair and ink stay razor-crisp! */
-        --arch-line: #F5E6D3;
-        --bg: #1B141C;
-        --ceiling: #2A1F2B;
-        --beam: #1F151F;
-        --wall: #B08E80;
-        --wall-side: #937369;
-        --wainscot: #4A3240;
-        --wainscot-in: #3D2834;
-        --baseboard: #2F1F29;
-        --floor: #362733;
-        --floor-check: #42303F;
-        --floor-seam: rgba(245, 224, 200, 0.11);
-        --win-frame: #4E3946;
-        --win-mullion: #634957;
-        --sky-high: #3C3052;
-        --sky-mid: #785870;
-        --sky-low: #CE987B;
-        --win-sun: #F6CF75;
-        --cloud: #D4A491;
-        --town-a: #684C5E;
-        --town-b: #5C4355;
-        --town-c: #735463;
-        --town-win: #F8D47C;
-        --roof: #4A3241;
-        --roof-alt: #3E2A38;
-        --trunk: #3A252E;
-        --tree-a: #4A695E;
-        --tree-b: #38514A;
-        --tree-hi: #6A907C;
-        --chair-wood: #9B6E4B;
-        --chair-light: #BC8C66;
-        --chair-dark: #684732;
-        --table-top: #B88B61;
-        --table-edge: #7E5639;
-        --table-leg: #6E4B32;
-        --table-leg-dark: #4E3422;
-        --table-grain: rgba(58, 34, 20, 0.25);
-        --bar-wood: #5E3F39;
-        --bar-slat: #3E2828;
-        --bar-top: #D8C2AE;
-        --shelf: #6D4B3B;
-        --chalk: #221D26;
-        --brass: #E0B25A;
-        --brass-dark: #B08134;
-        --lamp-shade: #E8CFAA;
-        --bulb-core: #FFF0AC;
-        --bulb-glow: #F5CC6B;
-        --bulb-halo-op: 0.42;
-        --cone-op: 0.11;
-        --sunbeam: #F7D372;
-        --sunbeam-op: 0.08;
-        --sunbeam-op-2: 0.055;
-        --sunbeam-op-3: 0.068;
-        --steam: #F7ECE0;
-        --plant-a: #538064;
-        --plant-b: #3A604B;
-        --plant-hi: #7EAE8C;
-        --pot: #B86953;
-        --pot-dark: #8D4C3C;
-        --shadow: #0E080F;
-        --shadow-op: 0.34;
+        --bub-ink: #241620;
+        --bub-shadow: rgba(0, 0, 0, 0.45);
+        --bub-gold: #F5CC6B;
+        --bub-mint: #CFE2C5;
+        --bub-cream: #FFF8ED;
+        --bub-coral: #EEAE9B;
       }
-
     }
-
-  
-
-.sc-12 .sc12-shadow { opacity: var(--shadow-op); }
-.sc-12 .sc12-sunbeam-1 { opacity: var(--sunbeam-op); }
-.sc-12 .sc12-sunbeam-2 { opacity: var(--sunbeam-op-2); }
-.sc-12 .sc12-sunbeam-3 { opacity: var(--sunbeam-op-3); }
-.sc-12 .sc12-cone { opacity: var(--cone-op); }
-.sc-12 .sc12-bulb-halo { opacity: var(--bulb-halo-op); }
+.sc-12 .bub-shadow {
+      fill: var(--bub-shadow);
+    }
+.sc-12 .bub-pill {
+      stroke: var(--bub-ink);
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+.sc-12 .bub-pill--gold { fill: var(--bub-gold); }
+.sc-12 .bub-pill--mint { fill: var(--bub-mint); }
+.sc-12 .bub-pill--cream { fill: var(--bub-cream); }
+.sc-12 .bub-pill--coral { fill: var(--bub-coral); }
+.sc-12 .bub-tail {
+      stroke: var(--bub-ink);
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+.sc-12 .bub-tail--gold { fill: var(--bub-gold); }
+.sc-12 .bub-tail--mint { fill: var(--bub-mint); }
+.sc-12 .bub-tail--cream { fill: var(--bub-cream); }
+.sc-12 .bub-tail--coral { fill: var(--bub-coral); }
+.sc-12 .bub-text {
+      fill: var(--bub-ink);
+      font-family: var(--sans-multi);
+      font-size: 23px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }

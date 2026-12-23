@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5020083c73b9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=a177e920fe54';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5f89c158a9b4';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=188dc986c050';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -205,6 +205,6 @@ export function createChoreographer() {
     portal,
     roomFx: (roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile = false, portal = null) => roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, cache(), p, vw, vh, pipOpen, mobile, HELPERS, portal),
     groupCarriers: (carrierEls, p, vw, vh, hubAnchor = null) => groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, HELPERS),
-    flatlayToCafe: (lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, HELPERS, inCafeLoop),
+    flatlayToCafe: (lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, HELPERS, inCafeLoop),
   };
 }

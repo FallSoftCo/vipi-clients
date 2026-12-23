@@ -1,4 +1,4 @@
-/* Endless Café "Tag" Loop — rock-steady close-up table with big, animated bouncing speech bubbles across 55 languages */
+/* Endless Café "Tag" Loop — rock-steady Madrid café photo with big, animated bouncing speech bubbles across 55 languages */
 import { CAFE_LANGUAGES } from './cafe-languages.js?v=190f55a2c15a';
 
 const STEP_PX = 85;
@@ -7,6 +7,23 @@ const BUB_ORDER = [1, 6, 2, 3, 4, 5];
 const hasOpenDialog = () => Boolean(document.querySelector('dialog[open]'));
 const stepForOffset = (off) => (off < FIRST_TAG_PX ? 0 : Math.floor((off - FIRST_TAG_PX) / STEP_PX) + 1);
 const setOptAttr = (el, k, v) => (v == null || v === '' ? el.removeAttribute(k) : el.setAttribute(k, v));
+
+const DESK_ANCHORS = {
+  1: { cx: 236, y: 92, tipX: 236, tipY: 164 },
+  2: { cx: 425, y: 158, tipX: 425, tipY: 230 },
+  3: { cx: 630, y: 92, tipX: 630, tipY: 164 },
+  4: { cx: 848, y: 158, tipX: 848, tipY: 230 },
+  5: { cx: 1044, y: 92, tipX: 1044, tipY: 164 },
+  6: { cx: 1228, y: 158, tipX: 1228, tipY: 230 },
+};
+const MOB_ANCHORS = {
+  1: { cx: 150, y: 274, tipX: 140, tipY: 350 },
+  2: { cx: 234, y: 384, tipX: 256, tipY: 460 },
+  3: { cx: 416, y: 274, tipX: 390, tipY: 350 },
+  4: { cx: 496, y: 384, tipX: 508, tipY: 460 },
+  5: { cx: 678, y: 274, tipX: 642, tipY: 350 },
+  6: { cx: 742, y: 384, tipX: 746, tipY: 460 },
+};
 
 function wireLanguagesDialog() {
   const dialog = document.getElementById('languages-dialog');
@@ -21,7 +38,7 @@ function wireLanguagesDialog() {
   if (location.hash === '#languages' && !dialog.open) dialog.showModal?.();
 }
 
-export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss, reduced = false } = {}) {
+export function initCafeTagLoop({ cafeStage, slotCafe, hudCount, hudName, hudWord, hudGloss, reduced = false } = {}) {
   wireLanguagesDialog();
 
   let inLoop = false;
@@ -30,6 +47,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
   let lastPopStep = 0;
   let langIdx = 0;
   let cachedSvg = null;
+  let lastMobileMode = null;
   let bubbles = [];
 
   const total = () => CAFE_LANGUAGES.length;
@@ -41,35 +59,66 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     const next = BUB_ORDER.map((id) => {
       const el = svg.querySelector(`#anim-bub-${id}`);
       const rects = el?.querySelectorAll('rect') || [];
+      const tail = el?.querySelector('.bub-tail');
       const text = el?.querySelector('text');
       const [shadow, pill] = rects;
       if (!el || !shadow || !pill || !text) return null;
       const origX = Number(pill.getAttribute('x')) || 0;
       const origW = Number(pill.getAttribute('width')) || 0;
       return {
-        el, shadow, pill, text, cx: origX + origW / 2, appliedLang: -1,
-        origShadowX: shadow.getAttribute('x'), origX: pill.getAttribute('x'), origW: pill.getAttribute('width'),
-        origWord: text.textContent, origTextX: text.getAttribute('x'), origLang: text.getAttribute('lang'),
+        id, el, shadow, pill, tail, text, cx: origX + origW / 2, y: Number(pill.getAttribute('y')) || 92,
+        appliedLang: -1, origW: origW || 140,
+        origWord: text.textContent, origLang: text.getAttribute('lang'),
         origDir: text.getAttribute('dir'), origDirection: text.getAttribute('direction'), origBidi: text.getAttribute('unicode-bidi'),
       };
     });
     if (next.some((b) => !b)) return false;
     cachedSvg = svg;
     bubbles = next;
+    lastMobileMode = null;
     return true;
+  }
+
+  function layoutBubbleBox(b, w) {
+    const isMob = window.innerWidth <= 768;
+    const viewW = isMob ? 864 : 1440;
+    const x = Math.max(14, Math.min(viewW - w - 14, b.cx - w / 2));
+    b.pill.setAttribute('x', x.toFixed(1));
+    b.pill.setAttribute('y', b.y.toFixed(1));
+    b.pill.setAttribute('width', w.toFixed(1));
+    b.shadow.setAttribute('x', (x + 2).toFixed(1));
+    b.shadow.setAttribute('y', (b.y + 4).toFixed(1));
+    b.shadow.setAttribute('width', w.toFixed(1));
+    b.text.setAttribute('x', (x + w / 2).toFixed(1));
+    b.text.setAttribute('y', (b.y + 27).toFixed(1));
+  }
+
+  function syncLayout(force = false) {
+    if (!ensureBubbles()) return;
+    const isMob = window.innerWidth <= 768;
+    if (!force && lastMobileMode === isMob) return;
+    lastMobileMode = isMob;
+    const anchors = isMob ? MOB_ANCHORS : DESK_ANCHORS;
+    bubbles.forEach((b) => {
+      const a = anchors[b.id];
+      if (!a) return;
+      b.cx = a.cx;
+      b.y = a.y;
+      if (b.tail) {
+        b.tail.setAttribute('d', `M${a.cx - 12},${a.y + 48} L${a.tipX},${a.tipY} L${a.cx + 12},${a.y + 48} Z`);
+      }
+      const w = Number(b.pill.getAttribute('width')) || b.origW;
+      layoutBubbleBox(b, w);
+    });
   }
 
   function restoreBubble(b) {
     b.text.textContent = b.origWord;
-    setOptAttr(b.text, 'x', b.origTextX);
     setOptAttr(b.text, 'lang', b.origLang);
     setOptAttr(b.text, 'dir', b.origDir);
     setOptAttr(b.text, 'direction', b.origDirection);
     setOptAttr(b.text, 'unicode-bidi', b.origBidi);
-    setOptAttr(b.pill, 'x', b.origX);
-    setOptAttr(b.pill, 'width', b.origW);
-    setOptAttr(b.shadow, 'x', b.origShadowX);
-    setOptAttr(b.shadow, 'width', b.origW);
+    layoutBubbleBox(b, b.origW);
     b.el.classList.remove('is-pop-a', 'is-pop-b');
     b.appliedLang = -1;
   }
@@ -90,13 +139,8 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     try { if (typeof b.text.getComputedTextLength === 'function') textW = b.text.getComputedTextLength(); }
     catch { textW = 0; }
     if (!(textW > 0)) textW = lang.word.length * 10 + 12;
-    const w = Math.max(88, Math.min(212, textW + 38));
-    const x = b.cx - w / 2;
-    b.pill.setAttribute('x', x.toFixed(1));
-    b.pill.setAttribute('width', w.toFixed(1));
-    b.shadow.setAttribute('x', (x + 2).toFixed(1));
-    b.shadow.setAttribute('width', w.toFixed(1));
-    b.text.setAttribute('x', b.cx.toFixed(1));
+    const w = Math.max(92, Math.min(224, textW + 40));
+    layoutBubbleBox(b, w);
     b.appliedLang = idx;
   }
 
@@ -122,6 +166,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     langIdx = activeStep % n;
 
     if (ensureBubbles()) {
+      syncLayout();
       const stepChanged = activeStep !== lastPopStep;
       const popClass = activeStep % 2 === 1 ? 'is-pop-a' : 'is-pop-b';
       const oldClass = activeStep % 2 === 1 ? 'is-pop-b' : 'is-pop-a';
@@ -132,7 +177,6 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
             b.el.classList.remove(oldClass);
             b.el.classList.add(popClass);
           }
-          // Let CSS @keyframes drive the bouncy pop cleanly from each bubble's tail without inline transform lock!
           b.el.style.transform = '';
         } else {
           if (b.appliedLang !== -1) restoreBubble(b);
@@ -142,13 +186,11 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
       lastPopStep = activeStep;
     }
 
-    if (slotCafe && inLoop) {
-      // Zero panning: keep the camera rock-steady on all 6 huddled friends while big speech bubbles pop joyfully!
+    const stageEl = cafeStage || slotCafe;
+    if (stageEl && inLoop) {
       const isMob = window.innerWidth <= 768;
-      const sc = isMob ? 1.48 : 1.36;
-      const panY = isMob ? 12 : 16;
-      slotCafe.style.transformOrigin = '50% 28%';
-      slotCafe.style.transform = `translate3d(0px, ${panY}px, 0) scale(${sc})`;
+      stageEl.style.transformOrigin = '50% 50%';
+      stageEl.style.transform = isMob ? 'translate3d(-50%, 0px, 0) scale(1.0000)' : 'translate3d(0px, 0px, 0) scale(1.0000)';
     }
     updateHud();
   }
@@ -161,9 +203,10 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     lastPopStep = 0;
     langIdx = 0;
     if (ensureBubbles()) {
+      syncLayout();
       bubbles.forEach((b) => { restoreBubble(b); b.el.style.transform = ''; });
     }
-    if (slotCafe && inLoop) apply();
+    if ((cafeStage || slotCafe) && inLoop) apply();
     updateHud();
   }
 
@@ -215,6 +258,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     stepTo(langIndex) { const n = Math.max(0, Number(langIndex) || 0); loopOffset = n > 0 ? FIRST_TAG_PX + (n - 1) * STEP_PX + 1 : 0; apply(); },
     getState,
     reset,
+    syncLayout,
   };
-  return { onFilmProgress, reset, getState };
+  return { onFilmProgress, reset, getState, syncLayout };
 }
