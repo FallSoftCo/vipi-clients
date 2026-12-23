@@ -152,7 +152,7 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   if (d?.brainRig) d.brainRig.style.opacity = ringT.toFixed(3);
   (d?.synapses || []).forEach((s, i) => {
     const st = chSeg(p, 10, 0.24 + i * 0.035, 0.31 + i * 0.035) * (1 - chSeg(p, 10, 0.50, 0.62));
-    if (s.core) { s.core.style.strokeDashoffset = (100 * (1 - st)).toFixed(1); s.core.style.opacity = (st > 0.01 ? 0.98 : 0).toFixed(3); }
+    if (s.core) { s.core.style.strokeDashoffset = (100 * (1 - st)).toFixed(1); s.core.style.opacity = (Math.min(1, st * 4) * 0.98).toFixed(3); }
     if (s.aura) s.aura.style.opacity = lerp(0.12, 0.82, st).toFixed(3);
   });
   return [handX, handY];
@@ -249,7 +249,10 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     LOUPE_TARGETS.forEach((t, i) => {
       const lit = chSeg(p, 13, t.uStart, t.uStart + 0.06) * tagFade;
       if (d?.objBoxes?.[i]) d.objBoxes[i].style.opacity = lit.toFixed(3);
-      if (d?.objTags?.[i]) d.objTags[i].style.opacity = lit.toFixed(3);
+      if (d?.objTags?.[i]) {
+        d.objTags[i].style.opacity = lit.toFixed(3);
+        d.objTags[i].style.transform = `translate(-50%, -50%) scale(${lerp(0.88, 1.0, lit).toFixed(3)})`;
+      }
     });
     if (!mobile && d?.scanLine) {
       const scanT = chSeg(p, 13, 0.25, 0.58);

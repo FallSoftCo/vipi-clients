@@ -63,7 +63,8 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawCourierEnvelope(ctx, px, py, z, angleRad, scale, pulsePhase, pal, arcColor, sealColor) {
+function drawCourierEnvelope(ctx, px, py, z, angleRad, scale, pulsePhase, pal, arcColor, sealColor, alpha = 1) {
+  if (alpha <= 0.01) return;
   const pulse = 1 + 0.065 * Math.sin(pulsePhase * Math.PI * 2);
   const haloPulse = 1 + 0.24 * Math.sin(pulsePhase * Math.PI * 2);
   let drawAngle = angleRad;
@@ -74,11 +75,11 @@ function drawCourierEnvelope(ctx, px, py, z, angleRad, scale, pulsePhase, pal, a
   ctx.translate(px, py);
   // Soft flat-matte pulse halo & fine dashed echo ring
   ctx.beginPath(); ctx.arc(0, 0, 17.5 * scale * haloPulse, 0, Math.PI * 2);
-  ctx.fillStyle = arcColor; ctx.globalAlpha = 0.16; ctx.fill();
-  ctx.globalAlpha = 0.44; ctx.setLineDash([2.5, 3.2]);
+  ctx.fillStyle = arcColor; ctx.globalAlpha = 0.16 * alpha; ctx.fill();
+  ctx.globalAlpha = 0.44 * alpha; ctx.setLineDash([2.5, 3.2]);
   ctx.strokeStyle = arcColor; ctx.lineWidth = 1.0;
   ctx.beginPath(); ctx.arc(0, 0, 15.8 * scale * (0.96 + 0.06 * pulse), 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.setLineDash([]); ctx.globalAlpha = alpha;
 
   ctx.rotate(drawAngle);
   const depthScale = 0.88 + 0.16 * Math.max(0, Math.min(1, z));
@@ -121,7 +122,7 @@ function drawCourierEnvelope(ctx, px, py, z, angleRad, scale, pulsePhase, pal, a
   ctx.fillStyle = pal.lockBody; ctx.fill(); ctx.strokeStyle = pal.envInk; ctx.lineWidth = 0.72; ctx.stroke();
   ctx.beginPath(); ctx.arc(0, sy + 1.05, 0.65, 0, Math.PI * 2); ctx.fillStyle = pal.envInk; ctx.fill();
   ctx.beginPath(); ctx.arc(-2.5, sy - 2.3, 0.68, 0, Math.PI * 2);
-  ctx.fillStyle = pal.lockGlint; ctx.globalAlpha = 0.9; ctx.fill();
+  ctx.fillStyle = pal.lockGlint; ctx.globalAlpha = 0.9 * alpha; ctx.fill();
   ctx.restore();
 }
 
@@ -458,7 +459,8 @@ export class VipiGlobe {
         const [hx, hy, hz] = evalArcPoint(av, bv, progC, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
         if (hz > -0.12) {
           const ang = evalArcTangent(av, bv, progC, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
-          envelopes.push([hx, hy, hz, ang, zoomEnv * sizeMult, phase, color, sealColor]);
+          const envIn = sizeMult < 1 ? Math.min(1, progC / 0.14) : 1;
+          envelopes.push([hx, hy, hz, ang, zoomEnv * sizeMult * (0.28 + 0.72 * envIn), phase, color, sealColor, envIn]);
         }
       }
     };
@@ -473,7 +475,7 @@ export class VipiGlobe {
       const [hx, hy, hz] = evalArcPoint(av, bv, 0, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
       if (hz > -0.12) {
         const ang = evalArcTangent(av, bv, 0, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
-        envelopes.push([hx, hy, hz, ang, zoomEnv * (0.28 + 0.88 * er), er * 0.5, pal.arcSingle, pal.sealSingle]);
+        envelopes.push([hx, hy, hz, ang, zoomEnv * (0.28 + 0.88 * er), er * 0.5, pal.arcSingle, pal.sealSingle, Math.min(1, er * 2.2)]);
       }
     }
     const gf = state.groupFanout || 0;
@@ -500,8 +502,8 @@ export class VipiGlobe {
       });
     }
     // Render courier envelopes, clouds & 30° iso city-grid layers, then keep origin pin sharp on top
-    envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
-      drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
+    envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol, al]) => {
+      drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol, al);
     });
     const ascentT = state.ascentT || 0;
     const diveT = state.diveT || 0;
@@ -517,13 +519,17 @@ export class VipiGlobe {
       const ry = fz > 0 ? fy : cy;
       drawDescentLayers(ctx, w, h, rx, ry, atmT, pal, isAsc);
     }
-    if (ascentT > 0.04 && !(state.arcProgress > 0.01) && !(state.envReveal > 0.01) && gf <= 0.01) {
+    if ((ascentT > 0.04 || (state.envReveal || 0) > 0.01) && !(state.arcProgress > 0.01) && gf <= 0.01) {
       const pinCity = (state.groupOrigin && cityLL(state.groupOrigin)) ? state.groupOrigin : originCity;
       const pLL = cityLL(pinCity) || GLOBE_CITIES.nyc;
       const [ax, ay, az] = projectVec(lonLatToVec(pLL[0], pLL[1]), cosLat0, sinLat0, cosLam0, sinLam0, 1);
       if (az > 0) {
+        const pinAlpha = Math.min(1, Math.max(ascentT / 0.14, (state.envReveal || 0) * 2.5));
+        ctx.save();
+        ctx.globalAlpha = pinAlpha;
         ctx.beginPath(); ctx.arc(cx + ax * R, cy + ay * R, 4.5 + Math.min(1, ascentT) * 1.5, 0, Math.PI * 2);
         ctx.fillStyle = pal.pinA; ctx.fill(); ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
       }
     }
   }
