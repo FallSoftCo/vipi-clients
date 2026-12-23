@@ -137,9 +137,16 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
 
     if (slotCafe) {
       if (loopOffset > 0) {
-        const panX = Math.sin(loopOffset / 620) * 18;
-        const sc = 1.05 + 0.015 * Math.sin(loopOffset / 900);
-        slotCafe.style.transform = `translate3d(${panX.toFixed(2)}px, 0px, 0) scale(${sc.toFixed(4)})`;
+        const isMob = window.innerWidth <= 768;
+        const vw = window.innerWidth || 1280;
+        const zoomIn = clamp01(loopOffset / 260);
+        const targetSc = isMob ? 1.36 : 1.32;
+        const sc = 1 + (targetSc - 1) * zoomIn;
+        const maxPan = Math.max(0, ((sc - 1) * vw) * 0.42);
+        const panX = Math.sin(loopOffset / (isMob ? 420 : 520)) * maxPan;
+        const panY = (isMob ? Math.sin(loopOffset / 680) * 4 : -18 + Math.cos(loopOffset / 760) * 6) * zoomIn;
+        slotCafe.style.transformOrigin = '50% 42%';
+        slotCafe.style.transform = `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
         hadSway = true;
       } else if (hadSway) {
         slotCafe.style.transform = 'scale(1)';
@@ -175,7 +182,8 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     window.addEventListener('wheel', (e) => {
       if (!inLoop || hasOpenDialog() || !e.deltaY) return;
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
-      if (dy > 0 || loopOffset > 0) { e.preventDefault(); advance(dy); }
+      if (dy > 0) { e.preventDefault(); advance(dy); }
+      else if (loopOffset > 0) { loopOffset = 0; apply(); }
     }, { passive: false });
 
     let lastTouchY = null;
@@ -185,7 +193,10 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
       if (lastTouchY === null || e.touches.length !== 1) return;
       const dy = lastTouchY - e.touches[0].clientY;
       lastTouchY = e.touches[0].clientY;
-      if (inLoop && !hasOpenDialog() && dy && (dy > 0 || loopOffset > 0)) { e.preventDefault(); advance(dy); }
+      if (inLoop && !hasOpenDialog() && dy) {
+        if (dy > 0) { e.preventDefault(); advance(dy); }
+        else if (loopOffset > 0) { loopOffset = 0; apply(); }
+      }
     }, { passive: false });
     window.addEventListener('touchend', clearTouch, { passive: true });
     window.addEventListener('touchcancel', clearTouch, { passive: true });
@@ -197,8 +208,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
         e.preventDefault();
         advance(STEP_PX);
       } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && loopOffset > 0) {
-        e.preventDefault();
-        advance(-STEP_PX);
+        loopOffset = 0; apply();
       }
     });
   }

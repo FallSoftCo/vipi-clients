@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anti-AI-slop + causal Playwright gate for Vipi's 16-chapter inline-SVG scroll film."""
+"""Anti-AI-slop + causal Playwright gate for Vipi's 15-beat palindromic inline-SVG scroll film."""
 
 from __future__ import annotations
 
@@ -133,8 +133,9 @@ def find_chrome() -> str | None:
     return None
 
 
-# Weighted 16-chapter blueprint (exact sum = 4290; coordinator noted 4300)
-CH_WEIGHTS = [50, 280, 320, 240, 280, 230, 280, 380, 280, 240, 260, 300, 300, 220, 320, 310]
+# Weighted 15-beat palindromic Powers of Ten blueprint (exact sum = 3620)
+CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300]
+N_CH = len(CH_WEIGHTS)
 CH_TOTAL = sum(CH_WEIGHTS)
 CH_STARTS = [0.0]
 for _w in CH_WEIGHTS:
@@ -185,6 +186,21 @@ def ch(i: float) -> float:
         return 1.0
     idx = int(i)
     return CH_STARTS[idx] + (CH_STARTS[idx + 1] - CH_STARTS[idx]) * (i - idx)
+
+
+def el_vis_above(state: dict, threshold: float, *, inclusive: bool = False) -> bool:
+    if state.get("vis") != "visible":
+        return False
+    op = state.get("op", -1.0)
+    return op >= threshold if inclusive else op > threshold
+
+
+def el_handed_off(state: dict, threshold: float = 0.05) -> bool:
+    vis = state.get("vis", "missing")
+    if vis == "missing":
+        return False
+    op = state.get("op", -1.0)
+    return vis == "hidden" or (0.0 <= op < threshold)
 
 
 def check_languages_dialog(page, label: str, errors: list[str]) -> dict:
@@ -242,10 +258,17 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     page.evaluate(f"window.scrollTo(0, {int(span)})")
     page.wait_for_timeout(300)
     init = page.evaluate("""() => {
+      const readBubs = () => {
+        const out = [];
+        for (let i = 1; i <= 6; i++) {
+          const t = document.getElementById('anim-bub-' + i)?.querySelector('text');
+          out.push(t ? (t.textContent || '').trim() : '');
+        }
+        return out;
+      };
       const api = window.__vipiCafeLoop;
-      const cnt = document.getElementById('cafe-loop-count');
       const st = api && typeof api.getState === 'function' ? api.getState() : null;
-      if (!st) return { exists: false, count: cnt ? cnt.textContent.trim() : null };
+      if (!st) return { exists: false, bubTexts: readBubs() };
       return {
         exists: true,
         total: st.total,
@@ -254,18 +277,16 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         step: st.step,
         langIdx: st.langIdx,
         hasStepTo: typeof api.stepTo === 'function',
-        count: cnt ? cnt.textContent.trim() : null,
+        bubTexts: readBubs(),
       };
     }""")
     if not init["exists"]:
-        errors.append(f"{label}: window.__vipiCafeLoop missing at ch15_fin/1.0")
+        errors.append(f"{label}: window.__vipiCafeLoop missing at ch14_fin/1.0")
         return {"init": init}
     if init["total"] != 55:
         errors.append(f"{label}: __vipiCafeLoop.total={init['total']!r}, expected 55")
     if init["inLoop"] is not True:
         errors.append(f"{label}: __vipiCafeLoop.inLoop must be true at 1.0 (got {init['inLoop']!r})")
-    if init["count"] != "01 / 55":
-        errors.append(f"{label}: initial #cafe-loop-count must be '01 / 55' (got {init['count']!r})")
     if not init["hasStepTo"]:
         errors.append(f"{label}: window.__vipiCafeLoop.stepTo missing")
 
@@ -276,19 +297,26 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     page.wait_for_timeout(200)
     down = page.evaluate("""() => {
       const st = window.__vipiCafeLoop.getState();
-      const cnt = document.getElementById('cafe-loop-count');
+      const bubTexts = [];
+      for (let i = 1; i <= 6; i++) {
+        const t = document.getElementById('anim-bub-' + i)?.querySelector('text');
+        bubTexts.push(t ? (t.textContent || '').trim() : '');
+      }
       return {
         inLoop: st.inLoop,
         loopOffset: st.loopOffset,
         step: st.step,
         langIdx: st.langIdx,
-        count: cnt ? cnt.textContent.trim() : null,
+        bubTexts,
       };
     }""")
-    if down["loopOffset"] <= 0 or down["step"] < 1:
-        errors.append(f"{label}: downward wheel did not advance café loop: {down}")
-    if not down["count"] or down["count"] == "01 / 55" or "/ 55" not in down["count"]:
-        errors.append(f"{label}: #cafe-loop-count did not update from '01 / 55' after downward wheel: {down}")
+    if down["loopOffset"] <= 0 or down["step"] < 1 or down["langIdx"] == init["langIdx"]:
+        errors.append(f"{label}: downward wheel did not advance café loop state: {down}")
+    if down["bubTexts"] == init["bubTexts"]:
+        errors.append(f"{label}: SVG #anim-bub-1..6 <text> contents did not change after downward wheel: {down['bubTexts']}")
+    distinct_bubs = sorted({t for t in down["bubTexts"] if t})
+    if len(distinct_bubs) < 2:
+        errors.append(f"{label}: café loop bubbles did not show multiple distinct languages simultaneously: {down['bubTexts']}")
 
     up = None
     for _ in range(12):
@@ -296,12 +324,11 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         page.wait_for_timeout(110)
         up = page.evaluate("""() => {
           const st = window.__vipiCafeLoop.getState();
-          const cnt = document.getElementById('cafe-loop-count');
           return {
             inLoop: st.inLoop,
             loopOffset: st.loopOffset,
             step: st.step,
-            count: cnt ? cnt.textContent.trim() : null,
+            langIdx: st.langIdx,
           };
         }""")
         if up["loopOffset"] <= 0:
@@ -314,20 +341,19 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     if init["hasStepTo"]:
         wrap = page.evaluate("""async () => {
           const api = window.__vipiCafeLoop;
-          const cnt = document.getElementById('cafe-loop-count');
           const raf = () => new Promise(r => requestAnimationFrame(r));
           api.stepTo(54);
           await raf();
-          const s54 = { ...api.getState(), count: cnt ? cnt.textContent.trim() : null };
+          const s54 = { ...api.getState() };
           api.stepTo(55);
           await raf();
-          const s55 = { ...api.getState(), count: cnt ? cnt.textContent.trim() : null };
+          const s55 = { ...api.getState() };
           return { s54, s55 };
         }""")
-        if wrap["s54"]["langIdx"] != 54 or wrap["s54"]["count"] != "55 / 55":
-            errors.append(f"{label}: stepTo(54) wrong: {wrap['s54']}")
-        if wrap["s55"]["langIdx"] != 0 or wrap["s55"]["count"] != "01 / 55":
-            errors.append(f"{label}: stepTo(55) did not wrap 55 -> 0 ('01 / 55'): {wrap['s55']}")
+        if wrap["s54"]["langIdx"] != 54:
+            errors.append(f"{label}: stepTo(54) wrong langIdx: {wrap['s54']}")
+        if wrap["s55"]["langIdx"] != 0:
+            errors.append(f"{label}: stepTo(55) did not wrap langIdx 54 -> 0: {wrap['s55']}")
 
         audit = page.evaluate("""async () => {
           const api = window.__vipiCafeLoop;
@@ -367,8 +393,8 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
           await raf();
           return { checked, clippedCount: clipped.length, clipped: clipped.slice(0, 12) };
         }""")
-        if audit["checked"] < 55 or audit["clippedCount"] > 0:
-            errors.append(f"{label}: café bubble pill clipping across 55 languages: {audit}")
+        if audit["checked"] != 330 or audit["clippedCount"] > 0:
+            errors.append(f"{label}: café bubble pill clipping or incomplete 330/330 audit across 55 languages: {audit}")
 
     return {"init": init, "down": down, "up": up, "wrap": wrap, "bubbleAudit": audit}
 
@@ -397,26 +423,25 @@ def runtime_checks() -> tuple[list[str], dict]:
                 ("ch1_type_a", ch(1.22)),
                 ("ch1_type_b", ch(1.36)),
                 ("ch1_ready", ch(1.46)),
-                ("ch1_lock", ch(1.88)),
-                ("ch2_block", ch(2.22)),
-                ("ch2_globe", ch(2.88)),
-                ("ch3_flight", ch(3.74)),
-                ("ch4_city", ch(4.76)),
-                ("ch5_home", ch(5.74)),
-                ("ch6_cut", ch(6.18)),
+                ("ch1_lock", ch(1.86)),
+                ("ch2_block", ch(2.24)),
+                ("ch3_flight", ch(3.64)),
+                ("ch4_city", ch(4.80)),
+                ("ch5_home", ch(5.48)),
+                ("ch5_win", ch(5.78)),
                 ("ch6_dec", ch(6.62)),
-                ("ch6_en", ch(6.88)),
+                ("ch6_en", ch(6.82)),
                 ("ch7_sh", ch(7.34)),
                 ("ch7_deep", ch(7.78)),
                 ("ch8_brain", ch(8.72)),
-                ("ch9_grp", ch(9.90)),
-                ("ch10_compose", ch(10.92)),
-                ("ch11_iso", ch(11.74)),
-                ("ch12_fan", ch(12.80)),
-                ("ch13_dive", ch(13.52)),
-                ("ch14_photo", ch(14.70)),
-                ("ch15_mid", ch(15.26)),
-                ("ch15_fin", 0.995),
+                ("ch9_grp", ch(9.84)),
+                ("ch10_out", ch(10.64)),
+                ("ch11_city_out", ch(11.16)),
+                ("ch11_fan", ch(11.82)),
+                ("ch12_dive", ch(12.60)),
+                ("ch13_photo", ch(13.70)),
+                ("ch14_mid", ch(14.28)),
+                ("ch14_fin", 0.995),
             ]
             for label, vw, vh, ua, scheme in [
                 ("desktop", 1440, 900, None, "light"),
@@ -437,8 +462,8 @@ def runtime_checks() -> tuple[list[str], dict]:
 
                 if page.locator("#headline").inner_text().strip() != "Fluency with friends.":
                     errors.append(f"{label}: H1 must be 'Fluency with friends.'")
-                if page.locator(".rail-dot").count() != 16:
-                    errors.append(f"{label}: expected 16 rail dots")
+                if page.locator(".rail-dot").count() != N_CH:
+                    errors.append(f"{label}: expected {N_CH} rail dots")
                 scroll_overflow_y = page.evaluate("""() => {
                   const r = document.getElementById('film-runway');
                   if (!r) return 99999;
@@ -468,8 +493,21 @@ def runtime_checks() -> tuple[list[str], dict]:
                 states = {}
                 for key, frac in probes:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
-                    page.wait_for_timeout(900 if key == "ch15_fin" else 110)
+                    page.wait_for_timeout(900 if key == "ch14_fin" else 110)
                     states[key] = page.evaluate("""() => {
+                      const visState = (id) => {
+                        const el = document.getElementById(id);
+                        if (!el) return { id, vis: 'missing', op: -1 };
+                        let op = 1;
+                        let hidden = false;
+                        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                          const cs = getComputedStyle(cur);
+                          if (cs.display === 'none') { op = 0; hidden = true; break; }
+                          if (cs.visibility === 'hidden') hidden = true;
+                          op *= parseFloat(cs.opacity);
+                        }
+                        return { id, vis: hidden ? 'hidden' : 'visible', op: Math.round(op * 10000) / 10000 };
+                      };
                       const pill = document.querySelector('.live-compose-pill')?.getBoundingClientRect();
                       const cap = document.getElementById('film-caption')?.getBoundingClientRect();
                       const blockRig = document.getElementById('sender-block-rig');
@@ -481,7 +519,6 @@ def runtime_checks() -> tuple[list[str], dict]:
                       const grp = document.getElementById('pc-group');
                       const grpVnEl = document.getElementById('f-grp-vn');
                       const grpPhotoEl = document.getElementById('f-grp-photo');
-                      const grpIsoEl = document.getElementById('ly-group-iso');
                       const finLy = document.getElementById('ly-finale');
                       const bubs = [];
                       for (let i = 1; i <= 6; i++) {
@@ -496,6 +533,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                       const photoLy = document.getElementById('ly-photo');
                       const pip = document.getElementById('f-pip-card');
                       const cpWrap = document.querySelector('.cp-text');
+                      const blockState = visState('sender-block-rig');
+                      const envState = visState('carrier-env');
+                      const carrierG = [1, 2, 3, 4].map(i => visState('carrier-g' + i));
+                      const globeState = visState('ly-globe');
+                      const roomState = visState('ly-room');
+                      const profileState = visState('profile-rig');
                       return {
                         circles,
                         capOp: parseFloat(getComputedStyle(document.getElementById('film-caption')).opacity),
@@ -505,6 +548,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                         composeTf: document.getElementById('pc-maya').style.transform,
                         blockVis: blockRig ? getComputedStyle(blockRig).visibility : 'missing',
                         blockOp: blockRig ? parseFloat(getComputedStyle(blockRig).opacity) : -1,
+                        blockState,
+                        envState,
+                        carrierG,
+                        globeState,
+                        roomState,
+                        profileState,
                         cityVis: getComputedStyle(document.getElementById('iso-city-rig')).visibility,
                         homeVis: getComputedStyle(document.getElementById('portal-home-rig')).visibility,
                         roomClip: roomLy ? (roomLy.style.clipPath || getComputedStyle(roomLy).clipPath || '') : 'missing',
@@ -519,10 +568,6 @@ def runtime_checks() -> tuple[list[str], dict]:
                         grpTf: grp ? grp.style.transform : '',
                         grpVnOp: grpVnEl ? parseFloat(getComputedStyle(grpVnEl).opacity) : -1,
                         grpPhotoOp: grpPhotoEl ? parseFloat(getComputedStyle(grpPhotoEl).opacity) : -1,
-                        grpIsoOp: grpIsoEl ? parseFloat(getComputedStyle(grpIsoEl).opacity) : -1,
-                        grpIsoTf: grpIsoEl ? (grpIsoEl.style.transform || '') : '',
-                        grpIsoClip: grpIsoEl ? (grpIsoEl.style.clipPath || getComputedStyle(grpIsoEl).clipPath || '') : 'missing',
-                        grpIsoCenterDx: grpIsoEl ? Math.abs((grpIsoEl.getBoundingClientRect().left + grpIsoEl.getBoundingClientRect().width / 2) - window.innerWidth / 2) : 9999,
                         photoPe: photoLy ? getComputedStyle(photoLy).pointerEvents : '',
                         loupeOp: loupe ? parseFloat(getComputedStyle(loupe).opacity) : -1,
                         tags,
@@ -547,18 +592,40 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: momTyped missing period before send: {states['ch1_ready']['typed']!r}")
                 if states["ch1_lock"]["typed"] != "9f3a c10e 7b28 4d9c":
                     errors.append(f"{label}: Ch 1 did not lock to CIPHER: {states['ch1_lock']['typed']!r}")
+                if not el_vis_above(states["ch1_lock"]["envState"], 0.9):
+                    errors.append(f"{label}: #carrier-env not visible (op > 0.9) at ch1_lock: {states['ch1_lock']['envState']}")
                 min_gap = 6 if label == "mobile" else 12
                 if states["ch1_lock"]["pillGap"] < min_gap:
                     errors.append(f"{label}: compose pill too close to caption (gap={states['ch1_lock']['pillGap']:.1f}px)")
-                if states["ch2_block"]["blockVis"] != "visible" or states["ch2_block"]["blockOp"] <= 0.05:
-                    errors.append(
-                        f"{label}: sender-block-rig not visible at ch2_block "
-                        f"(vis={states['ch2_block']['blockVis']}, op={states['ch2_block']['blockOp']})"
-                    )
-                for ck in ("ch1_lock", "ch2_globe", "ch3_flight", "ch4_city", "ch5_home", "ch6_en", "ch7_sh", "ch7_deep", "ch8_brain", "ch9_grp", "ch11_iso", "ch12_fan", "ch13_dive", "ch14_photo"):
+                if not el_vis_above(states["ch2_block"]["blockState"], 0.9):
+                    errors.append(f"{label}: #sender-block-rig not visible (op > 0.9) at ch2_block: {states['ch2_block']['blockState']}")
+                if not el_vis_above(states["ch2_block"]["envState"], 0.9):
+                    errors.append(f"{label}: #carrier-env not visible (op > 0.9) at ch2_block: {states['ch2_block']['envState']}")
+                if not el_vis_above(states["ch2_block"]["globeState"], 0.95):
+                    errors.append(f"{label}: #ly-globe not solid (op > 0.95) at ch2_block: {states['ch2_block']['globeState']}")
+                if not el_handed_off(states["ch3_flight"]["envState"], 0.05):
+                    errors.append(f"{label}: #carrier-env not handed off (op < 0.05) at ch3_flight: {states['ch3_flight']['envState']}")
+                for ck in (
+                    "ch1_lock",
+                    "ch2_block",
+                    "ch3_flight",
+                    "ch4_city",
+                    "ch5_home",
+                    "ch5_win",
+                    "ch6_en",
+                    "ch7_sh",
+                    "ch7_deep",
+                    "ch8_brain",
+                    "ch9_grp",
+                    "ch10_out",
+                    "ch11_city_out",
+                    "ch11_fan",
+                    "ch12_dive",
+                    "ch13_photo",
+                ):
                     if states[ck]["capOp"] < 0.98:
                         errors.append(f"{label}: caption not settled at {ck} (capOp={states[ck]['capOp']})")
-                if states["hero"]["capOp"] > 0.01 or states["ch15_fin"]["capOp"] > 0.01:
+                if states["hero"]["capOp"] > 0.01 or states["ch14_fin"]["capOp"] > 0.01:
                     errors.append(f"{label}: caption leaked onto hero/finale")
                 if states["ch4_city"]["cityVis"] != "visible":
                     errors.append(f"{label}: iso city not visible at ch4_city")
@@ -566,9 +633,16 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: city beacon/pin not solid at ch4_city (beacon={states['ch4_city']['beaconOp']}, pin={states['ch4_city']['pinOp']})")
                 if states["ch5_home"]["homeVis"] != "visible":
                     errors.append(f"{label}: iso townhouse not visible at ch5_home")
-                if states["ch6_cut"]["roomClip"] == "missing" or "polygon(" in states["ch6_cut"]["roomClip"].lower():
-                    errors.append(f"{label}: ly-room used polygon() clip-path at ch6_cut: {states['ch6_cut']['roomClip']!r}")
-                for after in ("ch6_en", "ch8_brain", "ch14_photo", "ch15_fin"):
+                if not el_vis_above(states["ch5_win"]["roomState"], 0.5) or not el_vis_above(states["ch5_win"]["profileState"], 0.95, inclusive=True):
+                    errors.append(
+                        f"{label}: #ly-room/#profile-rig not visible through window at ch5_win "
+                        f"(room={states['ch5_win']['roomState']}, profile={states['ch5_win']['profileState']})"
+                    )
+                if "polygon(" not in states["ch5_win"]["roomClip"].lower():
+                    errors.append(f"{label}: ly-room expected exact HOME_WIN_PTS polygon() clip at ch5_win: {states['ch5_win']['roomClip']!r}")
+                if states["ch6_en"]["roomClip"] != "none":
+                    errors.append(f"{label}: ly-room clip did not clear to 'none' at ch6_en: {states['ch6_en']['roomClip']!r}")
+                for after in ("ch6_en", "ch8_brain", "ch13_photo", "ch14_fin"):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
                         errors.append(f"{label}: sticky portal ghost at {after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
                 if "100%" in states["ch6_dec"]["recState"]:
@@ -583,46 +657,45 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: reader/brain visibility too low at ch8_brain (profile={states['ch8_brain']['profileOp']}, brain={states['ch8_brain']['brainOp']})")
                 if states["ch9_grp"]["dmTf"] == states["ch9_grp"]["grpTf"] or "%" not in states["ch9_grp"]["dmTf"]:
                     errors.append(f"{label}: DM/Group push-nav did not displace horizontally at ch9_grp")
-                if states["ch10_compose"]["grpVnOp"] < 0.95 or states["ch10_compose"]["grpPhotoOp"] < 0.95:
+                if states["ch9_grp"]["grpVnOp"] < 0.95 or states["ch9_grp"]["grpPhotoOp"] < 0.95:
                     errors.append(
-                        f"{label}: group compose elements not settled at ch10_compose "
-                        f"(grpVn={states['ch10_compose']['grpVnOp']}, grpPhoto={states['ch10_compose']['grpPhotoOp']})"
+                        f"{label}: group compose elements not settled at ch9_grp "
+                        f"(grpVn={states['ch9_grp']['grpVnOp']}, grpPhoto={states['ch9_grp']['grpPhotoOp']})"
                     )
-                if states["ch11_iso"]["grpIsoOp"] < 0.90 or states["ch8_brain"]["grpIsoOp"] > 0.01 or states["ch14_photo"]["grpIsoOp"] > 0.01:
-                    errors.append(f"{label}: iso 4-device group layer visibility wrong")
-                if has_large_vertical_translate(states["ch11_iso"]["grpIsoTf"], vh):
-                    errors.append(f"{label}: ly-group-iso had large vertical translate at ch11_iso: {states['ch11_iso']['grpIsoTf']!r}")
-                grp_clip = states["ch11_iso"]["grpIsoClip"].strip().lower()
-                if (
-                    grp_clip == "missing"
-                    or "polygon(" in grp_clip
-                    or "circle(" in grp_clip
-                    or has_asymmetric_inset(grp_clip)
-                    or states["ch11_iso"]["grpIsoCenterDx"] > vw * 0.05
-                ):
+                if not all(el_vis_above(c, 0.5) for c in states["ch10_out"]["carrierG"]) or not el_vis_above(states["ch10_out"]["roomState"], 0.5):
                     errors.append(
-                        f"{label}: ly-group-iso not a centered radial bloom at ch11_iso "
-                        f"(clip={states['ch11_iso']['grpIsoClip']!r}, centerDx={states['ch11_iso']['grpIsoCenterDx']:.1f}px)"
+                        f"{label}: #carrier-g1..4 or #ly-room not visible pulling out through window at ch10_out "
+                        f"(room={states['ch10_out']['roomState']}, carriers={states['ch10_out']['carrierG']})"
                     )
-                if states["ch3_flight"]["photoPe"] != "none" or states["ch12_fan"]["photoPe"] != "none":
+                if states["ch11_city_out"]["cityVis"] != "visible" or not all(el_vis_above(c, 0.5) for c in states["ch11_city_out"]["carrierG"]):
+                    errors.append(
+                        f"{label}: skipped city scale or missing #carrier-g1..4 at ch11_city_out "
+                        f"(cityVis={states['ch11_city_out']['cityVis']}, carriers={states['ch11_city_out']['carrierG']})"
+                    )
+                if not el_vis_above(states["ch11_fan"]["globeState"], 0.95) or not all(el_handed_off(c, 0.05) for c in states["ch11_fan"]["carrierG"]):
+                    errors.append(
+                        f"{label}: #ly-globe not solid or #carrier-g1..4 not handed off at ch11_fan "
+                        f"(globe={states['ch11_fan']['globeState']}, carriers={states['ch11_fan']['carrierG']})"
+                    )
+                if states["ch3_flight"]["photoPe"] != "none" or states["ch11_fan"]["photoPe"] != "none":
                     errors.append(f"{label}: lyPhoto leaked pointer-events when hidden")
-                if not states["ch3_flight"]["fab"] or states["ch15_fin"]["fab"] or states["ch1_type_a"]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (type={states['ch1_type_a']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch15_fin']['fab']})")
-                if min(states["ch14_photo"]["tags"]) < 0.98 or len(states["ch14_photo"]["tags"]) != 4:
-                    errors.append(f"{label}: photo tags incomplete/faded at ch14_photo: {states['ch14_photo']['tags']}")
-                if label != "mobile" and states["ch14_photo"]["loupeOp"] > 0.05:
-                    errors.append(f"{label}: loupe stayed visible over Libro at ch14_photo (op={states['ch14_photo']['loupeOp']})")
+                if not states["ch3_flight"]["fab"] or states["ch14_fin"]["fab"] or states["ch1_type_a"]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (type={states['ch1_type_a']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch14_fin']['fab']})")
+                if min(states["ch13_photo"]["tags"]) < 0.98 or len(states["ch13_photo"]["tags"]) != 4:
+                    errors.append(f"{label}: photo tags incomplete/faded at ch13_photo: {states['ch13_photo']['tags']}")
+                if label != "mobile" and states["ch13_photo"]["loupeOp"] > 0.05:
+                    errors.append(f"{label}: loupe stayed visible over Libro at ch13_photo (op={states['ch13_photo']['loupeOp']})")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
-                if states["ch15_mid"]["finClip"].strip().lower() != "none":
+                if states["ch14_mid"]["finClip"].strip().lower() != "none":
                     errors.append(
-                        f"{label}: ly-finale clip-path must be 'none' at ch15_mid "
-                        f"(got {states['ch15_mid']['finClip']!r})"
+                        f"{label}: ly-finale clip-path must be 'none' at ch14_mid "
+                        f"(got {states['ch14_mid']['finClip']!r})"
                     )
-                if states["ch15_fin"]["cafePar"] != want_par:
-                    errors.append(f"{label}: cafe preserveAspectRatio={states['ch15_fin']['cafePar']!r}, expected {want_par!r}")
-                if not states["ch15_fin"]["finaleActive"] or min(states["ch15_fin"]["bubs"]) < 0.98:
-                    errors.append(f"{label}: finale bubbles missing/faded: active={states['ch15_fin']['finaleActive']} bubs={states['ch15_fin']['bubs']}")
-                if not states["ch15_fin"]["ctaInView"]:
+                if states["ch14_fin"]["cafePar"] != want_par:
+                    errors.append(f"{label}: cafe preserveAspectRatio={states['ch14_fin']['cafePar']!r}, expected {want_par!r}")
+                if not states["ch14_fin"]["finaleActive"] or len(states["ch14_fin"]["bubs"]) != 6 or min(states["ch14_fin"]["bubs"]) < 0.98:
+                    errors.append(f"{label}: finale bubbles missing/faded: active={states['ch14_fin']['finaleActive']} bubs={states['ch14_fin']['bubs']}")
+                if not states["ch14_fin"]["ctaInView"]:
                     errors.append(f"{label}: finale CTA headline outside viewport")
                 if any(s["circles"] for s in states.values()):
                     errors.append(f"{label}: circle() wipe detected: {[s['circles'] for s in states.values() if s['circles']]}")
@@ -638,19 +711,28 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "span": span,
                     "scrollOverflowY": scroll_overflow_y,
                     "pillGap": round(states["ch1_lock"]["pillGap"], 1),
-                    "blockOp": states["ch2_block"]["blockOp"],
-                    "roomClip": states["ch6_cut"]["roomClip"],
+                    "ch1LockEnv": states["ch1_lock"]["envState"],
+                    "ch2Block": states["ch2_block"]["blockState"],
+                    "ch2Env": states["ch2_block"]["envState"],
+                    "ch2Globe": states["ch2_block"]["globeState"],
+                    "ch3FlightEnv": states["ch3_flight"]["envState"],
                     "beaconPinOp": states["ch4_city"]["pinOp"],
+                    "ch5WinRoom": states["ch5_win"]["roomState"],
+                    "ch5WinProfile": states["ch5_win"]["profileState"],
+                    "roomClip": states["ch5_win"]["roomClip"],
                     "profileOp": states["ch8_brain"]["profileOp"],
-                    "grpVnOp": states["ch10_compose"]["grpVnOp"],
-                    "grpPhotoOp": states["ch10_compose"]["grpPhotoOp"],
-                    "grpIsoOp": states["ch11_iso"]["grpIsoOp"],
-                    "grpIsoTf": states["ch11_iso"]["grpIsoTf"],
-                    "grpIsoClip": states["ch11_iso"]["grpIsoClip"],
-                    "grpIsoCenterDx": round(states["ch11_iso"]["grpIsoCenterDx"], 1),
-                    "finMidClip": states["ch15_mid"]["finClip"],
-                    "bubs": states["ch15_fin"]["bubs"],
-                    "cafePar": states["ch15_fin"]["cafePar"],
+                    "brainOp": states["ch8_brain"]["brainOp"],
+                    "grpVnOp": states["ch9_grp"]["grpVnOp"],
+                    "grpPhotoOp": states["ch9_grp"]["grpPhotoOp"],
+                    "ch10OutRoom": states["ch10_out"]["roomState"],
+                    "ch10OutCarrierG": states["ch10_out"]["carrierG"],
+                    "ch11CityOutVis": states["ch11_city_out"]["cityVis"],
+                    "ch11CityOutCarrierG": states["ch11_city_out"]["carrierG"],
+                    "ch11FanGlobe": states["ch11_fan"]["globeState"],
+                    "ch11FanCarrierG": states["ch11_fan"]["carrierG"],
+                    "finMidClip": states["ch14_mid"]["finClip"],
+                    "bubs": states["ch14_fin"]["bubs"],
+                    "cafePar": states["ch14_fin"]["cafePar"],
                     "cafeLoop": cafe_loop,
                     "langDialog": lang_dialog,
                 }

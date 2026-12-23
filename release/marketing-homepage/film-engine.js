@@ -1,7 +1,7 @@
-/* Master 16-Chapter Scroll Film Engine — inline SVG scene loader + pure 1:1 scroll choreography */
+/* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=70f0bc07982d';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=3e4b3ec702b6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=4267f1e7fcab';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=7e24dcb9596f';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=249ab015c9d0';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -73,6 +73,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   const lyTitle = byId('ly-title'), lyCompose = byId('ly-compose'), pcMaya = byId('pc-maya');
   const senderBlockRig = byId('sender-block-rig');
+  const carrierEnv = byId('carrier-env');
+  const carrierEls = [1, 2, 3, 4].map((n) => byId(`carrier-g${n}`));
   const lyGlobe = byId('ly-globe'), globeFxSlot = byId('slot-globe-fx');
   const lyPortal = byId('ly-portal'), isoCityRig = byId('iso-city-rig'), homeRig = byId('portal-home-rig');
 
@@ -87,7 +89,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const grpVn = byId('f-grp-vn'), grpPhoto = byId('f-grp-photo'), grpSend = byId('f-grp-send');
   const grpVnBars = [...document.querySelectorAll('.f-vn-bar')];
 
-  const lyGroupIso = byId('ly-group-iso'), groupIsoSlot = byId('slot-group-iso');
+  const lyGroupIso = byId('ly-group-iso');
   const lyPhoto = byId('ly-photo'), photoWrap = byId('photo-imm-wrap');
   const lyFinale = byId('ly-finale'), slotCafe = byId('slot-cafe'), finaleCta = byId('finale-cta');
 
@@ -98,14 +100,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const snap = params.get('snap') === '1';
   const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const cafeLoop = initCafeTagLoop({
-    slotCafe,
-    hudCount: byId('cafe-loop-count'),
-    hudName: byId('cafe-loop-name'),
-    hudWord: byId('cafe-loop-word'),
-    hudGloss: byId('cafe-loop-gloss'),
-    reduced,
-  });
+  const cafeLoop = initCafeTagLoop({ slotCafe, reduced });
 
   let activeLang = 'ja';
   let targetP = lockedP !== null ? lockedP : 0;
@@ -176,20 +171,21 @@ export function initFilm(clips = {}, stopPlayback = null) {
       capBox.style.opacity = capOp.toFixed(3);
     }
     if (rail) {
-      const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 15, 0.00, 0.14));
+      const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 14, 0.00, 0.14));
       rail.style.opacity = railOp.toFixed(3);
       rail.style.pointerEvents = railOp > 0.2 ? 'auto' : 'none';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    if (fab) fab.classList.toggle('is-shown', p > ch(1.50) && p < ch(14.92));
+    if (fab) fab.classList.toggle('is-shown', p > ch(1.50) && p < ch(13.92));
 
-    // === Globe state first (Ch 2–4 NYC ascent + flight, Ch 12–13 fan-out + Madrid dive) ===
-    const gs = computeGlobeState(p, cfg, globe, vw, maxPan);
-    if (lyGlobe) lyGlobe.style.zIndex = gs.gPhase1 ? '8' : '10';
+    // === Globe state first (Phase 1: Ch 2–4 NYC ascent + flight, Phase 2: Ch 11–12 pullback + fan-out + Madrid dive) ===
+    const gs = computeGlobeState(globe, p, vw, vh, maxPan, cfg);
+    const globeShown = gs.gVis && gs.gOp > 0.002;
+    if (lyGlobe) lyGlobe.style.zIndex = '8';
     setClip(lyGlobe, 'none');
-    showEl(lyGlobe, gs.gVis, gs.gVis ? gs.gOp : 0);
-    if (gs.gVis) {
+    showEl(lyGlobe, globeShown, globeShown ? gs.gOp : 0);
+    if (globeShown) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gs.gPanX.toFixed(1)}px, ${gs.gPanY.toFixed(1)}px, 0)`;
       globe.draw({
         lon: gs.gLon, lat: gs.gLat, radiusScale: gs.gRScale, highlightWave: gs.gHl,
@@ -197,11 +193,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
         diveT: gs.gDive, ascentT: gs.gAscent,
       });
     }
-    choreo.globeFx(globeFxSlot, gs.gVis, gs.gRScale, globe.baseRadius() / 200, p, gs.gSweep, gs.gDir, gs.gFxFade, vh, portrait, gs.gPanX, gs.gPanY);
+    choreo.globeFx(globeFxSlot, globeShown, gs.gRScale, globe.baseRadius() / 200, p, gs.gSweep, gs.gDir, gs.gFxFade, vh, portrait, gs.gPanX, gs.gPanY);
 
-    // === Ch 0–2: Hero + Desk -> Brownstone Block Pullback ===
+    // === Ch 0–2: Hero + Desk -> Brownstone Block Pullback + #carrier-env ===
     choreo.hero(lyTitle, p, vh);
-    choreo.desk(lyCompose, pcMaya, senderBlockRig, p, vw, vh, mobile, gs.nycAnchor);
+    choreo.desk(lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile, gs.nycAnchor);
     if (momTyped) {
       const momTextWrap = momTyped.parentElement;
       if (p < ch(1.10)) {
@@ -229,19 +225,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (momState) momState.textContent = p < ch(1.44) ? 'Typing in English' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Scrambling on your phone…' : 'Locked before leaving phone';
 
-    // === Ch 4 (City) -> Ch 5 (Scale-matched Townhouse) -> Ch 6 (Window zoom) ===
-    choreo.portal(lyPortal, isoCityRig, homeRig, roomBgWash, p, vw, vh, mobile, gs.destAnchor);
+    // === Ch 4–5 (City -> Townhouse -> Window open) & reverse Ch 10–11 (Window close -> Townhouse -> City) ===
+    const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
 
-    // === Ch 6 (Decrypt) -> Ch 7 (Shallow/Deep + Voice) -> Ch 8 (Brain) -> Ch 9–10 (Group Chat) -> Ch 11 (Centered pullback) ===
-    const roomVis = p > ch(6.04) && p < ch(11.38);
+    // === Ch 5–10: Room (window-clipped Ch 5 & Ch 10 u>0.44) -> Decrypt -> Shallow/Deep + Voice -> Brain -> Group ===
+    const roomVis = p > ch(5.48) && p < ch(11.02);
     if (roomVis) {
-      if (p <= ch(10.96)) { setClip(lyRoom, 'none'); showEl(lyRoom, true, 1, 'translate3d(0, 0px, 0) scale(1)'); }
-      if (roomBgWash && p >= ch(6.46)) roomBgWash.style.opacity = '1';
-      const phoneIn = chSeg(p, 6, 0.24, 0.40);
-      const dollyOut = chSeg(p, 8, 0.00, 0.38) * (1 - chSeg(p, 9, 0.00, 0.28));
+      const roomShown = p >= ch(5.54);
+      if (p >= ch(6.02) && p <= ch(10.40)) setClip(lyRoom, 'none');
+      showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
+      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(6.00) && p <= ch(10.44) ? '1' : '0';
       const pipOpen = chSeg(p, 7, 0.08, 0.24) * (1 - chSeg(p, 7, 0.46, 0.58));
-      const push = chSeg(p, 9, 0.54, 0.84);
-      choreo.roomFx(phoneDeck, roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, phoneIn, mobile);
+      const push = chSeg(p, 9, 0.30, 0.50);
+      choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
       if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
@@ -290,27 +286,31 @@ export function initFilm(clips = {}, stopPlayback = null) {
           if (recState) recState.textContent = 'Hold any message to read the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.26, 0.42).toFixed(3);
+      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.18, 0.32).toFixed(3);
       if (grpVn) {
-        const vp = chSeg(p, 10, 0.08, 0.26);
+        const vp = chSeg(p, 9, 0.48, 0.62);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = chSeg(p, 10, 0.30, 0.48); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = chSeg(p, 9, 0.58, 0.72); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
-        const sPress = chSeg(p, 10, 0.72, 0.88);
-        grpSend.classList.toggle('is-ready', p >= ch(10.68));
+        const sPress = chSeg(p, 9, 0.80, 0.94);
+        grpSend.classList.toggle('is-ready', p >= ch(9.78));
         grpSend.style.transform = `scale(${(1 - 0.14 * Math.sin(sPress * Math.PI)).toFixed(3)})`;
       }
     } else {
-      if (p <= ch(6.04)) { setClip(lyRoom, 'none'); showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0) scale(1)'); }
+      setClip(lyRoom, 'none');
+      showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0) scale(1)');
       if (roomBgWash) roomBgWash.style.opacity = '0';
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
-    // === Ch 11 (Radial Hub) -> Ch 12–13 (Globe Fan-Out + Madrid Dive) -> Ch 14 (Photo) -> Ch 15 (Café Finale) ===
-    choreo.groupIso(lyRoom, lyGroupIso, groupIsoSlot, p, vw, vh, mobile, gs.hubAnchor);
-    choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, cafeLoop.getState().loopOffset > 0);
+    // === Ch 10–11 (4 persistent carriers -> NYC hub) -> Ch 13 (Photo) -> Ch 14 (Café Finale) ===
+    choreo.groupCarriers(carrierEls, p, vw, vh, gs.hubAnchor);
+    setClip(lyGroupIso, 'none');
+    showEl(lyGroupIso, false, 0);
+    const inCafeLoop = cafeLoop.getState().loopOffset > 0;
+    choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, inCafeLoop);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {
