@@ -146,29 +146,6 @@ const PALETTES = {
   },
 };
 
-function drawCityLabel(ctx, px, py, text, pal, alpha, isDest = false) {
-  if (!text || alpha <= 0.04) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
-  const tw = ctx.measureText(text).width;
-  const pw = tw + 14;
-  const ph = 20;
-  const lx = px - pw * 0.5;
-  const ly = py - ph - 10;
-  roundRectPath(ctx, lx, ly, pw, ph, 10);
-  ctx.fillStyle = pal.envPaper;
-  ctx.fill();
-  ctx.strokeStyle = isDest ? pal.pinB : pal.pinA;
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
-  ctx.fillStyle = pal.envInk;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, px, ly + ph * 0.5 + 0.5);
-  ctx.restore();
-}
-
 export const GLOBE_CITIES = Object.fromEntries(FALLBACK_HUBS.map((h) => [h.id, [h.lon, h.lat]]));
 
 const GROUP_TARGETS = ['madrid', 'cairo', 'nairobi', 'rio', 'london'];
@@ -408,8 +385,6 @@ export class VipiGlobe {
     const cityLL = (name) => this.cities[name] || GLOBE_CITIES[name];
     const originCity = state.originCity || 'nyc';
     const targetCity = state.targetCity || 'tokyo';
-    const labelFade = Math.max(0, Math.min(1, (2.15 - (state.radiusScale || 1)) / 0.65));
-    const labels = [];
 
     const drawArc = (fromName, toName, prog, color, wAdj = 0, showEnv = true, phase = 0, sealColor = pal.sealSingle, sizeMult = 1) => {
       if (prog <= 0.005) return;
@@ -490,16 +465,6 @@ export class VipiGlobe {
 
     if (state.arcProgress > 0.01) {
       drawArc(originCity, targetCity, state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3, pal.sealSingle, 1.16);
-      const aMeta = this.cityMeta.get(originCity);
-      const bMeta = this.cityMeta.get(targetCity);
-      if (aMeta && labelFade > 0.04) {
-        const [ax, ay, az] = this.projectCity(originCity, state.lon, state.lat, state.radiusScale || 1);
-        if (az > 0.08) labels.push([ax, ay, aMeta.city, labelFade * Math.min(1, az * 3), false]);
-      }
-      if (bMeta && labelFade > 0.04 && state.arcProgress > 0.25) {
-        const [bx, by, bz] = this.projectCity(targetCity, state.lon, state.lat, state.radiusScale || 1);
-        if (bz > 0.08) labels.push([bx, by, bMeta.city, labelFade * Math.min(1, (state.arcProgress - 0.25) * 2.5) * Math.min(1, bz * 3), true]);
-      }
     } else if ((state.envReveal || 0) > 0.01) {
       const er = Math.max(0, Math.min(1, state.envReveal));
       const aLL = cityLL(originCity) || GLOBE_CITIES.nyc;
@@ -509,11 +474,6 @@ export class VipiGlobe {
       if (hz > -0.12) {
         const ang = evalArcTangent(av, bv, 0, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
         envelopes.push([hx, hy, hz, ang, zoomEnv * (0.28 + 0.88 * er), er * 0.5, pal.arcSingle, pal.sealSingle]);
-      }
-      const aMeta = this.cityMeta.get(originCity);
-      if (aMeta && labelFade > 0.04) {
-        const [ax, ay, az] = this.projectCity(originCity, state.lon, state.lat, state.radiusScale || 1);
-        if (az > 0.08) labels.push([ax, ay, aMeta.city, labelFade * er, false]);
       }
     }
     const gf = state.groupFanout || 0;
@@ -538,24 +498,11 @@ export class VipiGlobe {
           isEven ? pal.sealSingle : pal.sealGroup, 0.9,
         );
       });
-      if (labelFade > 0.04) {
-        const showIds = [origin, state.diveCity || 'madrid', originCity];
-        const seenLbl = new Set();
-        showIds.forEach((cid, idx) => {
-          if (!cid || seenLbl.has(cid)) return;
-          seenLbl.add(cid);
-          const meta = this.cityMeta.get(cid);
-          if (!meta) return;
-          const [lx, ly, lz] = this.projectCity(cid, state.lon, state.lat, state.radiusScale || 1);
-          if (lz > 0.1) labels.push([lx, ly, meta.city, labelFade * Math.min(1, gf * 2) * Math.min(1, lz * 3), idx > 0]);
-        });
-      }
     }
-    // Render courier envelopes, city labels, clouds & 30° iso city-grid layers, then keep origin pin sharp on top
+    // Render courier envelopes, clouds & 30° iso city-grid layers, then keep origin pin sharp on top
     envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
       drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
     });
-    labels.forEach(([lx, ly, txt, al, isDest]) => drawCityLabel(ctx, lx, ly, txt, pal, al, isDest));
     const ascentT = state.ascentT || 0;
     const diveT = state.diveT || 0;
     const atmT = Math.max(diveT, ascentT);
