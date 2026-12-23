@@ -81,12 +81,10 @@ h1, h2, h3, p, figure { margin: 0; }
 h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: -0.028em; }
 mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding: 0.04em 0.18em; font-weight: 600; }
 .imm-word { white-space: nowrap; }
-.cap-imm { display: inline-block; position: relative; vertical-align: baseline; white-space: nowrap; }
-.cap-imm::before { content: '\200B'; }
-.cap-imm-t, .cap-imm-n, .cap-imm-e { position: absolute; left: 50%; top: -0.04em; transform: translate3d(-50%, 0, 0); display: inline-block; padding: 0.02em 0.18em 0.04em; border-radius: 0.2em; white-space: nowrap; will-change: transform, opacity; }
-.cap-imm-t, .cap-imm-n { background: var(--gold); color: #2a1a14; font-weight: 500; text-shadow: none; }
-.cap-imm-n, .cap-imm-e { opacity: 0; }
-.cap-imm-e { box-shadow: inset 0 -2px 0 var(--gold); }
+.cap-imm { display: inline-grid; align-items: baseline; justify-items: center; vertical-align: baseline; white-space: nowrap; }
+.cap-imm-t, .cap-imm-e { grid-area: 1 / 1; display: inline-block; padding: 0.02em 0.18em 0.04em; border-radius: 0.2em; white-space: nowrap; will-change: opacity; }
+.cap-imm-t { background: var(--gold); color: #2a1a14; font-weight: 500; text-shadow: none; }
+.cap-imm-e { opacity: 0; box-shadow: inset 0 -2px 0 var(--gold); }
 :focus-visible { outline: 2px solid var(--berry); outline-offset: 3px; }
 .skip { position: absolute; left: -9999px; top: 0; padding: 0.6rem 1rem; background: var(--cta-bg); color: var(--cta-ink); z-index: 60; }
 .skip:focus { left: 0.75rem; top: 0.75rem; }
