@@ -253,11 +253,12 @@ export function initCafeTagLoop({ cafeStage, slotCafe, hudCount, hudName, hudWor
   }
 
   updateHud();
+  const stepNext = () => { if (inLoop && !hasOpenDialog()) advance(STEP_PX); };
   window.__vipiCafeLoop = {
     stepTo(langIndex) { const n = Math.max(0, Number(langIndex) || 0); loopOffset = n > 0 ? FIRST_TAG_PX + (n - 1) * STEP_PX + 1 : 0; apply(); },
     getState,
     reset,
     syncLayout,
   };
-  return { onFilmProgress, reset, getState, syncLayout };
+  return { onFilmProgress, reset, getState, syncLayout, stepNext };
 }

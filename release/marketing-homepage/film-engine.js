@@ -1,9 +1,9 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=0f82ee176de9';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=ec171931d106';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
-import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=f45d71073668';
+import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=30564bfacf2d';
 import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
@@ -579,7 +579,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const idx = Number(btn.dataset.beatJump);
     jumpToP(idx === 0 ? 0 : idx === BEATS.length - 1 ? 0.995 : BEATS[idx], true);
   }));
-  bindStoryTaps({ scrollHint, composePill: byId('live-compose-pill'), deskSlot: byId('slot-desk'), dmComposer: byId('dm-composer-bar'), grpComposer: byId('grp-composer-bar'), grpPhoto, recBubble, getP: () => smoothP, jumpToP });
+  bindStoryTaps({ stage, scrollHint, composePill: byId('live-compose-pill'), dmComposer: byId('dm-composer-bar'), grpComposer: byId('grp-composer-bar'), recBubble, getP: () => Math.max(smoothP, targetP), jumpToP, onFinaleTap: () => cafeLoop.stepNext?.() });
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; forceImmAtP = smoothP; updateLangUI(); }));
   modePillBtns.forEach((b) => b.addEventListener('click', () => { manualMode = b.dataset.immMode || null; lastRecKey = ''; render(smoothP); }));
   if (recBubble) {
