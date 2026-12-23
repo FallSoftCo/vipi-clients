@@ -3,7 +3,7 @@ import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=a100076837f6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=433df058f4cf';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=33f83d37bb15';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -122,6 +122,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   let targetP = lockedP !== null ? lockedP : 0;
   let smoothP = targetP;
   let lastBeat = -1;
+  let lastMomKey = '';
   let lastRecKey = '';
   let lastScrollPhase = '';
   let manualMode = null;
@@ -162,7 +163,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (pipMeta) pipMeta.textContent = `${cfg.rt} — coffee`;
     if (pipSpeaker) pipSpeaker.textContent = `${cfg.name} · ${rc?.speaker || cfg.speaker}`;
     if (pipBtn) pipBtn.setAttribute('data-hear-clip', cfg.clip);
-    lastRecKey = ''; lastBeat = -1; render(smoothP);
+    lastMomKey = ''; lastRecKey = ''; lastBeat = -1; render(smoothP);
   }
 
   function captionFor(i) {
@@ -255,30 +256,41 @@ export function initFilm(clips = {}, stopPlayback = null) {
     choreo.desk(lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile, gs.nycAnchor);
     if (momTyped) {
       const momTextWrap = momTyped.parentElement;
-      if (p < ch(1.10)) {
+      if (p < ch(1.06)) {
+        lastMomKey = '';
         momTyped.textContent = '';
         momTextWrap?.setAttribute('data-empty', '1');
-        momTextWrap?.classList.remove('is-locking', 'is-cipher');
-      } else if (p < ch(1.52)) {
+        momTextWrap?.classList.remove('is-immersion', 'is-locking', 'is-cipher');
+      } else if (p < ch(1.38)) {
+        lastMomKey = '';
         momTextWrap?.removeAttribute('data-empty');
-        const typedN = Math.round(chSeg(p, 1, 0.10, 0.44) * MSG_TEXT.length);
-        momTyped.textContent = p >= ch(1.44) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+        const typedN = Math.round(chSeg(p, 1, 0.06, 0.34) * MSG_TEXT.length);
+        momTyped.textContent = p >= ch(1.34) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+        momTextWrap?.classList.remove('is-immersion', 'is-locking', 'is-cipher');
+      } else if (p < ch(1.80)) {
+        // Show live Shallow immersion preview right inside the composer BEFORE sending & encrypting!
+        const mk = `mom-sh-${activeLang}`;
+        momTextWrap?.removeAttribute('data-empty');
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg); }
+        momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else {
+        lastMomKey = '';
         momTextWrap?.removeAttribute('data-empty');
-        const encT = chSeg(p, 1, 0.52, 0.78);
+        const encT = chSeg(p, 1, 0.80, 0.94);
         momTyped.textContent = scramble(MSG_TEXT, CIPHER, encT);
+        momTextWrap?.classList.remove('is-immersion');
         momTextWrap?.classList.toggle('is-locking', encT > 0.02 && encT < 0.99);
         momTextWrap?.classList.toggle('is-cipher', encT >= 0.99);
       }
     }
-    if (momCaret) momCaret.style.opacity = p < ch(1.44) ? '1' : '0';
+    if (momCaret) momCaret.style.opacity = p < ch(1.34) ? '1' : '0';
     if (momSend) {
-      const sendPress = chSeg(p, 1, 0.44, 0.54);
-      momSend.classList.toggle('is-ready', p >= ch(1.44));
+      const sendPress = chSeg(p, 1, 0.74, 0.82);
+      momSend.classList.toggle('is-ready', p >= ch(1.34));
       momSend.style.transform = `scale(${(1 - 0.16 * Math.sin(sendPress * Math.PI)).toFixed(3)})`;
     }
-    if (momState) momState.textContent = p < ch(1.44) ? 'Typing…' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Encrypting…' : 'Encrypted';
+    if (momState) momState.textContent = p < ch(1.34) ? 'Typing…' : p < ch(1.38) ? 'Ready to send' : p < ch(1.74) ? `${cfg.name} · Shallow immersion` : p < ch(1.80) ? 'Sending…' : p < ch(1.94) ? 'Encrypting…' : 'Encrypted';
 
     // === Ch 4–5 (Globe -> Townhouse -> Window) & reverse Ch 10–11 (Window -> Townhouse -> Globe) ===
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);

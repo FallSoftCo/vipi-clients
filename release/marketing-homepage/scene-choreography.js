@@ -1,8 +1,8 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=44d21b2ac02d';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
 import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=727c4dd0256c';
 
-export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
+export const CH_WEIGHTS = [50, 380, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
 const CH_TOTAL = CH_WEIGHTS.reduce((a, b) => a + b, 0);
 export const CH_STARTS = CH_WEIGHTS.reduce((acc, w) => { acc.push(acc[acc.length - 1] + w / CH_TOTAL); return acc; }, [0]);
@@ -47,13 +47,14 @@ export function chOf(p) {
   return { beat, u: clamp01((q - a) / Math.max(0.0001, b - a)) };
 }
 
-// Weighted 16-beat story cadence: consolidated in-phone Shallow/Deep/Hold/Group tour -> single monotonic Brain/Window/Globe pullback
-export const BEATS = [0, ch(1.36), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.45), ch(8.32), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
+// Weighted 17-beat story cadence: immersion preview on Ch 1 BEFORE encryption -> consolidated in-phone tour -> single monotonic Brain/Window/Globe pullback
+export const BEATS = [0, ch(1.26), ch(1.56), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.45), ch(8.32), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
 
 export const CAPTION_SPANS = [
   [0, ch(1.00)],
-  [ch(1.00), ch(1.52)],
-  [ch(1.52), ch(3.00)],
+  [ch(1.00), ch(1.38)],
+  [ch(1.38), ch(1.74)],
+  [ch(1.74), ch(3.00)],
   [ch(3.00), ch(4.00)],
   [ch(4.00), ch(5.00)],
   [ch(5.00), ch(6.00)],
@@ -82,6 +83,7 @@ export function captionBeatOf(p) {
 export const CAPTIONS = [
   ['', ''],
   ['Write a message to a friend.', 'Open a chat in Vipi, type what you want to say, and press send.'],
+  ['Vipi translates words right in your chat.', 'Pick any of 55 learnable languages and Vipi adds translations as you message.'],
   ['Every message is end-to-end encrypted.', 'Your message is encrypted on your phone and stays encrypted until it reaches your friend.'],
   ['55 learnable languages, all in one messaging app.', 'Message friends anywhere in the world and learn the language you want.'],
   ['Delivered straight to your friend\u2019s phone.', 'Your message arrives in their chat in real time, wherever they are.'],

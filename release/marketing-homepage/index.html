@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=5d8b7adc6a46" />
+    <link rel="stylesheet" href="/home.css?v=7584cc21004b" />
     <link rel="stylesheet" href="/scenes.css?v=79f71d4944eb" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=b3712fa8ed3d" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=433df058f4cf" />
-    <link rel="modulepreload" href="/film-engine.js?v=821ddda5bdc0" />
-    <script type="module" src="/home.js?v=793e4fbcb444"></script>
+    <link rel="modulepreload" href="/scene-choreography.js?v=33f83d37bb15" />
+    <link rel="modulepreload" href="/film-engine.js?v=2c42585a817c" />
+    <script type="module" src="/home.js?v=684eda23d6c4"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -42,15 +42,13 @@
     <main id="main">
       <section class="film-runway" id="film-runway" aria-label="Vipi interactive scroll story">
         <div class="film-stage" id="film-stage">
-          <header class="film-bar">
-            <a class="brand" href="/" aria-label="Vipi home">
-              <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="38" height="38" decoding="async" />
-            </a>
-          </header>
-
           <!-- Ch 0: Unified Opening Hero + Living Desk Vignette (zero empty poster gap) -->
           <div class="layer layer--title" id="ly-title">
             <div class="hero-copy">
+              <a class="hero-brand" href="/" aria-label="Vipi home">
+                <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="40" height="40" decoding="async" />
+                <span>Vipi</span>
+              </a>
               <h1 id="headline">Fluency with friends.</h1>
               <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
               <p class="hero-sub">A free, end-to-end encrypted messaging app with built-in immersion across 55 learnable languages.</p>
@@ -73,9 +71,9 @@
             <canvas class="zoom-canvas zoom-canvas--block" id="sender-block-canvas" aria-hidden="true"></canvas>
             <div class="svg-slot sender-block-slot" id="sender-block-rig" data-svg-src="/assets/scenes/scene-01b-sender-block.svg" aria-hidden="true"></div>
             <div class="desk-wrap" id="pc-maya">
-              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=8c1a26d6175c" aria-hidden="true"></div>
+              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=735722688300" aria-hidden="true"></div>
               <div class="live-compose-pill">
-                <span class="cp-meta">You → Maya</span>
+                <span class="cp-meta"><img class="phone-app-logo" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="20" height="20" decoding="async" />You → Maya</span>
                 <span class="cp-text" data-empty="1" data-placeholder="Say something to Maya…"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
                 <span class="send-dot" id="f-mom-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                 <span class="cp-state" id="f-mom-state">Typing…</span>
@@ -111,7 +109,7 @@
                 <div class="phone-screen phone-screen--nav">
                   <div class="nav-card nav-card--dm" id="pc-dm">
                     <div class="phone-head">
-                      <strong>You</strong>
+                      <span class="phone-head-title"><img class="phone-app-logo" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="24" height="24" decoding="async" /><strong>You</strong></span>
                       <div class="phone-head-right">
                         <div class="mode-pills" id="f-mode-pills" role="group" aria-label="Immersion style">
                           <button type="button" class="mode-pill is-active" data-imm-mode="shallow" aria-pressed="true">Shallow</button>
@@ -132,7 +130,7 @@
                   </div>
 
                   <div class="nav-card nav-card--group" id="pc-group">
-                    <div class="phone-head"><strong>Madrid Trip</strong><span>6 friends</span></div>
+                    <div class="phone-head"><span class="phone-head-title"><img class="phone-app-logo" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="24" height="24" decoding="async" /><strong>Madrid Trip</strong></span><span>6 friends</span></div>
                     <p class="grp-peek">Sofia · “Found our spot in Madrid!”</p>
                     <div class="grp-vn" id="f-grp-vn">
                       <span class="vn-dot" aria-hidden="true"></span>
@@ -352,20 +350,21 @@
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
             <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Fluency with friends"></button>
             <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write a message to a friend"></button>
-            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Every message is end-to-end encrypted"></button>
-            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="55 learnable languages, all in one messaging app"></button>
-            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Delivered straight to your friend's phone"></button>
-            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Each person picks a language to learn"></button>
-            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Decrypted only on their phone"></button>
-            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Learn by reading and hearing a new language"></button>
-            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Choose Shallow or Deep immersion"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Group chats, voice notes, reactions, and photos"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Acquire a language through real conversations"></button>
-            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Everyone in a group can learn a different language"></button>
-            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Encrypted separately for each friend"></button>
-            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Learn vocabulary from shared photos too"></button>
-            <button type="button" class="rail-dot" data-beat-jump="14" aria-label="Tap objects and text in any photo"></button>
-            <button type="button" class="rail-dot" data-beat-jump="15" aria-label="Use it in the real world"></button>
+            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Vipi translates words right in your chat"></button>
+            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Every message is end-to-end encrypted"></button>
+            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="55 learnable languages, all in one messaging app"></button>
+            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Delivered straight to your friend's phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Each person picks a language to learn"></button>
+            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Decrypted only on their phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Learn by reading and hearing a new language"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Choose Shallow or Deep immersion"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group chats, voice notes, reactions, and photos"></button>
+            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Acquire a language through real conversations"></button>
+            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Everyone in a group can learn a different language"></button>
+            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Encrypted separately for each friend"></button>
+            <button type="button" class="rail-dot" data-beat-jump="14" aria-label="Learn vocabulary from shared photos too"></button>
+            <button type="button" class="rail-dot" data-beat-jump="15" aria-label="Tap objects and text in any photo"></button>
+            <button type="button" class="rail-dot" data-beat-jump="16" aria-label="Use it in the real world"></button>
           </nav>
         </div>
       </section>
