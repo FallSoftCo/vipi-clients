@@ -19,6 +19,12 @@
   --shadow: 0 2px 0 rgba(46, 29, 44, 0.06), 0 14px 32px -14px rgba(46, 29, 44, 0.28), 0 28px 56px -24px rgba(46, 29, 44, 0.22);
   --shadow-card: 0 1px 0 rgba(46, 29, 44, 0.08), 0 12px 28px -12px rgba(46, 29, 44, 0.26), 0 24px 48px -22px rgba(46, 29, 44, 0.18), inset 0 1px 0 var(--rim-light), inset 0 -2px 0 var(--rim-shade);
   --shadow-dock: 0 1px 0 rgba(46, 29, 44, 0.07), 0 10px 24px -10px rgba(46, 29, 44, 0.28), inset 0 1px 0 var(--rim-light), inset 0 -1.5px 0 var(--rim-shade);
+  --cap-halo: rgba(251, 244, 230, 0.42);
+  --cap-glass: rgba(255, 252, 246, 0.38);
+  --cap-sheen: rgba(255, 255, 255, 0.92);
+  --cap-shadow: 0 0 0 1px rgba(255, 255, 255, 0.68), 0 2px 8px -2px rgba(46, 29, 44, 0.10), 0 16px 36px -14px rgba(46, 29, 44, 0.22), 0 34px 68px -22px rgba(46, 29, 44, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(46, 29, 44, 0.08);
+  --cap-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 18px rgba(251, 244, 230, 0.92);
+  --cap-sub-shadow: 0 1px 0 rgba(255, 255, 255, 0.78), 0 2px 12px rgba(251, 244, 230, 0.85);
   --paper-grain: url('/assets/paper-grain.svg');
   --cafe-ceiling: #eedfc6;
   --cafe-floor: #ead8ba;
@@ -52,6 +58,12 @@
     --shadow: 0 2px 0 rgba(0, 0, 0, 0.28), 0 16px 36px -14px rgba(0, 0, 0, 0.65), 0 32px 64px -22px rgba(0, 0, 0, 0.56);
     --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.35), 0 14px 32px -12px rgba(0, 0, 0, 0.68), 0 28px 56px -22px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--rim-light), inset 0 -2px 0 var(--rim-shade);
     --shadow-dock: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 26px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--rim-light), inset 0 -1.5px 0 var(--rim-shade);
+    --cap-halo: rgba(14, 8, 16, 0.52);
+    --cap-glass: rgba(31, 22, 34, 0.44);
+    --cap-sheen: rgba(245, 204, 107, 0.30);
+    --cap-shadow: 0 0 0 1px rgba(255, 248, 237, 0.14), 0 4px 14px -4px rgba(0, 0, 0, 0.50), 0 20px 42px -12px rgba(0, 0, 0, 0.66), 0 38px 74px -20px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 248, 237, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.46);
+    --cap-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.78), 0 8px 24px rgba(0, 0, 0, 0.64);
+    --cap-sub-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
     --cafe-ceiling: #2a1f2b;
     --cafe-floor: #362733;
     --rail-dot: #867080;
@@ -310,14 +322,19 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .carrier-pkt--berry { background: var(--berry); color: var(--gm-on-berry); }
 .carrier-pkt--coral { background: var(--gm-coral); color: var(--gm-on-accent); }
 
-/* Elevated tactile editorial story plaque (well-breathed below top bezel, unified paper surface & depth) & housed chapter rail */
-/* Full-width architectural editorial masthead band (zero AI floating card, generous top breathing room, crisp separation from scene art) */
-.film-caption { position: absolute; left: 50%; top: -8px; bottom: auto; transform: translateX(-50%); width: 100%; padding: calc(clamp(4.2rem, 8.2svh, 5.8rem) + 8px) clamp(2rem, 8vw, 8rem) 1.05rem; border: 0; border-bottom: 1.5px solid var(--plaque-border); border-radius: 0; background-color: var(--bg); background-image: var(--paper-grain); box-shadow: 0 12px 28px -16px rgba(46, 29, 44, 0.24); text-align: center; pointer-events: none; z-index: 25; opacity: 0; }
-.film-caption h2 { font-size: clamp(1.75rem, 2.7vw, 2.42rem); line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
-.film-caption p { margin-top: 0.34rem; font-size: clamp(1rem, 1.22vw, 1.12rem); line-height: 1.36; color: var(--ink); opacity: 0.84; max-width: 60ch; margin-inline: auto; }
+/* Floating layered optical story titles (diffused atmospheric halo + translucent frosted glass + directional overhead key light + 3-tier elevation shadow) */
+.film-caption { position: absolute; left: 50%; top: clamp(3.1rem, 5.8svh, 4.4rem); bottom: auto; transform: translateX(-50%); width: fit-content; max-width: min(860px, calc(100% - 5.5rem)); padding: 0; border: 0; background: transparent; text-align: center; pointer-events: none; z-index: 25; opacity: 0; }
+.cap-halo { position: absolute; inset: -22px -56px -26px; z-index: 0; border-radius: 999px; background: var(--cap-halo); filter: blur(36px); pointer-events: none; }
+.cap-glass { position: relative; z-index: 1; overflow: hidden; padding: 0.76rem 2.25rem 0.84rem; border-radius: 1.5rem; background-color: var(--cap-glass); background-image: var(--paper-grain); background-repeat: repeat; backdrop-filter: blur(26px) saturate(1.36) brightness(1.04); -webkit-backdrop-filter: blur(26px) saturate(1.36) brightness(1.04); box-shadow: var(--cap-shadow); }
+.cap-glass::before { content: ""; position: absolute; left: 6%; right: 6%; top: -10px; height: 22px; z-index: 0; border-radius: 999px; background: var(--cap-sheen); filter: blur(11px); pointer-events: none; }
+.film-caption h2 { position: relative; z-index: 1; font-size: clamp(1.68rem, 2.45vw, 2.24rem); line-height: 1.08; letter-spacing: -0.028em; color: var(--ink); text-shadow: var(--cap-text-shadow); text-wrap: balance; }
+.film-caption p { position: relative; z-index: 1; margin-top: 0.3rem; font-size: clamp(0.96rem, 1.14vw, 1.08rem); line-height: 1.34; color: var(--ink); opacity: 0.90; max-width: 64ch; margin-inline: auto; text-shadow: var(--cap-sub-shadow); text-wrap: balance; }
 .film-caption p:empty { display: none; }
-.film-caption.is-finale { width: auto; max-width: calc(100% - 4rem); top: clamp(1.3rem, 2.3svh, 2rem); padding: 0.42rem 1.7rem 0.5rem; border-top: 1px solid rgba(46, 29, 44, 0.16); border-bottom: 1px solid rgba(46, 29, 44, 0.16); background-color: rgba(251, 244, 230, 0.88); backdrop-filter: blur(8px); box-shadow: 0 10px 26px -14px rgba(46, 29, 44, 0.28); }
-.film-caption.is-finale h2 { color: #2e1d2c; font-size: clamp(1.95rem, 3vw, 2.68rem); }
+.film-caption.is-finale { top: clamp(1.35rem, 2.4svh, 2.1rem); max-width: calc(100% - 4rem); }
+.film-caption.is-finale .cap-halo { inset: -16px -44px -20px; background: rgba(251, 244, 230, 0.46); }
+.film-caption.is-finale .cap-glass { padding: 0.52rem 1.85rem 0.58rem; border-radius: 1.35rem; background-color: rgba(255, 252, 246, 0.42); backdrop-filter: blur(24px) saturate(1.34) brightness(1.05); -webkit-backdrop-filter: blur(24px) saturate(1.34) brightness(1.05); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72), 0 2px 8px -2px rgba(46, 29, 44, 0.10), 0 16px 36px -14px rgba(46, 29, 44, 0.22), 0 34px 64px -22px rgba(46, 29, 44, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(46, 29, 44, 0.08); }
+.film-caption.is-finale .cap-glass::before { background: rgba(255, 255, 255, 0.92); }
+.film-caption.is-finale h2 { color: #2e1d2c; font-size: clamp(1.92rem, 2.95vw, 2.62rem); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 18px rgba(251, 244, 230, 0.90); }
 .film-rail { position: fixed; right: max(0.9rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 26; display: flex; flex-direction: column; align-items: center; gap: 0.44rem; }
 .rail-track { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--hairline); transform: translateX(-50%); z-index: -1; overflow: hidden; }
 .rail-fill { display: block; width: 100%; height: 100%; background: var(--berry); transform-origin: top center; transform: scaleY(0); }
@@ -379,7 +396,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 }
 
 @media (min-width: 769px) and (max-width: 1180px) {
-  .film-caption { padding: calc(clamp(3.2rem, 6.5svh, 4.6rem) + 8px) 3.5rem 0.92rem; width: 100%; }
+  .film-caption { top: clamp(2.8rem, 5.4svh, 4rem); max-width: min(740px, calc(100% - 4.5rem)); }
+  .cap-glass { padding: 0.72rem 1.8rem 0.78rem; }
 }
 
 @media (max-width: 768px) {
@@ -509,11 +527,14 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .lang-btn { min-height: 40px; padding: 0.36rem 0.62rem; font-size: 0.95rem; border-radius: 0.66rem; }
   .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .film-rail { display: none; }
-  .film-caption { width: 100%; top: -8px; bottom: auto; padding: calc(max(3.8rem, calc(env(safe-area-inset-top) + 3.4rem)) + 8px) 1.15rem 0.82rem; }
-  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); top: max(4.8rem, calc(env(safe-area-inset-top) + 4.2rem)); padding: 0.36rem 1.2rem 0.42rem; white-space: nowrap; }
-  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.84rem; }
-  .film-caption h2 { font-size: 1.52rem; line-height: 1.06; }
-  .film-caption p { font-size: 0.96rem; line-height: 1.26; margin-top: 0.24rem; }
+  .film-caption { top: max(3.2rem, calc(env(safe-area-inset-top) + 2.9rem)); bottom: auto; width: min(92vw, 420px); max-width: calc(100% - 1.5rem); }
+  .cap-halo { inset: -14px -24px -18px; filter: blur(22px); }
+  .cap-glass { padding: 0.74rem 1.18rem 0.82rem; border-radius: 1.3rem; }
+  .film-caption.is-finale { width: fit-content; max-width: calc(100% - 1.5rem); top: max(4.2rem, calc(env(safe-area-inset-top) + 3.7rem)); }
+  .film-caption.is-finale .cap-glass { padding: 0.44rem 1.3rem 0.5rem; white-space: nowrap; }
+  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.84rem; white-space: nowrap; text-wrap: nowrap; }
+  .film-caption h2 { font-size: 1.48rem; line-height: 1.06; }
+  .film-caption p { font-size: 0.95rem; line-height: 1.26; margin-top: 0.24rem; }
   .download-fab { right: 50%; transform: translate3d(50%, 12px, 0); bottom: max(0.85rem, env(safe-area-inset-bottom)); padding: 0.36rem; gap: 0.44rem; }
   .download-fab.is-shown { transform: translate3d(50%, 0, 0); }
   .fab-btn { min-height: 50px; min-width: 126px; padding: 0.64rem 1.15rem; font-size: 1.02rem; }
@@ -579,11 +600,13 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .side-cap { font-size: 1.04rem; }
   .side-sub { font-size: 0.88rem; }
   .script-strip { font-size: 0.92rem; line-height: 1.38; }
-  .film-caption { top: -8px; padding: calc(max(1.85rem, calc(env(safe-area-inset-top) + 1.55rem)) + 8px) 0.9rem 0.56rem; }
-  .film-caption.is-finale { top: max(2.2rem, calc(env(safe-area-inset-top) + 1.8rem)); padding: 0.28rem 0.95rem 0.32rem; }
+  .film-caption { top: max(1.15rem, calc(env(safe-area-inset-top) + 1rem)); width: min(93vw, 352px); }
+  .cap-glass { padding: 0.48rem 0.92rem 0.54rem; border-radius: 1.12rem; }
+  .film-caption.is-finale { top: max(2.1rem, calc(env(safe-area-inset-top) + 1.8rem)); }
+  .film-caption.is-finale .cap-glass { padding: 0.34rem 1.05rem 0.38rem; }
   .film-caption.is-finale h2 { font-size: 1.62rem; }
-  .film-caption h2 { font-size: 1.38rem; }
-  .film-caption p { font-size: 0.94rem; line-height: 1.26; }
+  .film-caption h2 { font-size: 1.32rem; }
+  .film-caption p { font-size: 0.88rem; line-height: 1.22; margin-top: 0.18rem; }
   .film-lang-switch { bottom: max(0.55rem, env(safe-area-inset-bottom)); padding: 0.22rem; }
   .film-lang-switch.has-fab { bottom: calc(max(0.65rem, env(safe-area-inset-bottom)) + 3.9rem); }
   .lang-btn { min-height: 36px; padding: 0.26rem 0.5rem; font-size: 0.88rem; }

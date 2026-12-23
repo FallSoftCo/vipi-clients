@@ -20,7 +20,7 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=4f7302bcaaf3" />
+    <link rel="stylesheet" href="/home.css?v=851f436531c7" />
     <link rel="stylesheet" href="/scenes.css?v=faca46a8640b" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
@@ -359,8 +359,11 @@
           </div>
 
           <div class="film-caption" id="film-caption" aria-live="polite">
-            <h2 id="cap-title"></h2>
-            <p id="cap-sub"></p>
+            <span class="cap-halo" aria-hidden="true"></span>
+            <div class="cap-glass">
+              <h2 id="cap-title"></h2>
+              <p id="cap-sub"></p>
+            </div>
           </div>
 
           <nav class="film-rail" aria-label="Story chapters">
