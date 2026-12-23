@@ -170,45 +170,60 @@ export function groupCarriersMatch(carrierEls) {
   });
 }
 
-// Seam Ch 12.84 (Madrid pinpoint) -> Ch 13 (flat-lay over map) -> Ch 14 (pixel-exact ZOOM OUT from table photo to sunlit Madrid café).
+// Seam Ch 12.84 (Madrid pinpoint) -> Ch 13 (flat-lay over map) -> Ch 14 (zero-bump, constant-velocity ZOOM OUT from vector table to sunlit Madrid café).
 export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, d, p, vw, vh, mobile, landAnchor, h, inCafeLoop = false) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip } = h;
   const stageEl = cafeStage || slotCafe;
 
-  // Compute exact pixel-lock zoom-out parameters so cafeStage starts aligned 1:1 with the Ch 13 foreground table photo!
-  let startCafeScale = 2.25;
-  let startCafeTx = 0;
-  let startCafeTy = 0;
-  let targetPhotoW = mobile ? vw * 0.96 : Math.min(vw * 0.96, vh * 0.94 * (4 / 3));
-  let targetCenterX = vw * 0.5;
-  let targetCenterY = vh * 0.5;
+  const cropCfg = mobile ? MOB_TABLE_CROP : DESK_TABLE_CROP;
+  const covScale = Math.max(vw / cropCfg.imgW, vh / cropCfg.imgH);
+  const dispW = cropCfg.imgW * covScale;
+  const dispH = cropCfg.imgH * covScale;
+  const cropW = dispW * cropCfg.rw;
+  const localCafeDx = (cropCfg.cx - 0.5) * dispW;
+  const localCafeDy = (cropCfg.cy - 0.5) * dispH;
+  const finalTableX = vw * 0.5 + localCafeDx;
+  const finalTableY = vh * 0.5 + localCafeDy;
 
-  if (mobile) {
-    const covScale = Math.max(vw / MOB_TABLE_CROP.imgW, vh / MOB_TABLE_CROP.imgH);
-    const dispW = MOB_TABLE_CROP.imgW * covScale;
-    const dispH = MOB_TABLE_CROP.imgH * covScale;
-    const cropW = dispW * MOB_TABLE_CROP.rw;
-    targetPhotoW = vw * 0.98;
-    startCafeScale = clamp(targetPhotoW / Math.max(1, cropW), 1.6, 3.2);
-    const localDx = (MOB_TABLE_CROP.cx - 0.5) * dispW;
-    const localDy = (MOB_TABLE_CROP.cy - 0.5) * dispH;
-    startCafeTx = -localDx * startCafeScale;
-    startCafeTy = targetCenterY - vh * 0.5 - localDy * startCafeScale;
-  } else {
-    const covScale = Math.max(vw / DESK_TABLE_CROP.imgW, vh / DESK_TABLE_CROP.imgH);
-    const dispW = DESK_TABLE_CROP.imgW * covScale;
-    const dispH = DESK_TABLE_CROP.imgH * covScale;
-    const cropW = dispW * DESK_TABLE_CROP.rw;
-    // Expand table photo full-bleed across the viewport before zooming out into the full sunlit café!
-    targetPhotoW = Math.max(vw, vh * (4 / 3));
-    startCafeScale = clamp(targetPhotoW / Math.max(1, cropW), 1.6, 3.0);
-    const localDx = (DESK_TABLE_CROP.cx - 0.5) * dispW;
-    const localDy = (DESK_TABLE_CROP.cy - 0.5) * dispH;
-    startCafeTx = -localDx * startCafeScale;
-    startCafeTy = -localDy * startCafeScale;
-  }
+  const hasFrame = Boolean(d?.mainPhotoFrame && photoWrap && d.mainPhotoFrame.offsetParent === photoWrap);
+  const wrapCx = photoWrap ? (photoWrap.offsetLeft + photoWrap.offsetWidth * 0.5) : vw * 0.5;
+  const wrapCy = photoWrap ? (photoWrap.offsetTop + photoWrap.offsetHeight * 0.5) : vh * 0.5;
+  const localFrameDx = hasFrame ? (d.mainPhotoFrame.offsetLeft + d.mainPhotoFrame.offsetWidth * 0.5 - photoWrap.offsetWidth * 0.5) : 0;
+  const localFrameDy = hasFrame ? (d.mainPhotoFrame.offsetTop + d.mainPhotoFrame.offsetHeight * 0.5 - photoWrap.offsetHeight * 0.5) : 0;
+  const startX = wrapCx + localFrameDx;
+  const startY = wrapCy + localFrameDy;
+  const mainInnerW = d?.mainPhotoFrame?.clientWidth || d?.mainPhotoFrame?.offsetWidth || (mobile ? vw * 0.91 : 640);
 
-  if (p <= ch(12.86) || p >= ch(14.24)) {
+  const minEdgeScale = (tx, ty) => {
+    const needTop = ty / Math.max(1, vh * 0.5 + localCafeDy);
+    const needBot = (vh - ty) / Math.max(1, vh * 0.5 - localCafeDy);
+    const needLeft = tx / Math.max(1, vw * 0.5 + localCafeDx);
+    const needRight = (vw - tx) / Math.max(1, vw * 0.5 - localCafeDx);
+    return Math.max(1.0, needTop, needBot, needLeft, needRight);
+  };
+
+  // Velocity-matched, strictly monotonic handoff: ZERO upward bump, ZERO dead stop, ZERO scale-vs-translate sag!
+  const handoffP = mobile ? 14.10 : 14.14;
+  const zoomEndP = 14.52;
+  const handoffFrac = mobile ? 0 : (handoffP - 13.96) / (zoomEndP - 13.96);
+  const targetCenterX = lerp(startX, finalTableX, handoffFrac);
+  const targetCenterY = lerp(startY, finalTableY, handoffFrac);
+  const rawMatchScale = mainInnerW / Math.max(1, cropW);
+  const startCafeScale = mobile
+    ? clamp(Math.max(rawMatchScale, minEdgeScale(targetCenterX, targetCenterY) * 1.02), 1.0, 3.2)
+    : clamp(Math.max(rawMatchScale, minEdgeScale(targetCenterX, targetCenterY) * 1.08), 1.05, 2.8);
+  const targetPhotoW = cropW * startCafeScale;
+  const expandScale = clamp(targetPhotoW / Math.max(1, mainInnerW), 1.0, 2.8);
+
+  const expandT = seg(p, ch(13.96), ch(handoffP));
+  const zoomOutT = seg(p, ch(handoffP), ch(zoomEndP));
+  const inZoomOut = p > ch(handoffP);
+  const curTableX = inZoomOut ? lerp(targetCenterX, finalTableX, zoomOutT) : lerp(startX, targetCenterX, expandT);
+  const curTableY = inZoomOut ? lerp(targetCenterY, finalTableY, zoomOutT) : lerp(startY, targetCenterY, expandT);
+  const curCafeScale = inZoomOut ? logZoom(startCafeScale, 1.0, zoomOutT) : (mainInnerW * logZoom(1.0, expandScale, expandT)) / Math.max(1, cropW);
+  const curPhotoScale = inZoomOut ? (cropW * curCafeScale) / Math.max(1, mainInnerW) : logZoom(1.0, expandScale, expandT);
+
+  if (p <= ch(12.86) || p >= ch(handoffP + 0.09)) {
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, false, 0);
     if (lyPhoto) lyPhoto.style.pointerEvents = 'none';
@@ -216,32 +231,25 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     // Strictly sequential:
     // 1) Flat-lay arrives (12.88..13.24) -> 2) Scan + labels (13.26..13.62) ->
     // 3) Photo transitions 100% into vector INSIDE the frame BEFORE the frame disappears (13.76..13.94) ->
-    // 4) Frame/menu fade away & vector table expands full-bleed (13.96..14.14)!
+    // 4) Menu/frame fade away (13.96..14.08) & rigid pixel-locked handoff directly into continuous café zoom-out!
     const inT = seg(p, ch(12.88), ch(13.24));
     const vecInFrame = seg(p, ch(13.76), ch(13.94));
-    const expandT = seg(p, ch(13.96), ch(14.14));
-    const handoffFade = 1 - seg(p, ch(14.14), ch(14.20));
+    const handoffFade = 1 - seg(p, ch(handoffP + 0.04), ch(handoffP + 0.08));
     const op = seg(inT, 0.0, 0.22) * handoffFade;
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, op > 0.004, op);
     if (lyPhoto) lyPhoto.style.pointerEvents = op > 0.5 && p < ch(13.76) ? 'auto' : 'none';
     const ax = landAnchor ? landAnchor[0] - vw * 0.5 : 0;
     const ay = landAnchor ? landAnchor[1] - vh * (mobile ? 0.52 : 0.53) : 0;
-    const mainW = d?.mainPhotoFrame?.offsetWidth || (mobile ? vw * 0.93 : 640);
-    const expandScale = clamp(targetPhotoW / Math.max(1, mainW), 1.0, 2.8);
-    const sc = logZoom(0.06, 1.0, inT) * logZoom(1.0, expandScale, expandT);
+    const sc = logZoom(0.06, 1.0, inT) * curPhotoScale;
     let pOffX = 0, pOffY = 0;
-    if (expandT > 0.001 && d?.mainPhotoFrame && photoWrap && d.mainPhotoFrame.offsetParent === photoWrap) {
-      const localDx = d.mainPhotoFrame.offsetLeft + d.mainPhotoFrame.offsetWidth * 0.5 - photoWrap.offsetWidth * 0.5;
-      const localDy = d.mainPhotoFrame.offsetTop + d.mainPhotoFrame.offsetHeight * 0.5 - photoWrap.offsetHeight * 0.5;
-      const wrapCx = photoWrap.offsetLeft + photoWrap.offsetWidth * 0.5;
-      const wrapCy = photoWrap.offsetTop + photoWrap.offsetHeight * 0.5;
-      pOffX = (targetCenterX - wrapCx - localDx * sc) * expandT;
-      pOffY = (targetCenterY - wrapCy - localDy * sc) * expandT;
+    if ((expandT > 0.001 || inZoomOut) && hasFrame) {
+      pOffX = curTableX - wrapCx - localFrameDx * sc;
+      pOffY = curTableY - wrapCy - localFrameDy * sc;
     }
     if (photoWrap) photoWrap.style.transform = `translate3d(${(lerp(ax, 0, inT) + pOffX).toFixed(1)}px, ${(lerp(ay, 0, inT) + pOffY).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
     if (d?.mainPhotoVec) d.mainPhotoVec.style.opacity = vecInFrame.toFixed(3);
-    const sideOp = 1 - seg(p, ch(13.96), ch(14.10));
+    const sideOp = 1 - seg(p, ch(13.96), ch(14.08));
     const tagFade = 1 - seg(p, ch(13.74), ch(13.84));
     if (d?.flatlayMenu) d.flatlayMenu.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayNote) d.flatlayNote.style.opacity = sideOp.toFixed(3);
@@ -268,7 +276,7 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
   }
 
   const cafeBaseReady = p >= 0.992;
-  if (p <= ch(14.12)) {
+  if (p <= ch(handoffP)) {
     setClip(lyFinale, 'none');
     lyFinale?.classList.remove('is-active');
     slotCafe?.classList.remove('is-active');
@@ -276,15 +284,13 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     showEl(stageEl, false, 0);
     return { cafeBaseReady: false };
   }
-  const finOp = chSeg(p, 14, 0.12, 0.17);
-  // Table is ALREADY 100% vector before frame disappears; now zoom smoothly out to the full-bleed vector café!
-  const zoomOutT = chSeg(p, 14, 0.18, 0.52);
+  const finOp = seg(p, ch(handoffP), ch(handoffP + 0.05));
   setClip(lyFinale, 'none');
   showEl(lyFinale, finOp > 0.004, finOp);
   if (stageEl) {
-    const sc = inCafeLoop || cafeBaseReady ? 1.0 : logZoom(startCafeScale, 1.0, zoomOutT);
-    const tx = inCafeLoop || cafeBaseReady ? 0 : lerp(startCafeTx, 0, zoomOutT);
-    const ty = inCafeLoop || cafeBaseReady ? 0 : lerp(startCafeTy, 0, zoomOutT);
+    const sc = inCafeLoop || cafeBaseReady ? 1.0 : curCafeScale;
+    const tx = inCafeLoop || cafeBaseReady ? 0 : (curTableX - vw * 0.5 - localCafeDx * sc);
+    const ty = inCafeLoop || cafeBaseReady ? 0 : (curTableY - vh * 0.5 - localCafeDy * sc);
     stageEl.style.transformOrigin = '50% 50%';
     const tf = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
     showEl(stageEl, true, 1, tf);

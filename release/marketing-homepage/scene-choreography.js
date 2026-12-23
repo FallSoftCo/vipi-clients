@@ -1,8 +1,8 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=31224fae3d49';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=49312032dcdc';
 
-export const CH_WEIGHTS = [50, 380, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
+export const CH_WEIGHTS = [55, 440, 380, 340, 360, 360, 460, 520, 560, 460, 520, 460, 360, 480, 445];
 export const N_CH = CH_WEIGHTS.length;
 const CH_TOTAL = CH_WEIGHTS.reduce((a, b) => a + b, 0);
 export const CH_STARTS = CH_WEIGHTS.reduce((acc, w) => { acc.push(acc[acc.length - 1] + w / CH_TOTAL); return acc; }, [0]);

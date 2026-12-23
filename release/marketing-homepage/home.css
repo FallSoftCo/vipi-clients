@@ -68,7 +68,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 4140vh; margin: 0; padding: 0; background: var(--bg); }
+.film-runway { position: relative; height: 6300vh; margin: 0; padding: 0; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 .zoom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; visibility: hidden; }
@@ -116,7 +116,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .cp-text { position: relative; z-index: 0; grid-column: 1 / 3; font-size: 1.06rem; min-height: 1.88em; padding: 0.42rem 0.52rem 0.24rem; border-radius: 0.6rem; line-height: 1.86; transition: color 180ms ease, box-shadow 220ms ease; }
 .cp-bg-mint { position: absolute; inset: 0; border-radius: inherit; background: var(--mint); opacity: 0; z-index: -1; pointer-events: none; will-change: opacity; }
 .cp-text.is-immersion { color: var(--ink); }
-.cp-text[data-empty="1"]::before { content: attr(data-placeholder); color: var(--muted); font-style: italic; }
+.cp-text[data-empty="1"]::after { content: attr(data-placeholder); color: var(--muted); font-style: italic; margin-left: 2px; }
 .cp-text.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.96em; letter-spacing: 0.05em; color: var(--berry); font-weight: 700; }
 .cp-text.is-locking { color: var(--ink); box-shadow: inset 0 -2px 0 var(--gold); }
 .cp-state { grid-column: 1 / 3; font-size: 0.78rem; font-weight: 600; color: var(--berry); }
@@ -221,7 +221,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .flatlay-photo-main { position: absolute; left: 6.90%; top: 13.64%; width: 55.17%; height: 72.73%; z-index: 1; overflow: hidden; }
 .flatlay-photo-menu { position: absolute; left: 67.24%; top: 19.70%; width: 25.86%; height: 34.09%; z-index: 1; overflow: hidden; }
 .flatlay-photo-main img, .flatlay-photo-menu img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.photo-vec-overlay { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; will-change: opacity; }
+.photo-vec-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; opacity: 0; pointer-events: none; will-change: opacity; }
+.photo-vec-overlay img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .flatlay-frame-slot { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .f-obj-box { position: absolute; border: 2px solid #f5cc6b; border-radius: 0.4rem; background: rgba(245, 204, 107, 0.12); pointer-events: none; z-index: 3; }
 .f-obj-box--plant { left: 8%; top: 19%; width: 23.5%; height: 37%; }
