@@ -45,7 +45,9 @@ async function hydrateSceneSvgs() {
     try {
       const resp = await fetch(url);
       if (!resp.ok) return;
-      const svgText = await resp.text();
+      const svgText = (await resp.text())
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+        .replace(/\sstyle=(?:"[^"]*"|'[^']*')/gi, '');
       const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
       const svg = doc.documentElement;
       if (svg && svg.nodeName.toLowerCase() === 'svg') {
