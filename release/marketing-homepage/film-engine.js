@@ -584,21 +584,20 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   if (lockedP === null && !reduced && runway && stage) {
     // 1:1 direct control at normal speeds; linear velocity cap downward (0.062/s) and brisker upward catch-up (0.16/s) so scrollY doesn't strand at 0 before the Hero lands.
-    const MAX_DOWN_PER_SEC = 0.062, MAX_UP_PER_SEC = 0.16;
-    let rafId = 0, lastNow = 0, topSettledAt = performance.now(), ptrY = null;
+    const MAX_DOWN_PER_SEC = 0.062, MAX_UP_PER_SEC = 0.16, rootEl = document.documentElement;
+    let rafId = 0, lastNow = 0, topSettledAt = performance.now() - 800, ptrY = null, ptrTimer = 0;
+    const syncPtr = (now) => {
+      if (smoothP > 0.002) { topSettledAt = 0; clearTimeout(ptrTimer); ptrTimer = 0; rootEl.classList.add('no-ptr'); }
+      else if (!topSettledAt) { topSettledAt = now; ptrTimer = setTimeout(() => { if (smoothP <= 0.002) rootEl.classList.remove('no-ptr'); }, 700); }
+    };
     const tick = (now) => {
       rafId = 0;
       const dt = lastNow ? Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000)) : 1 / 60;
       lastNow = now;
-      const diff = targetP - smoothP;
-      const maxStep = (diff < 0 ? MAX_UP_PER_SEC : MAX_DOWN_PER_SEC) * dt;
-      if (snap || bypassCap || Math.abs(diff) <= maxStep) { smoothP = targetP; bypassCap = false; }
-      else { smoothP += Math.sign(diff) * maxStep; }
-      if (smoothP > 0.002) topSettledAt = 0;
-      else if (!topSettledAt) topSettledAt = now;
-      render(smoothP);
-      if (Math.abs(targetP - smoothP) > 1e-5) rafId = requestAnimationFrame(tick);
-      else lastNow = 0;
+      const diff = targetP - smoothP, maxStep = (diff < 0 ? MAX_UP_PER_SEC : MAX_DOWN_PER_SEC) * dt;
+      if (snap || bypassCap || Math.abs(diff) <= maxStep) { smoothP = targetP; bypassCap = false; } else smoothP += Math.sign(diff) * maxStep;
+      syncPtr(now); render(smoothP);
+      if (Math.abs(targetP - smoothP) > 1e-5) rafId = requestAnimationFrame(tick); else lastNow = 0;
     };
     const onScroll = () => {
       const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
@@ -609,12 +608,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.addEventListener('touchstart', (e) => { ptrY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
     window.addEventListener('touchmove', (e) => {
       if (ptrY === null || e.touches.length !== 1) return;
-      const y = e.touches[0].clientY, dy = y - ptrY;
-      ptrY = y;
+      const y = e.touches[0].clientY, dy = y - ptrY; ptrY = y;
       const stillRewinding = smoothP > 0.002 || (topSettledAt && performance.now() - topSettledAt < 700);
       if (dy > 0 && window.scrollY <= 2 && stillRewinding && !document.querySelector('dialog[open]')) {
         e.preventDefault();
-        if (smoothP > 0.002) { smoothP = Math.max(0, smoothP - dy / Math.max(1, stage.offsetHeight * 4)); render(smoothP); }
+        if (smoothP > 0.002) { smoothP = Math.max(0, smoothP - dy / Math.max(1, stage.offsetHeight * 4)); syncPtr(performance.now()); render(smoothP); }
       }
     }, { passive: false });
     window.addEventListener('touchend', clearPtr, { passive: true });
