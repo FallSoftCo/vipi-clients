@@ -20,7 +20,7 @@
   transform-origin: center;
 }
 .anim-anchor { transform-box: view-box; }
-#anim-sender-hand { transform-box: view-box; transform-origin: 332px 374px; }
+#anim-sender-hand { transform-box: view-box; transform-origin: 404px 376px; }
 #film-stage .sc-07 .xray-ring { transform-box: view-box; transform-origin: 230px 183px; }
 #anim-tree-sway, [id^="anim-plant"], #anim-leaf, [id^="anim-char"], #anim-head-nod,
 [id^="anim-eq"], .a-sway, .a-breathe { transform-box: fill-box; transform-origin: center bottom; }
@@ -147,10 +147,10 @@
 /* ── 7. Voice studio: REC dot, head nod, acoustic waves & equalizer ──────── */
 #anim-rec-dot { animation: v-rec 2.2s var(--v-ease-sine) infinite; }
 #anim-head-nod { animation: v-head-nod 5.2s var(--v-ease-sine) infinite; }
-[id^="anim-wave"] { animation: v-wave 3.4s var(--v-ease-out) infinite; }
-#anim-wave-2, #anim-wave-b { animation-delay: -0.9s; }
-#anim-wave-3, #anim-wave-c { animation-delay: -1.8s; }
-#anim-wave-4, #anim-wave-d { animation-delay: -2.6s; }
+#anim-wave-1, #anim-wave-2, #anim-wave-3, #anim-wave-4 { animation: v-wave 3.4s var(--v-ease-out) infinite; }
+#anim-wave-2 { animation-delay: -0.9s; }
+#anim-wave-3 { animation-delay: -1.8s; }
+#anim-wave-4 { animation-delay: -2.6s; }
 [id^="anim-eq"] { animation: v-eq 1.8s var(--v-ease-sine) infinite; }
 #anim-eq-2 { animation-delay: -0.35s; animation-duration: 1.55s; }
 #anim-eq-3 { animation-delay: -0.7s; animation-duration: 2.05s; }

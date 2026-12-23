@@ -181,8 +181,7 @@ export function createChoreographer() {
     if (d.senderHand) {
       const hActive = p >= 0.072 && p <= 0.132 ? 1 : 0;
       const hTap = Math.sin(p * 185) * hActive;
-      const hDrift = Math.cos(p * 95) * hActive;
-      d.senderHand.style.transform = `translate3d(${(hDrift * 5).toFixed(1)}px, ${(hTap * 4.5).toFixed(1)}px, 0) rotate(${(hTap * 2.5).toFixed(1)}deg)`;
+      d.senderHand.style.transform = `rotate(${(hTap * 2.2).toFixed(2)}deg)`;
     }
   }
 
