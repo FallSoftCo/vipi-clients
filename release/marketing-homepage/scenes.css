@@ -622,6 +622,8 @@
       --phone-body: #2E1D2C;
       --phone-side: #1F121D;
       --phone-edge: #634860;
+      --phone-screen: #FFFDF8;
+      --phone-bubble: #F3EAD8;
       --phone-ui: #2E1D2C;
       --cup: #FFFBF4;
       --cup-shadow: #E6D6C2;
@@ -685,10 +687,12 @@
         --cushion: #B86352;
         --cushion-side: #89453A;
         --cushion-seam: #F0B6A2;
-        --phone-body: #1A111B;
-        --phone-side: #110A12;
+        --phone-body: #4B394D;
+        --phone-side: #2E2130;
         --phone-edge: #8A6F82;
-        --phone-ui: #2E1D2C;
+        --phone-screen: #271E28;
+        --phone-bubble: #322633;
+        --phone-ui: #F7ECE0;
         --cup: #E5D4C6;
         --cup-shadow: #C2A895;
         --cup-stripe: #D98F7C;
