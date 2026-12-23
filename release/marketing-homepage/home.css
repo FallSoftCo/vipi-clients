@@ -68,7 +68,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 3200vh; background: var(--bg); }
+.film-runway { position: relative; height: 4400vh; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 
@@ -98,7 +98,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 
 /* Beat 1: True 30° Isometric Desk Scene + bold live typing pill */
 .layer--compose { z-index: 9; padding: 2.2rem 0 11rem; background: transparent; }
-.desk-wrap { position: relative; width: min(880px, 94vw, calc((100svh - 250px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
+.sender-block-slot { position: absolute; left: 50%; top: 44%; width: min(1080px, 94vw, calc((100svh - 175px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
+.desk-wrap { position: relative; z-index: 2; width: min(880px, 94vw, calc((100svh - 250px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
 .desk-art-slot { width: 100%; height: 100%; }
 .live-compose-pill { position: absolute; left: 50%; top: calc(100% - 34px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.18rem 0.78rem; min-width: min(460px, 90vw); padding: 0.72rem 0.88rem 0.7rem 1.15rem; border-radius: 1.08rem; background: var(--surface); color: var(--ink); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); }
 .cp-meta { grid-column: 1 / 3; font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
@@ -125,9 +126,10 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .portal-curtain { display: none; }
 
 /* Beats 5–8: True 30° Isometric Room + Reader/Brain + Phone + Voice Studio PiP */
-.layer--room { z-index: 10; }
-.iso-room-slot { position: absolute; left: 50%; top: 44%; width: min(1220px, 96vw, calc((100svh - 160px) * 1.66)); aspect-ratio: 1400 / 840; transform-origin: center center; will-change: transform, opacity; }
-.reader-brain-slot { position: absolute; left: 50%; top: 44%; width: min(560px, 84vw, calc((100svh - 180px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
+.layer--room { z-index: 10; background: transparent; }
+.room-bg-wash { position: absolute; inset: 0; z-index: 0; background: var(--bg); opacity: 0; pointer-events: none; will-change: opacity; }
+.iso-room-slot { position: absolute; left: 50%; top: 44%; z-index: 1; width: min(1220px, 96vw, calc((100svh - 160px) * 1.66)); aspect-ratio: 1400 / 840; transform-origin: center center; will-change: transform, opacity; }
+.reader-brain-slot { position: absolute; left: 50%; top: 44%; z-index: 2; width: min(560px, 84vw, calc((100svh - 180px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
 
 .phone-deck-3d { position: absolute; left: 50%; top: 45%; z-index: 6; will-change: transform, opacity; }
 .phone-chassis { position: relative; width: min(432px, 86vw, calc(54svh * 1.4)); padding: 14px 11px 13px; border-radius: 1.95rem; background: var(--bezel); box-shadow: var(--shadow); }
@@ -181,7 +183,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .pip-speaker { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; }
 
 /* Beat 9: True 30° Isometric 4-Device Group Constellation (portrait 2×2 on mobile) */
-.layer--group-iso { z-index: 11; background: transparent; }
+.layer--group-iso { z-index: 11; background: transparent; transform-origin: center center; }
 .group-iso-slot { width: min(1200px, 96vw, calc((100svh - 165px) * 1.66)); aspect-ratio: 1200 / 720; will-change: transform, opacity; }
 .group-iso-mobile { display: none; }
 
@@ -294,6 +296,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 
   /* Beat 1: Bold desk close-up + wide legible typing pill */
   .layer--compose { padding: 3.4rem 0 11.4rem; }
+  .sender-block-slot { top: 41%; width: 128vw; max-width: 580px; }
   .desk-wrap { flex: none; width: 126vw; max-width: 560px; }
   .live-compose-pill { min-width: 0; width: 94vw; max-width: 420px; top: calc(100% - 8px); bottom: auto; font-size: 1.04rem; padding: 0.82rem 0.95rem 0.78rem 1.1rem; }
   .cp-meta, .cp-state { font-size: 0.84rem; }
@@ -454,7 +457,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .layer--title { padding-inline: 1.25rem; }
   .hero-copy { width: min(640px, 100%); align-items: center; text-align: center; }
   .hero-copy .store-row { justify-content: center; }
-  .layer--compose { padding: 1.5rem 1rem 2.5rem; }
+  .layer--compose { padding: 1.5rem 1rem 2.5rem; gap: 1.8rem; }
+  .sender-block-slot { position: relative; left: auto; top: auto; transform: none; width: min(880px, 94vw); max-width: 100%; height: auto; visibility: visible !important; opacity: 1 !important; margin: 0 auto; order: 2; }
   .desk-wrap { width: min(760px, 94vw); max-width: 100%; flex-direction: column; aspect-ratio: auto; height: auto; }
   .desk-art-slot { width: 100%; aspect-ratio: 1100 / 780; }
   .live-compose-pill { position: relative; left: auto; top: auto; transform: none; margin: 1rem auto 0; min-width: min(440px, 92vw); max-width: 100%; }
@@ -463,7 +467,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .layer--portal { gap: 2rem; }
   .iso-city-slot, .iso-home-slot { position: relative; left: auto; top: auto; transform: none; width: min(880px, 94vw); height: auto; inset: auto; padding-bottom: 0; }
   .iso-home-slot > svg { transform: none !important; width: 100%; max-width: 100%; }
-  .layer--room { gap: 1.6rem; }
+  .layer--room { gap: 1.6rem; background: var(--bg); }
+  .room-bg-wash { display: none; }
   .iso-room-slot, .reader-brain-slot, .phone-deck-3d { position: relative; left: auto; top: auto; transform: none; margin: 0 auto; }
   .iso-room-slot { width: min(860px, 94vw); }
   .reader-brain-slot { width: min(480px, 88vw); }

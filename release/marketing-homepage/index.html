@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=6486aeaa0407" />
-    <link rel="stylesheet" href="/scenes.css?v=645f98a4fc89" />
+    <link rel="stylesheet" href="/home.css?v=c3e7e628cad2" />
+    <link rel="stylesheet" href="/scenes.css?v=8e33b179be46" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=6178ad4d7f9e" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=9e41946cd272" />
-    <link rel="modulepreload" href="/film-engine.js?v=7b3d0a10ed9a" />
-    <script type="module" src="/home.js?v=400587342469"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=c968144ba5f6" />
+    <link rel="modulepreload" href="/scene-choreography.js?v=a88a1dc53134" />
+    <link rel="modulepreload" href="/film-engine.js?v=b3f895791152" />
+    <script type="module" src="/home.js?v=e537076c4fae"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -76,6 +76,7 @@
 
           <!-- Beat 1: True 30° Isometric Morning Writing Desk (scene-01-compose-desk.svg) + live typing pill -->
           <div class="layer layer--compose" id="ly-compose">
+            <div class="svg-slot sender-block-slot" id="sender-block-rig" data-svg-src="/assets/scenes/scene-01b-sender-block.svg" aria-hidden="true"></div>
             <div class="desk-wrap" id="pc-maya">
               <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=96e672ccf8e7" aria-hidden="true"></div>
               <div class="live-compose-pill">
@@ -103,6 +104,7 @@
 
           <!-- Beats 5, 6, 7, 8: True 30° Isometric Room Diorama (scene-05) + Reader & Golden Brain (scene-07) + Phone + Voice Studio PiP (scene-06) -->
           <div class="layer layer--room" id="ly-room">
+            <div class="room-bg-wash" id="room-bg-wash" aria-hidden="true"></div>
             <div class="svg-slot iso-room-slot" id="room-backdrop" data-svg-src="/assets/scenes/scene-05-iso-room.svg?v=ef3d09a95b29" aria-hidden="true"></div>
             <div class="svg-slot reader-brain-slot" id="profile-rig" data-svg-src="/assets/scenes/scene-07-reader-brain.svg?v=4f775a5b9d79" aria-hidden="true"></div>
 
@@ -311,18 +313,20 @@
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
             <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Fluency with friends"></button>
             <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write &amp; lock"></button>
-            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="55 languages globe"></button>
+            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Zoom out to Earth"></button>
             <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Private flight"></button>
             <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Orbital descent"></button>
             <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Friend's home"></button>
             <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Unlock on phone"></button>
             <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Translate &amp; native voices"></button>
             <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Words stick in real chats"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Group chat"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Separate locks"></button>
-            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Group fan-out"></button>
-            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Photo immersion"></button>
-            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Together in the café"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Open group chat"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Voice notes &amp; photos"></button>
+            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Separate locks"></button>
+            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Group fan-out"></button>
+            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Dive to Madrid"></button>
+            <button type="button" class="rail-dot" data-beat-jump="14" aria-label="Photo immersion"></button>
+            <button type="button" class="rail-dot" data-beat-jump="15" aria-label="Together in the café"></button>
           </nav>
         </div>
       </section>

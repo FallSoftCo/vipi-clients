@@ -148,6 +148,51 @@
 
     }
 
+/* ── scene-01b-sender-block.svg ── */
+.sc-01b {
+  --w:#F4EAD6; --ws:#E3D5BA; --wl:#FFFDF8; --rd:#C9BAA0; --sw:#EFE4CE; --rf:#B7A892; --rfd:#968772;
+  --i:#2E1D2C; --is:#634F5E; --p:#FFFDF8; --g:#F5CC6B; --gl:#FFE588; --gs:#DDA133;
+  --oc:#E8C684; --ocs:#CFA760; --co:#EEAE9B; --te:#D67A63; --tes:#B05A45;
+  --sg:#2E6F53; --sgl:#9AC0A2; --sgm:#6E9E7A; --mt:#D4E5CA;
+  --be:#8D3652; --bes:#6B263D; --sn:#FFF7E8;
+  --wt:#C99870; --wdl:#B3815A; --wdr:#8F6242; --wa:#9CC2B8; --was:#7DA89D; --so:#5C3E31;
+  --el:#9E8A74; --er:#7A6958; --bd:#5E4F42; --va:#4A3A48; --tn:#1E1420;
+  --ln:#2E1D2C; --sh:#2E1D2C; --wd:#634F5E; --st:#FFFDF8; --rp:#FFFDF8; --sm:#FFFDF8; --cl:#FFFDF8;
+  --ba:#FFFDF8; --bb:#FBF3E4;
+}
+@media (prefers-color-scheme: dark) {
+  .sc-01b {
+    --w:#352938; --ws:#281E2B; --wl:#453649; --rd:#231A26; --sw:#3A2E3E; --rf:#2A202E; --rfd:#1D1521;
+    --i:#F7ECE0; --is:#CCB8C4; --p:#2D222F; --g:#F5CC6B; --gl:#FFF0AA; --gs:#C9922A;
+    --oc:#9C7B48; --ocs:#74582F; --co:#D98F7C; --te:#B86352; --tes:#8F473A;
+    --sg:#73C59E; --sgl:#4D9171; --sgm:#376E54; --mt:#243C31;
+    --be:#C95A7A; --bes:#8D3652; --sn:#3B2C3E;
+    --wt:#8A6144; --wdl:#6E4B34; --wdr:#523624; --wa:#2C5E52; --was:#1F463D; --so:#3D2921;
+    --el:#453742; --er:#30252E; --bd:#211822; --va:#130D16; --tn:#120B14;
+    --ln:#120C14; --sh:#09060B; --wd:#1F1622; --st:#E8D9CF; --rp:#B9DED0; --sm:#D6C4CF; --cl:#413347;
+    --ba:#53414E; --bb:#423340;
+  }
+}
+.sc-01b polygon, .sc-01b path, .sc-01b line { stroke-linejoin: round; stroke-linecap: round; }
+.sc-01b .k { stroke: var(--ln); stroke-width: 1.15; }
+.sc-01b .km { stroke: var(--ln); stroke-width: 0.9; }
+.sc-01b .kt { stroke: var(--ln); stroke-width: 0.65; }
+.sc-01b .kr { stroke: var(--ln); stroke-width: 1.35; }
+.sc-01b .br { stroke: var(--ln); stroke-width: 0.45; opacity: 0.16; }
+.sc-01b .pv { stroke: var(--ln); stroke-width: 0.45; opacity: 0.16; }
+@keyframes sbCloudA { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(18px, -3px); } }
+@keyframes sbCloudB { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(-20px, 2px); } }
+@keyframes sbSmoke { 0% { transform: translate(0px, 0px) scale(0.78); opacity: 0.62; } 65% { opacity: 0.34; } 100% { transform: translate(8px, -18px) scale(1.38); opacity: 0; } }
+.sc-01b #anim-sb-cloud-1 { animation: sbCloudA 18s ease-in-out infinite; }
+.sc-01b #anim-sb-cloud-2 { animation: sbCloudB 22s ease-in-out infinite; }
+.sc-01b #anim-sb-cloud-3 { animation: sbCloudA 26s ease-in-out infinite reverse; }
+.sc-01b #anim-sb-smoke circle { transform-box: fill-box; transform-origin: center; animation: sbSmoke 5.2s ease-out infinite; }
+.sc-01b #anim-sb-smoke .sb-puff-1 { animation-delay: 1.7s; }
+.sc-01b #anim-sb-smoke .sb-puff-2 { animation-delay: 3.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-01b #anim-sb-cloud-1, .sc-01b #anim-sb-cloud-2, .sc-01b #anim-sb-cloud-3, .sc-01b #anim-sb-smoke circle { animation: none !important; }
+}
+
 /* ── scene-02-globe-fx.svg ── */
 .sc-02 {
       --ink:#2E1D2C;
