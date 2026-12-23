@@ -14,8 +14,8 @@ const DESK_IN_BAY_SCALE = 0.19;
 const BLOCK_NYC_SCALE = 0.04;
 
 // Exact structural mirror of Ch 2 for the townhouse portal:
-// Cap peak scale at 8.5x (2.5x smaller GPU footprint) & reset to scale(1) when hidden so Chrome never evicts tiles on Ch 10 pullback.
-const HOME_START_SCALE = 8.5;
+// Cap peak scale at 4.8x (3.1x smaller GPU texture footprint than 8.5x) & pre-warm at scale(1) before Ch 10 pullback so Chrome/Safari never evict tiles.
+const HOME_START_SCALE = 4.8;
 const ROOM_IN_WIN_SCALE = 0.14;
 const HOME_GLOBE_SCALE = 0.045;
 
@@ -140,6 +140,18 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   const lyPortal = d?.lyPortal || homeRig?.closest?.('#ly-portal') || null;
   if (isoCityRig) showEl(isoCityRig, false, 0);
 
+  // Pre-warm the 178KB townhouse SVG at scale(1) right before Ch 10.66 pullback (10.48..10.66) so its GPU tiles are already rasterized before scaling.
+  if (p > ch(10.48) && p <= ch(10.66)) {
+    setClip(lyPortal, 'none');
+    setClip(homeRig, 'none');
+    showEl(lyPortal, true, 0.002);
+    if (homeRig) {
+      homeRig.style.transformOrigin = HOME_WIN_ORIGIN;
+      showEl(homeRig, true, 0.002, 'translate3d(-40.52%, -49.07%, 0) scale(1)');
+    }
+    return { active: false, roomClipped: false, roomScale: 1, tx: 0, ty: 0, roomOp: 1 };
+  }
+
   if (p <= ch(4.14) || (p >= ch(5.96) && p <= ch(10.66)) || p >= ch(11.58)) {
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
@@ -150,14 +162,14 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   }
 
   const forward = p < ch(8.0);
-  // pullA = 0 at full room (8.5x townhouse), pullA = 1 at full townhouse (1.0x)
+  // pullA = 0 at full room (4.8x townhouse), pullA = 1 at full townhouse (1.0x)
   // pullB = 0 at full townhouse (1.0x), pullB = 1 at tiny globe speck (0.045x on destAnchor)
   const pullB = forward ? 1 - chSeg(p, 4, 0.16, 0.96) : seg(p, ch(10.98), ch(11.54));
   const pullA = forward ? 1 - chSeg(p, 5, 0.00, 0.92) : chSeg(p, 10, 0.68, 0.98);
   const curtT = forward ? seg(p, ch(4.78), ch(5.32)) : 1 - seg(p, ch(10.80), ch(11.16));
 
-  // Reveal townhouse cleanly once walls enter safe raster scale (pullA >= 0.04) and fade only at final tiny globe speck.
-  const frameIn = seg(pullA, 0.04, 0.16);
+  // Reveal townhouse cleanly once walls enter safe raster scale and fade only at final tiny globe speck.
+  const frameIn = seg(pullA, 0.06, 0.22);
   const speckFade = 1 - seg(pullB, 0.78, 0.94);
   const homeOp = frameIn * speckFade;
 
@@ -195,9 +207,9 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
   if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  // Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip; gently clear as walls leave viewport (pullA < 0.18).
-  const clipExpand = lerp(2.8, 1.0, seg(pullA, 0.04, 0.18));
-  const roomClipped = Boolean(lyRoom && homeSvg && pullA > 0.04)
+  // Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip; gently clear as walls leave viewport.
+  const clipExpand = lerp(3.0, 1.0, seg(pullA, 0.06, 0.24));
+  const roomClipped = Boolean(lyRoom && homeSvg && pullA > 0.06)
     ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand)
     : false;
   if (!roomClipped && lyRoom) lyRoom.style.clipPath = 'none';

@@ -313,7 +313,9 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         const t = document.getElementById('anim-bub-' + i)?.querySelector('text');
         bubTexts.push(t ? (t.textContent || '').trim() : '');
       }
-      const slotTf = document.getElementById('cafe-finale-stage')?.style.transform || '';
+      const stageEl = document.getElementById('cafe-finale-stage');
+      const slotTf = stageEl?.style.transform || '';
+      const stageRect = stageEl?.getBoundingClientRect();
       return {
         inLoop: st.inLoop,
         loopOffset: st.loopOffset,
@@ -321,6 +323,7 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
         langIdx: st.langIdx,
         bubTexts,
         slotTf,
+        stageLeft: stageRect ? Math.round(stageRect.left) : -999,
       };
     }""")
     if down["loopOffset"] <= 0 or down["step"] < 1 or down["langIdx"] == init["langIdx"]:
@@ -336,6 +339,8 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     m_sc = re.search(r"scale\(([\d.]+)\)", down.get("slotTf", ""))
     if not m_sc or float(m_sc.group(1)) < 0.99:
         errors.append(f"{label}: café loop stage must stay cleanly settled at scale >= 0.99 (got {down.get('slotTf')!r})")
+    if abs(down.get("stageLeft", 999)) > 2:
+        errors.append(f"{label}: café loop horizontally shifted image off-center (stageLeft={down.get('stageLeft')}, tf={down.get('slotTf')!r})")
 
     up = None
     for _ in range(12):

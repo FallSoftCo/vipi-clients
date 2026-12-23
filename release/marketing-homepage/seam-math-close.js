@@ -113,7 +113,7 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
 
   const shortMob = mobile && vh < 720;
   const baseX = mobile ? 0 : lerp(0, -206, pipOpen);
-  const baseY = mobile ? lerp(0, shortMob ? -114 : -156, pipOpen) : 0;
+  const baseY = mobile ? lerp(0, shortMob ? -96 : -152, pipOpen) : 0;
   const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.92, pipOpen);
   const topDelta = (mobile ? -0.01 : -0.005) * vh;
 

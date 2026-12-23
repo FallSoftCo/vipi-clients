@@ -1,8 +1,8 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=6b7f1fce65d8';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=84b249f96acd';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=1531fdf8a154';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -275,7 +275,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
       const roomShown = portalRes.active ? portalRes.roomOp > 0.004 : true;
       if (p >= ch(5.96) && p <= ch(10.66)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
-      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(5.94) && p <= ch(10.68) ? '1' : '0';
+      if (roomBgWash) {
+        const washOp = portalRes.roomClipped ? 0 : seg(p, ch(5.90), ch(5.98)) * (1 - seg(p, ch(10.66), ch(10.74)));
+        roomBgWash.style.opacity = washOp.toFixed(3);
+      }
       const pipOpen = chSeg(p, 7, 0.14, 0.28) * (1 - chSeg(p, 7, 0.80, 0.94));
       const push = chSeg(p, 9, 0.26, 0.46);
       choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);

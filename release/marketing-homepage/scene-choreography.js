@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=ed88345866c8';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=cec88d1a36e5';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=9ef61f0429c5';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=d4a285c212f9';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -163,7 +163,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
     out.nycAnchor = [origPt[0] + out.gPanX, origPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
     out.groupOrigin = originId;
-  } else if (!gPhase1 && p > ch(10.82) && p < ch(13.32)) {
+  } else if (!gPhase1 && p > ch(10.70) && p < ch(13.32)) {
     // Strictly sequential Phase 2:
     // 1) Pull back off recipient city (10.98..11.54) -> 2) Fan out 5 global arcs + 14 world lines (11.52..11.92) ->
     // 3) Center Madrid FIRST (12.00..12.34) -> 4) Dive onto centered Madrid with pulsing rings locked on Madrid (12.32..12.92)!
@@ -190,7 +190,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
     const rawLand = globe.projectCity(cafeId, out.gLon, out.gLat, out.gRScale);
     out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - centerMadrid);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = seg(p, ch(10.84), ch(10.98)) * (1 - chSeg(p, 13, 0.16, 0.30));
+    out.gOp = seg(p, ch(10.72), ch(10.88)) * (1 - chSeg(p, 13, 0.16, 0.30));
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
     out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];

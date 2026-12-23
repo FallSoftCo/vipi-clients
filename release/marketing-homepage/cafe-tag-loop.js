@@ -188,9 +188,8 @@ export function initCafeTagLoop({ cafeStage, slotCafe, hudCount, hudName, hudWor
 
     const stageEl = cafeStage || slotCafe;
     if (stageEl && inLoop) {
-      const isMob = window.innerWidth <= 768;
       stageEl.style.transformOrigin = '50% 50%';
-      stageEl.style.transform = isMob ? 'translate3d(-50%, 0px, 0) scale(1.0000)' : 'translate3d(0px, 0px, 0) scale(1.0000)';
+      stageEl.style.transform = 'translate3d(0px, 0px, 0) scale(1.0000)';
     }
     updateHud();
   }
