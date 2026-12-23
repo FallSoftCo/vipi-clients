@@ -1,8 +1,10 @@
 /* Closing-half 1:1 linear scroll-lock seam math — pure f(p) continuity, zero clip shapes. */
 
-const PHONE_ZOOM = 7.6;
 const BRAIN_ZOOM_DESKTOP = 2.05;
 const BRAIN_ZOOM_MOBILE = 1.75;
+const SVG_PHONE_CX = 418;
+const SVG_PHONE_CY = 382;
+const SVG_PHONE_W = 54;
 const CARRIER_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const LOUPE_TARGETS = [
   { x: 208.0, y: 267.6, uStart: 0.26 },
@@ -20,22 +22,26 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const DEG = Math.PI / 180;
 const SMARTPHONE_TILT_DEG = 22;
 
-// Exact, rotation-invariant resting offset of #smartphone (center (417, 379) in 900x720) inside profileRig.
+// Exact, rotation-invariant resting offset & width of #smartphone (center (418, 382), w=54 in 900x720) inside profileRig.
 function getRigMetrics(profileRig, vw, mobile) {
-  const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 0.98, 410) : Math.min(560, vw * 0.84));
+  const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 0.98, 410) : Math.min(540, vw * 0.84));
   const rigH = profileRig?.offsetHeight || rigW * 0.8;
   return {
-    handX: (417 / 900 - 0.5) * rigW,
-    handY: (379 / 720 - 0.5) * rigH,
+    rigW,
+    handX: (SVG_PHONE_CX / 900 - 0.5) * rigW,
+    handY: (SVG_PHONE_CY / 720 - 0.5) * rigH,
+    svgPhoneBaseW: (SVG_PHONE_W / 900) * rigW,
     brainX: -0.22 * rigW,
     brainY: -0.17 * rigH,
   };
 }
 
-// Consolidated monotonic flow: Ch 4-5 (window) -> Ch 6 (decrypt) -> Ch 7 (Shallow+Audio) -> Ch 8 (Deep+Hold) -> Ch 9 (React+Group) -> Ch 10 (ONE continuous zoom-out: Brain glow -> Room -> Window) -> Ch 11 (Globe).
+// Consolidated monotonic flow: Ch 4-5 (window) -> Ch 6 (seamless 1:1 palm-to-phone dive + decrypt) -> Ch 7 (Shallow+Audio) -> Ch 8 (Deep+Hold) -> Ch 9 (React+Group) -> Ch 10 (ONE continuous zoom-out: Phone -> Brain glow -> Room -> Window) -> Ch 11 (Globe).
 export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h, portal = null) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
-  const { handX, handY, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
+  const { handX, handY, svgPhoneBaseW, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
+  const deckW = phoneDeck?.offsetWidth || (mobile ? Math.min(334, vw * 0.86) : Math.min(376, vw * 0.88));
+  const phoneZoom = clamp(deckW / Math.max(1, svgPhoneBaseW), 6.5, 16.5);
   const brainZoom = mobile ? BRAIN_ZOOM_MOBILE : BRAIN_ZOOM_DESKTOP;
 
   let camZoom = 1.0;
@@ -58,12 +64,12 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   } else if (p < ch(10.00)) {
     // Unbroken dive straight from window clearance (5.92) into her palm (6.36), then stay solidly inside the phone through Ch 6 (decrypt), Ch 7 (Shallow+Audio), Ch 8 (Deep+Hold), and Ch 9 (React+Group)!
     const t = seg(p, ch(5.92), ch(6.36));
-    camZoom = logZoom(1.0, PHONE_ZOOM, t);
+    camZoom = logZoom(1.0, phoneZoom, t);
     centerStrength = t;
   } else if (p < ch(10.52)) {
     // Consolidated final zoom-out Stage 1: pull smoothly off phone right to smiling friend + glowing brain (10.00..10.22), then hold through neural glow (10.22..10.52)!
     const t = chSeg(p, 10, 0.00, 0.22);
-    camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
+    camZoom = logZoom(phoneZoom, brainZoom, t);
     focusX = lerp(handX, brainX, t);
     focusY = lerp(handY, brainY, t);
     centerStrength = 1.0;
@@ -76,8 +82,11 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     centerStrength = 1 - t;
   }
 
+  // Normalized zoom progress (0 at full room -> 1 at 1:1 full #phone-deck) for seamless hand-to-phone mapping!
+  const zNorm = clamp((camZoom - 1.0) / Math.max(0.1, phoneZoom - 1.0), 0, 1);
+
   // Smoothly counter-rotate camera by -22deg as we dive into her palm so her tilted #smartphone levels upright to 0deg!
-  const levelT = seg(camZoom, 1.7, 4.8);
+  const levelT = seg(zNorm, 0.08, 0.68);
   const camRot = -SMARTPHONE_TILT_DEG * levelT;
   const rad = camRot * DEG;
   const cosR = Math.cos(rad), sinR = Math.sin(rad);
@@ -87,8 +96,8 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const anchorShiftY = focusY * (1 - centerStrength) + portalTy;
   const camTf = `translate3d(calc(-50% + ${anchorShiftX.toFixed(1)}px), calc(-50% + ${anchorShiftY.toFixed(1)}px), 0) rotate(${camRot.toFixed(2)}deg) scale(${camZoom.toFixed(3)}) translate3d(${(-focusX).toFixed(1)}px, ${(-focusY).toFixed(1)}px, 0)`;
 
-  // Optical rack-focus: smoothly clear the room canvas as we enter the phone screen (zero CSS scale/blur on 93KB room SVG!).
-  const inPhoneFocus = seg(camZoom, 3.2, 5.4);
+  // Optical rack-focus: keep room & hand solid while #phone-deck locks 1:1 onto #smartphone, then smoothly clear the room!
+  const inPhoneFocus = seg(zNorm, 0.42, 0.80);
   const bgOp = (1 - inPhoneFocus) * portalRoomOp;
   const drewRoomCanvas = h.zoomCanvases?.drawRoom?.({
     vis: bgOp > 0.004, op: bgOp, vw, vh, mobile, anchorShiftX, anchorShiftY, camRot, camZoom, focusX, focusY,
@@ -105,38 +114,38 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   if (profileRig) profileRig.style.filter = 'none';
   showEl(profileRig, bgOp > 0.004, bgOp, camTf);
 
-  // Fade the SVG #smartphone bezel smoothly out once the leveled #phone-deck seamlessly covers it.
+  // Fade the SVG #smartphone bezel smoothly out once the pixel-matched #phone-deck seamlessly covers it.
   if (d?.readerPhone) {
-    const svgPhoneOp = 1 - seg(camZoom, 2.8, 4.2);
+    const svgPhoneOp = 1 - seg(zNorm, 0.34, 0.56);
     d.readerPhone.style.opacity = svgPhoneOp.toFixed(3);
   }
 
-  const zoomFrac = clamp((camZoom - 1.0) / (PHONE_ZOOM - 1.0), 0, 1);
+  const zoomFrac = zNorm;
   const { walls, win, props, rug } = d?.roomPlanes || {};
   if (win) win.style.transform = `translate3d(${(-8 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (walls) walls.style.transform = `translate3d(${(-14 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (props) props.style.transform = `translate3d(${(-22 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (rug) rug.style.transform = 'translate3d(0px, 0, 0)';
 
-  const shortMob = mobile && vh < 720;
-  const baseX = mobile ? 0 : lerp(0, -206, pipOpen);
-  const baseY = mobile ? lerp(0, shortMob ? -96 : -152, pipOpen) : 0;
-  const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.92, pipOpen);
-  const topDelta = (mobile ? -0.01 : -0.005) * vh;
+  // Desktop: slide tall portrait phone left for side-by-side Voice Studio PiP. Mobile: keep full-size portrait phone centered with clean top clearance while Voice Studio glides up cleanly as a native bottom sheet!
+  const baseX = mobile ? 0 : lerp(0, -210, pipOpen);
+  const baseY = 0;
+  const pipScale = mobile ? 1.0 : lerp(1.0, 0.96, pipOpen);
+  const restOffsetY = mobile ? -0.014 * vh : 0.0;
 
-  // Sub-pixel exact screen position & angle of #smartphone in her palm through zoom + camera leveling!
+  // Sub-pixel exact screen position, size & angle of #smartphone in her palm through zoom + camera leveling!
   const relX = (handX - focusX) * camZoom;
   const relY = (handY - focusY) * camZoom;
   const phoneScreenX = anchorShiftX + (relX * cosR - relY * sinR);
   const phoneScreenY = anchorShiftY + (relX * sinR + relY * cosR);
-  const deckReady = seg(camZoom, 2.4, PHONE_ZOOM);
+  const settleT = seg(zNorm, 0.72, 1.0);
   const dX = phoneScreenX + baseX;
-  const dY = phoneScreenY + topDelta * (1 - deckReady) + baseY;
+  const dY = phoneScreenY + restOffsetY * settleT + baseY;
   const dRot = SMARTPHONE_TILT_DEG + camRot; // Matches #smartphone's exact on-screen tilt (22 -> 0deg)!
-  const phoneVis = camZoom >= 2.35;
-  const phoneOp = phoneVis ? seg(camZoom, 2.35, 3.85) : 0;
-  const phoneScale = clamp(camZoom / PHONE_ZOOM, 0.24, 1.0) * pipScale;
-  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(2)}deg) scale(${phoneScale.toFixed(3)})`);
+  const phoneVis = zNorm >= 0.20;
+  const phoneOp = phoneVis ? seg(zNorm, 0.20, 0.44) : 0;
+  const phoneScale = clamp(camZoom / phoneZoom, 0.14, 1.0) * pipScale;
+  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(2)}deg) scale(${phoneScale.toFixed(4)})`);
 
   if (d?.voiceBridge) {
     d.voiceBridge.style.opacity = clamp01(pipOpen * 1.35).toFixed(3);

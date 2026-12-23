@@ -3,17 +3,17 @@ import { VipiGlobe } from './globe-renderer.js?v=e745056e14fb';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=a100076837f6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=0deebfd0024d';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=9234b6ba6517';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
 const HEX_POOL = '0123456789abcdef#%';
 
 export const LANGS = {
-  ja: { name: 'Japanese', dir: 'ltr', clip: 'ja-kohi', word: 'コーヒー', rt: 'kōhī', bread: 'パン', breadRt: 'pan', city: 'tokyo', destLon: 139.7, destLat: 35.7, speaker: 'Fukujinzuke', deep: 'マドリードで会おうね！コーヒーとパンを取っておいて。' },
-  es: { name: 'Spanish', dir: 'ltr', clip: 'es-cafe', word: 'café', rt: 'ca·fé', bread: 'pan', breadRt: 'pan', city: 'madrid', destLon: -3.7, destLat: 40.4, speaker: 'AdrianAbdulBaha', deep: '¡Nos vemos en Madrid! Guárdame café y pan.' },
-  fr: { name: 'French', dir: 'ltr', clip: 'fr-cafe', word: 'café', rt: 'ka·fe', bread: 'pain', breadRt: 'pɛ̃', city: 'paris', destLon: 2.35, destLat: 48.86, speaker: 'Benoît', deep: 'À bientôt à Madrid ! Garde-moi du café et du pain.' },
-  ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', deep: 'أراك في مدريد! احجز لي القهوة والخبز.' },
+  ja: { name: 'Japanese', dir: 'ltr', clip: 'ja-kohi', word: 'コーヒー', rt: 'kōhī', bread: 'パン', breadRt: 'pan', hasAltScript: true, city: 'tokyo', destLon: 139.7, destLat: 35.7, speaker: 'Fukujinzuke', deep: 'マドリードで会おうね！コーヒーとパンを取っておいて。', deepRt: 'Madorīdo de aou ne! Kōhī to pan o totte oite.' },
+  es: { name: 'Spanish', dir: 'ltr', clip: 'es-cafe', word: 'café', rt: 'ca·fé', bread: 'pan', breadRt: 'pan', hasAltScript: false, city: 'madrid', destLon: -3.7, destLat: 40.4, speaker: 'AdrianAbdulBaha', deep: '¡Nos vemos en Madrid! Guárdame café y pan.', deepRt: '' },
+  fr: { name: 'French', dir: 'ltr', clip: 'fr-cafe', word: 'café', rt: 'ka·fe', bread: 'pain', breadRt: 'pɛ̃', hasAltScript: false, city: 'paris', destLon: 2.35, destLat: 48.86, speaker: 'Benoît', deep: 'À bientôt à Madrid ! Garde-moi du café et du pain.', deepRt: '' },
+  ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', hasAltScript: true, city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', deep: 'أراك في مدريد! احجز لي القهوة والخبز.', deepRt: 'Arāka fī Madrīd! Iḥjiz lī al-qahwa wal-khubz.' },
 };
 
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -92,6 +92,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   const momTyped = byId('f-mom-typed'), momMint = byId('f-mom-mint'), momCaret = byId('f-mom-caret'), momSend = byId('f-mom-send'), momState = byId('f-mom-state');
   const recBubble = byId('f-rec-bubble'), recInner = byId('f-rec-inner') || recBubble, recMint = byId('f-rec-mint');
+  const dmThread = pcDm?.querySelector('.dm-thread'), dmCtxEls = pcDm ? [...pcDm.querySelectorAll('.chat-day-pill, .bubble-out-ctx')] : [];
   const recMode = byId('f-rec-mode'), recState = byId('f-rec-state'), reactChip = byId('f-react-chip');
   const modePills = byId('f-mode-pills'), holdBadge = byId('f-hold-badge');
   const modePillBtns = [...document.querySelectorAll('[data-imm-mode]')];
@@ -127,6 +128,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   let lastRecKey = '';
   let lastScrollPhase = '';
   let manualMode = null;
+  let manualScript = null;
   let manualHold = false;
   let globeLoaded = false;
 
@@ -136,25 +138,37 @@ export function initFilm(clips = {}, stopPlayback = null) {
   };
   syncRoute();
 
-  const shallowHtml = (cfg) => `See you in Madrid! Save me <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span>.`;
+  // Real Vipi immersion renders inline highlighted words (never stacked ruby above native script) and switches inline between transliteration & native script on double-tap.
+  const shallowHtml = (cfg, native = true) => {
+    const useNative = native || !cfg.hasAltScript;
+    const w1 = useNative ? cfg.word : cfg.rt;
+    const w2 = useNative ? cfg.bread : cfg.breadRt;
+    const dir = useNative ? cfg.dir : 'ltr';
+    return `See you in Madrid! Save me <mark class="imm-word" lang="${activeLang}" dir="${dir}">${esc(w1)}</mark> and <mark class="imm-word" lang="${activeLang}" dir="${dir}">${esc(w2)}</mark>.`;
+  };
   const immPlain = (cfg) => `See you in Madrid! Save me ${cfg.word} and ${cfg.bread}.`;
-  const wordMorphHtml = (orig, word, rt, dir, idx) => `<span class="f-morph" data-ms="${idx}"><span class="f-morph-hl" aria-hidden="true"></span><span class="f-morph-orig">${esc(orig)}</span><span class="f-morph-new"><small class="f-morph-ruby">${esc(rt)}</small><mark class="f-morph-mark" lang="${activeLang}" dir="${dir}">${esc(word)}</mark></span></span>`;
-  const shallowMorphHtml = (cfg) => `See you in Madrid! Save me ${wordMorphHtml('coffee', cfg.word, cfg.rt, cfg.dir, 0)} and ${wordMorphHtml('bread', cfg.bread, cfg.breadRt, cfg.dir, 1)}.`;
+  const wordMorphHtml = (orig, target, dir, idx) => `<span class="f-morph" data-ms="${idx}"><span class="f-morph-hl" aria-hidden="true"></span><span class="f-morph-orig">${esc(orig)}</span><span class="f-morph-new"><mark class="f-morph-mark imm-word" lang="${activeLang}" dir="${dir}">${esc(target)}</mark></span></span>`;
+  const shallowMorphHtml = (cfg, fromTranslit = false, toNative = true) => {
+    const dir = (toNative || !cfg.hasAltScript) ? cfg.dir : 'ltr';
+    const o1 = fromTranslit && cfg.hasAltScript ? cfg.rt : 'coffee';
+    const o2 = fromTranslit && cfg.hasAltScript ? cfg.breadRt : 'bread';
+    const t1 = (toNative || !cfg.hasAltScript) ? cfg.word : cfg.rt;
+    const t2 = (toNative || !cfg.hasAltScript) ? cfg.bread : cfg.breadRt;
+    return `See you in Madrid! Save me ${wordMorphHtml(o1, t1, dir, 0)} and ${wordMorphHtml(o2, t2, dir, 1)}.`;
+  };
 
-  function applyShallowMorph(el, t) {
+  function applyShallowMorph(el, t, alreadyLit = false) {
     if (!el) return;
     const slots = el.querySelectorAll('[data-ms]');
     slots.forEach((slot, i) => {
       const w = i === 0 ? seg(t, 0.00, 0.62) : seg(t, 0.36, 0.98);
-      const hlIn = seg(w, 0.00, 0.30);
+      const hlIn = alreadyLit ? 1 : seg(w, 0.00, 0.30);
       const hlOut = 1 - seg(w, 0.68, 0.88);
       const origOut = seg(w, 0.28, 0.50);
       const newIn = seg(w, 0.50, 0.84);
-      const rubyIn = seg(w, 0.66, 1.00);
       const hl = slot.querySelector('.f-morph-hl');
       const orig = slot.querySelector('.f-morph-orig');
       const nw = slot.querySelector('.f-morph-new');
-      const ruby = slot.querySelector('.f-morph-ruby');
       if (hl) {
         hl.style.opacity = (hlIn * hlOut).toFixed(3);
         hl.style.transform = `scaleX(${lerp(0.06, 1.0, hlIn).toFixed(3)})`;
@@ -168,18 +182,6 @@ export function initFilm(clips = {}, stopPlayback = null) {
         nw.style.opacity = newIn.toFixed(3);
         nw.style.transform = `translate3d(0, ${lerp(5, 0, newIn).toFixed(1)}px, 0) scale(${lerp(0.93, 1.0, newIn).toFixed(3)})`;
       }
-      if (ruby) {
-        ruby.style.opacity = rubyIn.toFixed(3);
-        ruby.style.transform = `translate3d(-50%, ${lerp(5, 0, rubyIn).toFixed(1)}px, 0)`;
-      }
-    });
-  }
-
-  function applyRubyExit(el, exitT) {
-    if (!el) return;
-    el.querySelectorAll('.f-ruby small').forEach((sm) => {
-      sm.style.opacity = (1 - exitT).toFixed(3);
-      sm.style.transform = `translate3d(-50%, ${lerp(0, -4, exitT).toFixed(1)}px, 0)`;
     });
   }
 
@@ -324,16 +326,15 @@ export function initFilm(clips = {}, stopPlayback = null) {
         // Scroll-scrubbed word-by-word Shallow immersion morph (coffee -> word, then bread -> word)
         const mk = `mom-morph-${activeLang}`;
         momTextWrap?.removeAttribute('data-empty');
-        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowMorphHtml(cfg); }
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowMorphHtml(cfg, false, true); }
         applyShallowMorph(momTyped, chSeg(p, 1, 0.37, 0.54));
         momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else if (p < ch(1.80)) {
-        // Clean settled Shallow immersion hold, then smoothly tuck ruby labels right as Send presses (1.74..1.80)
+        // Clean settled inline Shallow immersion hold (matches real Vipi bubble rendering)
         const mk = `mom-sh-${activeLang}`;
         momTextWrap?.removeAttribute('data-empty');
-        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg); }
-        applyRubyExit(momTyped, chSeg(p, 1, 0.74, 0.80));
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg, true); }
         momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else {
@@ -368,14 +369,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
         const washOp = portalRes.roomClipped ? 0 : seg(p, ch(5.90), ch(5.98)) * (1 - seg(p, ch(10.62), ch(10.68)));
         roomBgWash.style.opacity = washOp.toFixed(3);
       }
-      const pipOpen = chSeg(p, 7, 0.14, 0.28) * (1 - chSeg(p, 7, 0.80, 0.94));
+      const pipOpen = chSeg(p, 7, 0.36, 0.46) * (1 - chSeg(p, 7, 0.82, 0.94));
       const push = chSeg(p, 9, 0.26, 0.46);
       choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
       if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
+      if (dmThread) {
+        const liftPx = mobile ? (vh < 700 ? -62 : -106) * pipOpen : 0;
+        dmThread.style.transform = liftPx ? `translate3d(0, ${liftPx.toFixed(1)}px, 0)` : 'none';
+      }
+      dmCtxEls.forEach((el) => { el.style.opacity = mobile ? (1 - pipOpen).toFixed(3) : '1'; });
 
-      const pipSlide = mobile ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
+      const pipSlide = mobile ? `translate3d(-50%, ${lerp(64, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
       showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
       if (tapRing) {
         const tp1 = chSeg(p, 7, 0.04, 0.16), tp2 = chSeg(p, 8, 0.00, 0.12);
@@ -386,7 +392,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
       if (recBubble && recInner) {
         const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.00) ? 'en' : p < ch(8.02) ? 'sh' : p < ch(8.42) ? 'dp1' : p < ch(8.86) ? 'hold' : 'dp2';
-        if (scrollPhase !== lastScrollPhase) { lastScrollPhase = scrollPhase; manualMode = null; }
+        if (scrollPhase !== lastScrollPhase) { lastScrollPhase = scrollPhase; manualMode = null; manualScript = null; }
         const pillsT = seg(p, ch(6.98), ch(7.12));
         if (modePills) {
           modePills.style.opacity = pillsT.toFixed(3);
@@ -424,32 +430,40 @@ export function initFilm(clips = {}, stopPlayback = null) {
             if (recState) recState.textContent = 'Decrypted only on this phone';
           }
         } else {
-          const shMorphT = chSeg(p, 7, 0.02, 0.24);
+          const shMorphT = chSeg(p, 7, 0.02, 0.20);
+          const scriptFlipT = cfg.hasAltScript ? chSeg(p, 7, 0.24, 0.36) : 1;
           const deepT = chSeg(p, 8, 0.02, 0.22);
           const autoHoldT = chSeg(p, 8, 0.42, 0.52) * (1 - chSeg(p, 8, 0.74, 0.86));
           const holdT = manualHold ? 1 : (manualMode ? 0 : autoHoldT);
           const isDeep = manualMode ? manualMode === 'deep' : deepT >= 0.45;
+          const useNative = manualScript !== null ? manualScript : (scriptFlipT >= 0.996);
           const isHolding = holdT > 0.5;
           const mintOp = chSeg(p, 7, 0.00, 0.16) * (1 - holdT);
           if (recMint) recMint.style.opacity = mintOp.toFixed(3);
           modePillBtns.forEach((b) => { const on = b.dataset.immMode === (isDeep ? 'deep' : 'shallow'); b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
           if (recMode) recMode.textContent = cfg.name;
+          const showScriptBadge = !manualMode && manualScript === null && !isDeep && cfg.hasAltScript && scriptFlipT > 0.05 && scriptFlipT < 0.95;
+          const badgeOp = isHolding || holdT > 0.004 ? holdT : (showScriptBadge ? Math.sin(scriptFlipT * Math.PI) : 0);
           if (holdBadge) {
+            holdBadge.textContent = showScriptBadge ? 'Double-tap · Native script' : 'Holding · Original';
             holdBadge.classList.toggle('is-visible', isHolding);
-            holdBadge.style.opacity = holdT.toFixed(3);
-            holdBadge.style.transform = `translate3d(0, ${lerp(6, 0, holdT).toFixed(1)}px, 0)`;
+            holdBadge.style.opacity = badgeOp.toFixed(3);
+            holdBadge.style.transform = `translate3d(0, ${lerp(6, 0, badgeOp).toFixed(1)}px, 0)`;
           }
           recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.classList.toggle('is-holding', isHolding);
           recBubble.style.transform = holdT > 0.004 ? `scale(${lerp(1, 0.982, holdT).toFixed(4)})` : 'none';
 
+          const deepText = (!useNative && cfg.hasAltScript && cfg.deepRt) ? cfg.deepRt : cfg.deep;
+          const deepDir = (!useNative && cfg.hasAltScript && cfg.deepRt) ? 'ltr' : cfg.dir;
+
           if (!manualMode && !manualHold && holdT > 0.004 && holdT < 0.996) {
             // Smooth press-and-hold cross-dissolve between Deep and Original English
             if (holdT < 0.45) {
               const uOut = seg(holdT, 0, 0.45);
-              const k = `dp-${activeLang}`;
-              recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+              const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
+              recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
               recInner.style.opacity = (1 - uOut).toFixed(3);
               recInner.style.transform = `translate3d(0, ${lerp(0, 4, uOut).toFixed(1)}px, 0)`;
               if (recState) recState.textContent = 'Press and hold message to see the original';
@@ -472,17 +486,17 @@ export function initFilm(clips = {}, stopPlayback = null) {
             // Smooth scroll-scrubbed Shallow -> Deep transition
             if (deepT < 0.45) {
               const uOut = seg(deepT, 0, 0.45);
-              const k = `sh-${activeLang}`;
+              const k = `sh-${activeLang}-n`;
               recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg); }
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, true); }
               recInner.style.opacity = (1 - uOut).toFixed(3);
               recInner.style.transform = `translate3d(0, ${lerp(0, -7, uOut).toFixed(1)}px, 0)`;
               if (recState) recState.textContent = 'Switching to Deep immersion…';
             } else {
               const uIn = seg(deepT, 0.45, 1);
-              const k = `dp-${activeLang}`;
-              recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+              const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
+              recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
               recInner.style.opacity = uIn.toFixed(3);
               recInner.style.transform = `translate3d(0, ${lerp(7, 0, uIn).toFixed(1)}px, 0)`;
               if (recState) recState.textContent = 'Press and hold message to see the original';
@@ -490,20 +504,33 @@ export function initFilm(clips = {}, stopPlayback = null) {
           } else if (!isDeep) {
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
             recInner.style.opacity = '1'; recInner.style.transform = 'none';
-            if (!manualMode && shMorphT < 0.996) {
-              const k = `rec-morph-${activeLang}`;
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg); }
-              applyShallowMorph(recInner, shMorphT);
+            if (!manualMode && manualScript === null && shMorphT < 0.996) {
+              // Step 1: Morph English -> inline transliteration (or native word for Latin scripts), matching Vipi's real default!
+              const k = `rec-morph-tr-${activeLang}`;
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg, false, !cfg.hasAltScript); }
+              applyShallowMorph(recInner, shMorphT, false);
               if (recState) recState.textContent = `Translating to ${cfg.name}…`;
+            } else if (!manualMode && manualScript === null && cfg.hasAltScript && scriptFlipT < 0.996) {
+              // Step 2: Real Vipi double-tap inline switch from transliteration (kōhī / pan) -> native script (コーヒー / パン)!
+              if (scriptFlipT <= 0.004) {
+                const k = `sh-${activeLang}-r`;
+                if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, false); }
+                if (recState) recState.textContent = 'Double-tap to switch between reading & native script';
+              } else {
+                const k = `rec-morph-nat-${activeLang}`;
+                if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg, true, true); }
+                applyShallowMorph(recInner, scriptFlipT, true);
+                if (recState) recState.textContent = 'Switching to native script…';
+              }
             } else {
-              const k = `sh-${activeLang}`;
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg); }
-              if (recState) recState.textContent = 'Tap any highlighted word to hear it';
+              const k = `sh-${activeLang}-${useNative ? 'n' : 'r'}`;
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, useNative); }
+              if (recState) recState.textContent = cfg.hasAltScript ? 'Tap to hear · Double-tap to switch script' : 'Tap any highlighted word to hear it';
             }
           } else {
-            const k = `dp-${activeLang}`;
-            recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+            const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
+            recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
+            if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
             recInner.style.opacity = '1'; recInner.style.transform = 'none';
             if (recState) recState.textContent = 'Press and hold message to see the original';
           }
@@ -553,6 +580,13 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const startHold = () => { if (smoothP >= ch(7.06)) { manualHold = true; render(smoothP); } };
     const endHold = () => { if (manualHold) { manualHold = false; render(smoothP); } };
     recBubble.addEventListener('pointerdown', startHold);
+    recBubble.addEventListener('dblclick', () => {
+      if (smoothP >= ch(7.00) && (LANGS[activeLang]?.hasAltScript)) {
+        manualScript = manualScript === null ? false : !manualScript;
+        lastRecKey = '';
+        render(smoothP);
+      }
+    });
     window.addEventListener('pointerup', endHold);
     window.addEventListener('pointercancel', endHold);
   }
