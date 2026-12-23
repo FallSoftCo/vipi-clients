@@ -3,7 +3,7 @@ import { VipiGlobe } from './globe-renderer.js?v=0f82ee176de9';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=ec171931d106';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
-import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=30564bfacf2d';
+import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=974e86cfe900';
 import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
