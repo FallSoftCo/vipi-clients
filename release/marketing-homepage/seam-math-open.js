@@ -82,10 +82,10 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
 
   const shortMob = mobile && vh < 700;
   const startX = mobile ? 0 : vw * 0.165;
-  const startY = mobile ? vh * (shortMob ? 0.115 : 0.10) : -vh * 0.025;
+  const startY = mobile ? vh * (shortMob ? 0.045 : 0.035) : -vh * 0.04;
   const startS = mobile ? (shortMob ? 0.80 : 0.90) : 0.95;
 
-  const bayY = vh * (mobile ? 0.41 : 0.44);
+  const bayY = vh * (mobile ? 0.52 : 0.53);
   const ax = nycAnchor ? nycAnchor[0] - vw * 0.5 : 0;
   const ay = nycAnchor ? nycAnchor[1] - bayY : 0;
   const tx = lerp(0, ax, pullB);
@@ -161,7 +161,7 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   const speckFade = 1 - seg(pullB, 0.78, 0.94);
   const homeOp = frameIn * speckFade;
 
-  const bayY = vh * (mobile ? 0.41 : 0.44);
+  const bayY = vh * (mobile ? 0.52 : 0.53);
   const ax = destAnchor ? destAnchor[0] - vw * 0.5 : 0;
   const ay = destAnchor ? destAnchor[1] - bayY : 0;
   const tx = lerp(0, ax, pullB);

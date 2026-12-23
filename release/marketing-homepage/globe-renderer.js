@@ -219,13 +219,13 @@ export class VipiGlobe {
   }
 
   centerY() {
-    return this.vh * (this.isPortraitMobile() ? 0.42 : 0.46);
+    return this.vh * (this.isPortraitMobile() ? 0.52 : 0.53);
   }
 
   baseRadius() {
     return this.isPortraitMobile()
-      ? Math.min(this.vw * 0.405, this.vh * 0.275)
-      : Math.min(this.vw * 0.265, (this.vh - 180) * 0.365);
+      ? Math.min(this.vw * 0.405, this.vh * 0.265)
+      : Math.min(this.vw * 0.255, (this.vh - 190) * 0.355);
   }
 
   // Returns viewport-space [x, y, z] for exact match-cut portal anchoring

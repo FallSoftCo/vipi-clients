@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#fbf4e6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1b141c" media="(prefers-color-scheme: dark)" />
     <title>Vipi — Fluency with friends.</title>
-    <meta name="description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
+    <meta name="description" content="Your friends are now bilingual. A free, end-to-end encrypted messaging app with built-in immersion across 55 learnable languages." />
     <meta name="apple-itunes-app" content="app-id=6832624092" />
     <link rel="canonical" href="https://mambovipi.app/" />
     <meta property="og:site_name" content="Vipi" />
     <meta property="og:title" content="Vipi — Fluency with friends." />
-    <meta property="og:description" content="Your friends are now bilingual. Free, encrypted messaging where each person picks a language to acquire, and Vipi translates words inside your chats." />
+    <meta property="og:description" content="Your friends are now bilingual. A free, end-to-end encrypted messaging app with built-in immersion across 55 learnable languages." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mambovipi.app/" />
     <meta property="og:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" />
@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=9c68574e97e9" />
+    <link rel="stylesheet" href="/home.css?v=bd208fb497d1" />
     <link rel="stylesheet" href="/scenes.css?v=79f71d4944eb" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=698695dbd190" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=fd9656e4aa40" />
-    <link rel="modulepreload" href="/film-engine.js?v=3a4a21232477" />
-    <script type="module" src="/home.js?v=9fa540984b83"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=b3712fa8ed3d" />
+    <link rel="modulepreload" href="/scene-choreography.js?v=b076c3392ae2" />
+    <link rel="modulepreload" href="/film-engine.js?v=5760bb116298" />
+    <script type="module" src="/home.js?v=1f188e09b1c9"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -46,12 +46,6 @@
             <a class="brand" href="/" aria-label="Vipi home">
               <img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="38" height="38" decoding="async" />
             </a>
-            <div class="film-lang-switch" role="group" aria-label="Preview language">
-              <button type="button" class="lang-btn is-active" data-film-lang="ja" aria-pressed="true">Japanese</button>
-              <button type="button" class="lang-btn" data-film-lang="es" aria-pressed="false">Spanish</button>
-              <button type="button" class="lang-btn" data-film-lang="fr" aria-pressed="false">French</button>
-              <button type="button" class="lang-btn" data-film-lang="ar" aria-pressed="false">Arabic</button>
-            </div>
           </header>
 
           <!-- Ch 0: Unified Opening Hero + Living Desk Vignette (zero empty poster gap) -->
@@ -59,7 +53,7 @@
             <div class="hero-copy">
               <h1 id="headline">Fluency with friends.</h1>
               <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
-              <p class="hero-sub">Free, private messaging. Pick any of 55 languages and acquire it in the chats you already have.</p>
+              <p class="hero-sub">A free, end-to-end encrypted messaging app with built-in immersion across 55 learnable languages.</p>
               <div class="store-row" role="group" aria-label="Download Vipi">
                 <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
                   <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
@@ -116,7 +110,7 @@
                     <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Encrypted</span></div>
                     <div class="bubble-box bubble-box--in is-cipher" id="f-rec-bubble">9f3a c10e 7b28 4d9c</div>
                     <div class="dm-foot-row">
-                      <p class="phone-foot phone-foot--sage" id="f-rec-state">Only this phone has the key</p>
+                      <p class="phone-foot phone-foot--sage" id="f-rec-state">Decrypted only on this phone</p>
                       <span class="react-chip" id="f-react-chip">♥</span>
                     </div>
                     <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
@@ -184,7 +178,7 @@
                   <rect x="5" y="10" width="14" height="10" rx="2.5" fill="currentColor"/>
                   <circle cx="12" cy="14.5" r="1.4" fill="#2e1d2c"/>
                 </svg>
-                <span>Separate lock per friend</span>
+                <span>Encrypted separately per friend</span>
               </div>
               <div class="gm-branches" aria-hidden="true">
                 <span class="gm-branch gm-branch--sage"></span>
@@ -267,8 +261,8 @@
                 <img src="/assets/madrid-menu-photo.webp?v=4a922379d26d" alt="Chalkboard menu showing Café, Té, Pan, and Agua" width="960" height="720" loading="eager" decoding="async" />
               </div>
               <div class="flatlay-note" id="photo-side">
-                <p class="side-cap">Read any photo, in any script</p>
-                <p class="side-sub">Objects and text translated on your phone</p>
+                <p class="side-cap">Objects and text in any script</p>
+                <p class="side-sub">Detected and translated on your phone</p>
                 <p class="script-strip"><span lang="ja">パン</span> pan · <span lang="zh-Hans">面包</span> miànbāo · <span lang="ar" dir="rtl">خبز</span> khubz · <span lang="hi">रोटी</span> roṭī</p>
               </div>
               <div class="svg-slot flatlay-frame-slot" id="slot-flatlay" data-svg-src="/assets/scenes/scene-11-photo-immersion.svg?v=6ec365432b50" aria-hidden="true"></div>
@@ -290,7 +284,7 @@
             </div>
             <div class="finale-cta" id="finale-cta">
               <h2>Use it in the real world.</h2>
-              <p>Acquire a language in the chats you already have, then speak it at the table. Free and private on iOS and Android.</p>
+              <p>A free, end-to-end encrypted messaging app with 55 learnable languages. iOS and Android.</p>
               <div class="store-row" role="group" aria-label="Download Vipi">
                 <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
                   <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
@@ -334,24 +328,32 @@
           <nav class="film-rail" aria-label="Story chapters">
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
             <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Fluency with friends"></button>
-            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Just text your friends"></button>
-            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Locked before it leaves your phone"></button>
-            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="55 languages, anywhere in the world"></button>
-            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Learning happens where you already talk"></button>
-            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Every person picks their own language"></button>
-            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Translated privately on their device"></button>
-            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Learn from real native voices"></button>
-            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Real conversations make words stick"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Voice notes and photos build fluency too"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="One group chat, different languages"></button>
-            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Private for every friend in the group"></button>
-            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Bring the real world into the chat"></button>
-            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Every photo becomes spoken vocabulary"></button>
-            <button type="button" class="rail-dot" data-beat-jump="14" aria-label="Use it in the real world"></button>
+            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write a message to a friend"></button>
+            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Every message is end-to-end encrypted"></button>
+            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="55 learnable languages, all in one messaging app"></button>
+            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Delivered straight to your friend's phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Each person picks a language to learn"></button>
+            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Decrypted only on their phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Learn by reading and hearing a new language"></button>
+            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Choose Shallow or Deep immersion"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Acquire a language through real conversations"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group chats, voice notes, reactions, and photos"></button>
+            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Everyone in a group can learn a different language"></button>
+            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Encrypted separately for each friend"></button>
+            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Learn vocabulary from shared photos too"></button>
+            <button type="button" class="rail-dot" data-beat-jump="14" aria-label="Tap objects and text in any photo"></button>
+            <button type="button" class="rail-dot" data-beat-jump="15" aria-label="Use it in the real world"></button>
           </nav>
         </div>
       </section>
     </main>
+
+    <div class="film-lang-switch" id="film-lang-switch" role="group" aria-label="Preview language">
+      <button type="button" class="lang-btn is-active" data-film-lang="ja" aria-pressed="true">Japanese</button>
+      <button type="button" class="lang-btn" data-film-lang="es" aria-pressed="false">Spanish</button>
+      <button type="button" class="lang-btn" data-film-lang="fr" aria-pressed="false">French</button>
+      <button type="button" class="lang-btn" data-film-lang="ar" aria-pressed="false">Arabic</button>
+    </div>
 
     <div class="download-fab" id="download-fab" role="group" aria-label="Download Vipi">
       <a class="fab-btn fab-btn--primary" data-fab-platform="ios" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer" aria-label="Download Vipi on the App Store">

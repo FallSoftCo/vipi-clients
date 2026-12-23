@@ -1,8 +1,8 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=698695dbd190';
+import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=fd9656e4aa40';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=b076c3392ae2';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -73,6 +73,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const rail = document.querySelector('.film-rail'), railFill = byId('rail-fill');
   const dotBtns = [...document.querySelectorAll('[data-beat-jump]')];
   const langBtns = [...document.querySelectorAll('[data-film-lang]')];
+  const langSwitch = byId('film-lang-switch');
   const scrollHint = byId('film-scroll-hint'), fab = byId('download-fab');
 
   const lyTitle = byId('ly-title'), lyCompose = byId('ly-compose'), pcMaya = byId('pc-maya');
@@ -146,9 +147,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
   }
 
   function captionFor(i) {
+    const cfg = LANGS[activeLang] || LANGS.ja;
     const row = CAPTIONS[i] || ['', ''];
-    if (capTitle) capTitle.textContent = row[0];
-    if (capSub) capSub.textContent = row[1];
+    if (capTitle) capTitle.textContent = row[0].replaceAll('{lang}', cfg.name);
+    if (capSub) capSub.textContent = row[1].replaceAll('{lang}', cfg.name);
   }
 
   function render(p) {
@@ -163,8 +165,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
         recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
         if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
       }
-      if (recMode) recMode.textContent = `${cfg.name} · A few words`;
-      if (recState) recState.textContent = 'Private to this chat';
+      if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
+      if (recState) recState.textContent = 'Decrypted only on this phone';
       lyFinale?.classList.add('is-active'); slotCafe?.classList.add('is-active');
       if (globeLoaded) {
         const rs = window.innerWidth <= 768 ? 1.95 : 1.55;
@@ -183,10 +185,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const portrait = globe.isPortraitMobile();
     const maxPan = mobile ? 10 : 42;
 
-    const { beat, u } = chOf(p);
+    const { beat, u } = captionBeatOf(p);
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      const capOp = beat === 0 || beat === N_CH - 1 ? 0 : seg(u, 0.05, 0.14) * (1 - seg(u, 0.91, 0.99));
+      const capOp = beat === 0 || beat === CAPTION_SPANS.length - 1 ? 0 : seg(u, 0.04, 0.14) * (1 - seg(u, 0.90, 0.99));
       capBox.style.opacity = capOp.toFixed(3);
     }
     if (rail) {
@@ -196,7 +198,12 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    if (fab) fab.classList.toggle('is-shown', p > ch(1.12) && p < ch(14.34));
+    const fabShown = p > ch(1.12) && p < ch(14.34);
+    if (fab) fab.classList.toggle('is-shown', fabShown);
+    if (langSwitch) {
+      langSwitch.classList.toggle('has-fab', fabShown);
+      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.18));
+    }
 
     // === Globe state first (Phase 1: Ch 2–4 localized origin ascent + flight, Phase 2: Ch 11–12 pullback + worldwide fan-out + Madrid dive) ===
     const gs = computeGlobeState(globe, p, vw, vh, maxPan, cfg, activeRoute);
@@ -278,7 +285,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
           if (recMode) recMode.textContent = 'Encrypted';
-          if (recState) recState.textContent = 'Only this phone has the key';
+          if (recState) recState.textContent = 'Decrypted only on this phone';
         } else if (p < ch(6.78)) {
           const decT = chSeg(p, 6, 0.48, 0.78);
           lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
@@ -286,24 +293,24 @@ export function initFilm(clips = {}, stopPlayback = null) {
           recBubble.classList.toggle('is-cipher', decT < 0.02);
           recBubble.classList.toggle('is-unlocking', decT >= 0.02 && decT < 0.99);
           if (recMode) recMode.textContent = 'Decrypting…';
-          if (recState) recState.textContent = 'Unlocking on this phone…';
-        } else if (p < ch(7.08)) {
+          if (recState) recState.textContent = 'Decrypting on this phone…';
+        } else if (p < ch(7.06)) {
           lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (recMode) recMode.textContent = 'Decrypted';
-          if (recState) recState.textContent = 'Private to this chat';
-        } else if (p < ch(7.56)) {
+          if (recState) recState.textContent = 'Decrypted only on this phone';
+        } else if (p < ch(7.55)) {
           const k = `sh-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
-          if (recMode) recMode.textContent = `${cfg.name} · A few words`;
+          if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
           if (recState) recState.textContent = 'Tap any highlighted word to hear it';
         } else {
           const k = `dp-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
-          if (recMode) recMode.textContent = `${cfg.name} · Full message`;
+          if (recMode) recMode.textContent = `${cfg.name} · Deep`;
           if (recState) recState.textContent = 'Hold any message to see the original';
         }
       }

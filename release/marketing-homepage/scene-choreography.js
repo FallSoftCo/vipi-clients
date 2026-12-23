@@ -1,8 +1,8 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5f89c158a9b4';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=4ee617ff358c';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=7fa62bd12cd0';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=72fed977121c';
 
-export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
+export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 420, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
 const CH_TOTAL = CH_WEIGHTS.reduce((a, b) => a + b, 0);
 export const CH_STARTS = CH_WEIGHTS.reduce((acc, w) => { acc.push(acc[acc.length - 1] + w / CH_TOTAL); return acc; }, [0]);
@@ -47,24 +47,54 @@ export function chOf(p) {
   return { beat, u: clamp01((q - a) / Math.max(0.0001, b - a)) };
 }
 
-// Weighted 15-chapter cadence: dot jumps land squarely inside each resting plateau
-export const BEATS = [0, ch(1.86), ch(2.86), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.34), ch(8.72), ch(9.84), ch(10.64), ch(11.82), ch(12.60), ch(13.70), 0.995];
+// Weighted 16-beat story cadence mapped onto exact continuous choreography anchors (zero uncaptioned motion)
+export const BEATS = [0, ch(1.36), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.32), ch(7.78), ch(8.72), ch(9.84), ch(10.64), ch(11.82), ch(12.60), ch(13.70), 0.995];
+
+export const CAPTION_SPANS = [
+  [0, ch(1.00)],
+  [ch(1.00), ch(1.52)],
+  [ch(1.52), ch(3.00)],
+  [ch(3.00), ch(4.00)],
+  [ch(4.00), ch(5.00)],
+  [ch(5.00), ch(6.00)],
+  [ch(6.00), ch(7.00)],
+  [ch(7.00), ch(7.55)],
+  [ch(7.55), ch(8.00)],
+  [ch(8.00), ch(9.00)],
+  [ch(9.00), ch(10.00)],
+  [ch(10.00), ch(11.00)],
+  [ch(11.00), ch(12.00)],
+  [ch(12.00), ch(13.00)],
+  [ch(13.00), ch(14.00)],
+  [ch(14.00), 1.00],
+];
+
+export function captionBeatOf(p) {
+  const q = clamp01(p);
+  let beat = CAPTION_SPANS.length - 1;
+  for (let i = 0; i < CAPTION_SPANS.length - 1; i += 1) {
+    if (q < CAPTION_SPANS[i][1]) { beat = i; break; }
+  }
+  const [a, b] = CAPTION_SPANS[beat];
+  return { beat, u: clamp01((q - a) / Math.max(0.0001, b - a)) };
+}
 
 export const CAPTIONS = [
   ['', ''],
-  ['Just text your friends.', 'Write in your own language and turn the chats you already love into daily fluency.'],
-  ['Locked before it leaves your phone.', 'End-to-end encrypted on your device so your conversations stay completely private.'],
-  ['55 languages, anywhere on Earth.', 'Text in your language and acquire any of 55 languages with friends anywhere in the world.'],
-  ['Learn where you already talk.', 'New words arrive naturally inside the conversations that are already part of your day.'],
-  ['Every person picks their own language.', 'You write in English. They choose Japanese, Spanish, French, Arabic, or 51 more.'],
-  ['Translated privately on their device.', 'Your message unlocks right on their phone in the language they want to acquire.'],
-  ['Learn from real native voices.', 'Start with a few words, then grow to full messages. Tap any word to hear it.'],
-  ['Real conversations make words stick.', 'Words stay with you when they carry real plans, jokes, and memories with friends.'],
-  ['Voice notes and photos teach you too.', 'Share a voice note or a photo from your day so everyday moments become live practice.'],
-  ['One group chat. Different languages.', 'Everyone texts in their own language while each friend learns the one they picked.'],
-  ['Private for every friend in the group.', 'One message fans out across the world and translates privately on every phone.'],
-  ['Bring the real world into the chat.', 'Share photos from your kitchen, street, or trip so friends learn what is around them.'],
-  ['Every photo becomes spoken vocabulary.', 'Tap objects or printed words in any photo to read them and hear a native voice.'],
+  ['Write a message to a friend.', 'Open a chat in Vipi, type what you want to say, and press send.'],
+  ['Every message is end-to-end encrypted.', 'Your message is encrypted on your phone and stays encrypted until it reaches your friend.'],
+  ['55 learnable languages, all in one messaging app.', 'Message friends anywhere in the world and learn the language you want.'],
+  ['Delivered straight to your friend\u2019s phone.', 'Your message arrives in their chat in real time, wherever they are.'],
+  ['Each person picks a language to learn.', 'Your friend set this chat to {lang}. You can pick any language for yours.'],
+  ['Decrypted only on their phone.', 'No server can read your messages. Vipi decrypts and translates them on the device.'],
+  ['Learn by reading and hearing a new language.', 'Read translated words and tap to learn from human recordings and machine synthesis.'],
+  ['Choose Shallow or Deep immersion.', 'Use Shallow for a few words or Deep for full messages. Hold any message for the original.'],
+  ['Acquire a language through real conversations.', 'Reading and hearing new words in messages from friends helps you remember them.'],
+  ['Group chats, voice notes, reactions, and photos.', 'Reply with a reaction, record a voice note, or share a photo in any group chat.'],
+  ['Everyone in a group can learn a different language.', 'Each member picks a language to learn, and Vipi translates the chat for each of them.'],
+  ['Encrypted separately for each friend.', 'Each person in the group gets their own encrypted copy, translated on their device.'],
+  ['Learn vocabulary from shared photos too.', 'When someone sends a photo in a chat, Vipi helps you learn the words inside it.'],
+  ['Tap objects and text in any photo.', 'Vipi detects objects and text on your phone, translates them, and plays pronunciation.'],
   ['', ''],
 ];
 

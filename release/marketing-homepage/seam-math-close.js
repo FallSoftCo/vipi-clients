@@ -116,9 +116,9 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
 
   const shortMob = mobile && vh < 720;
   const baseX = mobile ? 0 : lerp(0, -206, pipOpen);
-  const baseY = mobile ? lerp(0, shortMob ? -112 : -154, pipOpen) : 0;
-  const pipScale = mobile ? lerp(1.0, shortMob ? 0.76 : 0.80, pipOpen) : lerp(1.0, 0.92, pipOpen);
-  const topDelta = (mobile ? -0.02 : -0.005) * vh;
+  const baseY = mobile ? lerp(0, shortMob ? -114 : -156, pipOpen) : 0;
+  const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.92, pipOpen);
+  const topDelta = (mobile ? -0.01 : -0.005) * vh;
 
   // Sub-pixel exact screen position & angle of #smartphone in her palm through zoom + camera leveling!
   const relX = (handX - focusX) * camZoom;
@@ -218,7 +218,7 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     showEl(lyPhoto, op > 0.004, op);
     if (lyPhoto) lyPhoto.style.pointerEvents = op > 0.5 && p < ch(13.94) ? 'auto' : 'none';
     const ax = landAnchor ? landAnchor[0] - vw * 0.5 : 0;
-    const ay = landAnchor ? landAnchor[1] - vh * 0.46 : 0;
+    const ay = landAnchor ? landAnchor[1] - vh * (mobile ? 0.52 : 0.53) : 0;
     const mainW = d?.mainPhotoFrame?.offsetWidth || (mobile ? vw * 0.93 : 640);
     const expandScale = clamp(targetPhotoW / Math.max(1, mainW), 1.0, 2.8);
     const sc = logZoom(0.06, 1.0, inT) * logZoom(1.0, expandScale, expandT);

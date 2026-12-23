@@ -143,9 +143,10 @@ def find_chrome() -> str | None:
     return None
 
 
-# Weighted 15-beat palindromic Powers of Ten blueprint (exact sum = 3620)
-CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300]
+# Weighted 15-chapter geometry + 16-beat story cadence (exact sum = 3700)
+CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 420, 240, 240, 260, 260, 220, 300, 300]
 N_CH = len(CH_WEIGHTS)
+EXPECTED_RAIL_DOTS = 16
 CH_TOTAL = sum(CH_WEIGHTS)
 CH_STARTS = [0.0]
 for _w in CH_WEIGHTS:
@@ -480,8 +481,8 @@ def runtime_checks() -> tuple[list[str], dict]:
 
                 if page.locator("#headline").inner_text().strip() != "Fluency with friends.":
                     errors.append(f"{label}: H1 must be 'Fluency with friends.'")
-                if page.locator(".rail-dot").count() != N_CH:
-                    errors.append(f"{label}: expected {N_CH} rail dots")
+                if page.locator(".rail-dot").count() != EXPECTED_RAIL_DOTS:
+                    errors.append(f"{label}: expected {EXPECTED_RAIL_DOTS} rail dots")
                 scroll_overflow_y = page.evaluate("""() => {
                   const r = document.getElementById('film-runway');
                   if (!r) return 99999;
@@ -528,6 +529,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                       };
                       const pill = document.querySelector('.live-compose-pill')?.getBoundingClientRect();
                       const cap = document.getElementById('film-caption')?.getBoundingClientRect();
+                      const langSw = document.getElementById('film-lang-switch')?.getBoundingClientRect();
+                      const fabRect = document.getElementById('download-fab')?.getBoundingClientRect();
                       const blockRig = document.getElementById('sender-block-rig');
                       const roomLy = document.getElementById('ly-room');
                       const beacon = document.getElementById('anim-city-beacon');
@@ -560,9 +563,13 @@ def runtime_checks() -> tuple[list[str], dict]:
                       return {
                         circles,
                         capOp: parseFloat(getComputedStyle(document.getElementById('film-caption')).opacity),
+                        capTitle: (document.getElementById('cap-title')?.textContent || '').trim(),
+                        capTop: cap ? Math.round(cap.top) : -1,
+                        langTop: langSw ? Math.round(langSw.top) : -1,
+                        langFabGap: langSw && fabRect ? Math.round(Math.max(fabRect.top - langSw.bottom, langSw.top - fabRect.bottom, fabRect.left - langSw.right, langSw.left - fabRect.right)) : -999,
                         typed: document.getElementById('f-mom-typed').textContent,
                         cpEmpty: cpWrap?.getAttribute('data-empty'),
-                        pillGap: pill && cap ? cap.top - pill.bottom : -999,
+                        pillGap: pill && cap ? Math.max(cap.top - pill.bottom, pill.top - cap.bottom) : -999,
                         composeTf: document.getElementById('pc-maya').style.transform,
                         blockVis: blockRig ? getComputedStyle(blockRig).visibility : 'missing',
                         blockOp: blockRig ? parseFloat(getComputedStyle(blockRig).opacity) : -1,
@@ -667,6 +674,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: Ch 6 plain English hold wrong: {states['ch6_en']['rec']!r}")
                 if "コーヒー" not in states["ch7_sh"]["rec"] or states["ch7_sh"]["pipOp"] < 0.95:
                     errors.append(f"{label}: Ch 7 Shallow/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
+                if states["ch7_sh"]["capTitle"] == states["ch7_deep"]["capTitle"] or "Shallow or Deep" not in states["ch7_deep"]["capTitle"]:
+                    errors.append(f"{label}: Ch 7b Shallow/Deep immersion chapter caption missing (sh={states['ch7_sh']['capTitle']!r}, deep={states['ch7_deep']['capTitle']!r})")
+                if states["ch3_flight"]["langTop"] < vh * 0.5:
+                    errors.append(f"{label}: #film-lang-switch must sit in bottom half (langTop={states['ch3_flight']['langTop']}, vh={vh})")
+                if states["ch3_flight"]["langFabGap"] < 4:
+                    errors.append(f"{label}: #film-lang-switch collides with #download-fab (gap={states['ch3_flight']['langFabGap']}px)")
                 if states["ch7_deep"]["pipOp"] > 0.05:
                     errors.append(f"{label}: Ch 7 Deep should tuck Shallow PiP (pipOp={states['ch7_deep']['pipOp']})")
                 if states["ch8_brain"]["profileOp"] < 0.95 or states["ch8_brain"]["brainOp"] < 0.85:
