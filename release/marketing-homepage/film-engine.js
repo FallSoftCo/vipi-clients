@@ -1,9 +1,9 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=a20656db340d';
+import { VipiGlobe } from './globe-renderer.js?v=1e1a41dc587f';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=9355bfcade5e';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=05b383031d9c';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=9a6523d0ed09';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -587,11 +587,26 @@ export function initFilm(clips = {}, stopPlayback = null) {
   Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), zoomCanvases.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
+    // Pure 1:1 direct control at normal scroll speeds; constant linear velocity cap at max momentum so flings never skip chapters!
+    const MAX_P_PER_SEC = 0.062;
     let rafId = 0;
-    const tick = () => {
+    let lastNow = 0;
+    let bypassCap = false;
+    const tick = (now) => {
       rafId = 0;
-      smoothP = targetP;
+      const dt = lastNow ? Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000)) : 1 / 60;
+      lastNow = now;
+      const diff = targetP - smoothP;
+      const maxStep = MAX_P_PER_SEC * dt;
+      if (snap || bypassCap || Math.abs(diff) <= maxStep || Math.abs(diff) > 0.32) {
+        smoothP = targetP;
+        bypassCap = false;
+      } else {
+        smoothP += Math.sign(diff) * maxStep;
+      }
       render(smoothP);
+      if (Math.abs(targetP - smoothP) > 1e-5) rafId = requestAnimationFrame(tick);
+      else lastNow = 0;
     };
     const onScroll = () => {
       const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
@@ -599,7 +614,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { resize(); onScroll(); render(smoothP); }, { passive: true });
+    window.addEventListener('resize', () => { resize(); bypassCap = true; onScroll(); }, { passive: true });
     onScroll();
   }
 }
