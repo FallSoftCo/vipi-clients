@@ -1,6 +1,7 @@
 /* Master 16-Chapter Scroll Film Engine — inline SVG scene loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=c968144ba5f6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, logZoom, showEl, setClip } from './scene-choreography.js?v=a88a1dc53134';
+import { VipiGlobe } from './globe-renderer.js?v=70f0bc07982d';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=3e4b3ec702b6';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=4267f1e7fcab';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -97,6 +98,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const snap = params.get('snap') === '1';
   const lockedP = params.get('p') !== null ? clamp01(Number(params.get('p'))) : null;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const cafeLoop = initCafeTagLoop({
+    slotCafe,
+    hudCount: byId('cafe-loop-count'),
+    hudName: byId('cafe-loop-name'),
+    hudWord: byId('cafe-loop-word'),
+    hudGloss: byId('cafe-loop-gloss'),
+    reduced,
+  });
 
   let activeLang = 'ja';
   let targetP = lockedP !== null ? lockedP : 0;
@@ -135,6 +144,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   function render(p) {
     const cfg = LANGS[activeLang] || LANGS.ja;
+    cafeLoop.onFilmProgress(p);
     if (reduced) {
       if (momTyped) { momTyped.textContent = MSG_TEXT; momTyped.parentElement?.removeAttribute('data-empty'); }
       if (momState) momState.textContent = 'Locked before leaving phone';
@@ -220,29 +230,18 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (momState) momState.textContent = p < ch(1.44) ? 'Typing in English' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Scrambling on your phone…' : 'Locked before leaving phone';
 
     // === Ch 4 (City) -> Ch 5 (Scale-matched Townhouse) -> Ch 6 (Window zoom) ===
-    choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, gs.destAnchor);
+    choreo.portal(lyPortal, isoCityRig, homeRig, roomBgWash, p, vw, vh, mobile, gs.destAnchor);
 
     // === Ch 6 (Decrypt) -> Ch 7 (Shallow/Deep + Voice) -> Ch 8 (Brain) -> Ch 9–10 (Group Chat) -> Ch 11 (Centered pullback) ===
     const roomVis = p > ch(6.04) && p < ch(11.38);
     if (roomVis) {
-      const pullBack = chSeg(p, 11, 0.00, 0.36);
-      setClip(lyRoom, 'none');
-      showEl(lyRoom, true, 1 - seg(pullBack, 0.0, 0.72), `translate3d(0, 0px, 0) scale(${logZoom(1.0, 0.68, pullBack).toFixed(3)})`);
-      if (roomBgWash) roomBgWash.style.opacity = chSeg(p, 6, 0.06, 0.30).toFixed(3);
+      if (p <= ch(10.96)) { setClip(lyRoom, 'none'); showEl(lyRoom, true, 1, 'translate3d(0, 0px, 0) scale(1)'); }
+      if (roomBgWash && p >= ch(6.46)) roomBgWash.style.opacity = '1';
       const phoneIn = chSeg(p, 6, 0.24, 0.40);
       const dollyOut = chSeg(p, 8, 0.00, 0.38) * (1 - chSeg(p, 9, 0.00, 0.28));
       const pipOpen = chSeg(p, 7, 0.08, 0.24) * (1 - chSeg(p, 7, 0.46, 0.58));
       const push = chSeg(p, 9, 0.54, 0.84);
-      const [handX, handY] = choreo.roomFx(roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, mobile);
-
-      const shortMob = mobile && vh < 720;
-      const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
-      const baseY = mobile ? lerp(0, shortMob ? -112 : -154, pipOpen) : 0;
-      const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.88, pipOpen);
-      const dX = lerp(baseX, handX, dollyOut);
-      const dY = lerp(baseY, handY, dollyOut) + lerp(28, 0, phoneIn);
-      const dS = lerp(0.76, 1.0, phoneIn) * pipScale * logZoom(1.0, 0.14, dollyOut);
-      showEl(phoneDeck, phoneIn > 0.02 && dollyOut < 0.35, phoneIn * (1 - seg(dollyOut, 0.06, 0.34)), `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) scale(${dS.toFixed(3)})`);
+      choreo.roomFx(phoneDeck, roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, phoneIn, mobile);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
       if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
@@ -304,15 +303,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
         grpSend.style.transform = `scale(${(1 - 0.14 * Math.sin(sPress * Math.PI)).toFixed(3)})`;
       }
     } else {
-      setClip(lyRoom, 'none'); showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0) scale(1)');
+      if (p <= ch(6.04)) { setClip(lyRoom, 'none'); showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0) scale(1)'); }
       if (roomBgWash) roomBgWash.style.opacity = '0';
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
     // === Ch 11 (Radial Hub) -> Ch 12–13 (Globe Fan-Out + Madrid Dive) -> Ch 14 (Photo) -> Ch 15 (Café Finale) ===
-    choreo.groupIso(lyGroupIso, groupIsoSlot, p, vw, vh, mobile, gs.hubAnchor);
-    choreo.flatlay(lyPhoto, photoWrap, p, vw, vh, mobile, gs.landAnchor);
-    choreo.finale(lyFinale, slotCafe, finaleCta, p);
+    choreo.groupIso(lyRoom, lyGroupIso, groupIsoSlot, p, vw, vh, mobile, gs.hubAnchor);
+    choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, cafeLoop.getState().loopOffset > 0);
   }
 
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {

@@ -1,5 +1,5 @@
 /* Real Natural Earth 110m orthographic spherical globe with zoom + exact city projection */
-import { drawDescentLayers } from './globe-descent.js?v=044f38f17a9f';
+import { drawDescentLayers } from './globe-descent.js?v=88b0ebca6582';
 
 const DEG = Math.PI / 180;
 
@@ -292,7 +292,7 @@ export class VipiGlobe {
       ctx.clip();
     }
 
-    const gAlpha = Math.max(0, Math.min(1, 1 - (R - diag * 0.85) / (diag * 1.15)));
+    const gAlpha = Math.max(0, Math.min(1, 1 - (R - diag * 0.72) / (diag * 0.88)));
     if (gAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = gAlpha;
@@ -472,7 +472,13 @@ export class VipiGlobe {
         );
       });
     }
+    // Render courier envelopes, clouds & 30° iso city-grid layers, then keep NYC origin pin sharp on top
+    envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
+      drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
+    });
     const ascentT = state.ascentT || 0;
+    const atmT = Math.max(state.diveT || 0, ascentT);
+    if (atmT > 0.04) drawDescentLayers(ctx, w, h, cx, cy, atmT, pal, ascentT > (state.diveT || 0));
     if (ascentT > 0.04 && !(state.arcProgress > 0.01) && gf <= 0.01) {
       const [ax, ay, az] = projectVec(lonLatToVec(...GLOBE_CITIES.nyc), cosLat0, sinLat0, cosLam0, sinLam0, 1);
       if (az > 0) {
@@ -480,11 +486,5 @@ export class VipiGlobe {
         ctx.fillStyle = pal.pinA; ctx.fill(); ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.2; ctx.stroke();
       }
     }
-    // Render all courier envelopes on top, then clouds & 30° iso city-grid descent/ascent layers
-    envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
-      drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
-    });
-    const atmT = Math.max(state.diveT || 0, ascentT);
-    if (atmT > 0.04) drawDescentLayers(ctx, w, h, cx, cy, atmT, pal, ascentT > (state.diveT || 0));
   }
 }

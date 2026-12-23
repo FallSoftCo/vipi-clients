@@ -20,6 +20,17 @@ ANIM_CSS = SITE / "scene-animations.css"
 JS = SITE / "home.js"
 ENGINE = SITE / "film-engine.js"
 GLOBE = SITE / "globe-renderer.js"
+MODULAR_JS = [
+    JS,
+    ENGINE,
+    GLOBE,
+    SITE / "globe-descent.js",
+    SITE / "cafe-tag-loop.js",
+    SITE / "cafe-languages.js",
+    SITE / "seam-math-open.js",
+    SITE / "seam-math-close.js",
+    SITE / "scene-choreography.js",
+]
 SCENES = SITE / "assets" / "scenes"
 
 CHROME_CANDIDATES = [
@@ -48,8 +59,14 @@ def static_checks() -> list[str]:
     css = CSS.read_text(encoding="utf-8")
     anim_css = ANIM_CSS.read_text(encoding="utf-8")
 
-    for p in (JS, ENGINE, GLOBE):
-        lines = len(p.read_text(encoding="utf-8").splitlines())
+    js_sources: list[tuple[str, str]] = []
+    for p in MODULAR_JS:
+        if not p.exists():
+            errors.append(f"{p.name}: missing required modular JS file")
+            continue
+        src = p.read_text(encoding="utf-8")
+        js_sources.append((p.name, src))
+        lines = len(src.splitlines())
         if lines >= 500:
             errors.append(f"{p.name}: {lines} LOC >= 500 LOC limit")
 
@@ -57,8 +74,7 @@ def static_checks() -> list[str]:
     for name, txt in [
         ("index.html", html_vis),
         ("home.css", css),
-        ("home.js", JS.read_text(encoding="utf-8")),
-        ("film-engine.js", ENGINE.read_text(encoding="utf-8")),
+        *js_sources,
     ]:
         if m := BANNED_JARGON.findall(txt):
             errors.append(f"{name}: banned jargon: {sorted(set(m))}")
@@ -66,7 +82,8 @@ def static_checks() -> list[str]:
             errors.append(f"{name}: banned emoji chrome: {sorted(set(m))}")
     if m := BANNED_EXCHANGE_COPY.findall(html_vis):
         errors.append(f"index.html: banned exchange/fake-mode copy: {sorted(set(m))}")
-    if BANNED_FAKE_MODE.search(html_vis) or BANNED_FAKE_MODE.search(ENGINE.read_text(encoding="utf-8")):
+    engine_txt = dict(js_sources).get("film-engine.js", "")
+    if BANNED_FAKE_MODE.search(html_vis) or BANNED_FAKE_MODE.search(engine_txt):
         errors.append("fake 'Medium' immersion mode found")
 
     if "gradient(" in css.lower():
@@ -170,6 +187,192 @@ def ch(i: float) -> float:
     return CH_STARTS[idx] + (CH_STARTS[idx + 1] - CH_STARTS[idx]) * (i - idx)
 
 
+def check_languages_dialog(page, label: str, errors: list[str]) -> dict:
+    info = page.evaluate("""() => {
+      const dlg = document.getElementById('languages-dialog');
+      const openBtn = document.querySelector('[data-open-languages]');
+      const closeBtn = dlg?.querySelector('[data-langs-close]');
+      return {
+        exists: !!dlg,
+        openBtnExists: !!openBtn,
+        closeBtnExists: !!closeBtn,
+        initiallyClosed: dlg ? !dlg.open : false,
+        linkCount: dlg ? dlg.querySelectorAll('.language-grid a[href^="/learn/"]').length : 0,
+      };
+    }""")
+    opened = False
+    closed = False
+    visible_links = 0
+    if not info["exists"]:
+        errors.append(f"{label}: #languages-dialog missing")
+    if info["linkCount"] != 55:
+        errors.append(f"{label}: expected 55 /learn/ links inside #languages-dialog (got {info['linkCount']})")
+    if info["exists"] and not info["initiallyClosed"]:
+        errors.append(f"{label}: #languages-dialog must be initially closed")
+    if not info["openBtnExists"]:
+        errors.append(f"{label}: [data-open-languages] trigger missing")
+    if info["exists"] and not info["closeBtnExists"]:
+        errors.append(f"{label}: [data-langs-close] button missing inside #languages-dialog")
+    if info["exists"] and info["openBtnExists"] and info["closeBtnExists"]:
+        page.locator("[data-open-languages]").first.click()
+        page.wait_for_timeout(80)
+        open_st = page.evaluate("""() => {
+          const dlg = document.getElementById('languages-dialog');
+          const links = dlg ? [...dlg.querySelectorAll('.language-grid a[href^="/learn/"]')] : [];
+          const first = links[0]?.getBoundingClientRect();
+          return {
+            open: !!dlg?.open,
+            firstVisible: !!(first && first.width > 0 && first.height > 0),
+            linkCount: links.length,
+          };
+        }""")
+        opened = open_st["open"]
+        visible_links = open_st["linkCount"] if open_st["firstVisible"] else 0
+        if not opened or visible_links != 55:
+            errors.append(f"{label}: #languages-dialog failed to open with 55 /learn/ links: {open_st}")
+        page.locator("#languages-dialog [data-langs-close]").first.click()
+        page.wait_for_timeout(80)
+        closed = page.evaluate("() => !document.getElementById('languages-dialog')?.open")
+        if not closed:
+            errors.append(f"{label}: #languages-dialog failed to close on clicking [data-langs-close]")
+    return {**info, "opened": opened, "visibleLinks": visible_links, "closed": closed}
+
+
+def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[str]) -> dict:
+    page.evaluate(f"window.scrollTo(0, {int(span)})")
+    page.wait_for_timeout(300)
+    init = page.evaluate("""() => {
+      const api = window.__vipiCafeLoop;
+      const cnt = document.getElementById('cafe-loop-count');
+      const st = api && typeof api.getState === 'function' ? api.getState() : null;
+      if (!st) return { exists: false, count: cnt ? cnt.textContent.trim() : null };
+      return {
+        exists: true,
+        total: st.total,
+        inLoop: st.inLoop,
+        loopOffset: st.loopOffset,
+        step: st.step,
+        langIdx: st.langIdx,
+        hasStepTo: typeof api.stepTo === 'function',
+        count: cnt ? cnt.textContent.trim() : null,
+      };
+    }""")
+    if not init["exists"]:
+        errors.append(f"{label}: window.__vipiCafeLoop missing at ch15_fin/1.0")
+        return {"init": init}
+    if init["total"] != 55:
+        errors.append(f"{label}: __vipiCafeLoop.total={init['total']!r}, expected 55")
+    if init["inLoop"] is not True:
+        errors.append(f"{label}: __vipiCafeLoop.inLoop must be true at 1.0 (got {init['inLoop']!r})")
+    if init["count"] != "01 / 55":
+        errors.append(f"{label}: initial #cafe-loop-count must be '01 / 55' (got {init['count']!r})")
+    if not init["hasStepTo"]:
+        errors.append(f"{label}: window.__vipiCafeLoop.stepTo missing")
+
+    page.mouse.move(vw / 2, vh / 2)
+    for _ in range(3):
+        page.mouse.wheel(0, 260)
+        page.wait_for_timeout(120)
+    page.wait_for_timeout(200)
+    down = page.evaluate("""() => {
+      const st = window.__vipiCafeLoop.getState();
+      const cnt = document.getElementById('cafe-loop-count');
+      return {
+        inLoop: st.inLoop,
+        loopOffset: st.loopOffset,
+        step: st.step,
+        langIdx: st.langIdx,
+        count: cnt ? cnt.textContent.trim() : null,
+      };
+    }""")
+    if down["loopOffset"] <= 0 or down["step"] < 1:
+        errors.append(f"{label}: downward wheel did not advance café loop: {down}")
+    if not down["count"] or down["count"] == "01 / 55" or "/ 55" not in down["count"]:
+        errors.append(f"{label}: #cafe-loop-count did not update from '01 / 55' after downward wheel: {down}")
+
+    up = None
+    for _ in range(12):
+        page.mouse.wheel(0, -260)
+        page.wait_for_timeout(110)
+        up = page.evaluate("""() => {
+          const st = window.__vipiCafeLoop.getState();
+          const cnt = document.getElementById('cafe-loop-count');
+          return {
+            inLoop: st.inLoop,
+            loopOffset: st.loopOffset,
+            step: st.step,
+            count: cnt ? cnt.textContent.trim() : null,
+          };
+        }""")
+        if up["loopOffset"] <= 0:
+            break
+    if not up or up["loopOffset"] != 0:
+        errors.append(f"{label}: upward wheel did not return café loopOffset to 0 cleanly: {up}")
+
+    wrap = {}
+    audit = {}
+    if init["hasStepTo"]:
+        wrap = page.evaluate("""async () => {
+          const api = window.__vipiCafeLoop;
+          const cnt = document.getElementById('cafe-loop-count');
+          const raf = () => new Promise(r => requestAnimationFrame(r));
+          api.stepTo(54);
+          await raf();
+          const s54 = { ...api.getState(), count: cnt ? cnt.textContent.trim() : null };
+          api.stepTo(55);
+          await raf();
+          const s55 = { ...api.getState(), count: cnt ? cnt.textContent.trim() : null };
+          return { s54, s55 };
+        }""")
+        if wrap["s54"]["langIdx"] != 54 or wrap["s54"]["count"] != "55 / 55":
+            errors.append(f"{label}: stepTo(54) wrong: {wrap['s54']}")
+        if wrap["s55"]["langIdx"] != 0 or wrap["s55"]["count"] != "01 / 55":
+            errors.append(f"{label}: stepTo(55) did not wrap 55 -> 0 ('01 / 55'): {wrap['s55']}")
+
+        audit = page.evaluate("""async () => {
+          const api = window.__vipiCafeLoop;
+          const raf = () => new Promise(r => requestAnimationFrame(r));
+          const clipped = [];
+          let checked = 0;
+          for (let s = 0; s < 55; s++) {
+            api.stepTo(s);
+            await raf();
+            for (let i = 1; i <= 6; i++) {
+              const g = document.getElementById('anim-bub-' + i);
+              if (!g) continue;
+              const textEl = g.querySelector('text');
+              const txt = textEl ? (textEl.textContent || '').trim() : '';
+              if (!txt) continue;
+              const rects = [...g.querySelectorAll('rect')];
+              const pillRect = rects.find(r => {
+                const stroke = r.getAttribute('stroke');
+                return stroke && stroke !== 'none';
+              }) || rects[rects.length - 1];
+              if (!pillRect) continue;
+              const rectW = pillRect.width?.baseVal?.value ?? parseFloat(pillRect.getAttribute('width') || '0');
+              const textLen = textEl.getComputedTextLength();
+              checked += 1;
+              if (!Number.isFinite(rectW) || !Number.isFinite(textLen) || textLen > rectW - 8) {
+                clipped.push({
+                  step: s,
+                  bub: 'anim-bub-' + i,
+                  text: txt,
+                  textLen: Math.round(textLen * 10) / 10,
+                  rectW: Math.round(rectW * 10) / 10,
+                });
+              }
+            }
+          }
+          api.stepTo(0);
+          await raf();
+          return { checked, clippedCount: clipped.length, clipped: clipped.slice(0, 12) };
+        }""")
+        if audit["checked"] < 55 or audit["clippedCount"] > 0:
+            errors.append(f"{label}: café bubble pill clipping across 55 languages: {audit}")
+
+    return {"init": init, "down": down, "up": up, "wrap": wrap, "bubbleAudit": audit}
+
+
 def runtime_checks() -> tuple[list[str], dict]:
     errors: list[str] = []
     report: dict = {}
@@ -234,10 +437,17 @@ def runtime_checks() -> tuple[list[str], dict]:
 
                 if page.locator("#headline").inner_text().strip() != "Fluency with friends.":
                     errors.append(f"{label}: H1 must be 'Fluency with friends.'")
-                if page.locator('.language-grid a[href^="/learn/"]').count() != 55:
-                    errors.append(f"{label}: expected 55 /learn/ links")
                 if page.locator(".rail-dot").count() != 16:
                     errors.append(f"{label}: expected 16 rail dots")
+                scroll_overflow_y = page.evaluate("""() => {
+                  const r = document.getElementById('film-runway');
+                  if (!r) return 99999;
+                  return document.documentElement.scrollHeight - r.offsetHeight;
+                }""")
+                if scroll_overflow_y > 4:
+                    errors.append(
+                        f"{label}: visual scroll overflow past #film-runway: {scroll_overflow_y}px (must be <= 4px)"
+                    )
 
                 hydration = page.evaluate("""() => {
                   const slots = [...document.querySelectorAll('[data-svg-src]')];
@@ -311,6 +521,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                         grpPhotoOp: grpPhotoEl ? parseFloat(getComputedStyle(grpPhotoEl).opacity) : -1,
                         grpIsoOp: grpIsoEl ? parseFloat(getComputedStyle(grpIsoEl).opacity) : -1,
                         grpIsoTf: grpIsoEl ? (grpIsoEl.style.transform || '') : '',
+                        grpIsoClip: grpIsoEl ? (grpIsoEl.style.clipPath || getComputedStyle(grpIsoEl).clipPath || '') : 'missing',
+                        grpIsoCenterDx: grpIsoEl ? Math.abs((grpIsoEl.getBoundingClientRect().left + grpIsoEl.getBoundingClientRect().width / 2) - window.innerWidth / 2) : 9999,
                         photoPe: photoLy ? getComputedStyle(photoLy).pointerEvents : '',
                         loupeOp: loupe ? parseFloat(getComputedStyle(loupe).opacity) : -1,
                         tags,
@@ -380,6 +592,18 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: iso 4-device group layer visibility wrong")
                 if has_large_vertical_translate(states["ch11_iso"]["grpIsoTf"], vh):
                     errors.append(f"{label}: ly-group-iso had large vertical translate at ch11_iso: {states['ch11_iso']['grpIsoTf']!r}")
+                grp_clip = states["ch11_iso"]["grpIsoClip"].strip().lower()
+                if (
+                    grp_clip == "missing"
+                    or "polygon(" in grp_clip
+                    or "circle(" in grp_clip
+                    or has_asymmetric_inset(grp_clip)
+                    or states["ch11_iso"]["grpIsoCenterDx"] > vw * 0.05
+                ):
+                    errors.append(
+                        f"{label}: ly-group-iso not a centered radial bloom at ch11_iso "
+                        f"(clip={states['ch11_iso']['grpIsoClip']!r}, centerDx={states['ch11_iso']['grpIsoCenterDx']:.1f}px)"
+                    )
                 if states["ch3_flight"]["photoPe"] != "none" or states["ch12_fan"]["photoPe"] != "none":
                     errors.append(f"{label}: lyPhoto leaked pointer-events when hidden")
                 if not states["ch3_flight"]["fab"] or states["ch15_fin"]["fab"] or states["ch1_type_a"]["fab"]:
@@ -389,8 +613,11 @@ def runtime_checks() -> tuple[list[str], dict]:
                 if label != "mobile" and states["ch14_photo"]["loupeOp"] > 0.05:
                     errors.append(f"{label}: loupe stayed visible over Libro at ch14_photo (op={states['ch14_photo']['loupeOp']})")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
-                if states["ch15_mid"]["finClip"] == "missing" or has_asymmetric_inset(states["ch15_mid"]["finClip"]):
-                    errors.append(f"{label}: ly-finale used asymmetric left-shifted inset() at ch15_mid: {states['ch15_mid']['finClip']!r}")
+                if states["ch15_mid"]["finClip"].strip().lower() != "none":
+                    errors.append(
+                        f"{label}: ly-finale clip-path must be 'none' at ch15_mid "
+                        f"(got {states['ch15_mid']['finClip']!r})"
+                    )
                 if states["ch15_fin"]["cafePar"] != want_par:
                     errors.append(f"{label}: cafe preserveAspectRatio={states['ch15_fin']['cafePar']!r}, expected {want_par!r}")
                 if not states["ch15_fin"]["finaleActive"] or min(states["ch15_fin"]["bubs"]) < 0.98:
@@ -403,10 +630,13 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: horizontal overflow detected")
                 if any(s["broken"] for s in states.values()):
                     errors.append(f"{label}: broken eager images")
+                cafe_loop = check_cafe_loop(page, label, vw, vh, span, errors)
+                lang_dialog = check_languages_dialog(page, label, errors)
                 if errs:
                     errors.append(f"{label}: console errors: {errs}")
                 report[label] = {
                     "span": span,
+                    "scrollOverflowY": scroll_overflow_y,
                     "pillGap": round(states["ch1_lock"]["pillGap"], 1),
                     "blockOp": states["ch2_block"]["blockOp"],
                     "roomClip": states["ch6_cut"]["roomClip"],
@@ -416,13 +646,17 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "grpPhotoOp": states["ch10_compose"]["grpPhotoOp"],
                     "grpIsoOp": states["ch11_iso"]["grpIsoOp"],
                     "grpIsoTf": states["ch11_iso"]["grpIsoTf"],
+                    "grpIsoClip": states["ch11_iso"]["grpIsoClip"],
+                    "grpIsoCenterDx": round(states["ch11_iso"]["grpIsoCenterDx"], 1),
                     "finMidClip": states["ch15_mid"]["finClip"],
                     "bubs": states["ch15_fin"]["bubs"],
                     "cafePar": states["ch15_fin"]["cafePar"],
+                    "cafeLoop": cafe_loop,
+                    "langDialog": lang_dialog,
                 }
                 ctx.close()
 
-            # Reduced motion check (layout stack, static content, canvas, and #languages unoccluded)
+            # Reduced motion check (layout stack, static content, canvas, and [data-open-languages] -> #languages-dialog)
             rctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
             rp = rctx.new_page()
             rp.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
@@ -430,13 +664,12 @@ def runtime_checks() -> tuple[list[str], dict]:
             rp.wait_for_timeout(300)
             rm = rp.evaluate("""() => {
               const bubs = [...document.querySelectorAll('[id^="anim-bub-"]')];
-              const langLink = document.querySelector('.language-grid a[href^="/learn/"]');
-              langLink?.scrollIntoView({ block: 'center' });
-              const lr = langLink?.getBoundingClientRect();
-              const hit = lr ? document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2) : null;
-              const fin = document.getElementById('ly-finale')?.getBoundingClientRect();
-              const sec = document.getElementById('languages')?.getBoundingClientRect();
+              const langBtn = document.querySelector('[data-open-languages]');
+              langBtn?.scrollIntoView({ block: 'center' });
+              const br = langBtn?.getBoundingClientRect();
+              const hit = br ? document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2) : null;
               const loupe = document.getElementById('anim-loupe');
+              const dlg = document.getElementById('languages-dialog');
               return {
                 active: document.getElementById('ly-finale').classList.contains('is-active'),
                 bubOps: bubs.map(el => parseFloat(getComputedStyle(el).opacity)),
@@ -444,10 +677,13 @@ def runtime_checks() -> tuple[list[str], dict]:
                 typed: document.getElementById('f-mom-typed').textContent,
                 rec: document.getElementById('f-rec-bubble').textContent,
                 loupeDisp: loupe ? getComputedStyle(loupe).display : 'missing',
-                langHitTag: hit ? hit.tagName : 'none',
-                langUnburied: fin && sec ? fin.bottom <= sec.top + 2 : false,
+                langBtnTag: hit ? hit.tagName : 'none',
+                langBtnUnburied: !!(langBtn && hit && hit.tagName === 'BUTTON' && langBtn.contains(hit)),
+                langDialogInitiallyClosed: dlg ? !dlg.open : false,
               };
             }""")
+            rm_dialog = check_languages_dialog(rp, "reduced-motion", errors)
+            rm["langDialog"] = rm_dialog
             if (
                 not rm["active"]
                 or len(rm["bubOps"]) != 6
@@ -456,8 +692,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                 or not rm["typed"]
                 or rm["rec"] in ("", "Waiting…")
                 or rm["loupeDisp"] != "none"
-                or rm["langHitTag"] != "A"
-                or not rm["langUnburied"]
+                or rm["langBtnTag"] != "BUTTON"
+                or not rm["langBtnUnburied"]
+                or not rm["langDialogInitiallyClosed"]
+                or not rm_dialog["opened"]
+                or rm_dialog["visibleLinks"] != 55
+                or not rm_dialog["closed"]
             ):
                 errors.append(f"reduced-motion check failed: {rm}")
             report["reduced_motion"] = rm

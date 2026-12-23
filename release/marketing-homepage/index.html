@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=c3e7e628cad2" />
+    <link rel="stylesheet" href="/home.css?v=13504d8d3fa7" />
     <link rel="stylesheet" href="/scenes.css?v=8e33b179be46" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=c968144ba5f6" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=a88a1dc53134" />
-    <link rel="modulepreload" href="/film-engine.js?v=b3f895791152" />
-    <script type="module" src="/home.js?v=e537076c4fae"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=70f0bc07982d" />
+    <link rel="modulepreload" href="/scene-choreography.js?v=4267f1e7fcab" />
+    <link rel="modulepreload" href="/film-engine.js?v=bf799e0eca55" />
+    <script type="module" src="/home.js?v=9ddc7f62b3b7"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -281,6 +281,13 @@
             <div class="finale-cta" id="finale-cta">
               <h2>Fluency with friends.</h2>
               <p>Free, encrypted messaging built to help you learn. iOS and Android.</p>
+              <div class="cafe-loop-hud" id="cafe-loop-hud" aria-live="polite">
+                <span class="clh-count" id="cafe-loop-count">01 / 55</span>
+                <span class="clh-name" id="cafe-loop-name">Swahili</span>
+                <strong class="clh-word" id="cafe-loop-word" lang="sw">Mambo!</strong>
+                <span class="clh-gloss" id="cafe-loop-gloss">how are you?</span>
+                <span class="clh-hint">Keep scrolling to cycle all 55 · scroll up to rewind</span>
+              </div>
               <div class="store-row" role="group" aria-label="Download Vipi">
                 <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
                   <svg class="ui-icon" aria-hidden="true"><use href="#i-ios"/></svg>
@@ -299,7 +306,7 @@
                 <button type="button" class="footer-btn" data-open-credits>Voice &amp; art credits</button>
                 <a href="https://api.mambovipi.app/help">Help</a>
                 <a href="https://api.mambovipi.app/delete-account">Delete account</a>
-                <a href="#languages">55 languages</a>
+                <button type="button" class="footer-btn" data-open-languages>55 languages</button>
               </div>
             </div>
           </div>
@@ -330,35 +337,9 @@
           </nav>
         </div>
       </section>
-
-      <section class="seo-strip" id="languages" aria-labelledby="languages-title">
-        <div class="shell">
-          <div class="seo-top">
-            <h2 id="languages-title">All 55 languages</h2>
-            <p class="english-note"><a href="/learn/english/">Learning English? Start from 58 languages →</a></p>
-          </div>
-          <ul class="language-grid" role="list">
-            <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li><li data-language="sq"><a href="/learn/albanian/">Albanian</a></li><li data-language="ar"><a href="/learn/arabic/">Arabic</a></li><li data-language="be"><a href="/learn/belarusian/">Belarusian</a></li><li data-language="bn"><a href="/learn/bengali/">Bengali</a></li>
-            <li data-language="bg"><a href="/learn/bulgarian/">Bulgarian</a></li><li data-language="ca"><a href="/learn/catalan/">Catalan</a></li><li data-language="zh"><a href="/learn/chinese/">Chinese</a></li><li data-language="hr"><a href="/learn/croatian/">Croatian</a></li><li data-language="cs"><a href="/learn/czech/">Czech</a></li>
-            <li data-language="da"><a href="/learn/danish/">Danish</a></li><li data-language="nl"><a href="/learn/dutch/">Dutch</a></li><li data-language="en"><a href="/learn/english/">English</a></li><li data-language="eo"><a href="/learn/esperanto/">Esperanto</a></li><li data-language="et"><a href="/learn/estonian/">Estonian</a></li>
-            <li data-language="fi"><a href="/learn/finnish/">Finnish</a></li><li data-language="fr"><a href="/learn/french/">French</a></li><li data-language="gl"><a href="/learn/galician/">Galician</a></li><li data-language="ka"><a href="/learn/georgian/">Georgian</a></li><li data-language="de"><a href="/learn/german/">German</a></li>
-            <li data-language="el"><a href="/learn/greek/">Greek</a></li><li data-language="gu"><a href="/learn/gujarati/">Gujarati</a></li><li data-language="ht"><a href="/learn/haitian-creole/">Haitian Creole</a></li><li data-language="hi"><a href="/learn/hindi/">Hindi</a></li><li data-language="hu"><a href="/learn/hungarian/">Hungarian</a></li>
-            <li data-language="is"><a href="/learn/icelandic/">Icelandic</a></li><li data-language="id"><a href="/learn/indonesian/">Indonesian</a></li><li data-language="ga"><a href="/learn/irish/">Irish</a></li><li data-language="it"><a href="/learn/italian/">Italian</a></li><li data-language="ja"><a href="/learn/japanese/">Japanese</a></li>
-            <li data-language="kn"><a href="/learn/kannada/">Kannada</a></li><li data-language="ko"><a href="/learn/korean/">Korean</a></li><li data-language="lv"><a href="/learn/latvian/">Latvian</a></li><li data-language="lt"><a href="/learn/lithuanian/">Lithuanian</a></li><li data-language="mk"><a href="/learn/macedonian/">Macedonian</a></li>
-            <li data-language="ms"><a href="/learn/malay/">Malay</a></li><li data-language="mt"><a href="/learn/maltese/">Maltese</a></li><li data-language="mr"><a href="/learn/marathi/">Marathi</a></li><li data-language="no"><a href="/learn/norwegian-bokmal/">Norwegian Bokmål</a></li><li data-language="pl"><a href="/learn/polish/">Polish</a></li>
-            <li data-language="pt"><a href="/learn/portuguese/">Portuguese</a></li><li data-language="ro"><a href="/learn/romanian/">Romanian</a></li><li data-language="ru"><a href="/learn/russian/">Russian</a></li><li data-language="sk"><a href="/learn/slovak/">Slovak</a></li><li data-language="sl"><a href="/learn/slovenian/">Slovenian</a></li>
-            <li data-language="es"><a href="/learn/spanish/">Spanish</a></li><li data-language="sw"><a href="/learn/swahili/">Swahili</a></li><li data-language="sv"><a href="/learn/swedish/">Swedish</a></li><li data-language="tl"><a href="/learn/tagalog/">Tagalog</a></li><li data-language="ta"><a href="/learn/tamil/">Tamil</a></li>
-            <li data-language="te"><a href="/learn/telugu/">Telugu</a></li><li data-language="tr"><a href="/learn/turkish/">Turkish</a></li><li data-language="uk"><a href="/learn/ukrainian/">Ukrainian</a></li><li data-language="vi"><a href="/learn/vietnamese/">Vietnamese</a></li><li data-language="cy"><a href="/learn/welsh/">Welsh</a></li>
-          </ul>
-          <footer class="site-footer">
-            <span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a> · Named after Swahili “Mambo Vipi?” · <img class="inline-plug" src="/assets/zucker-free-plug-light.svg?v=6f39aa9e52d1" alt="Certified Zucker Free" width="46" height="32" loading="lazy"/></span>
-            <span>Research: <a href="https://doi.org/10.1017/S0261444822000507">Webb et al.</a> · <a href="https://www.dougengelbart.org/content/view/138/">Engelbart (1962)</a></span>
-          </footer>
-        </div>
-      </section>
     </main>
 
-    <a class="download-fab" id="download-fab" href="#languages" aria-label="Download Vipi">
+    <a class="download-fab" id="download-fab" href="#finale-cta" aria-label="Download Vipi">
       <svg class="ui-icon" aria-hidden="true"><use href="#i-download"/></svg>
       <span data-fab-label>Download Vipi</span>
     </a>
@@ -395,6 +376,33 @@
         <div data-credits-notices></div>
         <div class="credits-list" data-credits-list></div>
         <p class="credits-notice">Illustrations: Open Peeps &amp; Open Doodles by Pablo Stanley (CC0 1.0). Brain illustration adapted from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> (CC-BY 4.0). Microphone icon: <a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer">Tabler Icons</a> (MIT). World map geometry: Natural Earth 110m (Public Domain).</p>
+      </div>
+    </dialog>
+
+    <dialog class="modal-dialog modal-dialog--wide" id="languages-dialog" aria-labelledby="languages-dialog-title">
+      <div class="modal-head">
+        <h2 id="languages-dialog-title">All 55 languages</h2>
+        <button type="button" class="modal-close" data-langs-close aria-label="Close languages dialog">×</button>
+      </div>
+      <div class="langs-body">
+        <p class="english-note"><a href="/learn/english/">Learning English? Start from 58 languages →</a></p>
+        <ul class="language-grid" role="list">
+          <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li><li data-language="sq"><a href="/learn/albanian/">Albanian</a></li><li data-language="ar"><a href="/learn/arabic/">Arabic</a></li><li data-language="be"><a href="/learn/belarusian/">Belarusian</a></li><li data-language="bn"><a href="/learn/bengali/">Bengali</a></li>
+          <li data-language="bg"><a href="/learn/bulgarian/">Bulgarian</a></li><li data-language="ca"><a href="/learn/catalan/">Catalan</a></li><li data-language="zh"><a href="/learn/chinese/">Chinese</a></li><li data-language="hr"><a href="/learn/croatian/">Croatian</a></li><li data-language="cs"><a href="/learn/czech/">Czech</a></li>
+          <li data-language="da"><a href="/learn/danish/">Danish</a></li><li data-language="nl"><a href="/learn/dutch/">Dutch</a></li><li data-language="en"><a href="/learn/english/">English</a></li><li data-language="eo"><a href="/learn/esperanto/">Esperanto</a></li><li data-language="et"><a href="/learn/estonian/">Estonian</a></li>
+          <li data-language="fi"><a href="/learn/finnish/">Finnish</a></li><li data-language="fr"><a href="/learn/french/">French</a></li><li data-language="gl"><a href="/learn/galician/">Galician</a></li><li data-language="ka"><a href="/learn/georgian/">Georgian</a></li><li data-language="de"><a href="/learn/german/">German</a></li>
+          <li data-language="el"><a href="/learn/greek/">Greek</a></li><li data-language="gu"><a href="/learn/gujarati/">Gujarati</a></li><li data-language="ht"><a href="/learn/haitian-creole/">Haitian Creole</a></li><li data-language="hi"><a href="/learn/hindi/">Hindi</a></li><li data-language="hu"><a href="/learn/hungarian/">Hungarian</a></li>
+          <li data-language="is"><a href="/learn/icelandic/">Icelandic</a></li><li data-language="id"><a href="/learn/indonesian/">Indonesian</a></li><li data-language="ga"><a href="/learn/irish/">Irish</a></li><li data-language="it"><a href="/learn/italian/">Italian</a></li><li data-language="ja"><a href="/learn/japanese/">Japanese</a></li>
+          <li data-language="kn"><a href="/learn/kannada/">Kannada</a></li><li data-language="ko"><a href="/learn/korean/">Korean</a></li><li data-language="lv"><a href="/learn/latvian/">Latvian</a></li><li data-language="lt"><a href="/learn/lithuanian/">Lithuanian</a></li><li data-language="mk"><a href="/learn/macedonian/">Macedonian</a></li>
+          <li data-language="ms"><a href="/learn/malay/">Malay</a></li><li data-language="mt"><a href="/learn/maltese/">Maltese</a></li><li data-language="mr"><a href="/learn/marathi/">Marathi</a></li><li data-language="no"><a href="/learn/norwegian-bokmal/">Norwegian Bokmål</a></li><li data-language="pl"><a href="/learn/polish/">Polish</a></li>
+          <li data-language="pt"><a href="/learn/portuguese/">Portuguese</a></li><li data-language="ro"><a href="/learn/romanian/">Romanian</a></li><li data-language="ru"><a href="/learn/russian/">Russian</a></li><li data-language="sk"><a href="/learn/slovak/">Slovak</a></li><li data-language="sl"><a href="/learn/slovenian/">Slovenian</a></li>
+          <li data-language="es"><a href="/learn/spanish/">Spanish</a></li><li data-language="sw"><a href="/learn/swahili/">Swahili</a></li><li data-language="sv"><a href="/learn/swedish/">Swedish</a></li><li data-language="tl"><a href="/learn/tagalog/">Tagalog</a></li><li data-language="ta"><a href="/learn/tamil/">Tamil</a></li>
+          <li data-language="te"><a href="/learn/telugu/">Telugu</a></li><li data-language="tr"><a href="/learn/turkish/">Turkish</a></li><li data-language="uk"><a href="/learn/ukrainian/">Ukrainian</a></li><li data-language="vi"><a href="/learn/vietnamese/">Vietnamese</a></li><li data-language="cy"><a href="/learn/welsh/">Welsh</a></li>
+        </ul>
+        <footer class="site-footer">
+          <span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a> · Named after Swahili “Mambo Vipi?” · <img class="inline-plug" src="/assets/zucker-free-plug-light.svg?v=6f39aa9e52d1" alt="Certified Zucker Free" width="46" height="32" loading="lazy"/></span>
+          <span>Research: <a href="https://doi.org/10.1017/S0261444822000507">Webb et al.</a> · <a href="https://www.dougengelbart.org/content/view/138/">Engelbart (1962)</a></span>
+        </footer>
       </div>
     </dialog>
   </body>
