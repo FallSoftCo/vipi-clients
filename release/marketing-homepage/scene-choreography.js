@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5020083c73b9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=7b1f6f7c8f9c';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=a177e920fe54';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -39,7 +39,7 @@ export const CAPTIONS = [
   ['Text like you always do.', 'Write in your own language. Your phone encrypts every word before it sends.'],
   ['Your messages stay yours.', 'End-to-end encrypted before they ever leave your hands.'],
   ['Private across 55 languages.', 'Not even Vipi can read what you send.'],
-  ['Learn with friends you know.', 'No awkward language-exchange strangers. Just your real chats.'],
+  ['Learn with friends you know.', 'Skip the awkward practice apps. Just chat with your real friends.'],
   ['No ads or tracking.', 'Your conversations are never mined or sold.'],
   ['Readable only on their phone.', 'Your message arrives intact and unlocks privately for them.'],
   ['Learn from real native voices.', 'Start with a few translated words, or read the whole message. Tap any word to hear it.'],
@@ -74,7 +74,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
   const out = {
     gPhase1, gLon: -70, gLat: 36, gRScale: 1, gHl: 0, gArc: 0, gEnvReveal: 0, gFan: 0, gEx: 0,
     gVis: false, gDive: 0, gAscent: 0, gSweep: 0, gDir: 1, gPanX: 0, gPanY: 0,
-    gOp: 1, gFxFade: 1, groupOrigin: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
+    gOp: 1, gFxFade: 1, groupOrigin: cfg.city, diveCity: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
   };
   if (gPhase1 && p > ch(2.04) && p < ch(5.32)) {
     const pullback = chSeg(p, 2, 0.38, 0.86);
@@ -103,29 +103,33 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
-  } else if (!gPhase1 && p > ch(10.72) && p < ch(13.30)) {
-    const pull = seg(p, ch(10.96), ch(11.54));
-    const lonPan = chSeg(p, 11, 0.54, 0.90);
-    const dive = chSeg(p, 12, 0.00, 0.85);
+  } else if (!gPhase1 && p > ch(10.72) && p < ch(13.32)) {
+    // Strictly sequential Phase 2:
+    // 1) Pull back off Tokyo (10.96..11.52) -> 2) Fan out 5 group arcs (11.52..11.92) ->
+    // 3) Center Madrid FIRST (12.00..12.34) -> 4) Dive onto centered Madrid with pulsing rings locked on Madrid (12.32..12.92)!
+    const pull = seg(p, ch(10.96), ch(11.52));
+    const lonPan = chSeg(p, 11, 0.54, 0.92);
+    const centerMadrid = chSeg(p, 12, 0.00, 0.34);
+    const dive = chSeg(p, 12, 0.32, 0.92);
     out.gVis = true;
     out.gDive = dive;
-    out.gAscent = 1 - seg(p, ch(10.96), ch(11.50));
-    // Exact mirror of Ch 2: solid globe underneath townhouse pullback, locked on reader's city (zero sideways drift!), then rotates toward Madrid.
+    out.gAscent = 1 - seg(p, ch(10.96), ch(11.48));
+    out.diveCity = 'madrid';
     const midLon = cfg.destLon > 60 ? 52 : lerp(cfg.destLon, -3.7, 0.5);
     const midLat = lerp(cfg.destLat, 38, 0.5);
-    out.gLon = lerp(lerp(cfg.destLon, midLon, lonPan), -3.7, dive);
-    out.gLat = lerp(lerp(cfg.destLat, midLat, lonPan), 40.4, dive);
-    out.gRScale = logZoom(14.0, 0.94, pull) * logZoom(1.0, 10.8 / 0.94, dive);
+    out.gLon = lerp(lerp(cfg.destLon, midLon, lonPan), -3.7, centerMadrid);
+    out.gLat = lerp(lerp(cfg.destLat, midLat, lonPan), 40.4, centerMadrid);
+    out.gRScale = logZoom(14.0, 0.94, pull) * logZoom(1.0, 11.2 / 0.94, dive);
     out.gHl = 1;
-    out.gFan = chSeg(p, 11, 0.50, 0.88);
-    out.gEx = chSeg(p, 11, 0.60, 0.92);
+    out.gFan = chSeg(p, 11, 0.52, 0.90);
+    out.gEx = chSeg(p, 11, 0.64, 0.96);
     out.gSweep = pull;
     out.gDir = -1;
     const rawCity = globe.projectCity(cfg.city, out.gLon, out.gLat, out.gRScale);
     const rawLand = globe.projectCity('madrid', out.gLon, out.gLat, out.gRScale);
-    out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - dive);
+    out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - centerMadrid);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = seg(p, ch(10.74), ch(10.94)) * (1 - chSeg(p, 13, 0.14, 0.28));
+    out.gOp = seg(p, ch(10.74), ch(10.94)) * (1 - chSeg(p, 13, 0.16, 0.30));
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
     out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];

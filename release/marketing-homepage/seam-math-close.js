@@ -5,10 +5,10 @@ const BRAIN_ZOOM_DESKTOP = 2.05;
 const BRAIN_ZOOM_MOBILE = 1.75;
 const CARRIER_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const LOUPE_TARGETS = [
-  { x: 252.8, y: 190.8, uStart: 0.20 },
-  { x: 246.4, y: 378.0, uStart: 0.23 },
-  { x: 406.4, y: 320.4, uStart: 0.26 },
-  { x: 540.8, y: 454.8, uStart: 0.29 },
+  { x: 252.8, y: 190.8, uStart: 0.26 },
+  { x: 246.4, y: 378.0, uStart: 0.36 },
+  { x: 406.4, y: 320.4, uStart: 0.46 },
+  { x: 540.8, y: 454.8, uStart: 0.56 },
 ];
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -57,13 +57,13 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     camZoom = logZoom(1.0, PHONE_ZOOM, t);
     centerStrength = t;
   } else if (p < ch(9.00)) {
-    const t = chSeg(p, 8, 0.00, 0.36);
+    const t = chSeg(p, 8, 0.00, 0.32);
     camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
     focusX = lerp(handX, brainX, t);
     focusY = lerp(handY, brainY, t);
     centerStrength = 1.0;
   } else if (p < ch(10.00)) {
-    const t = chSeg(p, 9, 0.00, 0.24);
+    const t = chSeg(p, 9, 0.00, 0.22);
     camZoom = logZoom(brainZoom, PHONE_ZOOM, t);
     focusX = lerp(brainX, handX, t);
     focusY = lerp(brainY, handY, t);
@@ -137,12 +137,13 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     });
   }
 
-  const ringT = chSeg(p, 8, 0.18, 0.46) * (1 - chSeg(p, 9, 0.00, 0.18));
+  // Strictly sequential Ch 8: pull back to her head FIRST (8.00..8.32), THEN illuminate brain/rings (8.32..8.56), THEN fire 5 synapses in order (8.38..8.68)!
+  const ringT = chSeg(p, 8, 0.32, 0.56) * (1 - chSeg(p, 9, 0.00, 0.16));
   if (d?.xray1) { d.xray1.style.opacity = (ringT * 0.92).toFixed(3); d.xray1.style.transform = `scale(${lerp(0.84, 1.06, ringT).toFixed(3)})`; }
   if (d?.xray2) { d.xray2.style.opacity = (ringT * 0.68).toFixed(3); d.xray2.style.transform = `scale(${lerp(0.78, 1.04, ringT).toFixed(3)})`; }
   if (d?.brainRig) d.brainRig.style.opacity = ringT.toFixed(3);
   (d?.synapses || []).forEach((s, i) => {
-    const st = chSeg(p, 8, 0.18 + i * 0.04, 0.34 + i * 0.04);
+    const st = chSeg(p, 8, 0.38 + i * 0.05, 0.48 + i * 0.05);
     if (s.core) { s.core.style.strokeDashoffset = (100 * (1 - st)).toFixed(1); s.core.style.opacity = (st > 0.01 ? 0.98 : 0).toFixed(3); }
     if (s.aura) s.aura.style.opacity = lerp(0.12, 0.82, st).toFixed(3);
   });
@@ -164,12 +165,13 @@ export function groupCarriersMatch(carrierEls) {
 // Seam Ch 12.84 (Madrid pinpoint) -> Ch 13 (flat-lay over map) -> Ch 14 (seamless close-up café table handoff).
 export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, finaleCta, d, p, vw, vh, mobile, landAnchor, h, inCafeLoop = false) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip, setTranslate } = h;
-  if (p <= ch(12.82) || p >= ch(14.34)) {
+  if (p <= ch(12.86) || p >= ch(14.34)) {
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, false, 0);
     if (lyPhoto) lyPhoto.style.pointerEvents = 'none';
   } else {
-    const inT = seg(p, ch(12.84), ch(13.22));
+    // Strictly sequential Ch 12.88 -> Ch 13: flat-lay arrives FIRST (12.88..13.24), THEN scan + loupe sweep Planta -> Café -> Pan -> Libro (13.26..13.62)!
+    const inT = seg(p, ch(12.88), ch(13.24));
     const pushIntoCafe = chSeg(p, 14, 0.00, 0.32);
     const op = seg(inT, 0.0, 0.22) * (1 - chSeg(p, 14, 0.24, 0.32));
     setClip(lyPhoto, 'none');
@@ -192,20 +194,20 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, final
     if (d?.flatlayNote) d.flatlayNote.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayFrame) d.flatlayFrame.style.opacity = sideOp.toFixed(3);
     LOUPE_TARGETS.forEach((t, i) => {
-      const lit = chSeg(p, 13, t.uStart, t.uStart + 0.05) * sideOp;
+      const lit = chSeg(p, 13, t.uStart, t.uStart + 0.06) * sideOp;
       if (d?.objBoxes?.[i]) d.objBoxes[i].style.opacity = lit.toFixed(3);
       if (d?.objTags?.[i]) d.objTags[i].style.opacity = lit.toFixed(3);
     });
     if (!mobile && d?.scanLine) {
-      const scanT = chSeg(p, 13, 0.18, 0.38);
+      const scanT = chSeg(p, 13, 0.25, 0.58);
       d.scanLine.style.transform = `translate3d(0, ${lerp(-158, 294, scanT).toFixed(1)}px, 0)`;
       d.scanLine.style.opacity = (Math.sin(scanT * Math.PI) * 0.92).toFixed(3);
     }
     if (!mobile && d?.loupe) {
-      const lt = chSeg(p, 13, 0.18, 0.36) * 3;
+      const lt = chSeg(p, 13, 0.26, 0.56) * 3;
       const idx = Math.min(2, Math.floor(lt)), a = LOUPE_TARGETS[idx], b = LOUPE_TARGETS[idx + 1], frac = lt - idx;
       d.loupe.setAttribute('transform', `translate(${lerp(a.x, b.x, frac).toFixed(1)} ${lerp(a.y, b.y, frac).toFixed(1)})`);
-      d.loupe.style.opacity = (chSeg(p, 13, 0.15, 0.20) * (1 - chSeg(p, 13, 0.36, 0.44))).toFixed(3);
+      d.loupe.style.opacity = (chSeg(p, 13, 0.24, 0.28) * (1 - chSeg(p, 13, 0.58, 0.65))).toFixed(3);
     }
   }
 

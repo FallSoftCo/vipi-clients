@@ -480,8 +480,19 @@ export class VipiGlobe {
       drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
     });
     const ascentT = state.ascentT || 0;
-    const atmT = Math.max(state.diveT || 0, ascentT);
-    if (atmT > 0.04) drawDescentLayers(ctx, w, h, cx, cy, atmT, pal, ascentT > (state.diveT || 0));
+    const diveT = state.diveT || 0;
+    const atmT = Math.max(diveT, ascentT);
+    const isAsc = ascentT > diveT;
+    if (atmT > 0.04) {
+      // Lock pulsing target rings & 30° street grid to the actual projected city coordinates (never drifting into empty ocean!).
+      const focusCity = isAsc
+        ? ((state.groupOrigin && GLOBE_CITIES[state.groupOrigin]) ? state.groupOrigin : 'nyc')
+        : (state.diveCity || state.targetCity || 'tokyo');
+      const [fx, fy, fz] = this.projectCity(focusCity, state.lon, state.lat, state.radiusScale || 1);
+      const rx = fz > 0 ? fx : cx;
+      const ry = fz > 0 ? fy : cy;
+      drawDescentLayers(ctx, w, h, rx, ry, atmT, pal, isAsc);
+    }
     if (ascentT > 0.04 && !(state.arcProgress > 0.01) && !(state.envReveal > 0.01) && gf <= 0.01) {
       const pinCity = (state.groupOrigin && GLOBE_CITIES[state.groupOrigin]) ? state.groupOrigin : 'nyc';
       const [ax, ay, az] = projectVec(lonLatToVec(...GLOBE_CITIES[pinCity]), cosLat0, sinLat0, cosLam0, sinLam0, 1);

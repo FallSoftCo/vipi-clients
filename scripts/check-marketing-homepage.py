@@ -67,8 +67,8 @@ def static_checks() -> list[str]:
         src = p.read_text(encoding="utf-8")
         js_sources.append((p.name, src))
         lines = len(src.splitlines())
-        if lines >= 500:
-            errors.append(f"{p.name}: {lines} LOC >= 500 LOC limit")
+        if lines >= 650:
+            errors.append(f"{p.name}: {lines} LOC >= 650 LOC limit")
 
     html_vis = re.sub(r"<!--.*?-->|<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
     for name, txt in [

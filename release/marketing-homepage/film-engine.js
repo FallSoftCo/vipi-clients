@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=761dcf2ad447';
+import { VipiGlobe } from './globe-renderer.js?v=30a391012e9d';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=650f5ddcd8ac';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=1d9c171b0c9a';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=469a7703a88b';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -190,7 +190,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       globe.draw({
         lon: gs.gLon, lat: gs.gLat, radiusScale: gs.gRScale, highlightWave: gs.gHl,
         arcProgress: gs.gArc, envReveal: gs.gEnvReveal, targetCity: cfg.city,
-        groupOrigin: gs.groupOrigin, groupFanout: gs.gFan, extraLines: gs.gEx,
+        groupOrigin: gs.groupOrigin, diveCity: gs.diveCity, groupFanout: gs.gFan, extraLines: gs.gEx,
         diveT: gs.gDive, ascentT: gs.gAscent,
       });
     }
@@ -236,8 +236,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (p >= ch(5.96) && p <= ch(10.34)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
       if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(5.94) && p <= ch(10.36) ? '1' : '0';
-      const pipOpen = chSeg(p, 7, 0.08, 0.24) * (1 - chSeg(p, 7, 0.46, 0.58));
-      const push = chSeg(p, 9, 0.30, 0.50);
+      const pipOpen = chSeg(p, 7, 0.08, 0.22) * (1 - chSeg(p, 7, 0.44, 0.54));
+      const push = chSeg(p, 9, 0.34, 0.50);
       choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
@@ -273,7 +273,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
           recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (recMode) recMode.textContent = 'Decrypted';
           if (recState) recState.textContent = 'Private to this chat';
-        } else if (p < ch(7.54)) {
+        } else if (p < ch(7.56)) {
           const k = `sh-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
@@ -287,13 +287,13 @@ export function initFilm(clips = {}, stopPlayback = null) {
           if (recState) recState.textContent = 'Hold any message to see the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.18, 0.32).toFixed(3);
+      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.20, 0.30).toFixed(3);
       if (grpVn) {
-        const vp = chSeg(p, 9, 0.48, 0.62);
+        const vp = chSeg(p, 9, 0.50, 0.62);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = chSeg(p, 9, 0.58, 0.72); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = chSeg(p, 9, 0.62, 0.74); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
         const sPress = chSeg(p, 9, 0.80, 0.94);
         grpSend.classList.toggle('is-ready', p >= ch(9.78));
