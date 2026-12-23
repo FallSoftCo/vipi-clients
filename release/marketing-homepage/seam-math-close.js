@@ -131,7 +131,7 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const baseX = mobile ? 0 : lerp(0, -232, pipOpen);
   const baseY = 0;
   const pipScale = mobile ? 1.0 : lerp(1.0, 0.96, pipOpen);
-  const restOffsetY = mobile ? -0.004 * vh : 0.022 * vh;
+  const restOffsetY = mobile ? 0.012 * vh : 0.036 * vh;
 
   // Sub-pixel exact screen position, size & angle of #smartphone in her palm through zoom + camera leveling!
   const relX = (handX - focusX) * camZoom;

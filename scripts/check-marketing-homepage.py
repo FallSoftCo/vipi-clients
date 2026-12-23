@@ -457,9 +457,11 @@ def runtime_checks() -> tuple[list[str], dict]:
                 ("ch5_win", ch(5.78)),
                 ("ch6_dec", ch(6.62)),
                 ("ch6_en", ch(6.82)),
-                ("ch7_sh", ch(7.48)),
-                ("ch8_deep", ch(8.28)),
-                ("ch8_hold", ch(8.62)),
+                ("ch7_tr", ch(7.28)),
+                ("ch7_sh", ch(7.68)),
+                ("ch8_deep_tr", ch(8.24)),
+                ("ch8_deep", ch(8.48)),
+                ("ch8_hold", ch(8.72)),
                 ("ch9_grp", ch(9.84)),
                 ("ch10_brain", ch(10.36)),
                 ("ch10_out", ch(10.82)),
@@ -635,8 +637,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: momTyped not monotonic: {[states[k]['typed'] for k in ('ch1_pre','ch1_type_a','ch1_type_b','ch1_ready')]}")
                 if not states["ch1_ready"]["typed"].endswith("."):
                     errors.append(f"{label}: momTyped missing period before send: {states['ch1_ready']['typed']!r}")
-                if "コーヒー" not in states["ch1_imm"]["typed"] or "translates words" not in states["ch1_imm"]["capTitle"]:
-                    errors.append(f"{label}: Ch 1 immersion-before-encryption preview missing (typed={states['ch1_imm']['typed']!r}, cap={states['ch1_imm']['capTitle']!r})")
+                if "kōhī" not in states["ch1_imm"]["typed"] or "translates words" not in states["ch1_imm"]["capTitle"]:
+                    errors.append(f"{label}: Ch 1 immersion-before-encryption transliteration preview missing (typed={states['ch1_imm']['typed']!r}, cap={states['ch1_imm']['capTitle']!r})")
                 if states["ch1_lock"]["typed"] != "9f3a c10e 7b28 4d9c":
                     errors.append(f"{label}: Ch 1 did not lock to CIPHER: {states['ch1_lock']['typed']!r}")
                 if not el_handed_off(states["ch1_lock"]["envState"], 0.05):
@@ -700,12 +702,16 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: recState showed 100% during scramble: {states['ch6_dec']['recState']!r}")
                 if states["ch6_en"]["rec"] != "See you in Madrid! Save me coffee and bread.":
                     errors.append(f"{label}: Ch 6 plain English hold wrong: {states['ch6_en']['rec']!r}")
+                if "kōhī" not in states["ch7_tr"]["rec"]:
+                    errors.append(f"{label}: Ch 7 Shallow transliteration hold missing: rec={states['ch7_tr']['rec']!r}")
                 if "コーヒー" not in states["ch7_sh"]["rec"] or states["ch7_sh"]["pipOp"] < 0.95:
-                    errors.append(f"{label}: Ch 7 Shallow/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
+                    errors.append(f"{label}: Ch 7 Shallow native/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
                 if states["ch7_sh"]["capTitle"] == states["ch8_deep"]["capTitle"] or "Shallow or Deep" not in states["ch8_deep"]["capTitle"]:
                     errors.append(f"{label}: Ch 8 Shallow/Deep immersion chapter caption missing (sh={states['ch7_sh']['capTitle']!r}, deep={states['ch8_deep']['capTitle']!r})")
+                if not states["ch8_deep_tr"]["deepPillOn"] or "Madorīdo" not in states["ch8_deep_tr"]["rec"]:
+                    errors.append(f"{label}: Ch 8 Deep transliteration hold missing (pill={states['ch8_deep_tr']['deepPillOn']}, rec={states['ch8_deep_tr']['rec']!r})")
                 if not states["ch8_deep"]["deepPillOn"] or "マドリード" not in states["ch8_deep"]["rec"]:
-                    errors.append(f"{label}: Ch 8 Deep mode missing (pill={states['ch8_deep']['deepPillOn']}, rec={states['ch8_deep']['rec']!r})")
+                    errors.append(f"{label}: Ch 8 Deep native mode missing (pill={states['ch8_deep']['deepPillOn']}, rec={states['ch8_deep']['rec']!r})")
                 if not states["ch8_hold"]["recHolding"] or not states["ch8_hold"]["holdBadgeVis"] or states["ch8_hold"]["rec"] != "See you in Madrid! Save me coffee and bread.":
                     errors.append(f"{label}: Ch 8 press-and-hold reveal missing (holding={states['ch8_hold']['recHolding']}, badge={states['ch8_hold']['holdBadgeVis']}, rec={states['ch8_hold']['rec']!r})")
                 if states["ch3_flight"]["langTop"] < vh * 0.5:
