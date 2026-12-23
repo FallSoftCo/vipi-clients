@@ -66,7 +66,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 2800vh; background: var(--bg); }
+.film-runway { position: relative; height: 1800vh; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 

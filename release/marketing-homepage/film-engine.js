@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
 import { VipiGlobe } from './globe-renderer.js?v=aee803ea3095';
-import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, easeIO, lerp, showEl, setClip } from './scene-choreography.js?v=012078bf9e7c';
+import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2212d9d3d7fa';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -181,8 +181,8 @@ export function initFilm(clips = {}) {
     const u = clamp01(p) * N_CH - beat;
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      // Identical reading window inside every single captioned chapter (1..12)
-      const capOp = (beat === 0 || beat === N_CH - 1) ? 0 : seg(u, 0.16, 0.30) * (1 - seg(u, 0.88, 1.00));
+      // Immediate linear fade matching scroll position; crisp readable hold for 80% of every chapter
+      const capOp = (beat === 0 || beat === N_CH - 1) ? 0 : seg(u, 0.08, 0.20) * (1 - seg(u, 0.88, 0.98));
       capBox.style.opacity = capOp.toFixed(3);
     }
     if (rail) {
@@ -191,21 +191,21 @@ export function initFilm(clips = {}) {
       rail.style.pointerEvents = hideRail ? 'none' : 'auto';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
-    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.030));
-    if (fab) fab.classList.toggle('is-shown', p > ch(0.90) && p < ch(13.06));
+    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.024));
+    if (fab) fab.classList.toggle('is-shown', p > ch(0.55) && p < ch(13.06));
 
-    // === Globe state first (Ch 2–3 & Ch 11) so desk/city/hub/photo lock onto live city coords ===
+    // === Globe state first (Ch 2–3 & Ch 11) — linear scroll tracking ===
     const gPhase1 = p < 0.5;
     let gLon = -70, gLat = 36, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false;
     let gSweep = 0, gDir = 1, gPanX = 0, gPanY = 0, gOp = 1, gFxFade = 1;
     let nycAnchor = null, destAnchor = null, hubAnchor = null, landAnchor = null;
 
-    if (gPhase1 && p > ch(1.98) && p < ch(4.44)) {
+    if (gPhase1 && p > ch(1.98) && p < ch(4.54)) {
       gVis = true;
-      const enter = easeIO(chSeg(p, 2, 0.00, 0.42));
-      const pan = easeIO(chSeg(p, 3, 0.00, 0.78));
-      const dive = easeIO(chSeg(p, 4, 0.00, 0.42));
-      gArc = easeIO(chSeg(p, 3, 0.00, 0.76));
+      const enter = chSeg(p, 2, 0.00, 0.54);
+      const pan = chSeg(p, 3, 0.00, 0.95);
+      const dive = chSeg(p, 4, 0.00, 0.52);
+      gArc = chSeg(p, 3, 0.00, 0.92);
       gLon = lerp(-70, cfg.destLon, pan);
       gLat = lerp(36, cfg.destLat, pan);
       gRScale = lerp(1.88, 1.0, enter) * lerp(1.0, 3.25, dive);
@@ -216,25 +216,25 @@ export function initFilm(clips = {}) {
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
       gPanX = lerp(panXBase, vw * 0.5 - rawDest[0], dive * 0.85);
       gPanY = lerp(0, vh * (mobile ? 0.42 : 0.46) - rawDest[1], dive * 0.85);
-      gHl = easeIO(chSeg(p, 2, 0.16, 0.76));
+      gHl = chSeg(p, 2, 0.10, 0.92);
       gSweep = pan;
       gDir = 1;
-      gFxFade = easeIO(seg(enter, 0.38, 1.0));
-      gOp = dive > 0.60 ? 1 - easeIO(seg(dive, 0.60, 0.96)) : 1;
+      gFxFade = seg(enter, 0.35, 1.0);
+      gOp = dive > 0.55 ? 1 - seg(dive, 0.55, 0.96) : 1;
       const nycPt = globe.projectCity('nyc', gLon, gLat, gRScale);
       nycAnchor = [nycPt[0] + gPanX, nycPt[1] + gPanY];
       destAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
-    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.44)) {
+    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.50)) {
       gVis = true;
-      const enter = easeIO(chSeg(p, 11, 0.00, 0.42));
-      const pull = easeIO(chSeg(p, 11, 0.08, 0.92));
-      const dive = easeIO(chSeg(p, 12, 0.00, 0.40));
+      const enter = chSeg(p, 11, 0.00, 0.52);
+      const pull = chSeg(p, 11, 0.00, 1.00);
+      const dive = chSeg(p, 12, 0.00, 0.46);
       gLon = lerp(lerp(-34, -18, pull), -3.7, dive);
       gLat = lerp(lerp(34, 30, pull), 40.4, dive);
       gRScale = lerp(1.84, 0.92, enter) * lerp(1.0, 2.75, dive);
       gHl = 1;
-      gFan = easeIO(chSeg(p, 11, 0.18, 0.86));
-      gEx = easeIO(chSeg(p, 11, 0.28, 0.94));
+      gFan = chSeg(p, 11, 0.16, 0.94);
+      gEx = chSeg(p, 11, 0.26, 0.98);
       gSweep = pull;
       gDir = -1;
       const rawNyc = globe.projectCity('nyc', gLon, gLat, gRScale);
@@ -242,8 +242,8 @@ export function initFilm(clips = {}) {
       const panBase = Math.max(-maxPan, Math.min(maxPan, lerp(-24, 20, pull) * (1 - dive)));
       gPanX = lerp(panBase, vw * 0.5 - rawDest[0], dive * 0.72);
       gPanY = lerp(0, vh * 0.46 - rawDest[1], dive * 0.72);
-      gFxFade = easeIO(seg(enter, 0.35, 1.0));
-      gOp = dive > 0.55 ? 1 - easeIO(seg(dive, 0.55, 0.96)) : 1;
+      gFxFade = seg(enter, 0.35, 1.0);
+      gOp = dive > 0.55 ? 1 - seg(dive, 0.55, 0.96) : 1;
       hubAnchor = [rawNyc[0] + gPanX, rawNyc[1] + gPanY];
       landAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
     }
@@ -256,28 +256,28 @@ export function initFilm(clips = {}) {
     }
     choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, gFxFade, vh, portrait, gPanX, gPanY);
 
-    // === Ch 0 -> Ch 1 -> Ch 2 ===
+    // === Ch 0 -> Ch 1 -> Ch 2 (linear motion from p = 0) ===
     choreo.hero(lyTitle, p, vh);
     choreo.desk(lyCompose, pcMaya, p, vw, vh, nycAnchor);
-    const typedN = Math.round(chSeg(p, 1, 0.24, 0.78) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= ch(1.80) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= ch(1.22) && p < ch(1.80) ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.76)); momSend.style.transform = `scale(${p >= ch(1.76) && p <= ch(1.94) ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < ch(1.80) ? 'Typing in English' : 'Sent · Locked on device';
+    const typedN = Math.round(chSeg(p, 1, 0.00, 0.72) * MSG_TEXT.length);
+    if (momTyped) momTyped.textContent = p >= ch(1.74) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+    if (momCaret) momCaret.style.opacity = p >= ch(1.00) && p < ch(1.74) ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.70)); momSend.style.transform = `scale(${p >= ch(1.70) && p <= ch(1.90) ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < ch(1.74) ? 'Typing in English' : 'Sent · Locked on device';
 
     // === Ch 4 (City) -> Ch 5 (Townhouse) ===
     choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, destAnchor);
 
     // === Ch 6 (Translate) -> Ch 7 (Voice) -> Ch 8 (Brain) -> Ch 9 (Group Chat) ===
-    const roomVis = p > ch(5.98) && p < ch(10.36);
+    const roomVis = p > ch(5.98) && p < ch(10.50);
     if (roomVis) {
-      const craneOut = easeIO(chSeg(p, 10, 0.00, 0.40));
+      const craneOut = chSeg(p, 10, 0.00, 0.48);
       choreo.roomWindowPortal(lyRoom, p, vw, vh);
       showEl(lyRoom, true, 1, `translate3d(0, ${lerp(0, vh, craneOut).toFixed(1)}px, 0)`);
-      const phoneIn = easeIO(chSeg(p, 6, 0.24, 0.48));
-      const dollyOut = easeIO(chSeg(p, 8, 0.00, 0.34)) * (1 - easeIO(chSeg(p, 9, 0.00, 0.28)));
-      const pipOpen = easeIO(chSeg(p, 7, 0.06, 0.36)) * (1 - easeIO(chSeg(p, 8, 0.00, 0.22)));
-      const push = easeIO(chSeg(p, 9, 0.14, 0.42));
+      const phoneIn = chSeg(p, 6, 0.20, 0.52);
+      const dollyOut = chSeg(p, 8, 0.00, 0.45) * (1 - chSeg(p, 9, 0.00, 0.32));
+      const pipOpen = chSeg(p, 7, 0.04, 0.42) * (1 - chSeg(p, 8, 0.00, 0.28));
+      const push = chSeg(p, 9, 0.14, 0.52);
       const [handX, handY] = choreo.roomFx(roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, mobile);
 
       const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
@@ -292,15 +292,15 @@ export function initFilm(clips = {}) {
 
       const pipSlide = mobile ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
       showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
-      if (tapRing) { const tp = chSeg(p, 7, 0.00, 0.22); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
+      if (tapRing) { const tp = chSeg(p, 7, 0.00, 0.26); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       if (recBubble) {
-        if (p < ch(6.50)) {
+        if (p < ch(6.52)) {
           lastRecKey = 'dec';
-          recBubble.textContent = scramble(CIPHER, MSG_TEXT, chSeg(p, 6, 0.24, 0.50));
+          recBubble.textContent = scramble(CIPHER, MSG_TEXT, chSeg(p, 6, 0.22, 0.52));
           if (recMode) recMode.textContent = 'Unlocked on phone';
           if (recState) recState.textContent = 'Unscrambling privately';
-        } else if (p < ch(6.76)) {
+        } else if (p < ch(6.78)) {
           const k = `sh-${activeLang}`;
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`; }
           if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
@@ -312,16 +312,16 @@ export function initFilm(clips = {}) {
           if (recState) recState.textContent = 'Hold any message to read the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = easeIO(chSeg(p, 9, 0.06, 0.24)).toFixed(3);
+      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.04, 0.24).toFixed(3);
       if (grpVn) {
-        const vp = easeIO(chSeg(p, 9, 0.28, 0.58));
+        const vp = chSeg(p, 9, 0.30, 0.62);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = easeIO(chSeg(p, 9, 0.46, 0.78)); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = chSeg(p, 9, 0.50, 0.84); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
-        const sPop = easeIO(chSeg(p, 9, 0.78, 0.98));
-        grpSend.classList.toggle('is-ready', p >= ch(9.76));
+        const sPop = chSeg(p, 9, 0.80, 1.00);
+        grpSend.classList.toggle('is-ready', p >= ch(9.78));
         grpSend.style.transform = `translate3d(0, ${lerp(0, -18, sPop).toFixed(1)}px, 0) scale(${lerp(1, 0.92, sPop).toFixed(3)})`;
       }
     } else {
@@ -347,23 +347,10 @@ export function initFilm(clips = {}) {
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;
-    let lastTs = 0;
-    const tick = (ts) => {
-      const dt = lastTs ? Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000)) : 1 / 60;
-      lastTs = ts;
-      if (snap) {
-        smoothP = targetP;
-      } else {
-        const diff = targetP - smoothP;
-        const k = 1 - Math.exp(-6.0 * dt);
-        const raw = diff * k;
-        const maxStep = Math.abs(diff) > 0.22 ? 0.45 * dt : 0.048 * dt;
-        smoothP += Math.max(-maxStep, Math.min(maxStep, raw));
-      }
-      if (Math.abs(targetP - smoothP) < 0.0004) smoothP = targetP;
+    const tick = () => {
+      rafId = 0;
+      smoothP = targetP;
       render(smoothP);
-      if (Math.abs(targetP - smoothP) >= 0.0004) rafId = requestAnimationFrame(tick);
-      else { rafId = 0; lastTs = 0; }
     };
     const onScroll = () => {
       const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
