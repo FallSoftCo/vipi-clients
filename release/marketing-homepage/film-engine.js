@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
-import { VipiGlobe } from './globe-renderer.js?v=aee803ea3095';
-import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2212d9d3d7fa';
+import { VipiGlobe } from './globe-renderer.js?v=5529378f4f0b';
+import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, lerp, logZoom, showEl, setClip } from './scene-choreography.js?v=7b3d9c1330fa';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -150,18 +150,18 @@ export function initFilm(clips = {}) {
   function captionFor(i, cfg) {
     const rows = [
       ['', ''],
-      ['Type in your language.', 'Your friends stay in theirs.'],
-      ['55 languages in one app.', 'Pick any language you want to learn.'],
-      ['Locked on your phone.', 'Servers carry a copy they can’t read.'],
-      ['Across borders in seconds.', 'Private all the way to their city.'],
-      ['Straight to your friend.', 'No ads, tracking, or readable logs.'],
-      ['Unlocked on your phone.', 'Only your phone turns it back into words.'],
-      ['Learn from native voices.', 'Shallow swaps words, then Deep translates all.'],
-      ['Learn faster in context.', 'Acquire new words from friends you know.'],
-      ['Works in group chats.', 'Voice notes, photos, and your own language.'],
-      ['One chat. Separate locks.', 'Each phone unlocks and translates alone.'],
-      ['A copy for every friend.', 'Sent privately to each person in the group.'],
-      ['Learn from shared photos.', 'Tap objects, menus, and signs to listen.'],
+      ['Write in your own language.', 'Watch it lock before leaving your phone.'],
+      ['Pick any of 55 languages.', 'Learn the one you’ve always wanted to understand.'],
+      ['Private across every border.', 'Vipi only relays a scrambled copy no one can read.'],
+      ['Straight down to their city.', 'Still locked all the way from space to their street.'],
+      ['Right to their living room.', 'No ads, no trackers, no reading your chats.'],
+      ['Unlocked only on their phone.', 'Plain words return where only they can see them.'],
+      ['Tap words to hear native voices.', 'Swap a few words (Shallow) or the whole chat (Deep).'],
+      ['Real chats make words stick.', 'Acquire a language faster when you care who said it.'],
+      ['Bring the whole group chat.', 'Send voice notes and photos. Everyone learns their pick.'],
+      ['Each friend gets their own lock.', 'One message becomes separate private copies per phone.'],
+      ['Sent straight to every device.', 'No shared readable log sitting on our servers.'],
+      ['Learn from real photos and menus.', 'Tap anything in the picture to see and hear it.'],
       ['', ''],
     ];
     if (capTitle) capTitle.textContent = rows[i][0];
@@ -196,42 +196,44 @@ export function initFilm(clips = {}) {
 
     // === Globe state first (Ch 2–3 & Ch 11) — linear scroll tracking ===
     const gPhase1 = p < 0.5;
-    let gLon = -70, gLat = 36, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false;
+    let gLon = -70, gLat = 36, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gDive = 0;
     let gSweep = 0, gDir = 1, gPanX = 0, gPanY = 0, gOp = 1, gFxFade = 1;
     let nycAnchor = null, destAnchor = null, hubAnchor = null, landAnchor = null;
 
-    if (gPhase1 && p > ch(1.98) && p < ch(4.54)) {
+    if (gPhase1 && p > ch(1.98) && p < ch(4.66)) {
       gVis = true;
       const enter = chSeg(p, 2, 0.00, 0.54);
       const pan = chSeg(p, 3, 0.00, 0.95);
-      const dive = chSeg(p, 4, 0.00, 0.52);
+      const dive = chSeg(p, 4, 0.00, 0.62);
+      gDive = dive;
       gArc = chSeg(p, 3, 0.00, 0.92);
       gLon = lerp(-70, cfg.destLon, pan);
       gLat = lerp(36, cfg.destLat, pan);
-      gRScale = lerp(1.88, 1.0, enter) * lerp(1.0, 3.25, dive);
+      gRScale = logZoom(1.88, 1.0, enter) * logZoom(1.0, 14.0, dive);
       const rawDest = globe.projectCity(cfg.city, gLon, gLat, gRScale);
       const arcPt = globe.projectArcPoint?.('nyc', cfg.city, gArc, gLon, gLat, 1);
       const panXBase = Array.isArray(arcPt)
         ? Math.max(-maxPan, Math.min(maxPan, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
-      gPanX = lerp(panXBase, vw * 0.5 - rawDest[0], dive * 0.85);
-      gPanY = lerp(0, vh * (mobile ? 0.42 : 0.46) - rawDest[1], dive * 0.85);
+      gPanX = panXBase * (1 - dive);
+      gPanY = 0;
       gHl = chSeg(p, 2, 0.10, 0.92);
       gSweep = pan;
       gDir = 1;
-      gFxFade = seg(enter, 0.35, 1.0);
-      gOp = dive > 0.55 ? 1 - seg(dive, 0.55, 0.96) : 1;
+      gFxFade = seg(enter, 0.35, 1.0) * (1 - seg(dive, 0.08, 0.36));
+      gOp = dive > 0.72 ? 1 - seg(dive, 0.72, 0.98) : 1;
       const nycPt = globe.projectCity('nyc', gLon, gLat, gRScale);
       nycAnchor = [nycPt[0] + gPanX, nycPt[1] + gPanY];
       destAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
-    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.50)) {
+    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.60)) {
       gVis = true;
       const enter = chSeg(p, 11, 0.00, 0.52);
       const pull = chSeg(p, 11, 0.00, 1.00);
-      const dive = chSeg(p, 12, 0.00, 0.46);
+      const dive = chSeg(p, 12, 0.00, 0.56);
+      gDive = dive;
       gLon = lerp(lerp(-34, -18, pull), -3.7, dive);
       gLat = lerp(lerp(34, 30, pull), 40.4, dive);
-      gRScale = lerp(1.84, 0.92, enter) * lerp(1.0, 2.75, dive);
+      gRScale = logZoom(1.84, 0.92, enter) * logZoom(1.0, 10.5, dive);
       gHl = 1;
       gFan = chSeg(p, 11, 0.16, 0.94);
       gEx = chSeg(p, 11, 0.26, 0.98);
@@ -240,10 +242,10 @@ export function initFilm(clips = {}) {
       const rawNyc = globe.projectCity('nyc', gLon, gLat, gRScale);
       const rawDest = globe.projectCity('madrid', gLon, gLat, gRScale);
       const panBase = Math.max(-maxPan, Math.min(maxPan, lerp(-24, 20, pull) * (1 - dive)));
-      gPanX = lerp(panBase, vw * 0.5 - rawDest[0], dive * 0.72);
-      gPanY = lerp(0, vh * 0.46 - rawDest[1], dive * 0.72);
-      gFxFade = seg(enter, 0.35, 1.0);
-      gOp = dive > 0.55 ? 1 - seg(dive, 0.55, 0.96) : 1;
+      gPanX = panBase * (1 - dive);
+      gPanY = 0;
+      gFxFade = seg(enter, 0.35, 1.0) * (1 - seg(dive, 0.08, 0.36));
+      gOp = dive > 0.68 ? 1 - seg(dive, 0.68, 0.98) : 1;
       hubAnchor = [rawNyc[0] + gPanX, rawNyc[1] + gPanY];
       landAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
     }
@@ -252,7 +254,7 @@ export function initFilm(clips = {}) {
     showEl(lyGlobe, gVis, gVis ? gOp : 0);
     if (gVis) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gPanX.toFixed(1)}px, ${gPanY.toFixed(1)}px, 0)`;
-      globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx });
+      globe.draw({ lon: gLon, lat: gLat, radiusScale: gRScale, highlightWave: gHl, arcProgress: gArc, targetCity: cfg.city, groupFanout: gFan, extraLines: gEx, diveT: gDive });
     }
     choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, gFxFade, vh, portrait, gPanX, gPanY);
 

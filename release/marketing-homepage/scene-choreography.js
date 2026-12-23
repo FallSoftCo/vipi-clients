@@ -185,16 +185,16 @@ export function createChoreographer() {
     showEl(lyPortal, true, 1);
 
     if (p < ch(5.54)) {
-      const enterT = chSeg(p, 4, 0.00, 0.52);
+      const enterT = chSeg(p, 4, 0.34, 0.62);
       const pushT = chSeg(p, 5, 0.00, 0.52);
-      const cityScale = logZoom(0.32, 1.0, enterT) * logZoom(1.0, mobile ? 2.35 : 2.85, pushT);
+      const cityScale = logZoom(0.28, 1.0, enterT) * logZoom(1.0, mobile ? 2.35 : 2.85, pushT);
       const ax = destAnchor ? destAnchor[0] - vw * 0.5 : 0;
       const ay = destAnchor ? destAnchor[1] - vh * (mobile ? 0.41 : 0.44) : 0;
-      const cityOp = seg(enterT, 0.0, 0.40) * (p > ch(5.16) ? 1 - chSeg(p, 5, 0.16, 0.52) : 1);
+      const cityOp = seg(enterT, 0.0, 0.48) * (p > ch(5.16) ? 1 - chSeg(p, 5, 0.16, 0.52) : 1);
       if (isoCityRig) isoCityRig.style.transformOrigin = '49.68% 34.76%';
-      showEl(isoCityRig, true, cityOp, `translate3d(calc(-50% + ${lerp(ax, 0, enterT).toFixed(1)}px), calc(-50% + ${lerp(ay, 0, enterT).toFixed(1)}px), 0) scale(${cityScale.toFixed(3)})`);
+      showEl(isoCityRig, enterT > 0.01, cityOp, `translate3d(calc(-50% + ${lerp(ax, 0, enterT).toFixed(1)}px), calc(-50% + ${lerp(ay, 0, enterT).toFixed(1)}px), 0) scale(${cityScale.toFixed(3)})`);
       if (d.tram) {
-        const tTram = chSeg(p, 4, 0.00, 1.00);
+        const tTram = chSeg(p, 4, 0.34, 1.00);
         d.tram.style.transform = `translate3d(${lerp(-48.5, 64.1, tTram).toFixed(1)}px, ${lerp(28.0, -37.0, tTram).toFixed(1)}px, 0)`;
       }
     } else showEl(isoCityRig, false, 0);
@@ -308,7 +308,7 @@ export function createChoreographer() {
   // Ch 12 (Photo Flat-Lay): linear glide from Madrid, linear loupe sweep across entire chapter
   function flatlay(lyPhoto, photoWrap, p, vw, vh, mobile, landAnchor = null) {
     if (p <= ch(11.98) || p >= ch(13.52)) { setClip(lyPhoto, 'none'); showEl(lyPhoto, false, 0); return; }
-    const inT = chSeg(p, 12, 0.00, 0.46);
+    const inT = chSeg(p, 12, 0.24, 0.58);
     const pushIntoCafe = chSeg(p, 13, 0.00, 0.50);
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, true, seg(inT, 0.0, 0.44));

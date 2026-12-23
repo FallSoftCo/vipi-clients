@@ -1,4 +1,5 @@
 /* Real Natural Earth 110m orthographic spherical globe with zoom + exact city projection */
+import { drawDescentLayers } from './globe-descent.js?v=8a6d0ae59c68';
 
 const DEG = Math.PI / 180;
 
@@ -265,9 +266,9 @@ export class VipiGlobe {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Warm rim glow when zoomed near 1x
+    const fullBleed = R > Math.hypot(w, h) * 1.15;
     const glowAmt = Math.max(0, Math.min(1, state.highlightWave || 0));
-    if (glowAmt > 0.02 && (state.radiusScale || 1) < 2.2) {
+    if (!fullBleed && glowAmt > 0.02 && (state.radiusScale || 1) < 2.2) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R * (1.03 + 0.02 * glowAmt), 0, Math.PI * 2);
@@ -276,40 +277,43 @@ export class VipiGlobe {
       ctx.stroke();
       ctx.restore();
     }
-
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fillStyle = pal.ocean;
-    ctx.fill();
-    ctx.clip();
-
-    // Graticule meridians & parallels
-    ctx.strokeStyle = pal.graticule;
-    ctx.lineWidth = 1;
-    for (let lon = -150; lon <= 180; lon += 30) {
+    if (fullBleed) {
+      ctx.fillStyle = pal.ocean;
+      ctx.fillRect(0, 0, w, h);
+    } else {
       ctx.beginPath();
-      let pen = false;
-      for (let lat = -84; lat <= 84; lat += 6) {
-        const [x, y, z] = projectPoint(lon, lat, cosLat0, sinLat0, lam0);
-        if (z > 0) {
-          if (!pen) { ctx.moveTo(cx + x * R, cy + y * R); pen = true; }
-          else ctx.lineTo(cx + x * R, cy + y * R);
-        } else pen = false;
-      }
-      ctx.stroke();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = pal.ocean;
+      ctx.fill();
+      ctx.clip();
     }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      ctx.beginPath();
-      let pen = false;
-      for (let lon = -180; lon <= 180; lon += 6) {
-        const [x, y, z] = projectPoint(lon, lat, cosLat0, sinLat0, lam0);
-        if (z > 0) {
-          if (!pen) { ctx.moveTo(cx + x * R, cy + y * R); pen = true; }
-          else ctx.lineTo(cx + x * R, cy + y * R);
-        } else pen = false;
+
+    const gAlpha = fullBleed ? Math.max(0, 1 - (R - Math.hypot(w, h)) / (Math.hypot(w, h) * 1.4)) : 1;
+    if (gAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = gAlpha;
+      ctx.strokeStyle = pal.graticule;
+      ctx.lineWidth = 1;
+      for (let lon = -150; lon <= 180; lon += 30) {
+        ctx.beginPath();
+        let pen = false;
+        for (let lat = -84; lat <= 84; lat += 6) {
+          const [x, y, z] = projectPoint(lon, lat, cosLat0, sinLat0, lam0);
+          if (z > 0) { if (!pen) { ctx.moveTo(cx + x * R, cy + y * R); pen = true; } else ctx.lineTo(cx + x * R, cy + y * R); } else pen = false;
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let pen = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const [x, y, z] = projectPoint(lon, lat, cosLat0, sinLat0, lam0);
+          if (z > 0) { if (!pen) { ctx.moveTo(cx + x * R, cy + y * R); pen = true; } else ctx.lineTo(cx + x * R, cy + y * R); } else pen = false;
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // Real Natural Earth 110m countries
@@ -460,9 +464,10 @@ export class VipiGlobe {
         );
       });
     }
-    // Render all courier envelopes on top so no arc line slashes across a seal
+    // Render all courier envelopes on top, then clouds & 30° iso city-grid descent layers
     envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
       drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
     });
+    if (state.diveT > 0.04) drawDescentLayers(ctx, w, h, cx, cy, state.diveT, pal);
   }
 }
