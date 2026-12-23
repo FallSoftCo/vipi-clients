@@ -17,12 +17,12 @@ const DESK_ANCHORS = {
   6: { cx: 1228, y: 158, tipX: 1228, tipY: 230 },
 };
 const MOB_ANCHORS = {
-  1: { cx: 150, y: 274, tipX: 140, tipY: 350 },
-  2: { cx: 234, y: 384, tipX: 256, tipY: 460 },
-  3: { cx: 416, y: 274, tipX: 390, tipY: 350 },
-  4: { cx: 496, y: 384, tipX: 508, tipY: 460 },
-  5: { cx: 678, y: 274, tipX: 642, tipY: 350 },
-  6: { cx: 742, y: 384, tipX: 746, tipY: 460 },
+  1: { cx: 168, y: 468, tipX: 158, tipY: 544 },
+  2: { cx: 256, y: 568, tipX: 274, tipY: 644 },
+  3: { cx: 424, y: 468, tipX: 400, tipY: 544 },
+  4: { cx: 504, y: 568, tipX: 516, tipY: 644 },
+  5: { cx: 668, y: 468, tipX: 636, tipY: 544 },
+  6: { cx: 716, y: 568, tipX: 724, tipY: 644 },
 };
 
 function wireLanguagesDialog() {

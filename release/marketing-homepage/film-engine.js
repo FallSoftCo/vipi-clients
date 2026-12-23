@@ -1,8 +1,8 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=d5769230a6c1';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=6b7f1fce65d8';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=84b249f96acd';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -38,7 +38,7 @@ function syncFullBleedSvgFraming() {
   const isMob = window.innerWidth <= 768;
   const svg = document.querySelector('#slot-cafe > svg');
   if (svg) {
-    svg.setAttribute('viewBox', isMob ? '0 0 864 1152' : '0 0 1440 810');
+    svg.setAttribute('viewBox', isMob ? '0 0 864 1536' : '0 0 1440 810');
     svg.setAttribute('preserveAspectRatio', isMob ? 'xMidYMid meet' : 'xMidYMid slice');
   }
 }
@@ -199,7 +199,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       const capOp = beat === 0
         ? 0
         : beat === CAPTION_SPANS.length - 1
-          ? chSeg(p, 14, 0.52, 0.68)
+          ? chSeg(p, 14, 0.44, 0.60)
           : seg(u, 0.04, 0.14) * (1 - seg(u, 0.90, 0.99));
       capBox.style.opacity = capOp.toFixed(3);
       capBox.classList.toggle('is-finale', beat === CAPTION_SPANS.length - 1);
@@ -211,11 +211,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    const fabShown = p > ch(1.12) && p < ch(14.52);
+    const fabShown = p > ch(1.12) && p < ch(14.42);
     if (fab) fab.classList.toggle('is-shown', fabShown);
     if (langSwitch) {
       langSwitch.classList.toggle('has-fab', fabShown);
-      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.48));
+      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.38));
     }
 
     // === Globe state first (Phase 1: Ch 2–4 localized origin ascent + flight, Phase 2: Ch 11–12 pullback + worldwide fan-out + Madrid dive) ===

@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=ed88345866c8';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=91e65f1d2051';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=cec88d1a36e5';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -221,7 +221,7 @@ export function createChoreographer() {
       tram: byId('anim-tram'), cityBeacon: byId('anim-city-beacon'), curtainL: byId('anim-curtain-l'), curtainR: byId('anim-curtain-r'),
       homeSvg: document.querySelector('#portal-home-rig > svg'),
       readerPhone: byId('smartphone'),
-      mainPhotoFrame: byId('main-photo-frame'), flatlayMenu: document.querySelector('.flatlay-photo-menu'),
+      mainPhotoFrame: byId('main-photo-frame'), mainPhotoVec: byId('main-photo-vec'), flatlayMenu: document.querySelector('.flatlay-photo-menu'),
       flatlayNote: byId('photo-side'), flatlayFrame: byId('slot-flatlay'), livePill: document.querySelector('.live-compose-pill'),
       roomPlanes: { walls: byId('room-plane-walls'), win: byId('room-plane-window'), props: byId('room-plane-props'), rug: byId('room-plane-rug') },
       voiceBridge: byId('voice-bridge'), bridgePaths: qsa('#voice-bridge .bridge-wave'),

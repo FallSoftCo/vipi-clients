@@ -459,8 +459,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                 ("ch11_city_out", ch(11.24)),
                 ("ch11_fan", ch(11.82)),
                 ("ch12_dive", ch(12.60)),
-                ("ch13_photo", ch(13.70)),
-                ("ch14_mid", ch(14.28)),
+                ("ch13_photo", ch(13.68)),
+                ("ch13_vec", ch(13.95)),
+                ("ch14_mid", ch(14.32)),
                 ("ch14_fin", 0.995),
             ]
             for label, vw, vh, ua, scheme in [
@@ -599,6 +600,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                         grpPhotoOp: grpPhotoEl ? parseFloat(getComputedStyle(grpPhotoEl).opacity) : -1,
                         photoPe: photoLy ? getComputedStyle(photoLy).pointerEvents : '',
                         loupeOp: loupe ? parseFloat(getComputedStyle(loupe).opacity) : -1,
+                        photoVecOp: document.getElementById('main-photo-vec') ? parseFloat(getComputedStyle(document.getElementById('main-photo-vec')).opacity) : -1,
+                        flatlayFrameOp: document.getElementById('slot-flatlay') ? parseFloat(getComputedStyle(document.getElementById('slot-flatlay')).opacity) : -1,
+                        flatlayMenuOp: document.querySelector('.flatlay-photo-menu') ? parseFloat(getComputedStyle(document.querySelector('.flatlay-photo-menu')).opacity) : -1,
                         tags,
                         cafePar: document.querySelector('#slot-cafe > svg')?.getAttribute('preserveAspectRatio'),
                         finClip: finLy ? (finLy.style.clipPath || getComputedStyle(finLy).clipPath || '') : 'missing',
@@ -727,6 +731,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: FAB visibility wrong (hero={states['hero']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch14_fin']['fab']})")
                 if min(states["ch13_photo"]["tags"]) < 0.98 or len(states["ch13_photo"]["tags"]) != 4:
                     errors.append(f"{label}: photo tags incomplete/faded at ch13_photo: {states['ch13_photo']['tags']}")
+                if states["ch13_vec"]["photoVecOp"] < 0.98 or states["ch13_vec"]["flatlayMenuOp"] < 0.98:
+                    errors.append(f"{label}: vector transition must complete BEFORE frame/menu disappears (vec={states['ch13_vec']['photoVecOp']}, menu={states['ch13_vec']['flatlayMenuOp']})")
                 if label != "mobile" and states["ch13_photo"]["loupeOp"] > 0.05:
                     errors.append(f"{label}: loupe stayed visible over Libro at ch13_photo (op={states['ch13_photo']['loupeOp']})")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
