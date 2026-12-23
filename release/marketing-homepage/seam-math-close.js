@@ -211,10 +211,14 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     return Math.max(1.0, needTop, needBot, needLeft, needRight);
   };
 
-  // Velocity-matched, strictly monotonic handoff: ZERO upward bump, ZERO dead stop, ZERO scale-vs-translate sag!
-  const handoffP = mobile ? 14.10 : 14.14;
-  const zoomEndP = 14.52;
-  const handoffFrac = mobile ? 0 : (handoffP - 13.96) / (zoomEndP - 13.96);
+  // Velocity-matched, strictly monotonic, C¹-continuous handoff & crane-soft landing into the sunlit Madrid café.
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const softLand = (t) => (t <= 0.6 ? 1.25 * t : 1 - 1.5625 * (1 - t) * (1 - t));
+  const handoffP = mobile ? 14.08 : 14.12;
+  const zoomEndP = 14.78;
+  const d1 = handoffP - 13.96;
+  const d2 = zoomEndP - handoffP;
+  const handoffFrac = mobile ? 0 : (d1 * 1.25) / (d1 * 1.25 + d2);
   const targetCenterX = lerp(startX, finalTableX, handoffFrac);
   const targetCenterY = lerp(startY, finalTableY, handoffFrac);
   const rawMatchScale = mainInnerW / Math.max(1, cropW);
@@ -225,29 +229,29 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
   const expandScale = clamp(targetPhotoW / Math.max(1, mainInnerW), 1.0, 2.8);
 
   const expandT = seg(p, ch(13.96), ch(handoffP));
-  const zoomOutT = seg(p, ch(handoffP), ch(zoomEndP));
+  const zoomOutT = softLand(seg(p, ch(handoffP), ch(zoomEndP)));
   const inZoomOut = p > ch(handoffP);
   const curTableX = inZoomOut ? lerp(targetCenterX, finalTableX, zoomOutT) : lerp(startX, targetCenterX, expandT);
   const curTableY = inZoomOut ? lerp(targetCenterY, finalTableY, zoomOutT) : lerp(startY, targetCenterY, expandT);
   const curCafeScale = inZoomOut ? logZoom(startCafeScale, 1.0, zoomOutT) : (mainInnerW * logZoom(1.0, expandScale, expandT)) / Math.max(1, cropW);
   const curPhotoScale = inZoomOut ? (cropW * curCafeScale) / Math.max(1, mainInnerW) : logZoom(1.0, expandScale, expandT);
 
-  if (p <= ch(12.86) || p >= ch(handoffP + 0.09)) {
+  if (p <= ch(12.86) || p >= ch(handoffP + 0.32)) {
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, false, 0);
     if (lyPhoto) lyPhoto.style.pointerEvents = 'none';
   } else {
     // Strictly sequential:
     // 1) Flat-lay arrives (12.88..13.24) -> 2) Scan + labels (13.26..13.62) ->
-    // 3) Photo transitions 100% into vector INSIDE the frame BEFORE the frame disappears (13.76..13.94) ->
-    // 4) Menu/frame fade away (13.96..14.08) & rigid pixel-locked handoff directly into continuous café zoom-out!
+    // 3) Photo transitions 100% into vector INSIDE the frame BEFORE the frame disappears (13.72..13.94) ->
+    // 4) Menu/frame dissolve smoothly (13.96..14.16) & silk-smooth 0.24-ch crossfade into continuous café pullback!
     const inT = seg(p, ch(12.88), ch(13.24));
-    const vecInFrame = seg(p, ch(13.76), ch(13.94));
-    const handoffFade = 1 - seg(p, ch(handoffP + 0.04), ch(handoffP + 0.08));
+    const vecInFrame = smooth(seg(p, ch(13.72), ch(13.94)));
+    const handoffFade = 1 - smooth(seg(p, ch(handoffP + 0.14), ch(handoffP + 0.30)));
     const op = seg(inT, 0.0, 0.22) * handoffFade;
     setClip(lyPhoto, 'none');
     showEl(lyPhoto, op > 0.004, op);
-    if (lyPhoto) lyPhoto.style.pointerEvents = op > 0.5 && p < ch(13.76) ? 'auto' : 'none';
+    if (lyPhoto) lyPhoto.style.pointerEvents = op > 0.5 && p < ch(13.72) ? 'auto' : 'none';
     const ax = landAnchor ? landAnchor[0] - vw * 0.5 : 0;
     const ay = landAnchor ? landAnchor[1] - vh * (mobile ? 0.52 : 0.53) : 0;
     const sc = logZoom(0.06, 1.0, inT) * curPhotoScale;
@@ -258,8 +262,8 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     }
     if (photoWrap) photoWrap.style.transform = `translate3d(${(lerp(ax, 0, inT) + pOffX).toFixed(1)}px, ${(lerp(ay, 0, inT) + pOffY).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
     if (d?.mainPhotoVec) d.mainPhotoVec.style.opacity = vecInFrame.toFixed(3);
-    const sideOp = 1 - seg(p, ch(13.96), ch(14.08));
-    const tagFade = 1 - seg(p, ch(13.74), ch(13.84));
+    const sideOp = 1 - smooth(seg(p, ch(13.96), ch(14.16)));
+    const tagFade = 1 - smooth(seg(p, ch(13.72), ch(13.84)));
     if (d?.flatlayMenu) d.flatlayMenu.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayNote) d.flatlayNote.style.opacity = sideOp.toFixed(3);
     if (d?.flatlayFrame) d.flatlayFrame.style.opacity = sideOp.toFixed(3);
@@ -293,7 +297,7 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
     showEl(stageEl, false, 0);
     return { cafeBaseReady: false };
   }
-  const finOp = seg(p, ch(handoffP), ch(handoffP + 0.05));
+  const finOp = smooth(seg(p, ch(handoffP), ch(handoffP + 0.24)));
   setClip(lyFinale, 'none');
   showEl(lyFinale, finOp > 0.004, finOp);
   if (stageEl) {
@@ -316,12 +320,12 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
   slotCafe?.classList.toggle('is-active', finOn);
   (d?.cafeBubs || []).forEach((bub, i) => {
     if (!bub) return;
-    const bt = chSeg(p, 14, 0.48 + i * 0.02, 0.57 + i * 0.02);
+    const bt = smooth(chSeg(p, 14, 0.62 + i * 0.032, 0.74 + i * 0.032));
     bub.style.opacity = bt.toFixed(3);
     if (!inCafeLoop) bub.style.transform = `translate3d(0, ${lerp(12, 0, bt).toFixed(1)}px, 0) scale(${lerp(0.84, 1.0, bt).toFixed(3)})`;
   });
   if (finaleCta) {
-    const ct = chSeg(p, 14, 0.44, 0.60);
+    const ct = smooth(chSeg(p, 14, 0.56, 0.84));
     finaleCta.style.opacity = ct.toFixed(3);
     finaleCta.style.transform = `translate3d(0, ${lerp(18, 0, ct).toFixed(1)}px, 0)`;
   }

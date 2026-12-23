@@ -60,8 +60,14 @@ export function createZoomCanvases({ blockCanvas, homeCanvas, roomCanvas, reduce
       loadSprite(urls.isoHome),
       loadSprite(urls.isoRoom),
     ]);
-    if (seq !== loadSeq) return ready;
+    if (seq !== loadSeq) {
+      sb?.close?.(); ih?.close?.(); ir?.close?.();
+      return ready;
+    }
     if (sb && ih && ir) {
+      if (sprites.senderBlock && sprites.senderBlock !== sb) sprites.senderBlock.close?.();
+      if (sprites.isoHome && sprites.isoHome !== ih) sprites.isoHome.close?.();
+      if (sprites.isoRoom && sprites.isoRoom !== ir) sprites.isoRoom.close?.();
       sprites.senderBlock = sb;
       sprites.isoHome = ih;
       sprites.isoRoom = ir;
