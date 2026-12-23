@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
 import { VipiGlobe } from './globe-renderer.js?v=aee803ea3095';
-import { createChoreographer, clamp01, seg, easeIO, lerp, showEl, setClip } from './scene-choreography.js?v=82313f12ad06';
+import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, easeIO, lerp, showEl, setClip } from './scene-choreography.js?v=012078bf9e7c';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -13,7 +13,8 @@ export const LANGS = {
   ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', deep: 'سأحضر القهوة والخبز في طريقي.' },
 };
 
-const BEATS = [0.00, 0.096, 0.200, 0.268, 0.352, 0.525, 0.580, 0.645, 0.704, 0.782, 0.850, 0.916, 1.00];
+// Equal 1/14 chapter cadence: dot jumps land squarely on the settled read hold of each chapter
+const BEATS = Array.from({ length: N_CH }, (_, i) => (i === 0 ? 0 : i === N_CH - 1 ? 0.995 : (i + 0.64) / N_CH));
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function scramble(from, to, t) {
@@ -150,16 +151,17 @@ export function initFilm(clips = {}) {
     const rows = [
       ['', ''],
       ['Type in your language.', 'Your friends stay in theirs.'],
-      ['55 languages in one app.', 'Every highlighted country speaks a language you can learn here.'],
-      ['Private before it leaves your phone.', 'Our servers only carry a scrambled copy they can’t read.'],
-      ['Delivered straight to their phone.', 'Private all the way from your screen to theirs.'],
-      [`Translated into ${cfg.name}.`, 'Shallow swaps a few words. Deep translates the whole message.'],
-      ['Learn from real native voices.', 'Tap any word to hear a real speaker, or slow it down to 0.7×.'],
-      ['You learn faster when it matters.', 'Acquire new words naturally from friends you actually talk to.'],
-      ['Works in group chats too.', 'React, send voice notes, or share photos. Everyone learns in their own language.'],
-      ['One group chat. Separate locks.', 'Each friend’s phone unlocks and translates the message for them alone.'],
-      ['Every friend gets their own copy.', 'No central readable log — messages go straight to each person in the group.'],
-      ['Learn from photos you share.', 'Tap objects, menus, and signs to hear what they’re called.'],
+      ['55 languages in one app.', 'Pick any language you want to learn.'],
+      ['Locked on your phone.', 'Servers carry a copy they can’t read.'],
+      ['Across borders in seconds.', 'Private all the way to their city.'],
+      ['Straight to your friend.', 'No ads, tracking, or readable logs.'],
+      [`Translated into ${cfg.name}.`, 'Shallow swaps words. Deep translates all.'],
+      ['Learn from native voices.', 'Tap any word. Hear normal or 0.7×.'],
+      ['Learn faster in context.', 'Acquire new words from friends you know.'],
+      ['Works in group chats.', 'Voice notes, photos, and your own language.'],
+      ['One chat. Separate locks.', 'Each phone unlocks and translates alone.'],
+      ['A copy for every friend.', 'Sent privately to each person in the group.'],
+      ['Learn from shared photos.', 'Tap objects, menus, and signs to listen.'],
       ['', ''],
     ];
     if (capTitle) capTitle.textContent = rows[i][0];
@@ -175,35 +177,35 @@ export function initFilm(clips = {}) {
     const portrait = globe.isPortraitMobile();
     const maxPan = mobile ? 10 : 42;
 
-    let beat = 0;
-    for (let i = 0; i < BEATS.length; i += 1) { if (p >= BEATS[i] - 0.03) beat = i; }
+    const beat = Math.min(N_CH - 1, Math.floor(clamp01(p) * N_CH));
+    const u = clamp01(p) * N_CH - beat;
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      const inSeam = (p > 0.295 && p < 0.332) || (p > 0.442 && p < 0.500) || (p > 0.720 && p < 0.764) || p >= 0.946;
-      const capDim = (beat === 0 || beat === 12 || inSeam) ? 0 : 1;
-      capBox.style.opacity = String(capDim);
+      // Identical reading window inside every single captioned chapter (1..12)
+      const capOp = (beat === 0 || beat === N_CH - 1) ? 0 : seg(u, 0.16, 0.30) * (1 - seg(u, 0.88, 1.00));
+      capBox.style.opacity = capOp.toFixed(3);
     }
     if (rail) {
-      const hideRail = beat === 0 || beat === 12;
+      const hideRail = beat === 0 || beat === N_CH - 1;
       rail.style.opacity = hideRail ? '0' : '1';
       rail.style.pointerEvents = hideRail ? 'none' : 'auto';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.030));
-    if (fab) fab.classList.toggle('is-shown', p > 0.05 && p < 0.948);
+    if (fab) fab.classList.toggle('is-shown', p > ch(0.90) && p < ch(13.06));
 
-    // === Globe state first so desk / city / group hub / photo print lock onto live city coords ===
+    // === Globe state first (Ch 2–3 & Ch 11) so desk/city/hub/photo lock onto live city coords ===
     const gPhase1 = p < 0.5;
     let gLon = -70, gLat = 36, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false;
     let gSweep = 0, gDir = 1, gPanX = 0, gPanY = 0, gOp = 1, gFxFade = 1;
     let nycAnchor = null, destAnchor = null, hubAnchor = null, landAnchor = null;
 
-    if (gPhase1 && p > 0.124 && p < 0.346) {
+    if (gPhase1 && p > ch(1.98) && p < ch(4.44)) {
       gVis = true;
-      const enter = easeIO(seg(p, 0.126, 0.194));
-      const pan = easeIO(seg(p, 0.190, 0.280));
-      const dive = easeIO(seg(p, 0.272, 0.342));
-      gArc = easeIO(seg(p, 0.190, 0.272));
+      const enter = easeIO(chSeg(p, 2, 0.00, 0.42));
+      const pan = easeIO(chSeg(p, 3, 0.00, 0.78));
+      const dive = easeIO(chSeg(p, 4, 0.00, 0.42));
+      gArc = easeIO(chSeg(p, 3, 0.00, 0.76));
       gLon = lerp(-70, cfg.destLon, pan);
       gLat = lerp(36, cfg.destLat, pan);
       gRScale = lerp(1.88, 1.0, enter) * lerp(1.0, 3.25, dive);
@@ -214,7 +216,7 @@ export function initFilm(clips = {}) {
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
       gPanX = lerp(panXBase, vw * 0.5 - rawDest[0], dive * 0.85);
       gPanY = lerp(0, vh * (mobile ? 0.42 : 0.46) - rawDest[1], dive * 0.85);
-      gHl = easeIO(seg(p, 0.155, 0.215));
+      gHl = easeIO(chSeg(p, 2, 0.16, 0.76));
       gSweep = pan;
       gDir = 1;
       gFxFade = easeIO(seg(enter, 0.38, 1.0));
@@ -222,19 +224,17 @@ export function initFilm(clips = {}) {
       const nycPt = globe.projectCity('nyc', gLon, gLat, gRScale);
       nycAnchor = [nycPt[0] + gPanX, nycPt[1] + gPanY];
       destAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
-    } else if (!gPhase1 && p > 0.790 && p < 0.912) {
+    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.44)) {
       gVis = true;
-      const enter = easeIO(seg(p, 0.792, 0.844));
-      const pull = easeIO(seg(p, 0.796, 0.862));
-      const dive = easeIO(seg(p, 0.858, 0.908));
-      gLon = lerp(-34, -18, pull);
-      gLat = lerp(34, 30, pull);
-      gLon = lerp(gLon, -3.7, dive);
-      gLat = lerp(gLat, 40.4, dive);
+      const enter = easeIO(chSeg(p, 11, 0.00, 0.42));
+      const pull = easeIO(chSeg(p, 11, 0.08, 0.92));
+      const dive = easeIO(chSeg(p, 12, 0.00, 0.40));
+      gLon = lerp(lerp(-34, -18, pull), -3.7, dive);
+      gLat = lerp(lerp(34, 30, pull), 40.4, dive);
       gRScale = lerp(1.84, 0.92, enter) * lerp(1.0, 2.75, dive);
       gHl = 1;
-      gFan = easeIO(seg(p, 0.812, 0.870));
-      gEx = easeIO(seg(p, 0.822, 0.878));
+      gFan = easeIO(chSeg(p, 11, 0.18, 0.86));
+      gEx = easeIO(chSeg(p, 11, 0.28, 0.94));
       gSweep = pull;
       gDir = -1;
       const rawNyc = globe.projectCity('nyc', gLon, gLat, gRScale);
@@ -256,28 +256,28 @@ export function initFilm(clips = {}) {
     }
     choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, gFxFade, vh, portrait, gPanX, gPanY);
 
-    // === 0 -> 1 -> 2: Vertical Diorama Push -> Desk shrinks straight onto NYC pin ===
+    // === Ch 0 -> Ch 1 -> Ch 2 ===
     choreo.hero(lyTitle, p, vh);
     choreo.desk(lyCompose, pcMaya, p, vw, vh, nycAnchor);
-    const typedN = Math.round(seg(p, 0.064, 0.112) * MSG_TEXT.length);
-    if (momTyped) momTyped.textContent = p >= 0.114 ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
-    if (momCaret) momCaret.style.opacity = p >= 0.062 && p < 0.114 ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= 0.110); momSend.style.transform = `scale(${p >= 0.110 && p <= 0.128 ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < 0.114 ? 'Typing in English' : 'Sent · Locked on device';
+    const typedN = Math.round(chSeg(p, 1, 0.24, 0.78) * MSG_TEXT.length);
+    if (momTyped) momTyped.textContent = p >= ch(1.80) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+    if (momCaret) momCaret.style.opacity = p >= ch(1.22) && p < ch(1.80) ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.76)); momSend.style.transform = `scale(${p >= ch(1.76) && p <= ch(1.94) ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < ch(1.80) ? 'Typing in English' : 'Sent · Locked on device';
 
-    // === 4a & 4b: Floating City emerges from destination pin -> Townhouse emerges from rooftop beacon ===
+    // === Ch 4 (City) -> Ch 5 (Townhouse) ===
     choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, destAnchor);
 
-    // === 5 -> 8: Rectangular Glass Window Portal -> Persistent Room -> Reader/Brain -> Push-Nav -> Crane Up ===
-    const roomVis = p > 0.440 && p < 0.776;
+    // === Ch 6 (Translate) -> Ch 7 (Voice) -> Ch 8 (Brain) -> Ch 9 (Group Chat) ===
+    const roomVis = p > ch(5.98) && p < ch(10.36);
     if (roomVis) {
-      const craneOut = easeIO(seg(p, 0.722, 0.774));
+      const craneOut = easeIO(chSeg(p, 10, 0.00, 0.40));
       choreo.roomWindowPortal(lyRoom, p, vw, vh);
       showEl(lyRoom, true, 1, `translate3d(0, ${lerp(0, vh, craneOut).toFixed(1)}px, 0)`);
-      const phoneIn = easeIO(seg(p, 0.474, 0.504));
-      const dollyOut = easeIO(seg(p, 0.606, 0.634)) * (1 - easeIO(seg(p, 0.660, 0.686)));
-      const pipOpen = easeIO(seg(p, 0.554, 0.576)) * (1 - easeIO(seg(p, 0.598, 0.618)));
-      const push = easeIO(seg(p, 0.680, 0.706));
+      const phoneIn = easeIO(chSeg(p, 6, 0.24, 0.48));
+      const dollyOut = easeIO(chSeg(p, 8, 0.00, 0.34)) * (1 - easeIO(chSeg(p, 9, 0.00, 0.28)));
+      const pipOpen = easeIO(chSeg(p, 7, 0.06, 0.36)) * (1 - easeIO(chSeg(p, 8, 0.00, 0.22)));
+      const push = easeIO(chSeg(p, 9, 0.14, 0.42));
       const [handX, handY] = choreo.roomFx(roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, mobile);
 
       const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
@@ -290,19 +290,17 @@ export function initFilm(clips = {}) {
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
       if (pcGroup) { pcGroup.style.transform = `translate3d(${((1 - push) * 100).toFixed(1)}%, 0, 0)`; pcGroup.style.opacity = '1'; }
 
-      const pipSlide = mobile
-        ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)`
-        : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
+      const pipSlide = mobile ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
       showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
-      if (tapRing) { const tp = seg(p, 0.546, 0.568); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
+      if (tapRing) { const tp = chSeg(p, 7, 0.00, 0.22); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       if (recBubble) {
-        if (p < 0.512) {
+        if (p < ch(6.50)) {
           lastRecKey = 'dec';
-          recBubble.textContent = scramble(CIPHER, MSG_TEXT, seg(p, 0.468, 0.510));
+          recBubble.textContent = scramble(CIPHER, MSG_TEXT, chSeg(p, 6, 0.24, 0.50));
           if (recMode) recMode.textContent = 'Unlocked on phone';
           if (recState) recState.textContent = 'Unscrambling privately';
-        } else if (p < 0.534) {
+        } else if (p < ch(6.76)) {
           const k = `sh-${activeLang}`;
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`; }
           if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
@@ -314,31 +312,26 @@ export function initFilm(clips = {}) {
           if (recState) recState.textContent = 'Hold any message to read the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = easeIO(seg(p, 0.674, 0.692)).toFixed(3);
+      if (reactChip) reactChip.style.opacity = easeIO(chSeg(p, 9, 0.06, 0.24)).toFixed(3);
       if (grpVn) {
-        const vp = easeIO(seg(p, 0.688, 0.708));
+        const vp = easeIO(chSeg(p, 9, 0.28, 0.58));
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = easeIO(seg(p, 0.696, 0.716)); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = easeIO(chSeg(p, 9, 0.46, 0.78)); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
-        const sPop = easeIO(seg(p, 0.712, 0.728));
-        grpSend.classList.toggle('is-ready', p >= 0.710);
+        const sPop = easeIO(chSeg(p, 9, 0.78, 0.98));
+        grpSend.classList.toggle('is-ready', p >= ch(9.76));
         grpSend.style.transform = `translate3d(0, ${lerp(0, -18, sPop).toFixed(1)}px, 0) scale(${lerp(1, 0.92, sPop).toFixed(3)})`;
       }
     } else {
-      setClip(lyRoom, 'none');
-      showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0)');
+      setClip(lyRoom, 'none'); showEl(lyRoom, false, 0, 'translate3d(0, 0px, 0)');
       showEl(roomBackdrop, false, 0); showEl(profileRig, false, 0); showEl(phoneDeck, false, 0); showEl(pipCard, false, 0);
     }
 
-    // === 9 -> 10: Vertical crane-up seam -> 4-device hub shrinks onto globe origin ===
+    // === Ch 10 -> Ch 11 -> Ch 12 -> Ch 13 ===
     choreo.groupIso(lyGroupIso, groupIsoSlot, p, vw, vh, mobile, hubAnchor);
-
-    // === 10 -> 11: Attached café photo print lands from destination pin onto flat-lay desk ===
     choreo.flatlay(lyPhoto, photoWrap, p, vw, vh, mobile, landAnchor);
-
-    // === 11 -> 12: Step straight inside #main-photo-frame into Shared Café Room ===
     choreo.finale(lyFinale, slotCafe, finaleCta, p, vw, vh);
   }
 
