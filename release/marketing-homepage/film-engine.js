@@ -4,7 +4,7 @@ import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=ec171931d106';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
 import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=974e86cfe900';
-import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js';
+import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js?v=b4da2aca331d';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
