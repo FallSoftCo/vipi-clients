@@ -66,7 +66,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 1650vh; background: var(--bg); }
+.film-runway { position: relative; height: 2600vh; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 
@@ -97,7 +97,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .scroll-hint { margin-top: 1.2rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 
 /* Beat 1: True 30° Isometric Desk Scene + compact live typing pill */
-.layer--compose { z-index: 6; padding: 3.4rem 0 6.8rem; }
+.layer--compose { z-index: 9; padding: 3.4rem 0 6.8rem; background: transparent; }
 .desk-wrap { position: relative; width: min(760px, 92vw, calc((100svh - 270px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
 .desk-art-slot { width: 100%; height: 100%; }
 .live-compose-pill { position: absolute; left: 50%; top: calc(100% - 22px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.14rem 0.65rem; min-width: min(390px, 88vw); padding: 0.58rem 0.75rem 0.56rem 0.95rem; border-radius: 1rem; background: var(--surface); color: var(--ink); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); }
@@ -115,9 +115,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .globe-fx-slot { position: absolute; left: 50%; top: 48%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; will-change: transform, opacity; }
 
 /* Beats 4a & 4b: True 30° Isometric City Island & Townhouse Window Dive */
-.layer--portal { z-index: 9; }
-.iso-city-slot { position: absolute; left: 50%; top: 46%; width: min(840px, 92vw, calc((100svh - 220px) * 1.56)); aspect-ratio: 1280 / 820; will-change: transform; }
-.iso-home-slot { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 8svh; background: var(--bg); overflow: hidden; will-change: clip-path; }
+.layer--portal { z-index: 9; background: transparent; }
+.iso-city-slot { position: absolute; left: 50%; top: 46%; width: min(840px, 92vw, calc((100svh - 220px) * 1.56)); aspect-ratio: 1280 / 820; will-change: transform, opacity; }
+.iso-home-slot { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 8svh; background: transparent; overflow: hidden; will-change: transform, opacity; }
 .iso-home-slot > svg { width: min(720px, 90vw, calc((100svh - 220px) * 1.31)); height: auto; aspect-ratio: 1100 / 840; flex: none; will-change: transform; }
 .portal-curtain { display: none; }
 
@@ -176,12 +176,12 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .pip-speaker { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; }
 
 /* Beat 9: True 30° Isometric 4-Device Group Constellation (portrait 2×2 on mobile) */
-.layer--group-iso { z-index: 11; }
+.layer--group-iso { z-index: 11; background: transparent; }
 .group-iso-slot { width: min(1040px, 95vw, calc((100svh - 190px) * 1.66)); aspect-ratio: 1200 / 720; will-change: transform, opacity; }
 .group-iso-mobile { display: none; }
 
 /* Beat 11: Exact 1160×660 Flat-Lay Photo & Menu Immersion */
-.layer--photo { z-index: 13; padding: 3.4rem 1rem 4.2rem; }
+.layer--photo { z-index: 13; padding: 3.4rem 1rem 4.2rem; background: transparent; }
 .flatlay-stage { position: relative; width: min(1020px, 95vw, calc((100svh - 190px) * 1.757)); aspect-ratio: 1160 / 660; will-change: transform, opacity; }
 .flatlay-photo-main { position: absolute; left: 6.90%; top: 13.64%; width: 55.17%; height: 72.73%; z-index: 1; overflow: hidden; }
 .flatlay-photo-menu { position: absolute; left: 67.24%; top: 19.70%; width: 25.86%; height: 34.09%; z-index: 1; overflow: hidden; }

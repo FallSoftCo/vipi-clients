@@ -172,7 +172,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight"
                 )
                 states = {}
-                for frac in [0.00, 0.115, 0.165, 0.285, 0.362, 0.420, 0.482, 0.650, 0.720, 0.785, 0.865, 0.922, 0.990]:
+                for frac in [0.00, 0.100, 0.160, 0.250, 0.352, 0.432, 0.542, 0.648, 0.706, 0.785, 0.855, 0.920, 0.992]:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
                     page.wait_for_timeout(900 if frac >= 0.95 else 140)
                     states[frac] = page.evaluate("""() => {
@@ -190,7 +190,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                       }
                       const tags = [...document.querySelectorAll('.f-obj-tag')].map(el => parseFloat(getComputedStyle(el).opacity));
                       const ctaH2 = document.querySelector('#finale-cta h2')?.getBoundingClientRect();
+                      const circles = ['ly-globe', 'ly-portal', 'portal-home-rig', 'ly-group-iso', 'ly-photo', 'ly-finale']
+                        .filter(id => (document.getElementById(id)?.style.clipPath || '').includes('circle('));
                       return {
+                        circles,
                         typed: document.getElementById('f-mom-typed').textContent,
                         pillGap: pill && cap ? cap.top - pill.bottom : -999,
                         composeTf: document.getElementById('pc-maya').style.transform,
@@ -215,41 +218,43 @@ def runtime_checks() -> tuple[list[str], dict]:
                       };
                     }""")
 
-                if not states[0.115]["typed"]:
-                    errors.append(f"{label}: typing did not start by p=0.115")
+                if not states[0.100]["typed"]:
+                    errors.append(f"{label}: typing did not start by p=0.100")
                 min_gap = 6 if label == "mobile" else 12
-                if states[0.115]["pillGap"] < min_gap:
-                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.115]['pillGap']:.1f}px)")
-                if "scale(1)" in states[0.165]["composeTf"] or "translate3d" not in states[0.165]["composeTf"]:
-                    errors.append(f"{label}: compose desk did not shrink/move to NYC pin at p=0.165: {states[0.165]['composeTf']}")
-                if states[0.362]["cityVis"] != "visible":
-                    errors.append(f"{label}: iso city not visible at p=0.362")
-                if states[0.362]["beaconOp"] < 0.95 or states[0.362]["pinOp"] < 0.95:
-                    errors.append(f"{label}: city beacon/pin not solid at p=0.362 (beacon={states[0.362]['beaconOp']}, pin={states[0.362]['pinOp']})")
-                if states[0.420]["homeVis"] != "visible":
-                    errors.append(f"{label}: iso townhouse not visible at p=0.420")
-                for after in (0.482, 0.650, 0.865, 0.990):
+                if states[0.100]["pillGap"] < min_gap:
+                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.100]['pillGap']:.1f}px)")
+                if "scale(1)" in states[0.160]["composeTf"] or "translate3d" not in states[0.160]["composeTf"]:
+                    errors.append(f"{label}: compose desk did not shrink/move to NYC pin at p=0.160: {states[0.160]['composeTf']}")
+                if states[0.352]["cityVis"] != "visible":
+                    errors.append(f"{label}: iso city not visible at p=0.352")
+                if states[0.352]["beaconOp"] < 0.95 or states[0.352]["pinOp"] < 0.95:
+                    errors.append(f"{label}: city beacon/pin not solid at p=0.352 (beacon={states[0.352]['beaconOp']}, pin={states[0.352]['pinOp']})")
+                if states[0.432]["homeVis"] != "visible":
+                    errors.append(f"{label}: iso townhouse not visible at p=0.432")
+                for after in (0.542, 0.648, 0.855, 0.992):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
                         errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
-                if "コーヒー" not in states[0.482]["rec"]:
-                    errors.append(f"{label}: translation did not show コーヒー at p=0.482")
-                if states[0.650]["profileOp"] < 0.95 or states[0.650]["brainOp"] < 0.85:
-                    errors.append(f"{label}: reader/brain visibility too low at p=0.650 (profile={states[0.650]['profileOp']}, brain={states[0.650]['brainOp']})")
-                if states[0.720]["dmTf"] == states[0.720]["grpTf"] or "%" not in states[0.720]["dmTf"]:
-                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.720")
-                if states[0.785]["grpIsoOp"] < 0.90 or states[0.650]["grpIsoOp"] > 0.01 or states[0.922]["grpIsoOp"] > 0.01:
+                if "コーヒー" not in states[0.542]["rec"]:
+                    errors.append(f"{label}: translation did not show コーヒー at p=0.542")
+                if states[0.648]["profileOp"] < 0.95 or states[0.648]["brainOp"] < 0.85:
+                    errors.append(f"{label}: reader/brain visibility too low at p=0.648 (profile={states[0.648]['profileOp']}, brain={states[0.648]['brainOp']})")
+                if states[0.706]["dmTf"] == states[0.706]["grpTf"] or "%" not in states[0.706]["dmTf"]:
+                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.706")
+                if states[0.785]["grpIsoOp"] < 0.90 or states[0.648]["grpIsoOp"] > 0.01 or states[0.920]["grpIsoOp"] > 0.01:
                     errors.append(f"{label}: iso 4-device group layer visibility wrong")
-                if not states[0.285]["fab"] or states[0.990]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.285]['fab']}, end={states[0.990]['fab']})")
-                if min(states[0.922]["tags"]) < 0.98 or len(states[0.922]["tags"]) != 4:
-                    errors.append(f"{label}: photo tags incomplete/faded at p=0.922: {states[0.922]['tags']}")
+                if not states[0.250]["fab"] or states[0.992]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.250]['fab']}, end={states[0.992]['fab']})")
+                if min(states[0.920]["tags"]) < 0.98 or len(states[0.920]["tags"]) != 4:
+                    errors.append(f"{label}: photo tags incomplete/faded at p=0.920: {states[0.920]['tags']}")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
-                if states[0.990]["cafePar"] != want_par:
-                    errors.append(f"{label}: cafe preserveAspectRatio={states[0.990]['cafePar']!r}, expected {want_par!r}")
-                if not states[0.990]["finaleActive"] or min(states[0.990]["bubs"]) < 0.98:
-                    errors.append(f"{label}: finale bubbles missing/faded at p=0.990: active={states[0.990]['finaleActive']} bubs={states[0.990]['bubs']}")
-                if not states[0.990]["ctaInView"]:
+                if states[0.992]["cafePar"] != want_par:
+                    errors.append(f"{label}: cafe preserveAspectRatio={states[0.992]['cafePar']!r}, expected {want_par!r}")
+                if not states[0.992]["finaleActive"] or min(states[0.992]["bubs"]) < 0.98:
+                    errors.append(f"{label}: finale bubbles missing/faded at p=0.992: active={states[0.992]['finaleActive']} bubs={states[0.992]['bubs']}")
+                if not states[0.992]["ctaInView"]:
                     errors.append(f"{label}: finale CTA headline outside viewport")
+                if any(s["circles"] for s in states.values()):
+                    errors.append(f"{label}: circle() wipe detected: {[s['circles'] for s in states.values() if s['circles']]}")
                 if any(s["overflow"] for s in states.values()):
                     errors.append(f"{label}: horizontal overflow detected")
                 if any(s["broken"] for s in states.values()):
@@ -258,11 +263,11 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: console errors: {errs}")
                 report[label] = {
                     "span": span,
-                    "pillGap": round(states[0.115]["pillGap"], 1),
-                    "beaconPinOp": states[0.362]["pinOp"],
-                    "profileOp": states[0.650]["profileOp"],
-                    "bubs": states[0.990]["bubs"],
-                    "cafePar": states[0.990]["cafePar"],
+                    "pillGap": round(states[0.100]["pillGap"], 1),
+                    "beaconPinOp": states[0.352]["pinOp"],
+                    "profileOp": states[0.648]["profileOp"],
+                    "bubs": states[0.992]["bubs"],
+                    "cafePar": states[0.992]["cafePar"],
                 }
                 ctx.close()
 
