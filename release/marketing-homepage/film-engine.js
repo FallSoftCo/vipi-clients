@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
 import { VipiGlobe } from './globe-renderer.js?v=5529378f4f0b';
-import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, lerp, logZoom, showEl, setClip } from './scene-choreography.js?v=7b3d9c1330fa';
+import { createChoreographer, N_CH, ch, chSeg, clamp01, seg, lerp, logZoom, showEl, setClip } from './scene-choreography.js?v=6a98affa9ca5';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -13,7 +13,7 @@ export const LANGS = {
   ar: { name: 'Arabic', dir: 'rtl', clip: 'ar-qahwa', word: 'قهوة', rt: 'qahwa', bread: 'خبز', breadRt: 'khubz', city: 'cairo', destLon: 31.24, destLat: 30.04, speaker: 'Fenakhay', deep: 'سأحضر القهوة والخبز في طريقي.' },
 };
 
-// Equal 1/14 chapter cadence: dot jumps land squarely on the settled read hold of each chapter
+// Unified 13-chapter cadence: dot jumps land squarely inside each resting plateau
 const BEATS = Array.from({ length: N_CH }, (_, i) => (i === 0 ? 0 : i === N_CH - 1 ? 0.995 : (i + 0.64) / N_CH));
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -149,7 +149,6 @@ export function initFilm(clips = {}) {
 
   function captionFor(i, cfg) {
     const rows = [
-      ['', ''],
       ['Write in your own language.', 'Watch it lock before leaving your phone.'],
       ['Pick any of 55 languages.', 'Learn the one you’ve always wanted to understand.'],
       ['Private across every border.', 'Vipi only relays a scrambled copy no one can read.'],
@@ -181,32 +180,32 @@ export function initFilm(clips = {}) {
     const u = clamp01(p) * N_CH - beat;
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat, cfg); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      // Immediate linear fade matching scroll position; crisp readable hold for 80% of every chapter
-      const capOp = (beat === 0 || beat === N_CH - 1) ? 0 : seg(u, 0.08, 0.20) * (1 - seg(u, 0.88, 0.98));
+      // Ch 0 opens with Hero copy (caption appears once Hero glides out at u=0.22); Ch 1..11 steady hold
+      const capOp = beat === N_CH - 1 ? 0 : beat === 0 ? seg(u, 0.22, 0.34) * (1 - seg(u, 0.90, 0.99)) : seg(u, 0.08, 0.18) * (1 - seg(u, 0.90, 0.99));
       capBox.style.opacity = capOp.toFixed(3);
     }
     if (rail) {
-      const hideRail = beat === 0 || beat === N_CH - 1;
+      const hideRail = beat === N_CH - 1 || p < 0.012;
       rail.style.opacity = hideRail ? '0' : '1';
       rail.style.pointerEvents = hideRail ? 'none' : 'auto';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
-    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.024));
-    if (fab) fab.classList.toggle('is-shown', p > ch(0.55) && p < ch(13.06));
+    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / 0.020));
+    if (fab) fab.classList.toggle('is-shown', p > ch(0.45) && p < ch(12.06));
 
-    // === Globe state first (Ch 2–3 & Ch 11) — linear scroll tracking ===
+    // === Globe state first (Ch 1–2 & Ch 10–11) ===
     const gPhase1 = p < 0.5;
     let gLon = -70, gLat = 36, gRScale = 1, gHl = 0, gArc = 0, gFan = 0, gEx = 0, gVis = false, gDive = 0;
     let gSweep = 0, gDir = 1, gPanX = 0, gPanY = 0, gOp = 1, gFxFade = 1;
     let nycAnchor = null, destAnchor = null, hubAnchor = null, landAnchor = null;
 
-    if (gPhase1 && p > ch(1.98) && p < ch(4.66)) {
+    if (gPhase1 && p > ch(0.98) && p < ch(3.52)) {
       gVis = true;
-      const enter = chSeg(p, 2, 0.00, 0.54);
-      const pan = chSeg(p, 3, 0.00, 0.95);
-      const dive = chSeg(p, 4, 0.00, 0.62);
+      const enter = chSeg(p, 1, 0.00, 0.36);
+      const pan = chSeg(p, 2, 0.00, 0.48);
+      const dive = chSeg(p, 3, 0.00, 0.48);
       gDive = dive;
-      gArc = chSeg(p, 3, 0.00, 0.92);
+      gArc = chSeg(p, 2, 0.00, 0.46);
       gLon = lerp(-70, cfg.destLon, pan);
       gLat = lerp(36, cfg.destLat, pan);
       gRScale = logZoom(1.88, 1.0, enter) * logZoom(1.0, 14.0, dive);
@@ -217,7 +216,7 @@ export function initFilm(clips = {}) {
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
       gPanX = panXBase * (1 - dive);
       gPanY = 0;
-      gHl = chSeg(p, 2, 0.10, 0.92);
+      gHl = chSeg(p, 1, 0.08, 0.44);
       gSweep = pan;
       gDir = 1;
       gFxFade = seg(enter, 0.35, 1.0) * (1 - seg(dive, 0.08, 0.36));
@@ -225,18 +224,18 @@ export function initFilm(clips = {}) {
       const nycPt = globe.projectCity('nyc', gLon, gLat, gRScale);
       nycAnchor = [nycPt[0] + gPanX, nycPt[1] + gPanY];
       destAnchor = [rawDest[0] + gPanX, rawDest[1] + gPanY];
-    } else if (!gPhase1 && p > ch(10.98) && p < ch(12.60)) {
+    } else if (!gPhase1 && p > ch(9.98) && p < ch(11.46)) {
       gVis = true;
-      const enter = chSeg(p, 11, 0.00, 0.52);
-      const pull = chSeg(p, 11, 0.00, 1.00);
-      const dive = chSeg(p, 12, 0.00, 0.56);
+      const enter = chSeg(p, 10, 0.00, 0.40);
+      const pull = chSeg(p, 10, 0.00, 0.46);
+      const dive = chSeg(p, 11, 0.00, 0.40);
       gDive = dive;
       gLon = lerp(lerp(-34, -18, pull), -3.7, dive);
       gLat = lerp(lerp(34, 30, pull), 40.4, dive);
       gRScale = logZoom(1.84, 0.92, enter) * logZoom(1.0, 10.5, dive);
       gHl = 1;
-      gFan = chSeg(p, 11, 0.16, 0.94);
-      gEx = chSeg(p, 11, 0.26, 0.98);
+      gFan = chSeg(p, 10, 0.10, 0.46);
+      gEx = chSeg(p, 10, 0.16, 0.50);
       gSweep = pull;
       gDir = -1;
       const rawNyc = globe.projectCity('nyc', gLon, gLat, gRScale);
@@ -258,38 +257,38 @@ export function initFilm(clips = {}) {
     }
     choreo.globeFx(globeFxSlot, gVis, gRScale, globe.baseRadius() / 200, p, gSweep, gDir, gFxFade, vh, portrait, gPanX, gPanY);
 
-    // === Ch 0 -> Ch 1 -> Ch 2 (visible typing -> send -> scramble to cipher!) ===
+    // === Ch 0: Unified Hero + Desk (types -> taps send -> scrambles to cipher -> holds!) ===
     choreo.hero(lyTitle, p, vh);
-    choreo.desk(lyCompose, pcMaya, p, vw, vh, nycAnchor);
+    choreo.desk(lyCompose, pcMaya, p, vw, vh, mobile, nycAnchor);
     if (momTyped) {
       const momTextWrap = momTyped.parentElement;
-      if (p < ch(1.60)) {
-        const typedN = Math.round(chSeg(p, 1, 0.00, 0.52) * MSG_TEXT.length);
-        momTyped.textContent = p >= ch(1.52) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
+      if (p < ch(0.62)) {
+        const typedN = Math.round(chSeg(p, 0, 0.22, 0.54) * MSG_TEXT.length);
+        momTyped.textContent = p >= ch(0.54) ? MSG_TEXT : (p < ch(0.22) ? 'Grabbing coffee…' : MSG_TEXT.slice(0, typedN));
         momTextWrap?.classList.remove('is-cipher');
       } else {
-        const encT = chSeg(p, 1, 0.60, 0.88);
+        const encT = chSeg(p, 0, 0.62, 0.84);
         momTyped.textContent = encT >= 0.99 ? CIPHER : scramble(MSG_TEXT, CIPHER, encT);
         momTextWrap?.classList.toggle('is-cipher', encT > 0.08);
       }
     }
-    if (momCaret) momCaret.style.opacity = p >= ch(1.00) && p < ch(1.52) ? '1' : '0';
-    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(1.50)); momSend.style.transform = `scale(${p >= ch(1.50) && p <= ch(1.68) ? 0.84 : 1})`; }
-    if (momState) momState.textContent = p < ch(1.52) ? 'Typing in English' : p < ch(1.62) ? 'Sending…' : 'Locked before leaving phone';
+    if (momCaret) momCaret.style.opacity = p < ch(0.54) ? '1' : '0';
+    if (momSend) { momSend.classList.toggle('is-ready', p >= ch(0.52)); momSend.style.transform = `scale(${p >= ch(0.52) && p <= ch(0.66) ? 0.84 : 1})`; }
+    if (momState) momState.textContent = p < ch(0.54) ? 'Typing in English' : p < ch(0.64) ? 'Sending…' : 'Locked before leaving phone';
 
-    // === Ch 4 (City) -> Ch 5 (Townhouse) ===
+    // === Ch 3 (City) -> Ch 4 (Townhouse) ===
     choreo.portal(lyPortal, isoCityRig, homeRig, p, vw, vh, mobile, destAnchor);
 
-    // === Ch 6 (Translate) -> Ch 7 (Voice) -> Ch 8 (Brain) -> Ch 9 (Group Chat) ===
-    const roomVis = p > ch(5.98) && p < ch(10.50);
+    // === Ch 5 (Decrypt) -> Ch 6 (Translate + Voice) -> Ch 7 (Brain) -> Ch 8 (Group Chat) ===
+    const roomVis = p > ch(4.98) && p < ch(9.36);
     if (roomVis) {
-      const craneOut = chSeg(p, 10, 0.00, 0.48);
+      const craneOut = chSeg(p, 9, 0.00, 0.34);
       choreo.roomWindowPortal(lyRoom, p, vw, vh);
       showEl(lyRoom, true, 1, `translate3d(0, ${lerp(0, vh, craneOut).toFixed(1)}px, 0)`);
-      const phoneIn = chSeg(p, 6, 0.14, 0.34);
-      const dollyOut = chSeg(p, 8, 0.00, 0.45) * (1 - chSeg(p, 9, 0.00, 0.32));
-      const pipOpen = chSeg(p, 7, 0.04, 0.42) * (1 - chSeg(p, 8, 0.00, 0.28));
-      const push = chSeg(p, 9, 0.14, 0.52);
+      const phoneIn = chSeg(p, 5, 0.14, 0.28);
+      const dollyOut = chSeg(p, 7, 0.00, 0.32) * (1 - chSeg(p, 8, 0.00, 0.26));
+      const pipOpen = chSeg(p, 6, 0.06, 0.28) * (1 - chSeg(p, 7, 0.00, 0.22));
+      const push = chSeg(p, 8, 0.10, 0.36);
       const [handX, handY] = choreo.roomFx(roomBackdrop, profileRig, p, vw, vh, pipOpen, dollyOut, mobile);
 
       const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
@@ -304,54 +303,48 @@ export function initFilm(clips = {}) {
 
       const pipSlide = mobile ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
       showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
-      if (tapRing) { const tp = chSeg(p, 7, 0.00, 0.26); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
+      if (tapRing) { const tp = chSeg(p, 6, 0.00, 0.20); tapRing.style.opacity = String(Math.sin(tp * Math.PI) * 0.85); tapRing.style.transform = `scale(${lerp(0.5, 1.85, tp).toFixed(2)})`; }
 
       if (recBubble) {
-        if (p < ch(6.46)) {
-          lastRecKey = 'cipher';
-          recBubble.textContent = CIPHER;
-          recBubble.classList.add('is-cipher');
-          recBubble.classList.remove('is-unlocking');
+        if (p < ch(5.48)) {
+          lastRecKey = 'cipher'; recBubble.textContent = CIPHER;
+          recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
           if (recMode) recMode.textContent = 'Locked copy arrived';
           if (recState) recState.textContent = 'Unreadable gibberish until unlocked';
-        } else if (p < ch(6.82)) {
-          const decT = chSeg(p, 6, 0.46, 0.82);
-          lastRecKey = 'dec';
-          recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
-          recBubble.classList.toggle('is-cipher', decT < 0.18);
-          recBubble.classList.toggle('is-unlocking', decT >= 0.18);
+        } else if (p < ch(5.80)) {
+          const decT = chSeg(p, 5, 0.48, 0.80);
+          lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
+          recBubble.classList.toggle('is-cipher', decT < 0.16);
+          recBubble.classList.toggle('is-unlocking', decT >= 0.16);
           if (recMode) recMode.textContent = 'Unlocking on phone…';
           if (recState) recState.textContent = `Turning back into plain words (${Math.round(decT * 100)}%)`;
-        } else if (p < ch(6.92)) {
-          lastRecKey = 'en';
-          recBubble.textContent = MSG_TEXT;
+        } else if (p < ch(6.00)) {
+          lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
           recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (recMode) recMode.textContent = 'Unlocked privately';
           if (recState) recState.textContent = 'Now translating on your phone…';
-        } else if (p < ch(7.42)) {
-          const k = `sh-${activeLang}`;
-          recBubble.classList.remove('is-cipher', 'is-unlocking');
+        } else if (p < ch(6.58)) {
+          const k = `sh-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `Grabbing <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span> on my way.`; }
           if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
           if (recState) recState.textContent = 'Key words swap inside your chat';
         } else {
-          const k = `dp-${activeLang}`;
-          recBubble.classList.remove('is-cipher', 'is-unlocking');
+          const k = `dp-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
           if (recMode) recMode.textContent = `${cfg.name} · Deep`;
           if (recState) recState.textContent = 'Hold any message to read the original';
         }
       }
-      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.04, 0.24).toFixed(3);
+      if (reactChip) reactChip.style.opacity = chSeg(p, 8, 0.04, 0.18).toFixed(3);
       if (grpVn) {
-        const vp = chSeg(p, 9, 0.30, 0.62);
+        const vp = chSeg(p, 8, 0.22, 0.36);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = chSeg(p, 9, 0.50, 0.84); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = chSeg(p, 8, 0.30, 0.44); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
-        const sPop = chSeg(p, 9, 0.80, 1.00);
-        grpSend.classList.toggle('is-ready', p >= ch(9.78));
+        const sPop = chSeg(p, 8, 0.86, 1.00);
+        grpSend.classList.toggle('is-ready', p >= ch(8.84));
         grpSend.style.transform = `translate3d(0, ${lerp(0, -18, sPop).toFixed(1)}px, 0) scale(${lerp(1, 0.92, sPop).toFixed(3)})`;
       }
     } else {

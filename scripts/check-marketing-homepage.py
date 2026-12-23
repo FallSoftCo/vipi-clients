@@ -39,6 +39,7 @@ BANNED_EXCHANGE_COPY = re.compile(
 )
 BANNED_FAKE_MODE = re.compile(r"\bMedium\b")
 EXPECTED_SCENE_COUNT = 11
+EXPECTED_HYDRATED_COUNT = 10  # scene-00-hero.svg retired in favor of unified Hero+Desk opening
 
 
 def static_checks() -> list[str]:
@@ -163,7 +164,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                   const dups = Object.entries(counts).filter(([, c]) => c > 1);
                   return { total: slots.length, missing, dups };
                 }""")
-                if hydration["total"] != EXPECTED_SCENE_COUNT or hydration["missing"]:
+                if hydration["total"] != EXPECTED_HYDRATED_COUNT or hydration["missing"]:
                     errors.append(f"{label}: SVG hydration failed: {hydration}")
                 if hydration["dups"]:
                     errors.append(f"{label}: duplicate live DOM IDs: {hydration['dups']}")
@@ -172,8 +173,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight"
                 )
                 states = {}
-                # Uniform 1/14 chapter probe centers (u ≈ 0.64 inside every chapter)
-                for frac in [0.000, 0.118, 0.188, 0.260, 0.332, 0.404, 0.474, 0.546, 0.618, 0.688, 0.760, 0.832, 0.902, 0.992]:
+                # Uniform 1/13 chapter probe centers (u ≈ 0.64 inside every resting plateau)
+                for frac in [0.000, 0.049, 0.126, 0.203, 0.280, 0.357, 0.434, 0.511, 0.588, 0.665, 0.742, 0.819, 0.896, 0.992]:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
                     page.wait_for_timeout(900 if frac >= 0.95 else 140)
                     states[frac] = page.evaluate("""() => {
@@ -220,39 +221,39 @@ def runtime_checks() -> tuple[list[str], dict]:
                       };
                     }""")
 
-                if not states[0.118]["typed"]:
-                    errors.append(f"{label}: typing did not start by p=0.118")
+                if not states[0.049]["typed"]:
+                    errors.append(f"{label}: typing did not start by p=0.049")
                 min_gap = 6 if label == "mobile" else 12
-                if states[0.118]["pillGap"] < min_gap:
-                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.118]['pillGap']:.1f}px)")
-                for cap_f in (0.118, 0.188, 0.260, 0.332, 0.404, 0.474, 0.546, 0.618, 0.688, 0.760, 0.832, 0.902):
+                if states[0.049]["pillGap"] < min_gap:
+                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.049]['pillGap']:.1f}px)")
+                for cap_f in (0.049, 0.126, 0.203, 0.280, 0.357, 0.434, 0.511, 0.588, 0.665, 0.742, 0.819, 0.896):
                     if states[cap_f]["capOp"] < 0.98:
                         errors.append(f"{label}: caption not settled at p={cap_f} (capOp={states[cap_f]['capOp']})")
                 if states[0.000]["capOp"] > 0.01 or states[0.992]["capOp"] > 0.01:
                     errors.append(f"{label}: caption leaked onto hero/finale")
-                if states[0.332]["cityVis"] != "visible":
-                    errors.append(f"{label}: iso city not visible at p=0.332")
-                if states[0.332]["beaconOp"] < 0.95 or states[0.332]["pinOp"] < 0.95:
-                    errors.append(f"{label}: city beacon/pin not solid at p=0.332 (beacon={states[0.332]['beaconOp']}, pin={states[0.332]['pinOp']})")
-                if states[0.404]["homeVis"] != "visible":
-                    errors.append(f"{label}: iso townhouse not visible at p=0.404")
-                for after in (0.474, 0.618, 0.832, 0.992):
+                if states[0.280]["cityVis"] != "visible":
+                    errors.append(f"{label}: iso city not visible at p=0.280")
+                if states[0.280]["beaconOp"] < 0.95 or states[0.280]["pinOp"] < 0.95:
+                    errors.append(f"{label}: city beacon/pin not solid at p=0.280 (beacon={states[0.280]['beaconOp']}, pin={states[0.280]['pinOp']})")
+                if states[0.357]["homeVis"] != "visible":
+                    errors.append(f"{label}: iso townhouse not visible at p=0.357")
+                for after in (0.434, 0.588, 0.819, 0.992):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
                         errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
-                if "Unlock" not in states[0.474]["rec"] and states[0.474]["rec"] == "Grabbing coffee and bread on my way.":
-                    errors.append(f"{label}: Ch 6 finished unscrambling too early at p=0.474: {states[0.474]['rec']!r}")
-                if "コーヒー" not in states[0.546]["rec"]:
-                    errors.append(f"{label}: translation did not show コーヒー at p=0.546: {states[0.546]['rec']!r}")
-                if states[0.618]["profileOp"] < 0.95 or states[0.618]["brainOp"] < 0.85:
-                    errors.append(f"{label}: reader/brain visibility too low at p=0.618 (profile={states[0.618]['profileOp']}, brain={states[0.618]['brainOp']})")
-                if states[0.688]["dmTf"] == states[0.688]["grpTf"] or "%" not in states[0.688]["dmTf"]:
-                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.688")
-                if states[0.760]["grpIsoOp"] < 0.90 or states[0.618]["grpIsoOp"] > 0.01 or states[0.902]["grpIsoOp"] > 0.01:
+                if states[0.434]["rec"] == "Grabbing coffee and bread on my way.":
+                    errors.append(f"{label}: Ch 5 finished unscrambling too early at p=0.434: {states[0.434]['rec']!r}")
+                if "コーヒー" not in states[0.511]["rec"]:
+                    errors.append(f"{label}: translation did not show コーヒー at p=0.511: {states[0.511]['rec']!r}")
+                if states[0.588]["profileOp"] < 0.95 or states[0.588]["brainOp"] < 0.85:
+                    errors.append(f"{label}: reader/brain visibility too low at p=0.588 (profile={states[0.588]['profileOp']}, brain={states[0.588]['brainOp']})")
+                if states[0.665]["dmTf"] == states[0.665]["grpTf"] or "%" not in states[0.665]["dmTf"]:
+                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.665")
+                if states[0.742]["grpIsoOp"] < 0.90 or states[0.588]["grpIsoOp"] > 0.01 or states[0.896]["grpIsoOp"] > 0.01:
                     errors.append(f"{label}: iso 4-device group layer visibility wrong")
-                if not states[0.260]["fab"] or states[0.992]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.260]['fab']}, end={states[0.992]['fab']})")
-                if min(states[0.902]["tags"]) < 0.98 or len(states[0.902]["tags"]) != 4:
-                    errors.append(f"{label}: photo tags incomplete/faded at p=0.902: {states[0.902]['tags']}")
+                if not states[0.203]["fab"] or states[0.992]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.203]['fab']}, end={states[0.992]['fab']})")
+                if min(states[0.896]["tags"]) < 0.98 or len(states[0.896]["tags"]) != 4:
+                    errors.append(f"{label}: photo tags incomplete/faded at p=0.896: {states[0.896]['tags']}")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
                 if states[0.992]["cafePar"] != want_par:
                     errors.append(f"{label}: cafe preserveAspectRatio={states[0.992]['cafePar']!r}, expected {want_par!r}")
@@ -270,9 +271,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: console errors: {errs}")
                 report[label] = {
                     "span": span,
-                    "pillGap": round(states[0.118]["pillGap"], 1),
-                    "beaconPinOp": states[0.332]["pinOp"],
-                    "profileOp": states[0.618]["profileOp"],
+                    "pillGap": round(states[0.049]["pillGap"], 1),
+                    "beaconPinOp": states[0.280]["pinOp"],
+                    "profileOp": states[0.588]["profileOp"],
                     "bubs": states[0.992]["bubs"],
                     "cafePar": states[0.992]["cafePar"],
                 }

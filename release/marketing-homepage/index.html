@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=9b45a57958c2" />
+    <link rel="stylesheet" href="/home.css?v=8528e8c8dc67" />
     <link rel="stylesheet" href="/scenes.css?v=96d89d21b6fe" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=5529378f4f0b" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=7b3d9c1330fa" />
-    <link rel="modulepreload" href="/film-engine.js?v=e16a88944da7" />
-    <script type="module" src="/home.js?v=d003fe91d3b2"></script>
+    <link rel="modulepreload" href="/scene-choreography.js?v=6a98affa9ca5" />
+    <link rel="modulepreload" href="/film-engine.js?v=03588708687e" />
+    <script type="module" src="/home.js?v=b9f9a51467d5"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -54,9 +54,8 @@
             </div>
           </header>
 
-          <!-- Beat 0: Morning Hero Frame (scene-00-hero.svg framing calm center) -->
+          <!-- Ch 0: Unified Opening Hero + Living Desk Vignette (zero empty poster gap) -->
           <div class="layer layer--title" id="ly-title">
-            <div class="svg-slot hero-art-slot" id="slot-hero" data-svg-src="/assets/scenes/scene-00-hero.svg?v=a1c149b4850d" aria-hidden="true"></div>
             <div class="hero-copy">
               <h1 id="headline">Fluency with friends.</h1>
               <p class="hero-explainer" id="hero-explainer">Your friends are now bilingual.</p>
@@ -309,20 +308,19 @@
 
           <nav class="film-rail" aria-label="Story chapters">
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
-            <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Title"></button>
-            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write message"></button>
-            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="55 languages globe"></button>
-            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Encrypted flight"></button>
-            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Destination city"></button>
-            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Friend's home"></button>
-            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Translate"></button>
-            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Native voice"></button>
-            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Glowing brain"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Group chat"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Separate locks"></button>
-            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Group fan-out"></button>
-            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Photo immersion"></button>
-            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Together in the café"></button>
+            <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Write &amp; lock"></button>
+            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="55 languages globe"></button>
+            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Private flight"></button>
+            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Destination city"></button>
+            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Friend's home"></button>
+            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Unlock on phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Translate &amp; native voices"></button>
+            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Glowing brain"></button>
+            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Group chat"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Separate locks"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group fan-out"></button>
+            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Photo immersion"></button>
+            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Together in the café"></button>
           </nav>
         </div>
       </section>
