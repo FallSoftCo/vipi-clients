@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=c992789a8640" />
+    <link rel="stylesheet" href="/home.css?v=3b6ca377f9ca" />
     <link rel="stylesheet" href="/scenes.css?v=faca46a8640b" />
-    <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
+    <link rel="stylesheet" href="/scene-animations.css?v=08e1e3d28e8f" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=0f82ee176de9" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=2afe82b4b089" />
-    <link rel="modulepreload" href="/film-engine.js?v=c7c0a1f76887" />
-    <script type="module" src="/home.js?v=acb8fd5f63ab"></script>
+    <link rel="modulepreload" href="/scene-choreography.js?v=f45d71073668" />
+    <link rel="modulepreload" href="/film-engine.js?v=e59fbfc7cada" />
+    <script type="module" src="/home.js?v=6983032b7ac3"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -62,7 +62,7 @@
                   <span class="store-btn-copy"><small>Google Play</small><strong>Get on Android</strong></span>
                 </a>
               </div>
-              <p class="scroll-hint" id="film-scroll-hint">Scroll ↓</p>
+              <p class="scroll-hint" id="film-scroll-hint" role="button" tabindex="0" aria-label="Scroll to start the story">Scroll ↓</p>
             </div>
           </div>
 
@@ -72,9 +72,9 @@
             <div class="svg-slot sender-block-slot" id="sender-block-rig" data-svg-src="/assets/scenes/scene-01b-sender-block.svg" aria-hidden="true"></div>
             <div class="desk-wrap" id="pc-maya">
               <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=735722688300" aria-hidden="true"></div>
-              <div class="live-compose-pill">
+              <div class="live-compose-pill" id="live-compose-pill" role="button" tabindex="0" aria-label="Tap to write and send a message to Maya">
                 <span class="cp-meta"><img class="phone-app-logo" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="20" height="20" decoding="async" />You → Maya</span>
-                <span class="cp-text" data-empty="1" data-placeholder="Say something to Maya…"><span class="cp-bg-mint" id="f-mom-mint" aria-hidden="true"></span><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
+                <span class="cp-text" data-empty="1" data-placeholder="Say something to Maya…"><span class="cp-bg-mint" id="f-mom-mint" aria-hidden="true"></span><span id="f-mom-typed"></span><span class="caret is-blinking" id="f-mom-caret" aria-hidden="true"></span></span>
                 <span class="send-dot" id="f-mom-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                 <span class="cp-state" id="f-mom-state">Typing…</span>
               </div>
@@ -130,9 +130,9 @@
                         <span class="react-chip" id="f-react-chip">♥</span>
                       </div>
                     </div>
-                    <div class="phone-composer-bar" aria-hidden="true">
+                    <div class="phone-composer-bar" id="dm-composer-bar" role="button" tabindex="0" aria-label="Continue story">
                       <span class="composer-hint">Message You…</span>
-                      <span class="composer-dot"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+                      <span class="composer-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                     </div>
                     <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
                   </div>
@@ -153,9 +153,9 @@
                         <span class="send-dot grp-send" id="f-grp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                       </div>
                     </div>
-                    <div class="phone-composer-bar" aria-hidden="true">
+                    <div class="phone-composer-bar" id="grp-composer-bar" role="button" tabindex="0" aria-label="Send photo to Madrid Trip and continue story">
                       <span class="composer-hint">Message Madrid Trip…</span>
-                      <span class="composer-dot"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+                      <span class="composer-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                     </div>
                   </div>
                 </div>

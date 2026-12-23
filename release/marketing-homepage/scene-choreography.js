@@ -1,5 +1,5 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=af5d4fa48a52';
 import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=ee7424cffdd3';
 
 export const CH_WEIGHTS = [55, 445, 420, 410, 410, 410, 450, 480, 500, 450, 480, 440, 400, 450, 560];
@@ -277,4 +277,30 @@ export function createChoreographer(zoomCanvases = null) {
     groupCarriers: (carrierEls, p, vw, vh, hubAnchor = null) => groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, H),
     flatlayToCafe: (lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, landAnchor = null, inCafeLoop = false) => flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, cache(), p, vw, vh, mobile, landAnchor, H, inCafeLoop),
   };
+}
+
+export function bindStoryTaps({ scrollHint, composePill, deskSlot, dmComposer, grpComposer, grpPhoto, recBubble, getP, jumpToP }) {
+  const onActivate = (el, fn) => {
+    if (!el) return;
+    el.addEventListener('click', (e) => { if (!e.defaultPrevented) fn(e); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
+  };
+  onActivate(scrollHint, () => { if (getP() < ch(1.06)) jumpToP(BEATS[1]); });
+  const advanceDesk = () => {
+    const p = getP();
+    if (p < ch(1.34)) jumpToP(BEATS[2]);
+    else if (p < ch(2.05)) jumpToP(BEATS[3]);
+  };
+  onActivate(composePill, advanceDesk);
+  onActivate(deskSlot, advanceDesk);
+  onActivate(dmComposer, () => {
+    const p = getP();
+    if (p < ch(7.15)) jumpToP(BEATS[8]);
+    else if (p < ch(8.15)) jumpToP(BEATS[9]);
+    else if (p < ch(9.35)) jumpToP(BEATS[10]);
+  });
+  const advanceGroup = () => { const p = getP(); if (p >= ch(9.20) && p < ch(10.60)) jumpToP(BEATS[13]); };
+  onActivate(grpComposer, advanceGroup);
+  onActivate(grpPhoto, advanceGroup);
+  recBubble?.addEventListener('click', () => { const p = getP(); if (p >= ch(5.90) && p < ch(6.95)) jumpToP(ch(7.20)); });
 }

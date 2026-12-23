@@ -3,7 +3,7 @@ import { VipiGlobe } from './globe-renderer.js?v=0f82ee176de9';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
-import { createChoreographer, computeGlobeState, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2afe82b4b089';
+import { createChoreographer, computeGlobeState, bindStoryTaps, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=f45d71073668';
 import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, applyImmStage, useNativeForBeat } from './caption-immersion.js';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
@@ -289,7 +289,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       rail.style.pointerEvents = railOp > 0.2 ? 'auto' : 'none';
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
-    if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
+    if (scrollHint) { const op = clamp01(1 - p / ch(0.75)); scrollHint.style.opacity = String(op); scrollHint.style.pointerEvents = op > 0.2 ? 'auto' : 'none'; }
     const fabShown = p > ch(1.12) && p < ch(14.54);
     if (fab) fab.classList.toggle('is-shown', fabShown);
     if (langSwitch) {
@@ -359,7 +359,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
         momTextWrap?.classList.toggle('is-cipher', encT >= 0.99);
       }
     }
-    if (momCaret) momCaret.style.opacity = (1 - chSeg(p, 1, 0.32, 0.36)).toFixed(3);
+    if (momCaret) { const bl = p < ch(1.32); momCaret.classList.toggle('is-blinking', bl); momCaret.style.opacity = bl ? '' : (1 - chSeg(p, 1, 0.32, 0.36)).toFixed(3); }
     if (momSend) {
       const sendPress = chSeg(p, 1, 0.74, 0.82);
       momSend.classList.toggle('is-ready', p >= ch(1.34));
@@ -570,13 +570,16 @@ export function initFilm(clips = {}, stopPlayback = null) {
   }
 
   let bypassCap = false;
+  const jumpToP = (pTarget, immediate = false) => {
+    if (!runway || !stage || reduced) return;
+    bypassCap = immediate;
+    window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + Math.max(1, runway.offsetHeight - stage.offsetHeight) * clamp01(pTarget), behavior: snap ? 'auto' : 'smooth' });
+  };
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {
     const idx = Number(btn.dataset.beatJump);
-    const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
-    const pTarget = idx === 0 ? 0 : idx === BEATS.length - 1 ? 0.995 : BEATS[idx];
-    bypassCap = true;
-    window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + span * pTarget, behavior: snap ? 'auto' : 'smooth' });
+    jumpToP(idx === 0 ? 0 : idx === BEATS.length - 1 ? 0.995 : BEATS[idx], true);
   }));
+  bindStoryTaps({ scrollHint, composePill: byId('live-compose-pill'), deskSlot: byId('slot-desk'), dmComposer: byId('dm-composer-bar'), grpComposer: byId('grp-composer-bar'), grpPhoto, recBubble, getP: () => smoothP, jumpToP });
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; forceImmAtP = smoothP; updateLangUI(); }));
   modePillBtns.forEach((b) => b.addEventListener('click', () => { manualMode = b.dataset.immMode || null; lastRecKey = ''; render(smoothP); }));
   if (recBubble) {

@@ -21,6 +21,7 @@
 }
 .anim-anchor { transform-box: view-box; }
 #anim-sender-hand { transform-box: view-box; transform-origin: 404px 376px; }
+#anim-sender-body { transform-box: view-box; transform-origin: 332px 495px; }
 #film-stage .sc-07 .xray-ring { transform-box: view-box; transform-origin: 230px 183px; }
 #anim-tree-sway, [id^="anim-plant"], #anim-leaf, [id^="anim-char"], #anim-head-nod,
 [id^="anim-eq"], .a-sway, .a-breathe { transform-box: fill-box; transform-origin: center bottom; }
@@ -80,6 +81,14 @@
 #film-stage #anim-synapse-4 .synapse-core,
 #film-stage #anim-synapse-5 .synapse-core {
   animation: none;
+}
+
+/* ── Starting-state living idle loop (desk vignette at rest before scroll) ─ */
+#film-stage #pc-maya.is-idle #anim-sender-hand {
+  animation: v-sender-hand-idle 3.8s var(--v-ease-sine) infinite;
+}
+#film-stage #pc-maya.is-idle #anim-sender-body {
+  animation: v-sender-body-idle 5.4s var(--v-ease-sine) infinite;
 }
 
 /* ── 2. Breeze, foliage, interior curtain & ribbons ──────────────────────── */
@@ -215,6 +224,18 @@
 @keyframes v-courier { 0%, 100% { transform: translate3d(0, 3px, 0) rotate(-1.6deg); } 50% { transform: translate3d(2px, -6px, 0) rotate(1.8deg); } }
 @keyframes v-ping { 0% { opacity: 0.82; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.68); } }
 @keyframes v-tape-tr { 0%, 100% { opacity: 0.92; translate: 0px 0px; } 50% { opacity: 1; translate: 1px -0.5px; } }
+@keyframes v-sender-hand-idle {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  18% { transform: rotate(-2.4deg) translate3d(1px, -1.5px, 0); }
+  32% { transform: rotate(1.1deg) translate3d(0, 0.5px, 0); }
+  46% { transform: rotate(-1.6deg) translate3d(0.8px, -1px, 0); }
+  62% { transform: rotate(0.4deg) translate3d(0, 0, 0); }
+  78% { transform: rotate(-1.9deg) translate3d(1px, -1.2px, 0); }
+}
+@keyframes v-sender-body-idle {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -1.6px, 0) rotate(0.45deg); }
+}
 @keyframes v-bubble-pop { 0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.84); } 68% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1.035); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 
 /* ── Reduced motion: halt everything cleanly, keep content readable ──────── */
