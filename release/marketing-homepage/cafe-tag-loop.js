@@ -1,10 +1,9 @@
-/* Endless Café "Tag" Loop — close-up panning table cycling all 6 speech bubbles simultaneously across 55 languages */
+/* Endless Café "Tag" Loop — rock-steady close-up table with big, animated bouncing speech bubbles across 55 languages */
 import { CAFE_LANGUAGES } from './cafe-languages.js?v=190f55a2c15a';
 
 const STEP_PX = 85;
 const FIRST_TAG_PX = 16;
 const BUB_ORDER = [1, 6, 2, 3, 4, 5];
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const hasOpenDialog = () => Boolean(document.querySelector('dialog[open]'));
 const stepForOffset = (off) => (off < FIRST_TAG_PX ? 0 : Math.floor((off - FIRST_TAG_PX) / STEP_PX) + 1);
 const setOptAttr = (el, k, v) => (v == null || v === '' ? el.removeAttribute(k) : el.setAttribute(k, v));
@@ -28,6 +27,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
   let inLoop = false;
   let loopOffset = 0;
   let activeStep = 0;
+  let lastPopStep = 0;
   let langIdx = 0;
   let cachedSvg = null;
   let bubbles = [];
@@ -70,6 +70,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     setOptAttr(b.pill, 'width', b.origW);
     setOptAttr(b.shadow, 'x', b.origShadowX);
     setOptAttr(b.shadow, 'width', b.origW);
+    b.el.classList.remove('is-pop-a', 'is-pop-b');
     b.appliedLang = -1;
   }
 
@@ -89,7 +90,7 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     try { if (typeof b.text.getComputedTextLength === 'function') textW = b.text.getComputedTextLength(); }
     catch { textW = 0; }
     if (!(textW > 0)) textW = lang.word.length * 10 + 12;
-    const w = Math.max(82, Math.min(204, textW + 34));
+    const w = Math.max(88, Math.min(212, textW + 38));
     const x = b.cx - w / 2;
     b.pill.setAttribute('x', x.toFixed(1));
     b.pill.setAttribute('width', w.toFixed(1));
@@ -121,35 +122,33 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
     langIdx = activeStep % n;
 
     if (ensureBubbles()) {
-      const localU = activeStep > 0 ? ((loopOffset - FIRST_TAG_PX) % STEP_PX) / STEP_PX : 0;
-      // Cycle ALL 6 speech bubbles simultaneously on every step (6 mutually distinct languages, gcd(6,55)=1 hits all 55).
+      const stepChanged = activeStep !== lastPopStep;
+      const popClass = activeStep % 2 === 1 ? 'is-pop-a' : 'is-pop-b';
+      const oldClass = activeStep % 2 === 1 ? 'is-pop-b' : 'is-pop-a';
       bubbles.forEach((b, j) => {
         if (activeStep > 0) {
           paintBubble(b, activeStep * BUB_ORDER.length + j);
-          const stagger = clamp01((localU - j * 0.03) / 0.24);
-          const pop = 1 + 0.12 * Math.sin(stagger * Math.PI);
-          b.el.style.transform = `translate3d(0, 0px, 0) scale(${pop.toFixed(3)})`;
+          if (stepChanged) {
+            b.el.classList.remove(oldClass);
+            b.el.classList.add(popClass);
+          }
+          // Let CSS @keyframes drive the bouncy pop cleanly from each bubble's tail without inline transform lock!
+          b.el.style.transform = '';
         } else {
           if (b.appliedLang !== -1) restoreBubble(b);
-          b.el.style.transform = 'translate3d(0, 0px, 0) scale(1)';
+          b.el.style.transform = '';
         }
       });
+      lastPopStep = activeStep;
     }
 
     if (slotCafe && inLoop) {
+      // Zero panning: keep the camera rock-steady on all 6 huddled friends while big speech bubbles pop joyfully!
       const isMob = window.innerWidth <= 768;
-      const zoomIn = clamp01(loopOffset / 120);
-      // Huddled friends stay close-up & all 6 bubbles unclipped inside the frame with gentle minimal drift.
-      const baseSc = isMob ? 1.48 : 1.36;
-      const loopSc = isMob ? 1.56 : 1.40;
-      const sc = baseSc + (loopSc - baseSc) * zoomIn;
-      const maxPan = isMob ? 84 : 26;
-      const panX = loopOffset > 0 ? Math.sin(loopOffset / (isMob ? 240 : 280)) * maxPan * zoomIn : 0;
-      const panY = isMob
-        ? 12 + 4 * zoomIn + Math.sin(loopOffset / 420) * 3 * zoomIn
-        : 16 + 4 * zoomIn + Math.cos(loopOffset / 460) * 3 * zoomIn;
+      const sc = isMob ? 1.48 : 1.36;
+      const panY = isMob ? 12 : 16;
       slotCafe.style.transformOrigin = '50% 28%';
-      slotCafe.style.transform = `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+      slotCafe.style.transform = `translate3d(0px, ${panY}px, 0) scale(${sc})`;
     }
     updateHud();
   }
@@ -159,9 +158,10 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
   function reset() {
     loopOffset = 0;
     activeStep = 0;
+    lastPopStep = 0;
     langIdx = 0;
     if (ensureBubbles()) {
-      bubbles.forEach((b) => { restoreBubble(b); b.el.style.transform = 'translate3d(0, 0px, 0) scale(1)'; });
+      bubbles.forEach((b) => { restoreBubble(b); b.el.style.transform = ''; });
     }
     if (slotCafe && inLoop) apply();
     updateHud();

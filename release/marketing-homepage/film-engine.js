@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=761dcf2ad447';
-import { initCafeTagLoop } from './cafe-tag-loop.js?v=7fa6d140e088';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2cd5e9c0bc63';
+import { initCafeTagLoop } from './cafe-tag-loop.js?v=650f5ddcd8ac';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=fb9f84a92191';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -142,15 +142,15 @@ export function initFilm(clips = {}, stopPlayback = null) {
     cafeLoop.onFilmProgress(p);
     if (reduced) {
       if (momTyped) { momTyped.textContent = MSG_TEXT; momTyped.parentElement?.removeAttribute('data-empty'); }
-      if (momState) momState.textContent = 'Locked before leaving phone';
+      if (momState) momState.textContent = 'Encrypted';
       if (recBubble) {
         const k = `sh-${activeLang}`;
         recBubble.classList.remove('is-cipher', 'is-unlocking');
         recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
         if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
       }
-      if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
-      if (recState) recState.textContent = 'Unlocked on this phone';
+      if (recMode) recMode.textContent = `${cfg.name} · A few words`;
+      if (recState) recState.textContent = 'Private to this chat';
       lyFinale?.classList.add('is-active'); slotCafe?.classList.add('is-active');
       if (globeLoaded) {
         const rs = window.innerWidth <= 768 ? 1.95 : 1.55;
@@ -224,7 +224,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       momSend.classList.toggle('is-ready', p >= ch(1.44));
       momSend.style.transform = `scale(${(1 - 0.16 * Math.sin(sendPress * Math.PI)).toFixed(3)})`;
     }
-    if (momState) momState.textContent = p < ch(1.44) ? 'Typing in English' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Scrambling on your phone…' : 'Locked before leaving phone';
+    if (momState) momState.textContent = p < ch(1.44) ? 'Typing…' : p < ch(1.52) ? 'Sending…' : p < ch(1.78) ? 'Encrypting…' : 'Encrypted';
 
     // === Ch 4–5 (City -> Townhouse -> Window open) & reverse Ch 10–11 (Window close -> Townhouse -> City) ===
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
@@ -257,34 +257,34 @@ export function initFilm(clips = {}, stopPlayback = null) {
           lastRecKey = 'cipher'; recBubble.textContent = CIPHER;
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
-          if (recMode) recMode.textContent = 'Locked copy arrived';
-          if (recState) recState.textContent = 'Unreadable until unlocked';
+          if (recMode) recMode.textContent = 'Encrypted';
+          if (recState) recState.textContent = 'Only this phone has the key';
         } else if (p < ch(6.78)) {
           const decT = chSeg(p, 6, 0.48, 0.78);
           lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           recBubble.classList.toggle('is-cipher', decT < 0.02);
           recBubble.classList.toggle('is-unlocking', decT >= 0.02 && decT < 0.99);
-          if (recMode) recMode.textContent = 'Unlocking on phone…';
-          if (recState) recState.textContent = `Turning back into plain words (${Math.min(99, Math.round(decT * 100))}%)`;
+          if (recMode) recMode.textContent = 'Decrypting…';
+          if (recState) recState.textContent = 'Unlocking on this phone…';
         } else if (p < ch(7.08)) {
           lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           recBubble.classList.remove('is-cipher', 'is-unlocking');
-          if (recMode) recMode.textContent = 'Unlocked privately';
-          if (recState) recState.textContent = 'Only visible on this phone';
+          if (recMode) recMode.textContent = 'Decrypted';
+          if (recState) recState.textContent = 'Private to this chat';
         } else if (p < ch(7.54)) {
           const k = `sh-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
-          if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
-          if (recState) recState.textContent = 'Key words swap inside your chat';
+          if (recMode) recMode.textContent = `${cfg.name} · A few words`;
+          if (recState) recState.textContent = 'Tap any highlighted word to hear it';
         } else {
           const k = `dp-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
           if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
-          if (recMode) recMode.textContent = `${cfg.name} · Deep`;
-          if (recState) recState.textContent = 'Hold any message to read the original';
+          if (recMode) recMode.textContent = `${cfg.name} · Full message`;
+          if (recState) recState.textContent = 'Hold any message to see the original';
         }
       }
       if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.18, 0.32).toFixed(3);

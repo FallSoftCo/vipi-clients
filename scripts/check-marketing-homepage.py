@@ -670,14 +670,14 @@ def runtime_checks() -> tuple[list[str], dict]:
                         f"{label}: group compose elements not settled at ch9_grp "
                         f"(grpVn={states['ch9_grp']['grpVnOp']}, grpPhoto={states['ch9_grp']['grpPhotoOp']})"
                     )
-                if not all(el_vis_above(c, 0.5) for c in states["ch10_out"]["carrierG"]) or not el_vis_above(states["ch10_out"]["roomState"], 0.5):
+                if not el_vis_above(states["ch10_out"]["roomState"], 0.5) or not all(el_handed_off(c, 0.05) for c in states["ch10_out"]["carrierG"]):
                     errors.append(
-                        f"{label}: #carrier-g1..4 or #ly-room not visible pulling out through window at ch10_out "
+                        f"{label}: #ly-room not visible or kludged #carrier-g1..4 visible at ch10_out "
                         f"(room={states['ch10_out']['roomState']}, carriers={states['ch10_out']['carrierG']})"
                     )
-                if states["ch11_city_out"]["cityVis"] != "visible" or not all(el_vis_above(c, 0.5) for c in states["ch11_city_out"]["carrierG"]):
+                if states["ch11_city_out"]["cityVis"] != "visible" or not all(el_handed_off(c, 0.05) for c in states["ch11_city_out"]["carrierG"]):
                     errors.append(
-                        f"{label}: skipped city scale or missing #carrier-g1..4 at ch11_city_out "
+                        f"{label}: skipped city scale or kludged #carrier-g1..4 visible at ch11_city_out "
                         f"(cityVis={states['ch11_city_out']['cityVis']}, carriers={states['ch11_city_out']['carrierG']})"
                     )
                 if not el_vis_above(states["ch11_fan"]["globeState"], 0.95) or not all(el_handed_off(c, 0.05) for c in states["ch11_fan"]["carrierG"]):

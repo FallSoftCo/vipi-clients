@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=e6ff2f2b507a';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=1b204c607a1b';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=6b1c65606881';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -36,19 +36,19 @@ export const BEATS = [0, ch(1.86), ch(2.86), ch(3.64), ch(4.80), ch(5.32), ch(6.
 
 export const CAPTIONS = [
   ['', ''],
-  ['Write in your own language.', 'Watch it lock before leaving your phone.'],
-  ['Pull back from your world.', 'One sealed message lifts straight off your desk.'],
-  ['Private across every border.', 'Vipi only relays a scrambled copy no one can read.'],
-  ['Straight down to their city.', 'Still locked all the way from space to their street.'],
-  ['Through their open window.', 'No ads, no trackers, no reading your chats.'],
-  ['Right into their phone.', 'Plain words return only where they can see them.'],
-  ['Tap words to hear native voices.', 'Swap a few words (Shallow) or the whole chat (Deep).'],
-  ['Real chats make words stick.', 'Acquire a language faster when you care who said it.'],
-  ['Bring the whole group chat.', 'Voice notes and photos—everyone picks their language.'],
-  ['Back out through their window.', 'Four separate locked copies leave their phone.'],
-  ['Straight to every friend on Earth.', 'Each person gets a private copy—no shared log.'],
-  ['Straight to their café table.', 'Still private all the way down to the street.'],
-  ['Learn from real photos and menus.', 'Tap anything in the picture to see and hear it.'],
+  ['Text like you always do.', 'Write in your own language. Your phone encrypts every word before it sends.'],
+  ['Your messages stay yours.', 'End-to-end encrypted before they ever leave your hands.'],
+  ['Private across 55 languages.', 'Not even Vipi can read what you send.'],
+  ['No strangers. Just your people.', 'Learn a new language with the friends you already text every day.'],
+  ['Zero ads. Zero tracking.', 'Your conversations are never mined or sold.'],
+  ['Readable only on their phone.', 'Your message arrives intact and unlocks privately for them.'],
+  ['Learn from real native voices.', 'Start with a few translated words, or read the full message—and tap any word to hear it.'],
+  ['Words stick when you care.', 'You acquire a language faster in real conversations than in flashcards.'],
+  ['Group chats work the same way.', 'Send voice notes and photos while everyone learns the language they want.'],
+  ['Every friend stays private.', 'Each person in the group receives their own encrypted message.'],
+  ['One chat, any mix of languages.', 'Friends across the world, all learning at their own pace.'],
+  ['Bring the real world into chat.', 'Share a photo from anywhere—a street sign, a menu, a table.'],
+  ['Learn from real photos and menus.', 'Tap anything in a picture to read and hear what it’s called.'],
   ['', ''],
 ];
 

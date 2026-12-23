@@ -147,42 +147,15 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   return [handX, handY];
 }
 
-// Sleek, physically-scaled rising packet chips (#carrier-g1..4) launching off Send -> rising above roof/beacon -> Tokyo pinpoint.
-export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
+// Keep the Ch 10-11 group zoom-out clean and uncluttered (just like Ch 2's pullback): no floating DOM chips;
+// native globe courier envelopes bloom and fan straight out of the reader's city on the globe at ch(11.50).
+export function groupCarriersMatch(carrierEls) {
   if (!carrierEls || !carrierEls.length) return;
-  const { ch, chSeg, lerp, logZoom } = h;
-  if (p < ch(10.02) || p > ch(11.54)) {
-    carrierEls.forEach((el) => {
-      if (!el) return;
-      el.style.visibility = 'hidden';
-      el.style.opacity = '0';
-      el.style.pointerEvents = 'none';
-    });
-    return;
-  }
-
-  const startX = Math.min(vw * 0.14, 92), startY = Math.min(vh * 0.07, 46);
-  const endX = Array.isArray(hubAnchor) ? hubAnchor[0] - vw * 0.5 : 0;
-  const endY = Array.isArray(hubAnchor) ? hubAnchor[1] - vh * 0.5 : -vh * 0.05;
-  // Compact rising fan above the phone/roof/beacon (never hovering over her face!) that shrinks cleanly with camera pullback.
-  const rx = Math.min(vw * 0.052, 46), ry = Math.min(vh * 0.036, 26);
-  const op = chSeg(p, 10, 0.02, 0.08) * (1 - chSeg(p, 11, 0.46, 0.54));
-
-  carrierEls.forEach((el, i) => {
+  carrierEls.forEach((el) => {
     if (!el) return;
-    const [dx, dy] = CARRIER_DIRS[i % CARRIER_DIRS.length];
-    const liftT = chSeg(p, 10, 0.02 + i * 0.015, 0.34 + i * 0.015);
-    const shrinkT = chSeg(p, 10, 0.34, 0.96);
-    const convergeT = chSeg(p, 11, 0.16 + i * 0.015, 0.50 + i * 0.015);
-    const spread = liftT * lerp(1.0, 0.42, shrinkT) * (1 - convergeT);
-    const baseLiftY = lerp(startY, -vh * 0.08, liftT);
-    const px = lerp(lerp(startX, 0, liftT), endX, convergeT) + dx * rx * spread;
-    const py = lerp(baseLiftY, endY, convergeT) + dy * ry * spread;
-    const sc = logZoom(0.45, 0.82, liftT) * logZoom(1.0, 0.54, shrinkT) * logZoom(1.0, 0.32, convergeT);
-    el.style.visibility = op > 0.004 ? 'visible' : 'hidden';
-    el.style.opacity = op.toFixed(3);
+    el.style.visibility = 'hidden';
+    el.style.opacity = '0';
     el.style.pointerEvents = 'none';
-    el.style.transform = `translate3d(calc(-50% + ${px.toFixed(1)}px), calc(-50% + ${py.toFixed(1)}px), 0) scale(${sc.toFixed(3)})`;
   });
 }
 
