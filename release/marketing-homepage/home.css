@@ -119,9 +119,9 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .scroll-hint { margin-top: 0.85rem; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
 
 /* Beat 1: Generous 30° Isometric Desk Scene + tactile elevated compose card */
-.layer--compose { z-index: 9; padding: 8.4rem 0 5.4rem; background: transparent; }
-.sender-block-slot { position: absolute; left: 50%; top: 53%; width: min(1220px, 96vw, calc((100svh - 155px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
-.desk-wrap { position: relative; z-index: 2; width: min(980px, 95vw, calc((100svh - 235px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
+.layer--compose { z-index: 9; padding: 11.2rem 0 4.6rem; background: transparent; }
+.sender-block-slot { position: absolute; left: 50%; top: 55%; width: min(1220px, 96vw, calc((100svh - 155px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
+.desk-wrap { position: relative; z-index: 2; width: min(920px, 94vw, calc((100svh - 270px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
 .desk-art-slot { width: 100%; height: 100%; }
 .live-compose-pill { position: absolute; left: 50%; top: calc(100% - 42px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.2rem 0.82rem; min-width: min(580px, 92vw); padding: 0.76rem 0.92rem 0.74rem 1.18rem; border-radius: 1.15rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); border: 1.5px solid var(--plaque-border); box-shadow: var(--shadow-card); }
 .cp-meta { grid-column: 1 / 3; display: inline-flex; align-items: center; gap: 0.36rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
@@ -140,7 +140,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 /* Beats 2, 3, 10: Real Natural Earth 110m Globe + Brass Armillary Overlay */
 .layer--globe { z-index: 8; }
 #film-globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.globe-fx-slot { position: absolute; left: 50%; top: 56%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; will-change: transform, opacity; }
+.globe-fx-slot { position: absolute; left: 50%; top: 58.5%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; will-change: transform, opacity; }
 .globe-fx-slot #anim-cipher-env { display: none; }
 
 /* Beats 4 & 10-11: Hero Isometric Townhouse Portal (scaled generously to fill stage) */
@@ -157,9 +157,9 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .reader-brain-slot { position: absolute; left: 50%; top: 53%; z-index: 2; width: min(610px, 88vw, calc((100svh - 165px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
 
 .phone-deck-3d { position: absolute; left: 50%; top: 53%; z-index: 6; will-change: transform, opacity; }
-.phone-chassis { position: relative; width: min(404px, 88vw, calc(66svh * 0.635)); padding: 14px 12px 14px; border-radius: 2.3rem; background: var(--bezel); border: 1.5px solid rgba(255, 248, 237, 0.16); box-shadow: 0 3px 0 rgba(20, 12, 22, 0.45), 0 22px 46px -14px rgba(46, 29, 44, 0.42), 0 42px 76px -28px rgba(46, 29, 44, 0.30), inset 0 1.5px 0 rgba(255, 248, 237, 0.24); }
+.phone-chassis { position: relative; width: min(392px, 88vw, calc(63svh * 0.635)); padding: 14px 12px 14px; border-radius: 2.3rem; background: var(--bezel); border: 1.5px solid rgba(255, 248, 237, 0.16); box-shadow: 0 3px 0 rgba(20, 12, 22, 0.45), 0 22px 46px -14px rgba(46, 29, 44, 0.42), 0 42px 76px -28px rgba(46, 29, 44, 0.30), inset 0 1.5px 0 rgba(255, 248, 237, 0.24); }
 .chassis-notch { display: block; width: 76px; height: 5px; margin: 0 auto 10px; border-radius: 999px; background: rgba(255, 248, 237, 0.34); }
-.phone-screen--nav { position: relative; height: min(580px, 63.5svh); border-radius: 1.7rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); overflow: hidden; box-shadow: inset 0 2px 6px rgba(46, 29, 44, 0.14); }
+.phone-screen--nav { position: relative; height: min(544px, 60svh); border-radius: 1.7rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); overflow: hidden; box-shadow: inset 0 2px 6px rgba(46, 29, 44, 0.14); }
 .nav-card { position: absolute; inset: 0; padding: 1.05rem 1.1rem 0.9rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.72rem; will-change: transform, opacity; }
 .nav-card--group { justify-content: space-between; }
 .phone-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--hairline); font-size: 0.94rem; flex: none; }
@@ -237,7 +237,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .group-iso-mobile { display: none; }
 
 /* Beat 11: Generous 1160×660 Flat-Lay Photo & Menu Immersion */
-.layer--photo { z-index: 13; padding: 7.4rem 0.8rem 2.2rem; background: transparent; }
+.layer--photo { z-index: 13; padding: 10.6rem 0.8rem 2.2rem; background: transparent; }
 .flatlay-stage { position: relative; width: min(1280px, 96vw, calc((100svh - 160px) * 1.757)); aspect-ratio: 1160 / 660; will-change: transform, opacity; }
 .flatlay-photo-main { position: absolute; left: 6.90%; top: 13.64%; width: 55.17%; height: 72.73%; z-index: 1; overflow: hidden; box-shadow: 0 14px 32px -16px rgba(46, 29, 44, 0.34); }
 .flatlay-photo-menu { position: absolute; left: 67.24%; top: 19.70%; width: 25.86%; height: 34.09%; z-index: 1; overflow: hidden; box-shadow: 0 12px 26px -14px rgba(46, 29, 44, 0.32); }
@@ -311,12 +311,13 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .carrier-pkt--coral { background: var(--gm-coral); color: var(--gm-on-accent); }
 
 /* Elevated tactile editorial story plaque (well-breathed below top bezel, unified paper surface & depth) & housed chapter rail */
-.film-caption { position: absolute; left: 50%; top: clamp(2.85rem, 6.2svh, 4.4rem); bottom: auto; transform: translateX(-50%); width: min(740px, calc(100% - 7rem)); padding: 0.2rem 0.6rem 0.65rem; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: transparent; box-shadow: none; text-align: center; pointer-events: none; z-index: 25; opacity: 0; text-shadow: 0 1px 12px var(--bg), 0 0 22px var(--bg); }
-.film-caption h2 { font-size: clamp(1.72rem, 2.65vw, 2.38rem); line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
-.film-caption p { margin-top: 0.34rem; font-size: clamp(1rem, 1.22vw, 1.12rem); line-height: 1.38; color: var(--ink); opacity: 0.82; max-width: 58ch; margin-inline: auto; }
+/* Full-width architectural editorial masthead band (zero AI floating card, generous top breathing room, crisp separation from scene art) */
+.film-caption { position: absolute; left: 50%; top: -8px; bottom: auto; transform: translateX(-50%); width: 100%; padding: calc(clamp(4.2rem, 8.2svh, 5.8rem) + 8px) clamp(2rem, 8vw, 8rem) 1.05rem; border: 0; border-bottom: 1.5px solid var(--plaque-border); border-radius: 0; background-color: var(--bg); background-image: var(--paper-grain); box-shadow: 0 12px 28px -16px rgba(46, 29, 44, 0.24); text-align: center; pointer-events: none; z-index: 25; opacity: 0; }
+.film-caption h2 { font-size: clamp(1.75rem, 2.7vw, 2.42rem); line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
+.film-caption p { margin-top: 0.34rem; font-size: clamp(1rem, 1.22vw, 1.12rem); line-height: 1.36; color: var(--ink); opacity: 0.84; max-width: 60ch; margin-inline: auto; }
 .film-caption p:empty { display: none; }
-.film-caption.is-finale { width: auto; max-width: calc(100% - 6rem); top: clamp(2.4rem, 5svh, 3.8rem); padding: 0.15rem 0.4rem; border-bottom: 0; background: transparent; box-shadow: none; text-shadow: 0 1px 14px rgba(251, 244, 230, 0.96), 0 0 28px rgba(251, 244, 230, 0.88); }
-.film-caption.is-finale h2 { color: #2e1d2c; font-size: clamp(2rem, 3.1vw, 2.75rem); }
+.film-caption.is-finale { width: auto; max-width: calc(100% - 4rem); top: clamp(1.3rem, 2.3svh, 2rem); padding: 0.42rem 1.7rem 0.5rem; border-top: 1px solid rgba(46, 29, 44, 0.16); border-bottom: 1px solid rgba(46, 29, 44, 0.16); background-color: rgba(251, 244, 230, 0.88); backdrop-filter: blur(8px); box-shadow: 0 10px 26px -14px rgba(46, 29, 44, 0.28); }
+.film-caption.is-finale h2 { color: #2e1d2c; font-size: clamp(1.95rem, 3vw, 2.68rem); }
 .film-rail { position: fixed; right: max(0.9rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 26; display: flex; flex-direction: column; align-items: center; gap: 0.44rem; }
 .rail-track { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--hairline); transform: translateX(-50%); z-index: -1; overflow: hidden; }
 .rail-fill { display: block; width: 100%; height: 100%; background: var(--berry); transform-origin: top center; transform: scaleY(0); }
@@ -378,7 +379,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 }
 
 @media (min-width: 769px) and (max-width: 1180px) {
-  .film-caption { top: clamp(2.2rem, 5svh, 3.6rem); bottom: auto; width: min(680px, calc(100% - 7rem)); }
+  .film-caption { padding: calc(clamp(3.2rem, 6.5svh, 4.6rem) + 8px) 3.5rem 0.92rem; width: 100%; }
 }
 
 @media (max-width: 768px) {
@@ -397,9 +398,9 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .scroll-hint { position: static; margin-top: 0.3rem; font-size: 0.94rem; z-index: 3; }
 
   /* Beat 1: Bold desk close-up + wide legible typing/immersion card */
-  .layer--compose { padding: 7.4rem 0 11.4rem; }
-  .sender-block-slot { top: 52%; width: 138vw; max-width: 620px; }
-  .desk-wrap { flex: none; width: 118vw; max-width: 520px; }
+  .layer--compose { padding: 9.8rem 0 11.6rem; }
+  .sender-block-slot { top: 54%; width: 138vw; max-width: 620px; }
+  .desk-wrap { flex: none; width: 108vw; max-width: 450px; }
   .live-compose-pill { min-width: 0; width: 94vw; max-width: 424px; top: calc(100% - 16px); bottom: auto; font-size: 1.12rem; padding: 0.84rem 0.95rem 0.8rem 1.1rem; }
   .cp-meta, .cp-state { font-size: 0.96rem; }
   .cp-text { font-size: 1.2rem; line-height: 1.56; min-height: 3.7em; padding: 0.32rem 0.46rem; }
@@ -412,8 +413,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .iso-room-slot { top: 52%; width: 166vw; max-width: 720px; }
   .reader-brain-slot { top: 52%; width: min(104vw, 430px); max-width: 430px; }
   .phone-deck-3d { top: 52%; }
-  .phone-chassis { width: min(348px, 90vw); padding: 12px 10px 12px; border-radius: 2.05rem; }
-  .phone-screen--nav { height: min(444px, 53svh); border-radius: 1.55rem; }
+  .phone-chassis { width: min(344px, 89vw); padding: 12px 10px 12px; border-radius: 2.05rem; }
+  .phone-screen--nav { height: min(424px, 50.5svh); border-radius: 1.55rem; }
   .nav-card { padding: 0.88rem 0.94rem 0.78rem; gap: 0.52rem; }
   .phone-head { padding-bottom: 0.48rem; }
   .phone-head strong { font-size: 1.16rem; }
@@ -473,7 +474,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .gm-card--coral .gm-wave span:nth-child(1) { height: 54%; } .gm-card--coral .gm-wave span:nth-child(2) { height: 86%; } .gm-card--coral .gm-wave span:nth-child(3) { height: 62%; } .gm-card--coral .gm-wave span:nth-child(4) { height: 100%; } .gm-card--coral .gm-wave span:nth-child(5) { height: 74%; } .gm-card--coral .gm-wave span:nth-child(6) { height: 46%; } .gm-card--coral .gm-wave span:nth-child(7) { height: 82%; } .gm-card--coral .gm-wave span:nth-child(8) { height: 40%; }
 
   /* Beat 11: Vertical portrait editorial photo + menu immersion stack (clear of top caption & bottom thumb dock) */
-  .layer--photo { padding: 7.6rem 0 7.6rem; }
+  .layer--photo { padding: 11rem 0 7.4rem; }
   .flatlay-frame-slot { display: none; }
   .flatlay-stage { width: 93vw; max-width: 480px; aspect-ratio: auto; display: grid; grid-template-columns: 46% 1fr; gap: 1rem 0.85rem; align-items: center; }
   .flatlay-photo-main { position: relative; left: auto; top: auto; grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 4 / 3; border: 3px solid var(--surface); outline: 1.5px solid var(--hairline); border-radius: 0.85rem; box-shadow: var(--shadow); }
@@ -508,11 +509,11 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .lang-btn { min-height: 40px; padding: 0.36rem 0.62rem; font-size: 0.95rem; border-radius: 0.66rem; }
   .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .film-rail { display: none; }
-  .film-caption { width: calc(100% - 2rem); top: max(2.6rem, calc(env(safe-area-inset-top) + 2.05rem)); bottom: auto; padding: 0.15rem 0.25rem 0.48rem; }
-  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); top: max(2.4rem, calc(env(safe-area-inset-top) + 1.8rem)); padding: 0.1rem 0.35rem; white-space: nowrap; }
-  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.88rem; }
-  .film-caption h2 { font-size: 1.62rem; line-height: 1.06; }
-  .film-caption p { font-size: 1.02rem; line-height: 1.3; margin-top: 0.24rem; }
+  .film-caption { width: 100%; top: -8px; bottom: auto; padding: calc(max(3.8rem, calc(env(safe-area-inset-top) + 3.4rem)) + 8px) 1.15rem 0.82rem; }
+  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); top: max(4.8rem, calc(env(safe-area-inset-top) + 4.2rem)); padding: 0.36rem 1.2rem 0.42rem; white-space: nowrap; }
+  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.84rem; }
+  .film-caption h2 { font-size: 1.52rem; line-height: 1.06; }
+  .film-caption p { font-size: 0.96rem; line-height: 1.26; margin-top: 0.24rem; }
   .download-fab { right: 50%; transform: translate3d(50%, 12px, 0); bottom: max(0.85rem, env(safe-area-inset-bottom)); padding: 0.36rem; gap: 0.44rem; }
   .download-fab.is-shown { transform: translate3d(50%, 0, 0); }
   .fab-btn { min-height: 50px; min-width: 126px; padding: 0.64rem 1.15rem; font-size: 1.02rem; }
@@ -540,7 +541,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .cp-meta, .cp-state { font-size: 0.9rem; }
   .cp-text { font-size: 1.08rem; min-height: 3.9em; }
   .phone-chassis { width: min(302px, 84vw); padding: 10px 9px 10px; border-radius: 1.75rem; }
-  .phone-screen--nav { height: min(322px, 49.5svh); border-radius: 1.32rem; }
+  .phone-screen--nav { height: min(312px, 48.5svh); border-radius: 1.32rem; }
   .nav-card { padding: 0.68rem 0.78rem 0.62rem; gap: 0.4rem; }
   .phone-head { padding-bottom: 0.36rem; }
   .phone-head strong { font-size: 1.08rem; }
@@ -578,8 +579,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .side-cap { font-size: 1.04rem; }
   .side-sub { font-size: 0.88rem; }
   .script-strip { font-size: 0.92rem; line-height: 1.38; }
-  .film-caption { top: max(1.45rem, calc(env(safe-area-inset-top) + 1.0rem)); bottom: auto; padding: 0.1rem 0.2rem 0.32rem; }
-  .film-caption.is-finale { top: max(1.4rem, calc(env(safe-area-inset-top) + 0.95rem)); }
+  .film-caption { top: -8px; padding: calc(max(1.85rem, calc(env(safe-area-inset-top) + 1.55rem)) + 8px) 0.9rem 0.56rem; }
+  .film-caption.is-finale { top: max(2.2rem, calc(env(safe-area-inset-top) + 1.8rem)); padding: 0.28rem 0.95rem 0.32rem; }
   .film-caption.is-finale h2 { font-size: 1.62rem; }
   .film-caption h2 { font-size: 1.38rem; }
   .film-caption p { font-size: 0.94rem; line-height: 1.26; }
