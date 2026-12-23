@@ -70,15 +70,20 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const rigShiftY = focusY * (1 - camZoom - centerStrength);
   const camTf = `translate3d(calc(-50% + ${rigShiftX.toFixed(1)}px), calc(-50% + ${rigShiftY.toFixed(1)}px), 0) scale(${camZoom.toFixed(3)})`;
 
-  // Gently soften ultra-zoomed room lines while focused inside the crisp UI phone screen; crisp 1.0 in room & brain beats.
-  const inPhoneFocus = seg(camZoom, 4.4, 6.8);
-  const bgOp = lerp(1.0, 0.26, inPhoneFocus);
-  showEl(roomBackdrop, true, bgOp, camTf);
-  showEl(profileRig, true, lerp(1.0, 0.32, inPhoneFocus), camTf);
+  // Optical rack-focus: smoothly defocus & clear the room to a pure studio canvas (opacity 0) once inside the phone screen,
+  // then rack crisply back into focus on Ch 8 (brain) and Ch 10 (window pullback) so interfaces have zero background clutter.
+  const inPhoneFocus = seg(camZoom, 3.2, 5.4);
+  const bgOp = 1 - inPhoneFocus;
+  const blurPx = inPhoneFocus > 0.01 && bgOp > 0.004 ? (inPhoneFocus * 10).toFixed(1) : '';
+  const bgFilter = blurPx ? `blur(${blurPx}px)` : 'none';
+  if (roomBackdrop) roomBackdrop.style.filter = bgFilter;
+  if (profileRig) profileRig.style.filter = bgFilter;
+  showEl(roomBackdrop, bgOp > 0.004, bgOp, camTf);
+  showEl(profileRig, bgOp > 0.004, bgOp, camTf);
 
   // Fade the tilted portrait SVG #smartphone out cleanly as #phone-deck takes over (zero double-phone overlap!).
   if (d?.readerPhone) {
-    const svgPhoneOp = 1 - seg(camZoom, 2.3, 3.8);
+    const svgPhoneOp = 1 - seg(camZoom, 2.3, 3.6);
     d.readerPhone.style.opacity = svgPhoneOp.toFixed(3);
   }
 
@@ -90,9 +95,9 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   if (rug) rug.style.transform = 'translate3d(0px, 0, 0)';
 
   const shortMob = mobile && vh < 720;
-  const baseX = mobile ? 0 : lerp(0, -184, pipOpen);
+  const baseX = mobile ? 0 : lerp(0, -206, pipOpen);
   const baseY = mobile ? lerp(0, shortMob ? -112 : -154, pipOpen) : 0;
-  const pipScale = mobile ? lerp(1.0, shortMob ? 0.74 : 0.78, pipOpen) : lerp(1.0, 0.88, pipOpen);
+  const pipScale = mobile ? lerp(1.0, shortMob ? 0.76 : 0.80, pipOpen) : lerp(1.0, 0.92, pipOpen);
   const topDelta = (mobile ? -0.03 : -0.01) * vh;
   // Track the exact transformed screen position of #smartphone so #phone-deck stays locked on her hand (never crosses her face!).
   const phoneScreenX = rigShiftX + handX * camZoom;
@@ -100,9 +105,9 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const deckReady = seg(camZoom, 2.25, PHONE_ZOOM);
   const dX = phoneScreenX + baseX;
   const dY = phoneScreenY + topDelta * (1 - deckReady) + baseY;
-  const dRot = lerp(22, 0, seg(camZoom, 2.25, 5.2));
-  const phoneVis = camZoom >= 2.35;
-  const phoneOp = phoneVis ? seg(camZoom, 2.35, 4.1) : 0;
+  const dRot = lerp(22, 0, seg(camZoom, 2.25, 5.0));
+  const phoneVis = camZoom >= 2.30;
+  const phoneOp = phoneVis ? seg(camZoom, 2.30, 3.85) : 0;
   const phoneScale = clamp(camZoom / PHONE_ZOOM, 0.24, 1.0) * pipScale;
   showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(1)}deg) scale(${phoneScale.toFixed(3)})`);
 

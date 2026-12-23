@@ -132,30 +132,30 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .iso-room-slot { position: absolute; left: 50%; top: 44%; z-index: 1; width: min(1220px, 96vw, calc((100svh - 160px) * 1.66)); aspect-ratio: 1400 / 840; transform-origin: center center; will-change: transform, opacity; }
 .reader-brain-slot { position: absolute; left: 50%; top: 44%; z-index: 2; width: min(560px, 84vw, calc((100svh - 180px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
 
-.phone-deck-3d { position: absolute; left: 50%; top: 45%; z-index: 6; will-change: transform, opacity; }
-.phone-chassis { position: relative; width: min(432px, 86vw, calc(54svh * 1.4)); padding: 14px 11px 13px; border-radius: 1.95rem; background: var(--bezel); box-shadow: var(--shadow); }
-.chassis-notch { display: block; width: 64px; height: 5px; margin: 0 auto 10px; border-radius: 999px; background: rgba(255, 248, 237, 0.28); }
-.phone-screen--nav { position: relative; height: 256px; border-radius: 1.35rem; background: var(--surface); color: var(--ink); overflow: hidden; }
-.nav-card { position: absolute; inset: 0; padding: 1.05rem 1.15rem; display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; }
-.nav-card--group { justify-content: flex-start; gap: 0.48rem; }
-.phone-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.65rem; font-size: 0.9rem; }
-.phone-head strong { font-size: 1.04rem; }
-.phone-head span { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-.bubble-box { flex: 1; padding: 0.88rem 1rem; border-radius: 0.95rem; background: var(--mint); font-size: 1.12rem; line-height: 1.88; }
+.phone-deck-3d { position: absolute; left: 50%; top: 44%; z-index: 6; will-change: transform, opacity; }
+.phone-chassis { position: relative; width: min(504px, 88vw, calc(58svh * 1.48)); padding: 15px 12px 14px; border-radius: 2.05rem; background: var(--bezel); box-shadow: 0 28px 54px -22px rgba(46, 29, 44, 0.34); }
+.chassis-notch { display: block; width: 68px; height: 5px; margin: 0 auto 11px; border-radius: 999px; background: rgba(255, 248, 237, 0.30); }
+.phone-screen--nav { position: relative; height: 302px; border-radius: 1.4rem; background: var(--surface); color: var(--ink); overflow: hidden; }
+.nav-card { position: absolute; inset: 0; padding: 1.2rem 1.3rem; display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; }
+.nav-card--group { justify-content: flex-start; gap: 0.56rem; }
+.phone-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.72rem; font-size: 0.96rem; }
+.phone-head strong { font-size: 1.14rem; }
+.phone-head span { font-size: 0.86rem; color: var(--muted); font-weight: 600; }
+.bubble-box { flex: 1; padding: 1.05rem 1.15rem; border-radius: 1.02rem; background: var(--mint); font-size: 1.28rem; line-height: 1.92; display: block; align-content: center; }
 .bubble-box.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.06em; font-weight: 700; background: var(--surface-alt); color: var(--berry); box-shadow: inset 0 0 0 2px var(--berry); }
 .bubble-box.is-unlocking { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.03em; background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
 .f-ruby { display: inline-block; position: relative; padding-top: 0.78em; line-height: 1.05; vertical-align: baseline; }
 .f-ruby small { position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.56em; line-height: 1; font-weight: 700; color: var(--berry); }
-.dm-foot-row { display: flex; align-items: center; justify-content: space-between; margin-top: 0.55rem; }
-.phone-foot { font-size: 0.78rem; font-weight: 600; color: var(--sage); }
-.react-chip { padding: 0.14rem 0.55rem; border-radius: 999px; background: var(--surface-alt); color: var(--berry); font-size: 0.85rem; font-weight: 700; opacity: 0; }
-.tap-ring { position: absolute; left: 48%; top: 52%; width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem; border-radius: 50%; border: 2.5px solid var(--berry); opacity: 0; pointer-events: none; }
-.grp-peek { font-size: 0.78rem; color: var(--muted); padding: 0.28rem 0.62rem; border-radius: 0.65rem; background: var(--surface-alt); }
-.grp-vn { display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.62rem; border-radius: 0.72rem; background: var(--surface-alt); will-change: transform, opacity; }
-.vn-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--berry); flex: none; }
-.vn-mini { width: 88px; height: 20px; fill: var(--sage); flex: none; }
+.dm-foot-row { display: flex; align-items: center; justify-content: space-between; margin-top: 0.65rem; }
+.phone-foot { font-size: 0.86rem; font-weight: 600; color: var(--sage); }
+.react-chip { padding: 0.16rem 0.6rem; border-radius: 999px; background: var(--surface-alt); color: var(--berry); font-size: 0.92rem; font-weight: 700; opacity: 0; }
+.tap-ring { position: absolute; left: 48%; top: 52%; width: 4.8rem; height: 4.8rem; margin: -2.4rem 0 0 -2.4rem; border-radius: 50%; border: 2.5px solid var(--berry); opacity: 0; pointer-events: none; }
+.grp-peek { font-size: 0.84rem; color: var(--muted); padding: 0.34rem 0.72rem; border-radius: 0.7rem; background: var(--surface-alt); }
+.grp-vn { display: flex; align-items: center; gap: 0.52rem; padding: 0.46rem 0.72rem; border-radius: 0.78rem; background: var(--surface-alt); will-change: transform, opacity; }
+.vn-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--berry); flex: none; }
+.vn-mini { width: 96px; height: 22px; fill: var(--sage); flex: none; }
 .f-vn-bar { transform-box: fill-box; transform-origin: center; }
-.vn-cap { font-size: 0.78rem; color: var(--ink); }
+.vn-cap { font-size: 0.88rem; color: var(--ink); }
 .grp-photo { position: relative; border-radius: 0.78rem; overflow: hidden; flex: 1; will-change: transform, opacity; }
 .grp-photo img { width: 100%; height: 100%; object-fit: cover; }
 .grp-send { position: absolute; right: 0.5rem; bottom: 0.5rem; }
@@ -165,7 +165,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .voice-bridge .bridge-wave { fill: none; stroke: var(--berry); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; }
 .voice-bridge .bridge-wave--soft { stroke: var(--sage); stroke-width: 1.8; }
 .voice-bridge .bridge-node { fill: var(--gold); stroke: var(--ink); stroke-width: 1.2; }
-.pip-card { position: absolute; left: calc(100% + 28px); top: 50%; width: 356px; padding: 0.7rem; border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
+.pip-card { position: absolute; left: calc(100% + 28px); top: 50%; width: 388px; padding: 0.8rem; border-radius: 1.3rem; background: var(--surface); box-shadow: 0 24px 48px -20px rgba(46, 29, 44, 0.30), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
 .voice-studio-slot { width: 100%; aspect-ratio: 560 / 360; border-radius: 0.85rem; overflow: hidden; margin-bottom: 0.55rem; }
 .pip-body { padding: 0 0.25rem 0.1rem; }
 .pip-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
