@@ -280,6 +280,11 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, cafeStage, slot
   if (slotCafe && stageEl !== slotCafe) {
     showEl(slotCafe, true, 1, 'none');
   }
+  // Smoothly transform the real camera photograph into Vipi's cohesive editorial vector world as we zoom out!
+  if (d?.cafeVectorWrap) {
+    const vecT = inCafeLoop || cafeBaseReady ? 1 : chSeg(p, 14, 0.17, 0.36);
+    d.cafeVectorWrap.style.opacity = vecT.toFixed(3);
+  }
   const finOn = finOp > 0.25;
   lyFinale?.classList.toggle('is-active', finOn);
   slotCafe?.classList.toggle('is-active', finOn);

@@ -212,6 +212,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .layer--finale { z-index: 15; overflow: hidden; background: #3b2a1e; }
 .cafe-finale-stage { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform, opacity; }
 .cafe-photo-wrap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cafe-vector-wrap { z-index: 1; opacity: 0; will-change: opacity; }
 .cafe-photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .cafe-finale-slot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .cafe-finale-slot > svg { width: 100%; height: 100%; display: block; }
@@ -527,6 +528,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   #anim-loupe, #anim-scan-line { display: none !important; }
   .layer--finale { padding: 0 0 2.5rem; background: var(--bg); flex-direction: column; }
   .cafe-finale-stage { position: relative; left: auto; right: auto; top: auto; bottom: auto; inset: auto; width: 100%; max-width: 1280px; height: auto; aspect-ratio: 16 / 9; transform: none !important; margin: 0 auto; }
+  .cafe-vector-wrap { opacity: 1 !important; }
   .cafe-finale-slot { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cafe-finale-slot > svg { height: 100%; width: 100%; }
   .finale-cta { position: relative; left: auto; bottom: auto; transform: none; margin: 1.25rem auto 0; }

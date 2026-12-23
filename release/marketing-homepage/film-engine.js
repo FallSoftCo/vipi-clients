@@ -1,7 +1,8 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=30a391012e9d';
+import { VipiGlobe } from './globe-renderer.js?v=4ced27e82c17';
+import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=73c312447590';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=a73152a88467';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -106,11 +107,19 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const cafeLoop = initCafeTagLoop({ cafeStage, slotCafe, reduced });
 
   let activeLang = 'ja';
+  let routePlanner = createRoutePlanner();
+  let activeRoute = routePlanner.buildRoute(activeLang);
   let targetP = lockedP !== null ? lockedP : 0;
   let smoothP = targetP;
   let lastBeat = -1;
   let lastRecKey = '';
   let globeLoaded = false;
+
+  const syncRoute = () => {
+    activeRoute = routePlanner.buildRoute(activeLang);
+    window.__vipiGlobeRoute = activeRoute;
+  };
+  syncRoute();
 
   const shallowHtml = (cfg) => `See you in Madrid! Save me <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span>.`;
 
@@ -126,6 +135,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   function updateLangUI() {
     const cfg = LANGS[activeLang] || LANGS.ja;
+    syncRoute();
     langBtns.forEach((b) => { const on = b.dataset.filmLang === activeLang; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
     const rc = clips[cfg.clip];
     if (pipWord) { pipWord.textContent = cfg.word; pipWord.setAttribute('lang', activeLang); pipWord.setAttribute('dir', cfg.dir); }
@@ -158,7 +168,12 @@ export function initFilm(clips = {}, stopPlayback = null) {
       lyFinale?.classList.add('is-active'); slotCafe?.classList.add('is-active');
       if (globeLoaded) {
         const rs = window.innerWidth <= 768 ? 1.95 : 1.55;
-        globe.draw({ lon: -15, lat: 28, radiusScale: rs, highlightWave: 1, arcProgress: 1, targetCity: cfg.city, groupFanout: 0, extraLines: 0, diveT: 0, ascentT: 0 });
+        globe.draw({
+          lon: activeRoute.origin.lon, lat: activeRoute.origin.lat, radiusScale: rs, highlightWave: 1, arcProgress: 1,
+          originCity: activeRoute.originId, targetCity: activeRoute.destId, groupOrigin: activeRoute.destId,
+          groupTargets: activeRoute.groupTargets, extraArcPairs: activeRoute.extraLines,
+          groupFanout: 0, extraLines: 0, diveT: 0, ascentT: 0,
+        });
       }
       return;
     }
@@ -183,8 +198,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
     if (fab) fab.classList.toggle('is-shown', p > ch(1.12) && p < ch(14.34));
 
-    // === Globe state first (Phase 1: Ch 2–4 NYC ascent + flight, Phase 2: Ch 11–12 pullback + fan-out + Madrid dive) ===
-    const gs = computeGlobeState(globe, p, vw, vh, maxPan, cfg);
+    // === Globe state first (Phase 1: Ch 2–4 localized origin ascent + flight, Phase 2: Ch 11–12 pullback + worldwide fan-out + Madrid dive) ===
+    const gs = computeGlobeState(globe, p, vw, vh, maxPan, cfg, activeRoute);
     const globeShown = gs.gVis && gs.gOp > 0.002;
     if (lyGlobe) lyGlobe.style.zIndex = '8';
     setClip(lyGlobe, 'none');
@@ -193,8 +208,9 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (globeCanvas) globeCanvas.style.transform = `translate3d(${gs.gPanX.toFixed(1)}px, ${gs.gPanY.toFixed(1)}px, 0)`;
       globe.draw({
         lon: gs.gLon, lat: gs.gLat, radiusScale: gs.gRScale, highlightWave: gs.gHl,
-        arcProgress: gs.gArc, envReveal: gs.gEnvReveal, targetCity: cfg.city,
-        groupOrigin: gs.groupOrigin, diveCity: gs.diveCity, groupFanout: gs.gFan, extraLines: gs.gEx,
+        arcProgress: gs.gArc, envReveal: gs.gEnvReveal, originCity: gs.originCity, targetCity: gs.targetCity,
+        groupOrigin: gs.groupOrigin, groupTargets: gs.groupTargets, extraArcPairs: gs.extraArcPairs,
+        diveCity: gs.diveCity, groupFanout: gs.gFan, extraLines: gs.gEx,
         diveT: gs.gDive, ascentT: gs.gAscent,
       });
     }
@@ -326,7 +342,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   }));
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
 
-  Promise.all([globe.load().then(() => { globeLoaded = true; }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
+  Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;

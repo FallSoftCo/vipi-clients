@@ -1,5 +1,6 @@
-/* Real Natural Earth 110m orthographic spherical globe with zoom + exact city projection */
+/* Real Natural Earth 110m orthographic spherical globe with zoom + 178-country localized city projection */
 import { drawDescentLayers } from './globe-descent.js?v=88b0ebca6582';
+import { FALLBACK_HUBS } from './globe-routes.js?v=99ae7c63bc28';
 
 const DEG = Math.PI / 180;
 
@@ -145,12 +146,30 @@ const PALETTES = {
   },
 };
 
-export const GLOBE_CITIES = {
-  nyc: [-74.0, 40.7], tokyo: [139.7, 35.7], madrid: [-3.7, 40.4], paris: [2.35, 48.86],
-  cairo: [31.24, 30.04], nairobi: [36.82, -1.29], rio: [-43.17, -22.9], london: [-0.12, 51.5],
-  berlin: [13.4, 52.52], mexico: [-99.13, 19.43], mumbai: [72.88, 19.08], sydney: [151.2, -33.87],
-  seoul: [127.0, 37.56],
-};
+function drawCityLabel(ctx, px, py, text, pal, alpha, isDest = false) {
+  if (!text || alpha <= 0.04) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 14;
+  const ph = 20;
+  const lx = px - pw * 0.5;
+  const ly = py - ph - 10;
+  roundRectPath(ctx, lx, ly, pw, ph, 10);
+  ctx.fillStyle = pal.envPaper;
+  ctx.fill();
+  ctx.strokeStyle = isDest ? pal.pinB : pal.pinA;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.fillStyle = pal.envInk;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, px, ly + ph * 0.5 + 0.5);
+  ctx.restore();
+}
+
+export const GLOBE_CITIES = Object.fromEntries(FALLBACK_HUBS.map((h) => [h.id, [h.lon, h.lat]]));
 
 const GROUP_TARGETS = ['madrid', 'cairo', 'nairobi', 'rio', 'london'];
 const EXTRA_LINES = [
@@ -159,26 +178,46 @@ const EXTRA_LINES = [
 ];
 
 export class VipiGlobe {
-  constructor(canvas, dataUrl = '/assets/world-countries.json') {
+  constructor(canvas, dataUrl = '/assets/world-countries.json', hubsUrl = '/assets/world-hubs.json') {
     this.canvas = canvas;
     this.ctx = canvas?.getContext('2d') || null;
     this.countries = [];
+    this.hubs = FALLBACK_HUBS.slice();
+    this.cities = { ...GLOBE_CITIES };
+    this.cityMeta = new Map(FALLBACK_HUBS.map((h) => [h.id, h]));
     this.ready = false;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.vw = 1280;
     this.vh = 720;
     this.dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches || false;
     this.dataUrl = dataUrl;
+    this.hubsUrl = hubsUrl;
   }
 
   async load() {
     if (!this.canvas || !this.ctx) return;
     try {
-      const resp = await fetch(this.dataUrl);
-      if (!resp.ok) return;
-      const json = await resp.json();
-      this.countries = json.c || [];
-      this.ready = true;
+      const [cResp, hResp] = await Promise.all([
+        fetch(this.dataUrl),
+        fetch(this.hubsUrl).catch(() => null),
+      ]);
+      if (cResp?.ok) {
+        const json = await cResp.json();
+        this.countries = json.c || [];
+        this.ready = true;
+      }
+      if (hResp?.ok) {
+        const hJson = await hResp.json();
+        if (Array.isArray(hJson?.hubs) && hJson.hubs.length) {
+          this.hubs = hJson.hubs;
+          this.cities = {};
+          this.cityMeta = new Map();
+          hJson.hubs.forEach((h) => {
+            this.cities[h.id] = [h.lon, h.lat];
+            this.cityMeta.set(h.id, h);
+          });
+        }
+      }
     } catch { this.ready = false; }
   }
 
@@ -214,7 +253,7 @@ export class VipiGlobe {
 
   // Returns viewport-space [x, y, z] for exact match-cut portal anchoring
   projectCity(cityName, lon, lat, radiusScale = 1) {
-    const ll = GLOBE_CITIES[cityName];
+    const ll = this.cities[cityName] || GLOBE_CITIES[cityName];
     if (!ll) return [this.vw * 0.5, this.centerY(), 1];
     const R = this.baseRadius() * radiusScale;
     const lam0 = lon * DEG;
@@ -226,7 +265,8 @@ export class VipiGlobe {
   // Returns viewport-space [px, py, z, angleRad] along the elevated great-circle arc
   projectArcPoint(fromName, toName, t, lon, lat, radiusScale = 1) {
     const cx = this.vw * 0.5, cy = this.centerY();
-    const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
+    const aLL = this.cities[fromName] || GLOBE_CITIES[fromName];
+    const bLL = this.cities[toName] || GLOBE_CITIES[toName];
     if (!aLL || !bLL) return [cx, cy, 1, 0];
     const tt = Math.max(0, Math.min(1, t));
     const R = this.baseRadius() * radiusScale;
@@ -365,9 +405,15 @@ export class VipiGlobe {
       ctx.stroke();
     };
 
+    const cityLL = (name) => this.cities[name] || GLOBE_CITIES[name];
+    const originCity = state.originCity || 'nyc';
+    const targetCity = state.targetCity || 'tokyo';
+    const labelFade = Math.max(0, Math.min(1, (2.15 - (state.radiusScale || 1)) / 0.65));
+    const labels = [];
+
     const drawArc = (fromName, toName, prog, color, wAdj = 0, showEnv = true, phase = 0, sealColor = pal.sealSingle, sizeMult = 1) => {
       if (prog <= 0.005) return;
-      const aLL = GLOBE_CITIES[fromName], bLL = GLOBE_CITIES[toName];
+      const aLL = cityLL(fromName), bLL = cityLL(toName);
       if (!aLL || !bLL) return;
       const av = lonLatToVec(aLL[0], aLL[1]), bv = lonLatToVec(bLL[0], bLL[1]);
       const progC = Math.min(1, prog);
@@ -443,29 +489,47 @@ export class VipiGlobe {
     };
 
     if (state.arcProgress > 0.01) {
-      drawArc('nyc', state.targetCity || 'tokyo', state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3, pal.sealSingle, 1.16);
+      drawArc(originCity, targetCity, state.arcProgress, pal.arcSingle, 0.5, true, state.arcProgress * 3, pal.sealSingle, 1.16);
+      const aMeta = this.cityMeta.get(originCity);
+      const bMeta = this.cityMeta.get(targetCity);
+      if (aMeta && labelFade > 0.04) {
+        const [ax, ay, az] = this.projectCity(originCity, state.lon, state.lat, state.radiusScale || 1);
+        if (az > 0.08) labels.push([ax, ay, aMeta.city, labelFade * Math.min(1, az * 3), false]);
+      }
+      if (bMeta && labelFade > 0.04 && state.arcProgress > 0.25) {
+        const [bx, by, bz] = this.projectCity(targetCity, state.lon, state.lat, state.radiusScale || 1);
+        if (bz > 0.08) labels.push([bx, by, bMeta.city, labelFade * Math.min(1, (state.arcProgress - 0.25) * 2.5) * Math.min(1, bz * 3), true]);
+      }
     } else if ((state.envReveal || 0) > 0.01) {
       const er = Math.max(0, Math.min(1, state.envReveal));
-      const aLL = GLOBE_CITIES.nyc;
-      const bLL = GLOBE_CITIES[state.targetCity || 'tokyo'] || GLOBE_CITIES.tokyo;
+      const aLL = cityLL(originCity) || GLOBE_CITIES.nyc;
+      const bLL = cityLL(targetCity) || GLOBE_CITIES.tokyo;
       const av = lonLatToVec(aLL[0], aLL[1]), bv = lonLatToVec(bLL[0], bLL[1]);
       const [hx, hy, hz] = evalArcPoint(av, bv, 0, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
       if (hz > -0.12) {
         const ang = evalArcTangent(av, bv, 0, cx, cy, R, cosLat0, sinLat0, cosLam0, sinLam0);
         envelopes.push([hx, hy, hz, ang, zoomEnv * (0.28 + 0.88 * er), er * 0.5, pal.arcSingle, pal.sealSingle]);
       }
+      const aMeta = this.cityMeta.get(originCity);
+      if (aMeta && labelFade > 0.04) {
+        const [ax, ay, az] = this.projectCity(originCity, state.lon, state.lat, state.radiusScale || 1);
+        if (az > 0.08) labels.push([ax, ay, aMeta.city, labelFade * er, false]);
+      }
     }
     const gf = state.groupFanout || 0;
     if (gf > 0.01) {
       const ex = state.extraLines || 0;
+      const extraList = Array.isArray(state.extraArcPairs) && state.extraArcPairs.length ? state.extraArcPairs : EXTRA_LINES;
       if (ex > 0.01) {
-        EXTRA_LINES.forEach(([a, b], i) => {
-          drawArc(a, b, Math.max(0, Math.min(1, (ex - i * 0.08) / 0.45)), pal.arcGroup, -0.9, false, ex * 2 + i * 0.3);
+        extraList.forEach(([a, b], i) => {
+          drawArc(a, b, Math.max(0, Math.min(1, (ex - i * 0.045) / 0.42)), pal.arcGroup, -0.9, false, ex * 2 + i * 0.3);
         });
       }
-      const origin = (state.groupOrigin && GLOBE_CITIES[state.groupOrigin]) ? state.groupOrigin : 'nyc';
-      const baseTargets = origin === 'nyc' ? GROUP_TARGETS : ['madrid', 'nyc', 'cairo', 'nairobi', 'rio'];
-      const fanTargets = baseTargets.filter((c) => c !== origin);
+      const origin = (state.groupOrigin && cityLL(state.groupOrigin)) ? state.groupOrigin : originCity;
+      const baseTargets = Array.isArray(state.groupTargets) && state.groupTargets.length
+        ? state.groupTargets
+        : (origin === 'nyc' ? GROUP_TARGETS : ['madrid', originCity, 'cairo', 'nairobi', 'rio']);
+      const fanTargets = baseTargets.filter((c) => c !== origin && cityLL(c));
       fanTargets.forEach((city, i) => {
         const isEven = i % 2 === 0;
         drawArc(
@@ -474,11 +538,24 @@ export class VipiGlobe {
           isEven ? pal.sealSingle : pal.sealGroup, 0.9,
         );
       });
+      if (labelFade > 0.04) {
+        const showIds = [origin, state.diveCity || 'madrid', originCity];
+        const seenLbl = new Set();
+        showIds.forEach((cid, idx) => {
+          if (!cid || seenLbl.has(cid)) return;
+          seenLbl.add(cid);
+          const meta = this.cityMeta.get(cid);
+          if (!meta) return;
+          const [lx, ly, lz] = this.projectCity(cid, state.lon, state.lat, state.radiusScale || 1);
+          if (lz > 0.1) labels.push([lx, ly, meta.city, labelFade * Math.min(1, gf * 2) * Math.min(1, lz * 3), idx > 0]);
+        });
+      }
     }
-    // Render courier envelopes, clouds & 30° iso city-grid layers, then keep origin pin sharp on top
+    // Render courier envelopes, city labels, clouds & 30° iso city-grid layers, then keep origin pin sharp on top
     envelopes.forEach(([px, py, z, ang, sc, ph, arcCol, sealCol]) => {
       drawCourierEnvelope(ctx, px, py, z, ang, sc, ph, pal, arcCol, sealCol);
     });
+    labels.forEach(([lx, ly, txt, al, isDest]) => drawCityLabel(ctx, lx, ly, txt, pal, al, isDest));
     const ascentT = state.ascentT || 0;
     const diveT = state.diveT || 0;
     const atmT = Math.max(diveT, ascentT);
@@ -486,16 +563,17 @@ export class VipiGlobe {
     if (atmT > 0.04) {
       // Lock pulsing target rings & 30° street grid to the actual projected city coordinates (never drifting into empty ocean!).
       const focusCity = isAsc
-        ? ((state.groupOrigin && GLOBE_CITIES[state.groupOrigin]) ? state.groupOrigin : 'nyc')
-        : (state.diveCity || state.targetCity || 'tokyo');
+        ? ((state.groupOrigin && cityLL(state.groupOrigin)) ? state.groupOrigin : originCity)
+        : (state.diveCity || targetCity);
       const [fx, fy, fz] = this.projectCity(focusCity, state.lon, state.lat, state.radiusScale || 1);
       const rx = fz > 0 ? fx : cx;
       const ry = fz > 0 ? fy : cy;
       drawDescentLayers(ctx, w, h, rx, ry, atmT, pal, isAsc);
     }
     if (ascentT > 0.04 && !(state.arcProgress > 0.01) && !(state.envReveal > 0.01) && gf <= 0.01) {
-      const pinCity = (state.groupOrigin && GLOBE_CITIES[state.groupOrigin]) ? state.groupOrigin : 'nyc';
-      const [ax, ay, az] = projectVec(lonLatToVec(...GLOBE_CITIES[pinCity]), cosLat0, sinLat0, cosLam0, sinLam0, 1);
+      const pinCity = (state.groupOrigin && cityLL(state.groupOrigin)) ? state.groupOrigin : originCity;
+      const pLL = cityLL(pinCity) || GLOBE_CITIES.nyc;
+      const [ax, ay, az] = projectVec(lonLatToVec(pLL[0], pLL[1]), cosLat0, sinLat0, cosLam0, sinLam0, 1);
       if (az > 0) {
         ctx.beginPath(); ctx.arc(cx + ax * R, cy + ay * R, 4.5 + Math.min(1, ascentT) * 1.5, 0, Math.PI * 2);
         ctx.fillStyle = pal.pinA; ctx.fill(); ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.2; ctx.stroke();

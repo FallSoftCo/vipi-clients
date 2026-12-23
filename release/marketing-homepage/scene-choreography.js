@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5f89c158a9b4';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=188dc986c050';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=4ee617ff358c';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -10,6 +10,22 @@ CH_STARTS[N_CH] = 1;
 
 export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
+const DEG = Math.PI / 180;
+export function slerpLonLat(lonA, latA, lonB, latB, t) {
+  const k = clamp01(t);
+  if (k <= 0) return [lonA, latA];
+  if (k >= 1) return [lonB, latB];
+  const p1 = latA * DEG, l1 = lonA * DEG, p2 = latB * DEG, l2 = lonB * DEG;
+  const ax = Math.cos(p1) * Math.cos(l1), ay = Math.sin(p1), az = Math.cos(p1) * Math.sin(l1);
+  const bx = Math.cos(p2) * Math.cos(l2), by = Math.sin(p2), bz = Math.cos(p2) * Math.sin(l2);
+  const dot = Math.max(-1, Math.min(1, ax * bx + ay * by + az * bz));
+  const th = Math.acos(dot);
+  if (th < 1e-4) return [lonA, latA];
+  const s = Math.sin(th);
+  const w0 = Math.sin((1 - k) * th) / s, w1 = Math.sin(k * th) / s;
+  const vx = w0 * ax + w1 * bx, vy = w0 * ay + w1 * by, vz = w0 * az + w1 * bz;
+  return [Math.atan2(vz, vx) / DEG, Math.asin(Math.max(-1, Math.min(1, vy))) / DEG];
+}
 export const seg = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
 export const logZoom = (s0, s1, t) => s0 * Math.pow(s1 / s0, clamp01(t));
 
@@ -68,13 +84,25 @@ export const setClip = (el, val) => { if (el) el.style.clipPath = val; };
 const setTranslate = (el, x, y) => { if (el) el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; };
 const HELPERS = { ch, chSeg, seg, lerp, logZoom, showEl, setClip, clamp01, setTranslate };
 
-// Compute globe camera state for Phase 1 (Ch 2–4 NYC ascent + flight) & Phase 2 (Ch 11–12 pullback + fan-out + Madrid dive)
-export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
+// Compute globe camera state for Phase 1 (Ch 2–4 localized origin ascent + shortest-arc flight) & Phase 2 (Ch 11–12 pullback + worldwide fan-out + Madrid dive)
+export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
+  const originId = route?.originId || 'nyc';
+  const origLon = route?.origin?.lon ?? -74.01;
+  const origLat = route?.origin?.lat ?? 40.71;
+  const destId = route?.destId || cfg.city;
+  const destLon = route?.dest?.lon ?? cfg.destLon;
+  const destLat = route?.dest?.lat ?? cfg.destLat;
+  const cafeId = route?.cafeId || 'madrid';
+  const cafeLon = route?.cafe?.lon ?? -3.70;
+  const cafeLat = route?.cafe?.lat ?? 40.42;
+
   const gPhase1 = p < 0.5;
   const out = {
-    gPhase1, gLon: -70, gLat: 36, gRScale: 1, gHl: 0, gArc: 0, gEnvReveal: 0, gFan: 0, gEx: 0,
+    gPhase1, gLon: origLon, gLat: origLat, gRScale: 1, gHl: 0, gArc: 0, gEnvReveal: 0, gFan: 0, gEx: 0,
     gVis: false, gDive: 0, gAscent: 0, gSweep: 0, gDir: 1, gPanX: 0, gPanY: 0,
-    gOp: 1, gFxFade: 1, groupOrigin: cfg.city, diveCity: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
+    gOp: 1, gFxFade: 1, originCity: originId, targetCity: destId, groupOrigin: destId, diveCity: destId,
+    groupTargets: route?.groupTargets || null, extraArcPairs: route?.extraLines || null,
+    nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
   };
   if (gPhase1 && p > ch(2.04) && p < ch(5.32)) {
     const pullback = chSeg(p, 2, 0.38, 0.86);
@@ -86,11 +114,13 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gAscent = 1 - chSeg(p, 2, 0.38, 0.82);
     out.gEnvReveal = chSeg(p, 2, 0.72, 0.94);
     out.gArc = chSeg(p, 3, 0.00, 0.62);
-    out.gLon = lerp(lerp(-74.0, -70, pan0), cfg.destLon, pan);
-    out.gLat = lerp(lerp(40.7, 36, pan0), cfg.destLat, pan);
+    const [preLon, preLat] = slerpLonLat(origLon, origLat, destLon, destLat, 0.08 * pan0);
+    const [curLon, curLat] = slerpLonLat(preLon, preLat, destLon, destLat, pan);
+    out.gLon = curLon;
+    out.gLat = curLat;
     out.gRScale = logZoom(14.0, 1.0, pullback) * logZoom(1.0, 14.0, dive);
-    const rawDest = globe.projectCity(cfg.city, out.gLon, out.gLat, out.gRScale);
-    const arcPt = globe.projectArcPoint?.('nyc', cfg.city, out.gArc, out.gLon, out.gLat, 1);
+    const rawDest = globe.projectCity(destId, out.gLon, out.gLat, out.gRScale);
+    const arcPt = globe.projectArcPoint?.(originId, destId, out.gArc, out.gLon, out.gLat, 1);
     const panXBase = Array.isArray(arcPt)
       ? Math.max(-maxPan, Math.min(maxPan, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
       : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
@@ -98,14 +128,14 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gHl = chSeg(p, 2, 0.56, 0.88);
     out.gSweep = pan;
     out.gFxFade = chSeg(p, 2, 0.56, 0.86) * (1 - seg(dive, 0.04, 0.34));
-    // Solid globe (gOp = 1) the entire time townhouse grows out of Tokyo (exact mirror of Ch 2), only clearing once townhouse pushes past viewport!
     out.gOp = 1 - chSeg(p, 5, 0.16, 0.30);
-    const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
-    out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
+    const origPt = globe.projectCity(originId, out.gLon, out.gLat, out.gRScale);
+    out.nycAnchor = [origPt[0] + out.gPanX, origPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
+    out.groupOrigin = originId;
   } else if (!gPhase1 && p > ch(10.72) && p < ch(13.32)) {
     // Strictly sequential Phase 2:
-    // 1) Pull back off Tokyo (10.96..11.52) -> 2) Fan out 5 group arcs (11.52..11.92) ->
+    // 1) Pull back off recipient city (10.96..11.52) -> 2) Fan out 5 global arcs + 14 world lines (11.52..11.92) ->
     // 3) Center Madrid FIRST (12.00..12.34) -> 4) Dive onto centered Madrid with pulsing rings locked on Madrid (12.32..12.92)!
     const pull = seg(p, ch(10.96), ch(11.52));
     const lonPan = chSeg(p, 11, 0.54, 0.92);
@@ -114,19 +144,20 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gVis = true;
     out.gDive = dive;
     out.gAscent = 1 - seg(p, ch(10.96), ch(11.48));
-    out.diveCity = 'madrid';
-    const midLon = cfg.destLon > 60 ? 52 : lerp(cfg.destLon, -3.7, 0.5);
-    const midLat = lerp(cfg.destLat, 38, 0.5);
-    out.gLon = lerp(lerp(cfg.destLon, midLon, lonPan), -3.7, centerMadrid);
-    out.gLat = lerp(lerp(cfg.destLat, midLat, lonPan), 40.4, centerMadrid);
+    out.groupOrigin = destId;
+    out.diveCity = cafeId;
+    const [midLon, midLat] = slerpLonLat(destLon, destLat, cafeLon, cafeLat, 0.45 * lonPan);
+    const [curLon, curLat] = slerpLonLat(midLon, midLat, cafeLon, cafeLat, centerMadrid);
+    out.gLon = curLon;
+    out.gLat = curLat;
     out.gRScale = logZoom(14.0, 0.94, pull) * logZoom(1.0, 11.2 / 0.94, dive);
     out.gHl = 1;
     out.gFan = chSeg(p, 11, 0.52, 0.90);
     out.gEx = chSeg(p, 11, 0.64, 0.96);
     out.gSweep = pull;
     out.gDir = -1;
-    const rawCity = globe.projectCity(cfg.city, out.gLon, out.gLat, out.gRScale);
-    const rawLand = globe.projectCity('madrid', out.gLon, out.gLat, out.gRScale);
+    const rawCity = globe.projectCity(destId, out.gLon, out.gLat, out.gRScale);
+    const rawLand = globe.projectCity(cafeId, out.gLon, out.gLat, out.gRScale);
     out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - centerMadrid);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
     out.gOp = seg(p, ch(10.74), ch(10.94)) * (1 - chSeg(p, 13, 0.16, 0.30));
@@ -171,6 +202,7 @@ export function createChoreographer() {
       cafeBulbs: [1, 2, 3, 4, 5, 6].map((n) => byId(`anim-bulb-${n}`)).filter(Boolean),
       cafeChars: [1, 2, 3, 4, 5, 6].map((n) => byId(`anim-char-${n}`)).filter(Boolean),
       cafeTable: byId('cafe-table'), cafeBubs: [1, 2, 3, 4, 5, 6].map((n) => byId(`anim-bub-${n}`)),
+      cafeVectorWrap: byId('cafe-vector-wrap'),
     };
     dom.bridgePaths.forEach((bp) => { bp.setAttribute('pathLength', '100'); bp.style.strokeDasharray = '100 100'; });
     return dom;

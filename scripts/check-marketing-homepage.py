@@ -25,6 +25,7 @@ MODULAR_JS = [
     ENGINE,
     GLOBE,
     SITE / "globe-descent.js",
+    SITE / "globe-routes.js",
     SITE / "cafe-tag-loop.js",
     SITE / "cafe-languages.js",
     SITE / "seam-math-open.js",
@@ -123,6 +124,15 @@ def static_checks() -> list[str]:
         data = json.loads(world.read_text(encoding="utf-8"))
         if len(data.get("c", [])) < 150:
             errors.append(f"world-countries.json too small: {len(data.get('c', []))} countries")
+    hubs = SITE / "assets" / "world-hubs.json"
+    if not hubs.exists():
+        errors.append("assets/world-hubs.json missing")
+    else:
+        hdata = json.loads(hubs.read_text(encoding="utf-8"))
+        hlist = hdata.get("hubs", [])
+        n_cc = len({h.get("cc") for h in hlist if h.get("cc")})
+        if len(hlist) < 175 or n_cc < 170:
+            errors.append(f"world-hubs.json coverage too small: {len(hlist)} hubs / {n_cc} countries")
     return errors
 
 
