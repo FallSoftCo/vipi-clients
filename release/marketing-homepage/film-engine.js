@@ -347,12 +347,23 @@ export function initFilm(clips = {}) {
 
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;
-    const tick = () => {
-      smoothP = snap ? targetP : lerp(smoothP, targetP, 0.20);
-      if (Math.abs(targetP - smoothP) < 0.0005) smoothP = targetP;
+    let lastTs = 0;
+    const tick = (ts) => {
+      const dt = lastTs ? Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000)) : 1 / 60;
+      lastTs = ts;
+      if (snap) {
+        smoothP = targetP;
+      } else {
+        const diff = targetP - smoothP;
+        const k = 1 - Math.exp(-6.0 * dt);
+        const raw = diff * k;
+        const maxStep = Math.abs(diff) > 0.22 ? 0.45 * dt : 0.048 * dt;
+        smoothP += Math.max(-maxStep, Math.min(maxStep, raw));
+      }
+      if (Math.abs(targetP - smoothP) < 0.0004) smoothP = targetP;
       render(smoothP);
-      if (Math.abs(targetP - smoothP) >= 0.0005) rafId = requestAnimationFrame(tick);
-      else rafId = 0;
+      if (Math.abs(targetP - smoothP) >= 0.0004) rafId = requestAnimationFrame(tick);
+      else { rafId = 0; lastTs = 0; }
     };
     const onScroll = () => {
       const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
