@@ -119,7 +119,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .scroll-hint { margin-top: 0.85rem; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
 
 /* Beat 1: Generous 30° Isometric Desk Scene + tactile elevated compose card */
-.layer--compose { z-index: 9; padding: 6.4rem 0 6.2rem; background: transparent; }
+.layer--compose { z-index: 9; padding: 8.4rem 0 5.4rem; background: transparent; }
 .sender-block-slot { position: absolute; left: 50%; top: 53%; width: min(1220px, 96vw, calc((100svh - 155px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
 .desk-wrap { position: relative; z-index: 2; width: min(980px, 95vw, calc((100svh - 235px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
 .desk-art-slot { width: 100%; height: 100%; }
@@ -140,7 +140,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 /* Beats 2, 3, 10: Real Natural Earth 110m Globe + Brass Armillary Overlay */
 .layer--globe { z-index: 8; }
 #film-globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.globe-fx-slot { position: absolute; left: 50%; top: 53%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; will-change: transform, opacity; }
+.globe-fx-slot { position: absolute; left: 50%; top: 56%; width: 1200px; height: 760px; margin: -365px 0 0 -600px; transform-origin: 600px 365px; pointer-events: none; will-change: transform, opacity; }
 .globe-fx-slot #anim-cipher-env { display: none; }
 
 /* Beats 4 & 10-11: Hero Isometric Townhouse Portal (scaled generously to fill stage) */
@@ -157,9 +157,9 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .reader-brain-slot { position: absolute; left: 50%; top: 53%; z-index: 2; width: min(610px, 88vw, calc((100svh - 165px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
 
 .phone-deck-3d { position: absolute; left: 50%; top: 53%; z-index: 6; will-change: transform, opacity; }
-.phone-chassis { position: relative; width: min(414px, 88vw, calc(70svh * 0.635)); padding: 14px 12px 14px; border-radius: 2.3rem; background: var(--bezel); border: 1.5px solid rgba(255, 248, 237, 0.16); box-shadow: 0 3px 0 rgba(20, 12, 22, 0.45), 0 22px 46px -14px rgba(46, 29, 44, 0.42), 0 42px 76px -28px rgba(46, 29, 44, 0.30), inset 0 1.5px 0 rgba(255, 248, 237, 0.24); }
+.phone-chassis { position: relative; width: min(404px, 88vw, calc(66svh * 0.635)); padding: 14px 12px 14px; border-radius: 2.3rem; background: var(--bezel); border: 1.5px solid rgba(255, 248, 237, 0.16); box-shadow: 0 3px 0 rgba(20, 12, 22, 0.45), 0 22px 46px -14px rgba(46, 29, 44, 0.42), 0 42px 76px -28px rgba(46, 29, 44, 0.30), inset 0 1.5px 0 rgba(255, 248, 237, 0.24); }
 .chassis-notch { display: block; width: 76px; height: 5px; margin: 0 auto 10px; border-radius: 999px; background: rgba(255, 248, 237, 0.34); }
-.phone-screen--nav { position: relative; height: min(604px, 66.5svh); border-radius: 1.7rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); overflow: hidden; box-shadow: inset 0 2px 6px rgba(46, 29, 44, 0.14); }
+.phone-screen--nav { position: relative; height: min(580px, 63.5svh); border-radius: 1.7rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); overflow: hidden; box-shadow: inset 0 2px 6px rgba(46, 29, 44, 0.14); }
 .nav-card { position: absolute; inset: 0; padding: 1.05rem 1.1rem 0.9rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.72rem; will-change: transform, opacity; }
 .nav-card--group { justify-content: space-between; }
 .phone-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--hairline); font-size: 0.94rem; flex: none; }
@@ -311,15 +311,14 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .carrier-pkt--coral { background: var(--gm-coral); color: var(--gm-on-accent); }
 
 /* Elevated tactile editorial story plaque (well-breathed below top bezel, unified paper surface & depth) & housed chapter rail */
-.film-caption { position: absolute; left: 50%; top: clamp(1.85rem, 3.8svh, 2.85rem); bottom: auto; transform: translateX(-50%); width: min(760px, calc(100% - 9rem)); padding: 0.72rem 1.5rem 0.76rem; border-radius: 1.15rem; background-color: var(--surface); background-image: var(--paper-grain); border: 1.5px solid var(--plaque-border); box-shadow: var(--shadow-card); text-align: center; pointer-events: none; z-index: 25; opacity: 0; }
-.film-caption::before { content: ""; position: absolute; left: 50%; top: -1.5px; transform: translateX(-50%); width: 48px; height: 3.5px; border-radius: 0 0 999px 999px; background: var(--gold); }
-.film-caption h2 { font-size: clamp(1.48rem, 2.35vw, 2.08rem); line-height: 1.08; color: var(--ink); }
-.film-caption p { margin-top: 0.26rem; font-size: clamp(0.98rem, 1.22vw, 1.12rem); color: var(--ink); opacity: 0.84; }
+.film-caption { position: absolute; left: 50%; top: clamp(2.85rem, 6.2svh, 4.4rem); bottom: auto; transform: translateX(-50%); width: min(740px, calc(100% - 7rem)); padding: 0.2rem 0.6rem 0.65rem; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: transparent; box-shadow: none; text-align: center; pointer-events: none; z-index: 25; opacity: 0; text-shadow: 0 1px 12px var(--bg), 0 0 22px var(--bg); }
+.film-caption h2 { font-size: clamp(1.72rem, 2.65vw, 2.38rem); line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
+.film-caption p { margin-top: 0.34rem; font-size: clamp(1rem, 1.22vw, 1.12rem); line-height: 1.38; color: var(--ink); opacity: 0.82; max-width: 58ch; margin-inline: auto; }
 .film-caption p:empty { display: none; }
-.film-caption.is-finale { width: auto; max-width: calc(100% - 8rem); padding: 0.56rem 1.55rem 0.6rem; background-color: rgba(255, 253, 248, 0.92); border-color: rgba(46, 29, 44, 0.2); box-shadow: 0 1px 0 rgba(46, 29, 44, 0.08), 0 12px 28px -12px rgba(46, 29, 44, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.88); }
-.film-caption.is-finale h2 { color: #2e1d2c; }
-.film-rail { position: fixed; right: max(0.85rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 26; display: flex; flex-direction: column; align-items: center; gap: 0.44rem; padding: 0.58rem 0.42rem; border-radius: 999px; background-color: var(--surface); background-image: var(--paper-grain); border: 1.5px solid var(--plaque-border); box-shadow: var(--shadow-dock); }
-.rail-track { position: absolute; left: 50%; top: 0.58rem; bottom: 0.58rem; width: 2px; background: var(--hairline); transform: translateX(-50%); z-index: -1; overflow: hidden; }
+.film-caption.is-finale { width: auto; max-width: calc(100% - 6rem); top: clamp(2.4rem, 5svh, 3.8rem); padding: 0.15rem 0.4rem; border-bottom: 0; background: transparent; box-shadow: none; text-shadow: 0 1px 14px rgba(251, 244, 230, 0.96), 0 0 28px rgba(251, 244, 230, 0.88); }
+.film-caption.is-finale h2 { color: #2e1d2c; font-size: clamp(2rem, 3.1vw, 2.75rem); }
+.film-rail { position: fixed; right: max(0.9rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 26; display: flex; flex-direction: column; align-items: center; gap: 0.44rem; }
+.rail-track { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--hairline); transform: translateX(-50%); z-index: -1; overflow: hidden; }
 .rail-fill { display: block; width: 100%; height: 100%; background: var(--berry); transform-origin: top center; transform: scaleY(0); }
 .rail-dot { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: var(--rail-dot); transition: transform 140ms ease, background-color 140ms ease; }
 .rail-dot.is-active { background: var(--berry); transform: scale(1.45); }
@@ -379,7 +378,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 }
 
 @media (min-width: 769px) and (max-width: 1180px) {
-  .film-caption { top: clamp(1.5rem, 3.2svh, 2.3rem); bottom: auto; width: min(680px, calc(100% - 8.5rem)); }
+  .film-caption { top: clamp(2.2rem, 5svh, 3.6rem); bottom: auto; width: min(680px, calc(100% - 7rem)); }
 }
 
 @media (max-width: 768px) {
@@ -413,8 +412,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .iso-room-slot { top: 52%; width: 166vw; max-width: 720px; }
   .reader-brain-slot { top: 52%; width: min(104vw, 430px); max-width: 430px; }
   .phone-deck-3d { top: 52%; }
-  .phone-chassis { width: min(352px, 91vw); padding: 12px 10px 12px; border-radius: 2.05rem; }
-  .phone-screen--nav { height: min(468px, 55.5svh); border-radius: 1.55rem; }
+  .phone-chassis { width: min(348px, 90vw); padding: 12px 10px 12px; border-radius: 2.05rem; }
+  .phone-screen--nav { height: min(444px, 53svh); border-radius: 1.55rem; }
   .nav-card { padding: 0.88rem 0.94rem 0.78rem; gap: 0.52rem; }
   .phone-head { padding-bottom: 0.48rem; }
   .phone-head strong { font-size: 1.16rem; }
@@ -509,11 +508,11 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .lang-btn { min-height: 40px; padding: 0.36rem 0.62rem; font-size: 0.95rem; border-radius: 0.66rem; }
   .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .film-rail { display: none; }
-  .film-caption { width: calc(100% - 1.5rem); top: max(1.45rem, calc(env(safe-area-inset-top) + 0.95rem)); bottom: auto; padding: 0.56rem 0.85rem 0.6rem; border-radius: 1.05rem; }
-  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); top: max(1.6rem, calc(env(safe-area-inset-top) + 1rem)); padding: 0.44rem 1.15rem 0.48rem; background-color: rgba(255, 253, 248, 0.92); white-space: nowrap; }
-  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.74rem; }
-  .film-caption h2 { font-size: 1.56rem; line-height: 1.08; }
-  .film-caption p { font-size: 1.02rem; line-height: 1.3; }
+  .film-caption { width: calc(100% - 2rem); top: max(2.6rem, calc(env(safe-area-inset-top) + 2.05rem)); bottom: auto; padding: 0.15rem 0.25rem 0.48rem; }
+  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); top: max(2.4rem, calc(env(safe-area-inset-top) + 1.8rem)); padding: 0.1rem 0.35rem; white-space: nowrap; }
+  .film-caption.is-finale h2 { color: #2e1d2c; font-size: 1.88rem; }
+  .film-caption h2 { font-size: 1.62rem; line-height: 1.06; }
+  .film-caption p { font-size: 1.02rem; line-height: 1.3; margin-top: 0.24rem; }
   .download-fab { right: 50%; transform: translate3d(50%, 12px, 0); bottom: max(0.85rem, env(safe-area-inset-bottom)); padding: 0.36rem; gap: 0.44rem; }
   .download-fab.is-shown { transform: translate3d(50%, 0, 0); }
   .fab-btn { min-height: 50px; min-width: 126px; padding: 0.64rem 1.15rem; font-size: 1.02rem; }
@@ -541,7 +540,7 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .cp-meta, .cp-state { font-size: 0.9rem; }
   .cp-text { font-size: 1.08rem; min-height: 3.9em; }
   .phone-chassis { width: min(302px, 84vw); padding: 10px 9px 10px; border-radius: 1.75rem; }
-  .phone-screen--nav { height: min(344px, 53svh); border-radius: 1.32rem; }
+  .phone-screen--nav { height: min(322px, 49.5svh); border-radius: 1.32rem; }
   .nav-card { padding: 0.68rem 0.78rem 0.62rem; gap: 0.4rem; }
   .phone-head { padding-bottom: 0.36rem; }
   .phone-head strong { font-size: 1.08rem; }
@@ -579,8 +578,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
   .side-cap { font-size: 1.04rem; }
   .side-sub { font-size: 0.88rem; }
   .script-strip { font-size: 0.92rem; line-height: 1.38; }
-  .film-caption { top: max(0.9rem, calc(env(safe-area-inset-top) + 0.5rem)); bottom: auto; padding: 0.36rem 0.62rem 0.4rem; }
-  .film-caption.is-finale { top: max(1.05rem, calc(env(safe-area-inset-top) + 0.65rem)); }
+  .film-caption { top: max(1.45rem, calc(env(safe-area-inset-top) + 1.0rem)); bottom: auto; padding: 0.1rem 0.2rem 0.32rem; }
+  .film-caption.is-finale { top: max(1.4rem, calc(env(safe-area-inset-top) + 0.95rem)); }
   .film-caption.is-finale h2 { font-size: 1.62rem; }
   .film-caption h2 { font-size: 1.38rem; }
   .film-caption p { font-size: 0.94rem; line-height: 1.26; }

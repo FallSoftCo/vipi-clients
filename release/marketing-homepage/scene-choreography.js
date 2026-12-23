@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=587ee0c92212';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=44e1a85e7627';
 
 export const CH_WEIGHTS = [55, 440, 380, 340, 360, 360, 460, 520, 560, 460, 520, 460, 360, 480, 445];
 export const N_CH = CH_WEIGHTS.length;
@@ -48,7 +48,7 @@ export function chOf(p) {
 }
 
 // Weighted 17-beat story cadence: immersion preview on Ch 1 BEFORE encryption -> consolidated in-phone tour -> single monotonic Brain/Window/Globe pullback
-export const BEATS = [0, ch(1.26), ch(1.56), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.45), ch(8.32), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
+export const BEATS = [0, ch(1.26), ch(1.56), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.68), ch(8.48), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
 
 export const CAPTION_SPANS = [
   [0, ch(1.00)],
@@ -83,14 +83,14 @@ export function captionBeatOf(p) {
 export const CAPTIONS = [
   ['', ''],
   ['Write a message to a friend.', 'Open a chat in Vipi, type what you want to say, and press send.'],
-  ['Vipi translates words right in your chat.', 'Pick any of 55 learnable languages and Vipi adds translations as you message.'],
+  ['Vipi translates words right in your chat.', 'Pick any of 55 learnable languages. Unfamiliar scripts start in readable transliteration, and double-tap shows native script.'],
   ['Every message is end-to-end encrypted.', 'Your message is encrypted on your phone and stays encrypted until it reaches your friend.'],
   ['55 learnable languages, all in one messaging app.', 'Message friends anywhere in the world and learn the language you want.'],
   ['Delivered straight to your friend\u2019s phone.', 'Your message arrives in their chat in real time, wherever they are.'],
   ['Each person picks a language to learn.', 'Your friend set this chat to {lang}. You can pick any language for yours.'],
   ['Decrypted only on their phone.', 'No server can read your messages. Vipi decrypts and translates them on the device.'],
-  ['Learn by reading and hearing a new language.', 'Shallow mode translates a few words. Tap any word for human recordings or machine synthesis.'],
-  ['Choose Shallow or Deep immersion.', 'Switch to Deep mode for full messages, and press and hold any message to see the original.'],
+  ['Learn by reading and hearing a new language.', 'Shallow mode starts in transliteration. Double-tap for native script, or tap any word for human recordings and machine synthesis.'],
+  ['Choose Shallow or Deep immersion.', 'Switch to Deep mode for full messages in transliteration or native script, and press and hold to see the original.'],
   ['Group chats, voice notes, reactions, and photos.', 'Reply with a reaction, record a voice note, or share a photo in any group chat.'],
   ['Acquire a language through real conversations.', 'Reading and hearing new words in messages from friends helps you remember them.'],
   ['Everyone in a group can learn a different language.', 'Each member picks a language to learn, and Vipi translates the chat for each of them.'],

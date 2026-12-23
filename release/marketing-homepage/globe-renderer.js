@@ -220,7 +220,7 @@ export class VipiGlobe {
   }
 
   centerY() {
-    return this.vh * (this.isPortraitMobile() ? 0.52 : 0.53);
+    return this.vh * (this.isPortraitMobile() ? 0.52 : 0.56);
   }
 
   baseRadius() {

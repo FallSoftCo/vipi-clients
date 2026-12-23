@@ -1,9 +1,9 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=8409d223b7b8';
+import { VipiGlobe } from './globe-renderer.js?v=a20656db340d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=9355bfcade5e';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=b5a1acc1b9ce';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=05b383031d9c';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -146,7 +146,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const dir = useNative ? cfg.dir : 'ltr';
     return `See you in Madrid! Save me <mark class="imm-word" lang="${activeLang}" dir="${dir}">${esc(w1)}</mark> and <mark class="imm-word" lang="${activeLang}" dir="${dir}">${esc(w2)}</mark>.`;
   };
-  const immPlain = (cfg) => `See you in Madrid! Save me ${cfg.word} and ${cfg.bread}.`;
+  const immPlain = (cfg, native = false) => {
+    const useNative = native || !cfg.hasAltScript;
+    return `See you in Madrid! Save me ${useNative ? cfg.word : cfg.rt} and ${useNative ? cfg.bread : cfg.breadRt}.`;
+  };
   const wordMorphHtml = (orig, target, dir, idx) => `<span class="f-morph" data-ms="${idx}"><span class="f-morph-hl" aria-hidden="true"></span><span class="f-morph-orig">${esc(orig)}</span><span class="f-morph-new"><mark class="f-morph-mark imm-word" lang="${activeLang}" dir="${dir}">${esc(target)}</mark></span></span>`;
   const shallowMorphHtml = (cfg, fromTranslit = false, toNative = true) => {
     const dir = (toNative || !cfg.hasAltScript) ? cfg.dir : 'ltr';
@@ -323,18 +326,18 @@ export function initFilm(clips = {}, stopPlayback = null) {
         momTyped.textContent = p >= ch(1.34) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
         momTextWrap?.classList.remove('is-immersion', 'is-locking', 'is-cipher');
       } else if (p < ch(1.54)) {
-        // Scroll-scrubbed word-by-word Shallow immersion morph (coffee -> word, then bread -> word)
+        // Scroll-scrubbed word-by-word Shallow immersion morph into Vipi's real default (transliteration for non-Latin scripts)
         const mk = `mom-morph-${activeLang}`;
         momTextWrap?.removeAttribute('data-empty');
-        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowMorphHtml(cfg, false, true); }
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowMorphHtml(cfg, false, !cfg.hasAltScript); }
         applyShallowMorph(momTyped, chSeg(p, 1, 0.37, 0.54));
         momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else if (p < ch(1.80)) {
-        // Clean settled inline Shallow immersion hold (matches real Vipi bubble rendering)
+        // Clean settled inline Shallow immersion hold (transliteration default for non-Latin scripts, matching real Vipi)
         const mk = `mom-sh-${activeLang}`;
         momTextWrap?.removeAttribute('data-empty');
-        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg, true); }
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg, !cfg.hasAltScript); }
         momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else {
@@ -342,7 +345,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
         lastMomKey = '';
         momTextWrap?.removeAttribute('data-empty');
         const encT = chSeg(p, 1, 0.80, 0.94);
-        momTyped.textContent = scramble(immPlain(cfg), CIPHER, encT);
+        momTyped.textContent = scramble(immPlain(cfg, !cfg.hasAltScript), CIPHER, encT);
         momTextWrap?.classList.remove('is-immersion');
         momTextWrap?.classList.toggle('is-locking', encT > 0.02 && encT < 0.99);
         momTextWrap?.classList.toggle('is-cipher', encT >= 0.99);
@@ -354,7 +357,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       momSend.classList.toggle('is-ready', p >= ch(1.34));
       momSend.style.transform = `scale(${(1 - 0.16 * Math.sin(sendPress * Math.PI)).toFixed(3)})`;
     }
-    if (momState) momState.textContent = p < ch(1.34) ? 'Typing…' : p < ch(1.37) ? 'Ready to send' : p < ch(1.53) ? `Translating to ${cfg.name}…` : p < ch(1.74) ? `${cfg.name} · Shallow immersion` : p < ch(1.80) ? 'Sending…' : p < ch(1.94) ? 'Encrypting…' : 'Encrypted';
+    if (momState) momState.textContent = p < ch(1.34) ? 'Typing…' : p < ch(1.37) ? 'Ready to send' : p < ch(1.53) ? `Translating to ${cfg.name}…` : p < ch(1.74) ? (cfg.hasAltScript ? `${cfg.name} · Shallow transliteration` : `${cfg.name} · Shallow immersion`) : p < ch(1.80) ? 'Sending…' : p < ch(1.94) ? 'Encrypting…' : 'Encrypted';
 
     // === Ch 4–5 (Globe -> Townhouse -> Window) & reverse Ch 10–11 (Window -> Townhouse -> Globe) ===
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
@@ -369,7 +372,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
         const washOp = portalRes.roomClipped ? 0 : seg(p, ch(5.90), ch(5.98)) * (1 - seg(p, ch(10.62), ch(10.68)));
         roomBgWash.style.opacity = washOp.toFixed(3);
       }
-      const pipOpen = chSeg(p, 7, 0.36, 0.46) * (1 - chSeg(p, 7, 0.82, 0.94));
+      const pipOpen = chSeg(p, 7, 0.50, 0.60) * (1 - chSeg(p, 7, 0.88, 0.98));
       const push = chSeg(p, 9, 0.26, 0.46);
       choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);
 
@@ -391,7 +394,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       }
 
       if (recBubble && recInner) {
-        const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.00) ? 'en' : p < ch(8.02) ? 'sh' : p < ch(8.42) ? 'dp1' : p < ch(8.86) ? 'hold' : 'dp2';
+        const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.00) ? 'en' : p < ch(8.02) ? 'sh' : p < ch(8.56) ? 'dp1' : p < ch(8.92) ? 'hold' : 'dp2';
         if (scrollPhase !== lastScrollPhase) { lastScrollPhase = scrollPhase; manualMode = null; manualScript = null; }
         const pillsT = seg(p, ch(6.98), ch(7.12));
         if (modePills) {
@@ -430,22 +433,26 @@ export function initFilm(clips = {}, stopPlayback = null) {
             if (recState) recState.textContent = 'Decrypted only on this phone';
           }
         } else {
-          const shMorphT = chSeg(p, 7, 0.02, 0.20);
-          const scriptFlipT = cfg.hasAltScript ? chSeg(p, 7, 0.24, 0.36) : 1;
-          const deepT = chSeg(p, 8, 0.02, 0.22);
-          const autoHoldT = chSeg(p, 8, 0.42, 0.52) * (1 - chSeg(p, 8, 0.74, 0.86));
+          const shMorphT = chSeg(p, 7, 0.02, 0.18);
+          const shScriptFlipT = cfg.hasAltScript ? chSeg(p, 7, 0.38, 0.50) : 1;
+          const deepT = chSeg(p, 8, 0.02, 0.16);
+          const dpScriptFlipT = cfg.hasAltScript ? chSeg(p, 8, 0.32, 0.44) : 1;
+          const autoHoldT = chSeg(p, 8, 0.56, 0.64) * (1 - chSeg(p, 8, 0.82, 0.92));
           const holdT = manualHold ? 1 : (manualMode ? 0 : autoHoldT);
           const isDeep = manualMode ? manualMode === 'deep' : deepT >= 0.45;
-          const useNative = manualScript !== null ? manualScript : (scriptFlipT >= 0.996);
+          const autoNative = isDeep ? (dpScriptFlipT >= 0.45) : (shScriptFlipT >= 0.996);
+          const useNative = manualScript !== null ? manualScript : autoNative;
           const isHolding = holdT > 0.5;
           const mintOp = chSeg(p, 7, 0.00, 0.16) * (1 - holdT);
           if (recMint) recMint.style.opacity = mintOp.toFixed(3);
           modePillBtns.forEach((b) => { const on = b.dataset.immMode === (isDeep ? 'deep' : 'shallow'); b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
           if (recMode) recMode.textContent = cfg.name;
-          const showScriptBadge = !manualMode && manualScript === null && !isDeep && cfg.hasAltScript && scriptFlipT > 0.05 && scriptFlipT < 0.95;
-          const badgeOp = isHolding || holdT > 0.004 ? holdT : (showScriptBadge ? Math.sin(scriptFlipT * Math.PI) : 0);
+          const showShFlip = !manualMode && manualScript === null && !isDeep && cfg.hasAltScript && shScriptFlipT > 0.04 && shScriptFlipT < 0.96;
+          const showDpFlip = !manualMode && manualScript === null && isDeep && cfg.hasAltScript && dpScriptFlipT > 0.04 && dpScriptFlipT < 0.96 && holdT <= 0.004;
+          const flipProgress = showDpFlip ? dpScriptFlipT : shScriptFlipT;
+          const badgeOp = isHolding || holdT > 0.004 ? holdT : ((showShFlip || showDpFlip) ? Math.sin(flipProgress * Math.PI) : 0);
           if (holdBadge) {
-            holdBadge.textContent = showScriptBadge ? 'Double-tap · Native script' : 'Holding · Original';
+            holdBadge.textContent = (showShFlip || showDpFlip) ? 'Double-tap · Native script' : 'Holding · Original';
             holdBadge.classList.toggle('is-visible', isHolding);
             holdBadge.style.opacity = badgeOp.toFixed(3);
             holdBadge.style.transform = `translate3d(0, ${lerp(6, 0, badgeOp).toFixed(1)}px, 0)`;
@@ -456,83 +463,69 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
           const deepText = (!useNative && cfg.hasAltScript && cfg.deepRt) ? cfg.deepRt : cfg.deep;
           const deepDir = (!useNative && cfg.hasAltScript && cfg.deepRt) ? 'ltr' : cfg.dir;
+          const markDeep = (txt, dir) => `<mark lang="${activeLang}" dir="${dir}">${esc(txt)}</mark>`;
+          const paintRec = (k, content, plain, dir, op, dy, stText) => {
+            recBubble.setAttribute('dir', dir);
+            recBubble.style.textAlign = dir === 'rtl' ? 'right' : 'left';
+            if (lastRecKey !== k) {
+              lastRecKey = k;
+              if (plain) recInner.textContent = content; else recInner.innerHTML = content;
+            }
+            recInner.style.opacity = op.toFixed(3);
+            recInner.style.transform = Math.abs(dy) > 0.05 ? `translate3d(0, ${dy.toFixed(1)}px, 0)` : 'none';
+            if (recState && stText !== undefined) recState.textContent = stText;
+          };
 
           if (!manualMode && !manualHold && holdT > 0.004 && holdT < 0.996) {
-            // Smooth press-and-hold cross-dissolve between Deep and Original English
             if (holdT < 0.45) {
               const uOut = seg(holdT, 0, 0.45);
-              const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
-              recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
-              recInner.style.opacity = (1 - uOut).toFixed(3);
-              recInner.style.transform = `translate3d(0, ${lerp(0, 4, uOut).toFixed(1)}px, 0)`;
-              if (recState) recState.textContent = 'Press and hold message to see the original';
+              paintRec(`dp-${activeLang}-n`, markDeep(cfg.deep, cfg.dir), false, cfg.dir, 1 - uOut, lerp(0, 4, uOut), 'Press and hold message to see the original');
             } else {
               const uIn = seg(holdT, 0.45, 1);
-              const k = 'hold-en';
-              recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.textContent = MSG_TEXT; }
-              recInner.style.opacity = uIn.toFixed(3);
-              recInner.style.transform = `translate3d(0, ${lerp(-4, 0, uIn).toFixed(1)}px, 0)`;
-              if (recState) recState.textContent = 'Holding · Showing original message';
+              paintRec('hold-en', MSG_TEXT, true, 'ltr', uIn, lerp(-4, 0, uIn), 'Holding · Showing original message');
             }
           } else if (isHolding) {
-            const k = 'hold-en';
-            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recInner.textContent = MSG_TEXT; }
-            recInner.style.opacity = '1'; recInner.style.transform = 'none';
-            if (recState) recState.textContent = 'Holding · Showing original message';
+            paintRec('hold-en', MSG_TEXT, true, 'ltr', 1, 0, 'Holding · Showing original message');
           } else if (!manualMode && deepT > 0.004 && deepT < 0.996) {
-            // Smooth scroll-scrubbed Shallow -> Deep transition
             if (deepT < 0.45) {
               const uOut = seg(deepT, 0, 0.45);
-              const k = `sh-${activeLang}-n`;
-              recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, true); }
-              recInner.style.opacity = (1 - uOut).toFixed(3);
-              recInner.style.transform = `translate3d(0, ${lerp(0, -7, uOut).toFixed(1)}px, 0)`;
-              if (recState) recState.textContent = 'Switching to Deep immersion…';
+              paintRec(`sh-${activeLang}-n`, shallowHtml(cfg, true), false, 'ltr', 1 - uOut, lerp(0, -7, uOut), 'Switching to Deep immersion…');
             } else {
               const uIn = seg(deepT, 0.45, 1);
-              const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
-              recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
-              recInner.style.opacity = uIn.toFixed(3);
-              recInner.style.transform = `translate3d(0, ${lerp(7, 0, uIn).toFixed(1)}px, 0)`;
-              if (recState) recState.textContent = 'Press and hold message to see the original';
+              const sTxt = cfg.hasAltScript && cfg.deepRt ? cfg.deepRt : cfg.deep;
+              const sDir = cfg.hasAltScript && cfg.deepRt ? 'ltr' : cfg.dir;
+              paintRec(`dp-${activeLang}-${cfg.hasAltScript ? 'r' : 'n'}`, markDeep(sTxt, sDir), false, sDir, uIn, lerp(7, 0, uIn), cfg.hasAltScript ? 'Deep transliteration · Double-tap for native script' : 'Press and hold message to see the original');
+            }
+          } else if (!manualMode && manualScript === null && isDeep && cfg.hasAltScript && dpScriptFlipT > 0.004 && dpScriptFlipT < 0.996) {
+            if (dpScriptFlipT < 0.45) {
+              const uOut = seg(dpScriptFlipT, 0, 0.45);
+              paintRec(`dp-${activeLang}-r`, markDeep(cfg.deepRt, 'ltr'), false, 'ltr', 1 - uOut, lerp(0, -5, uOut), 'Switching to native script…');
+            } else {
+              const uIn = seg(dpScriptFlipT, 0.45, 1);
+              paintRec(`dp-${activeLang}-n`, markDeep(cfg.deep, cfg.dir), false, cfg.dir, uIn, lerp(5, 0, uIn), 'Press and hold message to see the original');
             }
           } else if (!isDeep) {
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
             recInner.style.opacity = '1'; recInner.style.transform = 'none';
             if (!manualMode && manualScript === null && shMorphT < 0.996) {
-              // Step 1: Morph English -> inline transliteration (or native word for Latin scripts), matching Vipi's real default!
               const k = `rec-morph-tr-${activeLang}`;
               if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg, false, !cfg.hasAltScript); }
               applyShallowMorph(recInner, shMorphT, false);
               if (recState) recState.textContent = `Translating to ${cfg.name}…`;
-            } else if (!manualMode && manualScript === null && cfg.hasAltScript && scriptFlipT < 0.996) {
-              // Step 2: Real Vipi double-tap inline switch from transliteration (kōhī / pan) -> native script (コーヒー / パン)!
-              if (scriptFlipT <= 0.004) {
-                const k = `sh-${activeLang}-r`;
-                if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, false); }
-                if (recState) recState.textContent = 'Double-tap to switch between reading & native script';
+            } else if (!manualMode && manualScript === null && cfg.hasAltScript && shScriptFlipT < 0.996) {
+              if (shScriptFlipT <= 0.004) {
+                paintRec(`sh-${activeLang}-r`, shallowHtml(cfg, false), false, 'ltr', 1, 0, 'Transliteration · Double-tap for native script');
               } else {
                 const k = `rec-morph-nat-${activeLang}`;
                 if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg, true, true); }
-                applyShallowMorph(recInner, scriptFlipT, true);
+                applyShallowMorph(recInner, shScriptFlipT, true);
                 if (recState) recState.textContent = 'Switching to native script…';
               }
             } else {
-              const k = `sh-${activeLang}-${useNative ? 'n' : 'r'}`;
-              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg, useNative); }
-              if (recState) recState.textContent = cfg.hasAltScript ? 'Tap to hear · Double-tap to switch script' : 'Tap any highlighted word to hear it';
+              paintRec(`sh-${activeLang}-${useNative ? 'n' : 'r'}`, shallowHtml(cfg, useNative), false, 'ltr', 1, 0, cfg.hasAltScript ? 'Tap to hear · Double-tap to switch script' : 'Tap any highlighted word to hear it');
             }
           } else {
-            const k = `dp-${activeLang}-${useNative ? 'n' : 'r'}`;
-            recBubble.setAttribute('dir', deepDir); recBubble.style.textAlign = deepDir === 'rtl' ? 'right' : 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${deepDir}">${esc(deepText)}</mark>`; }
-            recInner.style.opacity = '1'; recInner.style.transform = 'none';
-            if (recState) recState.textContent = 'Press and hold message to see the original';
+            paintRec(`dp-${activeLang}-${useNative ? 'n' : 'r'}`, markDeep(deepText, deepDir), false, deepDir, 1, 0, (!useNative && cfg.hasAltScript) ? 'Deep transliteration · Double-tap for native script' : 'Press and hold message to see the original');
           }
         }
       }
