@@ -2,8 +2,8 @@
 import { VipiGlobe } from './globe-renderer.js?v=1e1a41dc587f';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
-import { createZoomCanvases } from './zoom-canvas.js?v=9355bfcade5e';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=9a6523d0ed09';
+import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=cada0983a129';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -267,7 +267,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
       const isFinaleCap = beat === CAPTION_SPANS.length - 1;
-      const capIn = isFinaleCap ? chSeg(p, 14, 0.44, 0.60) : seg(u, 0.04, 0.14);
+      const capIn = isFinaleCap ? chSeg(p, 14, 0.58, 0.84) : seg(u, 0.04, 0.14);
       const capOut = isFinaleCap ? 0 : seg(u, 0.90, 0.99);
       const capOp = beat === 0 ? 0 : capIn * (1 - capOut);
       const capDy = beat === 0 ? 0 : lerp(6, 0, capIn) + lerp(0, -5, capOut);
@@ -282,11 +282,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    const fabShown = p > ch(1.12) && p < ch(14.42);
+    const fabShown = p > ch(1.12) && p < ch(14.54);
     if (fab) fab.classList.toggle('is-shown', fabShown);
     if (langSwitch) {
       langSwitch.classList.toggle('has-fab', fabShown);
-      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.38));
+      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.50));
     }
 
     // === Globe state first (Phase 1: Ch 2–4 localized origin ascent + flight, Phase 2: Ch 11–12 pullback + worldwide fan-out + Madrid dive) ===
@@ -561,10 +561,12 @@ export function initFilm(clips = {}, stopPlayback = null) {
     choreo.flatlayToCafe(lyPhoto, photoWrap, lyFinale, cafeStage, slotCafe, finaleCta, p, vw, vh, mobile, gs.landAnchor, inCafeLoop);
   }
 
+  let bypassCap = false;
   dotBtns.forEach((btn) => btn.addEventListener('click', () => {
     const idx = Number(btn.dataset.beatJump);
     const span = Math.max(1, runway.offsetHeight - stage.offsetHeight);
     const pTarget = idx === 0 ? 0 : idx === BEATS.length - 1 ? 0.995 : BEATS[idx];
+    bypassCap = true;
     window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + span * pTarget, behavior: snap ? 'auto' : 'smooth' });
   }));
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
@@ -587,18 +589,17 @@ export function initFilm(clips = {}, stopPlayback = null) {
   Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), zoomCanvases.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
-    // Pure 1:1 direct control at normal scroll speeds; constant linear velocity cap at max momentum so flings never skip chapters!
+    // Pure 1:1 direct control at normal scroll speeds; constant linear velocity cap at max momentum so flings never skip chapters or snap the finale!
     const MAX_P_PER_SEC = 0.062;
     let rafId = 0;
     let lastNow = 0;
-    let bypassCap = false;
     const tick = (now) => {
       rafId = 0;
       const dt = lastNow ? Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000)) : 1 / 60;
       lastNow = now;
       const diff = targetP - smoothP;
       const maxStep = MAX_P_PER_SEC * dt;
-      if (snap || bypassCap || Math.abs(diff) <= maxStep || Math.abs(diff) > 0.32) {
+      if (snap || bypassCap || Math.abs(diff) <= maxStep) {
         smoothP = targetP;
         bypassCap = false;
       } else {
@@ -615,6 +616,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => { resize(); bypassCap = true; onScroll(); }, { passive: true });
+    bypassCap = true;
     onScroll();
   }
 }
