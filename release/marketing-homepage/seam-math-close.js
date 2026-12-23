@@ -24,7 +24,7 @@ const SMARTPHONE_TILT_DEG = 22;
 
 // Exact, rotation-invariant resting offset & width of #smartphone (center (418, 382), w=54 in 900x720) inside profileRig.
 function getRigMetrics(profileRig, vw, mobile) {
-  const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 0.98, 410) : Math.min(540, vw * 0.84));
+  const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 1.04, 430) : Math.min(610, vw * 0.88));
   const rigH = profileRig?.offsetHeight || rigW * 0.8;
   return {
     rigW,
@@ -40,7 +40,7 @@ function getRigMetrics(profileRig, vw, mobile) {
 export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h, portal = null) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
   const { handX, handY, svgPhoneBaseW, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
-  const deckW = phoneDeck?.offsetWidth || (mobile ? Math.min(334, vw * 0.86) : Math.min(376, vw * 0.88));
+  const deckW = phoneDeck?.offsetWidth || (mobile ? Math.min(352, vw * 0.91) : Math.min(414, vw * 0.88));
   const phoneZoom = clamp(deckW / Math.max(1, svgPhoneBaseW), 6.5, 16.5);
   const brainZoom = mobile ? BRAIN_ZOOM_MOBILE : BRAIN_ZOOM_DESKTOP;
 
@@ -127,11 +127,11 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   if (props) props.style.transform = `translate3d(${(-22 * zoomFrac).toFixed(1)}px, 0, 0)`;
   if (rug) rug.style.transform = 'translate3d(0px, 0, 0)';
 
-  // Desktop: slide tall portrait phone left for side-by-side Voice Studio PiP. Mobile: keep full-size portrait phone centered with clean top clearance while Voice Studio glides up cleanly as a native bottom sheet!
-  const baseX = mobile ? 0 : lerp(0, -210, pipOpen);
+  // Desktop: slide tall portrait phone left for side-by-side Voice Studio PiP. Mobile: keep full-size portrait phone centered cleanly between lower top plaque & bottom dock!
+  const baseX = mobile ? 0 : lerp(0, -232, pipOpen);
   const baseY = 0;
   const pipScale = mobile ? 1.0 : lerp(1.0, 0.96, pipOpen);
-  const restOffsetY = mobile ? -0.014 * vh : 0.0;
+  const restOffsetY = mobile ? -0.004 * vh : 0.022 * vh;
 
   // Sub-pixel exact screen position, size & angle of #smartphone in her palm through zoom + camera leveling!
   const relX = (handX - focusX) * camZoom;
