@@ -1,9 +1,9 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
+import { VipiGlobe } from './globe-renderer.js?v=e745056e14fb';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=a100076837f6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=33f83d37bb15';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=f34a165bec53';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -90,8 +90,9 @@ export function initFilm(clips = {}, stopPlayback = null) {
   const pipCard = byId('f-pip-card'), pipWord = byId('f-pip-word'), pipMeta = byId('f-pip-meta');
   const pipSpeaker = byId('f-pip-speaker'), pipBtn = byId('f-pip-play'), tapRing = byId('f-tap-ring');
 
-  const momTyped = byId('f-mom-typed'), momCaret = byId('f-mom-caret'), momSend = byId('f-mom-send'), momState = byId('f-mom-state');
-  const recBubble = byId('f-rec-bubble'), recMode = byId('f-rec-mode'), recState = byId('f-rec-state'), reactChip = byId('f-react-chip');
+  const momTyped = byId('f-mom-typed'), momMint = byId('f-mom-mint'), momCaret = byId('f-mom-caret'), momSend = byId('f-mom-send'), momState = byId('f-mom-state');
+  const recBubble = byId('f-rec-bubble'), recInner = byId('f-rec-inner') || recBubble, recMint = byId('f-rec-mint');
+  const recMode = byId('f-rec-mode'), recState = byId('f-rec-state'), reactChip = byId('f-react-chip');
   const modePills = byId('f-mode-pills'), holdBadge = byId('f-hold-badge');
   const modePillBtns = [...document.querySelectorAll('[data-imm-mode]')];
   const grpVn = byId('f-grp-vn'), grpPhoto = byId('f-grp-photo'), grpSend = byId('f-grp-send');
@@ -136,6 +137,51 @@ export function initFilm(clips = {}, stopPlayback = null) {
   syncRoute();
 
   const shallowHtml = (cfg) => `See you in Madrid! Save me <span class="f-ruby"><small>${esc(cfg.rt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.word)}</mark></span> and <span class="f-ruby"><small>${esc(cfg.breadRt)}</small><mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.bread)}</mark></span>.`;
+  const immPlain = (cfg) => `See you in Madrid! Save me ${cfg.word} and ${cfg.bread}.`;
+  const wordMorphHtml = (orig, word, rt, dir, idx) => `<span class="f-morph" data-ms="${idx}"><span class="f-morph-hl" aria-hidden="true"></span><span class="f-morph-orig">${esc(orig)}</span><span class="f-morph-new"><small class="f-morph-ruby">${esc(rt)}</small><mark class="f-morph-mark" lang="${activeLang}" dir="${dir}">${esc(word)}</mark></span></span>`;
+  const shallowMorphHtml = (cfg) => `See you in Madrid! Save me ${wordMorphHtml('coffee', cfg.word, cfg.rt, cfg.dir, 0)} and ${wordMorphHtml('bread', cfg.bread, cfg.breadRt, cfg.dir, 1)}.`;
+
+  function applyShallowMorph(el, t) {
+    if (!el) return;
+    const slots = el.querySelectorAll('[data-ms]');
+    slots.forEach((slot, i) => {
+      const w = i === 0 ? seg(t, 0.00, 0.62) : seg(t, 0.36, 0.98);
+      const hlIn = seg(w, 0.00, 0.30);
+      const hlOut = 1 - seg(w, 0.68, 0.88);
+      const origOut = seg(w, 0.28, 0.50);
+      const newIn = seg(w, 0.50, 0.84);
+      const rubyIn = seg(w, 0.66, 1.00);
+      const hl = slot.querySelector('.f-morph-hl');
+      const orig = slot.querySelector('.f-morph-orig');
+      const nw = slot.querySelector('.f-morph-new');
+      const ruby = slot.querySelector('.f-morph-ruby');
+      if (hl) {
+        hl.style.opacity = (hlIn * hlOut).toFixed(3);
+        hl.style.transform = `scaleX(${lerp(0.06, 1.0, hlIn).toFixed(3)})`;
+      }
+      if (orig) {
+        orig.classList.toggle('is-lit', hlIn > 0.35);
+        orig.style.opacity = (1 - origOut).toFixed(3);
+        orig.style.transform = `translate3d(0, ${lerp(0, -5, origOut).toFixed(1)}px, 0)`;
+      }
+      if (nw) {
+        nw.style.opacity = newIn.toFixed(3);
+        nw.style.transform = `translate3d(0, ${lerp(5, 0, newIn).toFixed(1)}px, 0) scale(${lerp(0.93, 1.0, newIn).toFixed(3)})`;
+      }
+      if (ruby) {
+        ruby.style.opacity = rubyIn.toFixed(3);
+        ruby.style.transform = `translate3d(-50%, ${lerp(5, 0, rubyIn).toFixed(1)}px, 0)`;
+      }
+    });
+  }
+
+  function applyRubyExit(el, exitT) {
+    if (!el) return;
+    el.querySelectorAll('.f-ruby small').forEach((sm) => {
+      sm.style.opacity = (1 - exitT).toFixed(3);
+      sm.style.transform = `translate3d(-50%, ${lerp(0, -4, exitT).toFixed(1)}px, 0)`;
+    });
+  }
 
   const resize = () => {
     const gh = reduced ? (lyGlobe?.clientHeight || (window.innerWidth <= 768 ? 340 : 500)) : window.innerHeight;
@@ -178,16 +224,20 @@ export function initFilm(clips = {}, stopPlayback = null) {
     cafeLoop.onFilmProgress(p);
     if (reduced) {
       if (momTyped) { momTyped.textContent = MSG_TEXT; momTyped.parentElement?.removeAttribute('data-empty'); }
+      if (momMint) momMint.style.opacity = '0';
       if (momState) momState.textContent = 'Encrypted';
-      if (recBubble) {
+      if (recBubble && recInner) {
         const k = `sh-${activeLang}`;
         recBubble.classList.remove('is-cipher', 'is-unlocking', 'is-holding');
+        recBubble.style.transform = 'none';
         recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-        if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
+        recInner.style.opacity = '1'; recInner.style.transform = 'none';
+        if (recMint) recMint.style.opacity = '1';
+        if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg); }
       }
-      if (modePills) modePills.classList.add('is-shown');
+      if (modePills) { modePills.classList.add('is-shown'); modePills.style.opacity = '1'; modePills.style.transform = 'none'; modePills.style.pointerEvents = 'auto'; }
       modePillBtns.forEach((b) => { const on = b.dataset.immMode === 'shallow'; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
-      if (holdBadge) holdBadge.classList.remove('is-visible');
+      if (holdBadge) { holdBadge.classList.remove('is-visible'); holdBadge.style.opacity = '0'; }
       if (recMode) recMode.textContent = cfg.name;
       if (recState) recState.textContent = 'Decrypted only on this phone';
       lyFinale?.classList.add('is-active'); slotCafe?.classList.add('is-active');
@@ -211,13 +261,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const { beat, u } = captionBeatOf(p);
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      const capOp = beat === 0
-        ? 0
-        : beat === CAPTION_SPANS.length - 1
-          ? chSeg(p, 14, 0.44, 0.60)
-          : seg(u, 0.04, 0.14) * (1 - seg(u, 0.90, 0.99));
+      const isFinaleCap = beat === CAPTION_SPANS.length - 1;
+      const capIn = isFinaleCap ? chSeg(p, 14, 0.44, 0.60) : seg(u, 0.04, 0.14);
+      const capOut = isFinaleCap ? 0 : seg(u, 0.90, 0.99);
+      const capOp = beat === 0 ? 0 : capIn * (1 - capOut);
+      const capDy = beat === 0 ? 0 : lerp(6, 0, capIn) + lerp(0, -5, capOut);
       capBox.style.opacity = capOp.toFixed(3);
-      capBox.classList.toggle('is-finale', beat === CAPTION_SPANS.length - 1);
+      capBox.style.transform = `translate3d(-50%, ${capDy.toFixed(1)}px, 0)`;
+      capBox.classList.toggle('is-finale', isFinaleCap);
     }
     if (rail) {
       const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 14, 0.00, 0.14));
@@ -256,41 +307,53 @@ export function initFilm(clips = {}, stopPlayback = null) {
     choreo.desk(lyCompose, pcMaya, senderBlockRig, carrierEnv, p, vw, vh, mobile, gs.nycAnchor);
     if (momTyped) {
       const momTextWrap = momTyped.parentElement;
+      const immMintOp = chSeg(p, 1, 0.37, 0.48) * (1 - chSeg(p, 1, 0.74, 0.82));
+      if (momMint) momMint.style.opacity = immMintOp.toFixed(3);
       if (p < ch(1.06)) {
         lastMomKey = '';
         momTyped.textContent = '';
         momTextWrap?.setAttribute('data-empty', '1');
         momTextWrap?.classList.remove('is-immersion', 'is-locking', 'is-cipher');
-      } else if (p < ch(1.38)) {
+      } else if (p < ch(1.37)) {
         lastMomKey = '';
         momTextWrap?.removeAttribute('data-empty');
         const typedN = Math.round(chSeg(p, 1, 0.06, 0.34) * MSG_TEXT.length);
         momTyped.textContent = p >= ch(1.34) ? MSG_TEXT : MSG_TEXT.slice(0, typedN);
         momTextWrap?.classList.remove('is-immersion', 'is-locking', 'is-cipher');
+      } else if (p < ch(1.54)) {
+        // Scroll-scrubbed word-by-word Shallow immersion morph (coffee -> word, then bread -> word)
+        const mk = `mom-morph-${activeLang}`;
+        momTextWrap?.removeAttribute('data-empty');
+        if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowMorphHtml(cfg); }
+        applyShallowMorph(momTyped, chSeg(p, 1, 0.37, 0.54));
+        momTextWrap?.classList.add('is-immersion');
+        momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else if (p < ch(1.80)) {
-        // Show live Shallow immersion preview right inside the composer BEFORE sending & encrypting!
+        // Clean settled Shallow immersion hold, then smoothly tuck ruby labels right as Send presses (1.74..1.80)
         const mk = `mom-sh-${activeLang}`;
         momTextWrap?.removeAttribute('data-empty');
         if (lastMomKey !== mk) { lastMomKey = mk; momTyped.innerHTML = shallowHtml(cfg); }
+        applyRubyExit(momTyped, chSeg(p, 1, 0.74, 0.80));
         momTextWrap?.classList.add('is-immersion');
         momTextWrap?.classList.remove('is-locking', 'is-cipher');
       } else {
+        // Scramble directly from the visible immersed message -> CIPHER (zero snap-back to English!)
         lastMomKey = '';
         momTextWrap?.removeAttribute('data-empty');
         const encT = chSeg(p, 1, 0.80, 0.94);
-        momTyped.textContent = scramble(MSG_TEXT, CIPHER, encT);
+        momTyped.textContent = scramble(immPlain(cfg), CIPHER, encT);
         momTextWrap?.classList.remove('is-immersion');
         momTextWrap?.classList.toggle('is-locking', encT > 0.02 && encT < 0.99);
         momTextWrap?.classList.toggle('is-cipher', encT >= 0.99);
       }
     }
-    if (momCaret) momCaret.style.opacity = p < ch(1.34) ? '1' : '0';
+    if (momCaret) momCaret.style.opacity = (1 - chSeg(p, 1, 0.32, 0.36)).toFixed(3);
     if (momSend) {
       const sendPress = chSeg(p, 1, 0.74, 0.82);
       momSend.classList.toggle('is-ready', p >= ch(1.34));
       momSend.style.transform = `scale(${(1 - 0.16 * Math.sin(sendPress * Math.PI)).toFixed(3)})`;
     }
-    if (momState) momState.textContent = p < ch(1.34) ? 'Typing…' : p < ch(1.38) ? 'Ready to send' : p < ch(1.74) ? `${cfg.name} · Shallow immersion` : p < ch(1.80) ? 'Sending…' : p < ch(1.94) ? 'Encrypting…' : 'Encrypted';
+    if (momState) momState.textContent = p < ch(1.34) ? 'Typing…' : p < ch(1.37) ? 'Ready to send' : p < ch(1.53) ? `Translating to ${cfg.name}…` : p < ch(1.74) ? `${cfg.name} · Shallow immersion` : p < ch(1.80) ? 'Sending…' : p < ch(1.94) ? 'Encrypting…' : 'Encrypted';
 
     // === Ch 4–5 (Globe -> Townhouse -> Window) & reverse Ch 10–11 (Window -> Townhouse -> Globe) ===
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
@@ -302,7 +365,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (p >= ch(5.96) && p <= ch(10.66)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
       if (roomBgWash) {
-        const washOp = portalRes.roomClipped ? 0 : seg(p, ch(5.90), ch(5.98)) * (1 - seg(p, ch(10.66), ch(10.74)));
+        const washOp = portalRes.roomClipped ? 0 : seg(p, ch(5.90), ch(5.98)) * (1 - seg(p, ch(10.62), ch(10.68)));
         roomBgWash.style.opacity = washOp.toFixed(3);
       }
       const pipOpen = chSeg(p, 7, 0.14, 0.28) * (1 - chSeg(p, 7, 0.80, 0.94));
@@ -321,63 +384,136 @@ export function initFilm(clips = {}, stopPlayback = null) {
         tapRing.style.transform = `scale(${lerp(0.5, 1.85, sin2 >= sin1 ? tp2 : tp1).toFixed(2)})`;
       }
 
-      if (recBubble) {
-        const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.06) ? 'en' : p < ch(8.08) ? 'sh' : p < ch(8.46) ? 'dp1' : p < ch(8.80) ? 'hold' : 'dp2';
+      if (recBubble && recInner) {
+        const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.00) ? 'en' : p < ch(8.02) ? 'sh' : p < ch(8.42) ? 'dp1' : p < ch(8.86) ? 'hold' : 'dp2';
         if (scrollPhase !== lastScrollPhase) { lastScrollPhase = scrollPhase; manualMode = null; }
-        const inImm = p >= ch(7.06);
-        if (modePills) modePills.classList.toggle('is-shown', inImm);
+        const pillsT = seg(p, ch(6.98), ch(7.12));
+        if (modePills) {
+          modePills.style.opacity = pillsT.toFixed(3);
+          modePills.style.transform = `translate3d(${lerp(10, 0, pillsT).toFixed(1)}px, 0, 0)`;
+          modePills.style.pointerEvents = pillsT > 0.5 ? 'auto' : 'none';
+          modePills.classList.toggle('is-shown', pillsT > 0.5);
+        }
+        const inImm = p >= ch(7.00);
         if (!inImm) {
-          if (holdBadge) holdBadge.classList.remove('is-visible');
+          if (holdBadge) { holdBadge.classList.remove('is-visible'); holdBadge.style.opacity = '0'; holdBadge.style.transform = 'translate3d(0, 6px, 0)'; }
+          if (recMint) recMint.style.opacity = '0';
+          recBubble.style.transform = 'none';
           recBubble.classList.remove('is-holding');
+          recInner.style.opacity = '1';
+          recInner.style.transform = 'none';
           if (scrollPhase === 'cipher') {
-            lastRecKey = 'cipher'; recBubble.textContent = CIPHER;
+            lastRecKey = 'cipher'; recInner.textContent = CIPHER;
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
             recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
             if (recMode) recMode.textContent = 'Encrypted';
             if (recState) recState.textContent = 'Decrypted only on this phone';
           } else if (scrollPhase === 'dec') {
             const decT = chSeg(p, 6, 0.48, 0.78);
-            lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
+            lastRecKey = 'dec'; recInner.textContent = scramble(CIPHER, MSG_TEXT, decT);
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
             recBubble.classList.toggle('is-cipher', decT < 0.02);
             recBubble.classList.toggle('is-unlocking', decT >= 0.02 && decT < 0.99);
             if (recMode) recMode.textContent = 'Decrypting…';
             if (recState) recState.textContent = 'Decrypting on this phone…';
           } else {
-            lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
+            lastRecKey = 'en'; recInner.textContent = MSG_TEXT;
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
             recBubble.classList.remove('is-cipher', 'is-unlocking');
             if (recMode) recMode.textContent = 'Decrypted';
             if (recState) recState.textContent = 'Decrypted only on this phone';
           }
         } else {
-          const autoDeep = p >= ch(8.08);
-          const isDeep = manualMode ? manualMode === 'deep' : autoDeep;
-          const isHolding = manualHold || (!manualMode && scrollPhase === 'hold');
+          const shMorphT = chSeg(p, 7, 0.02, 0.24);
+          const deepT = chSeg(p, 8, 0.02, 0.22);
+          const autoHoldT = chSeg(p, 8, 0.42, 0.52) * (1 - chSeg(p, 8, 0.74, 0.86));
+          const holdT = manualHold ? 1 : (manualMode ? 0 : autoHoldT);
+          const isDeep = manualMode ? manualMode === 'deep' : deepT >= 0.45;
+          const isHolding = holdT > 0.5;
+          const mintOp = chSeg(p, 7, 0.00, 0.16) * (1 - holdT);
+          if (recMint) recMint.style.opacity = mintOp.toFixed(3);
           modePillBtns.forEach((b) => { const on = b.dataset.immMode === (isDeep ? 'deep' : 'shallow'); b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
           if (recMode) recMode.textContent = cfg.name;
-          if (holdBadge) holdBadge.classList.toggle('is-visible', isHolding);
+          if (holdBadge) {
+            holdBadge.classList.toggle('is-visible', isHolding);
+            holdBadge.style.opacity = holdT.toFixed(3);
+            holdBadge.style.transform = `translate3d(0, ${lerp(6, 0, holdT).toFixed(1)}px, 0)`;
+          }
           recBubble.classList.remove('is-cipher', 'is-unlocking');
           recBubble.classList.toggle('is-holding', isHolding);
-          if (isHolding) {
+          recBubble.style.transform = holdT > 0.004 ? `scale(${lerp(1, 0.982, holdT).toFixed(4)})` : 'none';
+
+          if (!manualMode && !manualHold && holdT > 0.004 && holdT < 0.996) {
+            // Smooth press-and-hold cross-dissolve between Deep and Original English
+            if (holdT < 0.45) {
+              const uOut = seg(holdT, 0, 0.45);
+              const k = `dp-${activeLang}`;
+              recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+              recInner.style.opacity = (1 - uOut).toFixed(3);
+              recInner.style.transform = `translate3d(0, ${lerp(0, 4, uOut).toFixed(1)}px, 0)`;
+              if (recState) recState.textContent = 'Press and hold message to see the original';
+            } else {
+              const uIn = seg(holdT, 0.45, 1);
+              const k = 'hold-en';
+              recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.textContent = MSG_TEXT; }
+              recInner.style.opacity = uIn.toFixed(3);
+              recInner.style.transform = `translate3d(0, ${lerp(-4, 0, uIn).toFixed(1)}px, 0)`;
+              if (recState) recState.textContent = 'Holding · Showing original message';
+            }
+          } else if (isHolding) {
             const k = 'hold-en';
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recBubble.textContent = MSG_TEXT; }
+            if (lastRecKey !== k) { lastRecKey = k; recInner.textContent = MSG_TEXT; }
+            recInner.style.opacity = '1'; recInner.style.transform = 'none';
             if (recState) recState.textContent = 'Holding · Showing original message';
+          } else if (!manualMode && deepT > 0.004 && deepT < 0.996) {
+            // Smooth scroll-scrubbed Shallow -> Deep transition
+            if (deepT < 0.45) {
+              const uOut = seg(deepT, 0, 0.45);
+              const k = `sh-${activeLang}`;
+              recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg); }
+              recInner.style.opacity = (1 - uOut).toFixed(3);
+              recInner.style.transform = `translate3d(0, ${lerp(0, -7, uOut).toFixed(1)}px, 0)`;
+              if (recState) recState.textContent = 'Switching to Deep immersion…';
+            } else {
+              const uIn = seg(deepT, 0.45, 1);
+              const k = `dp-${activeLang}`;
+              recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+              recInner.style.opacity = uIn.toFixed(3);
+              recInner.style.transform = `translate3d(0, ${lerp(7, 0, uIn).toFixed(1)}px, 0)`;
+              if (recState) recState.textContent = 'Press and hold message to see the original';
+            }
           } else if (!isDeep) {
-            const k = `sh-${activeLang}`;
             recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
-            if (recState) recState.textContent = 'Tap any highlighted word to hear it';
+            recInner.style.opacity = '1'; recInner.style.transform = 'none';
+            if (!manualMode && shMorphT < 0.996) {
+              const k = `rec-morph-${activeLang}`;
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowMorphHtml(cfg); }
+              applyShallowMorph(recInner, shMorphT);
+              if (recState) recState.textContent = `Translating to ${cfg.name}…`;
+            } else {
+              const k = `sh-${activeLang}`;
+              if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = shallowHtml(cfg); }
+              if (recState) recState.textContent = 'Tap any highlighted word to hear it';
+            }
           } else {
             const k = `dp-${activeLang}`;
             recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
-            if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+            if (lastRecKey !== k) { lastRecKey = k; recInner.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+            recInner.style.opacity = '1'; recInner.style.transform = 'none';
             if (recState) recState.textContent = 'Press and hold message to see the original';
           }
         }
       }
-      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.06, 0.22).toFixed(3);
+      if (reactChip) {
+        const rt = chSeg(p, 9, 0.06, 0.22);
+        reactChip.style.opacity = rt.toFixed(3);
+        reactChip.style.transform = `translate3d(0, ${lerp(7, 0, rt).toFixed(1)}px, 0) scale(${lerp(0.68, 1.0, rt).toFixed(3)})`;
+      }
       if (grpVn) {
         const vp = chSeg(p, 9, 0.46, 0.60);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;

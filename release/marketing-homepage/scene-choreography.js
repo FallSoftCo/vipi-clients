@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=727c4dd0256c';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=31224fae3d49';
 
 export const CH_WEIGHTS = [50, 380, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -160,7 +160,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
     out.gHl = chSeg(p, 2, 0.56, 0.88);
     out.gSweep = pan;
     out.gFxFade = chSeg(p, 2, 0.56, 0.86) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = 1 - chSeg(p, 5, 0.16, 0.30);
+    out.gOp = chSeg(p, 2, 0.04, 0.20) * (1 - chSeg(p, 5, 0.16, 0.30));
     const origPt = globe.projectCity(originId, out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [origPt[0] + out.gPanX, origPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
