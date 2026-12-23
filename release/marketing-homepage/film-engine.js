@@ -267,10 +267,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
       const isFinaleCap = beat === CAPTION_SPANS.length - 1;
-      const capIn = isFinaleCap ? chSeg(p, 14, 0.58, 0.84) : seg(u, 0.04, 0.14);
-      const capOut = isFinaleCap ? 0 : seg(u, 0.90, 0.99);
+      const capIn = isFinaleCap ? chSeg(p, 14, 0.50, 0.72) : seg(u, 0.00, 0.055);
+      const capOut = isFinaleCap ? 0 : seg(u, 0.945, 1.00);
       const capOp = beat === 0 ? 0 : capIn * (1 - capOut);
-      const capDy = beat === 0 ? 0 : lerp(6, 0, capIn) + lerp(0, -5, capOut);
+      const capDy = beat === 0 ? 0 : lerp(5, 0, capIn) + lerp(0, -4, capOut);
       capBox.style.opacity = capOp.toFixed(3);
       capBox.style.transform = `translate3d(-50%, ${capDy.toFixed(1)}px, 0)`;
       capBox.classList.toggle('is-finale', isFinaleCap);
