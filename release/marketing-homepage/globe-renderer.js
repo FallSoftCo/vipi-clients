@@ -1,5 +1,5 @@
 /* Real Natural Earth 110m orthographic spherical globe with zoom + exact city projection */
-import { drawDescentLayers } from './globe-descent.js?v=8a6d0ae59c68';
+import { drawDescentLayers } from './globe-descent.js?v=622080ab7a48';
 
 const DEG = Math.PI / 180;
 
@@ -268,8 +268,10 @@ export class VipiGlobe {
 
     const fullBleed = R > Math.hypot(w, h) * 1.15;
     const glowAmt = Math.max(0, Math.min(1, state.highlightWave || 0));
-    if (!fullBleed && glowAmt > 0.02 && (state.radiusScale || 1) < 2.2) {
+    const glowFade = Math.max(0, Math.min(1, (2.25 - (state.radiusScale || 1)) / 0.55));
+    if (glowFade > 0.01 && !fullBleed && glowAmt > 0.02) {
       ctx.save();
+      ctx.globalAlpha = glowFade;
       ctx.beginPath();
       ctx.arc(cx, cy, R * (1.03 + 0.02 * glowAmt), 0, Math.PI * 2);
       ctx.strokeStyle = pal.glow;
@@ -423,15 +425,19 @@ export class VipiGlobe {
         ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.0; ctx.stroke();
       }
       const [bx, by, bz] = projectVec(bv, cosLat0, sinLat0, cosLam0, sinLam0, 1);
-      if (showEnv && bz > 0 && progC > 0.45) {
+      const ringIn = Math.max(0, Math.min(1, (progC - 0.35) / 0.20));
+      if (showEnv && bz > 0 && ringIn > 0.01) {
         ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 7.8 + 1.6 * Math.sin(phase * Math.PI * 2), 0, Math.PI * 2);
-        ctx.strokeStyle = pal.pinB; ctx.globalAlpha = 0.38; ctx.lineWidth = 1.25; ctx.stroke();
+        ctx.strokeStyle = pal.pinB; ctx.globalAlpha = 0.38 * ringIn; ctx.lineWidth = 1.25; ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      if (progC > 0.92 && bz > 0) {
-        ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 5.5, 0, Math.PI * 2);
+      const dotIn = Math.max(0, Math.min(1, (progC - 0.80) / 0.16));
+      if (dotIn > 0.01 && bz > 0) {
+        ctx.globalAlpha = dotIn;
+        ctx.beginPath(); ctx.arc(cx + bx * R, cy + by * R, 5.5 * (0.4 + 0.6 * dotIn), 0, Math.PI * 2);
         ctx.fillStyle = pal.pinB; ctx.fill();
         ctx.strokeStyle = pal.envPaper; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.globalAlpha = 1;
       }
       ctx.restore();
 
@@ -455,7 +461,8 @@ export class VipiGlobe {
           drawArc(a, b, Math.max(0, Math.min(1, (ex - i * 0.08) / 0.45)), pal.arcGroup, -0.9, false, ex * 2 + i * 0.3);
         });
       }
-      GROUP_TARGETS.forEach((city, i) => {
+      const fanTargets = state.targetCity && !GROUP_TARGETS.includes(state.targetCity) ? [...GROUP_TARGETS, state.targetCity] : GROUP_TARGETS;
+      fanTargets.forEach((city, i) => {
         const isEven = i % 2 === 0;
         drawArc(
           'nyc', city, Math.max(0, Math.min(1, (gf - i * 0.08) / 0.65)),

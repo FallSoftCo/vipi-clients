@@ -1,5 +1,5 @@
 import { studioVoiceData } from './demo-conversation.js?v=7cb23c1c3fbf';
-import { initFilm, initDownloadFab } from './film-engine.js?v=03588708687e';
+import { initFilm, initDownloadFab } from './film-engine.js?v=7b3d0a10ed9a';
 
 const clips = studioVoiceData?.clips || {};
 let activeAudio = null;
@@ -134,5 +134,5 @@ function initHeroVariant() {
 initHeroVariant();
 initAudioControls();
 initCreditsDialog();
-initFilm(clips);
+initFilm(clips, stopPlayback);
 initDownloadFab();

@@ -116,6 +116,23 @@ def find_chrome() -> str | None:
     return None
 
 
+# Weighted 14-chapter blueprint (sum = 3100vh on 3200vh runway)
+CH_WEIGHTS = [50, 260, 190, 210, 230, 190, 250, 330, 190, 240, 220, 210, 260, 270]
+CH_TOTAL = sum(CH_WEIGHTS)
+CH_STARTS = [0.0]
+for _w in CH_WEIGHTS:
+    CH_STARTS.append(CH_STARTS[-1] + _w / CH_TOTAL)
+
+
+def ch(i: float) -> float:
+    if i <= 0:
+        return 0.0
+    if i >= len(CH_WEIGHTS):
+        return 1.0
+    idx = int(i)
+    return CH_STARTS[idx] + (CH_STARTS[idx + 1] - CH_STARTS[idx]) * (i - idx)
+
+
 def runtime_checks() -> tuple[list[str], dict]:
     errors: list[str] = []
     report: dict = {}
@@ -134,6 +151,28 @@ def runtime_checks() -> tuple[list[str], dict]:
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+            probes = [
+                ("hero", 0.0),
+                ("ch1_pre", ch(1.04)),
+                ("ch1_type_a", ch(1.22)),
+                ("ch1_type_b", ch(1.36)),
+                ("ch1_ready", ch(1.46)),
+                ("ch1_lock", ch(1.86)),
+                ("ch2_globe", ch(2.68)),
+                ("ch3_flight", ch(3.68)),
+                ("ch4_city", ch(4.72)),
+                ("ch5_home", ch(5.68)),
+                ("ch6_dec", ch(6.58)),
+                ("ch6_en", ch(6.86)),
+                ("ch7_sh", ch(7.34)),
+                ("ch7_deep", ch(7.78)),
+                ("ch8_brain", ch(8.68)),
+                ("ch9_grp", ch(9.72)),
+                ("ch10_iso", ch(10.68)),
+                ("ch11_fan", ch(11.72)),
+                ("ch12_photo", ch(12.78)),
+                ("ch13_fin", 0.995),
+            ]
             for label, vw, vh, ua, scheme in [
                 ("desktop", 1440, 900, None, "light"),
                 ("desktop-dark", 1440, 900, None, "dark"),
@@ -155,6 +194,8 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: H1 must be 'Fluency with friends.'")
                 if page.locator('.language-grid a[href^="/learn/"]').count() != 55:
                     errors.append(f"{label}: expected 55 /learn/ links")
+                if page.locator(".rail-dot").count() != 14:
+                    errors.append(f"{label}: expected 14 rail dots")
 
                 hydration = page.evaluate("""() => {
                   const slots = [...document.querySelectorAll('[data-svg-src]')];
@@ -173,11 +214,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "() => document.getElementById('film-runway').offsetHeight - document.getElementById('film-stage').offsetHeight"
                 )
                 states = {}
-                # Uniform 1/13 chapter probe centers (u ≈ 0.64 inside every resting plateau)
-                for frac in [0.000, 0.049, 0.126, 0.203, 0.280, 0.357, 0.434, 0.511, 0.588, 0.665, 0.742, 0.819, 0.896, 0.992]:
+                for key, frac in probes:
                     page.evaluate(f"window.scrollTo(0, {int(span * frac)})")
-                    page.wait_for_timeout(900 if frac >= 0.95 else 140)
-                    states[frac] = page.evaluate("""() => {
+                    page.wait_for_timeout(900 if key == "ch13_fin" else 110)
+                    states[key] = page.evaluate("""() => {
                       const pill = document.querySelector('.live-compose-pill')?.getBoundingClientRect();
                       const cap = document.getElementById('film-caption')?.getBoundingClientRect();
                       const beacon = document.getElementById('anim-city-beacon');
@@ -194,10 +234,15 @@ def runtime_checks() -> tuple[list[str], dict]:
                       const ctaH2 = document.querySelector('#finale-cta h2')?.getBoundingClientRect();
                       const circles = ['ly-globe', 'ly-portal', 'portal-home-rig', 'ly-group-iso', 'ly-photo', 'ly-finale']
                         .filter(id => (document.getElementById(id)?.style.clipPath || '').includes('circle('));
+                      const loupe = document.getElementById('anim-loupe');
+                      const photoLy = document.getElementById('ly-photo');
+                      const pip = document.getElementById('f-pip-card');
+                      const cpWrap = document.querySelector('.cp-text');
                       return {
                         circles,
                         capOp: parseFloat(getComputedStyle(document.getElementById('film-caption')).opacity),
                         typed: document.getElementById('f-mom-typed').textContent,
+                        cpEmpty: cpWrap?.getAttribute('data-empty'),
                         pillGap: pill && cap ? cap.top - pill.bottom : -999,
                         composeTf: document.getElementById('pc-maya').style.transform,
                         cityVis: getComputedStyle(document.getElementById('iso-city-rig')).visibility,
@@ -205,11 +250,15 @@ def runtime_checks() -> tuple[list[str], dict]:
                         beaconOp: beacon ? parseFloat(getComputedStyle(beacon).opacity) : -1,
                         pinOp: pin ? parseFloat(getComputedStyle(pin).opacity) : -1,
                         rec: document.getElementById('f-rec-bubble').textContent,
+                        recState: document.getElementById('f-rec-state').textContent,
+                        pipOp: pip ? parseFloat(getComputedStyle(pip).opacity) : -1,
                         profileOp: parseFloat(getComputedStyle(document.getElementById('profile-rig')).opacity),
                         brainOp: brain ? parseFloat(getComputedStyle(brain).opacity) : -1,
                         dmTf: dm ? dm.style.transform : '',
                         grpTf: grp ? grp.style.transform : '',
                         grpIsoOp: parseFloat(getComputedStyle(document.getElementById('ly-group-iso')).opacity),
+                        photoPe: photoLy ? getComputedStyle(photoLy).pointerEvents : '',
+                        loupeOp: loupe ? parseFloat(getComputedStyle(loupe).opacity) : -1,
                         tags,
                         cafePar: document.querySelector('#slot-cafe > svg')?.getAttribute('preserveAspectRatio'),
                         finaleActive: document.getElementById('ly-finale').classList.contains('is-active'),
@@ -221,45 +270,61 @@ def runtime_checks() -> tuple[list[str], dict]:
                       };
                     }""")
 
-                if not states[0.049]["typed"]:
-                    errors.append(f"{label}: typing did not start by p=0.049")
+                if states["hero"]["typed"] != "" or states["hero"]["cpEmpty"] != "1":
+                    errors.append(f"{label}: Ch 0 must start with empty composer & placeholder (got {states['hero']['typed']!r})")
+                if "Grabbing coffee…" in (states["hero"]["typed"], states["ch1_pre"]["typed"]):
+                    errors.append(f"{label}: banned 'Grabbing coffee…' repeat placeholder found")
+                if not (len(states["ch1_pre"]["typed"]) <= len(states["ch1_type_a"]["typed"]) < len(states["ch1_type_b"]["typed"]) <= len(states["ch1_ready"]["typed"])):
+                    errors.append(f"{label}: momTyped not monotonic: {[states[k]['typed'] for k in ('ch1_pre','ch1_type_a','ch1_type_b','ch1_ready')]}")
+                if not states["ch1_ready"]["typed"].endswith("."):
+                    errors.append(f"{label}: momTyped missing period before send: {states['ch1_ready']['typed']!r}")
+                if states["ch1_lock"]["typed"] != "9f3a c10e 7b28 4d9c":
+                    errors.append(f"{label}: Ch 1 did not lock to CIPHER: {states['ch1_lock']['typed']!r}")
                 min_gap = 6 if label == "mobile" else 12
-                if states[0.049]["pillGap"] < min_gap:
-                    errors.append(f"{label}: compose pill too close to caption (gap={states[0.049]['pillGap']:.1f}px)")
-                for cap_f in (0.049, 0.126, 0.203, 0.280, 0.357, 0.434, 0.511, 0.588, 0.665, 0.742, 0.819, 0.896):
-                    if states[cap_f]["capOp"] < 0.98:
-                        errors.append(f"{label}: caption not settled at p={cap_f} (capOp={states[cap_f]['capOp']})")
-                if states[0.000]["capOp"] > 0.01 or states[0.992]["capOp"] > 0.01:
+                if states["ch1_lock"]["pillGap"] < min_gap:
+                    errors.append(f"{label}: compose pill too close to caption (gap={states['ch1_lock']['pillGap']:.1f}px)")
+                for ck in ("ch1_lock", "ch2_globe", "ch3_flight", "ch4_city", "ch5_home", "ch6_en", "ch7_sh", "ch7_deep", "ch8_brain", "ch9_grp", "ch10_iso", "ch11_fan", "ch12_photo"):
+                    if states[ck]["capOp"] < 0.98:
+                        errors.append(f"{label}: caption not settled at {ck} (capOp={states[ck]['capOp']})")
+                if states["hero"]["capOp"] > 0.01 or states["ch13_fin"]["capOp"] > 0.01:
                     errors.append(f"{label}: caption leaked onto hero/finale")
-                if states[0.280]["cityVis"] != "visible":
-                    errors.append(f"{label}: iso city not visible at p=0.280")
-                if states[0.280]["beaconOp"] < 0.95 or states[0.280]["pinOp"] < 0.95:
-                    errors.append(f"{label}: city beacon/pin not solid at p=0.280 (beacon={states[0.280]['beaconOp']}, pin={states[0.280]['pinOp']})")
-                if states[0.357]["homeVis"] != "visible":
-                    errors.append(f"{label}: iso townhouse not visible at p=0.357")
-                for after in (0.434, 0.588, 0.819, 0.992):
+                if states["ch4_city"]["cityVis"] != "visible":
+                    errors.append(f"{label}: iso city not visible at ch4_city")
+                if states["ch4_city"]["beaconOp"] < 0.95 or states["ch4_city"]["pinOp"] < 0.95:
+                    errors.append(f"{label}: city beacon/pin not solid at ch4_city (beacon={states['ch4_city']['beaconOp']}, pin={states['ch4_city']['pinOp']})")
+                if states["ch5_home"]["homeVis"] != "visible":
+                    errors.append(f"{label}: iso townhouse not visible at ch5_home")
+                for after in ("ch6_en", "ch8_brain", "ch12_photo", "ch13_fin"):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
-                        errors.append(f"{label}: sticky portal ghost at p={after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
-                if states[0.434]["rec"] == "Grabbing coffee and bread on my way.":
-                    errors.append(f"{label}: Ch 5 finished unscrambling too early at p=0.434: {states[0.434]['rec']!r}")
-                if "コーヒー" not in states[0.511]["rec"]:
-                    errors.append(f"{label}: translation did not show コーヒー at p=0.511: {states[0.511]['rec']!r}")
-                if states[0.588]["profileOp"] < 0.95 or states[0.588]["brainOp"] < 0.85:
-                    errors.append(f"{label}: reader/brain visibility too low at p=0.588 (profile={states[0.588]['profileOp']}, brain={states[0.588]['brainOp']})")
-                if states[0.665]["dmTf"] == states[0.665]["grpTf"] or "%" not in states[0.665]["dmTf"]:
-                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at p=0.665")
-                if states[0.742]["grpIsoOp"] < 0.90 or states[0.588]["grpIsoOp"] > 0.01 or states[0.896]["grpIsoOp"] > 0.01:
+                        errors.append(f"{label}: sticky portal ghost at {after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
+                if "100%" in states["ch6_dec"]["recState"]:
+                    errors.append(f"{label}: recState showed 100% during scramble: {states['ch6_dec']['recState']!r}")
+                if states["ch6_en"]["rec"] != "Grabbing coffee and bread on my way.":
+                    errors.append(f"{label}: Ch 6 plain English hold wrong: {states['ch6_en']['rec']!r}")
+                if "コーヒー" not in states["ch7_sh"]["rec"] or states["ch7_sh"]["pipOp"] < 0.95:
+                    errors.append(f"{label}: Ch 7 Shallow/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
+                if states["ch7_deep"]["pipOp"] > 0.05:
+                    errors.append(f"{label}: Ch 7 Deep should tuck Shallow PiP (pipOp={states['ch7_deep']['pipOp']})")
+                if states["ch8_brain"]["profileOp"] < 0.95 or states["ch8_brain"]["brainOp"] < 0.85:
+                    errors.append(f"{label}: reader/brain visibility too low at ch8_brain (profile={states['ch8_brain']['profileOp']}, brain={states['ch8_brain']['brainOp']})")
+                if states["ch9_grp"]["dmTf"] == states["ch9_grp"]["grpTf"] or "%" not in states["ch9_grp"]["dmTf"]:
+                    errors.append(f"{label}: DM/Group push-nav did not displace horizontally at ch9_grp")
+                if states["ch10_iso"]["grpIsoOp"] < 0.90 or states["ch8_brain"]["grpIsoOp"] > 0.01 or states["ch12_photo"]["grpIsoOp"] > 0.01:
                     errors.append(f"{label}: iso 4-device group layer visibility wrong")
-                if not states[0.203]["fab"] or states[0.992]["fab"]:
-                    errors.append(f"{label}: FAB visibility wrong (mid={states[0.203]['fab']}, end={states[0.992]['fab']})")
-                if min(states[0.896]["tags"]) < 0.98 or len(states[0.896]["tags"]) != 4:
-                    errors.append(f"{label}: photo tags incomplete/faded at p=0.896: {states[0.896]['tags']}")
+                if states["ch3_flight"]["photoPe"] != "none" or states["ch11_fan"]["photoPe"] != "none":
+                    errors.append(f"{label}: lyPhoto leaked pointer-events when hidden")
+                if not states["ch3_flight"]["fab"] or states["ch13_fin"]["fab"] or states["ch1_type_a"]["fab"]:
+                    errors.append(f"{label}: FAB visibility wrong (type={states['ch1_type_a']['fab']}, mid={states['ch3_flight']['fab']}, end={states['ch13_fin']['fab']})")
+                if min(states["ch12_photo"]["tags"]) < 0.98 or len(states["ch12_photo"]["tags"]) != 4:
+                    errors.append(f"{label}: photo tags incomplete/faded at ch12_photo: {states['ch12_photo']['tags']}")
+                if label != "mobile" and states["ch12_photo"]["loupeOp"] > 0.05:
+                    errors.append(f"{label}: loupe stayed visible over Libro at ch12_photo (op={states['ch12_photo']['loupeOp']})")
                 want_par = "xMidYMid meet" if label == "mobile" else "xMidYMid slice"
-                if states[0.992]["cafePar"] != want_par:
-                    errors.append(f"{label}: cafe preserveAspectRatio={states[0.992]['cafePar']!r}, expected {want_par!r}")
-                if not states[0.992]["finaleActive"] or min(states[0.992]["bubs"]) < 0.98:
-                    errors.append(f"{label}: finale bubbles missing/faded at p=0.992: active={states[0.992]['finaleActive']} bubs={states[0.992]['bubs']}")
-                if not states[0.992]["ctaInView"]:
+                if states["ch13_fin"]["cafePar"] != want_par:
+                    errors.append(f"{label}: cafe preserveAspectRatio={states['ch13_fin']['cafePar']!r}, expected {want_par!r}")
+                if not states["ch13_fin"]["finaleActive"] or min(states["ch13_fin"]["bubs"]) < 0.98:
+                    errors.append(f"{label}: finale bubbles missing/faded: active={states['ch13_fin']['finaleActive']} bubs={states['ch13_fin']['bubs']}")
+                if not states["ch13_fin"]["ctaInView"]:
                     errors.append(f"{label}: finale CTA headline outside viewport")
                 if any(s["circles"] for s in states.values()):
                     errors.append(f"{label}: circle() wipe detected: {[s['circles'] for s in states.values() if s['circles']]}")
@@ -271,29 +336,51 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: console errors: {errs}")
                 report[label] = {
                     "span": span,
-                    "pillGap": round(states[0.049]["pillGap"], 1),
-                    "beaconPinOp": states[0.280]["pinOp"],
-                    "profileOp": states[0.588]["profileOp"],
-                    "bubs": states[0.992]["bubs"],
-                    "cafePar": states[0.992]["cafePar"],
+                    "pillGap": round(states["ch1_lock"]["pillGap"], 1),
+                    "beaconPinOp": states["ch4_city"]["pinOp"],
+                    "profileOp": states["ch8_brain"]["profileOp"],
+                    "bubs": states["ch13_fin"]["bubs"],
+                    "cafePar": states["ch13_fin"]["cafePar"],
                 }
                 ctx.close()
 
-            # Reduced motion check
+            # Reduced motion check (layout stack, static content, canvas, and #languages unoccluded)
             rctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
             rp = rctx.new_page()
             rp.goto("http://127.0.0.1:18893/?hero=0&snap=1", wait_until="networkidle")
             rp.wait_for_function("() => document.body.dataset.scenesReady === '1'", timeout=15000)
-            rp.wait_for_timeout(200)
+            rp.wait_for_timeout(300)
             rm = rp.evaluate("""() => {
               const bubs = [...document.querySelectorAll('[id^="anim-bub-"]')];
+              const langLink = document.querySelector('.language-grid a[href^="/learn/"]');
+              langLink?.scrollIntoView({ block: 'center' });
+              const lr = langLink?.getBoundingClientRect();
+              const hit = lr ? document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2) : null;
+              const fin = document.getElementById('ly-finale')?.getBoundingClientRect();
+              const sec = document.getElementById('languages')?.getBoundingClientRect();
+              const loupe = document.getElementById('anim-loupe');
               return {
                 active: document.getElementById('ly-finale').classList.contains('is-active'),
                 bubOps: bubs.map(el => parseFloat(getComputedStyle(el).opacity)),
                 animName: getComputedStyle(document.getElementById('anim-bub-1')).animationName,
+                typed: document.getElementById('f-mom-typed').textContent,
+                rec: document.getElementById('f-rec-bubble').textContent,
+                loupeDisp: loupe ? getComputedStyle(loupe).display : 'missing',
+                langHitTag: hit ? hit.tagName : 'none',
+                langUnburied: fin && sec ? fin.bottom <= sec.top + 2 : false,
               };
             }""")
-            if not rm["active"] or len(rm["bubOps"]) != 6 or min(rm["bubOps"]) < 0.99 or rm["animName"] != "none":
+            if (
+                not rm["active"]
+                or len(rm["bubOps"]) != 6
+                or min(rm["bubOps"]) < 0.99
+                or rm["animName"] != "none"
+                or not rm["typed"]
+                or rm["rec"] in ("", "Waiting…")
+                or rm["loupeDisp"] != "none"
+                or rm["langHitTag"] != "A"
+                or not rm["langUnburied"]
+            ):
                 errors.append(f"reduced-motion check failed: {rm}")
             report["reduced_motion"] = rm
             rctx.close()

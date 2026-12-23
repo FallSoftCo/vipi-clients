@@ -390,7 +390,7 @@
 <circle cx="67" cy="94" r="5.5" fill="var(--lock-bg)" stroke="var(--paper)" stroke-width="2.2"/>
 <text x="82" y="75" font-family="Georgia, serif" font-size="19.5" font-weight="700" fill="var(--ink)">Maya</text>
 <rect x="82" y="82" width="60" height="19" rx="9.5" fill="var(--mint)"/>
-<text x="112" y="95.5" text-anchor="middle" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="11.5" font-weight="700" fill="var(--sage)">French</text>
+<text x="112" y="95.5" text-anchor="middle" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="11.5" font-weight="700" fill="var(--sage)">Online</text>
 <g stroke="var(--ink-soft)" stroke-width="2.0" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" transform="translate(202, 70)">
 <path d="M4 2 C2 2 1 3.5 1 5.5 C1 11 7 17 12.5 17 C14.5 17 16 16 16 14 L13 11 L10.5 13 C8.5 12 6 9.5 5 7.5 L7 5 Z"/>
 </g>
@@ -409,16 +409,15 @@
 </g>
 <rect x="10" y="324" width="234" height="106" rx="22" fill="var(--paper)" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="2.0"/>
 <rect x="20" y="336" width="166" height="52" rx="14" fill="var(--bg)" stroke="var(--gold-shade)" stroke-width="1.8"/>
-<text x="30" y="357" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="13.5" font-weight="600" fill="var(--ink)">Grabbing coffee</text>
-<text x="30" y="376" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="13.5" font-weight="600" fill="var(--ink)">and bread…</text>
-<rect x="115" y="362" width="2.8" height="16" rx="1.4" fill="var(--berry-ui)"/>
+<rect x="28" y="354" width="2.4" height="16" rx="1.2" fill="var(--berry-ui)" opacity="0.72"/>
+<text x="35" y="366" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="13.5" font-weight="600" fill="var(--ink-soft)" opacity="0.65">Write a message…</text>
 <circle cx="215" cy="362" r="20" fill="var(--berry-ui)" stroke="#2E1D2C" stroke-width="1.5"/>
 <path d="M215 370 V354 M208 361 L215 354 L222 361" fill="none" stroke="#FFFDF8" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
 <g stroke="var(--ink-soft)" stroke-width="2.0" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
 <rect x="24" y="399" width="18" height="15" rx="3.5"/><circle cx="30" cy="404.5" r="1.8" fill="var(--ink-soft)" stroke="none"/>
 <rect x="54" y="397" width="10" height="14" rx="5"/><path d="M51 407 A8 8 0 0 0 67 407 M59 415 V418"/>
 </g>
-<text x="82" y="411" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="11" font-weight="700" fill="var(--sage)">EN → FR auto</text>
+<text x="82" y="411" font-family="system-ui, -apple-system, Lato, sans-serif" font-size="11" font-weight="700" fill="var(--sage)">Private · Auto</text>
 <rect x="86" y="446" width="82" height="5.5" rx="2.8" fill="var(--ink)" opacity="0.28"/>
 <polygon points="0,0 74,0 0,134" fill="#FFFFFF" opacity="0.11"/>
 <polygon points="94,0 120,0 0,214 0,168" fill="#FFFFFF" opacity="0.06"/>

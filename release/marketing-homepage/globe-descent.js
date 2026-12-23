@@ -33,7 +33,7 @@ export function drawDescentLayers(ctx, w, h, cx, cy, diveT, pal) {
     }
     ctx.restore();
   }
-  const cloudIn = Math.min(1, (diveT - 0.06) / 0.28);
+  const cloudIn = Math.max(0, Math.min(1, (diveT - 0.06) / 0.28));
   const cloudOut = 1 - Math.max(0, Math.min(1, (diveT - 0.58) / 0.36));
   const isDark = pal.ocean === '#281F29';
   const cAlpha = cloudIn * cloudOut * (isDark ? 0.26 : 0.78);

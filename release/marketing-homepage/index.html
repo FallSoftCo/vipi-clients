@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=8528e8c8dc67" />
-    <link rel="stylesheet" href="/scenes.css?v=96d89d21b6fe" />
+    <link rel="stylesheet" href="/home.css?v=6486aeaa0407" />
+    <link rel="stylesheet" href="/scenes.css?v=645f98a4fc89" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
-    <link rel="modulepreload" href="/globe-renderer.js?v=5529378f4f0b" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=6a98affa9ca5" />
-    <link rel="modulepreload" href="/film-engine.js?v=03588708687e" />
-    <script type="module" src="/home.js?v=b9f9a51467d5"></script>
+    <link rel="modulepreload" href="/globe-renderer.js?v=6178ad4d7f9e" />
+    <link rel="modulepreload" href="/scene-choreography.js?v=9e41946cd272" />
+    <link rel="modulepreload" href="/film-engine.js?v=7b3d0a10ed9a" />
+    <script type="module" src="/home.js?v=400587342469"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -77,10 +77,10 @@
           <!-- Beat 1: True 30° Isometric Morning Writing Desk (scene-01-compose-desk.svg) + live typing pill -->
           <div class="layer layer--compose" id="ly-compose">
             <div class="desk-wrap" id="pc-maya">
-              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=4efaf2d27d7b" aria-hidden="true"></div>
+              <div class="svg-slot desk-art-slot" id="slot-desk" data-svg-src="/assets/scenes/scene-01-compose-desk.svg?v=96e672ccf8e7" aria-hidden="true"></div>
               <div class="live-compose-pill">
                 <span class="cp-meta">You → Maya</span>
-                <span class="cp-text"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
+                <span class="cp-text" data-empty="1" data-placeholder="Say something to Maya…"><span id="f-mom-typed"></span><span class="caret" id="f-mom-caret" aria-hidden="true"></span></span>
                 <span class="send-dot" id="f-mom-send" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
                 <span class="cp-state" id="f-mom-state">Typing in English</span>
               </div>
@@ -90,7 +90,7 @@
           <!-- Beats 2, 3, 10: Natural Earth 110m Globe + Antique Brass Armillary Overlay (scene-02-globe-fx.svg) -->
           <div class="layer layer--globe" id="ly-globe">
             <canvas id="film-globe-canvas" width="1440" height="900" aria-label="Rotating world globe showing countries speaking Vipi's 55 languages and encrypted message paths"></canvas>
-            <div class="svg-slot globe-fx-slot" id="slot-globe-fx" data-svg-src="/assets/scenes/scene-02-globe-fx.svg?v=365851f1150e" aria-hidden="true"></div>
+            <div class="svg-slot globe-fx-slot" id="slot-globe-fx" data-svg-src="/assets/scenes/scene-02-globe-fx.svg?v=4914b56d5904" aria-hidden="true"></div>
           </div>
 
           <!-- Beat 4a & 4b: True 30° Isometric City Island -> True 30° Isometric Townhouse Window Portal -->
@@ -111,10 +111,10 @@
                 <span class="chassis-notch" aria-hidden="true"></span>
                 <div class="phone-screen phone-screen--nav">
                   <div class="nav-card nav-card--dm" id="pc-dm">
-                    <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Unlocked on phone</span></div>
-                    <div class="bubble-box bubble-box--in" id="f-rec-bubble">Waiting…</div>
+                    <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Locked copy arrived</span></div>
+                    <div class="bubble-box bubble-box--in is-cipher" id="f-rec-bubble">9f3a c10e 7b28 4d9c</div>
                     <div class="dm-foot-row">
-                      <p class="phone-foot phone-foot--sage" id="f-rec-state">Unscrambling privately</p>
+                      <p class="phone-foot phone-foot--sage" id="f-rec-state">Unreadable until unlocked</p>
                       <span class="react-chip" id="f-react-chip">♥</span>
                     </div>
                     <span class="tap-ring" id="f-tap-ring" aria-hidden="true"></span>
@@ -174,7 +174,7 @@
 
           <!-- Beat 9: True 30° Isometric 4-Device Group Fan-Out (scene-08-group-devices.svg on desktop, 2×2 portrait constellation on mobile) -->
           <div class="layer layer--group-iso" id="ly-group-iso" aria-hidden="true">
-            <div class="svg-slot group-iso-slot" id="slot-group-iso" data-svg-src="/assets/scenes/scene-08-group-devices.svg?v=86f29a562c06"></div>
+            <div class="svg-slot group-iso-slot" id="slot-group-iso" data-svg-src="/assets/scenes/scene-08-group-devices.svg?v=73e8af5307fe"></div>
             <div class="group-iso-mobile" id="group-iso-mobile" aria-hidden="true">
               <div class="gm-hub">
                 <svg class="gm-lock" viewBox="0 0 24 24" aria-hidden="true">
@@ -194,7 +194,7 @@
                 <article class="gm-card gm-card--sage" data-gm-idx="0">
                   <header class="gm-card-head">
                     <span class="gm-lang" lang="ja">日本語</span>
-                    <code class="gm-pkt">9f3a</code>
+                    <code class="gm-pkt">a4d2</code>
                   </header>
                   <div class="gm-msg">
                     <strong lang="ja">コーヒー</strong>
@@ -207,7 +207,7 @@
                 <article class="gm-card gm-card--gold" data-gm-idx="1">
                   <header class="gm-card-head">
                     <span class="gm-lang" lang="es">Español</span>
-                    <code class="gm-pkt">c10e</code>
+                    <code class="gm-pkt">7e91</code>
                   </header>
                   <div class="gm-msg">
                     <strong lang="es">¡Hola!</strong>
@@ -220,7 +220,7 @@
                 <article class="gm-card gm-card--berry" data-gm-idx="2">
                   <header class="gm-card-head">
                     <span class="gm-lang" lang="fr">Français</span>
-                    <code class="gm-pkt">7b28</code>
+                    <code class="gm-pkt">c30b</code>
                   </header>
                   <div class="gm-msg">
                     <strong lang="fr">gâteau</strong>
@@ -233,7 +233,7 @@
                 <article class="gm-card gm-card--coral" data-gm-idx="3">
                   <header class="gm-card-head">
                     <span class="gm-lang" lang="ar" dir="rtl">العربية</span>
-                    <code class="gm-pkt">4d9c</code>
+                    <code class="gm-pkt">f856</code>
                   </header>
                   <div class="gm-msg">
                     <strong lang="ar" dir="rtl">قهوة</strong>
@@ -266,6 +266,7 @@
               </div>
               <div class="flatlay-note" id="photo-side">
                 <p class="side-cap">Read menus &amp; signs</p>
+                <p class="side-sub">Example · Spanish café</p>
                 <p class="script-strip"><span lang="ja">パン</span> pan · <span lang="zh-Hans">面包</span> miànbāo · <span lang="ar" dir="rtl">خبز</span> khubz · <span lang="hi">रोटी</span> roṭī</p>
               </div>
               <div class="svg-slot flatlay-frame-slot" id="slot-flatlay" data-svg-src="/assets/scenes/scene-11-photo-immersion.svg?v=6ec365432b50" aria-hidden="true"></div>
@@ -308,19 +309,20 @@
 
           <nav class="film-rail" aria-label="Story chapters">
             <span class="rail-track"><span class="rail-fill" id="rail-fill"></span></span>
-            <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Write &amp; lock"></button>
-            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="55 languages globe"></button>
-            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="Private flight"></button>
-            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Destination city"></button>
-            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Friend's home"></button>
-            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Unlock on phone"></button>
-            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Translate &amp; native voices"></button>
-            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Glowing brain"></button>
-            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Group chat"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Separate locks"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group fan-out"></button>
-            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Photo immersion"></button>
-            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Together in the café"></button>
+            <button type="button" class="rail-dot is-active" data-beat-jump="0" aria-label="Fluency with friends"></button>
+            <button type="button" class="rail-dot" data-beat-jump="1" aria-label="Write &amp; lock"></button>
+            <button type="button" class="rail-dot" data-beat-jump="2" aria-label="55 languages globe"></button>
+            <button type="button" class="rail-dot" data-beat-jump="3" aria-label="Private flight"></button>
+            <button type="button" class="rail-dot" data-beat-jump="4" aria-label="Orbital descent"></button>
+            <button type="button" class="rail-dot" data-beat-jump="5" aria-label="Friend's home"></button>
+            <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Unlock on phone"></button>
+            <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Translate &amp; native voices"></button>
+            <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Words stick in real chats"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Group chat"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Separate locks"></button>
+            <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Group fan-out"></button>
+            <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Photo immersion"></button>
+            <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Together in the café"></button>
           </nav>
         </div>
       </section>
