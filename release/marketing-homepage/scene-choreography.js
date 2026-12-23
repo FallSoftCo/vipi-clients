@@ -34,6 +34,23 @@ export function setClip(el, val) {
   if (el) el.style.clipPath = val;
 }
 
+// Exact 30° isometric glass polygon inside scene-04b-iso-home.svg (#portal-glass-glow)
+const HOME_WIN_PTS = [[393.2, 350.0], [497.4, 410.1], [497.4, 477.8], [393.2, 417.6]];
+const VIEW_CORNERS = [[0, 0], [100, 0], [100, 100], [0, 100]];
+function setIsoWindowPortal(el, svgEl, t, vw, vh) {
+  if (!el) return;
+  if (t >= 0.999) { el.style.clipPath = 'none'; return; }
+  const ctm = svgEl?.getScreenCTM?.();
+  if (!ctm || !vw || !vh) { setRectPortal(el, t, svgEl?.getBoundingClientRect?.(), vw, vh, 8); return; }
+  const poly = HOME_WIN_PTS.map(([x, y], i) => {
+    const sx = (ctm.a * x + ctm.c * y + ctm.e) / vw * 100;
+    const sy = (ctm.b * x + ctm.d * y + ctm.f) / vh * 100;
+    const tx = VIEW_CORNERS[i][0], ty = VIEW_CORNERS[i][1];
+    return `${lerp(sx, tx, t).toFixed(2)}% ${lerp(sy, ty, t).toFixed(2)}%`;
+  }).join(', ');
+  el.style.clipPath = `polygon(${poly})`;
+}
+
 // Rectangular rounded glass/photo portal expanding strictly from a live DOM element rect
 export function setRectPortal(el, t, rect, vw, vh, radiusStart = 12) {
   if (!el) return;
@@ -43,8 +60,7 @@ export function setRectPortal(el, t, rect, vw, vh, radiusStart = 12) {
   const r0 = ok ? Math.max(0, Math.min(54, ((vw - rect.right) / vw) * 100)) : 34;
   const b0 = ok ? Math.max(0, Math.min(48, ((vh - rect.bottom) / vh) * 100)) : 34;
   const l0 = ok ? Math.max(0, Math.min(48, (rect.left / vw) * 100)) : 34;
-  const rad = lerp(radiusStart, 0, t);
-  el.style.clipPath = `inset(${lerp(t0, 0, t).toFixed(2)}% ${lerp(r0, 0, t).toFixed(2)}% ${lerp(b0, 0, t).toFixed(2)}% ${lerp(l0, 0, t).toFixed(2)}% round ${rad.toFixed(1)}px)`;
+  el.style.clipPath = `inset(${lerp(t0, 0, t).toFixed(2)}% ${lerp(r0, 0, t).toFixed(2)}% ${lerp(b0, 0, t).toFixed(2)}% ${lerp(l0, 0, t).toFixed(2)}% round ${lerp(radiusStart, 0, t).toFixed(1)}px)`;
 }
 
 const setTranslate = (el, x, y) => { if (el) el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; };
@@ -105,6 +121,7 @@ export function createChoreographer() {
       curtainL: byId('anim-curtain-l'),
       curtainR: byId('anim-curtain-r'),
       homeGlass: byId('portal-glass-glow'),
+      homeSvg: document.querySelector('#portal-home-rig > svg'),
       readerPhone: byId('smartphone'),
       gmHub: document.querySelector('#group-iso-mobile .gm-hub'),
       mainPhotoFrame: byId('main-photo-frame'),
@@ -164,12 +181,12 @@ export function createChoreographer() {
     const cIn = easeIO(seg(p, 0.020, 0.080));
     const cPull = easeIO(seg(p, 0.126, 0.194));
     const lyY = lerp(vh, 0, cIn);
-    const deskOp = cPull > 0.62 ? 1 - easeIO(seg(cPull, 0.62, 0.96)) : 1;
+    const deskOp = cPull > 0.50 ? 1 - easeIO(seg(cPull, 0.50, 0.88)) : 1;
     const ax = nycAnchor ? nycAnchor[0] - vw * 0.5 : 0;
-    const ay = nycAnchor ? nycAnchor[1] - vh * 0.48 : 0;
+    const ay = nycAnchor ? nycAnchor[1] - vh * 0.46 : 0;
     const cX = lerp(0, ax, cPull);
     const cY = lerp(0, ay, cPull);
-    const cS = logZoom(1.0, 0.08, cPull);
+    const cS = logZoom(1.0, 0.22, cPull);
     setClip(lyCompose, 'none');
     showEl(lyCompose, p > 0.016 && p < 0.196, deskOp, `translate3d(0, ${lyY.toFixed(1)}px, 0)`);
     if (pcMaya) pcMaya.style.transform = `translate3d(${cX.toFixed(1)}px, ${cY.toFixed(1)}px, 0) scale(${cS.toFixed(3)})`;
@@ -203,7 +220,7 @@ export function createChoreographer() {
     const d = cache();
     const zoomFade = gRScale > 1.28 ? 1 - seg(gRScale, 1.28, 1.95) : 1;
     const fade = gVis ? zoomFade * clamp01(gFxFade) : 0;
-    const fxY = gPanY + (portrait ? -vh * 0.05 : 0);
+    const fxY = gPanY + (portrait ? -vh * 0.04 : 0);
     if (globeFxSlot) {
       showEl(globeFxSlot, gVis && fade > 0.01, fade, `translate3d(${gPanX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.65, gRScale)).toFixed(3)})`);
     }
@@ -237,16 +254,16 @@ export function createChoreographer() {
     setClip(homeRig, 'none');
     showEl(lyPortal, true, 1);
 
-    // Beat 4a: Floating isometric city grows directly out of the zooming globe's destination pin
+    // Beat 4a: Floating isometric city rises cleanly from destination pin
     if (p < 0.418) {
       const enterT = easeIO(seg(p, 0.276, 0.342));
       const pushT = easeIO(seg(p, 0.358, 0.418));
-      const cityScale = logZoom(0.08, 1.0, enterT) * logZoom(1.0, mobile ? 2.45 : 3.05, pushT);
+      const cityScale = logZoom(0.32, 1.0, enterT) * logZoom(1.0, mobile ? 2.35 : 2.85, pushT);
       const ax = destAnchor ? destAnchor[0] - vw * 0.5 : 0;
-      const ay = destAnchor ? destAnchor[1] - vh * (mobile ? 0.43 : 0.46) : 0;
+      const ay = destAnchor ? destAnchor[1] - vh * (mobile ? 0.41 : 0.44) : 0;
       const cityX = lerp(ax, 0, enterT);
       const cityY = lerp(ay, 0, enterT);
-      const cityInOp = easeOut(seg(enterT, 0.0, 0.42));
+      const cityInOp = easeOut(seg(enterT, 0.0, 0.38));
       const cityOutOp = p > 0.386 ? 1 - easeIO(seg(p, 0.386, 0.418)) : 1;
       if (isoCityRig) isoCityRig.style.transformOrigin = '49.68% 34.76%';
       showEl(isoCityRig, true, cityInOp * cityOutOp, `translate3d(calc(-50% + ${cityX.toFixed(1)}px), calc(-50% + ${cityY.toFixed(1)}px), 0) scale(${cityScale.toFixed(3)})`);
@@ -256,19 +273,19 @@ export function createChoreographer() {
       }
     } else showEl(isoCityRig, false, 0);
 
-    // Beat 4b: Floating isometric townhouse emerges straight from the city rooftop beacon (zero circle wipe)
+    // Beat 4b: Floating isometric townhouse zooms straight out of rooftop beacon
     if (p > 0.360) {
       const hIn = easeIO(seg(p, 0.362, 0.426));
       const hPush = easeIO(seg(p, 0.438, 0.502));
       const cr = hIn < 0.99 ? isoCityRig?.getBoundingClientRect?.() : null;
       const bx = cr && cr.width > 12 ? cr.left + cr.width * 0.4968 - vw * 0.5 : 0;
-      const by = cr && cr.height > 12 ? cr.top + cr.height * 0.3476 - vh * 0.46 : 0;
-      const homeOp = easeOut(seg(hIn, 0.0, 0.40));
+      const by = cr && cr.height > 12 ? cr.top + cr.height * 0.3476 - vh * 0.44 : 0;
+      const homeOp = easeOut(seg(hIn, 0.0, 0.36));
       const tx = lerp(bx, 0, hIn);
       const ty = lerp(by, 0, hIn);
       showEl(homeRig, true, homeOp);
-      const homeSvg = homeRig?.querySelector('svg');
-      const hScale = logZoom(0.14, 1.0, hIn) * logZoom(1.0, 4.15, hPush);
+      const homeSvg = d.homeSvg || homeRig?.querySelector('svg');
+      const hScale = logZoom(0.38, 1.0, hIn) * logZoom(1.0, 5.2, easeOut(hPush));
       if (homeSvg) {
         homeSvg.style.transformOrigin = '40.52% 49.07%';
         homeSvg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${hScale.toFixed(3)})`;
@@ -279,10 +296,10 @@ export function createChoreographer() {
     } else showEl(homeRig, false, 0);
   }
 
-  // Beat 4b -> Beat 5: Rectangular glass window portal opening straight from #hero-window-portal
+  // Beat 4b -> Beat 5: True 4-vertex isometric glass window polygon expanding straight into room
   function roomWindowPortal(lyRoom, p, vw, vh) {
-    const wt = easeIO(seg(p, 0.440, 0.488));
-    setRectPortal(lyRoom, wt, cache().homeGlass?.getBoundingClientRect?.(), vw, vh, 12);
+    const wt = easeIO(seg(p, 0.442, 0.488));
+    setIsoWindowPortal(lyRoom, cache().homeSvg, wt, vw, vh);
   }
 
   // Beats 5-8: Persistent solid room backdrop + parallax, voice bridge, X-ray brain synapses
@@ -339,8 +356,8 @@ export function createChoreographer() {
     const baseY = lerp(-vh, 0, craneIn);
     const tx = globeHubAnchor ? lerp(0, globeHubAnchor[0] - vw * 0.5, pullOut) : 0;
     const ty = globeHubAnchor ? lerp(baseY, globeHubAnchor[1] - vh * 0.5, pullOut) : baseY;
-    const sc = logZoom(1.0, 0.09, pullOut);
-    const op = pullOut > 0.58 ? 1 - easeIO(seg(pullOut, 0.58, 0.96)) : 1;
+    const sc = logZoom(1.0, 0.24, pullOut);
+    const op = pullOut > 0.48 ? 1 - easeIO(seg(pullOut, 0.48, 0.88)) : 1;
     showEl(lyGroupIso, true, op, `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`);
 
     const settle = easeIO(seg(p, 0.742, 0.794));
@@ -409,8 +426,8 @@ export function createChoreographer() {
     const ay = landAnchor ? landAnchor[1] - vh * 0.46 : -vh * 0.04;
     const dx = lerp(ax, 0, inT);
     const dy = lerp(ay, 0, inT);
-    const rot = lerp(mobile ? -5 : -8, 0, inT);
-    const sc = logZoom(0.14, 1.0, inT) * logZoom(1.0, mobile ? 1.55 : 2.15, pushIntoCafe);
+    const rot = lerp(mobile ? -3 : -4, 0, inT);
+    const sc = logZoom(0.36, 1.0, inT) * logZoom(1.0, mobile ? 1.55 : 2.15, pushIntoCafe);
 
     const d = cache();
     let pOffX = 0, pOffY = 0;
@@ -427,9 +444,14 @@ export function createChoreographer() {
     if (photoWrap) {
       photoWrap.style.transform = `translate3d(${(dx + pOffX).toFixed(1)}px, ${(dy + pOffY).toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
     }
-    const sideOp = 1 - easeIO(seg(p, 0.924, 0.944));
+    const sideOp = 1 - easeIO(seg(p, 0.920, 0.934));
     if (d.flatlayMenu) d.flatlayMenu.style.opacity = sideOp.toFixed(3);
     if (d.flatlayNote) d.flatlayNote.style.opacity = sideOp.toFixed(3);
+    LOUPE_TARGETS.forEach((t, i) => {
+      const lit = easeOut(seg(p, t.start - 0.004, t.start + 0.008)) * sideOp;
+      if (d.objBoxes[i]) d.objBoxes[i].style.opacity = lit.toFixed(3);
+      if (d.objTags[i]) d.objTags[i].style.opacity = lit.toFixed(3);
+    });
 
     if (!mobile) {
       if (d.scanLine) {
@@ -446,11 +468,6 @@ export function createChoreographer() {
         d.loupe.setAttribute('transform', `translate(${lerp(a.x, b.x, frac).toFixed(1)} ${lerp(a.y, b.y, frac).toFixed(1)})`);
       }
     }
-    LOUPE_TARGETS.forEach((t, i) => {
-      const lit = easeOut(seg(p, t.start - 0.004, t.start + 0.008));
-      if (d.objBoxes[i]) d.objBoxes[i].style.opacity = lit.toFixed(3);
-      if (d.objTags[i]) d.objTags[i].style.opacity = lit.toFixed(3);
-    });
   }
 
   // Beat 11 -> Beat 12: Step straight inside #main-photo-frame via rectangular inset portal (zero circle wipe)

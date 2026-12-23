@@ -1,6 +1,6 @@
 /* Master 13-Beat Scroll Film Engine — inline SVG scene loader + bidirectional camera choreography */
-import { VipiGlobe } from './globe-renderer.js?v=344eaeeb4178';
-import { createChoreographer, clamp01, seg, easeIO, lerp, showEl, setClip } from './scene-choreography.js?v=bb7f7c7f82d9';
+import { VipiGlobe } from './globe-renderer.js?v=aee803ea3095';
+import { createChoreographer, clamp01, seg, easeIO, lerp, showEl, setClip } from './scene-choreography.js?v=82313f12ad06';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -149,17 +149,17 @@ export function initFilm(clips = {}) {
   function captionFor(i, cfg) {
     const rows = [
       ['', ''],
-      ['Write in your own language.', 'Your friends never have to switch.'],
-      ['One messenger. 55 languages.', 'Every highlighted country has speakers on Vipi.'],
-      ['Locked before it leaves.', 'Only scrambled ciphertext crosses our servers.'],
-      ['Diving straight home.', 'From region to city, straight through your friend’s window.'],
-      [`Translated into ${cfg.name}.`, 'Shallow swaps words. Deep translates the whole message.'],
-      ['Hear real native voices.', 'Tap any word to hear it at normal or 0.7× speed.'],
-      ['Words stick in context.', 'You acquire a language from chats you care about.'],
-      ['React, reply, join the group.', 'Everyone reads each message in the language they chose.'],
-      ['Encrypted separately for every friend.', 'Each phone decrypts the message in its own language.'],
-      ['Across borders in parallel.', 'Pulsing copies travel separately around the world.'],
-      ['Tap what you see.', 'Learn words straight from photos, menus, and signs.'],
+      ['Type in your language.', 'Your friends stay in theirs.'],
+      ['55 languages in one app.', 'Every highlighted country speaks a language you can learn here.'],
+      ['Private before it leaves your phone.', 'Our servers only carry a scrambled copy they can’t read.'],
+      ['Delivered straight to their phone.', 'Private all the way from your screen to theirs.'],
+      [`Translated into ${cfg.name}.`, 'Shallow swaps a few words. Deep translates the whole message.'],
+      ['Learn from real native voices.', 'Tap any word to hear a real speaker, or slow it down to 0.7×.'],
+      ['You learn faster when it matters.', 'Acquire new words naturally from friends you actually talk to.'],
+      ['Works in group chats too.', 'React, send voice notes, or share photos. Everyone learns in their own language.'],
+      ['One group chat. Separate locks.', 'Each friend’s phone unlocks and translates the message for them alone.'],
+      ['Every friend gets their own copy.', 'No central readable log — messages go straight to each person in the group.'],
+      ['Learn from photos you share.', 'Tap objects, menus, and signs to hear what they’re called.'],
       ['', ''],
     ];
     if (capTitle) capTitle.textContent = rows[i][0];
@@ -213,7 +213,7 @@ export function initFilm(clips = {}) {
         ? Math.max(-maxPan, Math.min(maxPan, (arcPt[0] - vw * 0.5) * 0.16 * (1 - dive)))
         : Math.max(-maxPan, Math.min(maxPan, lerp(32, -34, pan) * (1 - dive)));
       gPanX = lerp(panXBase, vw * 0.5 - rawDest[0], dive * 0.85);
-      gPanY = lerp(0, vh * (mobile ? 0.43 : 0.46) - rawDest[1], dive * 0.85);
+      gPanY = lerp(0, vh * (mobile ? 0.42 : 0.46) - rawDest[1], dive * 0.85);
       gHl = easeIO(seg(p, 0.155, 0.215));
       gSweep = pan;
       gDir = 1;
@@ -300,7 +300,7 @@ export function initFilm(clips = {}) {
         if (p < 0.512) {
           lastRecKey = 'dec';
           recBubble.textContent = scramble(CIPHER, MSG_TEXT, seg(p, 0.468, 0.510));
-          if (recMode) recMode.textContent = 'Decrypted on device';
+          if (recMode) recMode.textContent = 'Unlocked on phone';
           if (recState) recState.textContent = 'Unscrambling privately';
         } else if (p < 0.534) {
           const k = `sh-${activeLang}`;
@@ -355,7 +355,7 @@ export function initFilm(clips = {}) {
   if (lockedP === null && !reduced && runway && stage) {
     let rafId = 0;
     const tick = () => {
-      smoothP = snap ? targetP : lerp(smoothP, targetP, 0.14);
+      smoothP = snap ? targetP : lerp(smoothP, targetP, 0.20);
       if (Math.abs(targetP - smoothP) < 0.0005) smoothP = targetP;
       render(smoothP);
       if (Math.abs(targetP - smoothP) >= 0.0005) rafId = requestAnimationFrame(tick);
