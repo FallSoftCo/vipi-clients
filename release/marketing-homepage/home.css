@@ -94,7 +94,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 
 /* Full-Viewport Scroll Stage with archival cotton-paper stipple texture */
 .film-runway { position: relative; height: 6300vh; margin: 0; padding: 0; background-color: var(--bg); background-image: var(--paper-grain); background-repeat: repeat; }
-.film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background-color: var(--bg); background-image: var(--paper-grain); background-repeat: repeat; }
+.film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background-color: var(--bg); background-image: var(--paper-grain); background-repeat: repeat; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.film-stage * { -webkit-tap-highlight-color: transparent; }
+.film-stage [tabindex]:focus:not(:focus-visible) { outline: none; }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 .zoom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; visibility: hidden; }
 body[data-zoom-canvas="1"] #sender-block-rig > svg,
