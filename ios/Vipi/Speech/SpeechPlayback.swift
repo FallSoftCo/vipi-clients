@@ -592,13 +592,20 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         return boundary
                     })
                 var renderedAny = false, textOffset = 0
-                if activeDecision.mode.isHuman,
-                    let humanSpans = try await self.renderHumanAudioSpans(
+                if activeDecision.mode.isRecorded,
+                    let renderedResult = try await self.renderHumanAudioSpans(
                         spans, decision: activeDecision, allowNetwork: false)
                 {
                     guard !Task.isCancelled, request == self.epoch else { return }
+                    self.presentRenderedAudioMode(
+                        decision: activeDecision,
+                        messageID: message,
+                        autoplay: autoplay,
+                        humanWordCount: renderedResult.humanWordCount,
+                        studioWordCount: renderedResult.studioWordCount
+                    )
                     var spanCursor = 0
-                    for entry in humanSpans {
+                    for entry in renderedResult.spans {
                         while spanCursor < spans.count && !SpeechChunks.hasSpokenContent(spans[spanCursor].text) {
                             textOffset += spans[spanCursor].text.utf16.count
                             spanCursor += 1
@@ -718,7 +725,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         request: Int
     ) async throws -> Bool {
         let activePair = try await resolveSpeechPair(for: spans)
-        if decision.mode.isHuman {
+        if decision.mode.isRecorded {
             decision = neuralFallbackDecision(for: decision)
             activePronunciationDecision = decision
             activeRate = decision.playbackRate

@@ -10,6 +10,14 @@ enum PronunciationPackState: Equatable, Sendable {
     case failed
 }
 
+struct PronunciationClipRef: Sendable {
+    let clip: VpackClip
+    let speaker: VpackSpeaker
+    let reader: VpackReader
+
+    var isStudioVoice: Bool { speaker.license == .studioVoice }
+}
+
 struct PronunciationTermMatch: Sendable {
     enum Stage: Sendable, Equatable {
         case corePack
@@ -21,6 +29,31 @@ struct PronunciationTermMatch: Sendable {
     let term: VpackTerm
     let reader: VpackReader
     let stage: Stage
+    let extraClips: [PronunciationClipRef]
+
+    init(
+        language: String,
+        term: VpackTerm,
+        reader: VpackReader,
+        stage: Stage,
+        extraClips: [PronunciationClipRef] = []
+    ) {
+        self.language = language
+        self.term = term
+        self.reader = reader
+        self.stage = stage
+        self.extraClips = extraClips
+    }
+
+    var allClips: [PronunciationClipRef] {
+        var combined = term.clips.map {
+            PronunciationClipRef(clip: $0, speaker: reader.speaker(for: $0), reader: reader)
+        }
+        if !extraClips.isEmpty {
+            combined.append(contentsOf: extraClips)
+        }
+        return combined
+    }
 }
 
 /// Thread-safe disk storage and bounded LRU cache for Vipi's two-stage pronunciation packs:
@@ -76,6 +109,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
     }
 
     let maxBucketCacheBytes: Int64
+    let allowStudio: Bool
     private let corePacksRootOverride: URL?
     private let bucketCacheRootOverride: URL?
     let lock = NSLock()
@@ -96,11 +130,13 @@ final class NativePronunciationStorage: @unchecked Sendable {
     init(
         corePacksDirectory: URL? = nil,
         bucketCacheDirectory: URL? = nil,
-        maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes
+        maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes,
+        allowStudio: Bool = false
     ) {
         self.corePacksRootOverride = corePacksDirectory
         self.bucketCacheRootOverride = bucketCacheDirectory
         self.maxBucketCacheBytes = max(1, maxBucketCacheBytes)
+        self.allowStudio = allowStudio
     }
 
     func corePacksDirectory() throws -> URL {
@@ -111,7 +147,8 @@ final class NativePronunciationStorage: @unchecked Sendable {
         else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return appSupport.appendingPathComponent("PronunciationPacks", isDirectory: true)
+        let folder = allowStudio ? "StudioVoicePacks" : "PronunciationPacks"
+        return appSupport.appendingPathComponent(folder, isDirectory: true)
     }
 
     func bucketCacheDirectory() throws -> URL {
@@ -121,7 +158,14 @@ final class NativePronunciationStorage: @unchecked Sendable {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return caches.appendingPathComponent("PronunciationBuckets", isDirectory: true)
+        let folder = allowStudio ? "StudioVoiceBuckets" : "PronunciationBuckets"
+        return caches.appendingPathComponent(folder, isDirectory: true)
+    }
+
+    func openRuntimeReader(mappedData: Data) throws -> VpackReader {
+        allowStudio
+            ? try VpackReader.openVerifiedStudio(mappedData: mappedData)
+            : try VpackReader.openVerified(mappedData: mappedData)
     }
 
     func corePackURL(for language: String) throws -> URL {
@@ -165,7 +209,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
             return nil
         }
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let reader = try? VpackReader.openVerified(mappedData: data),
+            let reader = try? openRuntimeReader(mappedData: data),
             reader.header.packKind == .core,
             reader.header.language == PronunciationTextNormalizer.canonicalizeLanguage(language)
         else {
@@ -188,7 +232,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
                 throw PronunciationCdnError.checksumMismatch
             }
         }
-        let verified = try VpackReader.parse(data)
+        let verified = try allowStudio ? VpackReader.parseStudio(data) : VpackReader.parse(data)
         guard verified.header.packKind == .core else {
             throw VpackError.invalidPackKind
         }
@@ -200,7 +244,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         let target = root.appendingPathComponent("\(lang)-core-v1.vpack")
         try atomicPublish(from: tempURL, to: target)
         let mapped = try Data(contentsOf: target, options: .mappedIfSafe)
-        let runtimeReader = try VpackReader.openVerified(mappedData: mapped)
+        let runtimeReader = try openRuntimeReader(mappedData: mapped)
         return (runtimeReader, Int64(mapped.count))
     }
 
@@ -342,7 +386,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
             lock.unlock()
             return nil
         }
-        guard let reader = try? VpackReader.openVerified(mappedData: data),
+        guard let reader = try? openRuntimeReader(mappedData: data),
             reader.header.packKind == .bucket,
             reader.header.language == lang
         else {
@@ -388,7 +432,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         guard size <= maxBucketCacheBytes else {
             throw PronunciationCdnError.sizeExceeded(maxBucketCacheBytes)
         }
-        let verified = try VpackReader.parse(data)
+        let verified = try allowStudio ? VpackReader.parseStudio(data) : VpackReader.parse(data)
         guard verified.header.packKind == .bucket else {
             throw VpackError.invalidPackKind
         }
@@ -425,7 +469,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         persistLRUIndexLocked(index)
 
         let mapped = try Data(contentsOf: target, options: .mappedIfSafe)
-        let reader = try VpackReader.openVerified(mappedData: mapped)
+        let reader = try openRuntimeReader(mappedData: mapped)
         return (reader, evictedKeys)
     }
 

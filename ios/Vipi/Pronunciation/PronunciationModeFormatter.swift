@@ -31,11 +31,43 @@ enum PronunciationModeFormatter: Sendable {
                 return String(localized: "Human · \(accent) · Slow")
             }
             return String(localized: "Human · Slow")
+        case .studioVoiceNormal:
+            if let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Studio Voice · \(accent)")
+            }
+            return String(localized: "Studio Voice")
+        case .studioVoiceSlow:
+            if decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Studio Voice · \(accent) · Slow")
+            }
+            return String(localized: "Studio Voice · Slow")
         case .neuralTtsNormal:
             return String(localized: "Neural")
         case .neuralTtsSlow:
             return String(localized: "Neural · Slow")
         }
+    }
+
+    static func badgeText(
+        for decision: PronunciationCycleDecision,
+        humanWordCount: Int,
+        studioWordCount: Int
+    ) -> String {
+        let slow = decision.mode == .humanSlow || decision.mode == .studioVoiceSlow
+        if humanWordCount > 0 && studioWordCount > 0 {
+            return slow ? String(localized: "Human + Studio · Slow") : String(localized: "Human + Studio")
+        }
+        if studioWordCount > 0 {
+            if slow && decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Studio Voice · \(accent) · Slow")
+            }
+            if slow { return String(localized: "Studio Voice · Slow") }
+            if let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Studio Voice · \(accent)")
+            }
+            return String(localized: "Studio Voice")
+        }
+        return badgeText(for: decision)
     }
 
     static func voiceOverAnnouncement(for decision: PronunciationCycleDecision) -> String {
@@ -55,10 +87,39 @@ enum PronunciationModeFormatter: Sendable {
                 return String(localized: "Slow human pronunciation, \(accent)")
             }
             return String(localized: "Slow human pronunciation")
+        case .studioVoiceNormal:
+            if let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Studio voice pronunciation, \(accent)")
+            }
+            return String(localized: "Studio voice pronunciation")
+        case .studioVoiceSlow:
+            if decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
+                return String(localized: "Slow studio voice pronunciation, \(accent)")
+            }
+            return String(localized: "Slow studio voice pronunciation")
         case .neuralTtsNormal:
             return String(localized: "Neural voice")
         case .neuralTtsSlow:
             return String(localized: "Slow neural voice")
         }
+    }
+
+    static func voiceOverAnnouncement(
+        for decision: PronunciationCycleDecision,
+        humanWordCount: Int,
+        studioWordCount: Int
+    ) -> String {
+        let slow = decision.mode == .humanSlow || decision.mode == .studioVoiceSlow
+        if humanWordCount > 0 && studioWordCount > 0 {
+            return slow
+                ? String(localized: "Slow mixed human and studio voice pronunciation")
+                : String(localized: "Mixed human and studio voice pronunciation")
+        }
+        if studioWordCount > 0 {
+            return slow
+                ? String(localized: "Slow studio voice pronunciation")
+                : String(localized: "Studio voice pronunciation")
+        }
+        return voiceOverAnnouncement(for: decision)
     }
 }

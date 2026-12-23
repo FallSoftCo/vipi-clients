@@ -32,6 +32,7 @@ extension NativePronunciationStore {
         bloomFilters = bloomFilters.filter { installed.contains($0.key) }
         bucketCounts = bucketCounts.filter { installed.contains($0.key) }
         bucketUrlTemplates = bucketUrlTemplates.filter { installed.contains($0.key) }
+        resolvedCompanionStudio()?.clearTransientCache()
         bumpRevision()
     }
 

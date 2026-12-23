@@ -16,8 +16,9 @@ enum class VpackPackKind(val wireValue: Int) {
 }
 
 /**
- * Commercial-safe license allowlist enum (`0..6`). Any `.vpack` speaker referencing a license ID
- * outside `0..6` is HARD-REJECTED by [VpackReader].
+ * License allowlist enum for `.vpack` speakers. Human v1 packs strictly permit only `0..6`
+ * ([humanLicenses]); Studio Voice v2 packs additionally permit `STUDIO_VOICE` (`7`) only when
+ * `allowStudio = true`.
  */
 enum class VpackLicense(val id: Int, val spdxLabel: String, val deedUrl: String) {
     CC0_1_0(0, "CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
@@ -26,10 +27,27 @@ enum class VpackLicense(val id: Int, val spdxLabel: String, val deedUrl: String)
     CC_BY_3_0(3, "CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/"),
     CC_BY_4_0(4, "CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"),
     CC_BY_SA_3_0(5, "CC-BY-SA-3.0", "https://creativecommons.org/licenses/by-sa/3.0/"),
-    CC_BY_SA_4_0(6, "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/");
+    CC_BY_SA_4_0(6, "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
+    STUDIO_VOICE(
+        7,
+        "Studio Voice",
+        "https://ai.google.dev/gemini-api/docs/speech-generation",
+    );
 
     companion object {
-        fun fromId(id: Int): VpackLicense? = entries.firstOrNull { it.id == id }
+        const val MAX_HUMAN_LICENSE_ID = 6
+
+        /** Commercial-safe open human-recording licenses (`0..6`). Excludes [STUDIO_VOICE]. */
+        val humanLicenses: List<VpackLicense> = entries.filter { it.id <= MAX_HUMAN_LICENSE_ID }
+
+        fun fromId(id: Int): VpackLicense? = fromId(id, allowStudio = false)
+
+        fun fromId(id: Int, allowStudio: Boolean): VpackLicense? =
+            when {
+                id in 0..MAX_HUMAN_LICENSE_ID -> entries.firstOrNull { it.id == id }
+                allowStudio && id == STUDIO_VOICE.id -> STUDIO_VOICE
+                else -> null
+            }
     }
 }
 
@@ -340,12 +358,16 @@ private constructor(
 
     fun speakerFor(clip: VpackClip): VpackSpeaker = speakers[clip.speakerIndex]
 
+    val isStudioPack: Boolean
+        get() = header.version == STUDIO_FORMAT_VERSION
+
     companion object {
         const val HEADER_BYTES = 64
         const val TERM_RECORD_BYTES = 32
         const val CLIP_RECORD_BYTES = 32
         const val SPEAKER_RECORD_BYTES = 24
         const val FORMAT_VERSION = 1
+        const val STUDIO_FORMAT_VERSION = 2
         const val MAX_TERM_COUNT = 100_000
         const val MAX_CLIP_COUNT = 250_000
         const val MAX_SPEAKER_COUNT = 65_535
@@ -361,8 +383,19 @@ private constructor(
         fun parse(rawBytes: ByteArray): VpackReader = parse(ByteArraySource(rawBytes))
 
         /** Performs full CRC32C + exhaustive structural validation over any [VpackByteSource]. */
-        fun parse(source: VpackByteSource): VpackReader {
-            val header = parseHeader(source, verifyChecksum = true)
+        fun parse(source: VpackByteSource): VpackReader = parseInternal(source, allowStudio = false)
+
+        /**
+         * Parses a disjoint Studio Voice `.vpack` v2 binary (`version == 2`, `license_id == 7`).
+         * Human `v1` packs are rejected here so human and studio packs never cross-load.
+         */
+        fun parseStudio(rawBytes: ByteArray): VpackReader = parseStudio(ByteArraySource(rawBytes))
+
+        fun parseStudio(source: VpackByteSource): VpackReader =
+            parseInternal(source, allowStudio = true)
+
+        private fun parseInternal(source: VpackByteSource, allowStudio: Boolean): VpackReader {
+            val header = parseHeader(source, verifyChecksum = true, allowStudio = allowStudio)
             val strBase = header.stringOffset.toInt()
             val strPoolLen = header.blobOffset - header.stringOffset
             val blobBase = header.blobOffset.toInt()
@@ -375,6 +408,7 @@ private constructor(
                     header.speakerCount,
                     strBase,
                     strPoolLen,
+                    allowStudio = allowStudio,
                 )
             validateAllClips(
                 source,
@@ -405,8 +439,30 @@ private constructor(
          * instantiating all clip objects. Matched term/clip slices and their `OggS` headers are
          * strictly bounds- and magic-checked on hit.
          */
-        fun openVerified(source: VpackByteSource): VpackReader {
-            val header = parseHeader(source, verifyChecksum = false)
+        fun openVerified(source: VpackByteSource): VpackReader =
+            openVerifiedInternal(source, allowStudio = false)
+
+        fun openVerified(rawBytes: ByteArray): VpackReader = openVerified(ByteArraySource(rawBytes))
+
+        fun openVerified(buffer: ByteBuffer): VpackReader = openVerified(ByteBufferSource(buffer))
+
+        /**
+         * Low-latency runtime open for an already download-verified Studio Voice `.vpack` v2 pack.
+         */
+        fun openVerifiedStudio(source: VpackByteSource): VpackReader =
+            openVerifiedInternal(source, allowStudio = true)
+
+        fun openVerifiedStudio(rawBytes: ByteArray): VpackReader =
+            openVerifiedStudio(ByteArraySource(rawBytes))
+
+        fun openVerifiedStudio(buffer: ByteBuffer): VpackReader =
+            openVerifiedStudio(ByteBufferSource(buffer))
+
+        private fun openVerifiedInternal(
+            source: VpackByteSource,
+            allowStudio: Boolean,
+        ): VpackReader {
+            val header = parseHeader(source, verifyChecksum = false, allowStudio = allowStudio)
             val strBase = header.stringOffset.toInt()
             val strPoolLen = header.blobOffset - header.stringOffset
             val speakers =
@@ -416,15 +472,16 @@ private constructor(
                     header.speakerCount,
                     strBase,
                     strPoolLen,
+                    allowStudio = allowStudio,
                 )
             return VpackReader(source, header, speakers)
         }
 
-        fun openVerified(rawBytes: ByteArray): VpackReader = openVerified(ByteArraySource(rawBytes))
-
-        fun openVerified(buffer: ByteBuffer): VpackReader = openVerified(ByteBufferSource(buffer))
-
-        private fun parseHeader(source: VpackByteSource, verifyChecksum: Boolean): VpackHeader {
+        private fun parseHeader(
+            source: VpackByteSource,
+            verifyChecksum: Boolean,
+            allowStudio: Boolean,
+        ): VpackHeader {
             if (source.size < HEADER_BYTES) {
                 throw VpackParseException(
                     VpackErrorCode.TRUNCATED,
@@ -437,7 +494,8 @@ private constructor(
                 }
             }
             val version = source.readLeU16(8)
-            if (version != FORMAT_VERSION) {
+            val expectedVersion = if (allowStudio) STUDIO_FORMAT_VERSION else FORMAT_VERSION
+            if (version != expectedVersion) {
                 throw VpackParseException(
                     VpackErrorCode.UNSUPPORTED_VERSION,
                     "Unsupported version $version",
@@ -535,6 +593,7 @@ private constructor(
             speakerCount: Int,
             strBase: Int,
             strPoolLen: Long,
+            allowStudio: Boolean,
         ): List<VpackSpeaker> {
             val speakers = ArrayList<VpackSpeaker>(speakerCount)
             for (i in 0 until speakerCount) {
@@ -551,7 +610,7 @@ private constructor(
                 val reserved = source.readLeU16(off + 22)
 
                 val license =
-                    VpackLicense.fromId(licenseId)
+                    VpackLicense.fromId(licenseId, allowStudio = allowStudio)
                         ?: throw VpackParseException(
                             VpackErrorCode.DISALLOWED_LICENSE,
                             "Disallowed license_id=$licenseId",

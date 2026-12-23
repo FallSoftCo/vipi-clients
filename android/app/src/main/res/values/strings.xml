@@ -1120,6 +1120,12 @@
     <string name="pronunciation_mode_human_accent">Human · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Human · Slow</string>
     <string name="pronunciation_mode_human_slow_accent">Human · Slow · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Studio Voice</string>
+    <string name="pronunciation_mode_studio_accent">Studio Voice · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Studio Voice · Slow</string>
+    <string name="pronunciation_mode_studio_slow_accent">Studio Voice · Slow · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Human + Studio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Human + Studio · Slow</string>
     <string name="pronunciation_mode_neural" formatted="false">Neural</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Slow</string>
     <string name="pronunciation_pack_title" formatted="false">Human pronunciation pack</string>

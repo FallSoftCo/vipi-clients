@@ -1041,6 +1041,12 @@
     <string name="pronunciation_mode_human_accent">真人 · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">真人 · 慢速</string>
     <string name="pronunciation_mode_human_slow_accent">真人 · 慢速 · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">錄音室語音</string>
+    <string name="pronunciation_mode_studio_accent">錄音室語音 · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">錄音室語音 · 慢速</string>
+    <string name="pronunciation_mode_studio_slow_accent">錄音室語音 · 慢速 · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">真人 + 錄音室</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">真人 + 錄音室 · 慢速</string>
     <string name="pronunciation_mode_neural" formatted="false">神經語音</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">神經語音 · 慢速</string>
     <string name="pronunciation_pack_title" formatted="false">真人發音包</string>

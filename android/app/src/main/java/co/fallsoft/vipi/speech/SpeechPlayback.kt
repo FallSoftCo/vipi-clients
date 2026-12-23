@@ -701,24 +701,24 @@ internal class SpeechPlayback(
                                             neuralRenderer = neuralRenderer,
                                             projectionProvider = projectionProvider,
                                             queue = queue,
+                                            onRenderedSourceCounts = { h, s ->
+                                                updateHonestPronunciationLabel(
+                                                    this,
+                                                    request,
+                                                    message,
+                                                    planned,
+                                                    h,
+                                                    s,
+                                                )
+                                            },
                                         )
-                                    if (
-                                        planned != null &&
-                                            planned.decision.isHumanMode &&
-                                            !emittedHuman &&
-                                            neuralRenderer != null
-                                    ) {
-                                        withContext(Dispatchers.Main.immediate) {
-                                            if (request == epoch) {
-                                                activePronunciationLabel =
-                                                    context.getString(
-                                                        if (playbackRate < 0.99f)
-                                                            R.string.pronunciation_mode_neural_slow
-                                                        else R.string.pronunciation_mode_neural
-                                                    )
-                                                activePronunciationMessageId = message
-                                            }
-                                        }
+                                    if (!emittedHuman && neuralRenderer != null) {
+                                        updateNeuralFallbackLabel(
+                                            request,
+                                            message,
+                                            planned,
+                                            playbackRate,
+                                        )
                                     }
                                 } finally {
                                     queue.close()
@@ -740,7 +740,7 @@ internal class SpeechPlayback(
                             return@coroutineScope
                         }
                         val requireHumanSlow =
-                            planned?.decision?.isHumanMode == true &&
+                            planned?.decision?.isRecordedMode == true &&
                                 trackSpeed != SpeechCadencePolicy.NORMAL_RATE
                         try {
                             streamQueueToTrack(
@@ -909,6 +909,49 @@ internal class SpeechPlayback(
         activeCycleTargetId = null
         if (resetCadence) resetCadence() else activeRate = SpeechCadencePolicy.NORMAL_RATE
         if (ready) state = SpeechState.READY
+    }
+
+    private fun updateHonestPronunciationLabel(
+        uiScope: CoroutineScope,
+        request: Int,
+        message: String,
+        planned: HumanPronunciationBridge.PlannedUtterance?,
+        humanWords: Int,
+        studioWords: Int,
+    ) {
+        if (planned == null) return
+        val honest =
+            HumanPronunciationBridge.formatRenderedLabel(
+                context,
+                planned.decision.cycleDecision,
+                humanWords,
+                studioWords,
+            )
+        uiScope.launch(Dispatchers.Main.immediate) {
+            if (request == epoch) {
+                activePronunciationLabel = honest
+                activePronunciationMessageId = message
+            }
+        }
+    }
+
+    private suspend fun updateNeuralFallbackLabel(
+        request: Int,
+        message: String,
+        planned: HumanPronunciationBridge.PlannedUtterance?,
+        playbackRate: Float,
+    ) {
+        if (planned == null || !planned.decision.isRecordedMode) return
+        withContext(Dispatchers.Main.immediate) {
+            if (request == epoch) {
+                activePronunciationLabel =
+                    context.getString(
+                        if (playbackRate < 0.99f) R.string.pronunciation_mode_neural_slow
+                        else R.string.pronunciation_mode_neural
+                    )
+                activePronunciationMessageId = message
+            }
+        }
     }
 
     override fun close() {

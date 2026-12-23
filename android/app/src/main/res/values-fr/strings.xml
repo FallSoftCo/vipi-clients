@@ -1051,6 +1051,12 @@
     <string name="pronunciation_mode_human_accent">Humaine · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Humaine · Lent</string>
     <string name="pronunciation_mode_human_slow_accent">Humaine · Lent · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Voix studio</string>
+    <string name="pronunciation_mode_studio_accent">Voix studio · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Voix studio · Lent</string>
+    <string name="pronunciation_mode_studio_slow_accent">Voix studio · Lent · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Humaine + Studio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Humaine + Studio · Lent</string>
     <string name="pronunciation_mode_neural" formatted="false">Neuronale</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Neuronale · Lent</string>
     <string name="pronunciation_pack_title" formatted="false">Pack de prononciation humaine</string>

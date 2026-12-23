@@ -73,7 +73,7 @@ struct PronunciationAudioCreditsView: View {
             }
 
             Section("Open licenses") {
-                ForEach(VpackLicense.allCases, id: \.self) { license in
+                ForEach(VpackLicense.humanCases, id: \.self) { license in
                     if let url = PronunciationAttributionFormatter.allowedAttributionURL(license.legalURL) {
                         Link(destination: url) {
                             VStack(alignment: .leading, spacing: 2) {

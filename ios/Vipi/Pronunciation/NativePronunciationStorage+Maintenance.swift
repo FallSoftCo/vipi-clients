@@ -413,7 +413,7 @@ extension NativePronunciationStorage {
             for rel in cachedBucketRelativePaths() {
                 let url = root.appendingPathComponent(rel)
                 if let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-                    let reader = try? VpackReader.openVerified(mappedData: data),
+                    let reader = try? openRuntimeReader(mappedData: data),
                     reader.header.packKind == .bucket
                 {
                     for speaker in reader.speakers {

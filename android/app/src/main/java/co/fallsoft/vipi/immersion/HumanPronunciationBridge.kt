@@ -19,6 +19,7 @@ internal data class HumanPlaybackDecision(
     val label: String,
     val playbackRate: Float,
     val isHumanMode: Boolean,
+    val isRecordedMode: Boolean = isHumanMode,
 )
 
 internal data class HumanPieceRenderResult(
@@ -28,6 +29,7 @@ internal data class HumanPieceRenderResult(
     val speakerName: String?,
     val humanWordCount: Int,
     val neuralFallbackCount: Int,
+    val studioWordCount: Int = 0,
 )
 
 internal class HumanPronunciationBridge(
@@ -135,6 +137,7 @@ internal class HumanPronunciationBridge(
                     label = labelFormatter(decision),
                     playbackRate = decision.playbackRate.toFloat(),
                     isHumanMode = isHumanMode(decision.mode),
+                    isRecordedMode = isRecordedMode(decision.mode),
                 ),
         )
     }
@@ -147,7 +150,7 @@ internal class HumanPronunciationBridge(
                 null
             },
     ): HumanPieceRenderResult? {
-        if (!decision.isHumanMode) return null
+        if (!decision.isRecordedMode) return null
         val stitched =
             stitcher.synthesize(
                 plan = plan,
@@ -172,6 +175,7 @@ internal class HumanPronunciationBridge(
             speakerName = stitched.speakerName,
             humanWordCount = stitched.humanWordCount,
             neuralFallbackCount = stitched.neuralFallbackCount,
+            studioWordCount = stitched.studioWordCount,
         )
     }
 
@@ -189,22 +193,34 @@ internal class HumanPronunciationBridge(
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
                 PronunciationPlaybackMode.HUMAN_SLOW -> true
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
                 PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
                 PronunciationPlaybackMode.NEURAL_TTS_SLOW -> false
             }
 
+        fun isStudioMode(mode: PronunciationPlaybackMode): Boolean =
+            mode == PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ||
+                mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
+
+        fun isRecordedMode(mode: PronunciationPlaybackMode): Boolean =
+            isHumanMode(mode) || isStudioMode(mode)
+
         /**
          * When a device's `AudioTrack.setPlaybackParams(0.78f)` is unsupported, never silently play
-         * `1.0x` audio labeled `"Human · Slow"`. Fall back cleanly to `NEURAL_TTS_SLOW` when
-         * offline Neural TTS is available, or downgrade honestly to normal-speed human mode when
-         * running Human-Pack-only without TTS.
+         * `1.0x` audio labeled `"Human · Slow"` or `"Studio Voice · Slow"`. Fall back cleanly to
+         * `NEURAL_TTS_SLOW` when offline Neural TTS is available, or downgrade honestly to
+         * normal-speed recorded mode when running without TTS.
          */
         fun resolvePlaybackSpeedSupport(
             decision: PronunciationCycleDecision,
             supportsHumanSlow: Boolean,
             hasNeuralTts: Boolean,
         ): PronunciationCycleDecision {
-            if (supportsHumanSlow || decision.mode != PronunciationPlaybackMode.HUMAN_SLOW) {
+            val isSlowRecorded =
+                decision.mode == PronunciationPlaybackMode.HUMAN_SLOW ||
+                    decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
+            if (supportsHumanSlow || !isSlowRecorded) {
                 return decision
             }
             return if (hasNeuralTts) {
@@ -219,8 +235,13 @@ internal class HumanPronunciationBridge(
                 )
             } else {
                 val normalMode =
-                    if (decision.usesWholePhraseClip) PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL
-                    else PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
+                    when {
+                        decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW ->
+                            PronunciationPlaybackMode.STUDIO_VOICE_NORMAL
+                        decision.usesWholePhraseClip ->
+                            PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL
+                        else -> PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
+                    }
                 decision.copy(
                     mode = normalMode,
                     playbackRate = normalMode.playbackRate,
@@ -257,10 +278,58 @@ internal class HumanPronunciationBridge(
                     } else {
                         context.getString(R.string.pronunciation_mode_human_slow)
                     }
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ->
+                    if (accent != null) {
+                        context.getString(R.string.pronunciation_mode_studio_accent, accent)
+                    } else {
+                        context.getString(R.string.pronunciation_mode_studio)
+                    }
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW ->
+                    if (decision.preferAlternateAccent && accent != null) {
+                        context.getString(R.string.pronunciation_mode_studio_slow_accent, accent)
+                    } else {
+                        context.getString(R.string.pronunciation_mode_studio_slow)
+                    }
                 PronunciationPlaybackMode.NEURAL_TTS_NORMAL ->
                     context.getString(R.string.pronunciation_mode_neural)
                 PronunciationPlaybackMode.NEURAL_TTS_SLOW ->
                     context.getString(R.string.pronunciation_mode_neural_slow)
+            }
+        }
+
+        /**
+         * Returns the honest badge label reflecting the exact audio sources actually rendered
+         * (`Human`, `Studio Voice`, or `Human + Studio`) — never labeling Studio Voice as Human.
+         */
+        fun formatRenderedLabel(
+            context: Context,
+            decision: PronunciationCycleDecision,
+            humanWordCount: Int,
+            studioWordCount: Int,
+        ): String {
+            val slow =
+                decision.mode == PronunciationPlaybackMode.HUMAN_SLOW ||
+                    decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
+            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
+            return when {
+                humanWordCount > 0 && studioWordCount > 0 ->
+                    context.getString(
+                        if (slow) R.string.pronunciation_mode_mixed_slow
+                        else R.string.pronunciation_mode_mixed
+                    )
+                studioWordCount > 0 ->
+                    when {
+                        slow && decision.preferAlternateAccent && accent != null ->
+                            context.getString(
+                                R.string.pronunciation_mode_studio_slow_accent,
+                                accent,
+                            )
+                        slow -> context.getString(R.string.pronunciation_mode_studio_slow)
+                        accent != null ->
+                            context.getString(R.string.pronunciation_mode_studio_accent, accent)
+                        else -> context.getString(R.string.pronunciation_mode_studio)
+                    }
+                else -> formatModeLabel(context, decision)
             }
         }
 
@@ -276,6 +345,14 @@ internal class HumanPronunciationBridge(
                     } else {
                         "Human · Slow"
                     }
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ->
+                    if (accent != null) "Studio Voice · $accent" else "Studio Voice"
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW ->
+                    if (decision.preferAlternateAccent && accent != null) {
+                        "Studio Voice · Slow · $accent"
+                    } else {
+                        "Studio Voice · Slow"
+                    }
                 PronunciationPlaybackMode.NEURAL_TTS_NORMAL -> "Neural"
                 PronunciationPlaybackMode.NEURAL_TTS_SLOW -> "Neural · Slow"
             }
@@ -289,10 +366,20 @@ internal class HumanPronunciationBridge(
             if (plans.size == 1) return plans[0].capabilities
             val totalWords = plans.sumOf { it.capabilities.totalWordCount }
             val matchedWords = plans.sumOf { it.capabilities.matchedHumanWordCount }
+            val matchedStudio = plans.sumOf { it.capabilities.matchedStudioWordCount }
+            val matchedMixed = plans.sumOf { it.capabilities.matchedMixedWordCount }
             val firstWordAccent = plans.firstNotNullOfOrNull { it.capabilities.anchorWordAccent }
             val firstWordSpeaker = plans.firstNotNullOfOrNull { it.capabilities.anchorWordSpeaker }
             val altWordAccent = plans.firstNotNullOfOrNull { it.capabilities.alternateWordAccent }
             val altWordSpeaker = plans.firstNotNullOfOrNull { it.capabilities.alternateWordSpeaker }
+            val studioAccent = plans.firstNotNullOfOrNull { it.capabilities.studioWordAccent }
+            val studioSpeaker = plans.firstNotNullOfOrNull { it.capabilities.studioWordSpeaker }
+            val altStudioAccent = plans.firstNotNullOfOrNull {
+                it.capabilities.alternateStudioWordAccent
+            }
+            val altStudioSpeaker = plans.firstNotNullOfOrNull {
+                it.capabilities.alternateStudioWordSpeaker
+            }
             return PronunciationCapabilities(
                 hasHumanPhrase = false,
                 totalWordCount = totalWords,
@@ -302,6 +389,13 @@ internal class HumanPronunciationBridge(
                 alternateWordAccent = altWordAccent,
                 alternateWordSpeaker = altWordSpeaker,
                 hasNeuralTts = hasNeuralTts,
+                hasStudioPhrase = false,
+                matchedStudioWordCount = matchedStudio,
+                matchedMixedWordCount = matchedMixed,
+                studioWordAccent = studioAccent,
+                studioWordSpeaker = studioSpeaker,
+                alternateStudioWordAccent = altStudioAccent,
+                alternateStudioWordSpeaker = altStudioSpeaker,
             )
         }
     }

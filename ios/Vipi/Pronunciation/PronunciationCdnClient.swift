@@ -26,6 +26,8 @@ final class PronunciationCdnClient: @unchecked Sendable {
 
     let baseURL: URL
     let allowLoopbackHTTP: Bool
+    let catalogPath: String
+    let allowStudio: Bool
     private let downloader: VerifiedFileDownloader
 
     var delegateQueueMaxConcurrentOperationCount: Int {
@@ -35,23 +37,42 @@ final class PronunciationCdnClient: @unchecked Sendable {
     init(
         baseURL: URL = PronunciationCdnClient.defaultBaseURL,
         allowLoopbackHTTP: Bool = false,
-        requestTimeout: TimeInterval = 15
+        requestTimeout: TimeInterval = 15,
+        catalogPath: String = PronunciationCatalogParser.defaultCatalogPath,
+        allowStudio: Bool = false
     ) {
         self.baseURL = baseURL
         self.allowLoopbackHTTP = allowLoopbackHTTP
+        self.catalogPath = catalogPath
+        self.allowStudio = allowStudio
         self.downloader = VerifiedFileDownloader(
             allowedOrigin: baseURL,
             allowLoopbackHTTP: allowLoopbackHTTP,
             redirectPolicy: .refuseAll,
-            queueLabel: "co.fallsoft.vipi.pronunciation-cdn",
+            queueLabel: allowStudio ? "co.fallsoft.vipi.studio-voice-cdn" : "co.fallsoft.vipi.pronunciation-cdn",
             requestTimeout: requestTimeout,
             resourceTimeout: max(requestTimeout * 4, 120),
             maxConnectionsPerHost: 8
         )
     }
 
+    /// Dedicated client for the disjoint Studio Voice (`studio-v1/`, `.vpack` v2) CDN tree.
+    static func studio(
+        baseURL: URL = PronunciationCdnClient.defaultBaseURL,
+        allowLoopbackHTTP: Bool = false,
+        requestTimeout: TimeInterval = 15
+    ) -> PronunciationCdnClient {
+        PronunciationCdnClient(
+            baseURL: baseURL,
+            allowLoopbackHTTP: allowLoopbackHTTP,
+            requestTimeout: requestTimeout,
+            catalogPath: PronunciationCatalogParser.studioCatalogPath,
+            allowStudio: true
+        )
+    }
+
     func fetchCatalog(allowCellular: Bool = true) async throws -> VpackCatalogManifest {
-        let url = try resolvedURL(relativePath: "v1/catalog-v1.json")
+        let url = try resolvedURL(relativePath: catalogPath)
         let data = try await fetchData(
             from: url,
             accept: "application/json",
@@ -60,7 +81,14 @@ final class PronunciationCdnClient: @unchecked Sendable {
             expectedSha256: nil,
             allowsCellularAccess: allowCellular
         )
-        return try PronunciationCatalogParser.parse(data, allowLoopbackHTTP: allowLoopbackHTTP)
+        let manifest = try PronunciationCatalogParser.parse(data, allowLoopbackHTTP: allowLoopbackHTTP)
+        if allowStudio && !manifest.isStudioCatalog {
+            throw PronunciationCdnError.invalidPayload
+        }
+        if !allowStudio && manifest.isStudioCatalog {
+            throw PronunciationCdnError.invalidPayload
+        }
+        return manifest
     }
 
     func fetchBloomFilter(
@@ -77,7 +105,8 @@ final class PronunciationCdnClient: @unchecked Sendable {
         if let expectedSha256, !PronunciationCatalogParser.isValidSha256Hex(expectedSha256.lowercased()) {
             throw PronunciationCdnError.invalidPayload
         }
-        let path = relativePath ?? "v1/\(baseLang)/bloom-v1.bin"
+        let prefix = allowStudio ? "studio-v1" : "v1"
+        let path = relativePath ?? "\(prefix)/\(baseLang)/bloom-v1.bin"
         let url = try resolvedURL(relativePath: path)
         let data = try await fetchData(
             from: url,
@@ -104,7 +133,8 @@ final class PronunciationCdnClient: @unchecked Sendable {
         else {
             throw PronunciationCdnError.invalidPayload
         }
-        let path = relativePath ?? "v1/\(baseLang)/b/\(cleanHex).vpack"
+        let prefix = allowStudio ? "studio-v1" : "v1"
+        let path = relativePath ?? "\(prefix)/\(baseLang)/b/\(cleanHex).vpack"
         let url = try resolvedURL(relativePath: path)
         return try await fetchData(
             from: url,

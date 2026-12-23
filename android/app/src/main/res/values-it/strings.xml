@@ -1051,6 +1051,12 @@
     <string name="pronunciation_mode_human_accent">Umana · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Umana · Lenta</string>
     <string name="pronunciation_mode_human_slow_accent">Umana · Lenta · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Voce studio</string>
+    <string name="pronunciation_mode_studio_accent">Voce studio · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Voce studio · Lenta</string>
+    <string name="pronunciation_mode_studio_slow_accent">Voce studio · Lenta · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Umana + Studio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Umana + Studio · Lenta</string>
     <string name="pronunciation_mode_neural" formatted="false">Neurale</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Neurale · Lenta</string>
     <string name="pronunciation_pack_title" formatted="false">Pacchetto pronuncia umana</string>

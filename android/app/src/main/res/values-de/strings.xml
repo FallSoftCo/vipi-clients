@@ -1051,6 +1051,12 @@
     <string name="pronunciation_mode_human_accent">Menschlich · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Menschlich · Langsam</string>
     <string name="pronunciation_mode_human_slow_accent">Menschlich · Langsam · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Studiostimme</string>
+    <string name="pronunciation_mode_studio_accent">Studiostimme · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Studiostimme · Langsam</string>
+    <string name="pronunciation_mode_studio_slow_accent">Studiostimme · Langsam · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Menschlich + Studio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Menschlich + Studio · Langsam</string>
     <string name="pronunciation_mode_neural" formatted="false">Neural</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Langsam</string>
     <string name="pronunciation_pack_title" formatted="false">Menschliches Aussprachepaket</string>

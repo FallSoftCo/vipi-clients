@@ -35,6 +35,11 @@ internal class PronunciationStoreInstance(
     val maxBucketCacheBytes: Long = DEFAULT_MAX_BUCKET_CACHE_BYTES,
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val catalogTtlMs: Long = DEFAULT_CATALOG_TTL_MS,
+    private val coreDirName: String = CORE_DIR_NAME,
+    private val bucketsDirName: String = BUCKETS_DIR_NAME,
+    private val bloomDirName: String = BLOOM_DIR_NAME,
+    internal val allowStudio: Boolean = cdnClient.allowStudio,
+    internal val companionStudioStore: PronunciationStoreInstance? = null,
 ) {
     private val coreLock = Any()
     private val stage2Lock = Any()
@@ -47,16 +52,16 @@ internal class PronunciationStoreInstance(
     private var cachedCatalogFetchedAtMs: Long = 0L
 
     private val coreDir: File
-        get() = File(noBackupFilesDir, CORE_DIR_NAME)
+        get() = File(noBackupFilesDir, coreDirName)
 
     private val bucketsRootDir: File
-        get() = File(cacheDir, BUCKETS_DIR_NAME)
+        get() = File(cacheDir, bucketsDirName)
 
     private val bloomRootDir: File
-        get() = File(noBackupFilesDir, BLOOM_DIR_NAME)
+        get() = File(noBackupFilesDir, bloomDirName)
 
     private val legacyCacheBloomRootDir: File
-        get() = File(cacheDir, BLOOM_DIR_NAME)
+        get() = File(cacheDir, bloomDirName)
 
     private val stage2 =
         PronunciationStage2Cache(
@@ -67,6 +72,7 @@ internal class PronunciationStoreInstance(
             purgeEpoch = purgeEpoch,
             maxBucketCacheBytes = maxBucketCacheBytes,
             clockMs = clockMs,
+            allowStudio = allowStudio,
         )
 
     init {
@@ -324,7 +330,8 @@ internal class PronunciationStoreInstance(
      */
     fun installCorePackBytes(language: String, rawBytes: ByteArray): VpackReader {
         val baseLang = canonicalSafeLang(language)
-        val verified = VpackReader.parse(rawBytes)
+        val verified =
+            if (allowStudio) VpackReader.parseStudio(rawBytes) else VpackReader.parse(rawBytes)
         require(verified.header.packKind == VpackPackKind.CORE) {
             "Expected CORE pack, got ${verified.header.packKind}"
         }
@@ -333,7 +340,8 @@ internal class PronunciationStoreInstance(
         }
         val target = corePackFile(baseLang)
         PronunciationPackDiskOps.atomicWrite(target, rawBytes)
-        val mmapReader = PronunciationPackDiskOps.openMmapVerified(target)
+        val mmapReader =
+            PronunciationPackDiskOps.openMmapVerified(target, allowStudio = allowStudio)
         synchronized(coreLock) { coreReaders[baseLang] = mmapReader }
         stage2.persistMetadataIfEpoch(
             baseLang = baseLang,
@@ -523,13 +531,51 @@ internal class PronunciationStoreInstance(
     ) {
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         if (!PronunciationCdnClient.isSafeLangCode(baseLang) || isOfflineOnlyProvider()) return
+        val studio = companionStudioStore
+        if (studio == null) {
+            prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+        } else {
+            withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
+                coroutineScope {
+                    val humanJob =
+                        async(Dispatchers.IO) {
+                            prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+                        }
+                    val studioJob =
+                        async(Dispatchers.IO) {
+                            try {
+                                studio.prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (ex: Exception) {
+                                // Studio Voice CDN may be offline/unpublished; never block human
+                                // audio.
+                                android.util.Log.d(
+                                    "PronunciationStore",
+                                    "Studio prefetch skipped: ${ex.javaClass.simpleName}",
+                                )
+                            }
+                        }
+                    humanJob.await()
+                    studioJob.await()
+                }
+            }
+        }
+    }
+
+    private suspend fun prefetchMissingBucketsSelf(
+        baseLang: String,
+        texts: List<String>,
+        timeoutMs: Long,
+    ) {
         withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
             val bloom = ensureBloomFilter(baseLang) ?: return@withTimeoutOrNull
             val bucketCount = stage2.loadBucketCount(baseLang)
             val missingBuckets = LinkedHashSet<String>()
 
             fun collectCandidates(candidates: List<String>) {
-                if (candidates.isEmpty() || lookupLocalStages(baseLang, candidates) != null) return
+                if (candidates.isEmpty() || lookupLocalStagesSelf(baseLang, candidates) != null)
+                    return
                 for (candidate in candidates) {
                     if (!bloom.mightContain(baseLang, candidate)) continue
                     val hex = VpackBucketKey.bucketHex(baseLang, candidate, bucketCount)
@@ -550,7 +596,7 @@ internal class PronunciationStoreInstance(
                         PronunciationTextNormalizer.lookupCandidates(span.token, baseLang)
                     if (
                         exactCandidates.isNotEmpty() &&
-                            lookupLocalStages(baseLang, exactCandidates) == null
+                            lookupLocalStagesSelf(baseLang, exactCandidates) == null
                     ) {
                         collectCandidates(exactCandidates)
                         val compoundParts =
@@ -576,6 +622,15 @@ internal class PronunciationStoreInstance(
         baseLang: String,
         candidates: List<String>,
     ): ResolvedPronunciationTerm? {
+        val human = lookupLocalStagesSelf(baseLang, candidates)
+        val studio = companionStudioStore?.lookupLocalStagesSelf(baseLang, candidates)
+        return mergeResolvedTerms(human, studio)
+    }
+
+    private fun lookupLocalStagesSelf(
+        baseLang: String,
+        candidates: List<String>,
+    ): ResolvedPronunciationTerm? {
         val core = loadCoreReader(baseLang)
         val bucketCount = stage2.loadBucketCount(baseLang)
         for (candidate in candidates) {
@@ -594,6 +649,40 @@ internal class PronunciationStoreInstance(
     }
 
     private suspend fun lookupCandidatesInternal(
+        baseLang: String,
+        candidates: List<String>,
+        allowNetwork: Boolean,
+    ): ResolvedPronunciationTerm? {
+        val studio = companionStudioStore
+        if (studio == null) {
+            return lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+        }
+        val human = lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+        val studioHit =
+            try {
+                studio.lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ex: Exception) {
+                android.util.Log.d(
+                    "PronunciationStore",
+                    "Studio lookup skipped: ${ex.javaClass.simpleName}",
+                )
+                null
+            }
+        return mergeResolvedTerms(human, studioHit)
+    }
+
+    private fun mergeResolvedTerms(
+        human: ResolvedPronunciationTerm?,
+        studio: ResolvedPronunciationTerm?,
+    ): ResolvedPronunciationTerm? {
+        if (human == null) return studio
+        if (studio == null) return human
+        return human.copy(clips = human.clips + studio.clips)
+    }
+
+    private suspend fun lookupCandidatesSelf(
         baseLang: String,
         candidates: List<String>,
         allowNetwork: Boolean,
@@ -795,6 +884,7 @@ internal class PronunciationStoreInstance(
             bucketsRootDir = bucketsRootDir,
             cachedCoreReader = { lang -> synchronized(coreLock) { coreReaders[lang] } },
             cachedBucketReader = stage2::cachedBucketReader,
+            allowStudio = allowStudio,
         )
 
     private fun loadCoreReader(baseLang: String): VpackReader? {
@@ -808,6 +898,7 @@ internal class PronunciationStoreInstance(
                 corePackFile(baseLang),
                 VpackPackKind.CORE,
                 baseLang,
+                allowStudio = allowStudio,
             ) ?: return null
         synchronized(coreLock) { coreReaders[baseLang] = parsed }
         return parsed

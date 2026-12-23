@@ -11,9 +11,17 @@ extension PronunciationPlaybackMode {
         switch self {
         case .humanPhraseNormal, .humanWordsNormal, .humanSlow:
             return true
-        case .neuralTtsNormal, .neuralTtsSlow:
+        case .studioVoiceNormal, .studioVoiceSlow, .neuralTtsNormal, .neuralTtsSlow:
             return false
         }
+    }
+
+    var isStudio: Bool {
+        self == .studioVoiceNormal || self == .studioVoiceSlow
+    }
+
+    var isRecorded: Bool {
+        isHuman || isStudio
     }
 }
 
@@ -38,7 +46,8 @@ extension SpeechPlayback {
             || {
                 let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: false)
                 return caps.hasHumanPhrase
-                    || PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(for: caps)
+                    || caps.hasStudioPhrase
+                    || PronunciationPlaybackCyclePolicy.meetsMixedWordCoverageThreshold(for: caps)
             }()
     }
 
@@ -70,7 +79,8 @@ extension SpeechPlayback {
     }
 
     func neuralFallbackDecision(for decision: PronunciationCycleDecision) -> PronunciationCycleDecision {
-        let slow = decision.mode == .humanSlow || decision.mode == .neuralTtsSlow
+        let slow =
+            decision.mode == .humanSlow || decision.mode == .studioVoiceSlow || decision.mode == .neuralTtsSlow
         let mode: PronunciationPlaybackMode = slow ? .neuralTtsSlow : .neuralTtsNormal
         return PronunciationCycleDecision(
             mode: mode,
@@ -85,8 +95,35 @@ extension SpeechPlayback {
         )
     }
 
-    func presentTransientMode(decision: PronunciationCycleDecision, messageID: String) {
-        let label = PronunciationModeFormatter.badgeText(for: decision)
+    func presentRenderedAudioMode(
+        decision: PronunciationCycleDecision,
+        messageID: String,
+        autoplay: Bool,
+        humanWordCount: Int,
+        studioWordCount: Int
+    ) {
+        guard !autoplay else { return }
+        presentTransientMode(
+            decision: decision,
+            messageID: messageID,
+            humanWordCount: humanWordCount,
+            studioWordCount: studioWordCount
+        )
+    }
+
+    func presentTransientMode(
+        decision: PronunciationCycleDecision,
+        messageID: String,
+        humanWordCount: Int? = nil,
+        studioWordCount: Int? = nil
+    ) {
+        let label =
+            if let humanWordCount, let studioWordCount {
+                PronunciationModeFormatter.badgeText(
+                    for: decision, humanWordCount: humanWordCount, studioWordCount: studioWordCount)
+            } else {
+                PronunciationModeFormatter.badgeText(for: decision)
+            }
         updateTransientMode(label: label, messageID: messageID)
         replaceModeLabelFadeTask(
             Task { @MainActor [weak self] in
@@ -98,7 +135,13 @@ extension SpeechPlayback {
             }
         )
         if UIAccessibility.isVoiceOverRunning {
-            let announcement = PronunciationModeFormatter.voiceOverAnnouncement(for: decision)
+            let announcement =
+                if let humanWordCount, let studioWordCount {
+                    PronunciationModeFormatter.voiceOverAnnouncement(
+                        for: decision, humanWordCount: humanWordCount, studioWordCount: studioWordCount)
+                } else {
+                    PronunciationModeFormatter.voiceOverAnnouncement(for: decision)
+                }
             UIAccessibility.post(notification: .announcement, argument: announcement)
         }
     }
@@ -130,7 +173,7 @@ extension SpeechPlayback {
         guard !Task.isCancelled else { return initialDecision }
         let upgraded = PronunciationPlaybackCyclePolicy.availableDecisions(
             for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasAvailableTTSVoice(for: spans)))
-        if let first = upgraded.first, first.mode.isHuman {
+        if let first = upgraded.first, first.mode.isRecorded {
             return first
         }
         return initialDecision ?? upgraded.first
@@ -144,8 +187,12 @@ extension SpeechPlayback {
         _ spans: [(text: String, language: String)],
         decision: PronunciationCycleDecision,
         allowNetwork: Bool = false
-    ) async throws -> [(span: (text: String, language: String), audio: RenderedSpeech)]? {
-        guard decision.mode.isHuman else { return nil }
+    ) async throws -> (
+        spans: [(span: (text: String, language: String), audio: RenderedSpeech)],
+        humanWordCount: Int,
+        studioWordCount: Int
+    )? {
+        guard decision.mode.isRecorded else { return nil }
         let speakableSpans = spans.filter { SpeechChunks.hasSpokenContent($0.text) }
         guard !speakableSpans.isEmpty else { return nil }
 
@@ -153,7 +200,8 @@ extension SpeechPlayback {
         let store = pronunciationStore
         var renderedSpans: [(span: (text: String, language: String), audio: RenderedSpeech)] = []
         renderedSpans.reserveCapacity(speakableSpans.count)
-        var anyHuman = false
+        var totalHuman = 0
+        var totalStudio = 0
 
         for span in speakableSpans {
             try Task.checkCancellation()
@@ -166,7 +214,8 @@ extension SpeechPlayback {
                     allowNetwork: allowNetwork,
                     ttsWordBridge: bridge
                 ) {
-                    anyHuman = true
+                    totalHuman += stitched.humanWordCount
+                    totalStudio += stitched.studioWordCount
                     renderedSpans.append((span, stitched.rendered))
                 } else if speakableSpans.count > 1, let pair = activeSpeechPair {
                     let fallback = try await pair.render([span])
@@ -183,7 +232,9 @@ extension SpeechPlayback {
                 throw error
             }
         }
-        return anyHuman && renderedSpans.count == speakableSpans.count ? renderedSpans : nil
+        return (totalHuman + totalStudio) > 0 && renderedSpans.count == speakableSpans.count
+            ? (renderedSpans, totalHuman, totalStudio)
+            : nil
     }
 
     func registerTimedWords(

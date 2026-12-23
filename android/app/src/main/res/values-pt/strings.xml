@@ -1051,6 +1051,12 @@
     <string name="pronunciation_mode_human_accent">Humana · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Humana · Lenta</string>
     <string name="pronunciation_mode_human_slow_accent">Humana · Lenta · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Voz de estúdio</string>
+    <string name="pronunciation_mode_studio_accent">Voz de estúdio · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Voz de estúdio · Lenta</string>
+    <string name="pronunciation_mode_studio_slow_accent">Voz de estúdio · Lenta · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Humana + Estúdio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Humana + Estúdio · Lenta</string>
     <string name="pronunciation_mode_neural" formatted="false">Neural</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Lenta</string>
     <string name="pronunciation_pack_title" formatted="false">Pacote de pronúncia humana</string>
