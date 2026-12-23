@@ -31,6 +31,7 @@ MODULAR_JS = [
     SITE / "seam-math-open.js",
     SITE / "seam-math-close.js",
     SITE / "scene-choreography.js",
+    SITE / "caption-immersion.js",
     SITE / "zoom-canvas.js",
 ]
 SCENES = SITE / "assets" / "scenes"
