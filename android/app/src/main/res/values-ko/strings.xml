@@ -1041,6 +1041,12 @@
     <string name="pronunciation_mode_human_accent">원어민 · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">원어민 · 느리게</string>
     <string name="pronunciation_mode_human_slow_accent">원어민 · 느리게 · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">스튜디오 음성</string>
+    <string name="pronunciation_mode_studio_accent">스튜디오 음성 · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">스튜디오 음성 · 느리게</string>
+    <string name="pronunciation_mode_studio_slow_accent">스튜디오 음성 · 느리게 · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">원어민 + 스튜디오</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">원어민 + 스튜디오 · 느리게</string>
     <string name="pronunciation_mode_neural" formatted="false">신경망</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">신경망 · 느리게</string>
     <string name="pronunciation_pack_title" formatted="false">원어민 발음 팩</string>

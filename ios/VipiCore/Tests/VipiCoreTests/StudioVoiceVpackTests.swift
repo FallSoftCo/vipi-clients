@@ -103,6 +103,73 @@ final class StudioVoiceVpackTests: XCTestCase {
         XCTAssertEqual(human.vpackVersion, 1)
     }
 
+    func testCyclePolicyMixesHumanStudioAndHonestFallbackModes() {
+        let bothCaps = PronunciationCapabilities(
+            hasHumanPhrase: true,
+            humanPhraseAccent: "es-MX",
+            humanPhraseSpeaker: "carlos",
+            totalWordCount: 1,
+            matchedHumanWordCount: 1,
+            hasNeuralTts: true,
+            hasStudioPhrase: true,
+            studioPhraseAccent: "es-419",
+            studioPhraseSpeaker: "es-419-advisor-1",
+            alternateStudioPhraseAccent: "es-ES",
+            alternateStudioPhraseSpeaker: "es-es-techagent-5",
+            matchedStudioWordCount: 1,
+            matchedMixedWordCount: 1
+        )
+        let bothSteps = PronunciationPlaybackCyclePolicy.availableDecisions(for: bothCaps)
+        XCTAssertEqual(
+            bothSteps.map(\.mode),
+            [
+                .humanPhraseNormal,
+                .humanSlow,
+                .studioVoiceNormal,
+                .studioVoiceSlow,
+                .neuralTtsNormal,
+                .neuralTtsSlow
+            ]
+        )
+        XCTAssertEqual(bothSteps[2].accentLabel, "es-419")
+        XCTAssertEqual(bothSteps[3].accentLabel, "es-ES")
+        XCTAssertTrue(bothSteps[3].preferAlternateAccent)
+
+        let studioOnlyCaps = PronunciationCapabilities(
+            totalWordCount: 1,
+            matchedHumanWordCount: 0,
+            hasNeuralTts: true,
+            hasStudioPhrase: true,
+            studioPhraseAccent: "af",
+            studioPhraseSpeaker: "kore",
+            alternateStudioPhraseAccent: "af",
+            alternateStudioPhraseSpeaker: "charon",
+            matchedStudioWordCount: 1,
+            matchedMixedWordCount: 1
+        )
+        let studioOnlySteps = PronunciationPlaybackCyclePolicy.availableDecisions(for: studioOnlyCaps)
+        XCTAssertEqual(
+            studioOnlySteps.map(\.mode),
+            [.studioVoiceNormal, .studioVoiceSlow, .neuralTtsNormal, .neuralTtsSlow]
+        )
+        XCTAssertEqual(studioOnlySteps[0].speakerLabel, "kore")
+        XCTAssertEqual(studioOnlySteps[1].speakerLabel, "charon")
+        XCTAssertTrue(studioOnlySteps[1].preferAlternateAccent)
+
+        let mixedSentenceCaps = PronunciationCapabilities(
+            totalWordCount: 4,
+            matchedHumanWordCount: 2,
+            hasNeuralTts: true,
+            matchedStudioWordCount: 2,
+            matchedMixedWordCount: 4
+        )
+        XCTAssertFalse(PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(for: mixedSentenceCaps))
+        XCTAssertTrue(PronunciationPlaybackCyclePolicy.meetsMixedWordCoverageThreshold(for: mixedSentenceCaps))
+        let mixedSteps = PronunciationPlaybackCyclePolicy.availableDecisions(for: mixedSentenceCaps)
+        XCTAssertEqual(mixedSteps[0].mode, .studioVoiceNormal)
+        XCTAssertFalse(mixedSteps[0].usesWholePhraseClip)
+    }
+
     private func buildVpack(version: UInt16, licenseId: UInt8, packKind: VpackPackKind) -> Data {
         var pool = Data()
         func intern(_ s: String) -> (Int, Int) {

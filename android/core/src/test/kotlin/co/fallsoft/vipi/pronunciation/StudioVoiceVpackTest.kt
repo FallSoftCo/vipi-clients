@@ -161,6 +161,89 @@ class StudioVoiceVpackTest {
         }
     }
 
+    @Test
+    fun cyclePolicyMixesHumanStudioAndHonestFallbackModes() {
+        // Case A: Both Human and Studio (3 voices, 2 regional accents) -> user can cycle all!
+        val bothCaps =
+            PronunciationCapabilities(
+                hasHumanPhrase = true,
+                humanPhraseAccent = "es-MX",
+                humanPhraseSpeaker = "carlos",
+                totalWordCount = 1,
+                matchedHumanWordCount = 1,
+                hasNeuralTts = true,
+                hasStudioPhrase = true,
+                studioPhraseAccent = "es-419",
+                studioPhraseSpeaker = "es-419-advisor-1",
+                alternateStudioPhraseAccent = "es-ES",
+                alternateStudioPhraseSpeaker = "es-es-techagent-5",
+                matchedStudioWordCount = 1,
+                matchedMixedWordCount = 1,
+            )
+        val bothSteps = PronunciationPlaybackCyclePolicy.availableDecisions(bothCaps)
+        assertEquals(
+            listOf(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                PronunciationPlaybackMode.HUMAN_SLOW,
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+            ),
+            bothSteps.map { it.mode },
+        )
+        assertEquals("es-419", bothSteps[2].accentLabel)
+        assertEquals("es-ES", bothSteps[3].accentLabel)
+        assertTrue(bothSteps[3].preferAlternateAccent)
+
+        // Case B: Studio-only expansion word with same-accent voices rotates to v2 speaker on slow.
+        val studioOnlyCaps =
+            PronunciationCapabilities(
+                totalWordCount = 1,
+                matchedHumanWordCount = 0,
+                hasNeuralTts = true,
+                hasStudioPhrase = true,
+                studioPhraseAccent = "af",
+                studioPhraseSpeaker = "kore",
+                alternateStudioPhraseAccent = "af",
+                alternateStudioPhraseSpeaker = "charon",
+                matchedStudioWordCount = 1,
+                matchedMixedWordCount = 1,
+            )
+        val studioOnlySteps = PronunciationPlaybackCyclePolicy.availableDecisions(studioOnlyCaps)
+        assertEquals(
+            listOf(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+            ),
+            studioOnlySteps.map { it.mode },
+        )
+        assertEquals("kore", studioOnlySteps[0].speakerLabel)
+        assertEquals("charon", studioOnlySteps[1].speakerLabel)
+        assertTrue(studioOnlySteps[1].preferAlternateAccent)
+
+        // Case C: Partial Human + Studio sentence gap-fill passes mixed threshold cleanly.
+        val mixedSentenceCaps =
+            PronunciationCapabilities(
+                totalWordCount = 4,
+                matchedHumanWordCount = 2,
+                matchedStudioWordCount = 2,
+                matchedMixedWordCount = 4,
+                hasNeuralTts = true,
+            )
+        assertFalse(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(mixedSentenceCaps)
+        )
+        assertTrue(
+            PronunciationPlaybackCyclePolicy.meetsMixedWordCoverageThreshold(mixedSentenceCaps)
+        )
+        val mixedSteps = PronunciationPlaybackCyclePolicy.availableDecisions(mixedSentenceCaps)
+        assertEquals(PronunciationPlaybackMode.STUDIO_VOICE_NORMAL, mixedSteps[0].mode)
+        assertFalse(mixedSteps[0].usesWholePhraseClip)
+    }
+
     private fun assertThrowsCode(expected: VpackErrorCode, block: () -> Unit) {
         try {
             block()

@@ -133,9 +133,12 @@ internal suspend fun enqueuePlannedSpeechChunks(
     neuralRenderer: TimedSpeech?,
     projectionProvider: (suspend () -> SpeechProjection?)?,
     queue: SendChannel<TimedPcm>,
+    onRenderedSourceCounts: (humanWords: Int, studioWords: Int) -> Unit = { _, _ -> },
 ): Boolean {
-    if (planned != null && planned.decision.isHumanMode) {
+    if (planned != null && planned.decision.isRecordedMode) {
         var emittedHuman = false
+        var totalHumanWords = 0
+        var totalStudioWords = 0
         var planCursor = 0
         val activeProjection = projectionProvider?.invoke()
         for (chunk in chunks) {
@@ -193,6 +196,9 @@ internal suspend fun enqueuePlannedSpeechChunks(
                             }
                         }
                 queue.send(TimedPcm(human.wave, cues))
+                totalHumanWords += human.humanWordCount
+                totalStudioWords += human.studioWordCount
+                onRenderedSourceCounts(totalHumanWords, totalStudioWords)
                 emittedHuman = true
             } else if (neuralRenderer != null) {
                 neuralRenderer.enqueue(chunk, queue)

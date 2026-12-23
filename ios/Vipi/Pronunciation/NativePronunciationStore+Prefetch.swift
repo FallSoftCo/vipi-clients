@@ -42,7 +42,7 @@ extension NativePronunciationStore {
         for (idx, span) in tokens.enumerated() {
             if Task.isCancelled { break }
             if let match = await lookupTerm(rawText: span.token, language: language, allowNetwork: allowNetwork),
-                !match.term.clips.isEmpty
+                !match.allClips.isEmpty
             {
                 matches[idx] = match
                 continue
@@ -54,7 +54,7 @@ extension NativePronunciationStore {
             for part in parts {
                 if Task.isCancelled { break }
                 let partMatch = await lookupTerm(rawText: part, language: language, allowNetwork: allowNetwork)
-                let usable = partMatch.flatMap { $0.term.clips.isEmpty ? nil : $0 }
+                let usable = partMatch.flatMap { $0.allClips.isEmpty ? nil : $0 }
                 resolvedParts.append((part, usable))
             }
             if resolvedParts.count == parts.count && resolvedParts.allSatisfy({ $0.match != nil }) {
@@ -151,6 +151,11 @@ extension NativePronunciationStore {
     /// Stage 1/Stage 2 cache AND either hits the local Bloom filter or qualifies for lazy Bloom
     /// re-hydration while `!offlineOnly`.
     func hasPendingStage2Candidates(for spans: [(text: String, language: String)]) -> Bool {
+        if hasPendingStage2CandidatesSelf(for: spans) { return true }
+        return resolvedCompanionStudio()?.hasPendingStage2CandidatesSelf(for: spans) ?? false
+    }
+
+    func hasPendingStage2CandidatesSelf(for spans: [(text: String, language: String)]) -> Bool {
         guard !offlineOnly else { return false }
         for span in spans {
             let code = PronunciationTextNormalizer.canonicalizeLanguage(span.language)
@@ -160,7 +165,7 @@ extension NativePronunciationStore {
             guard bloom != nil || canLazyHydrate else { continue }
 
             var hasLocalMiss = false
-            if cachedLookupTerm(rawText: span.text, language: code) == nil {
+            if cachedLookupTermSelf(rawText: span.text, language: code) == nil {
                 let phraseCandidates = PronunciationTextNormalizer.lookupCandidates(span.text, language: code)
                 if !phraseCandidates.isEmpty {
                     hasLocalMiss = true
@@ -172,7 +177,7 @@ extension NativePronunciationStore {
                 }
             }
             for token in PronunciationTokenizer.tokenize(span.text, language: code) {
-                if cachedLookupTerm(rawText: token.token, language: code) == nil {
+                if cachedLookupTermSelf(rawText: token.token, language: code) == nil {
                     let wordCandidates = PronunciationTextNormalizer.lookupCandidates(token.token, language: code)
                     if !wordCandidates.isEmpty {
                         hasLocalMiss = true
@@ -183,7 +188,7 @@ extension NativePronunciationStore {
                         }
                     }
                     let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
-                    for part in parts where cachedLookupTerm(rawText: part, language: code) == nil {
+                    for part in parts where cachedLookupTermSelf(rawText: part, language: code) == nil {
                         hasLocalMiss = true
                         if let bloom, bloom.mightContain(language: code, canonicalKey: part) {
                             return true
@@ -205,15 +210,30 @@ extension NativePronunciationStore {
         guard !offlineOnly, !Task.isCancelled else { return }
         let items = spans.map { PrefetchItem(text: $0.text, language: $0.language) }
         let timeoutMs = max(1, Int((timeoutSeconds * 1000.0).rounded()))
+        let studio = resolvedCompanionStudio()
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await self.runParallelStage2Prefetch(items: items)
             }
+            if let studio {
+                group.addTask {
+                    await studio.runParallelStage2Prefetch(items: items)
+                }
+            }
             group.addTask {
                 try? await Task.sleep(for: .milliseconds(timeoutMs))
             }
-            _ = await group.next()
-            group.cancelAll()
+            if studio == nil {
+                _ = await group.next()
+                group.cancelAll()
+            } else {
+                var finished = 0
+                while await group.next() != nil {
+                    finished += 1
+                    if finished >= 2 { break }
+                }
+                group.cancelAll()
+            }
         }
     }
 

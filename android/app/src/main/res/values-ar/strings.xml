@@ -1091,6 +1091,12 @@
     <string name="pronunciation_mode_human_accent">بشري · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">بشري · بطيء</string>
     <string name="pronunciation_mode_human_slow_accent">بشري · بطيء · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">صوت استوديو</string>
+    <string name="pronunciation_mode_studio_accent">صوت استوديو · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">صوت استوديو · بطيء</string>
+    <string name="pronunciation_mode_studio_slow_accent">صوت استوديو · بطيء · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">بشري + استوديو</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">بشري + استوديو · بطيء</string>
     <string name="pronunciation_mode_neural" formatted="false">عصبي</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">عصبي · بطيء</string>
     <string name="pronunciation_pack_title" formatted="false">حزمة النطق البشري</string>

@@ -114,6 +114,7 @@ internal object NativePronunciationStore {
                         cacheDir = app.cacheDir,
                         cdnClient = PronunciationCdnClient(),
                         isOfflineOnlyProvider = { isOfflineOnly(app) },
+                        companionStudioStore = StudioVoiceStore.instance(app),
                     )
                     .also {
                         defaultInstance = it
@@ -198,13 +199,19 @@ internal object NativePronunciationStore {
         context: Context,
         language: String,
         allowCellular: Boolean = true,
-    ): Boolean = coordinator(context).startCoreDownload(language, allowCellular, automatic = false)
+    ): Boolean {
+        StudioVoiceStore.startBackgroundCoreDownload(context, language, allowCellular)
+        return coordinator(context).startCoreDownload(language, allowCellular, automatic = false)
+    }
 
     fun autoDownloadIfNeeded(
         context: Context,
         language: String,
         allowCellular: Boolean = false,
-    ): Boolean = coordinator(context).autoDownloadIfNeeded(language, allowCellular = allowCellular)
+    ): Boolean {
+        StudioVoiceStore.startBackgroundCoreDownload(context, language, allowCellular)
+        return coordinator(context).autoDownloadIfNeeded(language, allowCellular = allowCellular)
+    }
 
     fun cancelCoreDownload(language: String) {
         activeCoordinator?.cancelCoreDownload(language)
@@ -212,9 +219,11 @@ internal object NativePronunciationStore {
 
     fun evictInMemoryBucketReaders() {
         defaultInstance?.evictInMemoryBucketReaders()
+        defaultInstance?.companionStudioStore?.evictInMemoryBucketReaders()
     }
 
     suspend fun removeCorePack(context: Context, language: String) {
+        StudioVoiceStore.removeCorePack(context, language)
         coordinator(context).removeCorePack(language)
     }
 
@@ -232,6 +241,10 @@ internal object NativePronunciationStore {
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()
         }
+        runCatching {
+            StudioVoiceStore.instance(app).clearTransientCache(clearInstalledBloom = false)
+        }
+        runCatching { File(app.cacheDir, StudioVoiceStore.BUCKETS_DIR_NAME).deleteRecursively() }
         activeCoordinator?.resetProbesForTransientClear()
     }
 

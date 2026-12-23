@@ -1051,6 +1051,12 @@
     <string name="pronunciation_mode_human_accent">Binadamu · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">Binadamu · Polepole</string>
     <string name="pronunciation_mode_human_slow_accent">Binadamu · Polepole · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">Sauti ya studio</string>
+    <string name="pronunciation_mode_studio_accent">Sauti ya studio · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">Sauti ya studio · Polepole</string>
+    <string name="pronunciation_mode_studio_slow_accent">Sauti ya studio · Polepole · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">Binadamu + Studio</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">Binadamu + Studio · Polepole</string>
     <string name="pronunciation_mode_neural" formatted="false">Sauti ya AI</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">Sauti ya AI · Polepole</string>
     <string name="pronunciation_pack_title" formatted="false">Kifurushi cha matamshi ya binadamu</string>

@@ -14,6 +14,8 @@ enum class PronunciationPlaybackMode(
     HUMAN_PHRASE_NORMAL("human_phrase_normal", "human_phrase", 1.0),
     HUMAN_WORDS_NORMAL("human_words_normal", "human_words", 1.0),
     HUMAN_SLOW("human_slow", "human_slow", 0.78),
+    STUDIO_VOICE_NORMAL("studio_voice_normal", "studio_normal", 1.0),
+    STUDIO_VOICE_SLOW("studio_voice_slow", "studio_slow", 0.78),
     NEURAL_TTS_NORMAL("neural_tts_normal", "neural_normal", 1.0),
     NEURAL_TTS_SLOW("neural_tts_slow", "neural_slow", 0.78);
 
@@ -24,7 +26,10 @@ enum class PronunciationPlaybackMode(
     }
 }
 
-/** Availability summary of human recordings and local neural TTS for one utterance/message. */
+/**
+ * Availability summary of human recordings, disjoint Studio Voice clips, and local neural TTS for
+ * one utterance/message.
+ */
 data class PronunciationCapabilities(
     val hasHumanPhrase: Boolean = false,
     val humanPhraseAccent: String? = null,
@@ -38,6 +43,17 @@ data class PronunciationCapabilities(
     val alternateWordAccent: String? = null,
     val alternateWordSpeaker: String? = null,
     val hasNeuralTts: Boolean = true,
+    val hasStudioPhrase: Boolean = false,
+    val studioPhraseAccent: String? = null,
+    val studioPhraseSpeaker: String? = null,
+    val alternateStudioPhraseAccent: String? = null,
+    val alternateStudioPhraseSpeaker: String? = null,
+    val matchedStudioWordCount: Int = 0,
+    val matchedMixedWordCount: Int = 0,
+    val studioWordAccent: String? = null,
+    val studioWordSpeaker: String? = null,
+    val alternateStudioWordAccent: String? = null,
+    val alternateStudioWordSpeaker: String? = null,
 )
 
 /** Resolved playback decision returned on every 1-tap audio button press. */
@@ -128,12 +144,35 @@ class PronunciationPlaybackCyclePolicy(
          * - 3+ word sentences (`totalWordCount >= 3`) require at least 65% real human word match
          *   (`matchedHumanWordCount * 100 >= totalWordCount * 65`).
          */
-        fun meetsHumanWordCoverageThreshold(capabilities: PronunciationCapabilities): Boolean {
-            val total = capabilities.totalWordCount
-            val matched = capabilities.matchedHumanWordCount
+        fun meetsHumanWordCoverageThreshold(capabilities: PronunciationCapabilities): Boolean =
+            meetsWordCoverageThreshold(
+                total = capabilities.totalWordCount,
+                matched = capabilities.matchedHumanWordCount,
+                hasNeuralTts = capabilities.hasNeuralTts,
+            )
+
+        fun meetsMixedWordCoverageThreshold(capabilities: PronunciationCapabilities): Boolean {
+            val mixed =
+                maxOf(
+                    capabilities.matchedMixedWordCount,
+                    capabilities.matchedHumanWordCount,
+                    capabilities.matchedStudioWordCount,
+                )
+            return meetsWordCoverageThreshold(
+                total = capabilities.totalWordCount,
+                matched = mixed,
+                hasNeuralTts = capabilities.hasNeuralTts,
+            )
+        }
+
+        private fun meetsWordCoverageThreshold(
+            total: Int,
+            matched: Int,
+            hasNeuralTts: Boolean,
+        ): Boolean {
             if (total <= 0 || matched <= 0) return false
             val clampedMatched = minOf(matched, total)
-            if (!capabilities.hasNeuralTts) return clampedMatched == total
+            if (!hasNeuralTts) return clampedMatched == total
             return if (total <= 2) {
                 clampedMatched == total
             } else {
@@ -226,6 +265,8 @@ class PronunciationPlaybackCyclePolicy(
                 )
             }
 
+            appendStudioDecisions(rawSteps, capabilities, hasStitchedHumanWords)
+
             if (capabilities.hasNeuralTts) {
                 rawSteps.add(
                     RawStep(
@@ -261,6 +302,69 @@ class PronunciationPlaybackCyclePolicy(
                     speakerLabel = step.speakerLabel,
                 )
             }
+        }
+
+        private fun appendStudioDecisions(
+            rawSteps: MutableList<RawStep>,
+            capabilities: PronunciationCapabilities,
+            hasStitchedHumanWords: Boolean,
+        ) {
+            if (!capabilities.hasStudioPhrase && !meetsMixedWordCoverageThreshold(capabilities)) {
+                return
+            }
+            val hasPureStudioWords =
+                meetsWordCoverageThreshold(
+                    total = capabilities.totalWordCount,
+                    matched = capabilities.matchedStudioWordCount,
+                    hasNeuralTts = capabilities.hasNeuralTts,
+                )
+            val shouldEmitStudio =
+                capabilities.hasStudioPhrase ||
+                    hasPureStudioWords ||
+                    (!capabilities.hasHumanPhrase && !hasStitchedHumanWords)
+            if (!shouldEmitStudio) return
+            val usePhrase = capabilities.hasStudioPhrase
+            val primaryAccent =
+                (if (usePhrase) capabilities.studioPhraseAccent
+                    else capabilities.studioWordAccent ?: capabilities.anchorWordAccent)
+                    ?.takeIf { it.isNotBlank() }
+            val primarySpeaker =
+                (if (usePhrase) capabilities.studioPhraseSpeaker
+                    else capabilities.studioWordSpeaker ?: capabilities.anchorWordSpeaker)
+                    ?.takeIf { it.isNotBlank() }
+            val altAccent =
+                (if (usePhrase) capabilities.alternateStudioPhraseAccent
+                    else capabilities.alternateStudioWordAccent ?: capabilities.alternateWordAccent)
+                    ?.takeIf { it.isNotBlank() }
+            val altSpeaker =
+                (if (usePhrase) capabilities.alternateStudioPhraseSpeaker
+                    else
+                        capabilities.alternateStudioWordSpeaker
+                            ?: capabilities.alternateWordSpeaker)
+                    ?.takeIf { it.isNotBlank() }
+            val hasDistinctAlt =
+                (altAccent != null && !altAccent.equals(primaryAccent, ignoreCase = true)) ||
+                    (altSpeaker != null && altSpeaker != primarySpeaker)
+            rawSteps.add(
+                RawStep(
+                    mode = PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                    usesWholePhraseClip = usePhrase,
+                    preferAlternateAccent = false,
+                    accentLabel = primaryAccent,
+                    speakerLabel = primarySpeaker,
+                )
+            )
+            rawSteps.add(
+                RawStep(
+                    mode = PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                    usesWholePhraseClip = usePhrase,
+                    preferAlternateAccent = hasDistinctAlt,
+                    accentLabel =
+                        if (hasDistinctAlt) (altAccent ?: primaryAccent) else primaryAccent,
+                    speakerLabel =
+                        if (hasDistinctAlt) (altSpeaker ?: primarySpeaker) else primarySpeaker,
+                )
+            )
         }
 
         private data class RawStep(

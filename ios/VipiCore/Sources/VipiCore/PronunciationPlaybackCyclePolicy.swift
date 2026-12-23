@@ -8,6 +8,8 @@ public enum PronunciationPlaybackMode: String, Sendable, Equatable, Hashable, Ca
     case humanPhraseNormal = "human_phrase_normal"
     case humanWordsNormal = "human_words_normal"
     case humanSlow = "human_slow"
+    case studioVoiceNormal = "studio_voice_normal"
+    case studioVoiceSlow = "studio_voice_slow"
     case neuralTtsNormal = "neural_tts_normal"
     case neuralTtsSlow = "neural_tts_slow"
 
@@ -16,6 +18,8 @@ public enum PronunciationPlaybackMode: String, Sendable, Equatable, Hashable, Ca
         case .humanPhraseNormal: return "human_phrase"
         case .humanWordsNormal: return "human_words"
         case .humanSlow: return "human_slow"
+        case .studioVoiceNormal: return "studio_normal"
+        case .studioVoiceSlow: return "studio_slow"
         case .neuralTtsNormal: return "neural_normal"
         case .neuralTtsSlow: return "neural_slow"
         }
@@ -23,13 +27,14 @@ public enum PronunciationPlaybackMode: String, Sendable, Equatable, Hashable, Ca
 
     public var playbackRate: Double {
         switch self {
-        case .humanPhraseNormal, .humanWordsNormal, .neuralTtsNormal: return 1.0
-        case .humanSlow, .neuralTtsSlow: return 0.78
+        case .humanPhraseNormal, .humanWordsNormal, .studioVoiceNormal, .neuralTtsNormal: return 1.0
+        case .humanSlow, .studioVoiceSlow, .neuralTtsSlow: return 0.78
         }
     }
 }
 
-/// Availability summary of human recordings and local neural TTS for one utterance/message.
+/// Availability summary of human recordings, disjoint Studio Voice clips, and local neural TTS for
+/// one utterance/message.
 public struct PronunciationCapabilities: Sendable, Equatable, Hashable {
     public let hasHumanPhrase: Bool
     public let humanPhraseAccent: String?
@@ -43,6 +48,17 @@ public struct PronunciationCapabilities: Sendable, Equatable, Hashable {
     public let alternateWordAccent: String?
     public let alternateWordSpeaker: String?
     public let hasNeuralTts: Bool
+    public let hasStudioPhrase: Bool
+    public let studioPhraseAccent: String?
+    public let studioPhraseSpeaker: String?
+    public let alternateStudioPhraseAccent: String?
+    public let alternateStudioPhraseSpeaker: String?
+    public let matchedStudioWordCount: Int
+    public let matchedMixedWordCount: Int
+    public let studioWordAccent: String?
+    public let studioWordSpeaker: String?
+    public let alternateStudioWordAccent: String?
+    public let alternateStudioWordSpeaker: String?
 
     public init(
         hasHumanPhrase: Bool = false,
@@ -56,7 +72,18 @@ public struct PronunciationCapabilities: Sendable, Equatable, Hashable {
         anchorWordSpeaker: String? = nil,
         alternateWordAccent: String? = nil,
         alternateWordSpeaker: String? = nil,
-        hasNeuralTts: Bool = true
+        hasNeuralTts: Bool = true,
+        hasStudioPhrase: Bool = false,
+        studioPhraseAccent: String? = nil,
+        studioPhraseSpeaker: String? = nil,
+        alternateStudioPhraseAccent: String? = nil,
+        alternateStudioPhraseSpeaker: String? = nil,
+        matchedStudioWordCount: Int = 0,
+        matchedMixedWordCount: Int = 0,
+        studioWordAccent: String? = nil,
+        studioWordSpeaker: String? = nil,
+        alternateStudioWordAccent: String? = nil,
+        alternateStudioWordSpeaker: String? = nil
     ) {
         self.hasHumanPhrase = hasHumanPhrase
         self.humanPhraseAccent = humanPhraseAccent
@@ -70,6 +97,17 @@ public struct PronunciationCapabilities: Sendable, Equatable, Hashable {
         self.alternateWordAccent = alternateWordAccent
         self.alternateWordSpeaker = alternateWordSpeaker
         self.hasNeuralTts = hasNeuralTts
+        self.hasStudioPhrase = hasStudioPhrase
+        self.studioPhraseAccent = studioPhraseAccent
+        self.studioPhraseSpeaker = studioPhraseSpeaker
+        self.alternateStudioPhraseAccent = alternateStudioPhraseAccent
+        self.alternateStudioPhraseSpeaker = alternateStudioPhraseSpeaker
+        self.matchedStudioWordCount = matchedStudioWordCount
+        self.matchedMixedWordCount = matchedMixedWordCount
+        self.studioWordAccent = studioWordAccent
+        self.studioWordSpeaker = studioWordSpeaker
+        self.alternateStudioWordAccent = alternateStudioWordAccent
+        self.alternateStudioWordSpeaker = alternateStudioWordSpeaker
     }
 }
 
@@ -174,10 +212,31 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
     /// - 3+ word sentences (`totalWordCount >= 3`) require at least 65% real human word match
     ///   (`matchedHumanWordCount * 100 >= totalWordCount * 65`).
     public static func meetsHumanWordCoverageThreshold(for capabilities: PronunciationCapabilities) -> Bool {
-        let total = capabilities.totalWordCount
-        let matched = capabilities.matchedHumanWordCount
+        meetsWordCoverageThreshold(
+            total: capabilities.totalWordCount,
+            matched: capabilities.matchedHumanWordCount,
+            hasNeuralTts: capabilities.hasNeuralTts
+        )
+    }
+
+    public static func meetsMixedWordCoverageThreshold(for capabilities: PronunciationCapabilities) -> Bool {
+        let mixed = max(
+            capabilities.matchedMixedWordCount,
+            max(capabilities.matchedHumanWordCount, capabilities.matchedStudioWordCount)
+        )
+        return meetsWordCoverageThreshold(
+            total: capabilities.totalWordCount,
+            matched: mixed,
+            hasNeuralTts: capabilities.hasNeuralTts
+        )
+    }
+
+    private static func meetsWordCoverageThreshold(total: Int, matched: Int, hasNeuralTts: Bool) -> Bool {
         guard total > 0, matched > 0 else { return false }
         let clampedMatched = min(matched, total)
+        if !hasNeuralTts {
+            return clampedMatched == total
+        }
         if total <= 2 {
             return clampedMatched == total
         }
@@ -186,14 +245,6 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
 
     /// Computes the ordered, deduplicated list of available playback steps for `capabilities`.
     public static func availableDecisions(for capabilities: PronunciationCapabilities) -> [PronunciationCycleDecision] {
-        struct RawStep {
-            let mode: PronunciationPlaybackMode
-            let usesWholePhraseClip: Bool
-            let preferAlternateAccent: Bool
-            let accentLabel: String?
-            let speakerLabel: String?
-        }
-
         var rawSteps: [RawStep] = []
         rawSteps.reserveCapacity(5)
         let hasStitchedHumanWords = meetsHumanWordCoverageThreshold(for: capabilities)
@@ -255,6 +306,9 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
             )
         }
 
+        appendStudioDecisions(
+            into: &rawSteps, capabilities: capabilities, hasStitchedHumanWords: hasStitchedHumanWords)
+
         if capabilities.hasNeuralTts {
             rawSteps.append(
                 RawStep(
@@ -290,6 +344,76 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
                 speakerLabel: step.speakerLabel
             )
         }
+    }
+
+    private struct RawStep {
+        let mode: PronunciationPlaybackMode
+        let usesWholePhraseClip: Bool
+        let preferAlternateAccent: Bool
+        let accentLabel: String?
+        let speakerLabel: String?
+    }
+
+    private static func appendStudioDecisions(
+        into rawSteps: inout [RawStep],
+        capabilities: PronunciationCapabilities,
+        hasStitchedHumanWords: Bool
+    ) {
+        guard capabilities.hasStudioPhrase || meetsMixedWordCoverageThreshold(for: capabilities) else {
+            return
+        }
+        let hasPureStudioWords = meetsWordCoverageThreshold(
+            total: capabilities.totalWordCount,
+            matched: capabilities.matchedStudioWordCount,
+            hasNeuralTts: capabilities.hasNeuralTts
+        )
+        let shouldEmitStudio =
+            capabilities.hasStudioPhrase
+            || hasPureStudioWords
+            || (!capabilities.hasHumanPhrase && !hasStitchedHumanWords)
+        guard shouldEmitStudio else { return }
+        let usePhrase = capabilities.hasStudioPhrase
+        let primaryAccent = nonBlank(
+            usePhrase
+                ? capabilities.studioPhraseAccent
+                : (capabilities.studioWordAccent ?? capabilities.anchorWordAccent)
+        )
+        let primarySpeaker = nonBlank(
+            usePhrase
+                ? capabilities.studioPhraseSpeaker
+                : (capabilities.studioWordSpeaker ?? capabilities.anchorWordSpeaker)
+        )
+        let altAccent = nonBlank(
+            usePhrase
+                ? capabilities.alternateStudioPhraseAccent
+                : (capabilities.alternateStudioWordAccent ?? capabilities.alternateWordAccent)
+        )
+        let altSpeaker = nonBlank(
+            usePhrase
+                ? capabilities.alternateStudioPhraseSpeaker
+                : (capabilities.alternateStudioWordSpeaker ?? capabilities.alternateWordSpeaker)
+        )
+        let hasDistinctAlt =
+            distinctAlternate(altAccent, from: primaryAccent) != nil
+            || (altSpeaker != nil && altSpeaker != primarySpeaker)
+        rawSteps.append(
+            RawStep(
+                mode: .studioVoiceNormal,
+                usesWholePhraseClip: usePhrase,
+                preferAlternateAccent: false,
+                accentLabel: primaryAccent,
+                speakerLabel: primarySpeaker
+            )
+        )
+        rawSteps.append(
+            RawStep(
+                mode: .studioVoiceSlow,
+                usesWholePhraseClip: usePhrase,
+                preferAlternateAccent: hasDistinctAlt,
+                accentLabel: hasDistinctAlt ? (altAccent ?? primaryAccent) : primaryAccent,
+                speakerLabel: hasDistinctAlt ? (altSpeaker ?? primarySpeaker) : primarySpeaker
+            )
+        )
     }
 
     private static func nonBlank(_ value: String?) -> String? {

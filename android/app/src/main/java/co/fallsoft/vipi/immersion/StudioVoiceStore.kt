@@ -2,8 +2,14 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import co.fallsoft.vipi.pronunciation.PronunciationCatalogParser
+import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Disjoint Studio Voice (`studio-v1/`, `.vpack` v2, `license_id = 7`) pronunciation store and
@@ -22,6 +28,7 @@ internal object StudioVoiceStore {
     const val BLOOM_DIR_NAME = "studio-voice-bloom"
 
     @Volatile private var cached: PronunciationStoreInstance? = null
+    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun instance(context: Context): PronunciationStoreInstance =
         cached
@@ -86,6 +93,42 @@ internal object StudioVoiceStore {
         context: Context,
         forceRefresh: Boolean = false,
     ): VpackCatalogManifest = instance(context).getCatalog(forceRefresh = forceRefresh)
+
+    /**
+     * Best-effort background download of a language's disjoint Studio Voice Core Pack so Human and
+     * Studio Voice stay seamlessly mixed without blocking or failing human downloads if
+     * `studio-v1/` is unavailable or returns HTTP 404.
+     */
+    fun startBackgroundCoreDownload(
+        context: Context,
+        language: String,
+        allowCellular: Boolean = false,
+    ) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
+        val appCtx = context.applicationContext
+        if (NativePronunciationStore.isOfflineOnly(appCtx)) return
+        if (!NativePronunciationStore.canDownloadOnNetwork(appCtx, allowCellular)) return
+        bgScope.launch {
+            try {
+                val store = instance(appCtx)
+                if (store.isCorePackInstalled(baseLang)) return@launch
+                store.downloadCorePackFromCdn(baseLang)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ex: Exception) {
+                // Non-fatal: Studio Voice pack may not yet be published for this language.
+                android.util.Log.d(
+                    "StudioVoiceStore",
+                    "Background core pack skipped ($baseLang): ${ex.javaClass.simpleName}",
+                )
+            }
+        }
+    }
+
+    fun removeCorePack(context: Context, language: String) {
+        instance(context.applicationContext).removeCorePack(language)
+    }
 }
 
 /** Honest user-facing badge labels for disjoint Studio Voice audio clips. */

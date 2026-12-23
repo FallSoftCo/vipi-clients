@@ -1041,6 +1041,12 @@
     <string name="pronunciation_mode_human_accent">ネイティブ · %1$s</string>
     <string name="pronunciation_mode_human_slow" formatted="false">ネイティブ · ゆっくり</string>
     <string name="pronunciation_mode_human_slow_accent">ネイティブ · ゆっくり · %1$s</string>
+    <string name="pronunciation_mode_studio" formatted="false">スタジオ音声</string>
+    <string name="pronunciation_mode_studio_accent">スタジオ音声 · %1$s</string>
+    <string name="pronunciation_mode_studio_slow" formatted="false">スタジオ音声 · ゆっくり</string>
+    <string name="pronunciation_mode_studio_slow_accent">スタジオ音声 · ゆっくり · %1$s</string>
+    <string name="pronunciation_mode_mixed" formatted="false">ネイティブ + スタジオ</string>
+    <string name="pronunciation_mode_mixed_slow" formatted="false">ネイティブ + スタジオ · ゆっくり</string>
     <string name="pronunciation_mode_neural" formatted="false">ニューラル</string>
     <string name="pronunciation_mode_neural_slow" formatted="false">ニューラル · ゆっくり</string>
     <string name="pronunciation_pack_title" formatted="false">ネイティブ発音パック</string>

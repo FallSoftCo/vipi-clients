@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.pronunciation.VpackCrc32c
 import co.fallsoft.vipi.pronunciation.VpackLicense
 import co.fallsoft.vipi.pronunciation.VpackPackKind
@@ -140,11 +141,199 @@ class StudioVoiceStoreUnitTest {
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
+    @Test
+    fun companionStudioStoreMixesHumanAndStudioClipsAndLabelsHonestly() = runBlocking {
+        val noBackup = Files.createTempDirectory("vipi-mixed-nb").toFile()
+        val cache = Files.createTempDirectory("vipi-mixed-cache").toFile()
+        try {
+            val studioStore =
+                StudioVoiceStore.create(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient =
+                        PronunciationCdnClient.studio(
+                            baseUrl = "http://127.0.0.1:1",
+                            allowCleartextLoopback = true,
+                        ),
+                )
+            val humanStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient =
+                        PronunciationCdnClient(
+                            baseUrl = "http://127.0.0.1:1",
+                            allowCleartextLoopback = true,
+                        ),
+                    companionStudioStore = studioStore,
+                )
+
+            // Install disjoint real Human v1 pack ("hola" only) and real Studio v2 pack
+            // ("hola" with 2 voices + "chao" studio-only expansion word).
+            val humanBytes =
+                buildVpack(
+                    lang = "es",
+                    kind = VpackPackKind.CORE,
+                    word = "hola",
+                    voiceCount = 1,
+                    version = 1,
+                    licenseId = VpackLicense.CC_BY_4_0.id,
+                    accent = "es-MX",
+                )
+            val studioShared =
+                buildVpack(
+                    lang = "es",
+                    kind = VpackPackKind.CORE,
+                    word = "hola",
+                    voiceCount = 2,
+                    version = 2,
+                    licenseId = VpackLicense.STUDIO_VOICE.id,
+                    accent = "es-419",
+                    altAccent = "es-ES",
+                )
+            val studioOnly =
+                buildVpack(
+                    lang = "af",
+                    kind = VpackPackKind.CORE,
+                    word = "dankie",
+                    voiceCount = 2,
+                    version = 2,
+                    licenseId = VpackLicense.STUDIO_VOICE.id,
+                    accent = "af",
+                    altAccent = "af",
+                )
+            humanStore.installCorePackBytes("es", humanBytes)
+            studioStore.installCorePackBytes("es", studioShared)
+            studioStore.installCorePackBytes("af", studioOnly)
+
+            // Merged lookup contains BOTH human (CC_BY_4_0) and studio (STUDIO_VOICE) clips!
+            val merged = humanStore.lookupOffline("es", "hola")
+            assertNotNull(merged)
+            assertEquals(3, merged!!.clips.size)
+            assertEquals(1, merged.clips.count { !it.isStudioVoice })
+            assertEquals(2, merged.clips.count { it.isStudioVoice })
+
+            // Studio-only expansion word resolves seamlessly even without a human pack for `af`.
+            val expansion = humanStore.lookupOffline("af", "dankie")
+            assertNotNull(expansion)
+            assertEquals(2, expansion!!.clips.size)
+            assertTrue(expansion.clips.all { it.isStudioVoice })
+
+            // Human Open Licenses attributions MUST still exclude Studio Voice.
+            val attributions = humanStore.collectAudioAttributions()
+            assertTrue(attributions.isNotEmpty())
+            assertFalse(attributions.any { it.license == VpackLicense.STUDIO_VOICE })
+
+            // HumanPronunciationBridge cycles Human -> Human Slow -> Studio -> Studio Slow ->
+            // Neural.
+            val bridge = HumanPronunciationBridge(store = humanStore)
+            val first =
+                bridge.planNextTapWithFormatter(
+                    "msg1",
+                    listOf("hola"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            val second =
+                bridge.planNextTapWithFormatter(
+                    "msg1",
+                    listOf("hola"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            val third =
+                bridge.planNextTapWithFormatter(
+                    "msg1",
+                    listOf("hola"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            val fourth =
+                bridge.planNextTapWithFormatter(
+                    "msg1",
+                    listOf("hola"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                first.decision.cycleDecision.mode,
+            )
+            assertEquals(PronunciationPlaybackMode.HUMAN_SLOW, second.decision.cycleDecision.mode)
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                third.decision.cycleDecision.mode,
+            )
+            assertEquals("Studio Voice · es-419", third.decision.label)
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                fourth.decision.cycleDecision.mode,
+            )
+            assertEquals("Studio Voice · Slow · es-ES", fourth.decision.label)
+            assertFalse(third.decision.isHumanMode)
+            assertTrue(third.decision.isRecordedMode)
+
+            // Studio-only word starts directly on STUDIO_VOICE_NORMAL (never labeled Human).
+            val afTap =
+                bridge.planNextTapWithFormatter(
+                    "msg2",
+                    listOf("dankie"),
+                    "af",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                afTap.decision.cycleDecision.mode,
+            )
+            assertEquals("Studio Voice", afTap.decision.label)
+
+            // Speed-unsupported downgrade handles STUDIO_VOICE_SLOW honestly.
+            val downgradedNoTts =
+                HumanPronunciationBridge.resolvePlaybackSpeedSupport(
+                    decision = fourth.decision.cycleDecision,
+                    supportsHumanSlow = false,
+                    hasNeuralTts = false,
+                )
+            assertEquals(PronunciationPlaybackMode.STUDIO_VOICE_NORMAL, downgradedNoTts.mode)
+            assertEquals(1.0, downgradedNoTts.playbackRate, 0.0001)
+            val downgradedTts =
+                HumanPronunciationBridge.resolvePlaybackSpeedSupport(
+                    decision = fourth.decision.cycleDecision,
+                    supportsHumanSlow = false,
+                    hasNeuralTts = true,
+                )
+            assertEquals(PronunciationPlaybackMode.NEURAL_TTS_SLOW, downgradedTts.mode)
+        } finally {
+            noBackup.deleteRecursively()
+            cache.deleteRecursively()
+        }
+    }
+
     private fun buildStudioVpack(
         lang: String,
         kind: VpackPackKind,
         word: String,
         voiceCount: Int,
+    ): ByteArray =
+        buildVpack(
+            lang = lang,
+            kind = kind,
+            word = word,
+            voiceCount = voiceCount,
+            version = 2,
+            licenseId = 7,
+            accent = "es-419",
+        )
+
+    private fun buildVpack(
+        lang: String,
+        kind: VpackPackKind,
+        word: String,
+        voiceCount: Int,
+        version: Int,
+        licenseId: Int,
+        accent: String,
+        altAccent: String = accent,
     ): ByteArray {
         val pool = ArrayList<Byte>()
         fun intern(s: String): Pair<Int, Int> {
@@ -155,19 +344,23 @@ class StudioVoiceStoreUnitTest {
             return off to bytes.size
         }
         val audio = byteArrayOf(0x4F, 0x67, 0x67, 0x53, 0x00, 0x02, 0x07, 0x08)
-        val src = intern("gemini_3_8_flash_tts")
-        val url = intern("https://ai.google.dev/gemini-api/docs/speech-generation")
+        val src = intern(if (version == 2) "gemini_3_8_flash_tts" else "lingualibre")
+        val url =
+            intern(
+                if (version == 2) "https://ai.google.dev/gemini-api/docs/speech-generation"
+                else "https://creativecommons.org/licenses/by/4.0/"
+            )
         val spkBuf = ByteBuffer.allocate(voiceCount * 24).order(ByteOrder.LITTLE_ENDIAN)
         val clpBuf = ByteBuffer.allocate(voiceCount * 32).order(ByteOrder.LITTLE_ENDIAN)
         val blob = ArrayList<Byte>()
         repeat(voiceCount) { i ->
-            val nm = intern("es-419-advisor-${i + 1}")
+            val nm = intern(if (version == 2) "$lang-voice-${i + 1}" else "$lang-human-${i + 1}")
             spkBuf.putInt(nm.first).putInt(src.first).putInt(url.first)
             spkBuf
                 .putShort(nm.second.toShort())
                 .putShort(src.second.toShort())
                 .putShort(url.second.toShort())
-            spkBuf.putShort(200.toShort()).put(7.toByte()).put(2.toByte()).putShort(0)
+            spkBuf.putShort(200.toShort()).put(licenseId.toByte()).put(2.toByte()).putShort(0)
             val sl = intern("v${i + 1}")
             val rel = blob.size
             audio.forEach { blob.add(it) }
@@ -182,7 +375,8 @@ class StudioVoiceStoreUnitTest {
                 .putShort(200.toShort())
                 .put(sl.second.toByte())
                 .put(1.toByte())
-            clpBuf.put("es-419".toByteArray(Charsets.US_ASCII).copyOf(6))
+            val clipAccent = if (i == 0) accent else altAccent
+            clpBuf.put(clipAccent.toByteArray(Charsets.US_ASCII).copyOf(6))
         }
         val ks = intern(word)
         val ms = intern("$word\u001f\u001f$word")
@@ -213,7 +407,7 @@ class StudioVoiceStoreUnitTest {
         val total = blobOff + blobBytes.size
         val out = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
         out.put(byteArrayOf(0x56, 0x50, 0x4B, 0x31, 0x0D, 0x0A, 0x1A, 0x0A))
-        out.putShort(2.toShort()).putShort(kind.wireValue.toShort())
+        out.putShort(version.toShort()).putShort(kind.wireValue.toShort())
         out.put(lang.toByteArray(Charsets.US_ASCII).copyOf(8))
         out.putInt(1).putInt(1).putInt(voiceCount).putInt(voiceCount)
         out.putInt(termOff)

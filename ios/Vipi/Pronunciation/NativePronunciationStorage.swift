@@ -10,6 +10,14 @@ enum PronunciationPackState: Equatable, Sendable {
     case failed
 }
 
+struct PronunciationClipRef: Sendable {
+    let clip: VpackClip
+    let speaker: VpackSpeaker
+    let reader: VpackReader
+
+    var isStudioVoice: Bool { speaker.license == .studioVoice }
+}
+
 struct PronunciationTermMatch: Sendable {
     enum Stage: Sendable, Equatable {
         case corePack
@@ -21,6 +29,31 @@ struct PronunciationTermMatch: Sendable {
     let term: VpackTerm
     let reader: VpackReader
     let stage: Stage
+    let extraClips: [PronunciationClipRef]
+
+    init(
+        language: String,
+        term: VpackTerm,
+        reader: VpackReader,
+        stage: Stage,
+        extraClips: [PronunciationClipRef] = []
+    ) {
+        self.language = language
+        self.term = term
+        self.reader = reader
+        self.stage = stage
+        self.extraClips = extraClips
+    }
+
+    var allClips: [PronunciationClipRef] {
+        var combined = term.clips.map {
+            PronunciationClipRef(clip: $0, speaker: reader.speaker(for: $0), reader: reader)
+        }
+        if !extraClips.isEmpty {
+            combined.append(contentsOf: extraClips)
+        }
+        return combined
+    }
 }
 
 /// Thread-safe disk storage and bounded LRU cache for Vipi's two-stage pronunciation packs:

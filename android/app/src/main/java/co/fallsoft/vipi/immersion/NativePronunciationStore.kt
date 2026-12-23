@@ -39,6 +39,7 @@ internal class PronunciationStoreInstance(
     private val bucketsDirName: String = BUCKETS_DIR_NAME,
     private val bloomDirName: String = BLOOM_DIR_NAME,
     internal val allowStudio: Boolean = cdnClient.allowStudio,
+    internal val companionStudioStore: PronunciationStoreInstance? = null,
 ) {
     private val coreLock = Any()
     private val stage2Lock = Any()
@@ -530,13 +531,51 @@ internal class PronunciationStoreInstance(
     ) {
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         if (!PronunciationCdnClient.isSafeLangCode(baseLang) || isOfflineOnlyProvider()) return
+        val studio = companionStudioStore
+        if (studio == null) {
+            prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+        } else {
+            withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
+                coroutineScope {
+                    val humanJob =
+                        async(Dispatchers.IO) {
+                            prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+                        }
+                    val studioJob =
+                        async(Dispatchers.IO) {
+                            try {
+                                studio.prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (ex: Exception) {
+                                // Studio Voice CDN may be offline/unpublished; never block human
+                                // audio.
+                                android.util.Log.d(
+                                    "PronunciationStore",
+                                    "Studio prefetch skipped: ${ex.javaClass.simpleName}",
+                                )
+                            }
+                        }
+                    humanJob.await()
+                    studioJob.await()
+                }
+            }
+        }
+    }
+
+    private suspend fun prefetchMissingBucketsSelf(
+        baseLang: String,
+        texts: List<String>,
+        timeoutMs: Long,
+    ) {
         withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
             val bloom = ensureBloomFilter(baseLang) ?: return@withTimeoutOrNull
             val bucketCount = stage2.loadBucketCount(baseLang)
             val missingBuckets = LinkedHashSet<String>()
 
             fun collectCandidates(candidates: List<String>) {
-                if (candidates.isEmpty() || lookupLocalStages(baseLang, candidates) != null) return
+                if (candidates.isEmpty() || lookupLocalStagesSelf(baseLang, candidates) != null)
+                    return
                 for (candidate in candidates) {
                     if (!bloom.mightContain(baseLang, candidate)) continue
                     val hex = VpackBucketKey.bucketHex(baseLang, candidate, bucketCount)
@@ -557,7 +596,7 @@ internal class PronunciationStoreInstance(
                         PronunciationTextNormalizer.lookupCandidates(span.token, baseLang)
                     if (
                         exactCandidates.isNotEmpty() &&
-                            lookupLocalStages(baseLang, exactCandidates) == null
+                            lookupLocalStagesSelf(baseLang, exactCandidates) == null
                     ) {
                         collectCandidates(exactCandidates)
                         val compoundParts =
@@ -583,6 +622,15 @@ internal class PronunciationStoreInstance(
         baseLang: String,
         candidates: List<String>,
     ): ResolvedPronunciationTerm? {
+        val human = lookupLocalStagesSelf(baseLang, candidates)
+        val studio = companionStudioStore?.lookupLocalStagesSelf(baseLang, candidates)
+        return mergeResolvedTerms(human, studio)
+    }
+
+    private fun lookupLocalStagesSelf(
+        baseLang: String,
+        candidates: List<String>,
+    ): ResolvedPronunciationTerm? {
         val core = loadCoreReader(baseLang)
         val bucketCount = stage2.loadBucketCount(baseLang)
         for (candidate in candidates) {
@@ -601,6 +649,40 @@ internal class PronunciationStoreInstance(
     }
 
     private suspend fun lookupCandidatesInternal(
+        baseLang: String,
+        candidates: List<String>,
+        allowNetwork: Boolean,
+    ): ResolvedPronunciationTerm? {
+        val studio = companionStudioStore
+        if (studio == null) {
+            return lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+        }
+        val human = lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+        val studioHit =
+            try {
+                studio.lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ex: Exception) {
+                android.util.Log.d(
+                    "PronunciationStore",
+                    "Studio lookup skipped: ${ex.javaClass.simpleName}",
+                )
+                null
+            }
+        return mergeResolvedTerms(human, studioHit)
+    }
+
+    private fun mergeResolvedTerms(
+        human: ResolvedPronunciationTerm?,
+        studio: ResolvedPronunciationTerm?,
+    ): ResolvedPronunciationTerm? {
+        if (human == null) return studio
+        if (studio == null) return human
+        return human.copy(clips = human.clips + studio.clips)
+    }
+
+    private suspend fun lookupCandidatesSelf(
         baseLang: String,
         candidates: List<String>,
         allowNetwork: Boolean,

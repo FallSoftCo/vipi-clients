@@ -16,7 +16,10 @@ internal data class ResolvedPronunciationClip(
     val audioBytes: ByteArray,
     val packKind: VpackPackKind,
     val language: String,
-)
+) {
+    val isStudioVoice: Boolean
+        get() = speaker.license == VpackLicense.STUDIO_VOICE
+}
 
 internal data class ResolvedPronunciationTerm(
     val term: VpackTerm,
@@ -70,6 +73,7 @@ internal data class StitchedHumanSpeech(
     val speakerName: String?,
     val humanWordCount: Int,
     val neuralFallbackCount: Int,
+    val studioWordCount: Int = 0,
 )
 
 internal sealed interface ResolvedSpanAudio {
