@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=881bd6fcded9';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=1b9ad19b0d79';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=ee7424cffdd3';
 
 export const CH_WEIGHTS = [55, 445, 420, 410, 410, 410, 450, 480, 500, 450, 480, 440, 400, 450, 560];
 export const N_CH = CH_WEIGHTS.length;
@@ -244,10 +244,15 @@ export function createChoreographer(zoomCanvases = null) {
   function globeFx(globeFxSlot, gVis, gRScale, baseScale, p, sweep, dirSign = 1, gFxFade = 1, vh = 0, portrait = false, gPanX = 0, gPanY = 0) {
     const d = cache();
     const fade = gVis ? (gRScale > 1.28 ? 1 - seg(gRScale, 1.28, 1.95) : 1) * clamp01(gFxFade) : 0;
+    const shown = gVis && fade > 0.01;
+    if (!shown) {
+      if (globeFxSlot) showEl(globeFxSlot, false, 0);
+      return;
+    }
     const fxY = gPanY + (portrait ? -vh * 0.04 : 0);
-    if (globeFxSlot) showEl(globeFxSlot, gVis && fade > 0.01, fade, `translate3d(${gPanX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.65, gRScale)).toFixed(3)})`);
-    if (d.orbit1) d.orbit1.setAttribute('transform', `rotate(${((p - 0.08) * 245 * dirSign).toFixed(1)} 600 365)`);
-    if (d.orbit2) d.orbit2.setAttribute('transform', `rotate(${(-(p - 0.08) * 180 * dirSign).toFixed(1)} 600 365)`);
+    if (globeFxSlot) showEl(globeFxSlot, true, fade, `translate3d(${gPanX.toFixed(1)}px, ${fxY.toFixed(1)}px, 0) scale(${(baseScale * Math.min(1.65, gRScale)).toFixed(3)})`);
+    if (d.orbit1) d.orbit1.style.transform = `rotate(${((p - 0.08) * 245 * dirSign).toFixed(1)}deg)`;
+    if (d.orbit2) d.orbit2.style.transform = `rotate(${(-(p - 0.08) * 180 * dirSign).toFixed(1)}deg)`;
     const pxL = lerp(-18 * dirSign, 16 * dirSign, sweep), pyL = lerp(14, -10, sweep);
     const pxR = lerp(20 * dirSign, -16 * dirSign, sweep), pyR = lerp(-12, 14, sweep);
     if (d.pillL) d.pillL.style.transform = `translate3d(${pxL.toFixed(1)}px, ${pyL.toFixed(1)}px, 0)`;
