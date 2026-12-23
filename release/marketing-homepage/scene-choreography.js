@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=59137d092f1c';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=ba69ba6af919';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=6123ad798fd4';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=cadf58e1c829';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -76,11 +76,11 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     gVis: false, gDive: 0, gAscent: 0, gSweep: 0, gDir: 1, gPanX: 0, gPanY: 0,
     gOp: 1, gFxFade: 1, groupOrigin: cfg.city, nycAnchor: null, destAnchor: null, hubAnchor: null, landAnchor: null,
   };
-  if (gPhase1 && p > ch(2.04) && p < ch(4.58)) {
+  if (gPhase1 && p > ch(2.04) && p < ch(4.92)) {
     const pullback = chSeg(p, 2, 0.38, 0.86);
     const pan0 = chSeg(p, 2, 0.54, 0.90);
     const pan = chSeg(p, 3, 0.00, 0.62);
-    const dive = chSeg(p, 4, 0.00, 0.44);
+    const dive = chSeg(p, 4, 0.00, 0.56);
     out.gVis = true;
     out.gDive = dive;
     out.gAscent = 1 - chSeg(p, 2, 0.38, 0.82);
@@ -98,7 +98,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gHl = chSeg(p, 2, 0.56, 0.88);
     out.gSweep = pan;
     out.gFxFade = chSeg(p, 2, 0.56, 0.86) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = 1 - chSeg(p, 4, 0.44, 0.58);
+    out.gOp = 1 - chSeg(p, 4, 0.72, 0.90);
     const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];

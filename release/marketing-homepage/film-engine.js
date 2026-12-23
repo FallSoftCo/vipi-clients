@@ -1,7 +1,7 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
 import { VipiGlobe } from './globe-renderer.js?v=761dcf2ad447';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=633e247071fa';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=4edefc37aad7';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, N_CH, ch, chOf, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=5fb0be269009';
 
 const MSG_TEXT = 'Grabbing coffee and bread on my way.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -230,9 +230,9 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const portalRes = choreo.portal(lyPortal, isoCityRig, homeRig, lyRoom, p, vw, vh, mobile, gs.destAnchor);
 
     // === Ch 5–10: Room (window-clipped Ch 5 & Ch 10 u>0.44) -> Decrypt -> Shallow/Deep + Voice -> Brain -> Group ===
-    const roomVis = p > ch(5.48) && p < ch(11.02);
+    const roomVis = p > ch(5.38) && p < ch(10.94);
     if (roomVis) {
-      const roomShown = p >= ch(5.54);
+      const roomShown = p >= ch(5.42);
       if (p >= ch(6.02) && p <= ch(10.40)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
       if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(6.00) && p <= ch(10.44) ? '1' : '0';

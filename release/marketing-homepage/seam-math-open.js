@@ -15,10 +15,10 @@ const DESK_IN_BAY_SCALE = 0.19;
 const BLOCK_NYC_SCALE = 0.04;
 
 const CITY_SPAWN_SCALE = 0.06;
-const CITY_PUSH_SCALE = 4.6;
-const HOME_MATCH_START = 0.96;
-const HOME_MATCH_MID = 1.44;
-const HOME_WIN_PUSH_SCALE = 15.0;
+const CITY_PUSH_SCALE = 6.8;
+const HOME_MATCH_START = 1.65;
+const HOME_MATCH_MID = 2.25;
+const HOME_WIN_PUSH_SCALE = 15.5;
 
 const clampPct = (v) => v.toFixed(2);
 
@@ -137,11 +137,11 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
   }
 }
 
-// Forward Ch 4-5 (beacon -> city -> lockstep townhouse -> 36x window push) & exact reverse palindrome Ch 10-11.
+// Forward Ch 4-5 (globe -> street grid -> city -> edge-to-edge townhouse -> window -> moving room) & reverse Ch 10-11.
 export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobile, destAnchor, h) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, setClip } = h;
   const lyPortal = d?.lyPortal || homeRig?.closest?.('#ly-portal') || isoCityRig?.closest?.('#ly-portal') || null;
-  if (p <= ch(4.24) || (p >= ch(6.02) && p <= ch(10.36)) || p >= ch(11.60)) {
+  if (p <= ch(4.16) || (p >= ch(6.02) && p <= ch(10.36)) || p >= ch(11.60)) {
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
     showEl(lyPortal, false, 0);
@@ -151,16 +151,17 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   }
 
   const forward = p < ch(8.0);
-  const enterT = forward ? chSeg(p, 4, 0.28, 0.62) : 1 - chSeg(p, 11, 0.28, 0.56);
-  const pushT = forward ? chSeg(p, 5, 0.00, 0.46) : 1 - seg(p, ch(10.88), ch(11.28));
-  const hPush = forward ? chSeg(p, 5, 0.46, 0.96) : 1 - chSeg(p, 10, 0.40, 0.92);
-  const curtT = forward ? chSeg(p, 5, 0.40, 0.68) : 1 - chSeg(p, 10, 0.62, 0.90);
+  // Continuous unbroken forward motion: globe dive -> city growth (4.18..4.86) -> house push (4.84..5.42) -> window push (5.42..5.96).
+  const enterT = forward ? chSeg(p, 4, 0.18, 0.86) : 1 - chSeg(p, 11, 0.28, 0.56);
+  const pushT = forward ? seg(p, ch(4.84), ch(5.42)) : 1 - seg(p, ch(10.88), ch(11.28));
+  const hPush = forward ? chSeg(p, 5, 0.42, 0.96) : 1 - chSeg(p, 10, 0.40, 0.92);
+  const curtT = forward ? chSeg(p, 5, 0.36, 0.66) : 1 - chSeg(p, 10, 0.62, 0.90);
 
-  // Lockstep overlap: city zooms 3.1x -> 4.6x while hero townhouse matches 0.96x -> 1.44x (zero void, zero pin stab).
-  const swapT = seg(pushT, 0.60, 0.96);
-  const cityOp = (enterT > 0.01 ? 1 : 0) * (1 - seg(pushT, 0.72, 1.00));
+  // Lockstep edge-to-edge handoff: city pushes past neighboring blocks (4.2x -> 6.8x) directly into full-bleed townhouse (1.65x -> 2.25x).
+  const swapT = seg(pushT, 0.66, 1.00);
+  const cityOp = (enterT > 0.01 ? 1 : 0) * (1 - seg(pushT, 0.78, 1.00));
   const homeFrameOut = 1 - seg(hPush, 0.84, 0.98);
-  const homeOp = seg(pushT, 0.58, 0.84) * homeFrameOut;
+  const homeOp = seg(pushT, 0.66, 0.88) * homeFrameOut;
   const anchorY = vh * (mobile ? 0.41 : 0.44);
 
   setClip(lyPortal, 'none');
@@ -176,7 +177,7 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
     isoCityRig.style.transformOrigin = CITY_ORIGIN;
     showEl(isoCityRig, enterT > 0.01 && cityOp > 0.004, cityOp, `translate3d(calc(-49.68% + ${cx.toFixed(1)}px), calc(-38.54% + ${cy.toFixed(1)}px), 0) scale(${citySc.toFixed(3)})`);
     if (d?.cityBeacon) {
-      const bOp = 1 - seg(pushT, 0.14, 0.48);
+      const bOp = 1 - seg(pushT, 0.20, 0.56);
       d.cityBeacon.style.opacity = bOp.toFixed(3);
     }
     if (d?.tram && cityOp > 0.004) {
@@ -199,7 +200,7 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
   if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.46) : p < ch(11.02)));
+  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.42) : p < ch(11.02)));
   const clipExpand = lerp(1.0, 2.2, seg(hPush, 0.82, 0.96));
   const roomClipped = shouldClip ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand) : false;
   return { roomClipped, homeScale };

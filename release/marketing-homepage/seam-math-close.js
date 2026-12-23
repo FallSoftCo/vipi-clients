@@ -13,26 +13,25 @@ const LOUPE_TARGETS = [
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-// Scale-invariant resting offset of an SVG target (in 900x720 profileRig) relative to rig center.
-function getRestingOffset(profileRig, targetEl, fallbackX, fallbackY) {
-  const rr = profileRig?.getBoundingClientRect?.(), sr = targetEl?.getBoundingClientRect?.();
-  if (rr && rr.width > 12 && rr.height > 12 && sr && sr.width > 4) {
-    const nx = (sr.left + sr.width * 0.5 - rr.left) / rr.width;
-    const ny = (sr.top + sr.height * 0.5 - rr.top) / rr.height;
-    return [(nx - 0.5) * (profileRig.offsetWidth || rr.width), (ny - 0.5) * (profileRig.offsetHeight || rr.height)];
-  }
-  return [fallbackX, fallbackY];
-}
+const DEG = Math.PI / 180;
+const SMARTPHONE_TILT_DEG = 22;
 
-// Palindromic Ch 5 -> Ch 6 (phone) -> Ch 7 (voice) -> Ch 8 (close-up golden brain) -> Ch 9 (group) -> Ch 10 (room pullback).
-export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h) {
-  const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
-  const [handX, handY] = getRestingOffset(profileRig, d?.readerPhone, -vw * 0.025, vh * 0.015);
-  // Head/brain in 900x720 is around (230, 183) -> normalized (-0.244, -0.246) from center.
+// Exact, rotation-invariant resting offset of #smartphone (center (417, 379) in 900x720) inside profileRig.
+function getRigMetrics(profileRig, vw, mobile) {
   const rigW = profileRig?.offsetWidth || (mobile ? Math.min(vw * 0.98, 410) : Math.min(560, vw * 0.84));
   const rigH = profileRig?.offsetHeight || rigW * 0.8;
-  const brainX = -0.22 * rigW;
-  const brainY = -0.17 * rigH;
+  return {
+    handX: (417 / 900 - 0.5) * rigW,
+    handY: (379 / 720 - 0.5) * rigH,
+    brainX: -0.22 * rigW,
+    brainY: -0.17 * rigH,
+  };
+}
+
+// Palindromic Ch 5 (parallax window entry) -> Ch 6 (leveled palm-to-phone) -> Ch 7 (voice) -> Ch 8 (brain) -> Ch 9 (group) -> Ch 10 (window pullback).
+export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h) {
+  const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
+  const { handX, handY, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
   const brainZoom = mobile ? BRAIN_ZOOM_MOBILE : BRAIN_ZOOM_DESKTOP;
 
   let camZoom = 1.0;
@@ -40,13 +39,16 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   let focusY = handY;
   let centerStrength = 0;
 
-  if (p < ch(6.00)) {
-    camZoom = 1.0;
-    centerStrength = 0;
+  if (p < ch(5.90)) {
+    // True 3D depth through the open townhouse window: room & reader gently move closer (0.76x -> 1.12x) as window rushes past!
+    const winEnter = chSeg(p, 5, 0.44, 0.90);
+    camZoom = logZoom(0.76, 1.12, winEnter);
+    centerStrength = winEnter * 0.14;
   } else if (p < ch(8.00)) {
-    const t = chSeg(p, 6, 0.00, 0.34);
-    camZoom = logZoom(1.0, PHONE_ZOOM, t);
-    centerStrength = t;
+    // Unbroken continuous dive straight from the window clearance (5.90) right into her palm (6.36) — zero pause!
+    const t = seg(p, ch(5.90), ch(6.36));
+    camZoom = logZoom(1.12, PHONE_ZOOM, t);
+    centerStrength = lerp(0.14, 1.0, t);
   } else if (p < ch(9.00)) {
     const t = chSeg(p, 8, 0.00, 0.36);
     camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
@@ -59,16 +61,27 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     focusX = lerp(brainX, handX, t);
     focusY = lerp(brainY, handY, t);
     centerStrength = 1.0;
+  } else if (p < ch(10.46)) {
+    const t = chSeg(p, 10, 0.14, 0.46);
+    camZoom = logZoom(PHONE_ZOOM, 1.08, t);
+    centerStrength = lerp(1.0, 0.12, t);
   } else {
-    const t = chSeg(p, 10, 0.14, 0.44);
-    camZoom = logZoom(PHONE_ZOOM, 1.0, t);
-    centerStrength = 1 - t;
+    // Mirror parallax depth as we pull back out through her window into the townhouse!
+    const winExit = chSeg(p, 10, 0.46, 0.92);
+    camZoom = logZoom(1.08, 0.76, winExit);
+    centerStrength = lerp(0.12, 0.0, winExit);
   }
 
-  // Rigidly locks focal point (hand phone or golden brain) cleanly into viewport center as camZoom climbs.
-  const rigShiftX = focusX * (1 - camZoom - centerStrength);
-  const rigShiftY = focusY * (1 - camZoom - centerStrength);
-  const camTf = `translate3d(calc(-50% + ${rigShiftX.toFixed(1)}px), calc(-50% + ${rigShiftY.toFixed(1)}px), 0) scale(${camZoom.toFixed(3)})`;
+  // Smoothly counter-rotate camera by -22deg as we dive into her palm so her tilted #smartphone levels upright to 0deg!
+  const levelT = seg(camZoom, 1.7, 4.8);
+  const camRot = -SMARTPHONE_TILT_DEG * levelT;
+  const rad = camRot * DEG;
+  const cosR = Math.cos(rad), sinR = Math.sin(rad);
+
+  // Focal-locked transform: (focusX, focusY) stays anchored cleanly through zoom AND rotation.
+  const anchorShiftX = focusX * (1 - centerStrength);
+  const anchorShiftY = focusY * (1 - centerStrength);
+  const camTf = `translate3d(calc(-50% + ${anchorShiftX.toFixed(1)}px), calc(-50% + ${anchorShiftY.toFixed(1)}px), 0) rotate(${camRot.toFixed(2)}deg) scale(${camZoom.toFixed(3)}) translate3d(${(-focusX).toFixed(1)}px, ${(-focusY).toFixed(1)}px, 0)`;
 
   // Optical rack-focus: smoothly defocus & clear the room to a pure studio canvas (opacity 0) once inside the phone screen,
   // then rack crisply back into focus on Ch 8 (brain) and Ch 10 (window pullback) so interfaces have zero background clutter.
@@ -81,9 +94,9 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   showEl(roomBackdrop, bgOp > 0.004, bgOp, camTf);
   showEl(profileRig, bgOp > 0.004, bgOp, camTf);
 
-  // Fade the tilted portrait SVG #smartphone out cleanly as #phone-deck takes over (zero double-phone overlap!).
+  // Fade the SVG #smartphone bezel smoothly out once the leveled #phone-deck seamlessly covers it.
   if (d?.readerPhone) {
-    const svgPhoneOp = 1 - seg(camZoom, 2.3, 3.6);
+    const svgPhoneOp = 1 - seg(camZoom, 2.8, 4.2);
     d.readerPhone.style.opacity = svgPhoneOp.toFixed(3);
   }
 
@@ -98,18 +111,21 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   const baseX = mobile ? 0 : lerp(0, -206, pipOpen);
   const baseY = mobile ? lerp(0, shortMob ? -112 : -154, pipOpen) : 0;
   const pipScale = mobile ? lerp(1.0, shortMob ? 0.76 : 0.80, pipOpen) : lerp(1.0, 0.92, pipOpen);
-  const topDelta = (mobile ? -0.03 : -0.01) * vh;
-  // Track the exact transformed screen position of #smartphone so #phone-deck stays locked on her hand (never crosses her face!).
-  const phoneScreenX = rigShiftX + handX * camZoom;
-  const phoneScreenY = rigShiftY + handY * camZoom;
-  const deckReady = seg(camZoom, 2.25, PHONE_ZOOM);
+  const topDelta = (mobile ? -0.02 : -0.005) * vh;
+
+  // Sub-pixel exact screen position & angle of #smartphone in her palm through zoom + camera leveling!
+  const relX = (handX - focusX) * camZoom;
+  const relY = (handY - focusY) * camZoom;
+  const phoneScreenX = anchorShiftX + (relX * cosR - relY * sinR);
+  const phoneScreenY = anchorShiftY + (relX * sinR + relY * cosR);
+  const deckReady = seg(camZoom, 2.4, PHONE_ZOOM);
   const dX = phoneScreenX + baseX;
   const dY = phoneScreenY + topDelta * (1 - deckReady) + baseY;
-  const dRot = lerp(22, 0, seg(camZoom, 2.25, 5.0));
-  const phoneVis = camZoom >= 2.30;
-  const phoneOp = phoneVis ? seg(camZoom, 2.30, 3.85) : 0;
+  const dRot = SMARTPHONE_TILT_DEG + camRot; // Matches #smartphone's exact on-screen tilt (22 -> 0deg)!
+  const phoneVis = camZoom >= 2.35;
+  const phoneOp = phoneVis ? seg(camZoom, 2.35, 3.85) : 0;
   const phoneScale = clamp(camZoom / PHONE_ZOOM, 0.24, 1.0) * pipScale;
-  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(1)}deg) scale(${phoneScale.toFixed(3)})`);
+  showEl(phoneDeck, phoneVis && phoneOp > 0.004, phoneOp, `translate3d(calc(-50% + ${dX.toFixed(1)}px), calc(-50% + ${dY.toFixed(1)}px), 0) rotate(${dRot.toFixed(2)}deg) scale(${phoneScale.toFixed(3)})`);
 
   if (d?.voiceBridge) {
     d.voiceBridge.style.opacity = clamp01(pipOpen * 1.35).toFixed(3);
