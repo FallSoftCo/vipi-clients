@@ -1,9 +1,9 @@
 /* Master 15-Chapter Palindromic Scroll Film Engine — inline SVG loader + pure 1:1 scroll choreography */
-import { VipiGlobe } from './globe-renderer.js?v=e745056e14fb';
+import { VipiGlobe } from './globe-renderer.js?v=8409d223b7b8';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
-import { createZoomCanvases } from './zoom-canvas.js?v=a100076837f6';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=9234b6ba6517';
+import { createZoomCanvases } from './zoom-canvas.js?v=9355bfcade5e';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=b5a1acc1b9ce';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';

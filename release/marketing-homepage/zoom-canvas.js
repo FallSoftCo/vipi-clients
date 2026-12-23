@@ -90,7 +90,7 @@ export function createZoomCanvases({ blockCanvas, homeCanvas, roomCanvas, reduce
     if (!sized?.ctx) return false;
     const { ctx } = sized;
     ctx.clearRect(0, 0, vw, vh);
-    const baseW = mobile ? Math.min(vw * 1.28, 580) : Math.min(1060, vw * 0.94, Math.max(240, vh - 190) * 1.56);
+    const baseW = mobile ? Math.min(vw * 1.38, 620) : Math.min(1220, vw * 0.96, Math.max(240, vh - 155) * 1.56);
     const baseH = baseW * (820 / 1280);
     const dw = baseW * scale;
     const dh = baseH * scale;
@@ -105,7 +105,7 @@ export function createZoomCanvases({ blockCanvas, homeCanvas, roomCanvas, reduce
   }
 
   function homeRect(vw, vh, mobile, tx, ty, scale) {
-    const baseW = mobile ? Math.min(vw * 1.32, 580) : Math.min(940, vw * 0.92, Math.max(240, vh - 185) * 1.31);
+    const baseW = mobile ? Math.min(vw * 1.40, 620) : Math.min(1080, vw * 0.95, Math.max(240, vh - 150) * 1.31);
     const baseH = baseW * (840 / 1100);
     const dw = baseW * scale;
     const dh = baseH * scale;
@@ -137,7 +137,7 @@ export function createZoomCanvases({ blockCanvas, homeCanvas, roomCanvas, reduce
     if (!sized?.ctx) return false;
     const { ctx } = sized;
     ctx.clearRect(0, 0, vw, vh);
-    const baseW = mobile ? Math.min(vw * 1.58, 680) : Math.min(1180, vw * 0.96, Math.max(240, vh - 190) * 1.66);
+    const baseW = mobile ? Math.min(vw * 1.66, 720) : Math.min(1320, vw * 0.98, Math.max(240, vh - 150) * 1.66);
     const baseH = baseW * (840 / 1400);
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, op));
