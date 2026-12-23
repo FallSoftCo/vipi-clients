@@ -14,8 +14,8 @@ const DESK_IN_BAY_SCALE = 0.19;
 const BLOCK_NYC_SCALE = 0.04;
 
 // Exact structural mirror of Ch 2 for the townhouse portal:
-// Room scales 1.0 <-> 0.14 bolted inside the window glass while townhouse scales 13.5 <-> 1.0 <-> 0.045 straight onto the live globe!
-const HOME_START_SCALE = 13.5;
+// Cap peak scale at 8.5x (2.5x smaller GPU footprint) & reset to scale(1) when hidden so Chrome never evicts tiles on Ch 10 pullback.
+const HOME_START_SCALE = 8.5;
 const ROOM_IN_WIN_SCALE = 0.14;
 const HOME_GLOBE_SCALE = 0.045;
 
@@ -144,19 +144,20 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
     showEl(lyPortal, false, 0);
-    showEl(homeRig, false, 0);
+    // Reset to scale(1) when hidden so Chromium never keeps an evicted multi-megapixel GPU layer across Ch 6-9.
+    showEl(homeRig, false, 0, 'translate3d(-40.52%, -49.07%, 0) scale(1)');
     return { active: false, roomClipped: false, roomScale: 1, tx: 0, ty: 0, roomOp: 1 };
   }
 
   const forward = p < ch(8.0);
-  // pullA = 0 at full room (13.5x townhouse), pullA = 1 at full townhouse (1.0x)
+  // pullA = 0 at full room (8.5x townhouse), pullA = 1 at full townhouse (1.0x)
   // pullB = 0 at full townhouse (1.0x), pullB = 1 at tiny globe speck (0.045x on destAnchor)
   const pullB = forward ? 1 - chSeg(p, 4, 0.16, 0.96) : seg(p, ch(10.96), ch(11.54));
   const pullA = forward ? 1 - chSeg(p, 5, 0.00, 0.92) : chSeg(p, 10, 0.36, 0.96);
   const curtT = forward ? seg(p, ch(4.78), ch(5.32)) : 1 - seg(p, ch(10.76), ch(11.16));
 
-  // Identical fade edges to Ch 2: soft reveal only when walls are offscreen (pullA < 0.08) and fade only when tiny speck on globe (pullB > 0.78).
-  const frameIn = seg(pullA, 0.00, 0.08);
+  // Reveal townhouse cleanly once walls enter safe raster scale (pullA >= 0.04) and fade only at final tiny globe speck.
+  const frameIn = seg(pullA, 0.04, 0.16);
   const speckFade = 1 - seg(pullB, 0.78, 0.94);
   const homeOp = frameIn * speckFade;
 
@@ -175,11 +176,14 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
 
   if (homeRig) {
     homeRig.style.transformOrigin = HOME_WIN_ORIGIN;
+    const hVis = homeOp > 0.002;
     showEl(
       homeRig,
-      homeOp > 0.002,
+      hVis,
       homeOp,
-      `translate3d(calc(-40.52% + ${tx.toFixed(1)}px), calc(-49.07% + ${ty.toFixed(1)}px), 0) scale(${homeScale.toFixed(3)})`,
+      hVis
+        ? `translate3d(calc(-40.52% + ${tx.toFixed(1)}px), calc(-49.07% + ${ty.toFixed(1)}px), 0) scale(${homeScale.toFixed(3)})`
+        : 'translate3d(-40.52%, -49.07%, 0) scale(1)',
     );
   }
   const homeSvg = d?.homeSvg || homeRig?.querySelector?.('svg');
@@ -191,9 +195,9 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
   if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  // Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip; gently clear as walls leave viewport (pullA < 0.14).
-  const clipExpand = lerp(2.2, 1.0, seg(pullA, 0.02, 0.14));
-  const roomClipped = Boolean(lyRoom && homeSvg && pullA > 0.01)
+  // Clip #ly-room strictly to the transformed SVG glass panes of #hero-win-clip; gently clear as walls leave viewport (pullA < 0.18).
+  const clipExpand = lerp(2.8, 1.0, seg(pullA, 0.04, 0.18));
+  const roomClipped = Boolean(lyRoom && homeSvg && pullA > 0.04)
     ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand)
     : false;
   if (!roomClipped && lyRoom) lyRoom.style.clipPath = 'none';

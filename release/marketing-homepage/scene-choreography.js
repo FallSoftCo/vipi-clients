@@ -1,5 +1,5 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=fd21840f7bf3';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=5020083c73b9';
 import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=7b1f6f7c8f9c';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
@@ -39,16 +39,16 @@ export const CAPTIONS = [
   ['Text like you always do.', 'Write in your own language. Your phone encrypts every word before it sends.'],
   ['Your messages stay yours.', 'End-to-end encrypted before they ever leave your hands.'],
   ['Private across 55 languages.', 'Not even Vipi can read what you send.'],
-  ['No strangers. Just your people.', 'Learn a new language with the friends you already text every day.'],
-  ['Zero ads. Zero tracking.', 'Your conversations are never mined or sold.'],
+  ['Learn with friends you know.', 'No awkward language-exchange strangers. Just your real chats.'],
+  ['No ads or tracking.', 'Your conversations are never mined or sold.'],
   ['Readable only on their phone.', 'Your message arrives intact and unlocks privately for them.'],
-  ['Learn from real native voices.', 'Start with a few translated words, or read the full message—and tap any word to hear it.'],
-  ['Words stick when you care.', 'You acquire a language faster in real conversations than in flashcards.'],
-  ['Group chats work the same way.', 'Send voice notes and photos while everyone learns the language they want.'],
+  ['Learn from real native voices.', 'Start with a few translated words, or read the whole message. Tap any word to hear it.'],
+  ['Real chats make words stick.', 'You remember words faster from friends than from flashcards.'],
+  ['Group chats work the same way.', 'Plan a trip with voice notes and photos while everyone learns their own language.'],
   ['Every friend stays private.', 'Each person in the group receives their own encrypted message.'],
-  ['One chat, any mix of languages.', 'Friends across the world, all learning at their own pace.'],
-  ['Bring the real world into chat.', 'Share a photo from anywhere—a street sign, a menu, a table.'],
-  ['Learn from real photos and menus.', 'Tap anything in a picture to read and hear what it’s called.'],
+  ['One group, any mix of languages.', 'Friends across the world, all learning at their own pace.'],
+  ['Learn from real photos.', 'Share a menu, a street sign, or a café table from your trip.'],
+  ['Tap anything in a photo.', 'See what it is called and hear a native speaker say it.'],
   ['', ''],
 ];
 

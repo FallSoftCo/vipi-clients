@@ -133,7 +133,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .reader-brain-slot { position: absolute; left: 50%; top: 44%; z-index: 2; width: min(560px, 84vw, calc((100svh - 180px) * 0.96)); aspect-ratio: 900 / 720; transform-origin: center center; will-change: transform, opacity; }
 
 .phone-deck-3d { position: absolute; left: 50%; top: 44%; z-index: 6; will-change: transform, opacity; }
-.phone-chassis { position: relative; width: min(504px, 88vw, calc(58svh * 1.48)); padding: 15px 12px 14px; border-radius: 2.05rem; background: var(--bezel); box-shadow: 0 28px 54px -22px rgba(46, 29, 44, 0.34); }
+.phone-chassis { position: relative; width: min(504px, 88vw, calc(58svh * 1.48)); padding: 15px 12px 14px; border-radius: 1.95rem; background: var(--bezel); box-shadow: 0 18px 34px -18px rgba(46, 29, 44, 0.26); }
 .chassis-notch { display: block; width: 68px; height: 5px; margin: 0 auto 11px; border-radius: 999px; background: rgba(255, 248, 237, 0.30); }
 .phone-screen--nav { position: relative; height: 302px; border-radius: 1.4rem; background: var(--surface); color: var(--ink); overflow: hidden; }
 .nav-card { position: absolute; inset: 0; padding: 1.2rem 1.3rem; display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; }
@@ -149,7 +149,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .dm-foot-row { display: flex; align-items: center; justify-content: space-between; margin-top: 0.65rem; }
 .phone-foot { font-size: 0.86rem; font-weight: 600; color: var(--sage); }
 .react-chip { padding: 0.16rem 0.6rem; border-radius: 999px; background: var(--surface-alt); color: var(--berry); font-size: 0.92rem; font-weight: 700; opacity: 0; }
-.tap-ring { position: absolute; left: 48%; top: 52%; width: 4.8rem; height: 4.8rem; margin: -2.4rem 0 0 -2.4rem; border-radius: 50%; border: 2.5px solid var(--berry); opacity: 0; pointer-events: none; }
+.tap-ring { display: none; }
 .grp-peek { font-size: 0.84rem; color: var(--muted); padding: 0.34rem 0.72rem; border-radius: 0.7rem; background: var(--surface-alt); }
 .grp-vn { display: flex; align-items: center; gap: 0.52rem; padding: 0.46rem 0.72rem; border-radius: 0.78rem; background: var(--surface-alt); will-change: transform, opacity; }
 .vn-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--berry); flex: none; }
@@ -160,12 +160,9 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .grp-photo img { width: 100%; height: 100%; object-fit: cover; }
 .grp-send { position: absolute; right: 0.5rem; bottom: 0.5rem; }
 
-/* Voice Studio PiP card pairing scene-06-voice-studio.svg + sound-wave bridge */
-.voice-bridge { position: absolute; left: calc(100% - 2px); top: 50%; width: 32px; height: 48px; margin-top: -24px; pointer-events: none; opacity: 0; z-index: 5; }
-.voice-bridge .bridge-wave { fill: none; stroke: var(--berry); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; }
-.voice-bridge .bridge-wave--soft { stroke: var(--sage); stroke-width: 1.8; }
-.voice-bridge .bridge-node { fill: var(--gold); stroke: var(--ink); stroke-width: 1.2; }
-.pip-card { position: absolute; left: calc(100% + 28px); top: 50%; width: 388px; padding: 0.8rem; border-radius: 1.3rem; background: var(--surface); box-shadow: 0 24px 48px -20px rgba(46, 29, 44, 0.30), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
+/* Voice Studio PiP card pairing cleanly beside the phone (no gimmicky squiggle bridge) */
+.voice-bridge { display: none; }
+.pip-card { position: absolute; left: calc(100% + 22px); top: 50%; width: 388px; padding: 0.8rem; border-radius: 1.2rem; background: var(--surface); box-shadow: 0 18px 34px -18px rgba(46, 29, 44, 0.24), inset 0 0 0 1px var(--hairline); transform-origin: left center; will-change: transform, opacity; }
 .voice-studio-slot { width: 100%; aspect-ratio: 560 / 360; border-radius: 0.85rem; overflow: hidden; margin-bottom: 0.55rem; }
 .pip-body { padding: 0 0.25rem 0.1rem; }
 .pip-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }

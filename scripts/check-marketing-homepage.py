@@ -653,7 +653,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                         errors.append(f"{label}: sticky portal ghost at {after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
                 if "100%" in states["ch6_dec"]["recState"]:
                     errors.append(f"{label}: recState showed 100% during scramble: {states['ch6_dec']['recState']!r}")
-                if states["ch6_en"]["rec"] != "Grabbing coffee and bread on my way.":
+                if states["ch6_en"]["rec"] != "See you in Madrid! Save me coffee and bread.":
                     errors.append(f"{label}: Ch 6 plain English hold wrong: {states['ch6_en']['rec']!r}")
                 if "コーヒー" not in states["ch7_sh"]["rec"] or states["ch7_sh"]["pipOp"] < 0.95:
                     errors.append(f"{label}: Ch 7 Shallow/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
