@@ -2,7 +2,7 @@
 import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=8bcc282f278c';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=d5769230a6c1';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -196,8 +196,13 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const { beat, u } = captionBeatOf(p);
     if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
     if (capBox) {
-      const capOp = beat === 0 || beat === CAPTION_SPANS.length - 1 ? 0 : seg(u, 0.04, 0.14) * (1 - seg(u, 0.90, 0.99));
+      const capOp = beat === 0
+        ? 0
+        : beat === CAPTION_SPANS.length - 1
+          ? chSeg(p, 14, 0.52, 0.68)
+          : seg(u, 0.04, 0.14) * (1 - seg(u, 0.90, 0.99));
       capBox.style.opacity = capOp.toFixed(3);
+      capBox.classList.toggle('is-finale', beat === CAPTION_SPANS.length - 1);
     }
     if (rail) {
       const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 14, 0.00, 0.14));
@@ -206,11 +211,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     }
     if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
     if (scrollHint) scrollHint.style.opacity = String(clamp01(1 - p / ch(0.75)));
-    const fabShown = p > ch(1.12) && p < ch(14.34);
+    const fabShown = p > ch(1.12) && p < ch(14.52);
     if (fab) fab.classList.toggle('is-shown', fabShown);
     if (langSwitch) {
       langSwitch.classList.toggle('has-fab', fabShown);
-      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.18));
+      langSwitch.classList.toggle('is-hidden-finale', p >= ch(14.48));
     }
 
     // === Globe state first (Phase 1: Ch 2–4 localized origin ascent + flight, Phase 2: Ch 11–12 pullback + worldwide fan-out + Madrid dive) ===

@@ -655,8 +655,12 @@ def runtime_checks() -> tuple[list[str], dict]:
                 ):
                     if states[ck]["capOp"] < 0.98:
                         errors.append(f"{label}: caption not settled at {ck} (capOp={states[ck]['capOp']})")
-                if states["hero"]["capOp"] > 0.01 or states["ch14_fin"]["capOp"] > 0.01:
-                    errors.append(f"{label}: caption leaked onto hero/finale")
+                if states["hero"]["capOp"] > 0.01:
+                    errors.append(f"{label}: caption leaked onto hero")
+                if states["ch14_fin"]["capOp"] < 0.98 or states["ch14_fin"]["capTitle"] != "Use it in the real world.":
+                    errors.append(f"{label}: top finale headline missing at ch14_fin (op={states['ch14_fin']['capOp']}, title={states['ch14_fin']['capTitle']!r})")
+                if states["ch14_fin"]["capTop"] > vh * 0.22:
+                    errors.append(f"{label}: 'Use it in the real world.' must sit at top (capTop={states['ch14_fin']['capTop']}, vh={vh})")
                 if states["ch4_city"]["homeVis"] != "visible" or not el_vis_above(states["ch4_city"]["globeState"], 0.95):
                     errors.append(f"{label}: townhouse/globe lockstep missing at ch4_city (home={states['ch4_city']['homeVis']}, globe={states['ch4_city']['globeState']})")
                 if states["ch5_home"]["homeVis"] != "visible":

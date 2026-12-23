@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
 import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=ed88345866c8';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=942965bcb58e';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=91e65f1d2051';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -95,7 +95,7 @@ export const CAPTIONS = [
   ['Encrypted separately for each friend.', 'Each person in the group gets their own encrypted copy, translated on their device.'],
   ['Learn vocabulary from shared photos too.', 'When someone sends a photo in a chat, Vipi helps you learn the words inside it.'],
   ['Tap objects and text in any photo.', 'Vipi detects objects and text on your phone, translates them, and plays pronunciation.'],
-  ['', ''],
+  ['Use it in the real world.', ''],
 ];
 
 const LOUPE_KEYS = ['plant', 'coffee', 'bread', 'book'];

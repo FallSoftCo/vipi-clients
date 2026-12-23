@@ -220,8 +220,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .side-sub { margin-top: 0.14rem; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
 .script-strip { margin-top: 0.25rem; font-size: clamp(0.72rem, 1vw, 0.88rem); color: var(--ink); opacity: 0.82; line-height: 1.48; }
 
-/* Beat 12: GRAND FINALE — Full-Bleed Sunlit Madrid Café Photograph + Multilingual Speech Bubbles */
-.layer--finale { z-index: 15; overflow: hidden; background: #3b2a1e; }
+/* Beat 12: GRAND FINALE — Full-Bleed Sunlit Madrid Café + Multilingual Speech Bubbles */
+.layer--finale { z-index: 15; overflow: hidden; background: var(--bg); }
 .cafe-finale-stage { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform, opacity; }
 .cafe-photo-wrap { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cafe-vector-wrap { z-index: 1; opacity: 0; will-change: opacity; }
@@ -246,12 +246,16 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   58% { transform: translate3d(0, -7px, 0) scale(1.20); }
   100% { transform: translate3d(0, -2px, 0) scale(1.08); }
 }
-.finale-cta { position: absolute; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.28rem; width: min(640px, 94vw); padding: 0.72rem 1.25rem 0.65rem; border-radius: 1.15rem; background: var(--bg); box-shadow: var(--shadow), inset 0 0 0 1px var(--hairline); text-align: center; pointer-events: auto; }
-.finale-cta h2 { font-size: clamp(1.52rem, 2.4vw, 2.02rem); line-height: 1.04; color: var(--ink); }
-.finale-cta p { font-size: 0.86rem; color: var(--muted); }
-.finale-cta .store-row { margin-top: 0.22rem; gap: 0.65rem; }
-.finale-cta .store-btn { min-height: 50px; padding: 0.62rem 1.2rem; }
-.finale-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.22rem 0.9rem; margin-top: 0.18rem; font-size: 0.76rem; color: var(--muted); }
+.finale-cta { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.42rem; width: 100%; padding: 0.85rem clamp(1rem, 3.5vw, 2.5rem) max(0.75rem, env(safe-area-inset-bottom)); border-radius: 0; border-top: 1px solid var(--hairline); background: var(--bg); box-shadow: none; text-align: left; pointer-events: auto; }
+.finale-bar-inner { width: min(1080px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; flex-wrap: wrap; }
+.finale-brand-lockup { display: flex; align-items: center; gap: 0.78rem; }
+.finale-logo { width: 2.65rem; height: 2.65rem; flex: none; }
+.finale-brand-text { display: flex; flex-direction: column; line-height: 1.08; }
+.finale-brand-name { font-size: clamp(1.48rem, 2.2vw, 1.88rem); line-height: 1; color: var(--ink); }
+.finale-tagline { margin-top: 0.14rem; font-size: clamp(0.92rem, 1.25vw, 1.04rem); font-weight: 600; color: var(--berry); }
+.finale-cta .store-row { margin-top: 0; gap: 0.65rem; justify-content: flex-end; }
+.finale-cta .store-btn { min-height: 48px; padding: 0.58rem 1.15rem; }
+.finale-links { width: min(1080px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.22rem 0.95rem; padding-top: 0.32rem; border-top: 1px solid var(--hairline); font-size: 0.76rem; color: var(--muted); }
 .finale-links a, .footer-btn { color: var(--muted); text-decoration: none; border: 0; background: transparent; padding: 0; font-size: inherit; }
 .finale-links a:hover, .footer-btn:hover { color: var(--berry); text-decoration: underline; }
 
@@ -270,6 +274,8 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .film-caption { position: absolute; left: 50%; top: max(0.85rem, env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%); width: min(740px, calc(100% - 10rem)); padding: 0.42rem 1.05rem 0.48rem; border-radius: 0.9rem; background: var(--bg); text-align: center; pointer-events: none; z-index: 25; opacity: 0; }
 .film-caption h2 { font-size: clamp(1.38rem, 2.25vw, 1.96rem); line-height: 1.08; color: var(--ink); }
 .film-caption p { margin-top: 0.22rem; font-size: clamp(0.95rem, 1.18vw, 1.08rem); color: var(--ink); opacity: 0.84; }
+.film-caption p:empty { display: none; }
+.film-caption.is-finale { width: auto; max-width: calc(100% - 8rem); padding: 0.42rem 1.25rem; }
 .film-rail { position: fixed; right: max(0.75rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 26; display: flex; flex-direction: column; align-items: center; gap: 0.44rem; }
 .rail-track { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--hairline); transform: translateX(-50%); z-index: -1; overflow: hidden; }
 .rail-fill { display: block; width: 100%; height: 100%; background: var(--berry); transform-origin: top center; transform: scaleY(0); }
@@ -313,12 +319,12 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .credit-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.2rem 0.8rem; padding: 0.34rem 0; border-bottom: 1px solid var(--hairline); font-size: 0.82rem; }
 
 @media (max-height: 780px) and (min-width: 769px) {
-  .finale-cta { bottom: 0.45rem; gap: 0.18rem; padding: 0.56rem 1.05rem 0.52rem; }
-  .finale-cta h2 { font-size: 1.52rem; }
-  .finale-cta p { font-size: 0.8rem; }
-  .finale-cta .store-row { margin-top: 0.14rem; }
-  .finale-cta .store-btn { min-height: 46px; padding: 0.5rem 0.98rem; }
-  .finale-links { margin-top: 0.1rem; font-size: 0.72rem; }
+  .finale-cta { gap: 0.3rem; padding: 0.62rem clamp(1rem, 3vw, 2rem) 0.55rem; }
+  .finale-logo { width: 2.25rem; height: 2.25rem; }
+  .finale-brand-name { font-size: 1.44rem; }
+  .finale-tagline { font-size: 0.86rem; }
+  .finale-cta .store-btn { min-height: 44px; padding: 0.46rem 0.96rem; }
+  .finale-links { padding-top: 0.24rem; font-size: 0.72rem; }
 }
 
 @media (max-width: 1120px) {
@@ -424,18 +430,22 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .f-obj-tag { padding: 0.36rem 0.68rem; font-size: 0.92rem; border-radius: 0.52rem; }
   .f-obj-tag span { font-size: 0.76rem; }
 
-  /* Beat 12: Full-bleed vertical portrait Madrid café filling edge-to-edge right into Finale CTA (zero empty middle gap) */
-  .layer--finale { background: #3b2a1e; }
-  .cafe-finale-stage { position: absolute; left: 50%; top: 0; right: auto; bottom: auto; width: max(100vw, calc(68svh * 0.75)); height: auto; aspect-ratio: 3 / 4; transform: translate3d(-50%, 0, 0); transform-origin: 50% 50%; }
+  /* Beat 12: Full-width vertical portrait Madrid café resting cleanly on the bottom brand bar (zero horizontal bubble clipping, zero dark gap) */
+  .layer--finale { background: var(--bg); }
+  .cafe-finale-stage { position: absolute; left: 50%; top: auto; right: auto; bottom: 168px; width: 100vw; max-width: 520px; height: auto; aspect-ratio: 3 / 4; transform: translate3d(-50%, 0, 0); transform-origin: 50% 50%; }
   .cafe-photo { object-fit: cover; object-position: 50% 50%; }
   .cafe-finale-slot { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cafe-finale-slot > svg { width: 100%; height: 100%; }
-  .finale-cta { bottom: max(0.75rem, env(safe-area-inset-bottom)); gap: 0.42rem; width: min(378px, 94vw); padding: 0.78rem 0.95rem 0.72rem; }
-  .finale-cta h2 { font-size: 1.98rem; line-height: 1.03; }
-  .finale-cta p { font-size: 0.92rem; color: var(--ink); opacity: 0.86; }
-  .finale-cta .store-row { flex-direction: column; align-items: stretch; width: 100%; max-width: 332px; gap: 0.54rem; margin-top: 0.25rem; }
-  .finale-cta .store-btn { justify-content: center; min-height: 52px; padding: 0.72rem 1.15rem; }
-  .finale-links { max-width: 356px; gap: 0.34rem 0.78rem; margin-top: 0.22rem; font-size: 0.78rem; }
+  .finale-cta { left: 0; right: 0; bottom: 0; width: 100%; gap: 0.5rem; padding: 0.82rem 0.95rem max(0.75rem, env(safe-area-inset-bottom)); text-align: center; }
+  .finale-bar-inner { flex-direction: column; align-items: center; gap: 0.62rem; }
+  .finale-brand-lockup { justify-content: center; gap: 0.62rem; }
+  .finale-logo { width: 2.25rem; height: 2.25rem; }
+  .finale-brand-text { text-align: left; }
+  .finale-brand-name { font-size: 1.42rem; }
+  .finale-tagline { font-size: 0.88rem; }
+  .finale-cta .store-row { flex-direction: row; flex-wrap: nowrap; justify-content: center; width: 100%; max-width: 374px; gap: 0.55rem; }
+  .finale-cta .store-btn { flex: 1; min-width: 0; justify-content: center; min-height: 50px; padding: 0.62rem 0.7rem; white-space: nowrap; }
+  .finale-links { max-width: 100%; gap: 0.28rem 0.72rem; padding-top: 0.4rem; font-size: 0.75rem; }
 
   /* Mobile chrome, top eye-level caption, bottom thumb-zone language picker & footer grid */
   .film-bar { padding: 0.6rem 0.85rem; }
@@ -446,6 +456,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .film-rail { display: none; }
   .film-caption { width: calc(100% - 1.5rem); top: 2.95rem; bottom: auto; padding: 0.32rem 0.65rem 0.38rem; }
+  .film-caption.is-finale { width: auto; max-width: calc(100% - 1.5rem); padding: 0.34rem 0.9rem; white-space: nowrap; }
   .film-caption h2 { font-size: 1.46rem; line-height: 1.08; }
   .film-caption p { font-size: 0.94rem; line-height: 1.32; }
   .download-fab { right: 50%; transform: translate3d(50%, 12px, 0); bottom: max(0.85rem, env(safe-area-inset-bottom)); padding: 0.36rem; gap: 0.44rem; }
@@ -507,12 +518,15 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
   .lang-btn { min-height: 32px; padding: 0.24rem 0.54rem; font-size: 0.76rem; }
   .download-fab { bottom: max(0.65rem, env(safe-area-inset-bottom)); padding: 0.28rem; }
   .fab-btn { min-height: 44px; min-width: 110px; padding: 0.5rem 0.88rem; font-size: 0.86rem; }
-  .finale-cta { bottom: max(0.55rem, env(safe-area-inset-bottom)); gap: 0.28rem; padding: 0.62rem 0.85rem 0.56rem; }
-  .finale-cta h2 { font-size: 1.72rem; }
-  .finale-cta p { font-size: 0.84rem; }
-  .finale-cta .store-row { gap: 0.42rem; margin-top: 0.14rem; }
-  .finale-cta .store-btn { min-height: 46px; padding: 0.54rem 0.95rem; }
-  .finale-links { font-size: 0.72rem; gap: 0.2rem 0.65rem; margin-top: 0.12rem; }
+  .cafe-finale-stage { bottom: 138px; }
+  .finale-cta { gap: 0.34rem; padding: 0.6rem 0.75rem max(0.55rem, env(safe-area-inset-bottom)); }
+  .finale-bar-inner { gap: 0.42rem; }
+  .finale-logo { width: 1.95rem; height: 1.95rem; }
+  .finale-brand-name { font-size: 1.24rem; }
+  .finale-tagline { font-size: 0.8rem; }
+  .finale-cta .store-row { gap: 0.44rem; }
+  .finale-cta .store-btn { min-height: 44px; padding: 0.48rem 0.48rem; }
+  .finale-links { font-size: 0.7rem; gap: 0.18rem 0.6rem; padding-top: 0.28rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
