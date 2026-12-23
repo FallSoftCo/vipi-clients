@@ -140,11 +140,11 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   const lyPortal = d?.lyPortal || homeRig?.closest?.('#ly-portal') || null;
   if (isoCityRig) showEl(isoCityRig, false, 0);
 
-  if (p <= ch(4.14) || (p >= ch(5.96) && p <= ch(10.34)) || p >= ch(11.58)) {
+  if (p <= ch(4.14) || (p >= ch(5.96) && p <= ch(10.66)) || p >= ch(11.58)) {
     setClip(lyPortal, 'none');
     setClip(homeRig, 'none');
     showEl(lyPortal, false, 0);
-    // Reset to scale(1) when hidden so Chromium never keeps an evicted multi-megapixel GPU layer across Ch 6-9.
+    // Reset to scale(1) when hidden so Chromium never keeps an evicted multi-megapixel GPU layer across Ch 6-10.
     showEl(homeRig, false, 0, 'translate3d(-40.52%, -49.07%, 0) scale(1)');
     return { active: false, roomClipped: false, roomScale: 1, tx: 0, ty: 0, roomOp: 1 };
   }
@@ -152,9 +152,9 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   const forward = p < ch(8.0);
   // pullA = 0 at full room (8.5x townhouse), pullA = 1 at full townhouse (1.0x)
   // pullB = 0 at full townhouse (1.0x), pullB = 1 at tiny globe speck (0.045x on destAnchor)
-  const pullB = forward ? 1 - chSeg(p, 4, 0.16, 0.96) : seg(p, ch(10.96), ch(11.54));
-  const pullA = forward ? 1 - chSeg(p, 5, 0.00, 0.92) : chSeg(p, 10, 0.36, 0.96);
-  const curtT = forward ? seg(p, ch(4.78), ch(5.32)) : 1 - seg(p, ch(10.76), ch(11.16));
+  const pullB = forward ? 1 - chSeg(p, 4, 0.16, 0.96) : seg(p, ch(10.98), ch(11.54));
+  const pullA = forward ? 1 - chSeg(p, 5, 0.00, 0.92) : chSeg(p, 10, 0.68, 0.98);
+  const curtT = forward ? seg(p, ch(4.78), ch(5.32)) : 1 - seg(p, ch(10.80), ch(11.16));
 
   // Reveal townhouse cleanly once walls enter safe raster scale (pullA >= 0.04) and fade only at final tiny globe speck.
   const frameIn = seg(pullA, 0.04, 0.16);

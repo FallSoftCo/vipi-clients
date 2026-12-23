@@ -1,8 +1,8 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=7fa62bd12cd0';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=72fed977121c';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=ed88345866c8';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=942965bcb58e';
 
-export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 420, 240, 240, 260, 260, 220, 300, 300];
+export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
 const CH_TOTAL = CH_WEIGHTS.reduce((a, b) => a + b, 0);
 export const CH_STARTS = CH_WEIGHTS.reduce((acc, w) => { acc.push(acc[acc.length - 1] + w / CH_TOTAL); return acc; }, [0]);
@@ -47,8 +47,8 @@ export function chOf(p) {
   return { beat, u: clamp01((q - a) / Math.max(0.0001, b - a)) };
 }
 
-// Weighted 16-beat story cadence mapped onto exact continuous choreography anchors (zero uncaptioned motion)
-export const BEATS = [0, ch(1.36), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.32), ch(7.78), ch(8.72), ch(9.84), ch(10.64), ch(11.82), ch(12.60), ch(13.70), 0.995];
+// Weighted 16-beat story cadence: consolidated in-phone Shallow/Deep/Hold/Group tour -> single monotonic Brain/Window/Globe pullback
+export const BEATS = [0, ch(1.36), ch(2.36), ch(3.64), ch(4.80), ch(5.32), ch(6.82), ch(7.45), ch(8.32), ch(9.84), ch(10.38), ch(10.84), ch(11.82), ch(12.60), ch(13.70), 0.995];
 
 export const CAPTION_SPANS = [
   [0, ch(1.00)],
@@ -58,12 +58,12 @@ export const CAPTION_SPANS = [
   [ch(4.00), ch(5.00)],
   [ch(5.00), ch(6.00)],
   [ch(6.00), ch(7.00)],
-  [ch(7.00), ch(7.55)],
-  [ch(7.55), ch(8.00)],
+  [ch(7.00), ch(8.00)],
   [ch(8.00), ch(9.00)],
   [ch(9.00), ch(10.00)],
-  [ch(10.00), ch(11.00)],
-  [ch(11.00), ch(12.00)],
+  [ch(10.00), ch(10.56)],
+  [ch(10.56), ch(11.44)],
+  [ch(11.44), ch(12.00)],
   [ch(12.00), ch(13.00)],
   [ch(13.00), ch(14.00)],
   [ch(14.00), 1.00],
@@ -87,10 +87,10 @@ export const CAPTIONS = [
   ['Delivered straight to your friend\u2019s phone.', 'Your message arrives in their chat in real time, wherever they are.'],
   ['Each person picks a language to learn.', 'Your friend set this chat to {lang}. You can pick any language for yours.'],
   ['Decrypted only on their phone.', 'No server can read your messages. Vipi decrypts and translates them on the device.'],
-  ['Learn by reading and hearing a new language.', 'Read translated words and tap to learn from human recordings and machine synthesis.'],
-  ['Choose Shallow or Deep immersion.', 'Use Shallow for a few words or Deep for full messages. Hold any message for the original.'],
-  ['Acquire a language through real conversations.', 'Reading and hearing new words in messages from friends helps you remember them.'],
+  ['Learn by reading and hearing a new language.', 'Shallow mode translates a few words. Tap any word for human recordings or machine synthesis.'],
+  ['Choose Shallow or Deep immersion.', 'Switch to Deep mode for full messages, and press and hold any message to see the original.'],
   ['Group chats, voice notes, reactions, and photos.', 'Reply with a reaction, record a voice note, or share a photo in any group chat.'],
+  ['Acquire a language through real conversations.', 'Reading and hearing new words in messages from friends helps you remember them.'],
   ['Everyone in a group can learn a different language.', 'Each member picks a language to learn, and Vipi translates the chat for each of them.'],
   ['Encrypted separately for each friend.', 'Each person in the group gets their own encrypted copy, translated on their device.'],
   ['Learn vocabulary from shared photos too.', 'When someone sends a photo in a chat, Vipi helps you learn the words inside it.'],
@@ -163,17 +163,17 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
     out.nycAnchor = [origPt[0] + out.gPanX, origPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
     out.groupOrigin = originId;
-  } else if (!gPhase1 && p > ch(10.72) && p < ch(13.32)) {
+  } else if (!gPhase1 && p > ch(10.82) && p < ch(13.32)) {
     // Strictly sequential Phase 2:
-    // 1) Pull back off recipient city (10.96..11.52) -> 2) Fan out 5 global arcs + 14 world lines (11.52..11.92) ->
+    // 1) Pull back off recipient city (10.98..11.54) -> 2) Fan out 5 global arcs + 14 world lines (11.52..11.92) ->
     // 3) Center Madrid FIRST (12.00..12.34) -> 4) Dive onto centered Madrid with pulsing rings locked on Madrid (12.32..12.92)!
-    const pull = seg(p, ch(10.96), ch(11.52));
+    const pull = seg(p, ch(10.98), ch(11.54));
     const lonPan = chSeg(p, 11, 0.54, 0.92);
     const centerMadrid = chSeg(p, 12, 0.00, 0.34);
     const dive = chSeg(p, 12, 0.32, 0.92);
     out.gVis = true;
     out.gDive = dive;
-    out.gAscent = 1 - seg(p, ch(10.96), ch(11.48));
+    out.gAscent = 1 - seg(p, ch(10.98), ch(11.50));
     out.groupOrigin = destId;
     out.diveCity = cafeId;
     const [midLon, midLat] = slerpLonLat(destLon, destLat, cafeLon, cafeLat, 0.45 * lonPan);
@@ -190,7 +190,7 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg, route = null) {
     const rawLand = globe.projectCity(cafeId, out.gLon, out.gLat, out.gRScale);
     out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - centerMadrid);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = seg(p, ch(10.74), ch(10.94)) * (1 - chSeg(p, 13, 0.16, 0.30));
+    out.gOp = seg(p, ch(10.84), ch(10.98)) * (1 - chSeg(p, 13, 0.16, 0.30));
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
     out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];

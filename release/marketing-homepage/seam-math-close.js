@@ -32,7 +32,7 @@ function getRigMetrics(profileRig, vw, mobile) {
   };
 }
 
-// Palindromic Ch 4-5 (rigid lockstep inside townhouse window) -> Ch 6 (leveled palm) -> Ch 7 (voice) -> Ch 8 (brain) -> Ch 9 (group) -> Ch 10-11 (mirror pullback).
+// Consolidated monotonic flow: Ch 4-5 (window) -> Ch 6 (decrypt) -> Ch 7 (Shallow+Audio) -> Ch 8 (Deep+Hold) -> Ch 9 (React+Group) -> Ch 10 (ONE continuous zoom-out: Brain glow -> Room -> Window) -> Ch 11 (Globe).
 export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, d, p, vw, vh, pipOpen, mobile, h, portal = null) {
   const { ch, chSeg, seg, lerp, logZoom, showEl, clamp01 } = h;
   const { handX, handY, brainX, brainY } = getRigMetrics(profileRig, vw, mobile);
@@ -46,7 +46,7 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   let portalTy = 0;
   let portalRoomOp = 1;
 
-  if (portal?.active && (p < ch(5.92) || p >= ch(10.36))) {
+  if (portal?.active && (p < ch(5.92) || p >= ch(10.68))) {
     // Exact mirror of Ch 2's pcMaya inside senderBlockRig: room stays bolted to townhouse window center (tx, ty) at exact lockstep scale!
     camZoom = portal.roomScale;
     focusX = 0;
@@ -55,27 +55,24 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     portalTx = portal.tx;
     portalTy = portal.ty;
     portalRoomOp = portal.roomOp;
-  } else if (p < ch(8.00)) {
-    // Unbroken continuous dive straight from window clearance (5.92) right into her palm (6.36) — zero pause!
+  } else if (p < ch(10.00)) {
+    // Unbroken dive straight from window clearance (5.92) into her palm (6.36), then stay solidly inside the phone through Ch 6 (decrypt), Ch 7 (Shallow+Audio), Ch 8 (Deep+Hold), and Ch 9 (React+Group)!
     const t = seg(p, ch(5.92), ch(6.36));
     camZoom = logZoom(1.0, PHONE_ZOOM, t);
     centerStrength = t;
-  } else if (p < ch(9.00)) {
-    const t = chSeg(p, 8, 0.00, 0.32);
+  } else if (p < ch(10.52)) {
+    // Consolidated final zoom-out Stage 1: pull smoothly off phone right to smiling friend + glowing brain (10.00..10.22), then hold through neural glow (10.22..10.52)!
+    const t = chSeg(p, 10, 0.00, 0.22);
     camZoom = logZoom(PHONE_ZOOM, brainZoom, t);
     focusX = lerp(handX, brainX, t);
     focusY = lerp(handY, brainY, t);
     centerStrength = 1.0;
-  } else if (p < ch(10.00)) {
-    const t = chSeg(p, 9, 0.00, 0.22);
-    camZoom = logZoom(brainZoom, PHONE_ZOOM, t);
-    focusX = lerp(brainX, handX, t);
-    focusY = lerp(brainY, handY, t);
-    centerStrength = 1.0;
   } else {
-    // Immediate unbroken pullback right off Send (10.00 -> 10.36) back to 1.0x room ready for window lockstep!
-    const t = chSeg(p, 10, 0.00, 0.36);
-    camZoom = logZoom(PHONE_ZOOM, 1.0, t);
+    // Consolidated final zoom-out Stage 2: continue widening monotonically from brainZoom -> 1.0x room (10.52..10.68) right into townhouse window lockstep!
+    const t = chSeg(p, 10, 0.52, 0.68);
+    camZoom = logZoom(brainZoom, 1.0, t);
+    focusX = brainX;
+    focusY = brainY;
     centerStrength = 1 - t;
   }
 
@@ -141,13 +138,13 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     });
   }
 
-  // Strictly sequential Ch 8: pull back to her head FIRST (8.00..8.32), THEN illuminate brain/rings (8.32..8.56), THEN fire 5 synapses in order (8.38..8.68)!
-  const ringT = chSeg(p, 8, 0.32, 0.56) * (1 - chSeg(p, 9, 0.00, 0.16));
+  // Strictly sequential consolidated Ch 10 brain pullback: pull back to her head FIRST (10.00..10.22), THEN illuminate brain/rings (10.22..10.38), fire 5 synapses (10.25..10.46), and fade cleanly as room widens (10.50..10.62)!
+  const ringT = chSeg(p, 10, 0.20, 0.36) * (1 - chSeg(p, 10, 0.50, 0.62));
   if (d?.xray1) { d.xray1.style.opacity = (ringT * 0.92).toFixed(3); d.xray1.style.transform = `scale(${lerp(0.84, 1.06, ringT).toFixed(3)})`; }
   if (d?.xray2) { d.xray2.style.opacity = (ringT * 0.68).toFixed(3); d.xray2.style.transform = `scale(${lerp(0.78, 1.04, ringT).toFixed(3)})`; }
   if (d?.brainRig) d.brainRig.style.opacity = ringT.toFixed(3);
   (d?.synapses || []).forEach((s, i) => {
-    const st = chSeg(p, 8, 0.38 + i * 0.05, 0.48 + i * 0.05);
+    const st = chSeg(p, 10, 0.24 + i * 0.035, 0.31 + i * 0.035) * (1 - chSeg(p, 10, 0.50, 0.62));
     if (s.core) { s.core.style.strokeDashoffset = (100 * (1 - st)).toFixed(1); s.core.style.opacity = (st > 0.01 ? 0.98 : 0).toFixed(3); }
     if (s.aura) s.aura.style.opacity = lerp(0.12, 0.82, st).toFixed(3);
   });

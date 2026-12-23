@@ -2,7 +2,7 @@
 import { VipiGlobe } from './globe-renderer.js?v=b3712fa8ed3d';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=216e82545eec';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=b076c3392ae2';
+import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=8bcc282f278c';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -91,6 +91,8 @@ export function initFilm(clips = {}, stopPlayback = null) {
 
   const momTyped = byId('f-mom-typed'), momCaret = byId('f-mom-caret'), momSend = byId('f-mom-send'), momState = byId('f-mom-state');
   const recBubble = byId('f-rec-bubble'), recMode = byId('f-rec-mode'), recState = byId('f-rec-state'), reactChip = byId('f-react-chip');
+  const modePills = byId('f-mode-pills'), holdBadge = byId('f-hold-badge');
+  const modePillBtns = [...document.querySelectorAll('[data-imm-mode]')];
   const grpVn = byId('f-grp-vn'), grpPhoto = byId('f-grp-photo'), grpSend = byId('f-grp-send');
   const grpVnBars = [...document.querySelectorAll('.f-vn-bar')];
 
@@ -114,6 +116,9 @@ export function initFilm(clips = {}, stopPlayback = null) {
   let smoothP = targetP;
   let lastBeat = -1;
   let lastRecKey = '';
+  let lastScrollPhase = '';
+  let manualMode = null;
+  let manualHold = false;
   let globeLoaded = false;
 
   const syncRoute = () => {
@@ -161,11 +166,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
       if (momState) momState.textContent = 'Encrypted';
       if (recBubble) {
         const k = `sh-${activeLang}`;
-        recBubble.classList.remove('is-cipher', 'is-unlocking');
+        recBubble.classList.remove('is-cipher', 'is-unlocking', 'is-holding');
         recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
         if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
       }
-      if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
+      if (modePills) modePills.classList.add('is-shown');
+      modePillBtns.forEach((b) => { const on = b.dataset.immMode === 'shallow'; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+      if (holdBadge) holdBadge.classList.remove('is-visible');
+      if (recMode) recMode.textContent = cfg.name;
       if (recState) recState.textContent = 'Decrypted only on this phone';
       lyFinale?.classList.add('is-active'); slotCafe?.classList.add('is-active');
       if (globeLoaded) {
@@ -260,11 +268,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const roomVis = p > ch(4.20) && p < ch(11.50);
     if (roomVis) {
       const roomShown = portalRes.active ? portalRes.roomOp > 0.004 : true;
-      if (p >= ch(5.96) && p <= ch(10.34)) setClip(lyRoom, 'none');
+      if (p >= ch(5.96) && p <= ch(10.66)) setClip(lyRoom, 'none');
       showEl(lyRoom, roomShown, roomShown ? 1 : 0, 'translate3d(0, 0px, 0) scale(1)');
-      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(5.94) && p <= ch(10.36) ? '1' : '0';
-      const pipOpen = chSeg(p, 7, 0.08, 0.22) * (1 - chSeg(p, 7, 0.44, 0.54));
-      const push = chSeg(p, 9, 0.34, 0.50);
+      if (roomBgWash) roomBgWash.style.opacity = !portalRes.roomClipped && p >= ch(5.94) && p <= ch(10.68) ? '1' : '0';
+      const pipOpen = chSeg(p, 7, 0.14, 0.28) * (1 - chSeg(p, 7, 0.80, 0.94));
+      const push = chSeg(p, 9, 0.26, 0.46);
       choreo.roomFx(roomBackdrop, profileRig, phoneDeck, p, vw, vh, pipOpen, mobile, portalRes);
 
       if (pcDm) { pcDm.style.transform = `translate3d(${(-push * 100).toFixed(1)}%, 0, 0)`; pcDm.style.opacity = '1'; }
@@ -273,54 +281,75 @@ export function initFilm(clips = {}, stopPlayback = null) {
       const pipSlide = mobile ? `translate3d(-50%, ${lerp(96, 0, pipOpen).toFixed(1)}px, 0)` : `translate3d(${lerp(132, 0, pipOpen).toFixed(1)}px, -50%, 0)`;
       showEl(pipCard, pipOpen > 0.02, Math.min(1, pipOpen * 1.5), pipSlide);
       if (tapRing) {
-        const tp1 = chSeg(p, 7, 0.00, 0.10), tp2 = chSeg(p, 7, 0.46, 0.58);
+        const tp1 = chSeg(p, 7, 0.04, 0.16), tp2 = chSeg(p, 8, 0.00, 0.12);
         const sin1 = Math.sin(tp1 * Math.PI), sin2 = Math.sin(tp2 * Math.PI);
         tapRing.style.opacity = (Math.max(sin1, sin2) * 0.85).toFixed(3);
         tapRing.style.transform = `scale(${lerp(0.5, 1.85, sin2 >= sin1 ? tp2 : tp1).toFixed(2)})`;
       }
 
       if (recBubble) {
-        if (p < ch(6.48)) {
-          lastRecKey = 'cipher'; recBubble.textContent = CIPHER;
-          recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-          recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
-          if (recMode) recMode.textContent = 'Encrypted';
-          if (recState) recState.textContent = 'Decrypted only on this phone';
-        } else if (p < ch(6.78)) {
-          const decT = chSeg(p, 6, 0.48, 0.78);
-          lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
-          recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-          recBubble.classList.toggle('is-cipher', decT < 0.02);
-          recBubble.classList.toggle('is-unlocking', decT >= 0.02 && decT < 0.99);
-          if (recMode) recMode.textContent = 'Decrypting…';
-          if (recState) recState.textContent = 'Decrypting on this phone…';
-        } else if (p < ch(7.06)) {
-          lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
-          recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-          recBubble.classList.remove('is-cipher', 'is-unlocking');
-          if (recMode) recMode.textContent = 'Decrypted';
-          if (recState) recState.textContent = 'Decrypted only on this phone';
-        } else if (p < ch(7.55)) {
-          const k = `sh-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
-          recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
-          if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
-          if (recMode) recMode.textContent = `${cfg.name} · Shallow`;
-          if (recState) recState.textContent = 'Tap any highlighted word to hear it';
+        const scrollPhase = p < ch(6.48) ? 'cipher' : p < ch(6.78) ? 'dec' : p < ch(7.06) ? 'en' : p < ch(8.08) ? 'sh' : p < ch(8.46) ? 'dp1' : p < ch(8.80) ? 'hold' : 'dp2';
+        if (scrollPhase !== lastScrollPhase) { lastScrollPhase = scrollPhase; manualMode = null; }
+        const inImm = p >= ch(7.06);
+        if (modePills) modePills.classList.toggle('is-shown', inImm);
+        if (!inImm) {
+          if (holdBadge) holdBadge.classList.remove('is-visible');
+          recBubble.classList.remove('is-holding');
+          if (scrollPhase === 'cipher') {
+            lastRecKey = 'cipher'; recBubble.textContent = CIPHER;
+            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+            recBubble.classList.add('is-cipher'); recBubble.classList.remove('is-unlocking');
+            if (recMode) recMode.textContent = 'Encrypted';
+            if (recState) recState.textContent = 'Decrypted only on this phone';
+          } else if (scrollPhase === 'dec') {
+            const decT = chSeg(p, 6, 0.48, 0.78);
+            lastRecKey = 'dec'; recBubble.textContent = scramble(CIPHER, MSG_TEXT, decT);
+            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+            recBubble.classList.toggle('is-cipher', decT < 0.02);
+            recBubble.classList.toggle('is-unlocking', decT >= 0.02 && decT < 0.99);
+            if (recMode) recMode.textContent = 'Decrypting…';
+            if (recState) recState.textContent = 'Decrypting on this phone…';
+          } else {
+            lastRecKey = 'en'; recBubble.textContent = MSG_TEXT;
+            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+            recBubble.classList.remove('is-cipher', 'is-unlocking');
+            if (recMode) recMode.textContent = 'Decrypted';
+            if (recState) recState.textContent = 'Decrypted only on this phone';
+          }
         } else {
-          const k = `dp-${activeLang}`; recBubble.classList.remove('is-cipher', 'is-unlocking');
-          recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
-          if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
-          if (recMode) recMode.textContent = `${cfg.name} · Deep`;
-          if (recState) recState.textContent = 'Hold any message to see the original';
+          const autoDeep = p >= ch(8.08);
+          const isDeep = manualMode ? manualMode === 'deep' : autoDeep;
+          const isHolding = manualHold || (!manualMode && scrollPhase === 'hold');
+          modePillBtns.forEach((b) => { const on = b.dataset.immMode === (isDeep ? 'deep' : 'shallow'); b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+          if (recMode) recMode.textContent = cfg.name;
+          if (holdBadge) holdBadge.classList.toggle('is-visible', isHolding);
+          recBubble.classList.remove('is-cipher', 'is-unlocking');
+          recBubble.classList.toggle('is-holding', isHolding);
+          if (isHolding) {
+            const k = 'hold-en';
+            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+            if (lastRecKey !== k) { lastRecKey = k; recBubble.textContent = MSG_TEXT; }
+            if (recState) recState.textContent = 'Holding · Showing original message';
+          } else if (!isDeep) {
+            const k = `sh-${activeLang}`;
+            recBubble.setAttribute('dir', 'ltr'); recBubble.style.textAlign = 'left';
+            if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = shallowHtml(cfg); }
+            if (recState) recState.textContent = 'Tap any highlighted word to hear it';
+          } else {
+            const k = `dp-${activeLang}`;
+            recBubble.setAttribute('dir', cfg.dir); recBubble.style.textAlign = cfg.dir === 'rtl' ? 'right' : 'left';
+            if (lastRecKey !== k) { lastRecKey = k; recBubble.innerHTML = `<mark lang="${activeLang}" dir="${cfg.dir}">${esc(cfg.deep)}</mark>`; }
+            if (recState) recState.textContent = 'Press and hold message to see the original';
+          }
         }
       }
-      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.20, 0.30).toFixed(3);
+      if (reactChip) reactChip.style.opacity = chSeg(p, 9, 0.06, 0.22).toFixed(3);
       if (grpVn) {
-        const vp = chSeg(p, 9, 0.50, 0.62);
+        const vp = chSeg(p, 9, 0.46, 0.60);
         grpVn.style.opacity = vp.toFixed(3); grpVn.style.transform = `translate3d(0, ${lerp(12, 0, vp).toFixed(1)}px, 0)`;
         grpVnBars.forEach((b, i) => { b.style.transform = `scaleY(${(0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * 44 + i * 0.9))).toFixed(2)})`; });
       }
-      if (grpPhoto) { const ph = chSeg(p, 9, 0.62, 0.74); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
+      if (grpPhoto) { const ph = chSeg(p, 9, 0.60, 0.74); grpPhoto.style.opacity = ph.toFixed(3); grpPhoto.style.transform = `translate3d(0, ${lerp(24, 0, ph).toFixed(1)}px, 0)`; }
       if (grpSend) {
         const sPress = chSeg(p, 9, 0.80, 0.94);
         grpSend.classList.toggle('is-ready', p >= ch(9.78));
@@ -348,6 +377,14 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + span * pTarget, behavior: snap ? 'auto' : 'smooth' });
   }));
   langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
+  modePillBtns.forEach((b) => b.addEventListener('click', () => { manualMode = b.dataset.immMode || null; lastRecKey = ''; render(smoothP); }));
+  if (recBubble) {
+    const startHold = () => { if (smoothP >= ch(7.06)) { manualHold = true; render(smoothP); } };
+    const endHold = () => { if (manualHold) { manualHold = false; render(smoothP); } };
+    recBubble.addEventListener('pointerdown', startHold);
+    window.addEventListener('pointerup', endHold);
+    window.addEventListener('pointercancel', endHold);
+  }
 
   Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 

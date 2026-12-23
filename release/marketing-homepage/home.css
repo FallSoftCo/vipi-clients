@@ -68,7 +68,7 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .shell { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* Full-Viewport Scroll Stage */
-.film-runway { position: relative; height: 3800vh; margin: 0; padding: 0; background: var(--bg); }
+.film-runway { position: relative; height: 4000vh; margin: 0; padding: 0; background: var(--bg); }
 .film-stage { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; background: var(--bg); }
 .svg-slot > svg { width: 100%; height: 100%; display: block; }
 
@@ -142,10 +142,19 @@ mark { background: var(--gold); color: #2a1a14; border-radius: 0.22rem; padding:
 .phone-screen--nav { position: relative; height: 302px; border-radius: 1.4rem; background: var(--surface); color: var(--ink); overflow: hidden; }
 .nav-card { position: absolute; inset: 0; padding: 1.2rem 1.3rem; display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; }
 .nav-card--group { justify-content: flex-start; gap: 0.56rem; }
-.phone-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.72rem; font-size: 0.96rem; }
+.phone-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.72rem; font-size: 0.96rem; }
 .phone-head strong { font-size: 1.14rem; }
-.phone-head span { font-size: 0.86rem; color: var(--muted); font-weight: 600; }
-.bubble-box { flex: 1; padding: 1.05rem 1.15rem; border-radius: 1.02rem; background: var(--mint); font-size: 1.28rem; line-height: 1.92; display: block; align-content: center; }
+.phone-head-right { display: flex; align-items: center; gap: 0.5rem; }
+.phone-head span { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+.mode-pills { display: none; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--surface-alt); box-shadow: inset 0 0 0 1px var(--hairline); }
+.mode-pills.is-shown { display: inline-flex; }
+.mode-pill { border: 0; border-radius: 999px; padding: 0.16rem 0.56rem; background: transparent; color: var(--muted); font-size: 0.74rem; font-weight: 700; transition: background-color 140ms ease, color 140ms ease; }
+.mode-pill.is-active { background: var(--cta-bg); color: var(--cta-ink); }
+.bubble-wrap { position: relative; flex: 1; display: flex; flex-direction: column; }
+.hold-badge { position: absolute; right: 0.65rem; top: -0.58rem; z-index: 2; padding: 0.14rem 0.54rem; border-radius: 999px; background: var(--berry); color: var(--gm-on-berry); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.01em; opacity: 0; transform: translate3d(0, 4px, 0); pointer-events: none; transition: opacity 150ms ease, transform 150ms ease; }
+.hold-badge.is-visible { opacity: 1; transform: translate3d(0, 0, 0); }
+.bubble-box { flex: 1; padding: 1.05rem 1.15rem; border-radius: 1.02rem; background: var(--mint); font-size: 1.28rem; line-height: 1.92; display: block; align-content: center; user-select: none; transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
+.bubble-box.is-holding { transform: scale(0.985); background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--berry); }
 .bubble-box.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.06em; font-weight: 700; background: var(--surface-alt); color: var(--berry); box-shadow: inset 0 0 0 2px var(--berry); }
 .bubble-box.is-unlocking { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.03em; background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
 .f-ruby { display: inline-block; position: relative; padding-top: 0.78em; line-height: 1.05; vertical-align: baseline; }

@@ -143,8 +143,8 @@ def find_chrome() -> str | None:
     return None
 
 
-# Weighted 15-chapter geometry + 16-beat story cadence (exact sum = 3700)
-CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 420, 240, 240, 260, 260, 220, 300, 300]
+# Weighted 15-chapter geometry + 16-beat story cadence (exact sum = 3900)
+CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300]
 N_CH = len(CH_WEIGHTS)
 EXPECTED_RAIL_DOTS = 16
 CH_TOTAL = sum(CH_WEIGHTS)
@@ -450,12 +450,13 @@ def runtime_checks() -> tuple[list[str], dict]:
                 ("ch5_win", ch(5.78)),
                 ("ch6_dec", ch(6.62)),
                 ("ch6_en", ch(6.82)),
-                ("ch7_sh", ch(7.34)),
-                ("ch7_deep", ch(7.78)),
-                ("ch8_brain", ch(8.72)),
+                ("ch7_sh", ch(7.48)),
+                ("ch8_deep", ch(8.28)),
+                ("ch8_hold", ch(8.62)),
                 ("ch9_grp", ch(9.84)),
-                ("ch10_out", ch(10.64)),
-                ("ch11_city_out", ch(11.16)),
+                ("ch10_brain", ch(10.36)),
+                ("ch10_out", ch(10.82)),
+                ("ch11_city_out", ch(11.24)),
                 ("ch11_fan", ch(11.82)),
                 ("ch12_dive", ch(12.60)),
                 ("ch13_photo", ch(13.70)),
@@ -586,6 +587,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                         pinOp: pin ? parseFloat(getComputedStyle(pin).opacity) : -1,
                         rec: document.getElementById('f-rec-bubble').textContent,
                         recState: document.getElementById('f-rec-state').textContent,
+                        recHolding: document.getElementById('f-rec-bubble').classList.contains('is-holding'),
+                        holdBadgeVis: document.getElementById('f-hold-badge')?.classList.contains('is-visible') || false,
+                        deepPillOn: document.querySelector('[data-imm-mode="deep"]')?.classList.contains('is-active') || false,
                         pipOp: pip ? parseFloat(getComputedStyle(pip).opacity) : -1,
                         profileOp: parseFloat(getComputedStyle(document.getElementById('profile-rig')).opacity),
                         brainOp: brain ? parseFloat(getComputedStyle(brain).opacity) : -1,
@@ -639,9 +643,10 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "ch5_win",
                     "ch6_en",
                     "ch7_sh",
-                    "ch7_deep",
-                    "ch8_brain",
+                    "ch8_deep",
+                    "ch8_hold",
                     "ch9_grp",
+                    "ch10_brain",
                     "ch10_out",
                     "ch11_city_out",
                     "ch11_fan",
@@ -665,7 +670,7 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: ly-room expected exact HOME_WIN_PTS polygon() clip at ch5_win: {states['ch5_win']['roomClip']!r}")
                 if states["ch6_en"]["roomClip"] != "none":
                     errors.append(f"{label}: ly-room clip did not clear to 'none' at ch6_en: {states['ch6_en']['roomClip']!r}")
-                for after in ("ch6_en", "ch8_brain", "ch13_photo", "ch14_fin"):
+                for after in ("ch6_en", "ch8_deep", "ch9_grp", "ch10_brain", "ch13_photo", "ch14_fin"):
                     if states[after]["homeVis"] != "hidden" or states[after]["cityVis"] != "hidden":
                         errors.append(f"{label}: sticky portal ghost at {after} (home={states[after]['homeVis']}, city={states[after]['cityVis']})")
                 if "100%" in states["ch6_dec"]["recState"]:
@@ -674,16 +679,22 @@ def runtime_checks() -> tuple[list[str], dict]:
                     errors.append(f"{label}: Ch 6 plain English hold wrong: {states['ch6_en']['rec']!r}")
                 if "コーヒー" not in states["ch7_sh"]["rec"] or states["ch7_sh"]["pipOp"] < 0.95:
                     errors.append(f"{label}: Ch 7 Shallow/PiP missing: rec={states['ch7_sh']['rec']!r} pipOp={states['ch7_sh']['pipOp']}")
-                if states["ch7_sh"]["capTitle"] == states["ch7_deep"]["capTitle"] or "Shallow or Deep" not in states["ch7_deep"]["capTitle"]:
-                    errors.append(f"{label}: Ch 7b Shallow/Deep immersion chapter caption missing (sh={states['ch7_sh']['capTitle']!r}, deep={states['ch7_deep']['capTitle']!r})")
+                if states["ch7_sh"]["capTitle"] == states["ch8_deep"]["capTitle"] or "Shallow or Deep" not in states["ch8_deep"]["capTitle"]:
+                    errors.append(f"{label}: Ch 8 Shallow/Deep immersion chapter caption missing (sh={states['ch7_sh']['capTitle']!r}, deep={states['ch8_deep']['capTitle']!r})")
+                if not states["ch8_deep"]["deepPillOn"] or "マドリード" not in states["ch8_deep"]["rec"]:
+                    errors.append(f"{label}: Ch 8 Deep mode missing (pill={states['ch8_deep']['deepPillOn']}, rec={states['ch8_deep']['rec']!r})")
+                if not states["ch8_hold"]["recHolding"] or not states["ch8_hold"]["holdBadgeVis"] or states["ch8_hold"]["rec"] != "See you in Madrid! Save me coffee and bread.":
+                    errors.append(f"{label}: Ch 8 press-and-hold reveal missing (holding={states['ch8_hold']['recHolding']}, badge={states['ch8_hold']['holdBadgeVis']}, rec={states['ch8_hold']['rec']!r})")
                 if states["ch3_flight"]["langTop"] < vh * 0.5:
                     errors.append(f"{label}: #film-lang-switch must sit in bottom half (langTop={states['ch3_flight']['langTop']}, vh={vh})")
                 if states["ch3_flight"]["langFabGap"] < 4:
                     errors.append(f"{label}: #film-lang-switch collides with #download-fab (gap={states['ch3_flight']['langFabGap']}px)")
-                if states["ch7_deep"]["pipOp"] > 0.05:
-                    errors.append(f"{label}: Ch 7 Deep should tuck Shallow PiP (pipOp={states['ch7_deep']['pipOp']})")
-                if states["ch8_brain"]["profileOp"] < 0.95 or states["ch8_brain"]["brainOp"] < 0.85:
-                    errors.append(f"{label}: reader/brain visibility too low at ch8_brain (profile={states['ch8_brain']['profileOp']}, brain={states['ch8_brain']['brainOp']})")
+                if states["ch8_deep"]["pipOp"] > 0.05:
+                    errors.append(f"{label}: Ch 8 Deep should tuck Shallow PiP (pipOp={states['ch8_deep']['pipOp']})")
+                if states["ch8_deep"]["profileOp"] > 0.05 or states["ch9_grp"]["profileOp"] > 0.05:
+                    errors.append(f"{label}: camera bounced out of phone between Ch 7 and Ch 9 (ch8={states['ch8_deep']['profileOp']}, ch9={states['ch9_grp']['profileOp']})")
+                if states["ch10_brain"]["profileOp"] < 0.95 or states["ch10_brain"]["brainOp"] < 0.85:
+                    errors.append(f"{label}: consolidated Ch 10 reader/brain visibility too low (profile={states['ch10_brain']['profileOp']}, brain={states['ch10_brain']['brainOp']})")
                 if states["ch9_grp"]["dmTf"] == states["ch9_grp"]["grpTf"] or "%" not in states["ch9_grp"]["dmTf"]:
                     errors.append(f"{label}: DM/Group push-nav did not displace horizontally at ch9_grp")
                 if states["ch9_grp"]["grpVnOp"] < 0.95 or states["ch9_grp"]["grpPhotoOp"] < 0.95:
@@ -749,8 +760,9 @@ def runtime_checks() -> tuple[list[str], dict]:
                     "ch5WinRoom": states["ch5_win"]["roomState"],
                     "ch5WinProfile": states["ch5_win"]["profileState"],
                     "roomClip": states["ch5_win"]["roomClip"],
-                    "profileOp": states["ch8_brain"]["profileOp"],
-                    "brainOp": states["ch8_brain"]["brainOp"],
+                    "profileOp": states["ch10_brain"]["profileOp"],
+                    "brainOp": states["ch10_brain"]["brainOp"],
+                    "ch8HoldReveal": states["ch8_hold"]["recHolding"] and states["ch8_hold"]["holdBadgeVis"],
                     "grpVnOp": states["ch9_grp"]["grpVnOp"],
                     "grpPhotoOp": states["ch9_grp"]["grpPhotoOp"],
                     "ch10OutRoom": states["ch10_out"]["roomState"],

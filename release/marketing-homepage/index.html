@@ -20,14 +20,14 @@
     <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" />
     <link rel="apple-touch-icon" href="/assets/icon.png?v=eba796ece22b" />
-    <link rel="stylesheet" href="/home.css?v=bd208fb497d1" />
+    <link rel="stylesheet" href="/home.css?v=0dc0fb603f21" />
     <link rel="stylesheet" href="/scenes.css?v=79f71d4944eb" />
     <link rel="stylesheet" href="/scene-animations.css?v=c7a628872487" />
     <link rel="modulepreload" href="/demo-conversation.js?v=7cb23c1c3fbf" />
     <link rel="modulepreload" href="/globe-renderer.js?v=b3712fa8ed3d" />
-    <link rel="modulepreload" href="/scene-choreography.js?v=b076c3392ae2" />
-    <link rel="modulepreload" href="/film-engine.js?v=5760bb116298" />
-    <script type="module" src="/home.js?v=1f188e09b1c9"></script>
+    <link rel="modulepreload" href="/scene-choreography.js?v=8bcc282f278c" />
+    <link rel="modulepreload" href="/film-engine.js?v=8878ae20ba94" />
+    <script type="module" src="/home.js?v=898aef18df17"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -107,8 +107,20 @@
                 <span class="chassis-notch" aria-hidden="true"></span>
                 <div class="phone-screen phone-screen--nav">
                   <div class="nav-card nav-card--dm" id="pc-dm">
-                    <div class="phone-head"><strong>You</strong><span id="f-rec-mode">Encrypted</span></div>
-                    <div class="bubble-box bubble-box--in is-cipher" id="f-rec-bubble">9f3a c10e 7b28 4d9c</div>
+                    <div class="phone-head">
+                      <strong>You</strong>
+                      <div class="phone-head-right">
+                        <div class="mode-pills" id="f-mode-pills" role="group" aria-label="Immersion style">
+                          <button type="button" class="mode-pill is-active" data-imm-mode="shallow" aria-pressed="true">Shallow</button>
+                          <button type="button" class="mode-pill" data-imm-mode="deep" aria-pressed="false">Deep</button>
+                        </div>
+                        <span id="f-rec-mode">Encrypted</span>
+                      </div>
+                    </div>
+                    <div class="bubble-wrap">
+                      <span class="hold-badge" id="f-hold-badge" aria-hidden="true">Holding · Original</span>
+                      <div class="bubble-box bubble-box--in is-cipher" id="f-rec-bubble">9f3a c10e 7b28 4d9c</div>
+                    </div>
                     <div class="dm-foot-row">
                       <p class="phone-foot phone-foot--sage" id="f-rec-state">Decrypted only on this phone</p>
                       <span class="react-chip" id="f-react-chip">♥</span>
@@ -336,8 +348,8 @@
             <button type="button" class="rail-dot" data-beat-jump="6" aria-label="Decrypted only on their phone"></button>
             <button type="button" class="rail-dot" data-beat-jump="7" aria-label="Learn by reading and hearing a new language"></button>
             <button type="button" class="rail-dot" data-beat-jump="8" aria-label="Choose Shallow or Deep immersion"></button>
-            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Acquire a language through real conversations"></button>
-            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Group chats, voice notes, reactions, and photos"></button>
+            <button type="button" class="rail-dot" data-beat-jump="9" aria-label="Group chats, voice notes, reactions, and photos"></button>
+            <button type="button" class="rail-dot" data-beat-jump="10" aria-label="Acquire a language through real conversations"></button>
             <button type="button" class="rail-dot" data-beat-jump="11" aria-label="Everyone in a group can learn a different language"></button>
             <button type="button" class="rail-dot" data-beat-jump="12" aria-label="Encrypted separately for each friend"></button>
             <button type="button" class="rail-dot" data-beat-jump="13" aria-label="Learn vocabulary from shared photos too"></button>
