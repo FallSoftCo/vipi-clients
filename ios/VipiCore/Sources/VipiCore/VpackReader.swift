@@ -13,8 +13,9 @@ public enum VpackPackKind: UInt16, Sendable, Equatable, Hashable {
     }
 }
 
-/// Commercial-safe license allowlist enum (`0..6`). Any `.vpack` speaker referencing a license ID
-/// outside `0..6` is HARD-REJECTED by `VpackReader`.
+/// License allowlist enum for `.vpack` speakers. Human v1 packs strictly permit only `0..6`
+/// (`humanCases`); Studio Voice v2 packs additionally permit `.studioVoice` (`7`) only when
+/// `allowStudio == true`.
 public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
     case cc0_1_0 = 0
     case publicDomain = 1
@@ -23,6 +24,23 @@ public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
     case ccBy4_0 = 4
     case ccBySa3_0 = 5
     case ccBySa4_0 = 6
+    case studioVoice = 7
+
+    public static let maxHumanLicenseId: UInt8 = 6
+
+    /// Commercial-safe open human-recording licenses (`0..6`). Excludes `.studioVoice`.
+    public static let humanCases: [VpackLicense] = allCases.filter { $0.rawValue <= maxHumanLicenseId }
+
+    /// Strict human-only decoder (`0..6`). Returns `nil` for `.studioVoice` (`7`).
+    public static func fromWire(_ rawValue: UInt8, allowStudio: Bool = false) -> VpackLicense? {
+        if rawValue <= maxHumanLicenseId {
+            return VpackLicense(rawValue: rawValue)
+        }
+        if allowStudio && rawValue == Self.studioVoice.rawValue {
+            return .studioVoice
+        }
+        return nil
+    }
 
     public var wireName: String {
         switch self {
@@ -33,6 +51,7 @@ public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
         case .ccBy4_0: return "CC_BY_4_0"
         case .ccBySa3_0: return "CC_BY_SA_3_0"
         case .ccBySa4_0: return "CC_BY_SA_4_0"
+        case .studioVoice: return "STUDIO_VOICE"
         }
     }
 
@@ -45,6 +64,7 @@ public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
         case .ccBy4_0: return "CC-BY-4.0"
         case .ccBySa3_0: return "CC-BY-SA-3.0"
         case .ccBySa4_0: return "CC-BY-SA-4.0"
+        case .studioVoice: return "Studio Voice"
         }
     }
 
@@ -57,6 +77,7 @@ public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
         case .ccBy4_0: return "Creative Commons Attribution 4.0 International"
         case .ccBySa3_0: return "Creative Commons Attribution-ShareAlike 3.0 Unported"
         case .ccBySa4_0: return "Creative Commons Attribution-ShareAlike 4.0 International"
+        case .studioVoice: return "Studio Voice (Synthesized)"
         }
     }
 
@@ -69,6 +90,7 @@ public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
         case .ccBy4_0: return "https://creativecommons.org/licenses/by/4.0/"
         case .ccBySa3_0: return "https://creativecommons.org/licenses/by-sa/3.0/"
         case .ccBySa4_0: return "https://creativecommons.org/licenses/by-sa/4.0/"
+        case .studioVoice: return "https://ai.google.dev/gemini-api/docs/speech-generation"
         }
     }
 }
@@ -225,7 +247,17 @@ public final class VpackReader: Sendable {
     /// Performs full CRC32C + exhaustive structural validation while retaining `rawBytes` directly
     /// (zero copying — preserves `.mappedIfSafe` virtual memory mappings).
     public static func parse(_ rawBytes: Data) throws -> VpackReader {
-        let header = try parseHeader(rawBytes, verifyChecksum: true)
+        try parseInternal(rawBytes, allowStudio: false)
+    }
+
+    /// Parses a disjoint Studio Voice `.vpack` v2 binary (`version == 2`, `license_id == 7`).
+    /// Rejects human v1 packs so human and studio containers never cross-load.
+    public static func parseStudio(_ rawBytes: Data) throws -> VpackReader {
+        try parseInternal(rawBytes, allowStudio: true)
+    }
+
+    private static func parseInternal(_ rawBytes: Data, allowStudio: Bool) throws -> VpackReader {
+        let header = try parseHeader(rawBytes, verifyChecksum: true, allowStudio: allowStudio)
         let strBase = Int(header.stringOffset)
         let strPoolLen = UInt64(header.blobOffset) - UInt64(header.stringOffset)
         let blobBase = Int(header.blobOffset)
@@ -236,7 +268,8 @@ public final class VpackReader: Sendable {
             speakerOff: Int(header.speakerOffset),
             speakerCount: header.speakerCount,
             strBase: strBase,
-            strPoolLen: strPoolLen
+            strPoolLen: strPoolLen,
+            allowStudio: allowStudio
         )
         try validateAllClips(
             rawBytes,
@@ -263,7 +296,16 @@ public final class VpackReader: Sendable {
     /// with zero copying, validating ONLY the `64 B` header + section bounds + speaker table
     /// (`license_id <= 6`) so untouched VM pages stay un-faulted until a term hit.
     public static func openVerified(mappedData: Data) throws -> VpackReader {
-        let header = try parseHeader(mappedData, verifyChecksum: false)
+        try openVerifiedInternal(mappedData: mappedData, allowStudio: false)
+    }
+
+    /// Zero-copy runtime open for an already download-verified Studio Voice `.vpack` v2 pack.
+    public static func openVerifiedStudio(mappedData: Data) throws -> VpackReader {
+        try openVerifiedInternal(mappedData: mappedData, allowStudio: true)
+    }
+
+    private static func openVerifiedInternal(mappedData: Data, allowStudio: Bool) throws -> VpackReader {
+        let header = try parseHeader(mappedData, verifyChecksum: false, allowStudio: allowStudio)
         let strBase = Int(header.stringOffset)
         let strPoolLen = UInt64(header.blobOffset) - UInt64(header.stringOffset)
         let speakers = try parseSpeakers(
@@ -271,7 +313,8 @@ public final class VpackReader: Sendable {
             speakerOff: Int(header.speakerOffset),
             speakerCount: header.speakerCount,
             strBase: strBase,
-            strPoolLen: strPoolLen
+            strPoolLen: strPoolLen,
+            allowStudio: allowStudio
         )
         return VpackReader(bytes: mappedData, header: header, speakers: speakers)
     }
@@ -418,14 +461,21 @@ public final class VpackReader: Sendable {
         speakers[clip.speakerIndex]
     }
 
-    private static func parseHeader(_ data: Data, verifyChecksum: Bool) throws -> VpackHeader {
+    public var isStudioPack: Bool {
+        header.version == Self.studioFormatVersion
+    }
+
+    public static let studioFormatVersion: UInt16 = 2
+
+    private static func parseHeader(_ data: Data, verifyChecksum: Bool, allowStudio: Bool) throws -> VpackHeader {
         guard data.count >= headerBytes else { throw VpackError.truncated }
         let base = data.startIndex
         for i in 0..<magic.count where data[base + i] != magic[i] {
             throw VpackError.invalidMagic
         }
         let version = vpackReadLeU16(data, offset: 8)
-        guard version == formatVersion else { throw VpackError.unsupportedVersion }
+        let expectedVersion = allowStudio ? studioFormatVersion : formatVersion
+        guard version == expectedVersion else { throw VpackError.unsupportedVersion }
         let flags = vpackReadLeU16(data, offset: 10)
         guard let packKind = VpackPackKind(rawValue: flags) else { throw VpackError.invalidPackKind }
         let lang = try decodeFixedAscii(data, offset: 12, maxLen: 8)
@@ -500,7 +550,8 @@ public final class VpackReader: Sendable {
         speakerOff: Int,
         speakerCount: Int,
         strBase: Int,
-        strPoolLen: UInt64
+        strPoolLen: UInt64,
+        allowStudio: Bool
     ) throws -> [VpackSpeaker] {
         let base = data.startIndex
         var speakers: [VpackSpeaker] = []
@@ -518,7 +569,9 @@ public final class VpackReader: Sendable {
             let timbreClass = data[base + off + 21]
             let reserved = vpackReadLeU16(data, offset: off + 22)
 
-            guard let license = VpackLicense(rawValue: licenseId) else { throw VpackError.disallowedLicense }
+            guard let license = VpackLicense.fromWire(licenseId, allowStudio: allowStudio) else {
+                throw VpackError.disallowedLicense
+            }
             guard reserved == 0 else { throw VpackError.invalidSpeakerRecord }
             try checkStringBounds(offset: nameOff, length: nameLen, poolLen: strPoolLen)
             try checkStringBounds(offset: srcOff, length: srcLen, poolLen: strPoolLen)

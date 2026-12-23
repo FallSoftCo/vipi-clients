@@ -266,7 +266,7 @@ internal fun AudioNoticesSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for (license in VpackLicense.entries) {
+                    for (license in VpackLicense.humanLicenses) {
                         OutlinedButton(
                             onClick = { openSafeUri(license.deedUrl) },
                             modifier =

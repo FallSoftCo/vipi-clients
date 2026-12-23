@@ -35,6 +35,10 @@ internal class PronunciationStoreInstance(
     val maxBucketCacheBytes: Long = DEFAULT_MAX_BUCKET_CACHE_BYTES,
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val catalogTtlMs: Long = DEFAULT_CATALOG_TTL_MS,
+    private val coreDirName: String = CORE_DIR_NAME,
+    private val bucketsDirName: String = BUCKETS_DIR_NAME,
+    private val bloomDirName: String = BLOOM_DIR_NAME,
+    internal val allowStudio: Boolean = cdnClient.allowStudio,
 ) {
     private val coreLock = Any()
     private val stage2Lock = Any()
@@ -47,16 +51,16 @@ internal class PronunciationStoreInstance(
     private var cachedCatalogFetchedAtMs: Long = 0L
 
     private val coreDir: File
-        get() = File(noBackupFilesDir, CORE_DIR_NAME)
+        get() = File(noBackupFilesDir, coreDirName)
 
     private val bucketsRootDir: File
-        get() = File(cacheDir, BUCKETS_DIR_NAME)
+        get() = File(cacheDir, bucketsDirName)
 
     private val bloomRootDir: File
-        get() = File(noBackupFilesDir, BLOOM_DIR_NAME)
+        get() = File(noBackupFilesDir, bloomDirName)
 
     private val legacyCacheBloomRootDir: File
-        get() = File(cacheDir, BLOOM_DIR_NAME)
+        get() = File(cacheDir, bloomDirName)
 
     private val stage2 =
         PronunciationStage2Cache(
@@ -67,6 +71,7 @@ internal class PronunciationStoreInstance(
             purgeEpoch = purgeEpoch,
             maxBucketCacheBytes = maxBucketCacheBytes,
             clockMs = clockMs,
+            allowStudio = allowStudio,
         )
 
     init {
@@ -324,7 +329,8 @@ internal class PronunciationStoreInstance(
      */
     fun installCorePackBytes(language: String, rawBytes: ByteArray): VpackReader {
         val baseLang = canonicalSafeLang(language)
-        val verified = VpackReader.parse(rawBytes)
+        val verified =
+            if (allowStudio) VpackReader.parseStudio(rawBytes) else VpackReader.parse(rawBytes)
         require(verified.header.packKind == VpackPackKind.CORE) {
             "Expected CORE pack, got ${verified.header.packKind}"
         }
@@ -333,7 +339,8 @@ internal class PronunciationStoreInstance(
         }
         val target = corePackFile(baseLang)
         PronunciationPackDiskOps.atomicWrite(target, rawBytes)
-        val mmapReader = PronunciationPackDiskOps.openMmapVerified(target)
+        val mmapReader =
+            PronunciationPackDiskOps.openMmapVerified(target, allowStudio = allowStudio)
         synchronized(coreLock) { coreReaders[baseLang] = mmapReader }
         stage2.persistMetadataIfEpoch(
             baseLang = baseLang,
@@ -795,6 +802,7 @@ internal class PronunciationStoreInstance(
             bucketsRootDir = bucketsRootDir,
             cachedCoreReader = { lang -> synchronized(coreLock) { coreReaders[lang] } },
             cachedBucketReader = stage2::cachedBucketReader,
+            allowStudio = allowStudio,
         )
 
     private fun loadCoreReader(baseLang: String): VpackReader? {
@@ -808,6 +816,7 @@ internal class PronunciationStoreInstance(
                 corePackFile(baseLang),
                 VpackPackKind.CORE,
                 baseLang,
+                allowStudio = allowStudio,
             ) ?: return null
         synchronized(coreLock) { coreReaders[baseLang] = parsed }
         return parsed

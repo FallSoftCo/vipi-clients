@@ -776,7 +776,8 @@ final class PronunciationCoreVectorsTests: XCTestCase {
                 "https://creativecommons.org/licenses/by-sa/4.0/"
             )
         ]
-        XCTAssertEqual(VpackLicense.allCases.count, expected.count)
+        XCTAssertEqual(VpackLicense.humanCases.count, expected.count)
+        XCTAssertFalse(VpackLicense.humanCases.contains(.studioVoice))
         for (license, spdx, displayName, legalURL) in expected {
             XCTAssertEqual(license.spdxLabel, spdx)
             XCTAssertEqual(license.displayName, displayName)

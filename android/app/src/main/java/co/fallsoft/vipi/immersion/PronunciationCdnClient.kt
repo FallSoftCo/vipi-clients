@@ -45,6 +45,8 @@ internal class PronunciationCdnClient(
     private val allowCleartextLoopback: Boolean = false,
     private val http: OkHttpClient =
         VipiHttpClients.pronunciationCdnClient(allowCleartextLoopback = allowCleartextLoopback),
+    private val catalogPath: String = PronunciationCatalogParser.DEFAULT_CATALOG_PATH,
+    internal val allowStudio: Boolean = false,
 ) {
     private val normalizedBaseUrl: String = baseUrl.trim().trimEnd('/')
     private val corePackHttp: OkHttpClient = VipiHttpClients.pronunciationCorePackClient(http)
@@ -73,13 +75,22 @@ internal class PronunciationCdnClient(
 
     suspend fun fetchCatalog(): VpackCatalogManifest =
         withContext(Dispatchers.IO) {
+            val safeCatalogPath = sanitizeRelativePath(catalogPath)
             val bytes =
                 getBytes(
-                    relativePath = "v1/catalog-v1.json",
+                    relativePath = safeCatalogPath,
                     maxBytes = MAX_CATALOG_BYTES,
                     allow404 = false,
-                ) ?: throw IOException("Catalog manifest missing")
-            PronunciationCatalogParser.parse(bytes, allowLoopbackHttp = allowCleartextLoopback)
+                ) ?: throw IOException("Catalog manifest missing at $safeCatalogPath")
+            val parsed =
+                PronunciationCatalogParser.parse(bytes, allowLoopbackHttp = allowCleartextLoopback)
+            if (allowStudio && !parsed.isStudioCatalog) {
+                throw IOException("Expected Studio Voice catalog at $safeCatalogPath")
+            }
+            if (!allowStudio && parsed.isStudioCatalog) {
+                throw IOException("Refusing Studio Voice catalog on human pronunciation client")
+            }
+            parsed
         }
 
     suspend fun downloadVerifiedCorePack(
@@ -121,7 +132,9 @@ internal class PronunciationCdnClient(
                     val verifiedTemp =
                         FileChannel.open(tempFile.toPath(), StandardOpenOption.READ).use { ch ->
                             val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
-                            VpackReader.parse(ByteBufferSource(mapped))
+                            val src = ByteBufferSource(mapped)
+                            if (allowStudio) VpackReader.parseStudio(src)
+                            else VpackReader.parse(src)
                         }
                     if (verifiedTemp.header.packKind != VpackPackKind.CORE) {
                         throw IOException("Downloaded pack is not a CORE pack")
@@ -138,7 +151,9 @@ internal class PronunciationCdnClient(
             )
             FileChannel.open(targetFile.toPath(), StandardOpenOption.READ).use { ch ->
                 val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
-                VpackReader.openVerified(ByteBufferSource(mapped))
+                val src = ByteBufferSource(mapped)
+                if (allowStudio) VpackReader.openVerifiedStudio(src)
+                else VpackReader.openVerified(src)
             }
         }
 
@@ -171,9 +186,10 @@ internal class PronunciationCdnClient(
             require(PronunciationCatalogParser.isValidBucketHex(normalizedHex)) {
                 "Invalid bucket hex id: $bucketHex"
             }
+            val defaultPrefix = if (allowStudio) "studio-v1" else "v1"
             val relativePath =
                 bucketsSpec?.resolveBucketPath(normalizedHex)
-                    ?: "v1/$baseLang/b/$normalizedHex.vpack"
+                    ?: "$defaultPrefix/$baseLang/b/$normalizedHex.vpack"
             getBytes(relativePath = relativePath, maxBytes = MAX_BUCKET_BYTES, allow404 = true)
         }
 
@@ -197,6 +213,24 @@ internal class PronunciationCdnClient(
 
     companion object {
         const val DEFAULT_BASE_URL = PronunciationCatalogParser.DEFAULT_CDN_BASE_URL
+
+        /** Dedicated client for the disjoint Studio Voice (`studio-v1/`, `.vpack` v2) CDN tree. */
+        fun studio(
+            baseUrl: String = DEFAULT_BASE_URL,
+            allowCleartextLoopback: Boolean = false,
+            http: OkHttpClient =
+                VipiHttpClients.pronunciationCdnClient(
+                    allowCleartextLoopback = allowCleartextLoopback
+                ),
+        ): PronunciationCdnClient =
+            PronunciationCdnClient(
+                baseUrl = baseUrl,
+                allowCleartextLoopback = allowCleartextLoopback,
+                http = http,
+                catalogPath = PronunciationCatalogParser.STUDIO_CATALOG_PATH,
+                allowStudio = true,
+            )
+
         const val MAX_CATALOG_BYTES = PronunciationCatalogParser.MAX_CATALOG_BYTES.toLong()
         const val MAX_BLOOM_BYTES = PronunciationCatalogParser.MAX_BLOOM_BYTES
         const val MAX_BUCKET_BYTES = 2L * 1024L * 1024L
@@ -228,7 +262,7 @@ internal class PronunciationCdnClient(
 internal object PronunciationPackDiskOps {
     private val BUCKET_HEX_REGEX = Regex("^[0-9a-f]{2,4}$")
 
-    fun openMmapVerified(file: File): VpackReader {
+    fun openMmapVerified(file: File, allowStudio: Boolean = false): VpackReader {
         val length = file.length()
         if (length < VpackReader.HEADER_BYTES.toLong() || length > Int.MAX_VALUE.toLong()) {
             throw IOException("Invalid .vpack file size: $length")
@@ -237,7 +271,9 @@ internal object PronunciationPackDiskOps {
             FileChannel.open(file.toPath(), StandardOpenOption.READ).use { channel ->
                 channel.map(FileChannel.MapMode.READ_ONLY, 0L, length)
             }
-        return VpackReader.openVerified(ByteBufferSource(mapped))
+        val source = ByteBufferSource(mapped)
+        return if (allowStudio) VpackReader.openVerifiedStudio(source)
+        else VpackReader.openVerified(source)
     }
 
     fun atomicWrite(target: File, bytes: ByteArray) {
@@ -282,6 +318,7 @@ internal object PronunciationPackDiskOps {
         bucketsRootDir: File,
         cachedCoreReader: (String) -> VpackReader?,
         cachedBucketReader: (String, String) -> VpackReader? = { _, _ -> null },
+        allowStudio: Boolean = false,
     ): List<PronunciationAudioAttribution> {
         val seen = LinkedHashMap<String, PronunciationAudioAttribution>()
         fun addFromReader(reader: VpackReader) {
@@ -311,7 +348,7 @@ internal object PronunciationPackDiskOps {
                 val reader =
                     cachedCoreReader(lang)
                         ?: runCatching {
-                            openMmapVerified(file).also {
+                            openMmapVerified(file, allowStudio = allowStudio).also {
                                 require(
                                     it.header.packKind == VpackPackKind.CORE &&
                                         it.header.language == lang
@@ -334,7 +371,7 @@ internal object PronunciationPackDiskOps {
                     val reader =
                         cachedBucketReader(lang, hex)
                             ?: runCatching {
-                                openMmapVerified(file).also {
+                                openMmapVerified(file, allowStudio = allowStudio).also {
                                     require(
                                         it.header.packKind == VpackPackKind.BUCKET &&
                                             it.header.language == lang
@@ -517,10 +554,11 @@ internal object PronunciationPackDiskOps {
         file: File,
         expectedKind: VpackPackKind,
         expectedLang: String,
+        allowStudio: Boolean = false,
     ): VpackReader? {
         if (!file.isFile) return null
         val parsed = runCatching {
-            openMmapVerified(file).also {
+            openMmapVerified(file, allowStudio = allowStudio).also {
                 require(it.header.packKind == expectedKind && it.header.language == expectedLang)
             }
         }

@@ -1,0 +1,286 @@
+package co.fallsoft.vipi.pronunciation
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/** Real binary & catalog parity tests for disjoint Studio Voice `.vpack` v2 packs. */
+class StudioVoiceVpackTest {
+    private val fakeOggSlice1 = byteArrayOf(0x4F, 0x67, 0x67, 0x53, 0x00, 0x02, 0x01, 0x02)
+    private val fakeOggSlice2 = byteArrayOf(0x4F, 0x67, 0x67, 0x53, 0x00, 0x02, 0x03, 0x04)
+    private val fakeOggSlice3 = byteArrayOf(0x4F, 0x67, 0x67, 0x53, 0x00, 0x02, 0x05, 0x06)
+
+    @Test
+    fun humanReaderHardRejectsStudioV2AndLicense7() {
+        val studioPack = buildVpack(version = 2, licenseId = 7, packKind = VpackPackKind.CORE)
+        assertThrowsCode(VpackErrorCode.UNSUPPORTED_VERSION) { VpackReader.parse(studioPack) }
+        assertThrowsCode(VpackErrorCode.UNSUPPORTED_VERSION) {
+            VpackReader.openVerified(studioPack)
+        }
+
+        val v1WithLic7 = buildVpack(version = 1, licenseId = 7, packKind = VpackPackKind.CORE)
+        assertThrowsCode(VpackErrorCode.DISALLOWED_LICENSE) { VpackReader.parse(v1WithLic7) }
+        assertThrowsCode(VpackErrorCode.DISALLOWED_LICENSE) {
+            VpackReader.openVerified(v1WithLic7)
+        }
+        assertNull(VpackLicense.fromId(7))
+        assertEquals(VpackLicense.STUDIO_VOICE, VpackLicense.fromId(7, allowStudio = true))
+        assertEquals(7, VpackLicense.humanLicenses.size)
+        assertFalse(VpackLicense.humanLicenses.contains(VpackLicense.STUDIO_VOICE))
+    }
+
+    @Test
+    fun studioReaderParsesMultiVoiceV2AndRejectsHumanV1AndBadLicenseOrCrc() {
+        val studioBucket = buildVpack(version = 2, licenseId = 7, packKind = VpackPackKind.BUCKET)
+        val parsed = VpackReader.parseStudio(studioBucket)
+        assertTrue(parsed.isStudioPack)
+        assertEquals(VpackPackKind.BUCKET, parsed.header.packKind)
+        assertEquals("es", parsed.header.language)
+        assertEquals(3, parsed.speakers.size)
+        parsed.speakers.forEach {
+            assertEquals(VpackLicense.STUDIO_VOICE, it.license)
+            assertEquals("Studio Voice", it.license.spdxLabel)
+        }
+
+        val term = parsed.lookup("hola")
+        assertNotNull(term)
+        assertEquals(3, term!!.clips.size)
+        assertEquals("es-419", term.clips[0].accentCode)
+        assertEquals("es-419", term.clips[1].accentCode)
+        assertEquals("es-ES", term.clips[2].accentCode)
+        assertArrayEquals(fakeOggSlice1, parsed.readClipAudio(term.clips[0]))
+        assertArrayEquals(fakeOggSlice2, parsed.readClipAudio(term.clips[1]))
+        assertArrayEquals(fakeOggSlice3, parsed.readClipAudio(term.clips[2]))
+
+        val runtime = VpackReader.openVerifiedStudio(studioBucket)
+        assertTrue(runtime.isStudioPack)
+        assertEquals(3, runtime.lookup("hola")!!.clips.size)
+
+        // Cross-load rejection: human v1 pack MUST fail inside parseStudio / openVerifiedStudio.
+        val humanV1 = buildVpack(version = 1, licenseId = 4, packKind = VpackPackKind.BUCKET)
+        assertThrowsCode(VpackErrorCode.UNSUPPORTED_VERSION) { VpackReader.parseStudio(humanV1) }
+        assertThrowsCode(VpackErrorCode.UNSUPPORTED_VERSION) {
+            VpackReader.openVerifiedStudio(humanV1)
+        }
+
+        // Unknown license_id=8 rejected even in Studio mode.
+        val badLic = buildVpack(version = 2, licenseId = 8, packKind = VpackPackKind.BUCKET)
+        assertThrowsCode(VpackErrorCode.DISALLOWED_LICENSE) { VpackReader.parseStudio(badLic) }
+
+        // Corrupted CRC32C rejected by parseStudio.
+        val corrupt = studioBucket.copyOf()
+        corrupt[corrupt.lastIndex] = (corrupt[corrupt.lastIndex].toInt() xor 0xFF).toByte()
+        assertThrowsCode(VpackErrorCode.CHECKSUM_MISMATCH) { VpackReader.parseStudio(corrupt) }
+    }
+
+    @Test
+    fun catalogParserDistinguishesStudioFromHumanCatalog() {
+        val sha = "a".repeat(64)
+        val studioJson =
+            """
+            {
+              "schema_version": 1,
+              "pack_kind": "studio_tts",
+              "vpack_version": 2,
+              "source_id": "gemini_3_8_flash_tts",
+              "license_id": 7,
+              "cdn_base_url": "https://voices.mambovipi.app",
+              "languages": [
+                {
+                  "lang": "es",
+                  "pack_rev": 1,
+                  "core_pack": {
+                    "path": "studio-v1/es/es-core-v1-aaaaaaaa.vpack",
+                    "bytes": 1024,
+                    "sha256": "$sha",
+                    "terms": 1,
+                    "clips": 1,
+                    "speakers": 1
+                  },
+                  "buckets": {
+                    "num_buckets": 64,
+                    "url_template": "studio-v1/es/b/{bucket_hex}.vpack"
+                  }
+                }
+              ]
+            }
+            """
+                .trimIndent()
+        val studio = PronunciationCatalogParser.parse(studioJson)
+        assertTrue(studio.isStudioCatalog)
+        assertEquals("studio_tts", studio.packKind)
+        assertEquals(2, studio.vpackVersion)
+        assertEquals(7, studio.licenseId)
+        assertEquals(
+            "studio-v1/es/b/0a.vpack",
+            studio.entry("es")!!.buckets.resolveBucketPath("0a"),
+        )
+
+        val humanJson =
+            """
+            {
+              "schema_version": 1,
+              "cdn_base_url": "https://voices.mambovipi.app",
+              "languages": [
+                {
+                  "lang": "es",
+                  "pack_rev": 1,
+                  "core_pack": {
+                    "path": "v1/es/es-core-v1-aaaaaaaa.vpack",
+                    "bytes": 1024,
+                    "sha256": "$sha"
+                  },
+                  "buckets": {
+                    "num_buckets": 64,
+                    "url_template": "v1/es/b/{bucket_hex}.vpack"
+                  }
+                }
+              ]
+            }
+            """
+                .trimIndent()
+        val human = PronunciationCatalogParser.parse(humanJson)
+        assertFalse(human.isStudioCatalog)
+        assertEquals(1, human.vpackVersion)
+
+        // Reject boolean type confusion on vpack_version.
+        val badType = studioJson.replace("\"vpack_version\": 2", "\"vpack_version\": true")
+        try {
+            PronunciationCatalogParser.parse(badType)
+            fail("Expected invalid JSON on boolean vpack_version")
+        } catch (e: PronunciationCatalogParseException) {
+            assertEquals(PronunciationCatalogErrorCode.INVALID_JSON, e.code)
+        }
+    }
+
+    private fun assertThrowsCode(expected: VpackErrorCode, block: () -> Unit) {
+        try {
+            block()
+            fail("Expected VpackErrorCode.$expected")
+        } catch (e: VpackParseException) {
+            assertEquals(expected, e.code)
+        }
+    }
+
+    private fun buildVpack(version: Int, licenseId: Int, packKind: VpackPackKind): ByteArray {
+        val pool = ArrayList<Byte>()
+        fun intern(s: String): Pair<Int, Int> {
+            val bytes = s.toByteArray(Charsets.UTF_8)
+            val off = pool.size
+            bytes.forEach { pool.add(it) }
+            pool.add(0)
+            return off to bytes.size
+        }
+
+        val voices =
+            listOf(
+                Triple("es-419-advisor-1", "es-419", fakeOggSlice1),
+                Triple("es-419-advisor-10", "es-419", fakeOggSlice2),
+                Triple("es-es-techagent-5", "es-ES", fakeOggSlice3),
+            )
+        val srcStr = intern("gemini_3_8_flash_tts")
+        val urlStr = intern("https://ai.google.dev/gemini-api/docs/speech-generation")
+        val speakerBuf = ByteBuffer.allocate(voices.size * 24).order(ByteOrder.LITTLE_ENDIAN)
+        val clipBuf = ByteBuffer.allocate(voices.size * 32).order(ByteOrder.LITTLE_ENDIAN)
+        val blob = ArrayList<Byte>()
+
+        voices.forEachIndexed { idx, (name, accent, audio) ->
+            val nameStr = intern(name)
+            speakerBuf.putInt(nameStr.first)
+            speakerBuf.putInt(srcStr.first)
+            speakerBuf.putInt(urlStr.first)
+            speakerBuf.putShort(nameStr.second.toShort())
+            speakerBuf.putShort(srcStr.second.toShort())
+            speakerBuf.putShort(urlStr.second.toShort())
+            speakerBuf.putShort(200.toShort())
+            speakerBuf.put(licenseId.toByte())
+            speakerBuf.put(2.toByte())
+            speakerBuf.putShort(0)
+
+            val slugStr = intern("v${idx + 1}:$name")
+            val audioRel = blob.size
+            audio.forEach { blob.add(it) }
+            clipBuf.putInt(audioRel)
+            clipBuf.putInt(audio.size)
+            clipBuf.putInt(slugStr.first)
+            clipBuf.putShort(idx.toShort())
+            clipBuf.putShort(600.toShort())
+            clipBuf.putShort(70.toShort())
+            clipBuf.putShort(530.toShort())
+            clipBuf.putShort((-4891).toShort())
+            clipBuf.putShort(200.toShort())
+            clipBuf.put(slugStr.second.toByte())
+            clipBuf.put((if (idx == 0) 1 else 0).toByte())
+            val accentBytes = accent.toByteArray(Charsets.US_ASCII).copyOf(6)
+            clipBuf.put(accentBytes)
+        }
+
+        val keyStr = intern("hola")
+        val metaStr = intern("hola\u001f\u001fhola")
+        val termHash =
+            MessageDigest.getInstance("SHA-256").digest("es:hola".toByteArray(Charsets.UTF_8)).let {
+                ByteBuffer.wrap(it, 0, 8).order(ByteOrder.BIG_ENDIAN).long
+            }
+        val termBuf =
+            ByteBuffer.allocate(32)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putLong(termHash)
+                .putInt(keyStr.first)
+                .putShort(keyStr.second.toShort())
+                .putShort(voices.size.toShort())
+                .putInt(0)
+                .putInt(metaStr.first)
+                .putShort(metaStr.second.toShort())
+                .putShort(0)
+                .putInt(0)
+
+        val strBytes = pool.toByteArray()
+        val pad = (4 - (strBytes.size and 3)) and 3
+        val termOff = 64
+        val clipOff = termOff + 32
+        val spkOff = clipOff + voices.size * 32
+        val strOff = spkOff + voices.size * 24
+        val blobOff = strOff + strBytes.size + pad
+        val blobBytes = blob.toByteArray()
+        val total = blobOff + blobBytes.size
+
+        val out = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
+        out.put(byteArrayOf(0x56, 0x50, 0x4B, 0x31, 0x0D, 0x0A, 0x1A, 0x0A))
+        out.putShort(version.toShort())
+        out.putShort(packKind.wireValue.toShort())
+        out.put("es".toByteArray(Charsets.US_ASCII).copyOf(8))
+        out.putInt(1)
+        out.putInt(1)
+        out.putInt(voices.size)
+        out.putInt(voices.size)
+        out.putInt(termOff)
+        out.putInt(clipOff)
+        out.putInt(spkOff)
+        out.putInt(strOff)
+        out.putInt(blobOff)
+        out.putInt(total)
+        out.putInt(0)
+        out.put(termBuf.array())
+        out.put(clipBuf.array())
+        out.put(speakerBuf.array())
+        out.put(strBytes)
+        repeat(pad) { out.put(0) }
+        out.put(blobBytes)
+
+        val arr = out.array()
+        var crc = VpackCrc32c.update(0xFFFFFFFF.toInt(), arr, 0, 60)
+        crc = VpackCrc32c.update(crc, arr, 64, arr.size - 64)
+        ByteBuffer.wrap(arr, 60, 4)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(VpackCrc32c.finalize(crc).toInt())
+        return arr
+    }
+}

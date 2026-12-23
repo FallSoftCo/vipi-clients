@@ -23,6 +23,7 @@ internal class PronunciationStage2Cache(
     private val purgeEpoch: AtomicLong,
     val maxBucketCacheBytes: Long,
     private val clockMs: () -> Long,
+    private val allowStudio: Boolean = false,
 ) {
     private val bucketReaders =
         object : LinkedHashMap<String, VpackReader>(16, 0.75f, true) {
@@ -275,7 +276,8 @@ internal class PronunciationStage2Cache(
         val baseLang = canonicalSafeLang(language)
         val hex = bucketHex.trim().lowercase()
         require(BUCKET_HEX_REGEX.matches(hex)) { "Invalid bucket hex: $bucketHex" }
-        val reader = VpackReader.parse(rawBytes)
+        val reader =
+            if (allowStudio) VpackReader.parseStudio(rawBytes) else VpackReader.parse(rawBytes)
         require(reader.header.packKind == VpackPackKind.BUCKET) {
             "Expected BUCKET pack, got ${reader.header.packKind}"
         }
@@ -288,7 +290,8 @@ internal class PronunciationStage2Cache(
         if (expectedEpoch != null && purgeEpoch.get() != expectedEpoch) return null
         val target = bucketFile(baseLang, hex)
         PronunciationPackDiskOps.atomicWrite(target, rawBytes)
-        val mmapReader = PronunciationPackDiskOps.openMmapVerified(target)
+        val mmapReader =
+            PronunciationPackDiskOps.openMmapVerified(target, allowStudio = allowStudio)
         val key = "$baseLang/$hex"
         val committed =
             synchronized(stage2Lock) {
@@ -331,8 +334,12 @@ internal class PronunciationStage2Cache(
             }
         }
         val parsed =
-            PronunciationPackDiskOps.openValidatedPack(file, VpackPackKind.BUCKET, baseLang)
-                ?: return null
+            PronunciationPackDiskOps.openValidatedPack(
+                file,
+                VpackPackKind.BUCKET,
+                baseLang,
+                allowStudio = allowStudio,
+            ) ?: return null
         synchronized(stage2Lock) {
             seedLruLocked()
             bucketReaders[key] = parsed

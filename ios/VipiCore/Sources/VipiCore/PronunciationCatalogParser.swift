@@ -143,19 +143,38 @@ public struct VpackCatalogManifest: Sendable, Equatable, Hashable {
     public let generatedAt: String?
     public let languages: [String: VpackCatalogEntry]
     public let orderedLanguages: [VpackCatalogEntry]
+    public let packKind: String?
+    public let vpackVersion: Int
+    public let sourceId: String?
+    public let licenseId: Int?
 
     public init(
         schemaVersion: Int,
         cdnBaseUrl: String,
         generatedAt: String? = nil,
         languages: [String: VpackCatalogEntry],
-        orderedLanguages: [VpackCatalogEntry]
+        orderedLanguages: [VpackCatalogEntry],
+        packKind: String? = nil,
+        vpackVersion: Int = Int(VpackReader.formatVersion),
+        sourceId: String? = nil,
+        licenseId: Int? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.cdnBaseUrl = cdnBaseUrl
         self.generatedAt = generatedAt
         self.languages = languages
         self.orderedLanguages = orderedLanguages
+        self.packKind = packKind
+        self.vpackVersion = vpackVersion
+        self.sourceId = sourceId
+        self.licenseId = licenseId
+    }
+
+    /// `true` only for disjoint Studio Voice catalogs (`studio_tts`, `.vpack` v2, license 7).
+    public var isStudioCatalog: Bool {
+        packKind == PronunciationCatalogParser.studioPackKind
+            && vpackVersion == Int(VpackReader.studioFormatVersion)
+            && licenseId == Int(VpackLicense.studioVoice.rawValue)
     }
 
     /// Looks up a language entry using canonical primary language subtag (e.g. `"es-MX"` -> `"es"`).
@@ -180,6 +199,9 @@ public struct VpackCatalogManifest: Sendable, Equatable, Hashable {
 /// - Ignores unknown extra JSON fields for forward compatibility.
 public enum PronunciationCatalogParser: Sendable {
     public static let schemaVersion = 1
+    public static let defaultCatalogPath = "v1/catalog-v1.json"
+    public static let studioCatalogPath = "studio-v1/catalog-v1.json"
+    public static let studioPackKind = "studio_tts"
     public static let defaultCdnBaseUrl = "https://voices.mambovipi.app"
     public static let maxCatalogBytes = 512 * 1024
     public static let minCorePackBytes: Int64 = 64
@@ -283,6 +305,12 @@ public enum PronunciationCatalogParser: Sendable {
 
         let cdnBaseUrl = try parseCdnBaseUrl(root["cdn_base_url"], allowLoopbackHTTP: allowLoopbackHTTP)
         let generatedAt = try parseOptionalString(root["generated_at"])
+        let packKind = try parseOptionalString(root["pack_kind"])
+        let sourceId = try parseOptionalString(root["source_id"])
+        let vpackVersion =
+            try parseOptionalInt(root["vpack_version"], min: 1, max: 16)
+            ?? Int(VpackReader.formatVersion)
+        let licenseId = try parseOptionalInt(root["license_id"], min: 0, max: 255)
 
         guard case .array(let items) = root["languages"] else {
             throw PronunciationCatalogError.invalidJSON
@@ -310,7 +338,11 @@ public enum PronunciationCatalogParser: Sendable {
             cdnBaseUrl: cdnBaseUrl,
             generatedAt: generatedAt,
             languages: byLang,
-            orderedLanguages: ordered
+            orderedLanguages: ordered,
+            packKind: packKind,
+            vpackVersion: vpackVersion,
+            sourceId: sourceId,
+            licenseId: licenseId
         )
     }
 
@@ -516,6 +548,24 @@ public enum PronunciationCatalogParser: Sendable {
         case .null: return nil
         case .int(let v):
             guard v >= 0 && v <= maxCountMetadata else {
+                throw PronunciationCatalogError.invalidJSON
+            }
+            return Int(v)
+        default:
+            throw PronunciationCatalogError.invalidJSON
+        }
+    }
+
+    private static func parseOptionalInt(
+        _ value: CollabJsonValue?,
+        min: Int64,
+        max: Int64
+    ) throws -> Int? {
+        guard let value else { return nil }
+        switch value {
+        case .null: return nil
+        case .int(let v):
+            guard v >= min && v <= max else {
                 throw PronunciationCatalogError.invalidJSON
             }
             return Int(v)

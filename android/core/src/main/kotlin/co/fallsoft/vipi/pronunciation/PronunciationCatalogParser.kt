@@ -80,7 +80,18 @@ data class VpackCatalogManifest(
     val generatedAt: String? = null,
     val languages: Map<String, VpackCatalogEntry>,
     val orderedLanguages: List<VpackCatalogEntry>,
+    val packKind: String? = null,
+    val vpackVersion: Int = VpackReader.FORMAT_VERSION,
+    val sourceId: String? = null,
+    val licenseId: Int? = null,
 ) {
+    /** `true` only for disjoint Studio Voice catalogs (`studio_tts`, `.vpack` v2, license 7). */
+    val isStudioCatalog: Boolean
+        get() =
+            packKind == PronunciationCatalogParser.STUDIO_PACK_KIND &&
+                vpackVersion == VpackReader.STUDIO_FORMAT_VERSION &&
+                licenseId == VpackLicense.STUDIO_VOICE.id
+
     /**
      * Looks up a language entry using canonical primary language subtag (e.g. `"es-MX"` -> `"es"`).
      */
@@ -106,6 +117,9 @@ data class VpackCatalogManifest(
  */
 object PronunciationCatalogParser {
     const val SCHEMA_VERSION = 1
+    const val DEFAULT_CATALOG_PATH = "v1/catalog-v1.json"
+    const val STUDIO_CATALOG_PATH = "studio-v1/catalog-v1.json"
+    const val STUDIO_PACK_KIND = "studio_tts"
     const val DEFAULT_CDN_BASE_URL = "https://voices.mambovipi.app"
     const val MAX_CATALOG_BYTES = 512 * 1024
     const val MIN_CORE_PACK_BYTES = 64L
@@ -256,6 +270,12 @@ object PronunciationCatalogParser {
 
         val cdnBaseUrl = parseCdnBaseUrl(root.entries["cdn_base_url"], allowLoopbackHttp)
         val generatedAt = parseOptionalString(root.entries["generated_at"], "generated_at")
+        val packKind = parseOptionalString(root.entries["pack_kind"], "pack_kind")
+        val sourceId = parseOptionalString(root.entries["source_id"], "source_id")
+        val vpackVersion =
+            parseOptionalBoundedLong(root, "vpack_version", 1L, 16L)?.toInt()
+                ?: VpackReader.FORMAT_VERSION
+        val licenseId = parseOptionalBoundedLong(root, "license_id", 0L, 255L)?.toInt()
 
         val languagesArr =
             root.entries["languages"] as? CollabJsonValue.Arr
@@ -290,6 +310,10 @@ object PronunciationCatalogParser {
             generatedAt = generatedAt,
             languages = byLang,
             orderedLanguages = ordered,
+            packKind = packKind,
+            vpackVersion = vpackVersion,
+            sourceId = sourceId,
+            licenseId = licenseId,
         )
     }
 
@@ -600,6 +624,31 @@ object PronunciationCatalogParser {
                 throw PronunciationCatalogParseException(
                     PronunciationCatalogErrorCode.INVALID_JSON,
                     "Field '$field' must be an integer or null",
+                )
+        }
+
+    private fun parseOptionalBoundedLong(
+        obj: CollabJsonValue.Obj,
+        key: String,
+        min: Long,
+        max: Long,
+    ): Long? =
+        when (val value = obj.entries[key]) {
+            null,
+            CollabJsonValue.Null -> null
+            is CollabJsonValue.IntNum -> {
+                if (value.value !in min..max) {
+                    throw PronunciationCatalogParseException(
+                        PronunciationCatalogErrorCode.INVALID_JSON,
+                        "Field '$key' out of range [$min, $max]: ${value.value}",
+                    )
+                }
+                value.value
+            }
+            else ->
+                throw PronunciationCatalogParseException(
+                    PronunciationCatalogErrorCode.INVALID_JSON,
+                    "Field '$key' must be an integer or null",
                 )
         }
 
