@@ -3,7 +3,8 @@ import { VipiGlobe } from './globe-renderer.js?v=0f82ee176de9';
 import { createRoutePlanner } from './globe-routes.js?v=99ae7c63bc28';
 import { initCafeTagLoop } from './cafe-tag-loop.js?v=a595a868b65b';
 import { createZoomCanvases } from './zoom-canvas.js?v=f7d4cd862e9d';
-import { createChoreographer, computeGlobeState, BEATS, CAPTIONS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2afe82b4b089';
+import { createChoreographer, computeGlobeState, BEATS, CAPTION_SPANS, captionBeatOf, ch, chSeg, clamp01, seg, lerp, showEl, setClip } from './scene-choreography.js?v=2afe82b4b089';
+import { IMM_CAPTIONS, HERO_SUB_TEMPLATE, buildImmHtml, measureImmTokens, applyImmStage } from './caption-immersion.js';
 
 const MSG_TEXT = 'See you in Madrid! Save me coffee and bread.';
 const CIPHER = '9f3a c10e 7b28 4d9c';
@@ -69,7 +70,7 @@ async function hydrateSceneSvgs() {
 
 export function initFilm(clips = {}, stopPlayback = null) {
   const byId = (id) => document.getElementById(id);
-  const runway = byId('film-runway'), stage = byId('film-stage');
+  const runway = byId('film-runway'), stage = byId('film-stage'), heroSub = document.querySelector('.hero-sub');
   const capBox = byId('film-caption'), capTitle = byId('cap-title'), capSub = byId('cap-sub');
   const rail = document.querySelector('.film-rail'), railFill = byId('rail-fill');
   const dotBtns = [...document.querySelectorAll('[data-beat-jump]')];
@@ -123,7 +124,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   let activeRoute = routePlanner.buildRoute(activeLang);
   let targetP = lockedP !== null ? lockedP : 0;
   let smoothP = targetP;
-  let lastBeat = -1;
+  let lastBeat = -1, lastCapKey = '', forceImmAtP = -1;
   let lastMomKey = '';
   let lastRecKey = '';
   let lastScrollPhase = '';
@@ -214,14 +215,17 @@ export function initFilm(clips = {}, stopPlayback = null) {
     if (pipMeta) pipMeta.textContent = `${cfg.rt} — coffee`;
     if (pipSpeaker) pipSpeaker.textContent = `${cfg.name} · ${rc?.speaker || cfg.speaker}`;
     if (pipBtn) pipBtn.setAttribute('data-hear-clip', cfg.clip);
-    lastMomKey = ''; lastRecKey = ''; lastBeat = -1; render(smoothP);
+    if (heroSub) { heroSub.innerHTML = buildImmHtml(HERO_SUB_TEMPLATE, activeLang, cfg.name, cfg.hasAltScript, cfg.dir); measureImmTokens(heroSub); }
+    lastMomKey = ''; lastRecKey = ''; lastBeat = -1; lastCapKey = ''; render(smoothP);
   }
-
-  function captionFor(i) {
-    const cfg = LANGS[activeLang] || LANGS.ja;
-    const row = CAPTIONS[i] || ['', ''];
-    if (capTitle) capTitle.textContent = row[0].replaceAll('{lang}', cfg.name);
-    if (capSub) capSub.textContent = row[1].replaceAll('{lang}', cfg.name);
+  function paintCaption(i) {
+    const cfg = LANGS[activeLang] || LANGS.ja, key = `${i}-${activeLang}`;
+    if (lastCapKey === key) return;
+    lastCapKey = key;
+    const row = IMM_CAPTIONS[i] || ['', ''];
+    if (capTitle) capTitle.innerHTML = buildImmHtml(row[0], activeLang, cfg.name, cfg.hasAltScript, cfg.dir);
+    if (capSub) capSub.innerHTML = buildImmHtml(row[1], activeLang, cfg.name, cfg.hasAltScript, cfg.dir);
+    measureImmTokens(capBox);
   }
 
   function render(p) {
@@ -264,7 +268,11 @@ export function initFilm(clips = {}, stopPlayback = null) {
     const maxPan = mobile ? 10 : 42;
 
     const { beat, u } = captionBeatOf(p);
-    if (beat !== lastBeat) { lastBeat = beat; captionFor(beat); dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
+    if (forceImmAtP >= 0 && Math.abs(p - forceImmAtP) > 0.003) forceImmAtP = -1;
+    const forceCap = forceImmAtP >= 0;
+    if (beat !== lastBeat) { lastBeat = beat; dotBtns.forEach((d, i) => d.classList.toggle('is-active', i === beat)); }
+    paintCaption(beat);
+    if (heroSub) applyImmStage(heroSub, chSeg(p, 0, 0.06, 0.72), cfg.hasAltScript, forceCap);
     if (capBox) {
       const isFinaleCap = beat === CAPTION_SPANS.length - 1;
       const capIn = isFinaleCap ? chSeg(p, 14, 0.50, 0.72) : seg(u, 0.00, 0.055);
@@ -274,6 +282,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
       capBox.style.opacity = capOp.toFixed(3);
       capBox.style.transform = `translate3d(-50%, ${capDy.toFixed(1)}px, 0)`;
       capBox.classList.toggle('is-finale', isFinaleCap);
+      if (beat > 0 && !isFinaleCap) applyImmStage(capBox, u, cfg.hasAltScript, forceCap);
     }
     if (rail) {
       const railOp = seg(p, 0.008, 0.03) * (1 - chSeg(p, 14, 0.00, 0.14));
@@ -569,7 +578,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     bypassCap = true;
     window.scrollTo({ top: runway.getBoundingClientRect().top + window.scrollY + span * pTarget, behavior: snap ? 'auto' : 'smooth' });
   }));
-  langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; updateLangUI(); }));
+  langBtns.forEach((b) => b.addEventListener('click', () => { stopPlayback?.(); activeLang = b.dataset.filmLang || 'ja'; forceImmAtP = smoothP; updateLangUI(); }));
   modePillBtns.forEach((b) => b.addEventListener('click', () => { manualMode = b.dataset.immMode || null; lastRecKey = ''; render(smoothP); }));
   if (recBubble) {
     const startHold = () => { if (smoothP >= ch(7.06)) { manualHold = true; render(smoothP); } };
@@ -583,7 +592,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
   Promise.all([globe.load().then(() => { globeLoaded = true; routePlanner = createRoutePlanner(globe.hubs); }), zoomCanvases.load(), hydrateSceneSvgs()]).then(() => { choreo.resetCache(); cafeLoop.syncLayout?.(true); updateLangUI(); render(smoothP); });
 
   if (lockedP === null && !reduced && runway && stage) {
-    // 1:1 direct control at normal speeds; linear velocity cap downward (0.062/s) and brisker upward catch-up (0.16/s) so scrollY doesn't strand at 0 before the Hero lands.
+    // 1:1 direct control at normal speeds; linear velocity cap downward (0.062/s) and brisker upward catch-up (0.16/s).
     const MAX_DOWN_PER_SEC = 0.062, MAX_UP_PER_SEC = 0.16, rootEl = document.documentElement;
     let rafId = 0, lastNow = 0, topSettledAt = performance.now() - 800, ptrY = null, ptrTimer = 0;
     const syncPtr = (now) => {
@@ -609,8 +618,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.addEventListener('touchmove', (e) => {
       if (ptrY === null || e.touches.length !== 1) return;
       const y = e.touches[0].clientY, dy = y - ptrY; ptrY = y;
-      const stillRewinding = smoothP > 0.002 || (topSettledAt && performance.now() - topSettledAt < 700);
-      if (dy > 0 && window.scrollY <= 2 && stillRewinding && !document.querySelector('dialog[open]')) {
+      if (dy > 0 && window.scrollY <= 2 && (smoothP > 0.002 || (topSettledAt && performance.now() - topSettledAt < 700)) && !document.querySelector('dialog[open]')) {
         e.preventDefault();
         if (smoothP > 0.002) { smoothP = Math.max(0, smoothP - dy / Math.max(1, stage.offsetHeight * 4)); syncPtr(performance.now()); render(smoothP); }
       }
@@ -618,7 +626,7 @@ export function initFilm(clips = {}, stopPlayback = null) {
     window.addEventListener('touchend', clearPtr, { passive: true });
     window.addEventListener('touchcancel', clearPtr, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { resize(); bypassCap = true; onScroll(); }, { passive: true });
+    window.addEventListener('resize', () => { resize(); lastCapKey = ''; if (heroSub) measureImmTokens(heroSub); bypassCap = true; onScroll(); }, { passive: true });
     bypassCap = true; onScroll();
   }
 }
@@ -626,17 +634,10 @@ export function initFilm(clips = {}, stopPlayback = null) {
 export function initDownloadFab() {
   const fab = document.getElementById('download-fab'), dialog = document.getElementById('download-dialog');
   if (!fab) return;
-  const ua = navigator.userAgent || '';
-  const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(ua);
+  const ua = navigator.userAgent || '', isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/i.test(ua);
   const iosBtn = fab.querySelector('[data-fab-platform="ios"]'), androidBtn = fab.querySelector('[data-fab-platform="android"]'), qrBtn = fab.querySelector('[data-open-download]');
-  if (isAndroid && iosBtn && androidBtn) {
-    fab.insertBefore(androidBtn, iosBtn);
-    androidBtn.classList.replace('fab-btn--secondary', 'fab-btn--primary');
-    iosBtn.classList.replace('fab-btn--primary', 'fab-btn--secondary');
-  }
-  if ((isIOS || isAndroid) && qrBtn) qrBtn.hidden = true;
-  else qrBtn?.addEventListener('click', () => dialog?.showModal?.());
+  if (isAndroid && iosBtn && androidBtn) { fab.insertBefore(androidBtn, iosBtn); androidBtn.classList.replace('fab-btn--secondary', 'fab-btn--primary'); iosBtn.classList.replace('fab-btn--primary', 'fab-btn--secondary'); }
+  if ((isIOS || isAndroid) && qrBtn) qrBtn.hidden = true; else qrBtn?.addEventListener('click', () => dialog?.showModal?.());
   dialog?.querySelector('[data-dl-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 }
