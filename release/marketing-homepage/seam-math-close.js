@@ -61,15 +61,16 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
     focusX = lerp(brainX, handX, t);
     focusY = lerp(brainY, handY, t);
     centerStrength = 1.0;
-  } else if (p < ch(10.46)) {
-    const t = chSeg(p, 10, 0.14, 0.46);
-    camZoom = logZoom(PHONE_ZOOM, 1.08, t);
-    centerStrength = lerp(1.0, 0.12, t);
+  } else if (p < ch(10.42)) {
+    // Immediate unbroken pullback right off Send (10.00 -> 10.42) — zero dead pause!
+    const t = chSeg(p, 10, 0.00, 0.42);
+    camZoom = logZoom(PHONE_ZOOM, 1.12, t);
+    centerStrength = lerp(1.0, 0.14, t);
   } else {
-    // Mirror parallax depth as we pull back out through her window into the townhouse!
-    const winExit = chSeg(p, 10, 0.46, 0.92);
-    camZoom = logZoom(1.08, 0.76, winExit);
-    centerStrength = lerp(0.12, 0.0, winExit);
+    // Mirror parallax depth as we pull back out through her open window into the townhouse!
+    const winExit = chSeg(p, 10, 0.42, 0.88);
+    camZoom = logZoom(1.12, 0.76, winExit);
+    centerStrength = lerp(0.14, 0.0, winExit);
   }
 
   // Smoothly counter-rotate camera by -22deg as we dive into her palm so her tilted #smartphone levels upright to 0deg!
@@ -146,11 +147,11 @@ export function roomWithReaderToPhoneMatch(roomBackdrop, profileRig, phoneDeck, 
   return [handX, handY];
 }
 
-// Persistent 4 packet pills (#carrier-g1..4) launching from Send -> sleek rising cluster -> reader's city hub on globe.
+// Sleek, physically-scaled rising packet chips (#carrier-g1..4) launching off Send -> rising above roof/beacon -> Tokyo pinpoint.
 export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
   if (!carrierEls || !carrierEls.length) return;
   const { ch, chSeg, lerp, logZoom } = h;
-  if (p < ch(10.02) || p > ch(11.56)) {
+  if (p < ch(10.02) || p > ch(11.54)) {
     carrierEls.forEach((el) => {
       if (!el) return;
       el.style.visibility = 'hidden';
@@ -160,22 +161,24 @@ export function groupCarriersMatch(carrierEls, p, vw, vh, hubAnchor, h) {
     return;
   }
 
-  const startX = Math.min(vw * 0.24, 128), startY = Math.min(vh * 0.11, 68);
+  const startX = Math.min(vw * 0.14, 92), startY = Math.min(vh * 0.07, 46);
   const endX = Array.isArray(hubAnchor) ? hubAnchor[0] - vw * 0.5 : 0;
   const endY = Array.isArray(hubAnchor) ? hubAnchor[1] - vh * 0.5 : -vh * 0.05;
-  const rx = Math.min(vw * 0.09, 76), ry = Math.min(vh * 0.08, 54);
-  const op = chSeg(p, 10, 0.02, 0.07) * (1 - chSeg(p, 11, 0.48, 0.55));
+  // Compact rising fan above the phone/roof/beacon (never hovering over her face!) that shrinks cleanly with camera pullback.
+  const rx = Math.min(vw * 0.052, 46), ry = Math.min(vh * 0.036, 26);
+  const op = chSeg(p, 10, 0.02, 0.08) * (1 - chSeg(p, 11, 0.46, 0.54));
 
   carrierEls.forEach((el, i) => {
     if (!el) return;
     const [dx, dy] = CARRIER_DIRS[i % CARRIER_DIRS.length];
-    const burstT = chSeg(p, 10, 0.04 + i * 0.02, 0.24 + i * 0.02);
-    const tightenT = chSeg(p, 10, 0.42, 0.96);
-    const convergeT = chSeg(p, 11, 0.16 + i * 0.02, 0.50 + i * 0.02);
-    const orbitMult = lerp(1.0, 0.58, tightenT) * (1 - convergeT);
-    const px = lerp(lerp(startX, 0, burstT), endX, convergeT) + dx * rx * burstT * orbitMult;
-    const py = lerp(lerp(startY, -vh * 0.04, burstT), endY, convergeT) + dy * ry * burstT * orbitMult;
-    const sc = logZoom(0.50, 0.94, burstT) * logZoom(1.0, 0.72, tightenT) * logZoom(1.0, 0.36, convergeT);
+    const liftT = chSeg(p, 10, 0.02 + i * 0.015, 0.34 + i * 0.015);
+    const shrinkT = chSeg(p, 10, 0.34, 0.96);
+    const convergeT = chSeg(p, 11, 0.16 + i * 0.015, 0.50 + i * 0.015);
+    const spread = liftT * lerp(1.0, 0.42, shrinkT) * (1 - convergeT);
+    const baseLiftY = lerp(startY, -vh * 0.08, liftT);
+    const px = lerp(lerp(startX, 0, liftT), endX, convergeT) + dx * rx * spread;
+    const py = lerp(baseLiftY, endY, convergeT) + dy * ry * spread;
+    const sc = logZoom(0.45, 0.82, liftT) * logZoom(1.0, 0.54, shrinkT) * logZoom(1.0, 0.32, convergeT);
     el.style.visibility = op > 0.004 ? 'visible' : 'hidden';
     el.style.opacity = op.toFixed(3);
     el.style.pointerEvents = 'none';
@@ -240,17 +243,17 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, final
     showEl(slotCafe, false, 0);
     return { cafeBaseReady: false };
   }
-  const finIn = chSeg(p, 14, 0.20, 0.56);
+  const finIn = chSeg(p, 14, 0.20, 0.48);
   const finOp = chSeg(p, 14, 0.24, 0.32);
   setClip(lyFinale, 'none');
   showEl(lyFinale, finOp > 0.004, finOp);
   if (!inCafeLoop && !cafeBaseReady && slotCafe) {
-    // Enter zoomed closely into the café table and settle directly into the close-up friends framing (zero 0.84x letterboxing!).
-    const startSc = mobile ? 2.15 : 2.05;
-    const baseSc = mobile ? 1.72 : 1.56;
+    // Enter closely into the café table and settle directly into tight close-up of ALL 6 huddled friends!
+    const startSc = mobile ? 1.84 : 1.76;
+    const baseSc = mobile ? 1.48 : 1.36;
     const sc = logZoom(startSc, baseSc, finIn);
-    const panY = mobile ? lerp(18, 10, finIn) : lerp(22, 14, finIn);
-    slotCafe.style.transformOrigin = '50% 27%';
+    const panY = mobile ? lerp(18, 12, finIn) : lerp(22, 16, finIn);
+    slotCafe.style.transformOrigin = '50% 28%';
     showEl(slotCafe, true, 1, `translate3d(0px, ${panY.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`);
   } else {
     showEl(slotCafe, true, 1);
@@ -258,19 +261,19 @@ export function flatlayToCafeMatch(lyPhoto, photoWrap, lyFinale, slotCafe, final
   const finOn = finOp > 0.25;
   lyFinale?.classList.toggle('is-active', finOn);
   slotCafe?.classList.toggle('is-active', finOn);
-  (d?.cafeBulbs || []).forEach((el) => setTranslate(el, 0, lerp(-16, 0, finIn)));
-  (d?.cafeChars || []).forEach((el) => setTranslate(el, 0, lerp(8, 0, finIn)));
-  setTranslate(d?.cafeTable, 0, lerp(12, 0, finIn));
+  (d?.cafeBulbs || []).forEach((el) => setTranslate(el, 0, lerp(-14, 0, finIn)));
+  (d?.cafeChars || []).forEach((el) => setTranslate(el, 0, lerp(6, 0, finIn)));
+  setTranslate(d?.cafeTable, 0, lerp(10, 0, finIn));
   (d?.cafeBubs || []).forEach((bub, i) => {
     if (!bub) return;
-    const bt = chSeg(p, 14, 0.40 + i * 0.025, 0.52 + i * 0.025);
+    const bt = chSeg(p, 14, 0.32 + i * 0.02, 0.42 + i * 0.02);
     bub.style.opacity = bt.toFixed(3);
-    if (!inCafeLoop) bub.style.transform = `translate3d(0, ${lerp(12, 0, bt).toFixed(1)}px, 0) scale(${lerp(0.86, 1.0, bt).toFixed(3)})`;
+    if (!inCafeLoop) bub.style.transform = `translate3d(0, ${lerp(10, 0, bt).toFixed(1)}px, 0) scale(${lerp(0.88, 1.0, bt).toFixed(3)})`;
   });
   if (finaleCta) {
-    const ct = chSeg(p, 14, 0.48, 0.68);
+    const ct = chSeg(p, 14, 0.40, 0.56);
     finaleCta.style.opacity = ct.toFixed(3);
-    finaleCta.style.transform = `translate3d(-50%, ${lerp(18, 0, ct).toFixed(1)}px, 0)`;
+    finaleCta.style.transform = `translate3d(-50%, ${lerp(16, 0, ct).toFixed(1)}px, 0)`;
   }
   return { cafeBaseReady };
 }

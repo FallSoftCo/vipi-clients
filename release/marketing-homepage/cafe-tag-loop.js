@@ -1,8 +1,8 @@
 /* Endless Café "Tag" Loop — close-up panning table cycling all 6 speech bubbles simultaneously across 55 languages */
 import { CAFE_LANGUAGES } from './cafe-languages.js?v=190f55a2c15a';
 
-const STEP_PX = 220;
-const FIRST_TAG_PX = 50;
+const STEP_PX = 85;
+const FIRST_TAG_PX = 16;
 const BUB_ORDER = [1, 6, 2, 3, 4, 5];
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const hasOpenDialog = () => Boolean(document.querySelector('dialog[open]'));
@@ -138,17 +138,17 @@ export function initCafeTagLoop({ slotCafe, hudCount, hudName, hudWord, hudGloss
 
     if (slotCafe && inLoop) {
       const isMob = window.innerWidth <= 768;
-      const vw = window.innerWidth || 1280;
-      const zoomIn = clamp01(loopOffset / 240);
-      const baseSc = isMob ? 1.72 : 1.56;
-      const loopSc = isMob ? 1.98 : 1.74;
+      const zoomIn = clamp01(loopOffset / 120);
+      // Huddled friends stay close-up & all 6 bubbles unclipped inside the frame with gentle minimal drift.
+      const baseSc = isMob ? 1.48 : 1.36;
+      const loopSc = isMob ? 1.56 : 1.40;
       const sc = baseSc + (loopSc - baseSc) * zoomIn;
-      const maxPan = Math.max(0, ((sc - 1) * vw) * 0.44);
-      const panX = loopOffset > 0 ? Math.sin(loopOffset / (isMob ? 380 : 460)) * maxPan : 0;
+      const maxPan = isMob ? 84 : 26;
+      const panX = loopOffset > 0 ? Math.sin(loopOffset / (isMob ? 240 : 280)) * maxPan * zoomIn : 0;
       const panY = isMob
-        ? 10 + 10 * zoomIn + Math.sin(loopOffset / 640) * 4 * zoomIn
-        : 14 + 10 * zoomIn + Math.cos(loopOffset / 720) * 5 * zoomIn;
-      slotCafe.style.transformOrigin = '50% 27%';
+        ? 12 + 4 * zoomIn + Math.sin(loopOffset / 420) * 3 * zoomIn
+        : 16 + 4 * zoomIn + Math.cos(loopOffset / 460) * 3 * zoomIn;
+      slotCafe.style.transformOrigin = '50% 28%';
       slotCafe.style.transform = `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
     }
     updateHud();

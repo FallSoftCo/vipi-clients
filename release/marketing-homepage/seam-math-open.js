@@ -151,17 +151,17 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   }
 
   const forward = p < ch(8.0);
-  // Continuous unbroken forward motion: globe dive -> city growth (4.18..4.86) -> house push (4.84..5.42) -> window push (5.42..5.96).
-  const enterT = forward ? chSeg(p, 4, 0.18, 0.86) : 1 - chSeg(p, 11, 0.28, 0.56);
-  const pushT = forward ? seg(p, ch(4.84), ch(5.42)) : 1 - seg(p, ch(10.88), ch(11.28));
-  const hPush = forward ? chSeg(p, 5, 0.42, 0.96) : 1 - chSeg(p, 10, 0.40, 0.92);
-  const curtT = forward ? chSeg(p, 5, 0.36, 0.66) : 1 - chSeg(p, 10, 0.62, 0.90);
+  // Continuous unbroken motion forward (4.18..5.96) & reverse (10.36..11.56).
+  const enterT = forward ? chSeg(p, 4, 0.18, 0.86) : 1 - chSeg(p, 11, 0.26, 0.56);
+  const pushT = forward ? seg(p, ch(4.84), ch(5.42)) : 1 - seg(p, ch(10.86), ch(11.28));
+  const hPush = forward ? chSeg(p, 5, 0.42, 0.96) : 1 - chSeg(p, 10, 0.36, 0.88);
+  const curtT = forward ? chSeg(p, 5, 0.36, 0.66) : 1 - chSeg(p, 10, 0.56, 0.86);
 
-  // Lockstep edge-to-edge handoff: city pushes past neighboring blocks (4.2x -> 6.8x) directly into full-bleed townhouse (1.65x -> 2.25x).
-  const swapT = seg(pushT, 0.66, 1.00);
-  const cityOp = (enterT > 0.01 ? 1 : 0) * (1 - seg(pushT, 0.78, 1.00));
+  // Crisp scale-matched handoff (tight 0.08 overlap — zero muddy lingering double-roof ghosting!).
+  const swapT = seg(pushT, 0.72, 1.00);
+  const cityOp = (enterT > 0.01 ? 1 : 0) * (1 - seg(pushT, 0.80, 0.94));
   const homeFrameOut = 1 - seg(hPush, 0.84, 0.98);
-  const homeOp = seg(pushT, 0.66, 0.88) * homeFrameOut;
+  const homeOp = seg(pushT, 0.74, 0.88) * homeFrameOut;
   const anchorY = vh * (mobile ? 0.41 : 0.44);
 
   setClip(lyPortal, 'none');
@@ -200,7 +200,7 @@ export function cityToHomeMatch(isoCityRig, homeRig, lyRoom, d, p, vw, vh, mobil
   if (d?.curtainL) d.curtainL.style.transform = `translate3d(${lerp(0, -40, curtT).toFixed(1)}px, ${lerp(0, -18, curtT).toFixed(1)}px, 0)`;
   if (d?.curtainR) d.curtainR.style.transform = `translate3d(${lerp(0, 40, curtT).toFixed(1)}px, ${lerp(0, 18, curtT).toFixed(1)}px, 0)`;
 
-  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.42) : p < ch(11.02)));
+  const shouldClip = Boolean(lyRoom && homeSvg && (forward ? p >= ch(5.42) : p < ch(10.94)));
   const clipExpand = lerp(1.0, 2.2, seg(hPush, 0.82, 0.96));
   const roomClipped = shouldClip ? applyExactWindowClip(lyRoom, homeSvg, vw, vh, clipExpand) : false;
   return { roomClipped, homeScale };

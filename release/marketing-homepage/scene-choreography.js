@@ -1,6 +1,6 @@
 /* Direct 1:1 linear weighted 15-chapter palindromic choreography — delegates seams to seam-math-open/close */
-import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=6123ad798fd4';
-import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=cadf58e1c829';
+import { heroMatch, deskToBlockToNycMatch, cityToHomeMatch } from './seam-math-open.js?v=e6ff2f2b507a';
+import { roomWithReaderToPhoneMatch, groupCarriersMatch, flatlayToCafeMatch } from './seam-math-close.js?v=1b204c607a1b';
 
 export const CH_WEIGHTS = [50, 240, 280, 200, 220, 210, 260, 340, 240, 240, 260, 260, 220, 300, 300];
 export const N_CH = CH_WEIGHTS.length;
@@ -102,13 +102,13 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     const nycPt = globe.projectCity('nyc', out.gLon, out.gLat, out.gRScale);
     out.nycAnchor = [nycPt[0] + out.gPanX, nycPt[1] + out.gPanY];
     out.destAnchor = [rawDest[0] + out.gPanX, rawDest[1] + out.gPanY];
-  } else if (!gPhase1 && p > ch(11.24) && p < ch(13.30)) {
-    const pull = chSeg(p, 11, 0.28, 0.58);
+  } else if (!gPhase1 && p > ch(11.08) && p < ch(13.30)) {
+    const pull = chSeg(p, 11, 0.26, 0.56);
     const lonPan = chSeg(p, 11, 0.54, 0.90);
     const dive = chSeg(p, 12, 0.00, 0.85);
     out.gVis = true;
     out.gDive = dive;
-    out.gAscent = 1 - chSeg(p, 11, 0.28, 0.54);
+    out.gAscent = 1 - chSeg(p, 11, 0.26, 0.54);
     // Keep globe locked squarely on reader's city during pullback (zero sideways drift!), then rotate smoothly toward Madrid.
     const midLon = cfg.destLon > 60 ? 52 : lerp(cfg.destLon, -3.7, 0.5);
     const midLat = lerp(cfg.destLat, 38, 0.5);
@@ -116,15 +116,16 @@ export function computeGlobeState(globe, p, vw, vh, maxPan, cfg) {
     out.gLat = lerp(lerp(cfg.destLat, midLat, lonPan), 40.4, dive);
     out.gRScale = logZoom(14.0, 0.94, pull) * logZoom(1.0, 10.8 / 0.94, dive);
     out.gHl = 1;
-    out.gFan = chSeg(p, 11, 0.52, 0.88);
-    out.gEx = chSeg(p, 11, 0.62, 0.92);
+    out.gFan = chSeg(p, 11, 0.50, 0.88);
+    out.gEx = chSeg(p, 11, 0.60, 0.92);
     out.gSweep = pull;
     out.gDir = -1;
     const rawCity = globe.projectCity(cfg.city, out.gLon, out.gLat, out.gRScale);
     const rawLand = globe.projectCity('madrid', out.gLon, out.gLat, out.gRScale);
     out.gPanX = Math.max(-maxPan, Math.min(maxPan, lerp(0, 16, lonPan))) * (1 - dive);
     out.gFxFade = chSeg(p, 11, 0.44, 0.62) * (1 - seg(dive, 0.04, 0.34));
-    out.gOp = 1 - chSeg(p, 13, 0.14, 0.28);
+    // Smooth atmospheric emergence of the street grid & Japan underneath the shrinking city (zero hard cream-to-map pop!).
+    out.gOp = chSeg(p, 11, 0.10, 0.30) * (1 - chSeg(p, 13, 0.14, 0.28));
     out.destAnchor = [rawCity[0] + out.gPanX, rawCity[1] + out.gPanY];
     out.hubAnchor = out.destAnchor;
     out.landAnchor = [rawLand[0] + out.gPanX, rawLand[1] + out.gPanY];

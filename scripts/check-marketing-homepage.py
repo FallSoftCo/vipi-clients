@@ -323,8 +323,8 @@ def check_cafe_loop(page, label: str, vw: int, vh: int, span: int, errors: list[
     if changed_count < 6:
         errors.append(f"{label}: café loop must update all 6 speech bubbles simultaneously (only {changed_count}/6 changed): init={init['bubTexts']} down={down['bubTexts']}")
     m_sc = re.search(r"scale\(([\d.]+)\)", down.get("slotTf", ""))
-    if not m_sc or float(m_sc.group(1)) < 1.50:
-        errors.append(f"{label}: café loop must frame friends closely (scale >= 1.50, got {down.get('slotTf')!r})")
+    if not m_sc or float(m_sc.group(1)) < 1.35:
+        errors.append(f"{label}: café loop must frame friends closely (scale >= 1.35, got {down.get('slotTf')!r})")
 
     up = None
     for _ in range(12):
