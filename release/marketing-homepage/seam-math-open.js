@@ -119,6 +119,7 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
     const cx = lerp(startX, 0, centerT) + tx;
     const cy = lerp(startY, 0, centerT) + lerp(0, deskDy, pullA) + ty;
     const sc = lerp(startS, 1.0, centerT) * logZoom(1.0, DESK_IN_BAY_SCALE, pullA) * globeShrink;
+    pcMaya.classList.toggle('is-idle', p < ch(1.06));
     showEl(pcMaya, active && endFade > 0.004, endFade, `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`);
   }
 
@@ -151,8 +152,12 @@ export function deskToBlockToNycMatch(lyCompose, pcMaya, senderBlockRig, carrier
     d.lockPulse.style.opacity = lerp(0.0, 1.0, lT).toFixed(3);
   }
   if (d?.senderHand) {
-    const hEnv = p >= ch(1.06) && p <= ch(1.34) ? Math.sin(chSeg(p, 1, 0.06, 0.34) * Math.PI) : 0;
-    d.senderHand.style.transform = `rotate(${(Math.sin(p * 260) * hEnv * 2.2).toFixed(2)}deg)`;
+    if (p < ch(1.06)) {
+      d.senderHand.style.transform = '';
+    } else {
+      const hEnv = p <= ch(1.34) ? Math.sin(chSeg(p, 1, 0.06, 0.34) * Math.PI) : 0;
+      d.senderHand.style.transform = `rotate(${(Math.sin(p * 260) * hEnv * 2.2).toFixed(2)}deg)`;
+    }
   }
 }
 

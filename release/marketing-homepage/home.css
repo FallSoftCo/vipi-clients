@@ -129,14 +129,17 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .store-btn-copy { display: flex; flex-direction: column; line-height: 1.12; text-align: left; }
 .store-btn-copy small { font-size: 0.78rem; opacity: 0.84; }
 .store-btn-copy strong { font-size: 0.96rem; font-weight: 600; }
-.scroll-hint { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; pointer-events: none; }
+.scroll-hint { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; pointer-events: auto; cursor: pointer; transition: color 150ms ease; }
+.scroll-hint:hover { color: var(--ink); }
 
 /* Beat 1: Generous 30° Isometric Desk Scene + tactile elevated compose card (clear of bottom docks on 680–900px laptops) */
 .layer--compose { z-index: 9; padding: clamp(7.4rem, 15svh, 11rem) 0 clamp(5.2rem, 9svh, 6.2rem); background: transparent; }
 .sender-block-slot { position: absolute; left: 50%; top: 53.5%; width: min(1160px, 92vw, calc((100svh - 190px) * 1.56)); aspect-ratio: 1280 / 820; transform-origin: 50% 47.56%; z-index: 1; visibility: hidden; pointer-events: none; will-change: transform, opacity; }
 .desk-wrap { position: relative; z-index: 2; width: min(860px, 86vw, calc((100svh - 295px) * 1.41)); aspect-ratio: 1100 / 780; display: flex; align-items: center; justify-content: center; will-change: transform, opacity; }
-.desk-art-slot { width: 100%; height: 100%; }
-.live-compose-pill { position: absolute; left: 50%; top: calc(100% - 34px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.2rem 0.76rem; min-width: min(520px, 56vw); padding: 0.68rem 0.88rem 0.66rem 1.08rem; border-radius: 1.15rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); border: 1.5px solid var(--plaque-border); box-shadow: var(--shadow-card); }
+.desk-art-slot { width: 100%; height: 100%; cursor: pointer; }
+.live-compose-pill { position: absolute; left: 50%; top: calc(100% - 34px); transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0.2rem 0.76rem; min-width: min(520px, 56vw); padding: 0.68rem 0.88rem 0.66rem 1.08rem; border-radius: 1.15rem; background-color: var(--surface); background-image: var(--paper-grain); color: var(--ink); border: 1.5px solid var(--plaque-border); box-shadow: var(--shadow-card); cursor: pointer; transition: border-color 160ms ease, box-shadow 180ms ease; }
+.live-compose-pill:hover { border-color: var(--berry); }
+.live-compose-pill:hover .cp-text { box-shadow: inset 0 1px 2px rgba(46, 29, 44, 0.07), inset 0 0 0 1.5px rgba(141, 54, 82, 0.34); }
 .cp-meta { grid-column: 1 / 3; display: inline-flex; align-items: center; gap: 0.36rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
 .cp-text { position: relative; z-index: 0; grid-column: 1 / 3; font-size: 1.12rem; min-height: 1.65em; padding: 0.28rem 0.56rem; border-radius: 0.66rem; line-height: 1.56; box-shadow: inset 0 1px 2px rgba(46, 29, 44, 0.07), inset 0 0 0 1px var(--hairline); transition: color 180ms ease, box-shadow 220ms ease; }
 .cp-bg-mint { position: absolute; inset: 0; border-radius: inherit; background: var(--mint); opacity: 0; z-index: -1; pointer-events: none; will-change: opacity; }
@@ -145,10 +148,12 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .cp-text.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.96em; letter-spacing: 0.05em; color: var(--berry); font-weight: 700; }
 .cp-text.is-locking { color: var(--ink); box-shadow: inset 0 -2px 0 var(--gold); }
 .cp-state { grid-column: 1 / 3; font-size: 0.78rem; font-weight: 600; color: var(--berry); }
-.send-dot { grid-column: 3; grid-row: 1 / 4; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-alt); color: var(--muted); transition: background-color 200ms ease, color 200ms ease; }
+.send-dot { grid-column: 3; grid-row: 1 / 4; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-alt); color: var(--muted); cursor: pointer; transition: background-color 200ms ease, color 200ms ease; }
 .send-dot.is-ready { background: var(--berry); color: var(--gm-on-berry); }
 .send-dot svg { width: 1.05rem; height: 1.05rem; }
-.caret { display: inline-block; width: 2px; height: 1em; background: var(--berry); margin-left: 1px; vertical-align: -0.14em; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--berry); margin-left: 1px; vertical-align: -0.14em; border-radius: 1px; }
+.caret.is-blinking { animation: v-caret-blink 1.08s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes v-caret-blink { 0%, 46% { opacity: 1; } 54%, 94% { opacity: 0.08; } 100% { opacity: 1; } }
 
 /* Beats 2, 3, 10: Real Natural Earth 110m Globe + Brass Armillary Overlay */
 .layer--globe { z-index: 8; background: transparent; }
@@ -194,8 +199,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .bubble-bg-mint { position: absolute; inset: 0; border-radius: inherit; background: var(--mint); opacity: 0; z-index: 0; pointer-events: none; will-change: opacity; }
 .bubble-inner { position: relative; z-index: 1; display: block; width: 100%; will-change: transform, opacity; }
 .bubble-box.is-holding { background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--berry); }
-.bubble-box.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.06em; font-weight: 700; background: var(--surface-alt); color: var(--berry); box-shadow: inset 0 0 0 2px var(--berry); }
-.bubble-box.is-unlocking { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.03em; background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.bubble-box.is-cipher { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.06em; font-weight: 700; background: var(--surface-alt); color: var(--berry); box-shadow: inset 0 0 0 2px var(--berry); cursor: pointer; }
+.bubble-box.is-unlocking { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.03em; background: var(--surface-alt); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); cursor: pointer; }
 .f-ruby { display: inline-block; position: relative; padding-top: 0; line-height: 1.08; vertical-align: baseline; }
 .f-ruby small { position: absolute; bottom: 100%; margin-bottom: 0.14em; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.56em; line-height: 1; font-weight: 700; color: var(--berry); }
 .f-morph { display: inline-grid; position: relative; align-items: baseline; justify-items: center; padding-top: 0; line-height: 1.08; vertical-align: baseline; }
@@ -208,9 +213,11 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .dm-foot-row { display: flex; align-items: center; justify-content: space-between; margin-top: -0.18rem; }
 .phone-foot { font-size: 0.84rem; font-weight: 600; color: var(--sage); }
 .react-chip { padding: 0.16rem 0.6rem; border-radius: 999px; background: var(--surface-alt); color: var(--berry); font-size: 0.92rem; font-weight: 700; opacity: 0; }
-.phone-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0.48rem 0.42rem 0.88rem; border-radius: 999px; background: var(--surface-alt); box-shadow: inset 0 0 0 1px var(--hairline); flex: none; }
+.phone-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0.48rem 0.42rem 0.88rem; border-radius: 999px; background: var(--surface-alt); box-shadow: inset 0 0 0 1px var(--hairline); flex: none; cursor: pointer; transition: box-shadow 150ms ease; }
+.phone-composer-bar:hover { box-shadow: inset 0 0 0 1.5px rgba(141, 54, 82, 0.36); }
+.phone-composer-bar:hover .composer-dot { opacity: 1; }
 .composer-hint { font-size: 0.82rem; color: var(--muted); }
-.composer-dot { display: inline-grid; place-items: center; width: 1.72rem; height: 1.72rem; border-radius: 50%; background: var(--berry); color: var(--gm-on-berry); opacity: 0.65; }
+.composer-dot { display: inline-grid; place-items: center; width: 1.72rem; height: 1.72rem; border-radius: 50%; background: var(--berry); color: var(--gm-on-berry); opacity: 0.65; transition: opacity 150ms ease; }
 .composer-dot svg { width: 0.86rem; height: 0.86rem; }
 .tap-ring { display: none; }
 .grp-thread { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 0.62rem; min-height: 0; }
@@ -221,8 +228,8 @@ body[data-zoom-canvas="1"] #room-backdrop > svg { display: none; }
 .vn-mini { width: 82px; height: 22px; fill: var(--sage); flex: none; }
 .f-vn-bar { transform-box: fill-box; transform-origin: center; }
 .vn-cap { font-size: 0.88rem; color: var(--ink); line-height: 1.3; }
-.grp-photo { position: relative; border-radius: 0.88rem; overflow: hidden; flex: 1; min-height: 145px; will-change: transform, opacity; }
-.grp-photo img { width: 100%; height: 100%; object-fit: cover; }
+.grp-photo { position: relative; border-radius: 0.88rem; overflow: hidden; flex: 1 1 0; min-height: 96px; cursor: pointer; will-change: transform, opacity; }
+.grp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .grp-send { position: absolute; right: 0.55rem; bottom: 0.55rem; }
 
 /* Tactile editorial Voice Studio PiP card pairing beside the portrait phone */
