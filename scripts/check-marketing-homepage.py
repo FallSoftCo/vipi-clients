@@ -144,8 +144,8 @@ def find_chrome() -> str | None:
     return None
 
 
-# Weighted 15-chapter geometry + 17-beat story cadence (exact sum = 4040)
-CH_WEIGHTS = [50, 380, 280, 200, 220, 210, 260, 340, 380, 240, 380, 280, 220, 300, 300]
+# Weighted 15-chapter geometry + 17-beat story cadence (exact sum = 6200)
+CH_WEIGHTS = [55, 440, 380, 340, 360, 360, 460, 520, 560, 460, 520, 460, 360, 480, 445]
 N_CH = len(CH_WEIGHTS)
 EXPECTED_RAIL_DOTS = 17
 CH_TOTAL = sum(CH_WEIGHTS)
