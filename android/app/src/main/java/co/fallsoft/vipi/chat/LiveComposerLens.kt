@@ -5,10 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -21,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
@@ -35,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -48,11 +44,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -513,75 +505,31 @@ internal fun LiveComposerLensInput(
                                     speech.activeMessage == COMPOSER_LENS_SPEECH_KEY &&
                                         (speech.state == SpeechState.PLAYING ||
                                             speech.state == SpeechState.RENDERING)
-                                val modeLabel =
-                                    if (
-                                        speech.activePronunciationMessageId ==
-                                            COMPOSER_LENS_SPEECH_KEY
-                                    ) {
-                                        speech.activePronunciationLabel
-                                    } else {
-                                        null
-                                    }
                                 val speakBaseDesc = stringResource(R.string.composer_lens_speak)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (modeLabel != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = practiceTintColor.copy(alpha = 0.85f),
-                                            modifier =
-                                                Modifier.testTag("composer-lens-mode-pill")
-                                                    .semantics {
-                                                        liveRegion = LiveRegionMode.Polite
-                                                    },
-                                        ) {
-                                            Text(
-                                                text = modeLabel,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = practiceInkColor,
-                                                maxLines = 1,
-                                                modifier =
-                                                    Modifier.padding(
-                                                        horizontal = 6.dp,
-                                                        vertical = 2.dp,
-                                                    ),
-                                            )
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            val preview =
-                                                controller.state.preview ?: return@IconButton
-                                            onBeforeSpeak()
-                                            speech.showMutedVolumeControl()
-                                            speech.toggle(
-                                                COMPOSER_LENS_SPEECH_KEY,
-                                                listOf(
-                                                    SpeechSpan(
-                                                        preview.spokenText,
-                                                        preview.spokenLanguage,
-                                                    )
-                                                ),
-                                            )
-                                        },
-                                        modifier =
-                                            Modifier.size(48.dp)
-                                                .testTag("composer-lens-speak")
-                                                .semantics {
-                                                    if (modeLabel != null) {
-                                                        stateDescription = modeLabel
-                                                    }
-                                                },
-                                    ) {
-                                        Icon(
-                                            Icons.AutoMirrored.Outlined.VolumeUp,
-                                            contentDescription =
-                                                if (modeLabel != null) "$speakBaseDesc · $modeLabel"
-                                                else speakBaseDesc,
-                                            tint =
-                                                if (speakingThis) speakerActiveColor
-                                                else practiceInkColor.copy(alpha = 0.78f),
+                                IconButton(
+                                    onClick = {
+                                        val preview = controller.state.preview ?: return@IconButton
+                                        onBeforeSpeak()
+                                        speech.showMutedVolumeControl()
+                                        speech.toggle(
+                                            COMPOSER_LENS_SPEECH_KEY,
+                                            listOf(
+                                                SpeechSpan(
+                                                    preview.spokenText,
+                                                    preview.spokenLanguage,
+                                                )
+                                            ),
                                         )
-                                    }
+                                    },
+                                    modifier = Modifier.size(48.dp).testTag("composer-lens-speak"),
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Outlined.VolumeUp,
+                                        contentDescription = speakBaseDesc,
+                                        tint =
+                                            if (speakingThis) speakerActiveColor
+                                            else practiceInkColor.copy(alpha = 0.78f),
+                                    )
                                 }
                             }
                         }

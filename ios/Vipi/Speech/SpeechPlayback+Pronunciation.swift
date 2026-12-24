@@ -134,16 +134,6 @@ extension SpeechPlayback {
                 }
             }
         )
-        if UIAccessibility.isVoiceOverRunning {
-            let announcement =
-                if let humanWordCount, let studioWordCount {
-                    PronunciationModeFormatter.voiceOverAnnouncement(
-                        for: decision, humanWordCount: humanWordCount, studioWordCount: studioWordCount)
-                } else {
-                    PronunciationModeFormatter.voiceOverAnnouncement(for: decision)
-                }
-            UIAccessibility.post(notification: .announcement, argument: announcement)
-        }
     }
 
     /// Returns `true` when Tap 1 (or human-only initial lookup) has missing phrase/word candidates

@@ -1,26 +1,6 @@
 import SwiftUI
 import VipiCore
 
-/// Quiet, non-interactive self-fading mode label overlaid on existing playback indicators.
-/// Uses `.allowsHitTesting(false)` so it never shifts layout, alters row height, or intercepts taps.
-struct PronunciationModeBadge: View {
-    let label: String
-
-    var body: some View {
-        Text(label)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(VipiDesign.ink)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2.5)
-            .background(VipiDesign.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.45), lineWidth: 0.75))
-            .shadow(color: .black.opacity(0.12), radius: 4, y: 1.5)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .accessibilityIdentifier("pronunciation-mode-badge")
-    }
-}
-
 /// Offline human pronunciation pack management + `"Offline pronunciations only"` privacy toggle
 /// integrated directly inside `LanguageDownloadView` alongside `NeuralVoiceSettingsSection`.
 struct HumanPronunciationSettingsSection: View {

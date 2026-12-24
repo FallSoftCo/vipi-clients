@@ -292,15 +292,6 @@ struct ImmersionBubble: View {
                         .allowsHitTesting(false)
                 }
             }
-            .overlay(alignment: outgoingMessage ? .topTrailing : .topLeading) {
-                if !embedded, speech?.transientModeMessageID == messageID, let modeLabel = speech?.transientModeLabel {
-                    let rtlSign: CGFloat = layoutDirection == .rightToLeft ? -1 : 1
-                    PronunciationModeBadge(label: modeLabel)
-                        .fixedSize()
-                        .offset(x: (outgoingMessage ? -8 : 8) * rtlSign, y: -23)
-                        .transition(.opacity)
-                }
-            }
             .animation(reduceMotion || voiceOver ? nil : VipiMotion.inkCrossfade, value: transitionFace)
     }
 

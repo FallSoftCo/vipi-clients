@@ -314,8 +314,6 @@ extension GroupConversationView {
                                 targetID: message.id, account: groups.account,
                                 entries: reactionEntries, allowReaction: allowReaction, name: authorName,
                                 onOpenBar: { ui.selectedActions = message.id })) : nil,
-                    pronunciationBadge: ui.speech.transientModeMessageID == message.renderID
-                        ? ui.speech.transientModeLabel : nil,
                     showRestingCornerHint: showRestingCornerHint && !isActionTarget,
                     isCornerArming: isCornerArming && !isActionTarget)
             )

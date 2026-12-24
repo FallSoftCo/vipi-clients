@@ -185,8 +185,7 @@ extension FriendConversationView {
                             isActionTarget: isActionTarget,
                             isPressed: state.chatReading.pressedMessageID == item.id.uuidString,
                             isCornerArming: state.chatReading.cornerArmingMessageID == item.id,
-                            showRestingCornerHint: item.id == restingHintID
-                                && ui.speech.transientModeMessageID != item.id.uuidString,
+                            showRestingCornerHint: item.id == restingHintID,
                             onBubbleFrame: { frame in
                                 state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
                                 if !isMessageRequest {
@@ -203,9 +202,7 @@ extension FriendConversationView {
                                         targetID: item.id, account: chat.profile?.id ?? UUID(),
                                         entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
                                         name: authorName,
-                                        onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil,
-                            pronunciationBadge: ui.speech.transientModeMessageID == item.id.uuidString
-                                ? ui.speech.transientModeLabel : nil
+                                        onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil
                         ) {
                             BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                                 if let reply = item.features?.reply {

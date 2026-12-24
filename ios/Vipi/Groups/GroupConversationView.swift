@@ -499,8 +499,7 @@ struct GroupConversationView: View {
                             }
                             messageRow(
                                 message, proxy: proxy,
-                                showRestingCornerHint: message.id == restingCornerHintID
-                                    && ui.speech.transientModeMessageID != message.renderID)
+                                showRestingCornerHint: message.id == restingCornerHintID)
                         }
                         .zIndex(isActionTarget ? 10 : 0)
                         .vipiMessageInsertionTransition(

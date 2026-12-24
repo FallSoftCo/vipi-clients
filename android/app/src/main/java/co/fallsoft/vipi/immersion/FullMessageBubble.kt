@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,17 +40,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
 import co.fallsoft.vipi.readings.FullMessageReadingFailure
@@ -252,17 +243,6 @@ internal fun FullMessageBubble(
             targetValue = if (isPressed) 0.06f else 0f,
             animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
             label = "Immersion press tint",
-        )
-    val density = LocalDensity.current
-    val activeModeLabel =
-        if (speech.activePronunciationMessageId == id) speech.activePronunciationLabel else null
-    var lastModeLabel by remember(id) { mutableStateOf<String?>(null) }
-    if (activeModeLabel != null) lastModeLabel = activeModeLabel
-    val pillAlpha by
-        animateFloatAsState(
-            targetValue = if (activeModeLabel != null) 1f else 0f,
-            animationSpec = if (motionEnabled) tween(220) else snap(),
-            label = "Pronunciation mode pill alpha",
         )
     Box(Modifier.widthIn(max = 520.dp)) {
         Column(
@@ -554,34 +534,6 @@ internal fun FullMessageBubble(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 metadata()
-            }
-        }
-        val renderedPill = activeModeLabel ?: lastModeLabel
-        if (renderedPill != null && (activeModeLabel != null || pillAlpha > 0.01f)) {
-            Popup(
-                alignment = Alignment.TopEnd,
-                offset = IntOffset(0, -with(density) { 26.dp.roundToPx() }),
-                properties = PopupProperties(focusable = false, clippingEnabled = true),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = palette.spokenFill,
-                    border = BorderStroke(0.5.dp, palette.spokenInk.copy(alpha = 0.18f)),
-                    shadowElevation = 3.dp,
-                    modifier =
-                        Modifier.graphicsLayer { alpha = pillAlpha }
-                            .testTag("pronunciation-mode-pill")
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    Text(
-                        text = renderedPill,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        color = palette.spokenInk,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
             }
         }
     }

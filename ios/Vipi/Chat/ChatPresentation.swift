@@ -410,13 +410,11 @@ struct BubbleQuoteCardLayout: Layout {
 struct TopOuterReactionOverlay: ViewModifier {
     let outgoing: Bool
     let badge: AnyView?
-    var pronunciationBadge: String? = nil
     var showRestingCornerHint: Bool = false
     var isCornerArming: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var badgeHeight: CGFloat = 22
-    @State private var pronunciationBadgeHeight: CGFloat = 20
 
     private var inwardOffsetX: CGFloat {
         (outgoing ? 8 : -8) * (layoutDirection == .rightToLeft ? -1 : 1)
@@ -470,23 +468,6 @@ struct TopOuterReactionOverlay: ViewModifier {
                     value: showRestingCornerHint
                 )
             }
-            .overlay(alignment: outgoing ? .topTrailing : .topLeading) {
-                if let pronunciationBadge {
-                    PronunciationModeBadge(label: pronunciationBadge)
-                        .fixedSize()
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            if $0 > 0 { pronunciationBadgeHeight = $0 }
-                        }
-                        .offset(x: -inwardOffsetX, y: -(pronunciationBadgeHeight + 3))
-                        .transition(.opacity)
-                }
-            }
-            .animation(
-                reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade,
-                value: pronunciationBadge
-            )
     }
 }
 
@@ -502,7 +483,6 @@ struct MessageBubbleRow<Content: View>: View {
     var showRestingCornerHint: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
-    var pronunciationBadge: String? = nil
     let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -511,7 +491,6 @@ struct MessageBubbleRow<Content: View>: View {
         isPressed: Bool = false, isCornerArming: Bool = false, showRestingCornerHint: Bool = false,
         onBubbleFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
-        pronunciationBadge: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.outgoing = outgoing
@@ -522,7 +501,6 @@ struct MessageBubbleRow<Content: View>: View {
         self.showRestingCornerHint = showRestingCornerHint
         self.onBubbleFrame = onBubbleFrame
         self.topOuterBadge = topOuterBadge
-        self.pronunciationBadge = pronunciationBadge
         self.content = content()
     }
     private var rowScale: CGFloat {
@@ -561,7 +539,6 @@ struct MessageBubbleRow<Content: View>: View {
                     TopOuterReactionOverlay(
                         outgoing: outgoing,
                         badge: topOuterBadge,
-                        pronunciationBadge: pronunciationBadge,
                         showRestingCornerHint: showRestingCornerHint && !isActionTarget,
                         isCornerArming: isCornerArming && !isActionTarget
                     )

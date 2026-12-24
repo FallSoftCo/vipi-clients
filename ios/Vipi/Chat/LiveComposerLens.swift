@@ -481,16 +481,6 @@ struct LiveComposerLensInput: View {
         .overlay(alignment: .bottomTrailing) {
             if showSpeaker {
                 speakerButton
-                    .overlay(alignment: .topTrailing) {
-                        if speech?.transientModeMessageID == controller.composerSpeechID,
-                            let modeLabel = speech?.transientModeLabel
-                        {
-                            PronunciationModeBadge(label: modeLabel)
-                                .fixedSize()
-                                .offset(x: -4, y: -22)
-                                .transition(.opacity)
-                        }
-                    }
                     .padding(.trailing, 2)
                     .padding(.bottom, 1)
                     .transition(.opacity)
@@ -676,9 +666,6 @@ struct LiveComposerLensInput: View {
             speaking
                 ? String(localized: "Next pronunciation mode")
                 : String(localized: "Listen to translation preview")
-        )
-        .accessibilityValue(
-            speech?.transientModeMessageID == controller.composerSpeechID ? (speech?.transientModeLabel ?? "") : ""
         )
         .accessibilityIdentifier("composer-lens-speak")
     }
