@@ -769,35 +769,349 @@ class StudioVoiceHardwareDeviceTest {
 
             assertTrue("Live studio catalog must set isStudioCatalog=true", catalog.isStudioCatalog)
             assertTrue(
-                "Expected >= 1 language in live studio catalog",
-                catalog.orderedLanguages.isNotEmpty(),
+                "Expected >= 65 languages in live studio catalog, got ${catalog.orderedLanguages.size}",
+                catalog.orderedLanguages.size >= 65,
             )
-            val first = catalog.orderedLanguages.first()
-            val target = File(workDir, "${first.language}-studio-core-v1.vpack")
-            val reader =
-                client.downloadVerifiedCorePack(
-                    language = first.language,
-                    spec = first.corePack,
-                    targetFile = target,
+
+            // Live human v1/ catalog must remain 100% untouched and strictly non-studio.
+            val humanClient = PronunciationCdnClient()
+            val humanCatalog = humanClient.fetchCatalog()
+            assertFalse("Live human v1/ catalog must not be studio", humanCatalog.isStudioCatalog)
+            assertTrue(
+                "Expected >= 65 languages in live human catalog, got ${humanCatalog.orderedLanguages.size}",
+                humanCatalog.orderedLanguages.size >= 65,
+            )
+
+            // Verify multi-language live studio-v1 Core + VBF1 Bloom + Stage 2 bucket + accent6 +
+            // human-reader cross-rejection + arm64 MediaCodec Opus decode.
+            val targets =
+                listOf(
+                    "af" to setOf("af"),
+                    "ar" to setOf("ar-001", "ar-EG"),
+                    "en" to setOf("en-AU", "en-GB", "en-IN", "en-US"),
+                    "es" to setOf("es-419", "es-ES"),
                 )
-            assertTrue("Downloaded live pack must be Studio Voice v2", reader.isStudioPack)
-            val bytes = target.readBytes()
-            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            val termOff = reader.header.termOffset.toInt()
-            val strOff = reader.header.stringOffset.toInt()
-            val keyOff = buf.getInt(termOff + 8)
-            val keyLen = buf.getShort(termOff + 12).toInt() and 0xFFFF
-            val sampleKey = String(bytes, strOff + keyOff, keyLen, Charsets.UTF_8)
-            val term = reader.lookup(sampleKey)!!
-            val pcm24k = OggOpusDecoder.decodeToPcm24k(reader.readClipAudio(term.clips.first()))
-            assertNonSilentPcm24k("live_studio:${first.language}:$sampleKey", pcm24k)
+            var liveStudioEsBytes: ByteArray? = null
+            var liveStudioEsReader: VpackReader? = null
+            var liveStudioEsBucketMultiAccentWord: String? = null
+
+            for ((lang, requiredAccents) in targets) {
+                val entry =
+                    catalog.entry(lang)
+                        ?: error("Missing language '$lang' in live studio-v1 catalog")
+                val coreFile = File(workDir, "$lang-studio-core-v1.vpack")
+                val coreReader =
+                    client.downloadVerifiedCorePack(
+                        language = lang,
+                        spec = entry.corePack,
+                        targetFile = coreFile,
+                    )
+                assertTrue("Live $lang core pack must be Studio Voice v2", coreReader.isStudioPack)
+                assertEquals(VpackPackKind.CORE, coreReader.header.packKind)
+                val coreBytes = coreFile.readBytes()
+                assertFailsWithVpackError("human reader must reject live studio-v1/$lang core") {
+                    VpackReader.parse(coreBytes)
+                }
+
+                val bloomSpec =
+                    entry.bloom ?: error("Missing VBF1 bloom entry for live studio-v1/$lang")
+                val bloomBytes = client.fetchBloomFilter(bloomSpec)
+                val bloom = VpackBloomFilter.parse(bloomBytes)
+
+                val bucketHex =
+                    when {
+                        entry.buckets.numBuckets <= 256 -> "00"
+                        entry.buckets.numBuckets <= 4096 -> "000"
+                        else -> "0000"
+                    }
+                val bucketBytes =
+                    client.fetchBucket(
+                        language = lang,
+                        bucketHex = bucketHex,
+                        bucketsSpec = entry.buckets,
+                    ) ?: error("Missing live bucket $bucketHex for studio-v1/$lang")
+                val bucketReader = VpackReader.parseStudio(bucketBytes)
+                assertTrue("Live $lang bucket must be Studio Voice v2", bucketReader.isStudioPack)
+                assertEquals(VpackPackKind.BUCKET, bucketReader.header.packKind)
+                assertFailsWithVpackError("human reader must reject live studio-v1/$lang bucket") {
+                    VpackReader.parse(bucketBytes)
+                }
+
+                val observedAccents = linkedSetOf<String>()
+                var decodedClip = false
+                val bucketTermKeys = extractTermKeys(bucketBytes, bucketReader, limit = 60)
+                assertTrue(
+                    "Expected non-empty bucket $bucketHex for $lang",
+                    bucketTermKeys.isNotEmpty(),
+                )
+                val firstBucketKey = bucketTermKeys.first()
+                assertTrue(
+                    "Live VBF1 bloom for $lang must report mightContain=true for bucket term '$firstBucketKey'",
+                    bloom.mightContain(lang, firstBucketKey),
+                )
+                for (key in bucketTermKeys) {
+                    val term = bucketReader.lookup(key) ?: continue
+                    for (clip in term.clips) {
+                        assertEquals(
+                            VpackLicense.STUDIO_VOICE,
+                            bucketReader.speakerFor(clip).license,
+                        )
+                        if (clip.accentCode.isNotEmpty()) observedAccents += clip.accentCode
+                        if (!decodedClip) {
+                            val pcm24k =
+                                OggOpusDecoder.decodeToPcm24k(bucketReader.readClipAudio(clip))
+                            assertNonSilentPcm24k(
+                                "live_studio:$lang:$key:${clip.accentCode}",
+                                pcm24k,
+                            )
+                            decodedClip = true
+                        }
+                    }
+                }
+                assertTrue("Expected decoded live clip for $lang", decodedClip)
+                for (reqAccent in requiredAccents) {
+                    assertTrue(
+                        "Expected accent '$reqAccent' in live studio-v1/$lang bucket $bucketHex, saw $observedAccents",
+                        reqAccent in observedAccents,
+                    )
+                }
+                Log.i(
+                    TAG,
+                    "VIPI_STUDIO_LIVE_CDN platform=android status=200 lang=$lang " +
+                        "coreTerms=${coreReader.header.termCount} coreClips=${coreReader.header.clipCount} " +
+                        "bucket=$bucketHex bucketTerms=${bucketReader.header.termCount} " +
+                        "bloomBytes=${bloomBytes.size} accents=${observedAccents.sorted()}",
+                )
+                if (lang == "es") {
+                    liveStudioEsBytes = coreBytes
+                    liveStudioEsReader = coreReader
+                    liveStudioEsBucketMultiAccentWord = bucketTermKeys.firstOrNull { key ->
+                        if (coreReader.lookup(key) != null) return@firstOrNull false
+                        val bTerm = bucketReader.lookup(key) ?: return@firstOrNull false
+                        val accents =
+                            bTerm.clips.map { it.accentCode }.filter { it.isNotEmpty() }.toSet()
+                        "es-419" in accents && "es-ES" in accents
+                    }
+                }
+            }
+
+            // Live Human (v1/es) + Studio (studio-v1/es) coexistence, Stage 2 live bucket regional
+            // accent rotation, Open Licenses exclusion of license_id=7, and Studio Voice erasure.
+            val humanEsEntry =
+                humanCatalog.entry("es") ?: error("Missing 'es' in live human v1 catalog")
+            val humanEsFile = File(workDir, "es-human-core-v1.vpack")
+            val humanEsReader =
+                humanClient.downloadVerifiedCorePack(
+                    language = "es",
+                    spec = humanEsEntry.corePack,
+                    targetFile = humanEsFile,
+                )
+            assertFalse("Live human v1/es pack must not be studio", humanEsReader.isStudioPack)
+            val humanEsBytes = humanEsFile.readBytes()
+            val studioEsBytes = checkNotNull(liveStudioEsBytes)
+            val studioEsReader = checkNotNull(liveStudioEsReader)
+            val bucketWord =
+                checkNotNull(liveStudioEsBucketMultiAccentWord) {
+                    "Expected at least one non-core word in live studio-v1/es bucket with both es-419 & es-ES"
+                }
+
+            val sharedWord =
+                extractTermKeys(humanEsBytes, humanEsReader, limit = 500).firstOrNull { key ->
+                    studioEsReader.lookup(key) != null
+                }
+                    ?: error(
+                        "Expected at least one shared Spanish word across live v1/es & studio-v1/es core packs"
+                    )
+
+            val noBackup = File(workDir, "live-noBackup").apply { mkdirs() }
+            val cache = File(workDir, "live-cache").apply { mkdirs() }
+            val studioStore =
+                StudioVoiceStore.create(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient = client,
+                )
+            val humanStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient = humanClient,
+                    companionStudioStore = studioStore,
+                )
+            humanStore.installCorePackBytes("es", humanEsBytes)
+            studioStore.installCorePackBytes("es", studioEsBytes)
+
+            val credits = humanStore.collectAudioAttributions()
+            assertTrue(
+                "Live human v1/es must produce open-license attributions",
+                credits.isNotEmpty(),
+            )
+            assertFalse(
+                "Live Open Licenses must strictly exclude license_id=7 (STUDIO_VOICE)",
+                credits.any { it.license == VpackLicense.STUDIO_VOICE },
+            )
+
+            // 1. Live Human + Studio Core coexistence on shared Spanish word
+            var nowMs = 95_000L
+            val bridge =
+                HumanPronunciationBridge(
+                    store = humanStore,
+                    decoder = OggOpusDecoder,
+                    clockMs = { nowMs },
+                )
+            val targetId = "live-es\u0000$sharedWord"
+            val tap1 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(sharedWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                tap1.decision.cycleDecision.mode,
+            )
+            bridge.onPlaybackEnded(targetId)
+            nowMs += 300L
+            val tap2 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(sharedWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(PronunciationPlaybackMode.HUMAN_SLOW, tap2.decision.cycleDecision.mode)
+            bridge.onPlaybackEnded(targetId)
+            nowMs += 300L
+            val tap3 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(sharedWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                tap3.decision.cycleDecision.mode,
+            )
+            bridge.onPlaybackEnded(targetId)
+            nowMs += 300L
+            val tap4 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(sharedWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                tap4.decision.cycleDecision.mode,
+            )
+
+            // 2. Live Stage 2 CDN privacy bucket lookup & regional accent rotation (es-419 / es-ES)
+            val liveBucketMatch =
+                studioStore.lookupTerm(
+                    language = "es",
+                    rawText = bucketWord,
+                    allowNetwork = true,
+                )
+            assertNotNull(
+                "Live Stage 2 studio-v1/es lookup must resolve '$bucketWord' over HTTPS",
+                liveBucketMatch,
+            )
+            val bucketTargetId = "live-es-bucket\u0000$bucketWord"
+            val bTap1 =
+                bridge.planNextTap(
+                    context,
+                    bucketTargetId,
+                    listOf(bucketWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                bTap1.decision.cycleDecision.mode,
+            )
+            bridge.onPlaybackEnded(bucketTargetId)
+            nowMs += 300L
+            val bTap2 =
+                bridge.planNextTap(
+                    context,
+                    bucketTargetId,
+                    listOf(bucketWord),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                bTap2.decision.cycleDecision.mode,
+            )
+            val rotatedAccents =
+                setOfNotNull(
+                    bTap1.decision.cycleDecision.accentLabel,
+                    bTap2.decision.cycleDecision.accentLabel,
+                )
+            assertEquals(
+                "Live Stage 2 Studio Voice cycle on '$bucketWord' must rotate es-419 and es-ES accents",
+                setOf("es-419", "es-ES"),
+                rotatedAccents,
+            )
+
+            // 3. Account erasure wipes StudioVoicePacks + StudioVoiceBuckets while leaving Human
+            // intact.
+            assertTrue(
+                "Live studio es core file must exist before erasure",
+                studioStore.corePackFile("es").exists(),
+            )
+            val studioBucketDir = File(cache, "studio_voice_buckets")
+            studioStore.clearAll()
+            assertFalse(
+                "Studio Voice erasure must remove live studio es core file",
+                studioStore.corePackFile("es").exists(),
+            )
+            assertTrue(
+                "Studio Voice erasure must empty Studio Voice bucket cache",
+                !studioBucketDir.exists() || studioBucketDir.walkTopDown().none { it.isFile },
+            )
+            assertTrue(
+                "Studio Voice erasure must leave live human v1/es core file intact",
+                humanStore.corePackFile("es").exists(),
+            )
             Log.i(
                 TAG,
-                "VIPI_STUDIO_LIVE_CDN platform=android status=200 languages=${catalog.orderedLanguages.size} " +
-                    "verifiedLang=${first.language} terms=${reader.header.termCount} clips=${reader.header.clipCount}",
+                "VIPI_STUDIO_LIVE_COEXIST platform=android sharedWord=$sharedWord bucketWord=$bucketWord " +
+                    "rotatedAccents=${rotatedAccents.sorted()} humanCredits=${credits.size} erasure=verified",
             )
         } finally {
             workDir.deleteRecursively()
+        }
+    }
+
+    private fun extractTermKeys(bytes: ByteArray, reader: VpackReader, limit: Int): List<String> {
+        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val termBase = reader.header.termOffset.toInt()
+        val strBase = reader.header.stringOffset.toInt()
+        val count = minOf(reader.header.termCount, limit)
+        val out = ArrayList<String>(count)
+        for (i in 0 until count) {
+            val off = termBase + i * VpackReader.TERM_RECORD_BYTES
+            val keyOff = buf.getInt(off + 8)
+            val keyLen = buf.getShort(off + 12).toInt() and 0xFFFF
+            out += String(bytes, strBase + keyOff, keyLen, Charsets.UTF_8)
+        }
+        return out
+    }
+
+    private fun assertFailsWithVpackError(message: String, block: () -> Unit) {
+        try {
+            block()
+            fail(message)
+        } catch (_: VpackParseException) {
+            // Expected fail-closed rejection.
         }
     }
 

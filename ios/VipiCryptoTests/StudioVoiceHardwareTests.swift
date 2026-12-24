@@ -650,36 +650,239 @@ import XCTest
         }
 
         XCTAssertTrue(catalog.isStudioCatalog)
-        let first = try XCTUnwrap(catalog.orderedLanguages.first, "Expected >= 1 language in live studio catalog")
-        let packURL = workDir.appendingPathComponent("\(first.language)-studio-core-v1.vpack")
-        try await client.downloadCorePack(
-            relativePath: first.corePack.path,
-            to: packURL,
-            expectedBytes: first.corePack.bytes,
-            expectedSha256: first.corePack.sha256,
+        XCTAssertGreaterThanOrEqual(
+            catalog.orderedLanguages.count, 65, "Expected >= 65 languages in live studio catalog")
+
+        // Live human v1/ catalog must remain 100% untouched and strictly non-studio.
+        let humanClient = PronunciationCdnClient(requestTimeout: 60)
+        let humanCatalog = try await humanClient.fetchCatalog()
+        XCTAssertFalse(humanCatalog.isStudioCatalog)
+        XCTAssertGreaterThanOrEqual(
+            humanCatalog.orderedLanguages.count, 65, "Expected >= 65 languages in live human catalog")
+
+        // Multi-language live studio-v1 Core + VBF1 Bloom + Stage 2 bucket + regional accent6 +
+        // human-reader cross-rejection + CoreAudio arm64 Opus hardware decode.
+        let targets: [(String, Set<String>)] = [
+            ("af", ["af"]),
+            ("ar", ["ar-001", "ar-EG"]),
+            ("en", ["en-AU", "en-GB", "en-IN", "en-US"]),
+            ("es", ["es-419", "es-ES"])
+        ]
+        var liveStudioEsData: Data?
+        var liveStudioEsReader: VpackReader?
+        var liveStudioEsBucketMultiAccentWord: String?
+
+        for (lang, requiredAccents) in targets {
+            let entry = try XCTUnwrap(
+                catalog.entry(for: lang), "Missing language '\(lang)' in live studio-v1 catalog")
+            let coreURL = workDir.appendingPathComponent("\(lang)-studio-core-v1.vpack")
+            try await client.downloadCorePack(
+                relativePath: entry.corePack.path,
+                to: coreURL,
+                expectedBytes: entry.corePack.bytes,
+                expectedSha256: entry.corePack.sha256,
+                onProgress: { _ in }
+            )
+            let coreData = try Data(contentsOf: coreURL, options: .mappedIfSafe)
+            let coreReader = try VpackReader.parseStudio(coreData)
+            XCTAssertTrue(coreReader.isStudioPack)
+            XCTAssertEqual(coreReader.header.packKind, .core)
+            XCTAssertThrowsError(
+                try VpackReader.parse(coreData), "Human reader must reject live studio-v1/\(lang) core")
+
+            let bloomSpec = try XCTUnwrap(entry.bloom, "Missing VBF1 bloom entry for live studio-v1/\(lang)")
+            let bloomData = try await client.fetchBloomFilter(
+                language: lang,
+                relativePath: bloomSpec.path,
+                expectedBytes: bloomSpec.bytes,
+                expectedSha256: bloomSpec.sha256
+            )
+            let bloom = try VpackBloomFilter.parse(bloomData)
+
+            let bucketHex: String
+            if entry.buckets.numBuckets <= 256 {
+                bucketHex = "00"
+            } else if entry.buckets.numBuckets <= 4096 {
+                bucketHex = "000"
+            } else {
+                bucketHex = "0000"
+            }
+            let bucketPath = try entry.buckets.resolveBucketPath(bucketHex: bucketHex)
+            let bucketData = try await client.fetchBucket(
+                language: lang, bucketHex: bucketHex, relativePath: bucketPath)
+            let bucketReader = try VpackReader.parseStudio(bucketData)
+            XCTAssertTrue(bucketReader.isStudioPack)
+            XCTAssertEqual(bucketReader.header.packKind, .bucket)
+            XCTAssertThrowsError(
+                try VpackReader.parse(bucketData), "Human reader must reject live studio-v1/\(lang) bucket")
+
+            let bucketKeys = extractTermKeys(from: bucketData, reader: bucketReader, limit: 60)
+            let firstBucketKey = try XCTUnwrap(bucketKeys.first, "Expected non-empty bucket \(bucketHex) for \(lang)")
+            XCTAssertTrue(
+                bloom.mightContain(language: lang, canonicalKey: firstBucketKey),
+                "Live VBF1 bloom for \(lang) must report mightContain=true for '\(firstBucketKey)'")
+
+            var observedAccents = Set<String>()
+            var decodedClip = false
+            for key in bucketKeys {
+                guard let term = bucketReader.lookup(key) else { continue }
+                for clip in term.clips {
+                    XCTAssertEqual(bucketReader.speaker(for: clip).license, .studioVoice)
+                    if !clip.accentCode.isEmpty { observedAccents.insert(clip.accentCode) }
+                    if !decodedClip {
+                        let oggBytes = try bucketReader.readClipAudioVerified(for: clip)
+                        let pcm = try OggOpusDecoder.decode(oggBytes)
+                        assertNonSilentPCM(
+                            "live_studio:\(lang):\(key):\(clip.accentCode)",
+                            samples: pcm.samples,
+                            sampleRate: pcm.sampleRate)
+                        decodedClip = true
+                    }
+                }
+            }
+            XCTAssertTrue(decodedClip, "Expected decoded live clip for \(lang)")
+            for reqAccent in requiredAccents {
+                XCTAssertTrue(
+                    observedAccents.contains(reqAccent),
+                    "Expected accent '\(reqAccent)' in live studio-v1/\(lang) bucket \(bucketHex), saw \(observedAccents.sorted())"
+                )
+            }
+            print(
+                "VIPI_STUDIO_LIVE_CDN platform=ios status=200 lang=\(lang) "
+                    + "coreTerms=\(coreReader.header.termCount) coreClips=\(coreReader.header.clipCount) "
+                    + "bucket=\(bucketHex) bucketTerms=\(bucketReader.header.termCount) "
+                    + "bloomBytes=\(bloomData.count) accents=\(observedAccents.sorted())")
+            if lang == "es" {
+                liveStudioEsData = coreData
+                liveStudioEsReader = coreReader
+                liveStudioEsBucketMultiAccentWord = bucketKeys.first { key in
+                    guard coreReader.lookup(key) == nil, let bTerm = bucketReader.lookup(key) else {
+                        return false
+                    }
+                    let accents = Set(bTerm.clips.map(\.accentCode).filter { !$0.isEmpty })
+                    return accents.contains("es-419") && accents.contains("es-ES")
+                }
+            }
+        }
+
+        // Live Human (v1/es) + Studio (studio-v1/es) coexistence, Stage 2 live bucket regional
+        // accent rotation, Open Licenses exclusion of license_id=7, and Studio Voice erasure.
+        let humanEsEntry = try XCTUnwrap(humanCatalog.entry(for: "es"))
+        let humanEsURL = workDir.appendingPathComponent("es-human-core-v1.vpack")
+        try await humanClient.downloadCorePack(
+            relativePath: humanEsEntry.corePack.path,
+            to: humanEsURL,
+            expectedBytes: humanEsEntry.corePack.bytes,
+            expectedSha256: humanEsEntry.corePack.sha256,
             onProgress: { _ in }
         )
-        let mapped = try Data(contentsOf: packURL, options: .mappedIfSafe)
-        let reader = try VpackReader.parseStudio(mapped)
-        XCTAssertTrue(reader.isStudioPack)
-        let termOff = Int(reader.header.termOffset)
-        let strOff = Int(reader.header.stringOffset)
-        let keyOff = Int(
-            UInt32(mapped[termOff + 8])
-                | (UInt32(mapped[termOff + 9]) << 8)
-                | (UInt32(mapped[termOff + 10]) << 16)
-                | (UInt32(mapped[termOff + 11]) << 24))
-        let keyLen = Int(UInt16(mapped[termOff + 12]) | (UInt16(mapped[termOff + 13]) << 8))
-        let keySlice = mapped.subdata(in: (strOff + keyOff)..<(strOff + keyOff + keyLen))
-        let sampleKey = try XCTUnwrap(String(data: keySlice, encoding: .utf8))
-        let term = try XCTUnwrap(reader.lookup(sampleKey))
-        let clip = try XCTUnwrap(term.clips.first)
-        let oggBytes = try reader.readClipAudioVerified(for: clip)
-        let pcm = try OggOpusDecoder.decode(oggBytes)
-        assertNonSilentPCM(
-            "live_studio:\(first.language):\(sampleKey)", samples: pcm.samples, sampleRate: pcm.sampleRate)
+        let humanEsData = try Data(contentsOf: humanEsURL, options: .mappedIfSafe)
+        let humanEsReader = try VpackReader.parse(humanEsData)
+        XCTAssertFalse(humanEsReader.isStudioPack)
+        let studioEsData = try XCTUnwrap(liveStudioEsData)
+        let studioEsReader = try XCTUnwrap(liveStudioEsReader)
+        let bucketWord = try XCTUnwrap(
+            liveStudioEsBucketMultiAccentWord,
+            "Expected at least one non-core word in live studio-v1/es bucket with both es-419 & es-ES")
+
+        let sharedWord = try XCTUnwrap(
+            extractTermKeys(from: humanEsData, reader: humanEsReader, limit: 500).first { key in
+                studioEsReader.lookup(key) != nil
+            },
+            "Expected at least one shared Spanish word across live v1/es & studio-v1/es core packs")
+
+        let suiteName = "co.fallsoft.vipi.live-studio.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+
+        let studioPacksDir = workDir.appendingPathComponent("StudioVoicePacks", isDirectory: true)
+        let studioBucketsDir = workDir.appendingPathComponent("StudioVoiceBuckets", isDirectory: true)
+        let studioStorage = NativePronunciationStorage(
+            corePacksDirectory: studioPacksDir,
+            bucketCacheDirectory: studioBucketsDir,
+            allowStudio: true
+        )
+        let humanStorage = NativePronunciationStorage(
+            corePacksDirectory: workDir.appendingPathComponent("PronunciationPacks", isDirectory: true),
+            bucketCacheDirectory: workDir.appendingPathComponent("PronunciationBuckets", isDirectory: true),
+            allowStudio: false
+        )
+        let studioStore = NativePronunciationStore(
+            storage: studioStorage, cdnClient: client, defaults: defaults)
+        let humanStore = NativePronunciationStore(
+            storage: humanStorage, cdnClient: humanClient, defaults: defaults)
+        humanStore.companionStudioStore = studioStore
+
+        try humanStore.installCorePackData(humanEsData, language: "es")
+        try studioStore.installCorePackData(studioEsData, language: "es")
+
+        let credits = await humanStore.loadAttributionEntries()
+        XCTAssertFalse(credits.isEmpty, "Live human v1/es must produce open-license attributions")
+        XCTAssertFalse(
+            credits.contains { $0.license == .studioVoice },
+            "Live Open Licenses must strictly exclude license_id=7 (.studioVoice)")
+
+        // 1. Live Human + Studio Core coexistence on shared Spanish word
+        let sharedCaps = humanStore.cachedCapabilities(
+            for: [(text: sharedWord, language: "es")], hasNeuralTts: true)
+        XCTAssertTrue(sharedCaps.hasHumanPhrase)
+        XCTAssertTrue(sharedCaps.hasStudioPhrase)
+        let sharedDecisions = PronunciationPlaybackCyclePolicy.availableDecisions(for: sharedCaps)
+        XCTAssertTrue(sharedDecisions.contains { $0.mode == .humanPhraseNormal })
+        XCTAssertTrue(sharedDecisions.contains { $0.mode == .studioVoiceNormal })
+        XCTAssertTrue(sharedDecisions.contains { $0.mode == .studioVoiceSlow })
+
+        // 2. Live Stage 2 CDN privacy bucket lookup & regional accent rotation (es-419 / es-ES)
+        let liveBucketMatch = await studioStore.lookupTerm(
+            rawText: bucketWord, language: "es", allowNetwork: true)
+        XCTAssertNotNil(
+            liveBucketMatch,
+            "Live Stage 2 studio-v1/es lookup must resolve '\(bucketWord)' over HTTPS")
+        let bucketCaps = humanStore.cachedCapabilities(
+            for: [(text: bucketWord, language: "es")], hasNeuralTts: true)
+        XCTAssertTrue(bucketCaps.hasStudioPhrase)
+        let bucketDecisions = PronunciationPlaybackCyclePolicy.availableDecisions(for: bucketCaps)
+        let studioNormal = try XCTUnwrap(bucketDecisions.first { $0.mode == .studioVoiceNormal })
+        let studioSlow = try XCTUnwrap(bucketDecisions.first { $0.mode == .studioVoiceSlow })
+        let rotatedAccents = Set([studioNormal.accentLabel, studioSlow.accentLabel].compactMap { $0 })
+        XCTAssertEqual(
+            rotatedAccents, Set(["es-419", "es-ES"]),
+            "Live Stage 2 Studio Voice cycle on '\(bucketWord)' must rotate es-419 and es-ES accents")
+
+        // 3. Account deletion wipes Stage 2 StudioVoiceBuckets + Blooms while preserving public
+        //    offline Core Packs; explicit deleteCorePack wipes StudioVoicePacks too, leaving Human intact.
+        studioStore.resetForAccountDeletion()
+        XCTAssertNil(
+            studioStore.cachedLookupTerm(rawText: bucketWord, language: "es"),
+            "resetForAccountDeletion must wipe Stage 2 StudioVoiceBuckets")
+        XCTAssertNotNil(humanStore.cachedLookupTerm(rawText: sharedWord, language: "es"))
+        await studioStore.deleteCorePack(for: "es")
+        XCTAssertNil(
+            studioStore.cachedLookupTerm(rawText: sharedWord, language: "es"),
+            "deleteCorePack must wipe Stage 1 StudioVoicePacks")
+        XCTAssertNotNil(humanStore.cachedLookupTerm(rawText: sharedWord, language: "es"))
         print(
-            "VIPI_STUDIO_LIVE_CDN platform=ios status=200 languages=\(catalog.orderedLanguages.count) "
-                + "verifiedLang=\(first.language) terms=\(reader.header.termCount) clips=\(reader.header.clipCount)")
+            "VIPI_STUDIO_LIVE_COEXIST platform=ios sharedWord=\(sharedWord) bucketWord=\(bucketWord) "
+                + "rotatedAccents=\(rotatedAccents.sorted()) humanCredits=\(credits.count) erasure=verified")
+    }
+
+    private func extractTermKeys(from data: Data, reader: VpackReader, limit: Int) -> [String] {
+        let termBase = Int(reader.header.termOffset)
+        let strBase = Int(reader.header.stringOffset)
+        let count = min(Int(reader.header.termCount), limit)
+        var keys: [String] = []
+        keys.reserveCapacity(count)
+        for i in 0..<count {
+            let off = termBase + i * VpackReader.termRecordBytes
+            let keyOff = Int(
+                UInt32(data[off + 8])
+                    | (UInt32(data[off + 9]) << 8)
+                    | (UInt32(data[off + 10]) << 16)
+                    | (UInt32(data[off + 11]) << 24))
+            let keyLen = Int(UInt16(data[off + 12]) | (UInt16(data[off + 13]) << 8))
+            let slice = data.subdata(in: (strBase + keyOff)..<(strBase + keyOff + keyLen))
+            if let key = String(data: slice, encoding: .utf8) { keys.append(key) }
+        }
+        return keys
     }
 }
