@@ -296,7 +296,7 @@ internal fun rememberPracticeOptions(): PracticeOptions {
         produceState<Set<String>>(emptySet(), context, humanRevision) {
             value =
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    suspendRunCatching { NativePronunciationStore.installedLanguages(context) }
+                    suspendRunCatching { NativePronunciationStore.installedAnyLanguages(context) }
                         .getOrDefault(emptySet())
                 }
         }

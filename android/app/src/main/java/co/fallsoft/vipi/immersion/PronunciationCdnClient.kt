@@ -8,6 +8,7 @@ import co.fallsoft.vipi.pronunciation.VpackCatalogBloom
 import co.fallsoft.vipi.pronunciation.VpackCatalogBuckets
 import co.fallsoft.vipi.pronunciation.VpackCatalogCorePack
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
+import co.fallsoft.vipi.pronunciation.VpackLicense
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import co.fallsoft.vipi.pronunciation.VpackReader
 import co.fallsoft.vipi.pronunciation.normalizeAttributionBaseUrl
@@ -323,6 +324,7 @@ internal object PronunciationPackDiskOps {
         val seen = LinkedHashMap<String, PronunciationAudioAttribution>()
         fun addFromReader(reader: VpackReader) {
             for (speaker in reader.speakers) {
+                if (speaker.license == VpackLicense.STUDIO_VOICE) continue
                 val normalizedUrl = normalizeAttributionBaseUrl(speaker.baseUrl)
                 val dedupKey =
                     "${reader.header.language}|${speaker.name}|${speaker.source}|" +

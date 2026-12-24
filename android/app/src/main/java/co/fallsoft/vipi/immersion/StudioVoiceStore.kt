@@ -5,9 +5,11 @@ import co.fallsoft.vipi.pronunciation.PronunciationCatalogParser
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
@@ -29,6 +31,7 @@ internal object StudioVoiceStore {
 
     @Volatile private var cached: PronunciationStoreInstance? = null
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlightDownloads = ConcurrentHashMap<String, Job>()
 
     fun instance(context: Context): PronunciationStoreInstance =
         cached
@@ -74,8 +77,23 @@ internal object StudioVoiceStore {
         )
     }
 
+    /** Cancels an in-flight background Studio Voice download for [language], if any. */
+    fun cancelDownload(language: String) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
+        inFlightDownloads.remove(baseLang)?.cancel()
+    }
+
+    /** Cancels all in-flight background Studio Voice downloads (e.g. offline-only or erasure). */
+    fun cancelAllDownloads() {
+        val jobs = ArrayList(inFlightDownloads.values)
+        inFlightDownloads.clear()
+        jobs.forEach { it.cancel() }
+    }
+
     /** Wipes all downloaded Studio Voice packs, Blooms, and cached privacy buckets. */
     fun clearForAccountDeletion(context: Context) {
+        cancelAllDownloads()
         val appCtx = context.applicationContext
         val inst = synchronized(this) { cached }
         if (inst != null) {
@@ -109,11 +127,14 @@ internal object StudioVoiceStore {
         val appCtx = context.applicationContext
         if (NativePronunciationStore.isOfflineOnly(appCtx)) return
         if (!NativePronunciationStore.canDownloadOnNetwork(appCtx, allowCellular)) return
-        bgScope.launch {
+        val existing = inFlightDownloads[baseLang]
+        if (existing != null && existing.isActive) return
+        val job = bgScope.launch {
             try {
                 val store = instance(appCtx)
                 if (store.isCorePackInstalled(baseLang)) return@launch
                 store.downloadCorePackFromCdn(baseLang)
+                NativePronunciationStore.notifyStudioPackChanged()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (ex: Exception) {
@@ -124,10 +145,18 @@ internal object StudioVoiceStore {
                 )
             }
         }
+        val prev = inFlightDownloads.putIfAbsent(baseLang, job)
+        if (prev != null && prev.isActive) {
+            job.cancel()
+            return
+        }
+        job.invokeOnCompletion { inFlightDownloads.remove(baseLang, job) }
     }
 
     fun removeCorePack(context: Context, language: String) {
+        cancelDownload(language)
         instance(context.applicationContext).removeCorePack(language)
+        NativePronunciationStore.notifyStudioPackChanged()
     }
 }
 

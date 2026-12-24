@@ -167,11 +167,18 @@ internal object NativePronunciationStore {
             .edit()
             .putBoolean(PREF_OFFLINE_ONLY, offlineOnly)
             .apply()
+        if (offlineOnly) {
+            StudioVoiceStore.cancelAllDownloads()
+        }
         notifyOfflineOnlyReset()
     }
 
     fun notifyOfflineOnlyReset() {
         scope.launch(uiDispatcher) { offlineOnlyRevision++ }
+    }
+
+    fun notifyStudioPackChanged() {
+        scope.launch(uiDispatcher) { revision++ }
     }
 
     fun stateFor(context: Context, language: String): PronunciationPackState {
@@ -188,8 +195,15 @@ internal object NativePronunciationStore {
     fun isCoreInstalled(context: Context, language: String): Boolean =
         instance(context).isCorePackInstalled(language)
 
+    fun isAnyCoreInstalled(context: Context, language: String): Boolean =
+        isCoreInstalled(context, language) ||
+            StudioVoiceStore.instance(context).isCorePackInstalled(language)
+
     fun installedLanguages(context: Context): Set<String> =
         instance(context).installedCoreLanguages()
+
+    fun installedAnyLanguages(context: Context): Set<String> =
+        installedLanguages(context) + StudioVoiceStore.instance(context).installedCoreLanguages()
 
     fun refreshCatalogAvailability(context: Context, language: String) {
         coordinator(context).refreshCatalogAvailability(language)
@@ -214,6 +228,7 @@ internal object NativePronunciationStore {
     }
 
     fun cancelCoreDownload(language: String) {
+        StudioVoiceStore.cancelDownload(language)
         activeCoordinator?.cancelCoreDownload(language)
     }
 
@@ -255,6 +270,7 @@ internal object NativePronunciationStore {
     fun clearForAccountDeletion(context: Context) {
         val app = context.applicationContext
         activeCoordinator?.cancelAllForAccountDeletion()
+        runCatching { StudioVoiceStore.clearForAccountDeletion(app) }
         runCatching { instance(app).clearTransientCache(clearInstalledBloom = true) }
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()
@@ -265,6 +281,10 @@ internal object NativePronunciationStore {
         runCatching {
             File(app.noBackupFilesDir, PronunciationStoreInstance.BLOOM_DIR_NAME)
                 .deleteRecursively()
+        }
+        synchronized(stateLock) {
+            defaultInstance = null
+            defaultRootKey = null
         }
         notifyOfflineOnlyReset()
     }

@@ -1067,7 +1067,7 @@ class StudioVoiceHardwareDeviceTest {
                 "Live studio es core file must exist before erasure",
                 studioStore.corePackFile("es").exists(),
             )
-            val studioBucketDir = File(cache, "studio_voice_buckets")
+            val studioBucketDir = File(cache, StudioVoiceStore.BUCKETS_DIR_NAME)
             studioStore.clearAll()
             assertFalse(
                 "Studio Voice erasure must remove live studio es core file",

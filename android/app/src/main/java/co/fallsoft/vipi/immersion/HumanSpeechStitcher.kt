@@ -90,7 +90,7 @@ internal class HumanSpeechStitcher(
         }
 
         val (caps, primaryAnchorKey, alternateAnchorKey) =
-            buildCapabilities(text, phraseTerm, spanResolutions, spans.size, hasNeuralTts)
+            buildCapabilities(text, phraseTerm, spans, spanResolutions, hasNeuralTts)
 
         return UtterancePronunciationPlan(
             text = text,
@@ -108,10 +108,11 @@ internal class HumanSpeechStitcher(
     private fun buildCapabilities(
         text: String,
         phraseTerm: ResolvedPronunciationTerm?,
+        spans: List<PronunciationWordSpan>,
         spanResolutions: List<ResolvedSpanAudio>,
-        totalWords: Int,
         hasNeuralTts: Boolean,
     ): Triple<PronunciationCapabilities, String?, String?> {
+        val totalWords = spans.size
         val humanPhraseClips = phraseTerm?.clips?.filter { !it.isStudioVoice }.orEmpty()
         val studioPhraseClips = phraseTerm?.clips?.filter { it.isStudioVoice }.orEmpty()
         val primaryPhraseClip = selectBestClip(humanPhraseClips, null, null, null, text)
@@ -150,8 +151,8 @@ internal class HumanSpeechStitcher(
                 }
         }
 
-        val matchedHumanCount = countMatchingSpans(spanResolutions, studioOnly = false)
-        val matchedStudioCount = countMatchingSpans(spanResolutions, studioOnly = true)
+        val matchedHumanCount = countMatchingSpans(spans, spanResolutions, studioOnly = false)
+        val matchedStudioCount = countMatchingSpans(spans, spanResolutions, studioOnly = true)
         val matchedMixedCount = spanResolutions.count { it !is ResolvedSpanAudio.Missing }
         val caps =
             PronunciationCapabilities(
@@ -184,16 +185,37 @@ internal class HumanSpeechStitcher(
     }
 
     private fun countMatchingSpans(
+        spans: List<PronunciationWordSpan>,
         spanResolutions: List<ResolvedSpanAudio>,
         studioOnly: Boolean,
-    ): Int = spanResolutions.count { res ->
-        when (res) {
-            is ResolvedSpanAudio.Exact -> res.term.clips.any { it.isStudioVoice == studioOnly }
-            is ResolvedSpanAudio.CompoundParts ->
-                res.terms.all { t -> t.clips.any { it.isStudioVoice == studioOnly } }
-            ResolvedSpanAudio.Missing -> false
+    ): Int =
+        spanResolutions.indices.count { idx ->
+            when (val res = spanResolutions[idx]) {
+                is ResolvedSpanAudio.Exact -> {
+                    val token = spans.getOrNull(idx)?.token ?: res.term.term.canonicalKey
+                    res.term.clips.any {
+                        it.isStudioVoice == studioOnly &&
+                            isClipSpeechDurationPlausible(
+                                token,
+                                it.clip.vadStartMs,
+                                it.clip.vadEndMs,
+                            )
+                    }
+                }
+                is ResolvedSpanAudio.CompoundParts ->
+                    res.terms.all { t ->
+                        t.clips.any {
+                            it.isStudioVoice == studioOnly &&
+                                isClipSpeechDurationPlausible(
+                                    t.term.canonicalKey,
+                                    it.clip.vadStartMs,
+                                    it.clip.vadEndMs,
+                                )
+                        }
+                    }
+                ResolvedSpanAudio.Missing -> false
+            }
         }
-    }
 
     /**
      * Synthesizes a complete 24 kHz mono [StitchedHumanSpeech] for a human-mode
@@ -290,6 +312,7 @@ internal class HumanSpeechStitcher(
         val weights = plan.spans.map { maxOf(1, it.token.length) + 1 }
         val totalWeight = weights.sum().toDouble()
         var cumulative = 0.0
+        val chosenIsStudio = chosen.isStudioVoice
         val timedWords =
             plan.spans.mapIndexed { idx, span ->
                 val startFrame =
@@ -309,13 +332,12 @@ internal class HumanSpeechStitcher(
                     endUtf16 = span.endUtf16,
                     startFrame = startFrame,
                     endFrame = endFrame,
-                    isHuman = true,
+                    isHuman = !chosenIsStudio,
                     speakerName = chosen.speaker.name,
                     accentCode = chosen.clip.accentCode.ifBlank { null },
                 )
             }
 
-        val chosenIsStudio = chosen.isStudioVoice
         val marks = timedWords.map { SpeechMark(it.startUtf16, it.endUtf16, it.startFrame) }
         val wave = PcmWave(SAMPLE_RATE, 1, OggOpusDecoder.pcm16ShortsToBytes(output), marks)
         return StitchedHumanSpeech(

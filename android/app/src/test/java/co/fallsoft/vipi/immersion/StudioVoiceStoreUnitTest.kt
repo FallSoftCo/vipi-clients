@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.PronunciationPlaybackCyclePolicy
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.pronunciation.VpackCrc32c
 import co.fallsoft.vipi.pronunciation.VpackLicense
@@ -309,6 +310,102 @@ class StudioVoiceStoreUnitTest {
         }
     }
 
+    @Test
+    fun studioWholePhraseTimedWordsMarkIsHumanFalseAndImplausibleHumanClipExcluded() = runBlocking {
+        val noBackup = Files.createTempDirectory("vipi-studio-fix-nb").toFile()
+        val cache = Files.createTempDirectory("vipi-studio-fix-cache").toFile()
+        try {
+            val studioStore =
+                StudioVoiceStore.create(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient =
+                        PronunciationCdnClient.studio(
+                            baseUrl = "http://127.0.0.1:1",
+                            allowCleartextLoopback = true,
+                        ),
+                )
+            val humanStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient =
+                        PronunciationCdnClient(
+                            baseUrl = "http://127.0.0.1:1",
+                            allowCleartextLoopback = true,
+                        ),
+                    companionStudioStore = studioStore,
+                )
+
+            // Human clip has implausibly short 10ms speech for 9-letter "cafetería";
+            // Studio Voice clip has plausible 360ms speech.
+            val badHuman =
+                buildVpack(
+                    lang = "es",
+                    kind = VpackPackKind.CORE,
+                    word = "cafetería",
+                    voiceCount = 1,
+                    version = 1,
+                    licenseId = 2,
+                    accent = "es-MX",
+                    vadStartMs = 10,
+                    vadEndMs = 20,
+                )
+            val goodStudio =
+                buildVpack(
+                    lang = "es",
+                    kind = VpackPackKind.CORE,
+                    word = "cafetería",
+                    voiceCount = 2,
+                    version = 2,
+                    licenseId = 7,
+                    accent = "es-419",
+                    altAccent = "es-ES",
+                    vadStartMs = 70,
+                    vadEndMs = 430,
+                )
+            humanStore.installCorePackBytes("es", badHuman)
+            studioStore.installCorePackBytes("es", goodStudio)
+
+            val fakeDecoder =
+                object : OpusAudioDecoder {
+                    override fun decodeToPcm24k(oggOpusBytes: ByteArray): ShortArray =
+                        ShortArray(24_000 / 2) { idx ->
+                            (kotlin.math.sin(idx * 0.08) * 9000.0).toInt().toShort()
+                        }
+                }
+            val stitcher = HumanSpeechStitcher(store = humanStore, decoder = fakeDecoder)
+            val plan =
+                stitcher.planUtterance("cafetería", "es", hasNeuralTts = true, allowNetwork = false)
+            assertFalse(
+                "Implausible human phrase clip must not mark hasHumanPhrase=true",
+                plan.capabilities.hasHumanPhrase,
+            )
+            assertEquals(
+                "Implausible human clip must not inflate matchedHumanWordCount",
+                0,
+                plan.capabilities.matchedHumanWordCount,
+            )
+            assertEquals(1, plan.capabilities.matchedStudioWordCount)
+            assertTrue(plan.capabilities.hasStudioPhrase)
+
+            val studioDecision =
+                PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first()
+            assertEquals(PronunciationPlaybackMode.STUDIO_VOICE_NORMAL, studioDecision.mode)
+            val rendered = stitcher.synthesize(plan, studioDecision)!!
+            assertEquals(0, rendered.humanWordCount)
+            assertEquals(1, rendered.studioWordCount)
+            assertTrue(rendered.timedWords.isNotEmpty())
+            assertFalse(
+                "Studio Voice whole-phrase TimedWord must never mark isHuman=true",
+                rendered.timedWords.any { it.isHuman },
+            )
+        } finally {
+            noBackup.deleteRecursively()
+            cache.deleteRecursively()
+        }
+    }
+
     private fun buildStudioVpack(
         lang: String,
         kind: VpackPackKind,
@@ -334,6 +431,8 @@ class StudioVoiceStoreUnitTest {
         licenseId: Int,
         accent: String,
         altAccent: String = accent,
+        vadStartMs: Int = 70,
+        vadEndMs: Int = 430,
     ): ByteArray {
         val pool = ArrayList<Byte>()
         fun intern(s: String): Pair<Int, Int> {
@@ -368,8 +467,8 @@ class StudioVoiceStoreUnitTest {
             clpBuf
                 .putShort(i.toShort())
                 .putShort(500.toShort())
-                .putShort(70.toShort())
-                .putShort(430.toShort())
+                .putShort(vadStartMs.toShort())
+                .putShort(vadEndMs.toShort())
             clpBuf
                 .putShort((-4891).toShort())
                 .putShort(200.toShort())

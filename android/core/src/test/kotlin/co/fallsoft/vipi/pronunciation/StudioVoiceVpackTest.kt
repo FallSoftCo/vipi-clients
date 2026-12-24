@@ -244,6 +244,29 @@ class StudioVoiceVpackTest {
         assertFalse(mixedSteps[0].usesWholePhraseClip)
     }
 
+    @Test
+    fun isStudioCatalogRequiresExactTriadPackKindVersionAndLicense7() {
+        val base =
+            VpackCatalogManifest(
+                schemaVersion = 1,
+                cdnBaseUrl = "https://voices.mambovipi.app",
+                languages = emptyMap(),
+                orderedLanguages = emptyList(),
+                packKind = PronunciationCatalogParser.STUDIO_PACK_KIND,
+                vpackVersion = VpackReader.STUDIO_FORMAT_VERSION,
+                sourceId = "gemini_3_8_flash_tts",
+                licenseId = VpackLicense.STUDIO_VOICE.id,
+            )
+        assertTrue(base.isStudioCatalog)
+        assertFalse(
+            "studio_tts + v2 with human license_id=2 must not be treated as a studio catalog",
+            base.copy(licenseId = VpackLicense.CC_BY_4_0.id).isStudioCatalog,
+        )
+        assertFalse(base.copy(licenseId = null).isStudioCatalog)
+        assertFalse(base.copy(vpackVersion = VpackReader.FORMAT_VERSION).isStudioCatalog)
+        assertFalse(base.copy(packKind = "human").isStudioCatalog)
+    }
+
     private fun assertThrowsCode(expected: VpackErrorCode, block: () -> Unit) {
         try {
             block()

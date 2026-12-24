@@ -76,7 +76,7 @@ internal fun RememberNeuralVoiceHotReload(
         if (
             speech.state == co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE &&
                 withContext(Dispatchers.IO) {
-                    NativePronunciationStore.isCoreInstalled(context, target)
+                    NativePronunciationStore.isAnyCoreInstalled(context, target)
                 }
         ) {
             speech.prepare(warmups)

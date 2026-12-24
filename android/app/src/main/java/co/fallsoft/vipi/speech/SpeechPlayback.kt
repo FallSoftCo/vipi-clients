@@ -332,7 +332,7 @@ internal class SpeechPlayback(
                 ) {
                     val humanInstalled =
                         withContext(Dispatchers.IO) {
-                            NativePronunciationStore.isCoreInstalled(context, target)
+                            NativePronunciationStore.isAnyCoreInstalled(context, target)
                         }
                     needsBetterVoice = true
                     maybeStartNeuralDownload()
