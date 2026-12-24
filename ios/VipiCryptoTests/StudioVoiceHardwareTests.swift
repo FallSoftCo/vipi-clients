@@ -1,0 +1,685 @@
+import AVFoundation
+import CryptoKit
+import Foundation
+import Network
+import VipiCore
+import XCTest
+@testable import Vipi
+
+/// Physical `arm64` iOS hardware verification for Vipi's disjoint Studio Voice (`studio-v1/`,
+/// `.vpack` v2, `license_id = 7`) pronunciation subsystem:
+/// 1. Real `NWListener` loopback `studio-v1/catalog-v1.json` + `.vpack` v2 download, zero
+///    auth/cookie/`X-Vipi-*` headers, strict human/studio cross-isolation, disjoint disk
+///    directories (`StudioVoicePacks` / `StudioVoiceBuckets`), real CoreAudio `OggOpusDecoder`
+///    hardware decode to non-silent 24 kHz Float32 PCM, and full account erasure.
+/// 2. Real mixed Human (v1) + Studio Voice (v2) `PronunciationPlaybackCyclePolicy` cycling,
+///    honest `"Studio Voice"` labels via `PronunciationModeFormatter`, real `HumanSpeechStitcher`
+///    arm64 stitching, and strict exclusion of `.studioVoice` from CC audio credits.
+/// 3. Live production CDN probe against `https://voices.mambovipi.app/studio-v1/catalog-v1.json`:
+///    downloads & CoreAudio-decodes a real published Studio Voice pack if HTTP 200, or verifies
+///    clean non-fatal 404 resilience while the CDN upload is still in flight.
+@MainActor final class StudioVoiceHardwareTests: XCTestCase {
+    private struct CapturedHTTPRequest: Sendable {
+        let method: String
+        let path: String
+        let headers: [String: String]
+    }
+
+    private final class StudioLoopbackServer: @unchecked Sendable {
+        private let lock = NSLock()
+        private let listener: NWListener
+        private let queue = DispatchQueue(label: "co.fallsoft.vipi.test-studio-cdn")
+        private var routes: [String: (Int, Data)] = [:]
+        private var captured: [CapturedHTTPRequest] = []
+        private var startContinuation: CheckedContinuation<UInt16, Error>?
+
+        init() throws {
+            let params = NWParameters.tcp
+            params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
+            listener = try NWListener(using: params)
+        }
+
+        func setRoute(_ path: String, status: Int = 200, body: Data) {
+            lock.lock()
+            routes[path] = (status, body)
+            lock.unlock()
+        }
+
+        func recordedRequests() -> [CapturedHTTPRequest] {
+            lock.lock()
+            defer { lock.unlock() }
+            return captured
+        }
+
+        func start() async throws -> URL {
+            let readyPort: UInt16 = try await withCheckedThrowingContinuation { continuation in
+                lock.lock()
+                startContinuation = continuation
+                lock.unlock()
+                listener.stateUpdateHandler = { [weak self] state in
+                    guard let self else { return }
+                    switch state {
+                    case .ready:
+                        self.lock.lock()
+                        let cont = self.startContinuation
+                        self.startContinuation = nil
+                        let port = self.listener.port?.rawValue ?? 0
+                        self.lock.unlock()
+                        if port > 0 { cont?.resume(returning: port) }
+                    case .failed(let err):
+                        self.lock.lock()
+                        let cont = self.startContinuation
+                        self.startContinuation = nil
+                        self.lock.unlock()
+                        cont?.resume(throwing: err)
+                    default:
+                        break
+                    }
+                }
+                listener.newConnectionHandler = { [weak self] conn in
+                    self?.handle(conn)
+                }
+                listener.start(queue: queue)
+            }
+            return URL(string: "http://127.0.0.1:\(readyPort)")!
+        }
+
+        func stop() { listener.cancel() }
+
+        private func handle(_ conn: NWConnection) {
+            conn.start(queue: queue)
+            receive(on: conn, buffer: Data())
+        }
+
+        private func receive(on conn: NWConnection, buffer: Data) {
+            conn.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, isComplete, _ in
+                guard let self else {
+                    conn.cancel()
+                    return
+                }
+                var acc = buffer
+                if let data { acc.append(data) }
+                let sep = Data("\r\n\r\n".utf8)
+                if let range = acc.range(of: sep) {
+                    let head = acc[..<range.lowerBound]
+                    let req = self.parseRequest(head)
+                    let route: (Int, Data)?
+                    self.lock.lock()
+                    if let req {
+                        self.captured.append(req)
+                        route = self.routes[req.path]
+                    } else {
+                        route = nil
+                    }
+                    self.lock.unlock()
+                    let (status, body) = route ?? (404, Data("Not found".utf8))
+                    let reason = status == 200 ? "OK" : "Not Found"
+                    var response = Data(
+                        "HTTP/1.1 \(status) \(reason)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                            .utf8)
+                    response.append(body)
+                    conn.send(content: response, completion: .contentProcessed { _ in conn.cancel() })
+                    return
+                }
+                if isComplete {
+                    conn.cancel()
+                } else {
+                    self.receive(on: conn, buffer: acc)
+                }
+            }
+        }
+
+        private func parseRequest(_ headerData: Data) -> CapturedHTTPRequest? {
+            guard let text = String(data: headerData, encoding: .utf8) else { return nil }
+            let lines = text.components(separatedBy: "\r\n")
+            guard let first = lines.first else { return nil }
+            let parts = first.split(separator: " ")
+            guard parts.count >= 2 else { return nil }
+            var headers: [String: String] = [:]
+            for line in lines.dropFirst() {
+                if let idx = line.firstIndex(of: ":") {
+                    let k = line[..<idx].trimmingCharacters(in: .whitespaces)
+                    let v = line[line.index(after: idx)...].trimmingCharacters(in: .whitespaces)
+                    headers[k] = v
+                }
+            }
+            return CapturedHTTPRequest(method: String(parts[0]), path: String(parts[1]), headers: headers)
+        }
+    }
+
+    // MARK: - Fixture Builders (Real ffmpeg Ogg Opus audio bytes)
+
+    private func loadRealOpusAudioClips() throws -> [String: Data] {
+        let bundle = Bundle(for: Self.self)
+        let url = try XCTUnwrap(bundle.url(forResource: "pronunciation-vectors-v1", withExtension: "json"))
+        let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let arr = try XCTUnwrap(root["vpack_valid_fixtures"] as? [[String: Any]])
+        let entry = try XCTUnwrap(arr.first { ($0["name"] as? String) == "es_core_two_accents" })
+        let hex = try XCTUnwrap(entry["vpack_hex"] as? String)
+        let raw = hexToData(hex)
+        let reader = try VpackReader.parse(raw)
+        var clips: [String: Data] = [:]
+        for key in ["cómo estás", "cómo", "estás", "cafetería"] {
+            let term = try XCTUnwrap(reader.lookup(key), "Missing \(key) in canonical fixture")
+            let first = try XCTUnwrap(term.clips.first)
+            clips[key] = try reader.readClipAudioVerified(for: first)
+        }
+        return clips
+    }
+
+    private func hexToData(_ hex: String) -> Data {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(hex.count / 2)
+        var idx = hex.startIndex
+        while idx < hex.endIndex {
+            let next = hex.index(idx, offsetBy: 2)
+            bytes.append(UInt8(hex[idx..<next], radix: 16) ?? 0)
+            idx = next
+        }
+        return Data(bytes)
+    }
+
+    private func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func appendLE16(_ data: inout Data, _ v: UInt16) {
+        var le = v.littleEndian
+        withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+    }
+
+    private func appendLE32(_ data: inout Data, _ v: UInt32) {
+        var le = v.littleEndian
+        withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+    }
+
+    private func appendLE64(_ data: inout Data, _ v: UInt64) {
+        var le = v.littleEndian
+        withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+    }
+
+    private func buildVpackWithRealOpus(
+        language: String,
+        packKind: VpackPackKind,
+        entries: [String: Data],
+        accents: [String],
+        version: UInt16 = 2,
+        license: VpackLicense = .studioVoice,
+        speakerPrefix: String = "StudioVoice"
+    ) -> Data {
+        var stringPool = Data()
+        var interned: [String: (UInt32, UInt16)] = [:]
+        func intern(_ s: String) -> (UInt32, UInt16) {
+            if let existing = interned[s] { return existing }
+            let raw = Data(s.utf8)
+            let res = (UInt32(stringPool.count), UInt16(raw.count))
+            stringPool.append(raw)
+            interned[s] = res
+            return res
+        }
+
+        let sourceLabel = license == .studioVoice ? "gemini_3_8_flash_tts" : "lingualibre"
+        let (srcOff, srcLen) = intern(sourceLabel)
+        let (urlOff, urlLen) = intern("https://mambovipi.app")
+        let (slugOff, slugLen) = intern(sourceLabel)
+
+        var speakerRecords = Data()
+        for idx in accents.indices {
+            let (nameOff, nameLen) = intern("\(speakerPrefix)_\(language)_\(idx)")
+            appendLE32(&speakerRecords, nameOff)
+            appendLE32(&speakerRecords, srcOff)
+            appendLE32(&speakerRecords, urlOff)
+            appendLE16(&speakerRecords, nameLen)
+            appendLE16(&speakerRecords, srcLen)
+            appendLE16(&speakerRecords, urlLen)
+            appendLE16(&speakerRecords, 160)
+            speakerRecords.append(license.rawValue)
+            speakerRecords.append(1)
+            appendLE16(&speakerRecords, 0)
+        }
+
+        let sorted = entries.map {
+            (key: $0.key, hash: VpackBucketKey.termKeyHash64(language: language, canonicalKey: $0.key), audio: $0.value)
+        }
+        .sorted { $0.hash != $1.hash ? $0.hash < $1.hash : $0.key < $1.key }
+
+        var termRecords = Data()
+        var clipRecords = Data()
+        var blobBytes = Data()
+        var clipCursor: UInt32 = 0
+
+        for item in sorted {
+            let (keyOff, keyLen) = intern(item.key)
+            appendLE64(&termRecords, item.hash)
+            appendLE32(&termRecords, keyOff)
+            appendLE16(&termRecords, keyLen)
+            appendLE16(&termRecords, UInt16(accents.count))
+            appendLE32(&termRecords, clipCursor)
+            appendLE32(&termRecords, 0)
+            appendLE16(&termRecords, 0)
+            appendLE16(&termRecords, VpackTerm.flagSurface)
+            appendLE32(&termRecords, 0)
+
+            let isPhrase = item.key.contains(" ")
+            for (spkIdx, accent) in accents.enumerated() {
+                let audioOff = UInt32(blobBytes.count)
+                blobBytes.append(item.audio)
+                appendLE32(&clipRecords, audioOff)
+                appendLE32(&clipRecords, UInt32(item.audio.count))
+                appendLE32(&clipRecords, slugOff)
+                appendLE16(&clipRecords, UInt16(spkIdx))
+                appendLE16(&clipRecords, 420)
+                appendLE16(&clipRecords, 15)
+                appendLE16(&clipRecords, 400)
+                appendLE16(&clipRecords, UInt16(bitPattern: Int16(-4096)))
+                appendLE16(&clipRecords, 160)
+                clipRecords.append(UInt8(slugLen))
+                var flags: UInt8 = license == .studioVoice ? VpackClip.flagStudio : 0
+                if spkIdx == 0 { flags |= VpackClip.flagAnchor }
+                if isPhrase { flags |= VpackClip.flagPhrase }
+                clipRecords.append(flags)
+                var accentPadded = Array(accent.utf8.prefix(6))
+                while accentPadded.count < 6 { accentPadded.append(0) }
+                clipRecords.append(contentsOf: accentPadded)
+                clipCursor += 1
+            }
+        }
+
+        let termOff = UInt32(VpackReader.headerBytes)
+        let clipOff = termOff + UInt32(termRecords.count)
+        let speakerOff = clipOff + UInt32(clipRecords.count)
+        let stringOff = speakerOff + UInt32(speakerRecords.count)
+        let blobOff = stringOff + UInt32(stringPool.count)
+        let totalBytes = blobOff + UInt32(blobBytes.count)
+
+        var full = Data()
+        full.reserveCapacity(Int(totalBytes))
+        full.append(contentsOf: [0x56, 0x50, 0x4B, 0x31, 0x0D, 0x0A, 0x1A, 0x0A])
+        appendLE16(&full, version)
+        appendLE16(&full, packKind.rawValue)
+        var langPadded = Array(language.utf8.prefix(8))
+        while langPadded.count < 8 { langPadded.append(0) }
+        full.append(contentsOf: langPadded)
+        appendLE32(&full, 1)
+        appendLE32(&full, UInt32(sorted.count))
+        appendLE32(&full, clipCursor)
+        appendLE32(&full, UInt32(accents.count))
+        appendLE32(&full, termOff)
+        appendLE32(&full, clipOff)
+        appendLE32(&full, speakerOff)
+        appendLE32(&full, stringOff)
+        appendLE32(&full, blobOff)
+        appendLE32(&full, totalBytes)
+        appendLE32(&full, 0)
+        full.append(termRecords)
+        full.append(clipRecords)
+        full.append(speakerRecords)
+        full.append(stringPool)
+        full.append(blobBytes)
+
+        var crc = VpackCrc32c.update(0xFFFF_FFFF, data: full, offset: 0, length: 60)
+        crc = VpackCrc32c.update(crc, data: full, offset: 64, length: full.count - 64)
+        var finalCrc = VpackCrc32c.finalize(crc).littleEndian
+        withUnsafeBytes(of: &finalCrc) { bytes in
+            full.replaceSubrange(60..<64, with: bytes)
+        }
+        return full
+    }
+
+    private func assertNonSilentPCM(_ label: String, samples: [Float], sampleRate: Double) {
+        XCTAssertEqual(sampleRate, 24_000, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(samples.count, 480, "Decoded PCM too short for \(label)")
+        var peak: Float = 0
+        var sumSq = 0.0
+        for s in samples {
+            XCTAssertTrue(s.isFinite, "Non-finite PCM sample in \(label)")
+            let a = abs(s)
+            if a > peak { peak = a }
+            sumSq += Double(s) * Double(s)
+        }
+        let rms = sqrt(sumSq / Double(samples.count))
+        XCTAssertGreaterThan(peak, 0.01, "Decoded PCM peak silent for \(label)")
+        XCTAssertGreaterThan(rms, 0.002, "Decoded PCM RMS silent for \(label)")
+        print(
+            String(
+                format: "VIPI_STUDIO_HW_PCM platform=ios label=%@ samples=%d rms=%.4f peak=%.4f",
+                label, samples.count, rms, peak))
+    }
+
+    // MARK: - 1. Loopback CDN + Cross-Isolation + Hardware CoreAudio Decode + Account Erasure
+
+    func testStudioVoiceLoopbackCdnCrossIsolationHardwareOpusDecodeAndAccountErasure() async throws {
+        let realOpus = try loadRealOpusAudioClips()
+        let studioCoreBytes = buildVpackWithRealOpus(
+            language: "es",
+            packKind: .core,
+            entries: ["cafetería": try XCTUnwrap(realOpus["cafetería"])],
+            accents: ["es-419", "es-ES"]
+        )
+        let humanV1Bytes = buildVpackWithRealOpus(
+            language: "es",
+            packKind: .core,
+            entries: ["cafetería": try XCTUnwrap(realOpus["cafetería"])],
+            accents: ["es-MX"],
+            version: 1,
+            license: .ccBy4_0,
+            speakerPrefix: "HumanSpeaker"
+        )
+        let coreSha = sha256Hex(studioCoreBytes)
+        let coreRelPath = "studio-v1/es/es-core-v1-\(coreSha.prefix(8)).vpack"
+
+        let server = try StudioLoopbackServer()
+        let baseURL = try await server.start()
+        defer { server.stop() }
+
+        let catalogJSON = """
+            {
+              "schema_version": 1,
+              "pack_kind": "studio_tts",
+              "vpack_version": 2,
+              "source_id": "gemini_3_8_flash_tts",
+              "license_id": 7,
+              "cdn_base_url": "\(baseURL.absoluteString)",
+              "languages": [
+                {
+                  "lang": "es",
+                  "pack_rev": 1,
+                  "core_pack": {
+                    "path": "\(coreRelPath)",
+                    "bytes": \(studioCoreBytes.count),
+                    "sha256": "\(coreSha)",
+                    "terms": 1,
+                    "clips": 2,
+                    "speakers": 2
+                  },
+                  "buckets": {
+                    "num_buckets": 64,
+                    "url_template": "studio-v1/es/b/{bucket_hex}.vpack"
+                  }
+                }
+              ]
+            }
+            """
+        server.setRoute("/studio-v1/catalog-v1.json", body: Data(catalogJSON.utf8))
+        server.setRoute("/\(coreRelPath)", body: studioCoreBytes)
+
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-studio-hw-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let suiteName = "co.fallsoft.vipi.studio-hw.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        let studioClient = PronunciationCdnClient.studio(baseURL: baseURL, allowLoopbackHTTP: true)
+        let humanClientOnStudio = PronunciationCdnClient(
+            baseURL: baseURL,
+            allowLoopbackHTTP: true,
+            catalogPath: PronunciationCatalogParser.studioCatalogPath,
+            allowStudio: false
+        )
+
+        // Cross-isolation checks
+        do {
+            _ = try await humanClientOnStudio.fetchCatalog()
+            XCTFail("Human client must refuse studio_tts catalog")
+        } catch {
+            // Expected refusal
+        }
+        XCTAssertThrowsError(try VpackReader.parse(studioCoreBytes))
+        XCTAssertThrowsError(try VpackReader.parseStudio(humanV1Bytes))
+
+        // Verify disjoint default storage paths
+        let defaultStudioStorage = NativePronunciationStorage(allowStudio: true)
+        let defaultHumanStorage = NativePronunciationStorage(allowStudio: false)
+        XCTAssertTrue(try defaultStudioStorage.corePacksDirectory().lastPathComponent == "StudioVoicePacks")
+        XCTAssertTrue(try defaultHumanStorage.corePacksDirectory().lastPathComponent == "PronunciationPacks")
+        XCTAssertTrue(try defaultStudioStorage.bucketCacheDirectory().lastPathComponent == "StudioVoiceBuckets")
+
+        // Isolated store download + verification + real CoreAudio arm64 decode
+        let storage = NativePronunciationStorage(
+            corePacksDirectory: root.appendingPathComponent("StudioVoicePacks", isDirectory: true),
+            bucketCacheDirectory: root.appendingPathComponent("StudioVoiceBuckets", isDirectory: true),
+            allowStudio: true
+        )
+        let studioWrapper = StudioVoiceStore(storage: storage, cdnClient: studioClient, defaults: defaults)
+        let manifest = try await studioClient.fetchCatalog()
+        XCTAssertTrue(manifest.isStudioCatalog)
+        let entry = try XCTUnwrap(manifest.entry(for: "es"))
+        let targetURL = try storage.corePackURL(for: "es")
+        try FileManager.default.createDirectory(
+            at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try await studioClient.downloadCorePack(
+            relativePath: entry.corePack.path,
+            to: targetURL,
+            expectedBytes: entry.corePack.bytes,
+            expectedSha256: entry.corePack.sha256,
+            onProgress: { _ in }
+        )
+
+        let mapped = try Data(contentsOf: targetURL, options: .mappedIfSafe)
+        let reader = try VpackReader.parseStudio(mapped)
+        XCTAssertTrue(reader.isStudioPack)
+        XCTAssertEqual(reader.header.version, 2)
+
+        // Zero auth/cookie/X-Vipi headers on loopback CDN requests
+        let reqs = server.recordedRequests()
+        XCTAssertGreaterThanOrEqual(reqs.count, 2)
+        for req in reqs {
+            for key in req.headers.keys {
+                let lower = key.lowercased()
+                XCTAssertNotEqual(lower, "authorization")
+                XCTAssertNotEqual(lower, "cookie")
+                XCTAssertFalse(lower.hasPrefix("x-vipi"))
+            }
+        }
+
+        // Real CoreAudio arm64 hardware Opus decode
+        let term = try XCTUnwrap(reader.lookup("cafetería"))
+        XCTAssertEqual(term.clips.count, 2)
+        let clip = try XCTUnwrap(term.clips.first)
+        let oggBytes = try reader.readClipAudioVerified(for: clip)
+        let t0 = ProcessInfo.processInfo.systemUptime
+        let pcm = try OggOpusDecoder.decode(oggBytes)
+        let decodeMs = (ProcessInfo.processInfo.systemUptime - t0) * 1000.0
+        assertNonSilentPCM("studio:cafetería", samples: pcm.samples, sampleRate: pcm.sampleRate)
+        print(
+            String(format: "VIPI_STUDIO_HW_OPUS_DECODE platform=ios bytes=%d decodeMs=%.2f", oggBytes.count, decodeMs))
+
+        // Account deletion erasure wipes studio store cleanly
+        XCTAssertTrue(FileManager.default.fileExists(atPath: targetURL.path))
+        studioWrapper.resetForAccountDeletion()
+        XCTAssertNil(studioWrapper.store.cachedLookupTerm(rawText: "cafetería", language: "es"))
+    }
+
+    // MARK: - 2. Mixed Human + Studio Voice Stitching, Cycling, Honest Labels & Attribution Isolation
+
+    func testMixedHumanAndStudioVoiceStitchingCyclingHonestLabelsAndAttributionIsolation() async throws {
+        let realOpus = try loadRealOpusAudioClips()
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-studio-mix-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let suiteName = "co.fallsoft.vipi.studio-mix.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        let studioStorage = NativePronunciationStorage(
+            corePacksDirectory: root.appendingPathComponent("StudioVoicePacks", isDirectory: true),
+            bucketCacheDirectory: root.appendingPathComponent("StudioVoiceBuckets", isDirectory: true),
+            allowStudio: true
+        )
+        let humanStorage = NativePronunciationStorage(
+            corePacksDirectory: root.appendingPathComponent("PronunciationPacks", isDirectory: true),
+            bucketCacheDirectory: root.appendingPathComponent("PronunciationBuckets", isDirectory: true),
+            allowStudio: false
+        )
+        let loopback = URL(string: "http://127.0.0.1:1")!
+        let studioStore = NativePronunciationStore(
+            storage: studioStorage,
+            cdnClient: .studio(baseURL: loopback, allowLoopbackHTTP: true),
+            defaults: defaults
+        )
+        let humanStore = NativePronunciationStore(
+            storage: humanStorage,
+            cdnClient: PronunciationCdnClient(baseURL: loopback, allowLoopbackHTTP: true),
+            defaults: defaults
+        )
+        humanStore.companionStudioStore = studioStore
+
+        let humanEs = buildVpackWithRealOpus(
+            language: "es",
+            packKind: .core,
+            entries: [
+                "cómo": try XCTUnwrap(realOpus["cómo"]),
+                "estás": try XCTUnwrap(realOpus["estás"]),
+                "cafetería": try XCTUnwrap(realOpus["cafetería"])
+            ],
+            accents: ["es-MX"],
+            version: 1,
+            license: .ccBy4_0,
+            speakerPrefix: "HumanSpeaker"
+        )
+        let studioEs = buildVpackWithRealOpus(
+            language: "es",
+            packKind: .core,
+            entries: [
+                "cómo estás": try XCTUnwrap(realOpus["cómo estás"]),
+                "cómo": try XCTUnwrap(realOpus["cómo"]),
+                "estás": try XCTUnwrap(realOpus["estás"]),
+                "cafetería": try XCTUnwrap(realOpus["cafetería"])
+            ],
+            accents: ["es-419", "es-ES"]
+        )
+        let studioAf = buildVpackWithRealOpus(
+            language: "af",
+            packKind: .core,
+            entries: ["dankie": try XCTUnwrap(realOpus["cafetería"])],
+            accents: ["af", "af"]
+        )
+
+        try humanStore.installCorePackData(humanEs, language: "es")
+        try studioStore.installCorePackData(studioEs, language: "es")
+        try studioStore.installCorePackData(studioAf, language: "af")
+
+        // Attribution isolation: Studio Voice MUST NEVER appear in open-license human attributions.
+        let credits = await humanStore.loadAttributionEntries()
+        XCTAssertFalse(credits.isEmpty)
+        XCTAssertFalse(credits.contains { $0.license == .studioVoice })
+
+        // Verify capabilities & full cycle for shared word "cafetería"
+        let sharedCaps = humanStore.cachedCapabilities(for: [(text: "cafetería", language: "es")], hasNeuralTts: true)
+        XCTAssertTrue(sharedCaps.hasHumanPhrase)
+        XCTAssertTrue(sharedCaps.hasStudioPhrase)
+        let decisions = PronunciationPlaybackCyclePolicy.availableDecisions(for: sharedCaps)
+        XCTAssertTrue(decisions.contains { $0.mode == .humanPhraseNormal })
+        XCTAssertTrue(decisions.contains { $0.mode == .studioVoiceNormal })
+        XCTAssertTrue(decisions.contains { $0.mode == .studioVoiceSlow })
+
+        let studioNormal = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceNormal })
+        let studioSlow = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceSlow })
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioNormal), "Studio Voice · es-419")
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioSlow), "Studio Voice · es-ES · Slow")
+        XCTAssertEqual(studioSlow.playbackRate, 0.78, accuracy: 0.001)
+
+        // Studio-only expansion word (`af`: "dankie") starts directly at Studio Voice
+        let afCaps = humanStore.cachedCapabilities(for: [(text: "dankie", language: "af")], hasNeuralTts: true)
+        let afFirst = try XCTUnwrap(PronunciationPlaybackCyclePolicy.availableDecisions(for: afCaps).first)
+        XCTAssertEqual(afFirst.mode, .studioVoiceNormal)
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: afFirst), "Studio Voice")
+
+        // Real CoreAudio arm64 HumanSpeechStitcher rendering for Studio Voice normal & slow
+        let phraseCaps = humanStore.cachedCapabilities(for: [(text: "cómo estás", language: "es")], hasNeuralTts: true)
+        let phraseDecisions = PronunciationPlaybackCyclePolicy.availableDecisions(for: phraseCaps)
+        let phraseStudioNormal = try XCTUnwrap(phraseDecisions.first { $0.mode == .studioVoiceNormal })
+        let phraseStudioSlow = try XCTUnwrap(phraseDecisions.first { $0.mode == .studioVoiceSlow })
+
+        let renderedNormal = try await HumanSpeechStitcher.renderSpan(
+            text: "cómo estás",
+            language: "es",
+            decision: phraseStudioNormal,
+            store: humanStore,
+            allowNetwork: false,
+            ttsWordBridge: { _, _ in nil }
+        )
+        let normal = try XCTUnwrap(renderedNormal)
+        XCTAssertGreaterThanOrEqual(normal.studioWordCount, 1)
+        XCTAssertEqual(normal.humanWordCount, 0)
+        let normalPcm = try XCTUnwrap(normal.rendered.pcm)
+        assertNonSilentPCM(
+            "stitched:studio:normal",
+            samples: normalPcm.samples,
+            sampleRate: normalPcm.sampleRate)
+
+        let renderedSlow = try await HumanSpeechStitcher.renderSpan(
+            text: "cómo estás",
+            language: "es",
+            decision: phraseStudioSlow,
+            store: humanStore,
+            allowNetwork: false,
+            ttsWordBridge: { _, _ in nil }
+        )
+        let slow = try XCTUnwrap(renderedSlow)
+        XCTAssertGreaterThanOrEqual(slow.studioWordCount, 1)
+        let slowPcm = try XCTUnwrap(slow.rendered.pcm)
+        assertNonSilentPCM(
+            "stitched:studio:slow",
+            samples: slowPcm.samples,
+            sampleRate: slowPcm.sampleRate)
+    }
+
+    // MARK: - 3. Live Production Studio CDN Probe / Download & Hardware Decode
+
+    func testLiveProductionStudioCdnProbeOrDownloadAndHardwareDecode() async throws {
+        let workDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-live-studio-cdn-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workDir) }
+
+        let client = PronunciationCdnClient.studio(requestTimeout: 60)
+        let catalog: VpackCatalogManifest
+        do {
+            catalog = try await client.fetchCatalog()
+        } catch PronunciationCdnError.httpStatus(404) {
+            print("VIPI_STUDIO_LIVE_CDN platform=ios status=404_upload_in_progress")
+            return
+        }
+
+        XCTAssertTrue(catalog.isStudioCatalog)
+        let first = try XCTUnwrap(catalog.orderedLanguages.first, "Expected >= 1 language in live studio catalog")
+        let packURL = workDir.appendingPathComponent("\(first.language)-studio-core-v1.vpack")
+        try await client.downloadCorePack(
+            relativePath: first.corePack.path,
+            to: packURL,
+            expectedBytes: first.corePack.bytes,
+            expectedSha256: first.corePack.sha256,
+            onProgress: { _ in }
+        )
+        let mapped = try Data(contentsOf: packURL, options: .mappedIfSafe)
+        let reader = try VpackReader.parseStudio(mapped)
+        XCTAssertTrue(reader.isStudioPack)
+        let termOff = Int(reader.header.termOffset)
+        let strOff = Int(reader.header.stringOffset)
+        let keyOff = Int(
+            UInt32(mapped[termOff + 8])
+                | (UInt32(mapped[termOff + 9]) << 8)
+                | (UInt32(mapped[termOff + 10]) << 16)
+                | (UInt32(mapped[termOff + 11]) << 24))
+        let keyLen = Int(UInt16(mapped[termOff + 12]) | (UInt16(mapped[termOff + 13]) << 8))
+        let keySlice = mapped.subdata(in: (strOff + keyOff)..<(strOff + keyOff + keyLen))
+        let sampleKey = try XCTUnwrap(String(data: keySlice, encoding: .utf8))
+        let term = try XCTUnwrap(reader.lookup(sampleKey))
+        let clip = try XCTUnwrap(term.clips.first)
+        let oggBytes = try reader.readClipAudioVerified(for: clip)
+        let pcm = try OggOpusDecoder.decode(oggBytes)
+        assertNonSilentPCM(
+            "live_studio:\(first.language):\(sampleKey)", samples: pcm.samples, sampleRate: pcm.sampleRate)
+        print(
+            "VIPI_STUDIO_LIVE_CDN platform=ios status=200 languages=\(catalog.orderedLanguages.count) "
+                + "verifiedLang=\(first.language) terms=\(reader.header.termCount) clips=\(reader.header.clipCount)")
+    }
+}

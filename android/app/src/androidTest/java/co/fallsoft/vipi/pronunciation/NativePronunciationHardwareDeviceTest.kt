@@ -1318,12 +1318,13 @@ class NativePronunciationHardwareDeviceTest {
                         "Stitcher MUST abort cleanly instead of dropping missing word 'raro'",
                         stitcher.synthesize(missingPlan, wordsDecision) { _, _ -> null },
                     )
-                    // Tight cap MUST abort instead of truncating mid-sentence
+                    // Tight cap MUST abort instead of truncating mid-sentence (2 words + 12ms lead
+                    // + 160ms tail + 65ms gap ~= 384ms < 480ms; 4 words ~= 661ms > 480ms).
                     val tinyCapStitcher =
                         HumanSpeechStitcher(
                             store = store,
                             decoder = OggOpusDecoder,
-                            maxUtteranceSamples = HumanSpeechStitcher.msToSamples(350),
+                            maxUtteranceSamples = HumanSpeechStitcher.msToSamples(480),
                         )
                     val twoWordPlan =
                         tinyCapStitcher.planUtterance("hola mundo", "es", hasNeuralTts = true)
@@ -1333,7 +1334,7 @@ class NativePronunciationHardwareDeviceTest {
                             )
                             .first { it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL }
                     assertNotNull(
-                        "2-word utterance under 350ms cap must stitch cleanly",
+                        "2-word utterance under 480ms cap must stitch cleanly",
                         tinyCapStitcher.synthesize(twoWordPlan, twoWordDec),
                     )
                     val fourWordPlan =
