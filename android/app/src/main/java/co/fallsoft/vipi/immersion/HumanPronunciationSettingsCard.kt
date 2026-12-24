@@ -235,6 +235,7 @@ internal object NativePronunciationStore {
     fun evictInMemoryBucketReaders() {
         defaultInstance?.evictInMemoryBucketReaders()
         defaultInstance?.companionStudioStore?.evictInMemoryBucketReaders()
+        OggOpusDecoder.releaseCachedCodec()
     }
 
     suspend fun removeCorePack(context: Context, language: String) {
@@ -271,6 +272,7 @@ internal object NativePronunciationStore {
         val app = context.applicationContext
         activeCoordinator?.cancelAllForAccountDeletion()
         runCatching { StudioVoiceStore.clearForAccountDeletion(app) }
+        runCatching { OggOpusDecoder.releaseCachedCodec() }
         runCatching { instance(app).clearTransientCache(clearInstalledBloom = true) }
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()

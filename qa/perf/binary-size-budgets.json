@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "measured_at": "2026-12-24",
+  "notes": "Baseline ceilings for Debug arm64 verification artifacts; tighten further when gating stripped Release AAB/IPA artifacts.",
+  "android": {
+    "max_category_mb": {
+      "lib/arm64-v8a": 80.0,
+      "assets": 25.0,
+      "res": 5.0
+    }
+  },
+  "ios": {
+    "max_total_mb": 300.0,
+    "max_main_binary_mb": 200.0
+  }
+}
