@@ -91,8 +91,11 @@ enum VoiceQualityTier: Equatable, Sendable {
         let codes = Set(voices.compactMap { LocalLanguageCatalog.practiceVoiceCode($0.language) })
         let neuralStorage = NeuralVoiceStore.shared.storage
         let humanStorage = NativePronunciationStore.shared.storage
+        let studioStorage = StudioVoiceStore.shared.store.storage
         let installedExtras = await Task.detached(priority: .utility) {
-            neuralStorage.installedLanguages().union(humanStorage.installedCorePackLanguages())
+            neuralStorage.installedLanguages()
+                .union(humanStorage.installedCorePackLanguages())
+                .union(studioStorage.installedCorePackLanguages())
         }.value
         return
             codes

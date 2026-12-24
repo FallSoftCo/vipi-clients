@@ -11,10 +11,12 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
     func body(content: Content) -> some View {
         let store = NeuralVoiceStore.shared
         let pronunciationStore = NativePronunciationStore.shared
+        let studioStore = StudioVoiceStore.shared.store
         let _ = store.revision
         let _ = pronunciationStore.revision
+        let _ = studioStore.revision
         content
-            .task(id: "\(target)-\(store.revision)-\(pronunciationStore.revision)") {
+            .task(id: "\(target)-\(store.revision)-\(pronunciationStore.revision)-\(studioStore.revision)") {
                 let code = LocalLanguageCatalog.canonicalCode(target)
                 let storage = store.storage
                 let installed = await Task.detached(priority: .utility) {
@@ -29,7 +31,7 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
                     && (speech.state == .unavailable
                         || (speech.state == .ready && !speech.supportsTTSVoice(for: [(text: "a", language: code)])))
                 let humanUnlockedUnavailable =
-                    speech.state == .unavailable && pronunciationStore.isCorePackInstalled(for: code)
+                    speech.state == .unavailable && pronunciationStore.hasAnyCorePackInstalled(for: code)
                 guard neuralChanged || installedMissingFromSpeech || humanUnlockedUnavailable else { return }
                 speech.reloadVoice(
                     source: target, target: target,

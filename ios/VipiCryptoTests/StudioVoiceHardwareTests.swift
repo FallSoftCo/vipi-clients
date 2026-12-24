@@ -587,6 +587,21 @@ import XCTest
         XCTAssertEqual(studioSlow.playbackRate, 0.78, accuracy: 0.001)
 
         // Studio-only expansion word (`af`: "dankie") starts directly at Studio Voice
+        // and `hasAnyCorePackInstalled` recognizes Studio-only languages without a human pack.
+        XCTAssertFalse(humanStore.isCorePackInstalled(for: "af"))
+        XCTAssertTrue(humanStore.hasAnyCorePackInstalled(for: "af"))
+        XCTAssertTrue(humanStore.hasAnyCorePackInstalled(for: "es"))
+        XCTAssertFalse(humanStore.hasAnyCorePackInstalled(for: "zu"))
+
+        // Offline-only privacy toggle propagates immediately to companion Studio Voice store.
+        XCTAssertFalse(studioStore.offlineOnly)
+        humanStore.offlineOnly = true
+        XCTAssertTrue(
+            studioStore.offlineOnly,
+            "Toggling offlineOnly on humanStore must immediately propagate to companion studioStore")
+        humanStore.offlineOnly = false
+        XCTAssertFalse(studioStore.offlineOnly)
+
         let afCaps = humanStore.cachedCapabilities(for: [(text: "dankie", language: "af")], hasNeuralTts: true)
         let afFirst = try XCTUnwrap(PronunciationPlaybackCyclePolicy.availableDecisions(for: afCaps).first)
         XCTAssertEqual(afFirst.mode, .studioVoiceNormal)
@@ -609,6 +624,9 @@ import XCTest
         let normal = try XCTUnwrap(renderedNormal)
         XCTAssertGreaterThanOrEqual(normal.studioWordCount, 1)
         XCTAssertEqual(normal.humanWordCount, 0)
+        XCTAssertTrue(
+            normal.rendered.marks.allSatisfy { $0.source != "human_vpack" && $0.source != "piper_bridge" },
+            "Stitched Studio Voice marks must never be labeled human_vpack or piper_bridge")
         let normalPcm = try XCTUnwrap(normal.rendered.pcm)
         assertNonSilentPCM(
             "stitched:studio:normal",

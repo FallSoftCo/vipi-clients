@@ -410,7 +410,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let targetCode = PronunciationTextNormalizer.canonicalizeLanguage(target)
         needsBetterVoice = true
         maybeStartVoiceAutoDownloads(target: targetCode, includeNeural: true)
-        if pronunciationStore.isCorePackInstalled(for: targetCode) {
+        if pronunciationStore.hasAnyCorePackInstalled(for: targetCode) {
             ready = true
             if preserveErrorOnHumanOnlyFailure {
                 error =

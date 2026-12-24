@@ -42,7 +42,7 @@ extension SpeechPlayback {
     }
 
     func hasHumanPackForAnySpan(_ spans: [(text: String, language: String)]) -> Bool {
-        spans.contains { pronunciationStore.isCorePackInstalled(for: $0.language) }
+        spans.contains { pronunciationStore.hasAnyCorePackInstalled(for: $0.language) }
             || {
                 let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: false)
                 return caps.hasHumanPhrase

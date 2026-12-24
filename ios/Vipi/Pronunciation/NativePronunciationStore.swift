@@ -88,6 +88,9 @@ enum CellularDownloadPreference {
             if offlineOnly {
                 cancelInFlightNetworkWorkForOfflineOnly()
             }
+            if let studio = resolvedCompanionStudio(), studio.offlineOnly != offlineOnly {
+                studio.offlineOnly = offlineOnly
+            }
             revision += 1
         }
     }
@@ -170,6 +173,13 @@ enum CellularDownloadPreference {
         if case .installed = corePackStates[code] { return true }
         hydrateCorePackIfNeeded(code)
         return storage.hasCorePackFile(language: code)
+    }
+
+    /// Returns `true` if either a human (`v1/`) or companion Studio Voice (`studio-v1/`) Core Pack
+    /// is installed for `language`.
+    func hasAnyCorePackInstalled(for language: String) -> Bool {
+        isCorePackInstalled(for: language)
+            || (resolvedCompanionStudio()?.isCorePackInstalled(for: language) ?? false)
     }
 
     func warmLanguage(_ language: String) async {
@@ -477,6 +487,7 @@ enum CellularDownloadPreference {
 
     func cancelCorePackDownload(language: String) {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        resolvedCompanionStudio()?.cancelCorePackDownload(language: code)
         _ = bumpDownloadEpoch(for: code)
         automaticCoreDownloads.remove(code)
         activeCoreDownloads.removeValue(forKey: code)?.cancel()

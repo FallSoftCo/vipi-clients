@@ -170,6 +170,60 @@ final class StudioVoiceVpackTests: XCTestCase {
         XCTAssertFalse(mixedSteps[0].usesWholePhraseClip)
     }
 
+    func testIsStudioCatalogRequiresExactTriadPackKindVersionAndLicense7() {
+        let valid = VpackCatalogManifest(
+            schemaVersion: 1,
+            cdnBaseUrl: "https://voices.mambovipi.app",
+            generatedAt: nil,
+            languages: [:],
+            orderedLanguages: [],
+            packKind: PronunciationCatalogParser.studioPackKind,
+            vpackVersion: Int(VpackReader.studioFormatVersion),
+            sourceId: "gemini_3_8_flash_tts",
+            licenseId: Int(VpackLicense.studioVoice.rawValue)
+        )
+        XCTAssertTrue(valid.isStudioCatalog)
+
+        let wrongLicense = VpackCatalogManifest(
+            schemaVersion: 1,
+            cdnBaseUrl: "https://voices.mambovipi.app",
+            generatedAt: nil,
+            languages: [:],
+            orderedLanguages: [],
+            packKind: PronunciationCatalogParser.studioPackKind,
+            vpackVersion: Int(VpackReader.studioFormatVersion),
+            sourceId: "gemini_3_8_flash_tts",
+            licenseId: Int(VpackLicense.ccBy4_0.rawValue)
+        )
+        XCTAssertFalse(wrongLicense.isStudioCatalog)
+
+        let nilLicense = VpackCatalogManifest(
+            schemaVersion: 1,
+            cdnBaseUrl: "https://voices.mambovipi.app",
+            generatedAt: nil,
+            languages: [:],
+            orderedLanguages: [],
+            packKind: PronunciationCatalogParser.studioPackKind,
+            vpackVersion: Int(VpackReader.studioFormatVersion),
+            sourceId: "gemini_3_8_flash_tts",
+            licenseId: nil
+        )
+        XCTAssertFalse(nilLicense.isStudioCatalog)
+
+        let wrongVersion = VpackCatalogManifest(
+            schemaVersion: 1,
+            cdnBaseUrl: "https://voices.mambovipi.app",
+            generatedAt: nil,
+            languages: [:],
+            orderedLanguages: [],
+            packKind: PronunciationCatalogParser.studioPackKind,
+            vpackVersion: Int(VpackReader.formatVersion),
+            sourceId: "gemini_3_8_flash_tts",
+            licenseId: Int(VpackLicense.studioVoice.rawValue)
+        )
+        XCTAssertFalse(wrongVersion.isStudioCatalog)
+    }
+
     private func buildVpack(version: UInt16, licenseId: UInt8, packKind: VpackPackKind) -> Data {
         var pool = Data()
         func intern(_ s: String) -> (Int, Int) {

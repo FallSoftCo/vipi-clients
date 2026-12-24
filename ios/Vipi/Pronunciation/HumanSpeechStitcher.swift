@@ -67,6 +67,7 @@ enum HumanSpeechStitcher: Sendable {
         let span: PronunciationWordSpan
         let clip: TrimmedClip
         let isHuman: Bool
+        let isStudio: Bool
         let speakerName: String?
         let accentCode: String?
     }
@@ -138,6 +139,7 @@ enum HumanSpeechStitcher: Sendable {
                             span: span,
                             clip: decoded.clip,
                             isHuman: !decoded.isStudioVoice,
+                            isStudio: decoded.isStudioVoice,
                             speakerName: decoded.speakerName,
                             accentCode: decoded.accentCode
                         )
@@ -190,6 +192,7 @@ enum HumanSpeechStitcher: Sendable {
                                 span: span,
                                 clip: joined,
                                 isHuman: !anyStudio,
+                                isStudio: anyStudio,
                                 speakerName: firstSpeaker,
                                 accentCode: firstAccent
                             )
@@ -219,6 +222,7 @@ enum HumanSpeechStitcher: Sendable {
                         span: span,
                         clip: normalized,
                         isHuman: false,
+                        isStudio: false,
                         speakerName: nil,
                         accentCode: nil
                     )
@@ -681,7 +685,9 @@ enum HumanSpeechStitcher: Sendable {
                     start: entry.clip.span.startUTF16,
                     length: entry.clip.span.endUTF16 - entry.clip.span.startUTF16,
                     byteSampleOffset: entry.startFrame * 4,
-                    source: entry.clip.isHuman ? "human_vpack" : "piper_bridge",
+                    source: entry.clip.isHuman
+                        ? "human_vpack"
+                        : (entry.clip.isStudio ? "studio_vpack" : "piper_bridge"),
                     endByteSampleOffset: endFrame * 4
                 )
             )

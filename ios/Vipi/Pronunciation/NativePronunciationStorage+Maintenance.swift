@@ -251,8 +251,8 @@ extension NativePronunciationStorage {
     @discardableResult
     func sweepOrphanTemporaryFiles() -> Int {
         lock.lock()
+        defer { lock.unlock() }
         let activePaths = activeTempFilePaths
-        lock.unlock()
         var removed = 0
         if let coreRoot = try? corePacksDirectory() {
             removed += sweepOrphans(in: coreRoot, recursive: false, activePaths: activePaths)
@@ -396,7 +396,7 @@ extension NativePronunciationStorage {
         var seen = Set<PronunciationAttributionEntry>()
         for lang in installedCorePackLanguages() {
             if let loaded = loadCorePack(language: lang) {
-                for speaker in loaded.reader.speakers {
+                for speaker in loaded.reader.speakers where speaker.license != .studioVoice {
                     seen.insert(
                         PronunciationAttributionEntry(
                             language: loaded.reader.header.language,
@@ -416,7 +416,7 @@ extension NativePronunciationStorage {
                     let reader = try? openRuntimeReader(mappedData: data),
                     reader.header.packKind == .bucket
                 {
-                    for speaker in reader.speakers {
+                    for speaker in reader.speakers where speaker.license != .studioVoice {
                         seen.insert(
                             PronunciationAttributionEntry(
                                 language: reader.header.language,
