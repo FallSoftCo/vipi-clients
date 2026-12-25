@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11076.1,
-    "canonical_json_sha256": "b7a0c3e82f1ef8e8f133e24d2eb9b18fc9a6672b57995c6cda16ef242dbd1ebd",
-    "gzip_bytes": 321208,
+    "avg_bytes_per_scene_gz": 11004.7,
+    "canonical_json_sha256": "bb75717fb833e7177a749fa4635232b92c4b2bb8e4f1571d2ee79e40c11da7bd",
+    "gzip_bytes": 330142,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2027854,
-    "scene_count": 29
+    "raw_json_bytes": 2076975,
+    "scene_count": 30
   },
   "scenes": [
     {
@@ -453,6 +453,21 @@
       },
       "name": "The Loop",
       "total_primitives": 1066
+    },
+    {
+      "id": "us/chicago/wicker_park",
+      "layer_counts": {
+        "far_horizon": 8,
+        "ground_surface": 99,
+        "lit_night": 122,
+        "mid_architecture": 305,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 59,
+        "sky_haze": 9
+      },
+      "name": "Wicker Park",
+      "total_primitives": 602
     }
   ]
 }

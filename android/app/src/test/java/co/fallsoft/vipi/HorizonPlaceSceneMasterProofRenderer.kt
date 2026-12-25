@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render030WickerPark() {
+        renderNamed(
+            id = "us/chicago/wicker_park",
+            outName = "biome_030_wicker_park_master_proof.png",
+            title = "030 · United States · Chicago · Wicker Park",
+            friendsSpec =
+                "red_fox:0.16:18:62:true,corgi:0.48:18:60:true,tuxedo_cat:0.68:18:60:false",
+            cropsSpec =
+                "gh:60:80:520:520:Crop A · Greystone Bay Turret,twi:680:60:580:540:Crop B · Flat Iron Arts Prow,gh:1560:320:640:420:Crop C · Festoons Cafe & Bike,twi:460:340:1040:420:Crop D · Green Bike Lane & Glow",
+        )
+    }
+
+    @Test
     fun render029Loop() {
         renderNamed(
             id = "us/chicago/loop",

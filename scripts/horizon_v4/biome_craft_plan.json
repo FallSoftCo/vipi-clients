@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 29,
-  "studio_crafted_count": 29,
+  "crafted_count": 30,
+  "studio_crafted_count": 30,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -368,8 +368,8 @@
       "tier": 2,
       "parentId": "us/chicago",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Six Corners Victorian Greystone 3-flat w/ bay turret & stoop, triangular terracotta Flat Iron Arts Building w/ copper parapet, LP disc sign & framed gallery canvases, Milwaukee Ave vista w/ distant Willis Tower & festoons, espresso cafe w/ backlit bistro table/chairs, chalkboard & teal bike on loop rack, autumn maples & green Milwaukee Ave bike lane."
     },
     {
       "order": 31,
