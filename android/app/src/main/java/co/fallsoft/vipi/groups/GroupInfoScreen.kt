@@ -237,13 +237,10 @@ internal fun GroupInfoScreen(
                             } else
                                 Text(group.title, style = MaterialTheme.typography.headlineMedium)
                             if (session.isActive(groupID) && group.isV2) {
-                                GroupPushLevelCard(
-                                    group,
-                                    session.busy,
-                                    { level ->
-                                        scope.launch { session.setPushLevel(group, level) }
-                                    },
-                                    chat,
+                                GroupV2NotificationsCard(
+                                    group = group,
+                                    session = session,
+                                    chat = chat,
                                 )
                             } else if (GroupsUpgrade.muteDeliveryQualified) {
                                 Row {

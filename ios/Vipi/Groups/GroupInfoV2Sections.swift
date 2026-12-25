@@ -16,6 +16,10 @@ struct GroupPushLevelSection: View {
         return group.resolvedPushLevel
     }
 
+    private var selectedEtiquette: GroupEtiquettePreference {
+        group.resolvedEtiquettePreference
+    }
+
     var body: some View {
         Section("Notifications") {
             Picker(
@@ -39,6 +43,48 @@ struct GroupPushLevelSection: View {
                 Text("Muted").tag(GroupPushLevel.muted)
             }
             .accessibilityIdentifier("group-info-push-level")
+            if group.isV2 && selectedLevel != .muted {
+                Picker(
+                    "Alert pacing",
+                    selection: Binding(
+                        get: { selectedEtiquette.mode },
+                        set: { newMode in
+                            guard newMode != selectedEtiquette.mode else { return }
+                            let nextHold: Int? =
+                                newMode == .holdBurst
+                                ? (selectedEtiquette.effectiveBurstHoldSeconds ?? EtiquettePayload.defaultBurstHoldSec)
+                                : nil
+                            let pref = GroupEtiquettePreference(mode: newMode, burstHoldSeconds: nextHold).normalized()
+                            Task { _ = await groups.setGroupEtiquette(group.id, preference: pref) }
+                        }
+                    )
+                ) {
+                    Text("Default").tag(GroupEtiquettePreferenceMode.default)
+                    Text("Next open").tag(GroupEtiquettePreferenceMode.nextOpen)
+                    Text("Bundle quick replies").tag(GroupEtiquettePreferenceMode.holdBurst)
+                    Text("Silent").tag(GroupEtiquettePreferenceMode.silent)
+                }
+                .accessibilityIdentifier("group-info-etiquette-mode")
+                if selectedEtiquette.mode == .holdBurst {
+                    Picker(
+                        "Wait before alerting",
+                        selection: Binding(
+                            get: {
+                                selectedEtiquette.effectiveBurstHoldSeconds ?? EtiquettePayload.defaultBurstHoldSec
+                            },
+                            set: { newSeconds in
+                                let pref = GroupEtiquettePreference(mode: .holdBurst, burstHoldSeconds: newSeconds)
+                                Task { _ = await groups.setGroupEtiquette(group.id, preference: pref) }
+                            }
+                        )
+                    ) {
+                        ForEach(GroupEtiquettePreference.presetBurstHoldSeconds, id: \.self) { seconds in
+                            Text("\(seconds)s").tag(seconds)
+                        }
+                    }
+                    .accessibilityIdentifier("group-info-etiquette-burst-window")
+                }
+            }
             if group.isV2, let chat, !chat.isGuestAccount {
                 Button {
                     showGroupSoundPicker = true

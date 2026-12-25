@@ -1989,4 +1989,15 @@
     <string name="horizon_parcel_next_card">Next card</string>
     <string name="horizon_parcel_done_action">Done</string>
     <string name="horizon_parcel_archived_note">Archived quietly in Me and Atlas</string>
+    <string name="group_etiquette_title">Alert pacing</string>
+    <string name="group_etiquette_mode_default">Default</string>
+    <string name="group_etiquette_mode_next_open">Next open</string>
+    <string name="group_etiquette_mode_hold_burst">Bundle quick replies</string>
+    <string name="group_etiquette_mode_silent">Silent</string>
+    <string name="group_etiquette_burst_window_label">Wait before alerting</string>
+    <string name="group_etiquette_burst_seconds">%1$ds</string>
+    <string name="etiquette_row_hold_burst">Bundle quick messages</string>
+    <string name="etiquette_row_hold_burst_sub">Waits 90 seconds and sends one calm alert</string>
+    <string name="etiquette_status_hold_burst">Bundled (%1$ds)</string>
+    <string name="etiquette_whisper_armed_hold_burst">Will bundle alerts (%1$ds)</string>
 </resources>

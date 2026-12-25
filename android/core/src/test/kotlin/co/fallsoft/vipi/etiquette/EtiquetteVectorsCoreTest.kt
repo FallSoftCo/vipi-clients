@@ -134,6 +134,8 @@ class EtiquetteVectorsCoreTest {
         assertEquals(PushWakeScheduleMath.WAKE_BUCKET_MS, c.long("push_wake_bucket_ms"))
         assertEquals(PeerRoutineHint.MAX_WINDOWS.toLong(), c.long("max_routine_hint_windows"))
         assertEquals(EtiquettePolicy.URGENT_KNOCK_COOLDOWN_MS, c.long("urgent_knock_cooldown_ms"))
+        assertEquals(EtiquettePayload.MIN_BURST_HOLD_SEC.toLong(), c.long("burst_hold_min_sec"))
+        assertEquals(EtiquettePayload.MAX_BURST_HOLD_SEC.toLong(), c.long("burst_hold_max_sec"))
         assertEquals(
             EtiquettePayload.REQUIRED_CHAT_FEATURES_VERSION.toLong(),
             c.long("required_chat_features_version_for_visible_message"),

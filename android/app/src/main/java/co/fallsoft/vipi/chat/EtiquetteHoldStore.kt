@@ -14,7 +14,10 @@ import co.fallsoft.vipi.etiquette.EtiquettePolicy
 import co.fallsoft.vipi.etiquette.EtiquettePolicyDecision
 import co.fallsoft.vipi.etiquette.EtiquettePolicyInput
 import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
 import co.fallsoft.vipi.etiquette.HeldDeferredMessage
+import co.fallsoft.vipi.etiquette.HoldBurstCoalescer
 import co.fallsoft.vipi.etiquette.LocalRoutineEngine
 import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
 import co.fallsoft.vipi.groups.GroupPushLevel
@@ -59,9 +62,17 @@ internal data class HeldConversationMeta(
     val nextReleaseAtMs: Long,
     val heldCount: Int,
     val muted: Boolean,
+    val burstStartedAtMs: Long? = null,
+    val burstCapAtMs: Long? = null,
 ) {
     val conversationKey: String
         get() = EtiquetteHoldStore.conversationKey(conversationId, isGroup)
+
+    fun isOpenBurstWindow(nowMs: Long): Boolean =
+        burstStartedAtMs != null &&
+            burstCapAtMs != null &&
+            nextReleaseAtMs > nowMs &&
+            burstCapAtMs > nowMs
 }
 
 internal data class IncomingEtiquetteHoldOutcome(
@@ -113,6 +124,10 @@ internal object EtiquetteHoldStore {
         val policy = LocalRoutineStore.contactPolicyInTransaction(vault, sender)
         val trust = LocalRoutineStore.trustContextInTransaction(vault, sender)
         val listPrefs = ChatListPrefsStore.getDirectInTransaction(vault, sender)
+        val existingMeta =
+            conversationMetaInTransaction(vault, sender, isGroup = false)?.takeIf {
+                it.isOpenBurstWindow(nowMs)
+            }
         val effectiveMode = etiquette?.mode ?: EtiquettePayload.fallbackMode(transportSilent)
         val senderDeliverAt =
             resolveIncomingTargetDeliverAtMs(
@@ -139,6 +154,12 @@ internal object EtiquetteHoldStore {
                     receiverSchedule = config.schedule,
                     senderMode = effectiveMode,
                     senderDeliverAtMs = senderDeliverAt,
+                    senderBurstHoldSec = etiquette?.burstHoldSec,
+                    existingBurstStartedAtMs = existingMeta?.burstStartedAtMs,
+                    existingBurstFireAtMs = existingMeta?.nextReleaseAtMs,
+                    existingBurstCapAtMs = existingMeta?.burstCapAtMs,
+                    receiverEtiquetteMode = config.deviceEtiquette.mode,
+                    receiverBurstHoldSec = config.deviceEtiquette.effectiveBurstHoldSeconds,
                 )
             )
         decision.recordUrgentKnockAtMs?.let { knockedAt ->
@@ -183,15 +204,23 @@ internal object EtiquetteHoldStore {
         val config = LocalRoutineStore.readConfigInTransaction(vault, currentZoneId)
         val groupStore = GroupsStore(vault)
         val prefs = groupStore.preferencesInTransaction(groupId)
-        val rosterMuted =
+        val rosterSnapshot =
             vault.get("group-roster", groupId.toString())?.let {
-                runCatching {
-                        GroupSnapshot.parse(GroupsStore.json(it)).pushLevel == GroupPushLevel.MUTED
-                    }
-                    .getOrDefault(false)
-            } == true
+                runCatching { GroupSnapshot.parse(GroupsStore.json(it)) }.getOrNull()
+            }
+        val rosterMuted = rosterSnapshot?.pushLevel == GroupPushLevel.MUTED
         val effectiveMuted = prefs.muted || rosterMuted
         val isBlocked = vault.get("blocked", sender.toString()) != null
+        val effectiveReceiverPref =
+            mergeReceiverEtiquettePreference(
+                groupPreference =
+                    rosterSnapshot?.etiquettePreference ?: GroupEtiquettePreference.DEFAULT,
+                devicePreference = config.deviceEtiquette,
+            )
+        val existingMeta =
+            conversationMetaInTransaction(vault, groupId, isGroup = true)?.takeIf {
+                it.isOpenBurstWindow(nowMs)
+            }
         val effectiveMode = etiquette?.mode ?: EtiquettePayload.fallbackMode(transportSilent)
         // Named buckets in Groups v2 always resolve locally in each receiver's own IANA timezone.
         val senderDeliverAt =
@@ -216,6 +245,12 @@ internal object EtiquetteHoldStore {
                     receiverSchedule = config.schedule,
                     senderMode = effectiveMode,
                     senderDeliverAtMs = senderDeliverAt,
+                    senderBurstHoldSec = etiquette?.burstHoldSec,
+                    existingBurstStartedAtMs = existingMeta?.burstStartedAtMs,
+                    existingBurstFireAtMs = existingMeta?.nextReleaseAtMs,
+                    existingBurstCapAtMs = existingMeta?.burstCapAtMs,
+                    receiverEtiquetteMode = effectiveReceiverPref.mode,
+                    receiverBurstHoldSec = effectiveReceiverPref.effectiveBurstHoldSeconds,
                 )
             )
         return applyDecisionInTransaction(
@@ -316,6 +351,25 @@ internal object EtiquetteHoldStore {
                         EtiquetteDecisionAction.SUPPRESS,
                     )
         if (shouldHold) {
+            val resolvedReleaseAtMs = requireNotNull(releaseAtMs)
+            val isBurstHold = req.decision.reason in BURST_HOLD_REASONS
+            val existingOpenBurst =
+                if (isBurstHold) {
+                    conversationMetaInTransaction(vault, req.conversationId, req.isGroup)?.takeIf {
+                        it.isOpenBurstWindow(req.nowMs)
+                    }
+                } else {
+                    null
+                }
+            val burstStartedAtMs =
+                if (isBurstHold) existingOpenBurst?.burstStartedAtMs ?: req.nowMs else null
+            val burstCapAtMs =
+                if (isBurstHold) {
+                    existingOpenBurst?.burstCapAtMs
+                        ?: (req.nowMs + HoldBurstCoalescer.MAX_BURST_CAP_MS)
+                } else {
+                    null
+                }
             persistHeldRecordInTransaction(
                 vault = vault,
                 record =
@@ -323,18 +377,20 @@ internal object EtiquetteHoldStore {
                         messageId = req.messageId,
                         conversationId = req.conversationId,
                         isGroup = req.isGroup,
-                        releaseAtMs = requireNotNull(releaseAtMs),
+                        releaseAtMs = resolvedReleaseAtMs,
                         released = false,
                         createdAtMs = req.createdAtMs,
                         senderId = req.senderId,
                     ),
                 muted = req.muted,
                 nowMs = req.nowMs,
+                burstStartedAtMs = burstStartedAtMs,
+                burstCapAtMs = burstCapAtMs,
             )
             return IncomingEtiquetteHoldOutcome(
                 isHeld = true,
                 isSilent = false,
-                releaseAtMs = releaseAtMs,
+                releaseAtMs = resolvedReleaseAtMs,
                 decision = req.decision,
             )
         }
@@ -360,6 +416,8 @@ internal object EtiquetteHoldStore {
         record: HeldMessageRecord,
         muted: Boolean,
         nowMs: Long,
+        burstStartedAtMs: Long? = null,
+        burstCapAtMs: Long? = null,
     ): HeldConversationMeta? {
         val existing =
             heldRecordsForConversationInTransaction(vault, record.conversationId, record.isGroup)
@@ -381,8 +439,23 @@ internal object EtiquetteHoldStore {
         if (stepped.heldMessages.none { it.messageId == record.messageId.toString() }) {
             return refreshMetaInTransaction(vault, record.conversationId, record.isGroup, muted)
         }
+        if (burstStartedAtMs != null && burstCapAtMs != null) {
+            for (prior in existing) {
+                if (prior.releaseAtMs <= burstCapAtMs && prior.releaseAtMs < record.releaseAtMs) {
+                    val slid = prior.copy(releaseAtMs = record.releaseAtMs)
+                    vault.put(KIND_HELD_ALERT, slid.storageId, encodeRecord(slid))
+                }
+            }
+        }
         vault.put(KIND_HELD_ALERT, record.storageId, encodeRecord(record))
-        return refreshMetaInTransaction(vault, record.conversationId, record.isGroup, muted)
+        return refreshMetaInTransaction(
+            vault = vault,
+            conversationId = record.conversationId,
+            isGroup = record.isGroup,
+            muted = muted,
+            burstStartedAtMs = burstStartedAtMs,
+            burstCapAtMs = burstCapAtMs,
+        )
     }
 
     fun isMessageHeldInTransaction(
@@ -838,11 +911,41 @@ internal object EtiquetteHoldStore {
             )
     }
 
+    private val BURST_HOLD_REASONS =
+        setOf("sender_hold_burst", "receiver_hold_burst", "vip_sender_hold_burst")
+
+    private fun mergeReceiverEtiquettePreference(
+        groupPreference: GroupEtiquettePreference,
+        devicePreference: GroupEtiquettePreference,
+    ): GroupEtiquettePreference {
+        if (
+            groupPreference.mode == GroupEtiquettePreferenceMode.SILENT ||
+                devicePreference.mode == GroupEtiquettePreferenceMode.SILENT
+        ) {
+            return GroupEtiquettePreference(mode = GroupEtiquettePreferenceMode.SILENT)
+        }
+        if (
+            groupPreference.mode == GroupEtiquettePreferenceMode.HOLD_BURST ||
+                devicePreference.mode == GroupEtiquettePreferenceMode.HOLD_BURST
+        ) {
+            val gHold = groupPreference.effectiveBurstHoldSeconds ?: 0
+            val dHold = devicePreference.effectiveBurstHoldSeconds ?: 0
+            val hold = HoldBurstCoalescer.clampHoldSeconds(maxOf(gHold, dHold).takeIf { it > 0 })
+            return GroupEtiquettePreference(
+                mode = GroupEtiquettePreferenceMode.HOLD_BURST,
+                burstHoldSeconds = hold,
+            )
+        }
+        return groupPreference.normalized()
+    }
+
     private fun refreshMetaInTransaction(
         vault: VaultStore,
         conversationId: UUID,
         isGroup: Boolean,
         muted: Boolean,
+        burstStartedAtMs: Long? = null,
+        burstCapAtMs: Long? = null,
     ): HeldConversationMeta? {
         val convKey = conversationKey(conversationId, isGroup)
         val remaining = heldRecordsForConversationInTransaction(vault, conversationId, isGroup)
@@ -851,6 +954,16 @@ internal object EtiquetteHoldStore {
             vault.remove(KIND_HELD_META, convKey)
             return null
         }
+        val existingMeta =
+            if (burstStartedAtMs == null && burstCapAtMs == null) {
+                vault.get(KIND_HELD_META, convKey)?.let(::decodeMeta)
+            } else {
+                null
+            }
+        val resolvedBurstStart = burstStartedAtMs ?: existingMeta?.burstStartedAtMs
+        val resolvedBurstCap = burstCapAtMs ?: existingMeta?.burstCapAtMs
+        val keepBurst =
+            resolvedBurstStart != null && resolvedBurstCap != null && minRelease <= resolvedBurstCap
         val meta =
             HeldConversationMeta(
                 conversationId = conversationId,
@@ -858,6 +971,8 @@ internal object EtiquetteHoldStore {
                 nextReleaseAtMs = minRelease,
                 heldCount = remaining.size,
                 muted = muted,
+                burstStartedAtMs = if (keepBurst) resolvedBurstStart else null,
+                burstCapAtMs = if (keepBurst) resolvedBurstCap else null,
             )
         vault.put(KIND_HELD_META, convKey, encodeMeta(meta))
         return meta
@@ -899,17 +1014,31 @@ internal object EtiquetteHoldStore {
             .put("next_release_at_ms", meta.nextReleaseAtMs)
             .put("held_count", meta.heldCount)
             .put("muted", meta.muted)
+            .also { obj ->
+                meta.burstStartedAtMs?.let { obj.put("burst_started_at_ms", it) }
+                meta.burstCapAtMs?.let { obj.put("burst_cap_at_ms", it) }
+            }
             .toString()
             .toByteArray(Charsets.UTF_8)
 
     private fun decodeMeta(bytes: ByteArray): HeldConversationMeta? = runCatching {
         val obj = JSONObject(bytes.toString(Charsets.UTF_8))
+        val burstStart =
+            if (obj.has("burst_started_at_ms") && !obj.isNull("burst_started_at_ms")) {
+                obj.optLong("burst_started_at_ms", 0L).takeIf { it > 0L }
+            } else null
+        val burstCap =
+            if (obj.has("burst_cap_at_ms") && !obj.isNull("burst_cap_at_ms")) {
+                obj.optLong("burst_cap_at_ms", 0L).takeIf { it > 0L }
+            } else null
         HeldConversationMeta(
             conversationId = UUID.fromString(obj.getString("conversation_id")),
             isGroup = obj.optBoolean("is_group", false),
             nextReleaseAtMs = obj.getLong("next_release_at_ms"),
             heldCount = obj.optInt("held_count", 0),
             muted = obj.optBoolean("muted", false),
+            burstStartedAtMs = burstStart,
+            burstCapAtMs = burstCap,
         )
     }
         .getOrNull()

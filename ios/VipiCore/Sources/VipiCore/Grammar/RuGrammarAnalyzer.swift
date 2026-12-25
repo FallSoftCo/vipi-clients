@@ -155,8 +155,20 @@ final class RuGrammarAnalyzer {
         )
     }
 
+    /// Strips combining acute stress accent (`U+0301`) at scalar level because Swift Foundation's
+    /// `String.replacingOccurrences` evaluates grapheme clusters and fails to remove combining marks
+    /// attached to Cyrillic vowels (e.g. `за́мок`, `замо́к`).
+    private static func stripStressAccent(_ s: String) -> String {
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(s.unicodeScalars.count)
+        for sc in s.unicodeScalars where sc != "\u{0301}" {
+            out.append(sc)
+        }
+        return String(out).precomposedStringWithCanonicalMapping
+    }
+
     static func foldRu(_ s: String) -> String {
-        s.replacingOccurrences(of: "\u{0301}", with: "")
+        stripStressAccent(s)
             .replacingOccurrences(of: "ё", with: "е")
             .replacingOccurrences(of: "Ё", with: "Е")
             .lowercased()
@@ -165,7 +177,7 @@ final class RuGrammarAnalyzer {
 
     static func translitRu(_ s: String) -> String {
         var out = ""
-        for ch in s.replacingOccurrences(of: "\u{0301}", with: "") {
+        for ch in stripStressAccent(s) {
             let lower = Character(ch.lowercased())
             out.append(ruLat[lower] ?? String(ch))
         }

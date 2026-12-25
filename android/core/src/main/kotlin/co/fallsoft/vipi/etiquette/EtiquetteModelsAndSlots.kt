@@ -63,10 +63,12 @@ data class EtiquettePayload(
         }
         val cleanTz = PeerTimezoneHint.normalizeZoneId(targetTz)
         val cleanBurstId = burstGroupId?.let { parseCanonicalUuid(it)?.toString() }
+        val clampedBurstSec = burstHoldSec?.coerceIn(MIN_BURST_HOLD_SEC, MAX_BURST_HOLD_SEC)
         return copy(
             deliverAlertAtMs = clampedDeliver,
             targetTz = cleanTz,
             burstGroupId = cleanBurstId,
+            burstHoldSec = clampedBurstSec,
             note = null,
         )
     }
@@ -99,8 +101,10 @@ data class EtiquettePayload(
         const val REQUIRED_CHAT_FEATURES_VERSION = 0
         const val MIN_CUSTOM_LEAD_MS = 300_000L
         const val MAX_DEFER_HORIZON_MS = 172_800_000L
-        const val MIN_BURST_HOLD_SEC = 30
-        const val MAX_BURST_HOLD_SEC = 300
+        const val MIN_BURST_HOLD_SEC = 90
+        const val MAX_BURST_HOLD_SEC = 180
+        const val DEFAULT_BURST_HOLD_SEC = 90
+        const val MAX_BURST_CAP_MS = 180_000L
 
         fun fallbackMode(transportSilent: Boolean): EtiquetteMode =
             if (transportSilent) EtiquetteMode.SILENT else EtiquetteMode.STANDARD
@@ -659,6 +663,13 @@ object EtiquetteMutationGuard {
             val existingTs = existing.deliverAlertAtMs ?: 0L
             val replayedTs = replayed.deliverAlertAtMs ?: 0L
             return if (replayedTs > existingTs) replayed else existing
+        }
+        if (
+            existing.mode == EtiquetteMode.HOLD_BURST && replayed.mode == EtiquetteMode.HOLD_BURST
+        ) {
+            val existingHold = existing.burstHoldSec ?: EtiquettePayload.DEFAULT_BURST_HOLD_SEC
+            val replayedHold = replayed.burstHoldSec ?: EtiquettePayload.DEFAULT_BURST_HOLD_SEC
+            return if (replayedHold > existingHold) replayed else existing
         }
         return existing
     }

@@ -24,6 +24,11 @@ struct GroupBroadcastRequest: Sendable {
     let silent: Bool
     let wakeBucketAtMs: Int64?
     let createdAtMs: Int64?
+    let deliveryMode: WireDeliveryMode?
+    let burstHoldSeconds: Int?
+    let memberWakeBucketsMs: [UUID: Int64]
+    let memberDeliveryModes: [UUID: WireDeliveryMode]
+    let memberBurstHoldSeconds: [UUID: Int]
 
     init(
         messageID: UUID,
@@ -35,7 +40,12 @@ struct GroupBroadcastRequest: Sendable {
         mentionUserIDs: [UUID] = [],
         silent: Bool = false,
         wakeBucketAtMs: Int64? = nil,
-        createdAtMs: Int64? = nil
+        createdAtMs: Int64? = nil,
+        deliveryMode: WireDeliveryMode? = nil,
+        burstHoldSeconds: Int? = nil,
+        memberWakeBucketsMs: [UUID: Int64] = [:],
+        memberDeliveryModes: [UUID: WireDeliveryMode] = [:],
+        memberBurstHoldSeconds: [UUID: Int] = [:]
     ) {
         self.messageID = messageID
         self.expectedEpoch = expectedEpoch
@@ -47,6 +57,11 @@ struct GroupBroadcastRequest: Sendable {
         self.silent = silent
         self.wakeBucketAtMs = wakeBucketAtMs
         self.createdAtMs = createdAtMs
+        self.deliveryMode = deliveryMode
+        self.burstHoldSeconds = burstHoldSeconds
+        self.memberWakeBucketsMs = memberWakeBucketsMs
+        self.memberDeliveryModes = memberDeliveryModes
+        self.memberBurstHoldSeconds = memberBurstHoldSeconds
     }
 }
 
@@ -148,6 +163,12 @@ struct GroupBroadcastAckResponse: Decodable, Equatable, Sendable {
 struct GroupPushLevelResponse: Decodable, Equatable, Sendable {
     let group_id: UUID
     let push_level: String
+    let etiquette_mode: String?
+    let burst_hold_seconds: Int?
+
+    var resolvedEtiquettePreference: GroupEtiquettePreference {
+        GroupEtiquettePreference.fromWire(modeRaw: etiquette_mode, burstHoldSeconds: burst_hold_seconds)
+    }
 }
 
 struct GroupSKDMBatchResponse: Decodable, Equatable, Sendable {
@@ -229,6 +250,8 @@ struct GroupUnchangedDetail: Decodable, Equatable, Sendable {
     let last_acked_seq: Int
     let push_level: String
     let member_count: Int
+    let etiquette_mode: String?
+    let burst_hold_seconds: Int?
 }
 
 enum GroupDetailDeltaResult: Decodable, Equatable, Sendable {
@@ -320,8 +343,35 @@ extension GroupsAPI {
                 request.mentionUserIDs.prefix(GroupsV2Policy.maxMentionsPerMessage)
             ).map { $0.uuidString.lowercased() }
         }
+        if let deliveryMode = request.deliveryMode {
+            payload["delivery_mode"] = deliveryMode.rawValue
+        }
         if let wakeBucketAtMs = request.wakeBucketAtMs {
             payload["wake_bucket_at"] = Self.iso8601String(ms: wakeBucketAtMs)
+        }
+        if let burstHoldSeconds = request.burstHoldSeconds {
+            payload["burst_hold_seconds"] = burstHoldSeconds
+        }
+        if !request.memberWakeBucketsMs.isEmpty {
+            var wakes: [String: String] = [:]
+            for (uid, wakeMs) in request.memberWakeBucketsMs {
+                wakes[uid.uuidString.lowercased()] = Self.iso8601String(ms: wakeMs)
+            }
+            payload["member_wake_buckets"] = wakes
+        }
+        if !request.memberDeliveryModes.isEmpty {
+            var modes: [String: String] = [:]
+            for (uid, mode) in request.memberDeliveryModes {
+                modes[uid.uuidString.lowercased()] = mode.rawValue
+            }
+            payload["member_delivery_modes"] = modes
+        }
+        if !request.memberBurstHoldSeconds.isEmpty {
+            var holds: [String: Int] = [:]
+            for (uid, holdSec) in request.memberBurstHoldSeconds {
+                holds[uid.uuidString.lowercased()] = holdSec
+            }
+            payload["member_burst_hold_seconds"] = holds
         }
         if let createdAtMs = request.createdAtMs {
             payload["created_at"] = Self.iso8601String(ms: createdAtMs)
@@ -347,7 +397,26 @@ extension GroupsAPI {
     }
 
     func setPushLevel(groupID: UUID, level: GroupPushLevel) async throws -> GroupPushLevelResponse {
-        let body = try JSONSerialization.data(withJSONObject: ["push_level": level.rawValue], options: [.sortedKeys])
+        try await setGroupEtiquette(groupID: groupID, level: level, etiquette: nil)
+    }
+
+    func setGroupEtiquette(
+        groupID: UUID,
+        level: GroupPushLevel? = nil,
+        etiquette: GroupEtiquettePreference? = nil
+    ) async throws -> GroupPushLevelResponse {
+        guard level != nil || etiquette != nil else { throw GroupsFailure.invalidMessage }
+        var payload: [String: Any] = [:]
+        if let level {
+            payload["push_level"] = level.rawValue
+        }
+        if let pref = etiquette?.normalized() {
+            payload["etiquette_mode"] = pref.mode.rawValue
+            if pref.mode == .holdBurst, let holdSec = pref.effectiveBurstHoldSeconds {
+                payload["burst_hold_seconds"] = holdSec
+            }
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         return try await transport.request(
             "PUT", "/v1/groups/\(groupID.uuidString.lowercased())/push-level", body: body, device: device)
     }

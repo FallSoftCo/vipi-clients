@@ -72,6 +72,7 @@ import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.etiquette.EtiquetteSheetRow
 import co.fallsoft.vipi.etiquette.EtiquetteSheetRowKind
 import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
+import co.fallsoft.vipi.etiquette.HoldBurstCoalescer
 import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
@@ -79,6 +80,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
 
 internal sealed interface EtiquetteSendSelection {
     val isSilent: Boolean
@@ -101,6 +103,19 @@ internal sealed interface EtiquetteSendSelection {
     data class Deferred(val payload: EtiquettePayload) : EtiquetteSendSelection {
         override val isSilent: Boolean = false
         override val etiquettePayload: EtiquettePayload = payload
+    }
+
+    data class HoldBurst(
+        val holdSeconds: Int = EtiquettePayload.DEFAULT_BURST_HOLD_SEC,
+        val burstGroupId: String = UUID.randomUUID().toString().lowercase(Locale.ROOT),
+    ) : EtiquetteSendSelection {
+        override val isSilent: Boolean = false
+        override val etiquettePayload: EtiquettePayload =
+            EtiquettePayload(
+                mode = EtiquetteMode.HOLD_BURST,
+                burstGroupId = burstGroupId,
+                burstHoldSec = HoldBurstCoalescer.clampHoldSeconds(holdSeconds),
+            )
     }
 }
 
@@ -183,6 +198,10 @@ internal fun etiquetteMicroStatusLabel(
                 val ts = etiquette.deliverAlertAtMs ?: return null
                 val formatted = formatEtiquetteTime(ts, etiquette.targetTz, locale, is24Hour)
                 resources.getString(R.string.etiquette_status_alert_at, formatted)
+            }
+            EtiquetteMode.HOLD_BURST -> {
+                val holdSec = HoldBurstCoalescer.clampHoldSeconds(etiquette.burstHoldSec)
+                resources.getString(R.string.etiquette_status_hold_burst, holdSec)
             }
             else -> null
         }
@@ -277,7 +296,8 @@ internal fun EtiquetteSendButton(
                 Icon(
                     imageVector =
                         when (armedSelection) {
-                            is EtiquetteSendSelection.Deferred -> Icons.Outlined.Schedule
+                            is EtiquetteSendSelection.Deferred,
+                            is EtiquetteSendSelection.HoldBurst -> Icons.Outlined.Schedule
                             is EtiquetteSendSelection.SilentNow -> Icons.Outlined.NotificationsOff
                             EtiquetteSendSelection.Standard -> Icons.Outlined.ArrowUpward
                         },
@@ -389,6 +409,11 @@ internal fun EtiquetteSendBottomSheet(
                                 etiquetteRowToSelection(row)?.let(onSelect)
                             }
                         },
+                    )
+                }
+                if (isGroup) {
+                    HoldBurstSheetRowItem(
+                        onClick = { onSelect(EtiquetteSendSelection.HoldBurst()) }
                     )
                 }
             }
@@ -582,6 +607,53 @@ private fun EtiquetteCustomTimePicker(
                 modifier = Modifier.testTag("etiquette-custom-picker-confirm"),
             ) {
                 Text(stringResource(R.string.etiquette_custom_picker_confirm, formattedCandidate))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoldBurstSheetRowItem(onClick: () -> Unit) {
+    val palette = vipiPalette()
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.separator.copy(alpha = 0.5f)),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag("etiquette-row-hold-burst"),
+    ) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                Icons.Outlined.Schedule,
+                contentDescription = null,
+                tint = palette.action,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.etiquette_row_hold_burst),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.etiquette_row_hold_burst_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

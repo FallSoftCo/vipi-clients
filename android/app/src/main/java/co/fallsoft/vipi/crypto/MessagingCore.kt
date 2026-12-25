@@ -6,11 +6,12 @@ import co.fallsoft.vipi.chat.LocalRoutineStore
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerTimezoneStore
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.etiquette.DirectEtiquetteWirePlanner
 import co.fallsoft.vipi.etiquette.EtiquetteBucket
 import co.fallsoft.vipi.etiquette.EtiquetteMode
 import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
-import co.fallsoft.vipi.etiquette.PushWakeScheduleMath
+import co.fallsoft.vipi.etiquette.WireDeliveryMode
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.groups.canonicalLowerUuid
 import co.fallsoft.vipi.groups.optNonNullString
@@ -60,6 +61,8 @@ internal data class RoutedMessage(
     val urgency: String? = null,
     val acceptedAtMs: Long? = null,
     val wakeBucketAtMs: Long? = null,
+    val deliveryMode: WireDeliveryMode? = null,
+    val burstHoldSeconds: Int? = null,
 ) {
     fun sendJSON() =
         JSONObject()
@@ -73,9 +76,11 @@ internal data class RoutedMessage(
                 if (featureEvent) body.put("required_chat_features_version", 1)
                 if (silent) body.put("silent", true)
                 if (urgency != null) body.put("urgency", urgency)
+                if (deliveryMode != null) body.put("delivery_mode", deliveryMode.wireName)
                 if (wakeBucketAtMs != null) {
                     body.put("wake_bucket_at", Instant.ofEpochMilli(wakeBucketAtMs).toString())
                 }
+                if (burstHoldSeconds != null) body.put("burst_hold_seconds", burstHoldSeconds)
                 if (attachmentIds.isNotEmpty())
                     body.put(
                         "attachment_ids",
@@ -218,52 +223,59 @@ internal class MessagingCore(
         val saved = requireNotNull(journal.outgoing(id))
         val resolvedUrgency = urgency ?: saved.features.callSignal?.transportUrgency
         val etiquette = saved.features.etiquette
-        val wakeBucketAtMs = resolveDirectWakeBucketAtMs(peer, saved.envelope.createdAt, etiquette)
-        val transportSilent =
-            saved.silent ||
-                saved.features.isNonTimelineEvent ||
-                etiquette?.mode == EtiquetteMode.SILENT
+        val resolvedDeliverAtMs =
+            resolveDirectDeliverAtMs(peer, saved.envelope.createdAt, etiquette)
+        val wirePlan =
+            DirectEtiquetteWirePlanner.planDirect(
+                etiquette = etiquette,
+                createdAtMs = saved.envelope.createdAt,
+                resolvedDeliverAtMs = resolvedDeliverAtMs,
+                transportSilent = saved.silent || saved.features.isNonTimelineEvent,
+                isNonTimelineControl =
+                    saved.features.isNonTimelineEvent || saved.features.reaction != null,
+                urgency = resolvedUrgency,
+            )
         return RoutedMessage(
             envelope,
             device.id,
             target,
             saved.attachments.flatMap { it.blobIds },
             saved.features.reaction != null,
-            silent = transportSilent,
+            silent = wirePlan.silent,
             urgency = resolvedUrgency,
-            wakeBucketAtMs = wakeBucketAtMs,
+            wakeBucketAtMs = wirePlan.wakeBucketAtMs,
+            deliveryMode = wirePlan.deliveryMode,
+            burstHoldSeconds = wirePlan.burstHoldSeconds,
         )
     }
 
-    private fun resolveDirectWakeBucketAtMs(
+    private fun resolveDirectDeliverAtMs(
         peer: UUID,
         createdAtMs: Long,
         etiquette: EtiquettePayload?,
     ): Long? {
         if (etiquette == null || etiquette.mode != EtiquetteMode.DEFER) return null
-        val deliverAtMs =
-            etiquette.deliverAlertAtMs
-                ?: etiquette.bucket
-                    ?.takeIf { it != EtiquetteBucket.CUSTOM }
-                    ?.let { bucket ->
-                        val (senderTz, peerHint, peerTz) =
-                            vault.transaction {
-                                Triple(
-                                    LocalRoutineStore.readConfigInTransaction(vault).schedule.tz,
-                                    LocalRoutineStore.peerRoutineHintInTransaction(vault, peer),
-                                    PeerTimezoneStore.peerTimezoneInTransaction(vault, peer)?.tz,
-                                )
-                            }
-                        EtiquetteSlotResolver.resolveBucket(
-                                bucket = bucket,
-                                nowMs = createdAtMs,
-                                senderTz = senderTz,
-                                peerRoutineHint = peerHint,
-                                peerTimezoneId = etiquette.targetTz ?: peerTz,
+        return etiquette.deliverAlertAtMs
+            ?: etiquette.bucket
+                ?.takeIf { it != EtiquetteBucket.CUSTOM }
+                ?.let { bucket ->
+                    val (senderTz, peerHint, peerTz) =
+                        vault.transaction {
+                            Triple(
+                                LocalRoutineStore.readConfigInTransaction(vault).schedule.tz,
+                                LocalRoutineStore.peerRoutineHintInTransaction(vault, peer),
+                                PeerTimezoneStore.peerTimezoneInTransaction(vault, peer)?.tz,
                             )
-                            .deliverAlertAtMs
-                    }
-        return deliverAtMs?.let { PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, createdAtMs) }
+                        }
+                    EtiquetteSlotResolver.resolveBucket(
+                            bucket = bucket,
+                            nowMs = createdAtMs,
+                            senderTz = senderTz,
+                            peerRoutineHint = peerHint,
+                            peerTimezoneId = etiquette.targetTz ?: peerTz,
+                        )
+                        .deliverAlertAtMs
+                }
     }
 
     internal data class PreparedSealedReceipt(

@@ -317,10 +317,25 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         let attachmentBlobIDs: [UUID] = (message.attachments ?? [])
             .flatMap(\.blobIDs)
             .compactMap(UUID.init(uuidString:))
-        let isSilent =
-            message.silent == true || message.etiquette?.mode == .silent
-            || message.collabObj?.op == .patch || message.features?.reaction != nil
-        let wakeBucketAtMs = Self.wakeBucketMs(for: message.etiquette, createdAtMs: message.createdAt)
+        let baseSilent =
+            message.silent == true || message.collabObj?.op == .patch || message.features?.reaction != nil
+        let wirePlan = await planBroadcastEtiquette(
+            message: message, roster: roster, baseSilent: baseSilent)
+        let memberWakes = Dictionary(
+            uniqueKeysWithValues: wirePlan.memberWakeBucketsMs.compactMap { k, v in
+                UUID(uuidString: k).map { ($0, v) }
+            }
+        )
+        let memberModes = Dictionary(
+            uniqueKeysWithValues: wirePlan.memberDeliveryModes.compactMap { k, v in
+                UUID(uuidString: k).map { ($0, v) }
+            }
+        )
+        let memberHolds = Dictionary(
+            uniqueKeysWithValues: wirePlan.memberBurstHoldSeconds.compactMap { k, v in
+                UUID(uuidString: k).map { ($0, v) }
+            }
+        )
         let request = GroupBroadcastRequest(
             messageID: message.id,
             expectedEpoch: roster.epoch,
@@ -329,9 +344,14 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             ciphertext: encrypted.ciphertext,
             attachmentIDs: attachmentBlobIDs,
             mentionUserIDs: mentionList,
-            silent: isSilent,
-            wakeBucketAtMs: wakeBucketAtMs,
-            createdAtMs: message.createdAt)
+            silent: wirePlan.silent,
+            wakeBucketAtMs: wirePlan.wakeBucketAtMs,
+            createdAtMs: message.createdAt,
+            deliveryMode: wirePlan.deliveryMode,
+            burstHoldSeconds: wirePlan.burstHoldSeconds,
+            memberWakeBucketsMs: memberWakes,
+            memberDeliveryModes: memberModes,
+            memberBurstHoldSeconds: memberHolds)
         let receipt = try await api.sendBroadcast(groupID: roster.id, request)
         guard receipt.admitted, receipt.message_id == message.id, receipt.group_id == roster.id else {
             throw GroupsFailure.invalidResponse
@@ -505,19 +525,67 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             ackedSeq: max(currentCursor.last_acked_seq, safeSeq))
     }
 
-    private static func wakeBucketMs(for etiquette: EtiquettePayload?, createdAtMs: Int64) -> Int64? {
-        guard let etiquette, etiquette.mode == .defer else { return nil }
-        if let deliver = etiquette.deliverAlertAtMs {
-            return PushWakeScheduleMath.quantizeTo30MinUtcBucket(targetMs: deliver, createdAtMs: createdAtMs)
+    private func planBroadcastEtiquette(
+        message: GroupMessage,
+        roster: GroupSnapshot,
+        baseSilent: Bool
+    ) async -> GroupBroadcastEtiquetteWirePlan {
+        guard let etiquette = message.etiquette else {
+            return GroupEtiquettePlanner.planBroadcast(
+                etiquette: nil,
+                createdAtMs: message.createdAt,
+                senderTz: TimeZone.current.identifier,
+                transportSilent: baseSilent
+            )
         }
-        if let bucket = etiquette.bucket, bucket != .custom {
-            let resolved = EtiquetteSlotResolver.resolveBucket(
-                bucket: bucket, nowMs: createdAtMs, senderTz: TimeZone.current.identifier,
-                peerRoutineHint: nil, peerTimezoneId: nil)
-            return PushWakeScheduleMath.quantizeTo30MinUtcBucket(
-                targetMs: resolved.deliverAlertAtMs, createdAtMs: createdAtMs)
-        }
-        return nil
+        let blocked = blockedPeersProvider()
+        let selfAccount = account
+        let memberList = Array(
+            roster.members.filter { $0.user_id != selfAccount && !blocked.contains($0.user_id) }
+                .prefix(GroupEtiquettePlanner.maxMemberOverrides)
+        )
+        let fallbackTz = TimeZone.current.identifier
+        let gathered: (senderTz: String, members: [GroupBroadcastMemberEtiquetteInput]) =
+            (try? await runVaultWork { worker, _ in
+                let vault = worker.store.vault
+                let decoder = JSONDecoder()
+                return try vault.readTransaction {
+                    let localTz: String =
+                        (try? vault.get("routine-local", "current"))
+                        .flatMap { try? decoder.decode(LocalRoutineSchedule.self, from: $0).tz }
+                        ?? fallbackTz
+                    var inputs: [GroupBroadcastMemberEtiquetteInput] = []
+                    inputs.reserveCapacity(memberList.count)
+                    for member in memberList {
+                        let peerKey = member.user_id.uuidString.lowercased()
+                        if (try? vault.get("blocked", peerKey)) != nil { continue }
+                        let hint: PeerRoutineHint? =
+                            (try? vault.get("peer-routine-hint", peerKey))
+                            .flatMap { try? decoder.decode(PeerRoutineHint.self, from: $0).validated() }
+                            .flatMap { $0.enabled ? $0 : nil }
+                        let tz: String? =
+                            hint?.tz
+                            ?? (try? vault.get("peer-timezone-hint", peerKey))
+                            .flatMap { try? decoder.decode(PeerTimezoneHint.self, from: $0) }
+                            .flatMap(\.tz)
+                        inputs.append(
+                            GroupBroadcastMemberEtiquetteInput(
+                                memberId: peerKey,
+                                tz: tz,
+                                routineHint: hint
+                            )
+                        )
+                    }
+                    return (localTz, inputs)
+                }
+            }) ?? (fallbackTz, [])
+        return GroupEtiquettePlanner.planBroadcast(
+            etiquette: etiquette,
+            createdAtMs: message.createdAt,
+            senderTz: gathered.senderTz,
+            members: gathered.members,
+            transportSilent: baseSilent
+        )
     }
 
     private func scheduleHeldGroupAlertsIfNeeded(
@@ -701,6 +769,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             updated.last_acked_seq = meta.last_acked_seq
             updated.push_level = meta.push_level
             updated.member_count = meta.member_count
+            updated.etiquette_mode = meta.etiquette_mode
+            updated.burst_hold_seconds = meta.burst_hold_seconds
             return updated
         case .full(let fresh):
             try await runVaultWork { worker, isCurrent in

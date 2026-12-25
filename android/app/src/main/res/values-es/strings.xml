@@ -1908,4 +1908,15 @@
     <string name="horizon_parcel_next_card">Siguiente tarjeta</string>
     <string name="horizon_parcel_done_action">Listo</string>
     <string name="horizon_parcel_archived_note">Archivado en silencio en Yo y Atlas</string>
+    <string name="group_etiquette_title">Ritmo de alertas</string>
+    <string name="group_etiquette_mode_default">Predeterminado</string>
+    <string name="group_etiquette_mode_next_open">Próximo horario libre</string>
+    <string name="group_etiquette_mode_hold_burst">Agrupar respuestas seguidas</string>
+    <string name="group_etiquette_mode_silent">Silencioso</string>
+    <string name="group_etiquette_burst_window_label">Esperar antes de avisar</string>
+    <string name="group_etiquette_burst_seconds">%1$d s</string>
+    <string name="etiquette_row_hold_burst">Agrupar mensajes seguidos</string>
+    <string name="etiquette_row_hold_burst_sub">Espera 90 segundos y envía una sola alerta tranquila</string>
+    <string name="etiquette_status_hold_burst">Agrupado (%1$d s)</string>
+    <string name="etiquette_whisper_armed_hold_burst">Se agruparán las alertas (%1$d s)</string>
 </resources>

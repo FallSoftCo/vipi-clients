@@ -30,6 +30,13 @@ enum EtiquetteHoldStore {
         let targetID: UUID
         let earliestReleaseAtMs: Int64
         let heldCount: Int
+        var burstStartedAtMs: Int64? = nil
+        var burstCapAtMs: Int64? = nil
+
+        func isOpenBurstWindow(nowMs: Int64) -> Bool {
+            guard let start = burstStartedAtMs, let cap = burstCapAtMs, start > 0 else { return false }
+            return earliestReleaseAtMs > nowMs && cap > nowMs
+        }
     }
 
     struct HoldOutcome: Equatable, Sendable {
@@ -44,6 +51,7 @@ enum EtiquetteHoldStore {
         let heldReleaseAtMs: Int64?
         let isSilent: Bool
         let suppressUnread: Bool
+        var isBurstHold: Bool = false
     }
 
     struct ReleasedConversationBatch: Equatable, Sendable {
@@ -79,6 +87,8 @@ enum EtiquetteHoldStore {
         let state: String?
         let push_level: String?
         let member_count: Int?
+        let etiquette_mode: String?
+        let burst_hold_seconds: Int?
         struct Member: Decodable { let user_id: UUID }
         let members: [Member]?
 
@@ -89,6 +99,33 @@ enum EtiquetteHoldStore {
                 ?? GroupsV2Policy.behavior(for: count).defaultPushLevel
             return resolved == .muted
         }
+
+        var resolvedEtiquettePreference: GroupEtiquettePreference {
+            GroupEtiquettePreference.fromWire(modeRaw: etiquette_mode, burstHoldSeconds: burst_hold_seconds)
+        }
+    }
+
+    private static let burstHoldReasons: Set<String> = [
+        "sender_hold_burst", "receiver_hold_burst", "vip_sender_hold_burst"
+    ]
+
+    private static func mergeReceiverEtiquettePreference(
+        groupPreference: GroupEtiquettePreference,
+        devicePreference: GroupEtiquettePreference
+    ) -> GroupEtiquettePreference {
+        if groupPreference.mode == .silent || devicePreference.mode == .silent {
+            return GroupEtiquettePreference(mode: .silent)
+        }
+        if groupPreference.mode == .holdBurst || devicePreference.mode == .holdBurst {
+            let gHold = groupPreference.effectiveBurstHoldSeconds ?? 0
+            let dHold = devicePreference.effectiveBurstHoldSeconds ?? 0
+            let best = max(gHold, dHold)
+            return GroupEtiquettePreference(
+                mode: .holdBurst,
+                burstHoldSeconds: HoldBurstCoalescer.clampHoldSeconds(best > 0 ? best : nil)
+            )
+        }
+        return groupPreference.normalized()
     }
 
     private struct GroupApprovedProbe: Decodable {
@@ -161,7 +198,13 @@ enum EtiquetteHoldStore {
                     senderMode: input.senderMode,
                     senderDeliverAtMs: input.senderDeliverAtMs,
                     isRepeatedBurst: input.isRepeatedBurst,
-                    allowCustomSound: input.allowCustomSound
+                    allowCustomSound: input.allowCustomSound,
+                    senderBurstHoldSec: input.senderBurstHoldSec,
+                    existingBurstStartedAtMs: input.existingBurstStartedAtMs,
+                    existingBurstFireAtMs: input.existingBurstFireAtMs,
+                    existingBurstCapAtMs: input.existingBurstCapAtMs,
+                    receiverEtiquetteMode: input.receiverEtiquetteMode,
+                    receiverBurstHoldSec: input.receiverBurstHoldSec
                 )
             )
         } else {
@@ -169,19 +212,24 @@ enum EtiquetteHoldStore {
         }
 
         let candidateDefer: Int64?
+        let effectiveReason: String
         switch decision.action {
         case .defer, .gate:
             candidateDefer = decision.deliverAlertAtMs
+            effectiveReason = decision.reason
         case .suppress:
             if let unmuted = unmutedDecision,
                 unmuted.action == .defer || unmuted.action == .gate
             {
                 candidateDefer = unmuted.deliverAlertAtMs
+                effectiveReason = unmuted.reason
             } else {
                 candidateDefer = nil
+                effectiveReason = decision.reason
             }
         case .drop, .silent, .normal:
             candidateDefer = nil
+            effectiveReason = decision.reason
         }
 
         if let releaseAt = candidateDefer, releaseAt > input.nowMs {
@@ -189,7 +237,8 @@ enum EtiquetteHoldStore {
                 decision: decision,
                 heldReleaseAtMs: releaseAt,
                 isSilent: false,
-                suppressUnread: false
+                suppressUnread: false,
+                isBurstHold: burstHoldReasons.contains(effectiveReason)
             )
         }
 
@@ -228,6 +277,11 @@ enum EtiquetteHoldStore {
         let contactPolicy = try LocalRoutineStore.contactPolicyInTransaction(vault, peer: peer)
         let globalUrgent = try LocalRoutineStore.isGlobalUrgentKnockEnabledInTransaction(vault)
         let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault)
+        let devicePref = try LocalRoutineStore.deviceEtiquettePreferenceInTransaction(vault)
+        let convKey = directConversationKey(peer)
+        let openBurst = try metaInTransaction(vault, conversationKey: convKey).flatMap {
+            $0.isOpenBurstWindow(nowMs: nowMs) ? $0 : nil
+        }
         let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
         let senderDeliver = resolveIncomingTargetDeliverAtMs(
             etiquette: etiquette,
@@ -253,7 +307,13 @@ enum EtiquetteHoldStore {
             senderMode: senderMode,
             senderDeliverAtMs: senderDeliver,
             isRepeatedBurst: isRepeatedBurst,
-            allowCustomSound: contactPolicy.allowCustomSound
+            allowCustomSound: contactPolicy.allowCustomSound,
+            senderBurstHoldSec: etiquette?.burstHoldSec,
+            existingBurstStartedAtMs: openBurst?.burstStartedAtMs,
+            existingBurstFireAtMs: openBurst?.earliestReleaseAtMs,
+            existingBurstCapAtMs: openBurst?.burstCapAtMs,
+            receiverEtiquetteMode: devicePref.mode,
+            receiverBurstHoldSec: devicePref.effectiveBurstHoldSeconds
         )
         let decision = EtiquettePolicy.resolve(input)
         if let knockTs = decision.recordUrgentKnockAtMs {
@@ -300,6 +360,14 @@ enum EtiquetteHoldStore {
         let blocked = try vault.get("blocked", senderKey) != nil
         let identityChanged = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)
         let groupMuted = try isGroupMutedInTransaction(vault, groupID: groupID)
+        let groupPref = try groupEtiquettePreferenceInTransaction(vault, groupID: groupID)
+        let devicePref = try LocalRoutineStore.deviceEtiquettePreferenceInTransaction(vault)
+        let receiverPref = mergeReceiverEtiquettePreference(
+            groupPreference: groupPref, devicePreference: devicePref)
+        let convKey = groupConversationKey(groupID)
+        let openBurst = try metaInTransaction(vault, conversationKey: convKey).flatMap {
+            $0.isOpenBurstWindow(nowMs: nowMs) ? $0 : nil
+        }
         let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault, fallbackTz: localTimeZoneID)
         let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
         let resolvedSenderDeliver = resolveIncomingTargetDeliverAtMs(
@@ -326,7 +394,13 @@ enum EtiquetteHoldStore {
             senderMode: senderMode,
             senderDeliverAtMs: resolvedSenderDeliver,
             isRepeatedBurst: false,
-            allowCustomSound: true
+            allowCustomSound: true,
+            senderBurstHoldSec: etiquette?.burstHoldSec,
+            existingBurstStartedAtMs: openBurst?.burstStartedAtMs,
+            existingBurstFireAtMs: openBurst?.earliestReleaseAtMs,
+            existingBurstCapAtMs: openBurst?.burstCapAtMs,
+            receiverEtiquetteMode: receiverPref.mode,
+            receiverBurstHoldSec: receiverPref.effectiveBurstHoldSeconds
         )
         let decision = EtiquettePolicy.resolve(input)
         return buildIncomingResolution(input: input, decision: decision)
@@ -430,7 +504,8 @@ enum EtiquetteHoldStore {
         targetID: UUID,
         messageID: UUID,
         releaseAtMs: Int64,
-        nowMs: Int64
+        nowMs: Int64,
+        isBurstHold: Bool = false
     ) throws -> HoldOutcome {
         let convKey = scope == .direct ? directConversationKey(targetID) : groupConversationKey(targetID)
         let isMuted = try isConversationMutedInTransaction(vault, scope: scope, targetID: targetID)
@@ -452,19 +527,50 @@ enum EtiquetteHoldStore {
         else {
             return HoldOutcome(isHeld: false, earliestReleaseAtMs: nil, heldCount: 0, isMuted: isMuted)
         }
+        let existingMeta = try metaInTransaction(vault, conversationKey: convKey)
+        let burstStart: Int64?
+        let burstCap: Int64?
+        if isBurstHold {
+            if let existingMeta, existingMeta.isOpenBurstWindow(nowMs: nowMs) {
+                burstStart = existingMeta.burstStartedAtMs
+                burstCap = existingMeta.burstCapAtMs
+            } else {
+                burstStart = nowMs
+                burstCap = nowMs + HoldBurstCoalescer.maxBurstCapMs
+            }
+            if let cap = burstCap {
+                for prior in existing where prior.releaseAtMs <= cap && prior.releaseAtMs < releaseAtMs {
+                    if let priorUUID = UUID(uuidString: prior.messageId) {
+                        let slid = HeldRecord(
+                            conversationKey: convKey, scope: scope, targetID: targetID,
+                            messageID: priorUUID, releaseAtMs: releaseAtMs)
+                        try vault.put(
+                            heldKind, recordKey(conversationKey: convKey, messageID: priorUUID),
+                            encoder.encode(slid))
+                    }
+                }
+            }
+        } else {
+            burstStart = existingMeta?.burstStartedAtMs
+            burstCap = existingMeta?.burstCapAtMs
+        }
         let rec = HeldRecord(
             conversationKey: convKey, scope: scope, targetID: targetID,
             messageID: messageID, releaseAtMs: releaseAtMs)
         try vault.put(heldKind, recordKey(conversationKey: convKey, messageID: messageID), encoder.encode(rec))
-        let earliest = next.heldMessages.map(\.releaseAtMs).min() ?? releaseAtMs
+        let refreshedHeld = try heldMessagesInTransaction(vault, conversationKey: convKey)
+        let earliest = refreshedHeld.map(\.releaseAtMs).min() ?? releaseAtMs
+        let keepBurst = burstStart != nil && burstCap != nil && earliest <= (burstCap ?? 0)
         let meta = ConversationMeta(
             conversationKey: convKey, scope: scope, targetID: targetID,
-            earliestReleaseAtMs: earliest, heldCount: next.heldMessages.count)
+            earliestReleaseAtMs: earliest, heldCount: refreshedHeld.count,
+            burstStartedAtMs: keepBurst ? burstStart : nil,
+            burstCapAtMs: keepBurst ? burstCap : nil)
         try vault.put(metaKind, convKey, encoder.encode(meta))
         return HoldOutcome(
             isHeld: true,
             earliestReleaseAtMs: earliest,
-            heldCount: next.heldMessages.count,
+            heldCount: refreshedHeld.count,
             isMuted: isMuted
         )
     }
@@ -724,6 +830,15 @@ enum EtiquetteHoldStore {
         if prefsMuted { return true }
         return (try? vault.get("group-roster", groupKey))
             .flatMap { try? decoder.decode(GroupRosterPushProbe.self, from: $0) }?.isPushMuted ?? false
+    }
+
+    static func groupEtiquettePreferenceInTransaction(
+        _ vault: MessageVault, groupID: UUID
+    ) throws -> GroupEtiquettePreference {
+        let groupKey = groupID.uuidString.lowercased()
+        return (try? vault.get("group-roster", groupKey))
+            .flatMap { try? decoder.decode(GroupRosterPushProbe.self, from: $0) }?
+            .resolvedEtiquettePreference ?? .default
     }
 
     private static func loadConversationFlagsInTransaction(

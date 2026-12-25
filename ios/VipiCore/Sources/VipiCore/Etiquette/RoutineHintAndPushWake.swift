@@ -202,12 +202,13 @@ public enum PushWakeScheduleMath: Sendable {
         spreadMs: Int64
     ) -> Int64 {
         let bucket = quantizeTo30MinUtcBucket(targetMs: targetMs, createdAtMs: createdAtMs)
-        return bucket + deterministicJitterMs(
-            secret: secret,
-            deviceId: deviceId,
-            wakeBucketAtMs: bucket,
-            spreadMs: spreadMs
-        )
+        return bucket
+            + deterministicJitterMs(
+                secret: secret,
+                deviceId: deviceId,
+                wakeBucketAtMs: bucket,
+                spreadMs: spreadMs
+            )
     }
 }
 
@@ -245,6 +246,11 @@ public enum EtiquetteMutationGuard: Sendable {
             let existingTs = existing.deliverAlertAtMs ?? 0
             let replayedTs = replayed.deliverAlertAtMs ?? 0
             return replayedTs > existingTs ? replayed : existing
+        }
+        if existing.mode == .holdBurst && replayed.mode == .holdBurst {
+            let existingHold = existing.burstHoldSec ?? EtiquettePayload.defaultBurstHoldSec
+            let replayedHold = replayed.burstHoldSec ?? EtiquettePayload.defaultBurstHoldSec
+            return replayedHold > existingHold ? replayed : existing
         }
         return existing
     }

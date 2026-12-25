@@ -71,12 +71,17 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let protocol_version: Int?
         let push_level: String?
         let member_count: Int?
+        let etiquette_mode: String?
+        let burst_hold_seconds: Int?
 
         var effectiveProtocolVersion: Int { protocol_version ?? 1 }
         var effectiveMemberCount: Int { max(members?.count ?? 0, member_count ?? 0) }
         var resolvedPushLevel: GroupPushLevel {
             push_level.flatMap(GroupPushLevel.init(rawValue:))
                 ?? GroupsV2Policy.behavior(for: effectiveMemberCount).defaultPushLevel
+        }
+        var resolvedEtiquettePreference: GroupEtiquettePreference {
+            GroupEtiquettePreference.fromWire(modeRaw: etiquette_mode, burstHoldSeconds: burst_hold_seconds)
         }
         var largeRoomBehavior: GroupLargeRoomBehavior {
             GroupsV2Policy.behavior(for: effectiveMemberCount)
@@ -401,7 +406,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         guard saved.sender != grant.account else { return (nil, "group_msg_from_self") }
         guard !saved.isNonTimelineEvent else { return (nil, "group_msg_non_timeline") }
         try checkGroupEtiquetteSuppressionInTransaction(
-            saved: saved, grant: grant, vault: vault, committedNew: committedNew)
+            saved: saved, roster: checked.roster, grant: grant, vault: vault, committedNew: committedNew)
         guard saved.silent != true else { return (nil, "group_msg_silent") }
         guard checked.approvedIDs.contains(saved.sender) else { return (nil, "group_sender_not_approved") }
 
@@ -639,7 +644,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             ignoredReactionEvent: ignoredReaction ? true : nil)
         try persistGroupMessageInTransaction(
             stored, item: item, roster: roster, paymentProfile: paymentProfile, vault: vault, encoder: encoder,
-            nowMs: nowMs)
+            nowMs: nowMs, isBurstHold: etiquetteOutcome.isBurstHold)
         if let rawSound = payload.notificationSoundJSON,
             let wireSound = NotificationSoundWirePayload.decodeWire(json: rawSound)
         {
@@ -667,7 +672,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         paymentProfile: PeerPaymentProfile?,
         vault: MessageVault,
         encoder: JSONEncoder,
-        nowMs: Int64
+        nowMs: Int64,
+        isBurstHold: Bool = false
     ) throws {
         let groupKey = roster.id.uuidString.lowercased()
         let msgKey = message.id.uuidString.lowercased()
@@ -685,7 +691,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         if !wasExisting, !isSilentPatch, let releaseAt = message.heldUntilMs, releaseAt > nowMs {
             _ = try EtiquetteHoldStore.recordHeldInTransaction(
                 vault, scope: .group, targetID: roster.id,
-                messageID: message.id, releaseAtMs: releaseAt, nowMs: nowMs)
+                messageID: message.id, releaseAtMs: releaseAt, nowMs: nowMs, isBurstHold: isBurstHold)
         }
 
         if !isSilentPatch {
@@ -1057,7 +1063,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         vault: MessageVault,
         isNonTimeline: Bool,
         nowMs: Int64
-    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool) {
+    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool, isBurstHold: Bool) {
         let decoded = payload.etiquetteJSON.map {
             EtiquettePayload.decodeWire(
                 json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
@@ -1070,16 +1076,17 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             : (parsed?.mode == .silent)
         guard !isNonTimeline, item.sender_id != vault.account else {
             let nonTimelineSilent = isNonTimeline || (parsed != nil ? parsed?.mode == .silent : fallbackTransportSilent)
-            return (parsed, nil, nonTimelineSilent)
+            return (parsed, nil, nonTimelineSilent, false)
         }
         let resolution = try EtiquetteHoldStore.resolveIncomingGroupV2InTransaction(
             vault, groupID: groupID, sender: item.sender_id, etiquette: parsed,
             transportSilent: fallbackTransportSilent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
-        return (parsed, resolution.heldReleaseAtMs, resolution.isSilent)
+        return (parsed, resolution.heldReleaseAtMs, resolution.isSilent, resolution.isBurstHold)
     }
 
     private func checkGroupEtiquetteSuppressionInTransaction(
         saved: StoredGroupMessage,
+        roster: StoredRoster,
         grant: NotificationGrant,
         vault: MessageVault,
         committedNew: Bool
@@ -1098,7 +1105,9 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             }
             throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: committedNew)
         }
-        if saved.silent == true || saved.etiquette?.mode == .silent {
+        if saved.silent == true || saved.etiquette?.mode == .silent
+            || roster.resolvedEtiquettePreference.mode == .silent
+        {
             let badge = try? Self.totalUnreadCountInTransaction(vault, account: grant.account)
             throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: committedNew)
         }

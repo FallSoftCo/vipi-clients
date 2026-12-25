@@ -56,8 +56,10 @@ public struct EtiquettePayload: Codable, Equatable, Hashable, Sendable {
     public static let requiredChatFeaturesVersionValue = 0
     public static let minCustomLeadMs: Int64 = 300_000
     public static let maxDeferHorizonMs: Int64 = 172_800_000
-    public static let minBurstHoldSec = 30
-    public static let maxBurstHoldSec = 300
+    public static let minBurstHoldSec = 90
+    public static let maxBurstHoldSec = 180
+    public static let defaultBurstHoldSec = 90
+    public static let maxBurstCapMs: Int64 = 180_000
 
     public let version: Int
     public let mode: EtiquetteMode
@@ -109,6 +111,9 @@ public struct EtiquettePayload: Codable, Equatable, Hashable, Sendable {
         }
         let cleanTz = PeerTimezoneHint.normalizeTimezoneID(targetTz)
         let cleanBurst = Self.canonicalUuidString(burstGroupId)
+        let clampedBurstSec = burstHoldSec.map {
+            min(max($0, Self.minBurstHoldSec), Self.maxBurstHoldSec)
+        }
         return EtiquettePayload(
             version: version,
             mode: mode,
@@ -116,7 +121,7 @@ public struct EtiquettePayload: Codable, Equatable, Hashable, Sendable {
             deliverAlertAtMs: clampedDeliver,
             targetTz: cleanTz,
             burstGroupId: cleanBurst,
-            burstHoldSec: burstHoldSec,
+            burstHoldSec: clampedBurstSec,
             note: nil
         )
     }

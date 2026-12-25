@@ -18,6 +18,8 @@ struct RoutedMessage {
     var silent = false
     var urgency: String? = nil
     var wakeBucketAtMs: Int64? = nil
+    var deliveryMode: WireDeliveryMode? = nil
+    var burstHoldSeconds: Int? = nil
     /// Exact integer-millisecond UTC ISO-8601 formatter (`YYYY-MM-DDTHH:MM:SS.mmmZ`).
     /// Eliminates `Double(ms) / 1000` IEEE-754 rounding drift across all `000...999` ms values.
     static func formatISO8601UTC(epochMs: Int64) -> String {
@@ -66,7 +68,9 @@ struct RoutedMessage {
         if !attachmentIDs.isEmpty { body["attachment_ids"] = attachmentIDs }
         if silent { body["silent"] = true }
         if let urgency, !urgency.isEmpty { body["urgency"] = urgency }
+        if let deliveryMode { body["delivery_mode"] = deliveryMode.rawValue }
         if let wakeBucketAtMs { body["wake_bucket_at"] = Self.formatISO8601UTC(epochMs: wakeBucketAtMs) }
+        if let burstHoldSeconds { body["burst_hold_seconds"] = burstHoldSeconds }
         return try JSONSerialization.data(withJSONObject: body)
     }
     struct Received: Decodable {
@@ -268,12 +272,20 @@ final class MessagingCore {
             }
         }
     }
-    private static func wakeBucketMs(for saved: StoredChat) -> Int64? {
-        guard let etiquette = saved.etiquette, etiquette.mode == .defer,
-            let deliverAt = etiquette.deliverAlertAtMs
-        else { return nil }
-        return PushWakeScheduleMath.quantizeTo30MinUtcBucket(
-            targetMs: deliverAt, createdAtMs: saved.envelope.createdAt)
+    private static func directWirePlan(
+        for saved: StoredChat, explicitSilent: Bool, urgency: String?
+    ) -> DirectDeliveryWirePlan {
+        let isControl =
+            saved.features?.reaction != nil || saved.collabObj?.op == .patch
+            || saved.callMe != nil || saved.callSignal != nil
+        return DirectEtiquetteWirePlanner.planDirect(
+            etiquette: saved.etiquette,
+            createdAtMs: saved.envelope.createdAt,
+            resolvedDeliverAtMs: saved.etiquette?.deliverAlertAtMs,
+            transportSilent: saved.silent == true || explicitSilent,
+            isNonTimelineControl: isControl,
+            urgency: urgency
+        )
     }
 
     func queue(
@@ -319,13 +331,16 @@ final class MessagingCore {
         }
         guard let saved = try journal.outgoing(id) else { throw MessageJournal.Failure.missingMessage }
         let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
+        let wirePlan = Self.directWirePlan(for: saved, explicitSilent: silent, urgency: resolvedUrgency)
         return RoutedMessage(
             envelope: envelope, senderDevice: device.id, recipientDevice: target,
             attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
             requiresChatFeatures: saved.features?.reaction != nil,
-            silent: saved.silent == true || silent,
+            silent: wirePlan.silent,
             urgency: resolvedUrgency,
-            wakeBucketAtMs: Self.wakeBucketMs(for: saved))
+            wakeBucketAtMs: wirePlan.wakeBucketAtMs,
+            deliveryMode: wirePlan.deliveryMode,
+            burstHoldSeconds: wirePlan.burstHoldSeconds)
     }
 
     enum RoutedOutgoingLookup {
@@ -347,14 +362,17 @@ final class MessagingCore {
                 let target = UUID(uuidString: String(decoding: routeData, as: UTF8.self))
             else { return .missingRoute }
             let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
+            let wirePlan = Self.directWirePlan(for: saved, explicitSilent: false, urgency: resolvedUrgency)
             return .ready(
                 RoutedMessage(
                     envelope: saved.envelope, senderDevice: device.id, recipientDevice: target,
                     attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
                     requiresChatFeatures: saved.features?.reaction != nil,
-                    silent: saved.silent == true,
+                    silent: wirePlan.silent,
                     urgency: resolvedUrgency,
-                    wakeBucketAtMs: Self.wakeBucketMs(for: saved)))
+                    wakeBucketAtMs: wirePlan.wakeBucketAtMs,
+                    deliveryMode: wirePlan.deliveryMode,
+                    burstHoldSeconds: wirePlan.burstHoldSeconds))
         }
     }
 

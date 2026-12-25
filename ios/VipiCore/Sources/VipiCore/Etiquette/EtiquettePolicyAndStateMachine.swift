@@ -73,6 +73,12 @@ public struct EtiquettePolicyInput: Equatable, Hashable, Sendable {
     public let senderDeliverAtMs: Int64?
     public let isRepeatedBurst: Bool
     public let allowCustomSound: Bool
+    public let senderBurstHoldSec: Int?
+    public let existingBurstStartedAtMs: Int64?
+    public let existingBurstFireAtMs: Int64?
+    public let existingBurstCapAtMs: Int64?
+    public let receiverEtiquetteMode: GroupEtiquettePreferenceMode
+    public let receiverBurstHoldSec: Int?
 
     public init(
         nowMs: Int64,
@@ -93,7 +99,13 @@ public struct EtiquettePolicyInput: Equatable, Hashable, Sendable {
         senderMode: EtiquetteMode = .standard,
         senderDeliverAtMs: Int64? = nil,
         isRepeatedBurst: Bool = false,
-        allowCustomSound: Bool = true
+        allowCustomSound: Bool = true,
+        senderBurstHoldSec: Int? = nil,
+        existingBurstStartedAtMs: Int64? = nil,
+        existingBurstFireAtMs: Int64? = nil,
+        existingBurstCapAtMs: Int64? = nil,
+        receiverEtiquetteMode: GroupEtiquettePreferenceMode = .default,
+        receiverBurstHoldSec: Int? = nil
     ) {
         self.nowMs = nowMs
         self.createdAtMs = createdAtMs
@@ -114,6 +126,12 @@ public struct EtiquettePolicyInput: Equatable, Hashable, Sendable {
         self.senderDeliverAtMs = senderDeliverAtMs
         self.isRepeatedBurst = isRepeatedBurst
         self.allowCustomSound = allowCustomSound
+        self.senderBurstHoldSec = senderBurstHoldSec
+        self.existingBurstStartedAtMs = existingBurstStartedAtMs
+        self.existingBurstFireAtMs = existingBurstFireAtMs
+        self.existingBurstCapAtMs = existingBurstCapAtMs
+        self.receiverEtiquetteMode = receiverEtiquetteMode
+        self.receiverBurstHoldSec = receiverBurstHoldSec
     }
 }
 
@@ -190,8 +208,12 @@ public enum EtiquettePolicy: Sendable {
         if input.contactOverride == .quiet {
             return quietDecision(action: .silent, reason: "contact_override_quiet")
         }
+        if input.receiverEtiquetteMode == .silent {
+            return quietDecision(action: .silent, reason: "receiver_etiquette_silent")
+        }
 
-        let senderTaggedHold = input.senderMode == .silent || input.senderMode == .defer
+        let senderTaggedHold =
+            input.senderMode == .silent || input.senderMode == .defer || input.senderMode == .holdBurst
         let resolvedSound: EtiquetteSoundDecision = {
             if input.isRepeatedBurst { return .none }
             return input.allowCustomSound ? .customOrDefault : .default
@@ -222,6 +244,10 @@ public enum EtiquettePolicy: Sendable {
 
         if input.senderMode == .defer, let deferTarget = clampedSenderDefer, deferTarget > input.nowMs {
             return resolveOpenReceiverSenderDefer(input: input, clampedSenderDefer: deferTarget)
+        }
+
+        if input.senderMode == .holdBurst || input.receiverEtiquetteMode == .holdBurst {
+            return resolveHoldBurstDecision(input: input, isVipSenderOverride: false)
         }
 
         return EtiquettePolicyDecision(
@@ -290,17 +316,26 @@ public enum EtiquettePolicy: Sendable {
         }
         let targetAt: Int64
         if input.senderMode == .defer, let sDefer = clampedSenderDefer {
-            let allowedAtTarget = input.receiverSchedule.map {
-                LocalRoutineEngine.nextOpenAtOrAfter(schedule: $0, atMs: sDefer)
-            } ?? sDefer
+            let allowedAtTarget =
+                input.receiverSchedule.map {
+                    LocalRoutineEngine.nextOpenAtOrAfter(schedule: $0, atMs: sDefer)
+                } ?? sDefer
             targetAt = max(routineHoldEndNow, max(sDefer, allowedAtTarget))
         } else {
             targetAt = routineHoldEndNow
         }
-        let reason =
-            input.senderMode == .defer
-            ? "sender_defer_extended_by_receiver_routine"
-            : "receiver_routine_hold"
+        let reason: String
+        switch input.senderMode {
+        case .defer:
+            reason = "sender_defer_extended_by_receiver_routine"
+        case .holdBurst:
+            reason = "hold_burst_extended_by_receiver_routine"
+        default:
+            reason =
+                input.receiverEtiquetteMode == .holdBurst
+                ? "hold_burst_extended_by_receiver_routine"
+                : "receiver_routine_hold"
+        }
         return EtiquettePolicyDecision(
             action: .defer,
             reason: reason,
@@ -317,9 +352,10 @@ public enum EtiquettePolicy: Sendable {
         input: EtiquettePolicyInput,
         clampedSenderDefer: Int64
     ) -> EtiquettePolicyDecision {
-        let allowedAtTarget = input.receiverSchedule.map {
-            LocalRoutineEngine.nextOpenAtOrAfter(schedule: $0, atMs: clampedSenderDefer)
-        } ?? clampedSenderDefer
+        let allowedAtTarget =
+            input.receiverSchedule.map {
+                LocalRoutineEngine.nextOpenAtOrAfter(schedule: $0, atMs: clampedSenderDefer)
+            } ?? clampedSenderDefer
         let finalDeliverAt = max(clampedSenderDefer, allowedAtTarget)
         let reason =
             finalDeliverAt > clampedSenderDefer
@@ -358,6 +394,9 @@ public enum EtiquettePolicy: Sendable {
                 recordUrgentKnockAtMs: nil,
                 senderSeesHoldStatus: true
             )
+        }
+        if input.senderMode == .holdBurst {
+            return resolveHoldBurstDecision(input: input, isVipSenderOverride: true)
         }
         if input.senderMode == .urgentKnock {
             let granted = isUrgentKnockEligible(
@@ -416,6 +455,61 @@ public enum EtiquettePolicy: Sendable {
             isUrgentKnock: false,
             recordUrgentKnockAtMs: nil,
             senderSeesHoldStatus: false
+        )
+    }
+
+    private static func resolveHoldBurstDecision(
+        input: EtiquettePolicyInput,
+        isVipSenderOverride: Bool
+    ) -> EtiquettePolicyDecision {
+        let sHold =
+            input.senderMode == .holdBurst ? HoldBurstCoalescer.clampHoldSeconds(input.senderBurstHoldSec) : 0
+        let rHold =
+            input.receiverEtiquetteMode == .holdBurst
+            ? HoldBurstCoalescer.clampHoldSeconds(input.receiverBurstHoldSec) : 0
+        let best = max(sHold, rHold)
+        let effectiveHoldSec = HoldBurstCoalescer.clampHoldSeconds(best > 0 ? best : nil)
+        let existingWindow: HoldBurstWindowState?
+        if let start = input.existingBurstStartedAtMs,
+            let fire = input.existingBurstFireAtMs,
+            let cap = input.existingBurstCapAtMs
+        {
+            existingWindow = HoldBurstWindowState(
+                burstStartedAtMs: start,
+                burstCapAtMs: cap,
+                fireAtMs: fire,
+                holdSeconds: effectiveHoldSec,
+                messageIds: []
+            )
+        } else {
+            existingWindow = nil
+        }
+        let step = HoldBurstCoalescer.scheduleOrCoalesce(
+            existing: existingWindow,
+            messageId: "policy-eval",
+            nowMs: input.nowMs,
+            requestedHoldSec: effectiveHoldSec,
+            receiverSchedule: isVipSenderOverride ? nil : input.receiverSchedule
+        )
+        let reason: String
+        if isVipSenderOverride {
+            reason = "vip_sender_hold_burst"
+        } else if step.overriddenByQuietWindow {
+            reason = "hold_burst_extended_by_receiver_routine"
+        } else if input.senderMode == .holdBurst {
+            reason = "sender_hold_burst"
+        } else {
+            reason = "receiver_hold_burst"
+        }
+        return EtiquettePolicyDecision(
+            action: .defer,
+            reason: reason,
+            deliverAlertAtMs: step.releaseAtMs,
+            sound: .none,
+            interruption: .passive,
+            isUrgentKnock: false,
+            recordUrgentKnockAtMs: nil,
+            senderSeesHoldStatus: input.senderMode == .holdBurst
         )
     }
 

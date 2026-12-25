@@ -704,6 +704,82 @@ final class GrammarVectorTests: XCTestCase {
         XCTAssertEqual(verifiedCount, 66)
     }
 
+    func testRussianCombiningAcuteStressAccentScalarStrippingAndLexiconResolution() async throws {
+        // Swift Foundation's String.replacingOccurrences evaluates grapheme clusters and fails to
+        // strip combining acute stress marks (U+0301) attached to Cyrillic vowels.
+        let stressedPairs: [(input: String, expectedFold: String, expectedTranslit: String)] = [
+            ("за\u{0301}мок", "замок", "zamok"),
+            ("замо\u{0301}к", "замок", "zamok"),
+            ("за\u{0301}\u{0301}мок", "замок", "zamok"),
+            ("Мо\u{0301}сква", "москва", "moskva"),
+            ("Мо\u{0301}\u{0301}сква", "москва", "moskva"),
+            ("Ё\u{0301}лка", "елка", "yolka"),
+            ("е\u{0308}\u{0301}лка", "елка", "yolka"),
+            ("хорошо\u{0301}", "хорошо", "khorosho"),
+            ("А\u{0301}ня", "аня", "anya"),
+            ("учи\u{0301}тель", "учитель", "uchitel'")
+        ]
+        for item in stressedPairs {
+            let folded = RuGrammarAnalyzer.foldRu(item.input)
+            let translit = RuGrammarAnalyzer.translitRu(item.input)
+            XCTAssertFalse(
+                folded.unicodeScalars.contains("\u{0301}"),
+                "foldRu left combining acute U+0301 intact in '\(item.input)' -> '\(folded)'"
+            )
+            XCTAssertFalse(
+                translit.unicodeScalars.contains("\u{0301}"),
+                "translitRu left combining acute U+0301 intact in '\(item.input)' -> '\(translit)'"
+            )
+            XCTAssertEqual(folded, item.expectedFold, "foldRu mismatch for '\(item.input)'")
+            XCTAssertEqual(translit, item.expectedTranslit, "translitRu mismatch for '\(item.input)'")
+        }
+
+        // Also verify scalar stripping in audited Persian/Hebrew normalizers
+        let faFolded = FaGrammarRules.foldFa("می\u{200C}روم و شیء")
+        XCTAssertFalse(faFolded.unicodeScalars.contains("\u{200C}"))
+        XCTAssertFalse(faFolded.unicodeScalars.contains("ء"))
+        let heStripped = HeGrammarRules.stripNiqqud("\u{200F}שָׁלוֹם\u{200E}")
+        XCTAssertEqual(heStripped, "שלום")
+        XCTAssertFalse(heStripped.unicodeScalars.contains("\u{200F}"))
+        XCTAssertFalse(heStripped.unicodeScalars.contains("\u{200E}"))
+
+        // End-to-end SQLite RuGrammarAnalyzer resolution of stressed Russian words
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-ru-stress-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let ruDB = dir.appendingPathComponent("russian-grammar-v1.sqlite")
+        try Self.createMinimalV2GrammarDatabase(
+            at: ruDB,
+            lexiconEntries: [
+                ("замок", "zamok", "noun", "замок", "castle / lock"),
+                ("и", "i", "conj", "и", "and"),
+                ("хорошо", "khorosho", "adv", "хорошо", "well / good")
+            ]
+        )
+
+        let engine = GrammarEngine()
+        let text = "за\u{0301}мок и за\u{0301}\u{0301}мок хорошо\u{0301}"
+        let nsText = text as NSString
+        let msg = try await engine.explain(text: text, language: "ru", databaseURL: ruDB)
+        XCTAssertEqual(msg.tokens.count, 4)
+        for tok in msg.tokens {
+            let sliced = nsText.substring(
+                with: NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            )
+            XCTAssertEqual(sliced, tok.raw)
+            XCTAssertTrue(tok.resolved, "Expected stressed Russian token '\(tok.raw)' to resolve in SQLite lexicon")
+        }
+        XCTAssertEqual(msg.tokens[0].primary?.lemma, "замок")
+        XCTAssertEqual(msg.tokens[0].primary?.reading, "zamok")
+        XCTAssertEqual(msg.tokens[2].primary?.lemma, "замок")
+        XCTAssertEqual(msg.tokens[2].primary?.reading, "zamok")
+        XCTAssertEqual(msg.tokens[3].primary?.lemma, "хорошо")
+        XCTAssertEqual(msg.tokens[3].primary?.reading, "khorosho")
+        await engine.closeAll()
+    }
+
     func testLRUCacheEvictionBounded() {
         let cache = GrammarLRUCache<Int, String>(capacity: 4)
         for i in 0..<10 {

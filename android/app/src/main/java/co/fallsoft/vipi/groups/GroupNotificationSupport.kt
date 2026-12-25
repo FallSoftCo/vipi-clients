@@ -3,11 +3,13 @@ package co.fallsoft.vipi.groups
 import android.util.Log
 import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
 import java.util.UUID
 
 internal enum class GroupAlertSkipReason(val wire: String) {
     MUTED("muted"),
     PUSH_LEVEL_MUTED("push_level_muted"),
+    ETIQUETTE_SILENT("etiquette_silent"),
     DELIVERY_NOT_RECEIVED("delivery_not_received"),
     SELF_OR_BLOCKED("self_or_blocked"),
     SILENT_OR_WITHHELD_OR_NON_TIMELINE("silent_or_withheld_or_non_timeline"),
@@ -53,6 +55,8 @@ internal object GroupNotificationSupport {
         when {
             prefs.muted -> GroupAlertSkipReason.MUTED
             group.pushLevel == GroupPushLevel.MUTED -> GroupAlertSkipReason.PUSH_LEVEL_MUTED
+            group.etiquetteMode == GroupEtiquettePreferenceMode.SILENT ->
+                GroupAlertSkipReason.ETIQUETTE_SILENT
             message.delivery != GroupDelivery.RECEIVED -> GroupAlertSkipReason.DELIVERY_NOT_RECEIVED
             message.sender == account || message.sender in blockedPeers ->
                 GroupAlertSkipReason.SELF_OR_BLOCKED
@@ -85,6 +89,10 @@ internal object GroupNotificationSupport {
     ): GroupAlertCandidate? {
         if (group.pushLevel == GroupPushLevel.MUTED) {
             logSkip(group.id, GroupAlertSkipReason.PUSH_LEVEL_MUTED)
+            return null
+        }
+        if (group.etiquetteMode == GroupEtiquettePreferenceMode.SILENT) {
+            logSkip(group.id, GroupAlertSkipReason.ETIQUETTE_SILENT)
             return null
         }
         return store.vault.transaction {

@@ -52,37 +52,17 @@ struct DeferredAlertNavigationTarget: Equatable, Sendable {
 enum DeferredAlertScheduler {
     static let identifierPrefix = "etiquette-release-"
     static let notificationKind = "etiquette_release"
-    private static let wakeV1Kinds: Set<String> = ["wake-v1", "wake_v1", "deferred_wake", "wake"]
-    private static let wakeV1Values: Set<String> = ["wake-v1", "wake_v1"]
-    private static let wakeV1Urgencies: Set<String> = ["wake-v1", "wake_v1", "deferred_wake"]
 
     static func isWakeV1Kind(_ kind: String?) -> Bool {
-        guard let clean = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !clean.isEmpty else {
-            return false
-        }
-        return wakeV1Kinds.contains(clean)
+        PushWakeNotificationMetadata.isWakeV1Kind(kind)
     }
 
     static func isWakeV1Push(_ userInfo: [AnyHashable: Any]) -> Bool {
-        if isWakeV1Kind(userInfo["kind"] as? String) {
-            return true
-        }
-        if let wakeVersion = (userInfo["wake_version"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-            wakeV1Values.contains(wakeVersion)
-        {
-            return true
-        }
-        if let wake = (userInfo["wake"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-            wakeV1Values.contains(wake)
-        {
-            return true
-        }
-        if let urgency = (userInfo["urgency"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-            wakeV1Urgencies.contains(urgency)
-        {
-            return true
-        }
-        return false
+        PushWakeNotificationMetadata.parse(userInfo: userInfo).isWakeV1
+    }
+
+    static func wakePushMetadata(_ userInfo: [AnyHashable: Any]) -> PushWakeNotificationMetadata {
+        PushWakeNotificationMetadata.parse(userInfo: userInfo)
     }
 
     static func accountPrefix(for account: UUID) -> String {

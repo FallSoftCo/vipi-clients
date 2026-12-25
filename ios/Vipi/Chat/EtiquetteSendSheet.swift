@@ -106,6 +106,9 @@ enum EtiquetteTimeCopy {
                     return bucketTitle(bucket)
                 }
                 return String(localized: "Held")
+            case .holdBurst:
+                let holdSec = HoldBurstCoalescer.clampHoldSeconds(etiquette.burstHoldSec)
+                return String(localized: "Bundled (\(holdSec)s)")
             default:
                 return silent ? String(localized: "Quietly") : nil
             }
@@ -185,6 +188,9 @@ struct EtiquetteSendSheet: View {
                     ForEach(rows, id: \.kind) { row in
                         sheetRowButton(row)
                     }
+                    if isGroup {
+                        holdBurstRowButton
+                    }
                 } header: {
                     Text("Choose when to notify")
                 } footer: {
@@ -251,6 +257,42 @@ struct EtiquetteSendSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("etiquette-row-\(row.kind.rawValue)")
+    }
+
+    private var holdBurstRowButton: some View {
+        Button {
+            VipiHaptics.selectionChanged()
+            let payload = EtiquettePayload(
+                mode: .holdBurst,
+                burstGroupId: UUID().uuidString.lowercased(),
+                burstHoldSec: EtiquettePayload.defaultBurstHoldSec
+            )
+            onSelect(payload)
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "clock.badge.checkmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(VipiDesign.accent)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Bundle quick messages")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(VipiDesign.ink)
+                    Text("Waits 90 seconds and sends one calm alert")
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
+                }
+
+                Spacer(minLength: 8)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("etiquette-row-hold_burst")
     }
 
     private func rowSubtitle(_ row: EtiquetteSheetRow) -> String? {

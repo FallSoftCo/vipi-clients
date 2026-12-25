@@ -1,0 +1,914 @@
+{
+  "schema_version": 1,
+  "backend_reference_commit": "6dd65a6c",
+  "constants": {
+    "burst_hold_min_sec": 90,
+    "burst_hold_max_sec": 180,
+    "burst_hold_default_sec": 90,
+    "burst_hold_max_cap_ms": 180000,
+    "preset_burst_hold_seconds": [90, 120, 150, 180],
+    "max_member_overrides": 500
+  },
+  "group_etiquette_preference_cases": [
+    {
+      "name": "default_omits_hold_seconds",
+      "mode_raw": "default",
+      "burst_hold_seconds": null,
+      "expected_mode": "default",
+      "expected_effective_hold_sec": null,
+      "expected_valid_wire": true,
+      "expected_canonical_json": "{\"burst_hold_seconds\":null,\"etiquette_mode\":\"default\"}"
+    },
+    {
+      "name": "next_open_valid_without_hold_seconds",
+      "mode_raw": "next_open",
+      "burst_hold_seconds": null,
+      "expected_mode": "next_open",
+      "expected_effective_hold_sec": null,
+      "expected_valid_wire": true,
+      "expected_canonical_json": "{\"burst_hold_seconds\":null,\"etiquette_mode\":\"next_open\"}"
+    },
+    {
+      "name": "silent_rejects_burst_hold_seconds_on_wire",
+      "mode_raw": "silent",
+      "burst_hold_seconds": 120,
+      "expected_mode": "silent",
+      "expected_effective_hold_sec": null,
+      "expected_valid_wire": false,
+      "expected_canonical_json": "{\"burst_hold_seconds\":null,\"etiquette_mode\":\"silent\"}"
+    },
+    {
+      "name": "hold_burst_default_90s",
+      "mode_raw": "hold_burst",
+      "burst_hold_seconds": null,
+      "expected_mode": "hold_burst",
+      "expected_effective_hold_sec": 90,
+      "expected_valid_wire": true,
+      "expected_canonical_json": "{\"burst_hold_seconds\":90,\"etiquette_mode\":\"hold_burst\"}"
+    },
+    {
+      "name": "hold_burst_150s_valid",
+      "mode_raw": "hold_burst",
+      "burst_hold_seconds": 150,
+      "expected_mode": "hold_burst",
+      "expected_effective_hold_sec": 150,
+      "expected_valid_wire": true,
+      "expected_canonical_json": "{\"burst_hold_seconds\":150,\"etiquette_mode\":\"hold_burst\"}"
+    },
+    {
+      "name": "hold_burst_89s_rejected_and_clamped_to_90",
+      "mode_raw": "hold_burst",
+      "burst_hold_seconds": 89,
+      "expected_mode": "hold_burst",
+      "expected_effective_hold_sec": 90,
+      "expected_valid_wire": false,
+      "expected_canonical_json": "{\"burst_hold_seconds\":90,\"etiquette_mode\":\"hold_burst\"}"
+    },
+    {
+      "name": "hold_burst_181s_rejected_and_clamped_to_180",
+      "mode_raw": "hold_burst",
+      "burst_hold_seconds": 181,
+      "expected_mode": "hold_burst",
+      "expected_effective_hold_sec": 180,
+      "expected_valid_wire": false,
+      "expected_canonical_json": "{\"burst_hold_seconds\":180,\"etiquette_mode\":\"hold_burst\"}"
+    }
+  ],
+  "hold_burst_wire_bounds_cases": [
+    {
+      "name": "below_min_89s_rejected",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":89,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": false,
+      "expected_hold_sec": null
+    },
+    {
+      "name": "exact_min_90s_accepted",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":90,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": true,
+      "expected_hold_sec": 90
+    },
+    {
+      "name": "mid_120s_accepted",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":120,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": true,
+      "expected_hold_sec": 120
+    },
+    {
+      "name": "exact_max_180s_accepted",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":180,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": true,
+      "expected_hold_sec": 180
+    },
+    {
+      "name": "above_max_181s_rejected",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":181,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": false,
+      "expected_hold_sec": null
+    },
+    {
+      "name": "legacy_30s_rejected",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":30,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": false,
+      "expected_hold_sec": null
+    },
+    {
+      "name": "legacy_300s_rejected",
+      "wire_json": "{\"burst_group_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"burst_hold_sec\":300,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": false,
+      "expected_hold_sec": null
+    },
+    {
+      "name": "missing_burst_group_id_rejected",
+      "wire_json": "{\"burst_hold_sec\":90,\"mode\":\"hold_burst\",\"version\":1}",
+      "expected_valid": false,
+      "expected_hold_sec": null
+    }
+  ],
+  "hold_burst_coalescer_scenarios": [
+    {
+      "name": "sliding_burst_coalesces_and_caps_at_180s_ceiling",
+      "receiver_schedule": null,
+      "steps": [
+        {
+          "message_id": "m1",
+          "now_ms": 1768478400000,
+          "requested_hold_sec": 90,
+          "expected_release_at_ms": 1768478490000,
+          "expected_coalesced": false,
+          "expected_capped": false,
+          "expected_overridden_quiet": false,
+          "expected_burst_count": 1,
+          "expected_has_open_state": true
+        },
+        {
+          "message_id": "m2",
+          "now_ms": 1768478450000,
+          "requested_hold_sec": 90,
+          "expected_release_at_ms": 1768478540000,
+          "expected_coalesced": true,
+          "expected_capped": false,
+          "expected_overridden_quiet": false,
+          "expected_burst_count": 2,
+          "expected_has_open_state": true
+        },
+        {
+          "message_id": "m2",
+          "now_ms": 1768478455000,
+          "requested_hold_sec": 90,
+          "expected_release_at_ms": 1768478540000,
+          "expected_coalesced": true,
+          "expected_capped": false,
+          "expected_overridden_quiet": false,
+          "expected_burst_count": 2,
+          "expected_has_open_state": true
+        },
+        {
+          "message_id": "m3",
+          "now_ms": 1768478520000,
+          "requested_hold_sec": 90,
+          "expected_release_at_ms": 1768478580000,
+          "expected_coalesced": true,
+          "expected_capped": true,
+          "expected_overridden_quiet": false,
+          "expected_burst_count": 3,
+          "expected_has_open_state": true
+        },
+        {
+          "message_id": "m4",
+          "now_ms": 1768478585000,
+          "requested_hold_sec": 120,
+          "expected_release_at_ms": 1768478705000,
+          "expected_coalesced": false,
+          "expected_capped": false,
+          "expected_overridden_quiet": false,
+          "expected_burst_count": 1,
+          "expected_has_open_state": true
+        }
+      ]
+    },
+    {
+      "name": "quiet_window_active_now_overrides_hold_burst",
+      "receiver_schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1380,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": false,
+        "server_quiet_window_enabled": true
+      },
+      "steps": [
+        {
+          "message_id": "q1",
+          "now_ms": 1768518000000,
+          "requested_hold_sec": 120,
+          "expected_release_at_ms": 1768546800000,
+          "expected_coalesced": false,
+          "expected_capped": false,
+          "expected_overridden_quiet": true,
+          "expected_burst_count": 1,
+          "expected_has_open_state": false
+        }
+      ]
+    },
+    {
+      "name": "tentative_fire_entering_quiet_window_overrides_hold_burst",
+      "receiver_schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1380,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": false,
+        "server_quiet_window_enabled": true
+      },
+      "steps": [
+        {
+          "message_id": "q2",
+          "now_ms": 1768517940000,
+          "requested_hold_sec": 90,
+          "expected_release_at_ms": 1768546800000,
+          "expected_coalesced": false,
+          "expected_capped": false,
+          "expected_overridden_quiet": true,
+          "expected_burst_count": 1,
+          "expected_has_open_state": false
+        }
+      ]
+    }
+  ],
+  "direct_etiquette_wire_plan_cases": [
+    {
+      "name": "direct_hold_burst_clamps_to_90_180",
+      "etiquette": {
+        "mode": "hold_burst",
+        "burst_hold_sec": 120,
+        "burst_group_id": "550e8400-e29b-41d4-a716-446655440001"
+      },
+      "created_at_ms": 1768478400000,
+      "resolved_deliver_at_ms": null,
+      "transport_silent": false,
+      "is_non_timeline_control": false,
+      "urgency": "normal",
+      "expected_silent": false,
+      "expected_delivery_mode": "hold_burst",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": 120
+    },
+    {
+      "name": "direct_next_open_with_wake_bucket",
+      "etiquette": {
+        "mode": "defer",
+        "bucket": "next_open",
+        "deliver_alert_at_ms": 1768482000000
+      },
+      "created_at_ms": 1768450200000,
+      "resolved_deliver_at_ms": 1768482000000,
+      "transport_silent": false,
+      "is_non_timeline_control": false,
+      "urgency": "normal",
+      "expected_silent": false,
+      "expected_delivery_mode": "next_open",
+      "expected_wake_bucket_at_ms": 1768482000000,
+      "expected_burst_hold_seconds": null
+    },
+    {
+      "name": "direct_silent_emits_silent_now",
+      "etiquette": {
+        "mode": "silent"
+      },
+      "created_at_ms": 1768478400000,
+      "resolved_deliver_at_ms": null,
+      "transport_silent": false,
+      "is_non_timeline_control": false,
+      "urgency": "normal",
+      "expected_silent": true,
+      "expected_delivery_mode": "silent_now",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null
+    },
+    {
+      "name": "direct_control_strips_etiquette_fields",
+      "etiquette": {
+        "mode": "hold_burst",
+        "burst_hold_sec": 120
+      },
+      "created_at_ms": 1768478400000,
+      "resolved_deliver_at_ms": null,
+      "transport_silent": false,
+      "is_non_timeline_control": true,
+      "urgency": "normal",
+      "expected_silent": true,
+      "expected_delivery_mode": null,
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null
+    }
+  ],
+  "group_broadcast_plan_cases": [
+    {
+      "name": "groups_v2_next_open_mixed_per_receiver_wake_silent_and_hold_burst",
+      "created_at_ms": 1768450200000,
+      "sender_tz": "UTC",
+      "transport_silent": false,
+      "is_control": false,
+      "etiquette": {
+        "mode": "defer",
+        "bucket": "next_open"
+      },
+      "members": [
+        {
+          "member_id": "11111111-1111-4111-8111-111111111111",
+          "tz": "America/New_York",
+          "routine_hint": {
+            "version": 1,
+            "enabled": true,
+            "tz": "America/New_York",
+            "revision": 2,
+            "windows": [
+              {
+                "kind": "downtime",
+                "days": 127,
+                "start_min": 1320,
+                "end_min": 450
+              }
+            ]
+          }
+        },
+        {
+          "member_id": "22222222-2222-4222-8222-222222222222",
+          "tz": "Europe/London"
+        },
+        {
+          "member_id": "33333333-3333-4333-8333-333333333333",
+          "tz": "Asia/Tokyo",
+          "explicit_mode": "silent"
+        },
+        {
+          "member_id": "44444444-4444-4444-8444-444444444444",
+          "tz": "Asia/Tokyo",
+          "explicit_mode": "hold_burst",
+          "explicit_burst_hold_sec": 150
+        },
+        {
+          "member_id": "55555555-5555-4555-8555-555555555555"
+        }
+      ],
+      "expected_valid_for_backend": true,
+      "expected_canonical_wire_json": "{\"delivery_mode\":\"next_open\",\"member_burst_hold_seconds\":{\"44444444-4444-4444-8444-444444444444\":150},\"member_delivery_modes\":{\"33333333-3333-4333-8333-333333333333\":\"silent_now\",\"44444444-4444-4444-8444-444444444444\":\"hold_burst\"},\"member_wake_buckets\":{\"11111111-1111-4111-8111-111111111111\":\"2026-01-15T12:30:00Z\",\"22222222-2222-4222-8222-222222222222\":\"2026-01-15T07:00:00Z\"},\"silent\":false}"
+    },
+    {
+      "name": "groups_v2_hold_burst_broadcast_with_per_member_silent_and_hold_override",
+      "created_at_ms": 1768450200000,
+      "sender_tz": "UTC",
+      "transport_silent": false,
+      "is_control": false,
+      "etiquette": {
+        "mode": "hold_burst",
+        "burst_hold_sec": 90,
+        "burst_group_id": "550e8400-e29b-41d4-a716-446655440002"
+      },
+      "members": [
+        {
+          "member_id": "11111111-1111-4111-8111-111111111111",
+          "explicit_burst_hold_sec": 180
+        },
+        {
+          "member_id": "22222222-2222-4222-8222-222222222222",
+          "explicit_mode": "silent_now"
+        },
+        {
+          "member_id": "33333333-3333-4333-8333-333333333333",
+          "tz": "Europe/London",
+          "explicit_mode": "next_open"
+        }
+      ],
+      "expected_valid_for_backend": true,
+      "expected_canonical_wire_json": "{\"burst_hold_seconds\":90,\"delivery_mode\":\"hold_burst\",\"member_burst_hold_seconds\":{\"11111111-1111-4111-8111-111111111111\":180},\"member_delivery_modes\":{\"22222222-2222-4222-8222-222222222222\":\"silent_now\",\"33333333-3333-4333-8333-333333333333\":\"next_open\"},\"member_wake_buckets\":{\"33333333-3333-4333-8333-333333333333\":\"2026-01-15T07:00:00Z\"},\"silent\":false}"
+    },
+    {
+      "name": "groups_v2_named_lunch_multi_timezone",
+      "created_at_ms": 1768450200000,
+      "sender_tz": "Europe/London",
+      "transport_silent": false,
+      "is_control": false,
+      "etiquette": {
+        "mode": "defer",
+        "bucket": "lunch"
+      },
+      "members": [
+        {
+          "member_id": "11111111-1111-4111-8111-111111111111",
+          "tz": "America/New_York"
+        },
+        {
+          "member_id": "22222222-2222-4222-8222-222222222222",
+          "tz": "Asia/Tokyo"
+        }
+      ],
+      "expected_valid_for_backend": true,
+      "expected_canonical_wire_json": "{\"delivery_mode\":\"defer\",\"member_wake_buckets\":{\"11111111-1111-4111-8111-111111111111\":\"2026-01-15T17:30:00Z\",\"22222222-2222-4222-8222-222222222222\":\"2026-01-16T03:30:00Z\"},\"silent\":false,\"wake_bucket_at\":\"2026-01-15T12:30:00Z\"}"
+    },
+    {
+      "name": "groups_v2_control_strips_all_etiquette",
+      "created_at_ms": 1768450200000,
+      "sender_tz": "UTC",
+      "transport_silent": false,
+      "is_control": true,
+      "etiquette": {
+        "mode": "hold_burst",
+        "burst_hold_sec": 120
+      },
+      "members": [
+        {
+          "member_id": "11111111-1111-4111-8111-111111111111",
+          "tz": "America/New_York"
+        }
+      ],
+      "expected_valid_for_backend": true,
+      "expected_canonical_wire_json": "{\"silent\":true}"
+    }
+  ],
+  "broadcast_validation_negative_cases": [
+    {
+      "name": "control_with_hold_burst_rejected",
+      "is_control": true,
+      "silent": true,
+      "delivery_mode": "hold_burst",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": 90,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "hold_burst_with_silent_rejected",
+      "is_control": false,
+      "silent": true,
+      "delivery_mode": "hold_burst",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": 90,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "hold_burst_with_top_wake_bucket_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "hold_burst",
+      "wake_bucket_at_ms": 1768464000000,
+      "burst_hold_seconds": 90,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "hold_burst_out_of_range_89s_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "hold_burst",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": 89,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "member_control_mode_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "next_open",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": null,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {
+        "11111111-1111-4111-8111-111111111111": "control"
+      },
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "member_silent_with_wake_bucket_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "next_open",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": null,
+      "member_wake_buckets_ms": {
+        "11111111-1111-4111-8111-111111111111": 1768464000000
+      },
+      "member_delivery_modes": {
+        "11111111-1111-4111-8111-111111111111": "silent_now"
+      },
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    },
+    {
+      "name": "member_burst_hold_without_hold_burst_mode_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "next_open",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": null,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {
+        "11111111-1111-4111-8111-111111111111": 120
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "top_defer_without_any_wake_bucket_rejected",
+      "is_control": false,
+      "silent": false,
+      "delivery_mode": "defer",
+      "wake_bucket_at_ms": null,
+      "burst_hold_seconds": null,
+      "member_wake_buckets_ms": {},
+      "member_delivery_modes": {},
+      "member_burst_hold_seconds": {},
+      "expected_valid": false
+    }
+  ],
+  "group_receiver_wake_deferral_cases": [
+    {
+      "name": "muted_group_suppresses_push",
+      "push_level": "muted",
+      "is_mentioned": true,
+      "sender_default_mode": "standard",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "suppressed",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "push_level_muted"
+    },
+    {
+      "name": "mentions_only_unmatched_suppresses",
+      "push_level": "mentions",
+      "is_mentioned": false,
+      "sender_default_mode": "standard",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "suppressed",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "mentions_only_unmatched"
+    },
+    {
+      "name": "per_member_sender_silent_routes_silent",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "next_open",
+      "sender_member_mode": "silent",
+      "sender_default_wake_bucket_ms": 1768482000000,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768450200000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "silent",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "sender_silent"
+    },
+    {
+      "name": "cursor_etiquette_silent_overrides_sender_standard",
+      "push_level": "all",
+      "is_mentioned": true,
+      "sender_default_mode": "standard",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "silent",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "silent",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "cursor_etiquette_silent"
+    },
+    {
+      "name": "device_etiquette_silent_routes_silent",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "hold_burst",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": 120,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "silent",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "silent",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "device_etiquette_silent"
+    },
+    {
+      "name": "per_member_next_open_wake_bucket_extended_by_later_quiet_window",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "next_open",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": 1768464000000,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768450200000,
+      "active_quiet_window_end_ms": 1768482000000,
+      "expected_route": "deferred_bucket",
+      "expected_wake_bucket_at_ms": 1768482000000,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "explicit_wake_bucket"
+    },
+    {
+      "name": "device_quiet_window_overrides_hold_burst",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "hold_burst",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": 120,
+      "cursor_mode": "hold_burst",
+      "cursor_burst_hold_seconds": 150,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768518000000,
+      "active_quiet_window_end_ms": 1768546800000,
+      "expected_route": "deferred_bucket",
+      "expected_wake_bucket_at_ms": 1768546800000,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "device_quiet_window_override"
+    },
+    {
+      "name": "hold_burst_uses_max_of_sender_cursor_and_device_holds",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "hold_burst",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": 90,
+      "cursor_mode": "hold_burst",
+      "cursor_burst_hold_seconds": 150,
+      "device_mode": "hold_burst",
+      "device_burst_hold_seconds": 120,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "hold_burst",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": 150,
+      "expected_reason": "hold_burst_scheduled"
+    },
+    {
+      "name": "immediate_when_open_and_default",
+      "push_level": "all",
+      "is_mentioned": false,
+      "sender_default_mode": "standard",
+      "sender_member_mode": null,
+      "sender_default_wake_bucket_ms": null,
+      "sender_member_wake_bucket_ms": null,
+      "sender_burst_hold_seconds": null,
+      "cursor_mode": "default",
+      "cursor_burst_hold_seconds": null,
+      "device_mode": "default",
+      "device_burst_hold_seconds": null,
+      "now_ms": 1768478400000,
+      "active_quiet_window_end_ms": null,
+      "expected_route": "immediate",
+      "expected_wake_bucket_at_ms": null,
+      "expected_burst_hold_seconds": null,
+      "expected_reason": "immediate_wake"
+    }
+  ],
+  "etiquette_policy_phase4_cases": [
+    {
+      "name": "receiver_group_silent_suppresses_without_leaking_to_sender",
+      "now_ms": 1768478400000,
+      "created_at_ms": 1768478400000,
+      "contact_override": "default",
+      "sender_mode": "standard",
+      "sender_burst_hold_sec": null,
+      "receiver_etiquette_mode": "silent",
+      "receiver_burst_hold_sec": null,
+      "receiver_schedule": null,
+      "existing_burst_started_at_ms": null,
+      "existing_burst_fire_at_ms": null,
+      "existing_burst_cap_at_ms": null,
+      "expected_action": "silent",
+      "expected_reason": "receiver_etiquette_silent",
+      "expected_deliver_at_ms": null,
+      "expected_sender_sees_hold_status": false
+    },
+    {
+      "name": "receiver_group_hold_burst_defers_120s_without_leaking_to_sender",
+      "now_ms": 1768478400000,
+      "created_at_ms": 1768478400000,
+      "contact_override": "default",
+      "sender_mode": "standard",
+      "sender_burst_hold_sec": null,
+      "receiver_etiquette_mode": "hold_burst",
+      "receiver_burst_hold_sec": 120,
+      "receiver_schedule": null,
+      "existing_burst_started_at_ms": null,
+      "existing_burst_fire_at_ms": null,
+      "existing_burst_cap_at_ms": null,
+      "expected_action": "defer",
+      "expected_reason": "receiver_hold_burst",
+      "expected_deliver_at_ms": 1768478520000,
+      "expected_sender_sees_hold_status": false
+    },
+    {
+      "name": "sender_hold_burst_coalesces_with_open_window_up_to_180s_cap",
+      "now_ms": 1768478520000,
+      "created_at_ms": 1768478520000,
+      "contact_override": "default",
+      "sender_mode": "hold_burst",
+      "sender_burst_hold_sec": 90,
+      "receiver_etiquette_mode": "default",
+      "receiver_burst_hold_sec": null,
+      "receiver_schedule": null,
+      "existing_burst_started_at_ms": 1768478400000,
+      "existing_burst_fire_at_ms": 1768478540000,
+      "existing_burst_cap_at_ms": 1768478580000,
+      "expected_action": "defer",
+      "expected_reason": "sender_hold_burst",
+      "expected_deliver_at_ms": 1768478580000,
+      "expected_sender_sees_hold_status": true
+    },
+    {
+      "name": "sender_hold_burst_during_receiver_sleep_extended_to_wake",
+      "now_ms": 1768518000000,
+      "created_at_ms": 1768518000000,
+      "contact_override": "default",
+      "sender_mode": "hold_burst",
+      "sender_burst_hold_sec": 90,
+      "receiver_etiquette_mode": "default",
+      "receiver_burst_hold_sec": null,
+      "receiver_schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1380,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": false,
+        "server_quiet_window_enabled": true
+      },
+      "existing_burst_started_at_ms": null,
+      "existing_burst_fire_at_ms": null,
+      "existing_burst_cap_at_ms": null,
+      "expected_action": "defer",
+      "expected_reason": "hold_burst_extended_by_receiver_routine",
+      "expected_deliver_at_ms": 1768546800000,
+      "expected_sender_sees_hold_status": true
+    },
+    {
+      "name": "vip_sender_hold_burst_still_honors_sender_quiet_intent",
+      "now_ms": 1768518000000,
+      "created_at_ms": 1768518000000,
+      "contact_override": "vip",
+      "sender_mode": "hold_burst",
+      "sender_burst_hold_sec": 150,
+      "receiver_etiquette_mode": "default",
+      "receiver_burst_hold_sec": null,
+      "receiver_schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1380,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": false,
+        "server_quiet_window_enabled": true
+      },
+      "existing_burst_started_at_ms": null,
+      "existing_burst_fire_at_ms": null,
+      "existing_burst_cap_at_ms": null,
+      "expected_action": "defer",
+      "expected_reason": "vip_sender_hold_burst",
+      "expected_deliver_at_ms": 1768518150000,
+      "expected_sender_sees_hold_status": true
+    }
+  ],
+  "push_wake_metadata_cases": [
+    {
+      "name": "backend_6dd65a6c_hold_burst_fcm_wake",
+      "fields": {
+        "kind": "inbox_changed",
+        "wake": "wake-v1",
+        "burst_count": "4"
+      },
+      "expected_is_inbox_changed": true,
+      "expected_is_wake_v1": true,
+      "expected_burst_count": 4,
+      "expected_is_hold_burst_wake": true
+    },
+    {
+      "name": "backend_wake_without_burst_count",
+      "fields": {
+        "kind": "inbox_changed",
+        "wake": "wake-v1"
+      },
+      "expected_is_inbox_changed": true,
+      "expected_is_wake_v1": true,
+      "expected_burst_count": null,
+      "expected_is_hold_burst_wake": false
+    },
+    {
+      "name": "legacy_wake_version_still_recognized",
+      "fields": {
+        "kind": "inbox_changed",
+        "wake_version": "wake-v1",
+        "burst_count": "2"
+      },
+      "expected_is_inbox_changed": true,
+      "expected_is_wake_v1": true,
+      "expected_burst_count": 2,
+      "expected_is_hold_burst_wake": true
+    },
+    {
+      "name": "invalid_zero_or_non_numeric_burst_count_ignored",
+      "fields": {
+        "kind": "inbox_changed",
+        "wake": "wake-v1",
+        "burst_count": "0"
+      },
+      "expected_is_inbox_changed": true,
+      "expected_is_wake_v1": true,
+      "expected_burst_count": null,
+      "expected_is_hold_burst_wake": false
+    },
+    {
+      "name": "plain_inbox_changed_not_wake_v1",
+      "fields": {
+        "kind": "inbox_changed"
+      },
+      "expected_is_inbox_changed": true,
+      "expected_is_wake_v1": false,
+      "expected_burst_count": null,
+      "expected_is_hold_burst_wake": false
+    }
+  ]
+}

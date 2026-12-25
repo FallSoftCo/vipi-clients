@@ -1891,4 +1891,15 @@
     <string name="horizon_parcel_next_card">下一張</string>
     <string name="horizon_parcel_done_action">完成</string>
     <string name="horizon_parcel_archived_note">已靜默封存至「我」與全覽圖譜</string>
+    <string name="group_etiquette_title">提醒節奏</string>
+    <string name="group_etiquette_mode_default">預設</string>
+    <string name="group_etiquette_mode_next_open">下次空閒時</string>
+    <string name="group_etiquette_mode_hold_burst">合併連續回覆</string>
+    <string name="group_etiquette_mode_silent">靜音</string>
+    <string name="group_etiquette_burst_window_label">提醒前等待時長</string>
+    <string name="group_etiquette_burst_seconds">%1$d 秒</string>
+    <string name="etiquette_row_hold_burst">合併連續訊息</string>
+    <string name="etiquette_row_hold_burst_sub">等待 90 秒後發送一次安靜提醒</string>
+    <string name="etiquette_status_hold_burst">已合併（%1$d 秒）</string>
+    <string name="etiquette_whisper_armed_hold_burst">將合併提醒（%1$d 秒）</string>
 </resources>

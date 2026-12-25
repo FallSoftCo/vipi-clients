@@ -1,11 +1,17 @@
 package co.fallsoft.vipi.groups
 
 import android.util.Log
+import co.fallsoft.vipi.chat.PeerTimezoneHint
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.MessagingCore
-import co.fallsoft.vipi.etiquette.EtiquetteMode
-import co.fallsoft.vipi.etiquette.PushWakeScheduleMath
+import co.fallsoft.vipi.etiquette.EtiquettePayload
+import co.fallsoft.vipi.etiquette.EtiquetteTrustContext
+import co.fallsoft.vipi.etiquette.GroupBroadcastEtiquetteWirePlan
+import co.fallsoft.vipi.etiquette.GroupBroadcastMemberEtiquetteInput
+import co.fallsoft.vipi.etiquette.GroupEtiquettePlanner
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -117,6 +123,8 @@ internal class GroupsV2Coordinator(
                         lastAckedSeq = delta.lastAckedSeq,
                         pushLevel = delta.pushLevel,
                         memberCount = delta.memberCount,
+                        etiquetteMode = delta.etiquetteMode,
+                        burstHoldSeconds = delta.burstHoldSeconds,
                     )
                 withContext(workDispatcher) { store.save(merged) }
                 merged
@@ -231,11 +239,13 @@ internal class GroupsV2Coordinator(
                 .take(GroupsV2Policy.MAX_MENTIONS_PER_MESSAGE)
 
         val etiquette = message.features.etiquette
-        val effectiveSilent =
-            message.silent ||
-                message.features.isNonTimelineEvent ||
-                etiquette?.mode == EtiquetteMode.SILENT
-        val wakeBucketAtMs = resolveBroadcastWakeBucketAtMs(message, etiquette)
+        val broadcastPlan =
+            planBroadcastEtiquette(
+                group = current,
+                message = message,
+                etiquette = etiquette,
+                blockedPeers = blockedPeers,
+            )
 
         val receipt =
             try {
@@ -248,9 +258,23 @@ internal class GroupsV2Coordinator(
                         ciphertext = ciphertext,
                         attachmentIds = attachmentIds,
                         mentionUserIds = boundedMentions,
-                        silent = effectiveSilent,
+                        silent = broadcastPlan.silent,
                         createdAtMs = message.createdAt,
-                        wakeBucketAtMs = wakeBucketAtMs,
+                        wakeBucketAtMs = broadcastPlan.wakeBucketAtMs,
+                        deliveryMode = broadcastPlan.deliveryMode,
+                        burstHoldSeconds = broadcastPlan.burstHoldSeconds,
+                        memberWakeBucketsMs =
+                            broadcastPlan.memberWakeBucketsMs.entries.associate { (k, v) ->
+                                UUID.fromString(k) to v
+                            },
+                        memberDeliveryModes =
+                            broadcastPlan.memberDeliveryModes.entries.associate { (k, v) ->
+                                UUID.fromString(k) to v
+                            },
+                        memberBurstHoldSeconds =
+                            broadcastPlan.memberBurstHoldSeconds.entries.associate { (k, v) ->
+                                UUID.fromString(k) to v
+                            },
                     ),
                 )
             } catch (failure: ServiceFailure) {
@@ -280,35 +304,87 @@ internal class GroupsV2Coordinator(
         return receipt
     }
 
-    private suspend fun resolveBroadcastWakeBucketAtMs(
+    private suspend fun planBroadcastEtiquette(
+        group: GroupSnapshot,
         message: GroupMessage,
-        etiquette: co.fallsoft.vipi.etiquette.EtiquettePayload?,
-    ): Long? {
-        if (etiquette == null || etiquette.mode != EtiquetteMode.DEFER) return null
-        val targetDeliverAtMs =
-            etiquette.deliverAlertAtMs
-                ?: etiquette.bucket
-                    ?.takeIf { it != co.fallsoft.vipi.etiquette.EtiquetteBucket.CUSTOM }
-                    ?.let { bucket ->
-                        val senderTz =
-                            withContext(workDispatcher) {
-                                co.fallsoft.vipi.chat.LocalRoutineStore.readConfig(store.vault)
-                                    .schedule
-                                    .tz
-                            }
-                        co.fallsoft.vipi.etiquette.EtiquetteSlotResolver.resolveBucket(
-                                bucket = bucket,
-                                nowMs = message.createdAt,
-                                senderTz = senderTz,
-                                peerRoutineHint = null,
-                                peerTimezoneId = etiquette.targetTz ?: senderTz,
-                            )
-                            .deliverAlertAtMs
-                    }
-        return targetDeliverAtMs?.let {
-            PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, message.createdAt)
+        etiquette: EtiquettePayload?,
+        blockedPeers: Set<UUID>,
+    ): GroupBroadcastEtiquetteWirePlan {
+        val baseSilent = message.silent || message.features.isNonTimelineEvent
+        if (etiquette == null) {
+            return GroupEtiquettePlanner.planBroadcast(
+                etiquette = null,
+                createdAtMs = message.createdAt,
+                senderTz = "UTC",
+                transportSilent = baseSilent,
+            )
         }
+        val (senderTz, memberInputs) =
+            withContext(workDispatcher) {
+                loadBroadcastEtiquetteContext(group, blockedPeers)
+            }
+        return GroupEtiquettePlanner.planBroadcast(
+            etiquette = etiquette,
+            createdAtMs = message.createdAt,
+            senderTz = senderTz,
+            members = memberInputs,
+            transportSilent = baseSilent,
+        )
     }
+
+    private fun loadBroadcastEtiquetteContext(
+        group: GroupSnapshot,
+        blockedPeers: Set<UUID>,
+    ): Pair<String, List<GroupBroadcastMemberEtiquetteInput>> =
+        store.vault.transaction {
+            val localTz =
+                store.vault
+                    .get("local", "routine-local")
+                    ?.let { bytes ->
+                        try {
+                            GroupsStore.json(bytes).optString("tz")
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    ?.let(PeerTimezoneHint::normalizeZoneId) ?: java.time.ZoneId.systemDefault().id
+            val trustedCtx = EtiquetteTrustContext(isTrusted = true)
+            val inputs =
+                group.members
+                    .asSequence()
+                    .filter { it.id != account && it.id !in blockedPeers }
+                    .take(GroupEtiquettePlanner.MAX_MEMBER_OVERRIDES)
+                    .mapNotNull { member ->
+                        val pid = member.id.toString()
+                        if (
+                            store.vault.get("blocked", pid) != null ||
+                                store.vault.get("peer-recovery-needed", pid) != null
+                        ) {
+                            return@mapNotNull null
+                        }
+                        val hint =
+                            store.vault.get("peer-routine-hint", "direct:$pid")?.let { raw ->
+                                PeerRoutineHint.parseWire(
+                                        raw.toString(Charsets.UTF_8),
+                                        trustedCtx,
+                                    )
+                                    ?.takeIf { it.enabled }
+                            }
+                        val tz =
+                            hint?.tz
+                                ?: store.vault.get("peer-timezone-hint", "direct:$pid")?.let { raw
+                                    ->
+                                    PeerTimezoneHint.parseJson(raw.toString(Charsets.UTF_8))?.tz
+                                }
+                        GroupBroadcastMemberEtiquetteInput(
+                            memberId = pid,
+                            tz = tz,
+                            routineHint = hint,
+                        )
+                    }
+                    .toList()
+            localTz to inputs
+        }
 
     /**
      * Never fast-forwards the local broadcast cursor past unsynced peer items. Advances to
@@ -874,6 +950,26 @@ internal class GroupsV2Coordinator(
             store.preferences(group.id) { it.copy(muted = persisted == GroupPushLevel.MUTED) }
             store.save(updated)
         }
+        return updated
+    }
+
+    /**
+     * Persists per-group receiver etiquette (`default` / `next_open` / `silent` / `hold_burst` with
+     * `90..180s` hold window) via `PUT /v1/groups/{id}/push-level`.
+     */
+    suspend fun setGroupEtiquette(
+        group: GroupSnapshot,
+        etiquette: GroupEtiquettePreference,
+    ): GroupSnapshot {
+        val normalized = etiquette.normalized()
+        val result = v2Api.setGroupEtiquette(groupId = group.id, etiquette = normalized)
+        val updated =
+            group.copy(
+                pushLevel = result.pushLevel,
+                etiquetteMode = result.etiquette.mode,
+                burstHoldSeconds = result.etiquette.effectiveBurstHoldSeconds,
+            )
+        withContext(workDispatcher) { store.save(updated) }
         return updated
     }
 

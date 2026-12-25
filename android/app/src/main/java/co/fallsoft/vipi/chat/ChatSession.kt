@@ -974,6 +974,10 @@ internal class ChatSession(
     suspend fun syncServerQuietWindow(enabled: Boolean): Boolean =
         LocalRoutineStore.syncSessionServerQuietWindow(this, enabled)
 
+    suspend fun syncDeviceEtiquettePreference(
+        preference: co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+    ): Boolean = LocalRoutineStore.syncSessionDeviceEtiquette(this, preference)
+
     internal suspend fun reconcileDueDeferredReleases(postNotifications: Boolean = false): Int {
         val store = sessionVault ?: return 0
         val accountId = profile?.id ?: return 0

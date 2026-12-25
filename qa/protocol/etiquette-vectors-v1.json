@@ -10,8 +10,8 @@
     "push_wake_bucket_ms": 1800000,
     "max_routine_hint_windows": 4,
     "urgent_knock_cooldown_ms": 1800000,
-    "burst_hold_min_sec": 30,
-    "burst_hold_max_sec": 300,
+    "burst_hold_min_sec": 90,
+    "burst_hold_max_sec": 180,
     "required_chat_features_version_for_visible_message": 0,
     "weekday_masks": {
       "monday": 1,
@@ -1455,7 +1455,7 @@
         "expected_required_chat_features_version": 0
       },
       {
-        "name": "hold_burst_validates_uuid_and_30_to_300_bounds",
+        "name": "hold_burst_validates_uuid_and_90_to_180_bounds",
         "created_at_ms": 1768488000000,
         "transport_silent": false,
         "wire_json": "{\"bucket\":null,\"burst_group_id\":\"8a4f2c10-1234-4abc-8def-112233445566\",\"burst_hold_sec\":120,\"deliver_alert_at_ms\":null,\"mode\":\"hold_burst\",\"note\":null,\"target_tz\":null,\"version\":1}",

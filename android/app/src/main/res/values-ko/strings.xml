@@ -1891,4 +1891,15 @@
     <string name="horizon_parcel_next_card">다음 카드</string>
     <string name="horizon_parcel_done_action">완료</string>
     <string name="horizon_parcel_archived_note">‘나’와 Atlas에 조용히 보관됨</string>
+    <string name="group_etiquette_title">알림 간격</string>
+    <string name="group_etiquette_mode_default">기본값</string>
+    <string name="group_etiquette_mode_next_open">다음 허용 시간</string>
+    <string name="group_etiquette_mode_hold_burst">이어지는 답장 묶기</string>
+    <string name="group_etiquette_mode_silent">무음</string>
+    <string name="group_etiquette_burst_window_label">알림 전 대기 시간</string>
+    <string name="group_etiquette_burst_seconds">%1$d초</string>
+    <string name="etiquette_row_hold_burst">이어지는 메시지 묶기</string>
+    <string name="etiquette_row_hold_burst_sub">90초 동안 기다린 뒤 차분한 알림을 한 번 보냅니다</string>
+    <string name="etiquette_status_hold_burst">묶음 (%1$d초)</string>
+    <string name="etiquette_whisper_armed_hold_burst">알림을 묶어 보냅니다 (%1$d초)</string>
 </resources>

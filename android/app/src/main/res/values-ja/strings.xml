@@ -1891,4 +1891,15 @@
     <string name="horizon_parcel_next_card">次のカード</string>
     <string name="horizon_parcel_done_action">完了</string>
     <string name="horizon_parcel_archived_note">「Me」とAtlasに静かにアーカイブされました</string>
+    <string name="group_etiquette_title">通知のペース</string>
+    <string name="group_etiquette_mode_default">デフォルト</string>
+    <string name="group_etiquette_mode_next_open">次の受信可能時間</string>
+    <string name="group_etiquette_mode_hold_burst">続けて届く返信をまとめる</string>
+    <string name="group_etiquette_mode_silent">サイレント</string>
+    <string name="group_etiquette_burst_window_label">通知までの待機時間</string>
+    <string name="group_etiquette_burst_seconds">%1$d秒</string>
+    <string name="etiquette_row_hold_burst">連続メッセージをまとめる</string>
+    <string name="etiquette_row_hold_burst_sub">90秒待って1回の静かな通知を送ります</string>
+    <string name="etiquette_status_hold_burst">まとめ済み（%1$d秒）</string>
+    <string name="etiquette_whisper_armed_hold_burst">通知をまとめます（%1$d秒）</string>
 </resources>
