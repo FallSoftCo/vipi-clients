@@ -5,8 +5,14 @@ from __future__ import annotations
 import math
 
 from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
-from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, soft_shadow
+from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, shift_hex, soft_shadow
 from .species_registry import SPECIES_LIST, SpeciesSpec
+
+
+def shift_hex_or_role(ref: str, shift: float) -> str:
+    if ref.startswith("#") and len(ref) == 7:
+        return shift_hex(ref, shift)
+    return f"{ref}:{shift:+.2f}"
 
 
 def _rot(px: float, py: float, cx: float, cy: float, deg: float) -> tuple[float, float]:
@@ -269,22 +275,27 @@ def _draw_leg_seg(
 
 
 def _fit_stride_frame(s: SpeciesSpec, frame: int) -> SpeciesFit:
-    """4-frame pre-baked coherent 3/4 RIGHT walk cycle — every shoe points RIGHT!"""
+    """8-frame pre-baked coherent 3/4 RIGHT walk cycle (Contact→Down→Passing→High ×2) — every shoe points RIGHT!"""
     cx = 128.0
     hip_y = s.waist_y + 8.0
     leg_len = s.ankle_y - s.leg_top_y
     use_jeans = s.species_id not in ("emperor_penguin", "tree_frog")
-    c_hi, c_mid, c_lo = ("#6883A4", "#4D6684", "#3B506A") if use_jeans else (f"{s.fur_primary}:+0.12", s.fur_primary, f"{s.fur_primary}:-0.18")
-    b_hi, b_mid, b_lo = ("#566F8E", "#3E5470", "#2E4057") if use_jeans else (s.fur_primary, f"{s.fur_primary}:-0.12", f"{s.fur_primary}:-0.26")
-    shoe_col = "#E68A3E" if s.species_id == "emperor_penguin" else "#E8926E" if s.species_id == "tree_frog" else "accent_primary"
+    c_hi, c_mid, c_lo = ("#6883A4", "#4D6684", "#3B506A") if use_jeans else (shift_hex_or_role(s.fur_primary, 0.12), s.fur_primary, shift_hex_or_role(s.fur_primary, -0.18))
+    b_hi, b_mid, b_lo = ("#566F8E", "#3E5470", "#2E4057") if use_jeans else (s.fur_primary, shift_hex_or_role(s.fur_primary, -0.12), shift_hex_or_role(s.fur_primary, -0.26))
+    shoe_col = "#DF9646" if s.species_id == "emperor_penguin" else "#D47552" if s.species_id == "tree_frog" else "accent_primary"
 
+    # (back_leg, front_leg): (hip_dx, knee_dx, ank_dx, ank_dy, pitch_deg, scale)
     configs = {
-        0: ((-8.0, -17.0, -26.0, -13.0, 20.0, 0.94), (6.0, 17.0, 23.0, -6.0, -16.0, 1.0)),
-        1: ((-4.0, 5.0, -7.0, -19.0, 11.0, 0.94), (4.0, 3.0, 2.0, -5.0, 0.0, 1.0)),
-        2: ((-6.0, 15.0, 21.0, -9.0, -15.0, 0.94), (5.0, -12.0, -21.0, -11.0, 21.0, 1.0)),
-        3: ((-3.0, -2.0, -1.0, -9.0, 0.0, 0.94), (5.0, 13.0, -2.0, -18.0, 11.0, 1.0)),
+        0: ((-8.0, -16.0, -26.0, -11.0, 20.0, 0.94), (6.0, 17.0, 24.0, -5.0, -16.0, 1.0)),   # Contact R
+        1: ((-6.0, -8.0, -19.0, -14.0, 16.0, 0.94), (5.0, 14.0, 15.0, -2.0, -6.0, 1.0)),     # Down R
+        2: ((-4.0, 6.0, -6.0, -19.0, 10.0, 0.94), (4.0, 4.0, 2.0, -3.0, 0.0, 1.0)),          # Passing A
+        3: ((-2.0, 14.0, 10.0, -14.0, -4.0, 0.94), (4.0, -3.0, -11.0, -5.0, 10.0, 1.0)),     # High A
+        4: ((-6.0, 16.0, 22.0, -8.0, -15.0, 0.94), (5.0, -12.0, -23.0, -10.0, 21.0, 1.0)),   # Contact L
+        5: ((-5.0, 12.0, 13.0, -4.0, -5.0, 0.94), (5.0, -5.0, -16.0, -14.0, 15.0, 1.0)),     # Down L
+        6: ((-3.0, -1.0, -1.0, -7.0, 0.0, 0.94), (5.0, 12.0, -2.0, -18.0, 10.0, 1.0)),       # Passing B
+        7: ((-4.0, -10.0, -14.0, -8.0, 10.0, 0.94), (6.0, 16.0, 12.0, -12.0, -8.0, 1.0)),    # High B
     }
-    l_cfg, r_cfg = configs[frame]
+    l_cfg, r_cfg = configs[frame % 8]
     w_hip = s.leg_w_top + (2.0 if use_jeans else 0.5)
     w_ank = s.leg_w_end + (1.6 if use_jeans else 0.2)
 
@@ -295,9 +306,9 @@ def _fit_stride_frame(s: SpeciesSpec, frame: int) -> SpeciesFit:
     ly_k = (hip_y + leg_len * 0.45 + ly_a) * 0.5
     prims.extend(_draw_leg_seg(lx_h, hip_y + 12.0, lx_k, ly_k, lx_a, ly_a, w_hip * 0.94, w_ank * 0.94, b_hi, b_mid, b_lo, cuff_col="#BAC4CE", show_cuff=use_jeans))
     if use_jeans:
-        prims.extend(draw_shoe_3q_right(lx_a + 3.0, 318.0 + l_cfg[3] + 2.0, s.foot_rx + 1.5, 12.5, l_cfg[4], f"{shoe_col}:-0.12", scale=l_cfg[5]))
+        prims.extend(draw_shoe_3q_right(lx_a + 3.0, 318.0 + l_cfg[3] + 2.0, s.foot_rx + 1.5, 12.5, l_cfg[4], shift_hex_or_role(shoe_col, -0.12), scale=l_cfg[5]))
     else:
-        prims.append(Prim(d=tilted_ellipse_d(lx_a + 4.0, 318.0 + l_cfg[3] - 1.0, s.foot_rx, s.foot_ry, l_cfg[4]), fill=f"{shoe_col}:-0.12"))
+        prims.append(Prim(d=tilted_ellipse_d(lx_a + 4.0, 318.0 + l_cfg[3] - 1.0, s.foot_rx, s.foot_ry, l_cfg[4]), fill=shift_hex_or_role(shoe_col, -0.12)))
 
     if use_jeans:
         hw = s.hip_hw - 1.5
@@ -351,43 +362,54 @@ def _fit_celebrate_legs(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
-def _fit_sip_coffee_pose(s: SpeciesSpec) -> SpeciesFit:
+def _fit_sip_coffee_pose(s: SpeciesSpec, stage: int = 2) -> SpeciesFit:
+    """4-frame sip_coffee: 0=hold low, 1=lift, 2=cozy sip w/ steam, 3=lower."""
     sx = 128.0 + s.shoulder_hw - 5.0
-    sy = s.shoulder_y + 4.0
-    elbow_x = sx + 14.0
-    elbow_y = sy + 24.0
-    cup_x = 128.0 + 25.0
-    cup_y = s.chin_y + 18.0
+    sy = s.shoulder_y + 5.0
+    lift = {0: 32.0, 1: 12.0, 2: -4.0, 3: 18.0}[stage]
+    cup_x = 128.0 + {0: 32.0, 1: 24.0, 2: 14.0, 3: 27.0}[stage]
+    cup_y = s.chin_y + 18.0 + lift
+    elbow_x = sx + 12.0
+    elbow_y = sy + 28.0 + lift * 0.25
     hi, mid, lo = _sleeve_colors(s)
     prims: list[Prim] = []
     if not s.is_bird:
-        sleeve_d = (
-            f"{move(sx - 6, sy - 6)} "
-            f"{cubic(sx + 14, sy - 2, elbow_x + 16, elbow_y + 8, elbow_x + 6, elbow_y + 18)} "
-            f"{cubic(elbow_x - 2, elbow_y + 22, cup_x + 14, cup_y + 16, cup_x + 6, cup_y + 8)} "
-            f"{line(cup_x + 8, cup_y - 4)} "
-            f"{cubic(cup_x + 10, cup_y + 6, elbow_x + 2, elbow_y + 8, sx - 6, sy + 14)} Z"
+        # Clean folded upper-arm -> rounded elbow -> angled forearm wrapping to mug!
+        upper_d = (
+            f"{move(sx - 6, sy - 5)} "
+            f"{cubic(sx + 10, sy - 2, elbow_x + 12, elbow_y - 6, elbow_x + 8, elbow_y + 10)} "
+            f"{cubic(elbow_x + 2, elbow_y + 18, elbow_x - 8, elbow_y + 14, sx - 7, sy + 14)} Z"
         )
-        prims.append(Prim(d=sleeve_d, grad=lin_grad(cup_x, cup_y, elbow_x + 8, elbow_y + 14, hi, mid, lo)))
+        forearm_d = (
+            f"{move(elbow_x - 2, elbow_y + 12)} "
+            f"{cubic(elbow_x + 6, elbow_y + 16, cup_x + 16, cup_y + 14, cup_x + 12, cup_y + 4)} "
+            f"{line(cup_x + 4, cup_y - 2)} "
+            f"{cubic(cup_x + 6, cup_y + 6, elbow_x + 2, elbow_y + 4, elbow_x - 4, elbow_y + 2)} Z"
+        )
+        prims.append(Prim(d=upper_d, grad=lin_grad(sx - 6, sy - 4, elbow_x + 10, elbow_y + 14, hi, mid, lo)))
+        prims.append(Prim(d=forearm_d, grad=lin_grad(cup_x, cup_y, elbow_x + 8, elbow_y + 14, hi, mid, lo)))
+    # Delicate rising steam curls (fullest at sip peak!)
+    steam_op = {0: 0.45, 1: 0.65, 2: 0.88, 3: 0.55}[stage]
+    sway = {0: 0.0, 1: 2.5, 2: -2.0, 3: 1.5}[stage]
     prims.append(Prim(
-        d=f"{move(cup_x - 3, cup_y - 16)} {cubic(cup_x - 6, cup_y - 23, cup_x, cup_y - 28, cup_x - 3, cup_y - 34)} {move(cup_x + 4, cup_y - 18)} {cubic(cup_x + 1, cup_y - 25, cup_x + 7, cup_y - 29, cup_x + 4, cup_y - 35)}",
-        stroke=CREAM_HI, sw=2.0, opacity=0.82,
+        d=f"{move(cup_x - 3, cup_y - 14)} {cubic(cup_x - 6 + sway, cup_y - 21, cup_x - sway, cup_y - 27, cup_x - 2 + sway, cup_y - 33)} {move(cup_x + 4, cup_y - 15)} {cubic(cup_x + 1 - sway, cup_y - 22, cup_x + 7 + sway, cup_y - 27, cup_x + 4 - sway, cup_y - 34)}",
+        stroke="#F6EFE2", sw=1.8, opacity=steam_op,
     ))
-    prims.append(Prim(d=f"{move(cup_x + 9, cup_y - 6)} {cubic(cup_x + 16, cup_y - 6, cup_x + 16, cup_y + 4, cup_x + 9, cup_y + 4)}", stroke=INK_LIGHT, sw=2.4))
+    prims.append(Prim(d=f"{move(cup_x + 8.5, cup_y - 5.5)} {cubic(cup_x + 15.5, cup_y - 5.5, cup_x + 15.5, cup_y + 4.5, cup_x + 8.5, cup_y + 4.5)}", stroke=INK_LIGHT, sw=2.3))
     prims.append(Prim(
-        d=f"{move(cup_x - 10, cup_y - 11)} {line(cup_x + 10, cup_y - 11)} {line(cup_x + 8, cup_y + 8)} {quad(cup_x, cup_y + 11, cup_x - 8, cup_y + 8)} Z",
-        grad=lin_grad(cup_x - 10, cup_y - 11, cup_x + 10, cup_y + 9, "#FFFBF4", "#ECE0CF"),
-        shadow=soft_shadow(0, 2.5, 4, 0.16),
+        d=f"{move(cup_x - 9.5, cup_y - 10.5)} {line(cup_x + 9.5, cup_y - 10.5)} {line(cup_x + 7.8, cup_y + 8)} {quad(cup_x, cup_y + 11, cup_x - 7.8, cup_y + 8)} Z",
+        grad=lin_grad(cup_x - 9.5, cup_y - 10.5, cup_x + 9.5, cup_y + 9, "#F9F2E8", "#E6D9C7"),
     ))
-    prims.append(Prim(d=f"{move(cup_x - 9.4, cup_y - 5)} {line(cup_x + 9.4, cup_y - 5)} {line(cup_x + 8.6, cup_y + 3.5)} {line(cup_x - 8.6, cup_y + 3.5)} Z", fill="#769570"))
-    prims.append(Prim(d=ellipse_d(cup_x, cup_y - 11, 10.0, 2.8), fill="#6C4A38"))
-    prims.append(Prim(d=ellipse_d(cup_x + 8.5, cup_y + 2.0, 6.2, 5.2), fill=s.eff_paw))
+    prims.append(Prim(d=f"{move(cup_x - 9.0, cup_y - 4.5)} {line(cup_x + 9.0, cup_y - 4.5)} {line(cup_x + 8.2, cup_y + 3.5)} {line(cup_x - 8.2, cup_y + 3.5)} Z", fill="#4D7A6C"))
+    prims.append(Prim(d=ellipse_d(cup_x, cup_y - 10.5, 9.5, 2.6), fill="#57392E"))
+    prims.append(Prim(d=ellipse_d(cup_x + 8.5, cup_y + 1.5, 5.8, 5.0), fill=s.eff_paw))
     return SpeciesFit(paths=prims)
 
 
-def _fit_reading_book_pose(s: SpeciesSpec) -> SpeciesFit:
+def _fit_reading_book_pose(s: SpeciesSpec, stage: int = 0) -> SpeciesFit:
+    """4-frame reading_book with subtle page flutter on stage 1."""
     cx = 128.0
-    cy = s.chest_y + 6.0
+    cy = s.chest_y + 6.0 + (1.2 if stage in (1, 2) else 0.0)
     hi, mid, lo = _sleeve_colors(s)
     prims: list[Prim] = []
     if not s.is_bird:
@@ -402,13 +424,15 @@ def _fit_reading_book_pose(s: SpeciesSpec) -> SpeciesFit:
             ))
     prims.append(Prim(
         d=f"{move(cx, cy - 11)} {quad(cx - 17, cy - 16, cx - 30, cy - 10)} {line(cx - 31, cy + 15)} {quad(cx - 17, cy + 10, cx, cy + 15)} {quad(cx + 17, cy + 10, cx + 31, cy + 15)} {line(cx + 30, cy - 10)} {quad(cx + 17, cy - 16, cx, cy - 11)} Z",
-        grad=lin_grad(cx - 30, cy - 12, cx + 30, cy + 16, "#7B4E60", "#563242"),
-        shadow=soft_shadow(0, 3, 4.5, 0.18),
+        grad=lin_grad(cx - 30, cy - 12, cx + 30, cy + 16, "#6E3B4B", "#4F2B38"),
     ))
     prims.append(Prim(
         d=f"{move(cx, cy - 12)} {quad(cx - 13, cy - 17, cx - 26, cy - 12)} {line(cx - 26, cy + 12)} {quad(cx - 13, cy + 7, cx, cy + 12)} {quad(cx + 13, cy + 7, cx + 26, cy + 12)} {line(cx + 26, cy - 12)} {quad(cx + 13, cy - 17, cx, cy - 12)} Z",
-        fill="#FFF8EB",
+        fill="#F8F0E2",
     ))
+    if stage == 1:
+        # Crisp turning leaf flutter!
+        prims.append(Prim(d=f"{move(cx, cy - 12)} {cubic(cx + 6, cy - 24, cx + 18, cy - 20, cx + 15, cy - 2)} {quad(cx + 6, cy + 4, cx, cy + 12)} Z", fill="#EFE4D2"))
     prims.append(Prim(d=f"{move(cx, cy - 12)} {line(cx, cy + 12)}", stroke="#C9B2A2", sw=1.4))
     prims.append(Prim(
         d=f"{move(cx - 19, cy - 6)} {line(cx - 5, cy - 6)} {move(cx - 19, cy)} {line(cx - 5, cy)} {move(cx + 5, cy - 6)} {line(cx + 19, cy - 6)} {move(cx + 5, cy)} {line(cx + 19, cy)}",
@@ -421,25 +445,37 @@ def _fit_reading_book_pose(s: SpeciesSpec) -> SpeciesFit:
 
 def build_all_pose_parts() -> list[PartDef]:
     parts: list[PartDef] = []
+    # 5-frame smooth wave_hi cycle!
     for pid, name, hdx, hdy, tilt in (
-        ("pose_wave_0", "Wave Raise", 10.0, -18.0, -8.0),
-        ("pose_wave_1", "Wave Peak", 18.0, -24.0, 14.0),
-        ("pose_wave_2", "Wave Swing", 8.0, -26.0, -16.0),
+        ("pose_wave_0", "Wave Lift", 6.0, -8.0, -4.0),
+        ("pose_wave_1", "Wave Raise", 16.0, -24.0, 14.0),
+        ("pose_wave_2", "Wave Swing L", 7.0, -27.0, -16.0),
+        ("pose_wave_3", "Wave Peak R", 19.0, -22.0, 16.0),
+        ("pose_wave_4", "Wave Lower", 10.0, -14.0, -4.0),
     ):
         fits = {s.species_id: _fit_wave_frame(s, hdx, hdy, tilt) for s in SPECIES_LIST}
         parts.append(PartDef(pid, name, "pose_arms", "torso", (128, 180), fits["red_fox"].paths or [], base_z=57, species_fits=fits))
 
-    for frame in range(4):
+    # 8-frame smooth walking_stroll cycle!
+    for frame in range(8):
         fits = {s.species_id: _fit_stride_frame(s, frame) for s in SPECIES_LIST}
         parts.append(PartDef(f"pose_stride_{frame}", f"Stride Frame {frame}", "pose_legs", "hips", (128, 240), fits["red_fox"].paths or [], base_z=39, species_fits=fits))
 
     cel_fits = {s.species_id: _fit_celebrate_legs(s) for s in SPECIES_LIST}
     parts.append(PartDef("pose_celebrate_legs", "Celebrate Jump Legs", "pose_legs", "hips", (128, 240), cel_fits["red_fox"].paths or [], base_z=39, species_fits=cel_fits))
 
-    sip_fits = {s.species_id: _fit_sip_coffee_pose(s) for s in SPECIES_LIST}
-    parts.append(PartDef("pose_sip_coffee", "Sip Coffee Pose", "pose_arms", "torso", (128, 180), sip_fits["red_fox"].paths or [], base_z=62, species_fits=sip_fits))
+    # 4-frame sip_coffee cycle (keep legacy pose_sip_coffee alias -> stage 2!)
+    for st in range(4):
+        sip_fits = {s.species_id: _fit_sip_coffee_pose(s, st) for s in SPECIES_LIST}
+        parts.append(PartDef(f"pose_sip_{st}", f"Sip Coffee {st}", "pose_arms", "torso", (128, 180), sip_fits["red_fox"].paths or [], base_z=62, species_fits=sip_fits))
+    sip_peak = {s.species_id: _fit_sip_coffee_pose(s, 2) for s in SPECIES_LIST}
+    parts.append(PartDef("pose_sip_coffee", "Sip Coffee Pose", "pose_arms", "torso", (128, 180), sip_peak["red_fox"].paths or [], base_z=62, species_fits=sip_peak))
 
-    read_fits = {s.species_id: _fit_reading_book_pose(s) for s in SPECIES_LIST}
-    parts.append(PartDef("pose_reading_book", "Reading Book Pose", "pose_arms", "torso", (128, 180), read_fits["red_fox"].paths or [], base_z=62, species_fits=read_fits))
+    # 4-frame reading_book cycle (keep legacy pose_reading_book alias -> stage 0!)
+    for st in range(4):
+        rd_fits = {s.species_id: _fit_reading_book_pose(s, st) for s in SPECIES_LIST}
+        parts.append(PartDef(f"pose_read_{st}", f"Reading Book {st}", "pose_arms", "torso", (128, 180), rd_fits["red_fox"].paths or [], base_z=62, species_fits=rd_fits))
+    read_base = {s.species_id: _fit_reading_book_pose(s, 0) for s in SPECIES_LIST}
+    parts.append(PartDef("pose_reading_book", "Reading Book Pose", "pose_arms", "torso", (128, 180), read_base["red_fox"].paths or [], base_z=62, species_fits=read_base))
 
     return parts

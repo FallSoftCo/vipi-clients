@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.mirror_v3.clips import build_all_clips
+from scripts.mirror_v3.expressions import build_expression_parts
 from scripts.mirror_v3.eyes_and_faces import build_brows_parts, build_eyes_parts, build_muzzle_and_mouth_parts
 from scripts.mirror_v3.schema import (
     DEFAULT_CLIP_MASKS,
@@ -125,6 +126,7 @@ def build_catalog_dict() -> dict[str, Any]:
         build_eyes_parts()
         + build_brows_parts()
         + build_muzzle_and_mouth_parts()
+        + build_expression_parts()
         + build_all_wardrobe_parts()
         + build_all_pose_parts()
     ):

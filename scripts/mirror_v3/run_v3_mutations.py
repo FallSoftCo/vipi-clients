@@ -88,6 +88,24 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "val mirrorHorizontal = !usedAngleFallback && viewAngle.isMirroredHorizontal",
         "val mirrorHorizontal = false",
     ),
+    (
+        "M14_break_expression_eyes_override",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
+        '"eyes" to "expr_eyes_$wireName",',
+        '"eyes" to "expr_eyes_calm_warm",',
+    ),
+    (
+        "M15_break_expression_brows_override",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
+        '"eyebrows" to "expr_brows_$wireName",',
+        '"eyebrows" to "expr_brows_calm_warm",',
+    ),
+    (
+        "M16_break_expression_wire_lookup",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
+        "fun fromWireName(raw: String): MirrorExpression? = entries.firstOrNull {",
+        "fun fromWireName(raw: String): MirrorExpression? = null; private fun _unused(raw: String): MirrorExpression? = entries.firstOrNull {",
+    ),
 ]
 
 

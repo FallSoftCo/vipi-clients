@@ -36,11 +36,13 @@ def main() -> None:
         ("capybara", "walking_stroll", 0, ["hips", "leg_l", "leg_r", "arm_r"]),
         ("corgi", "walking_stroll", 500, ["hips", "leg_l", "leg_r", "ear_l", "ear_r"]),
         ("red_fox", "wave_hi", 0, ["arm_r", "head", "tail"]),
-        ("red_fox", "wave_hi", 400, ["arm_r", "head", "tail"]),
-        ("red_fox", "wave_hi", 800, ["arm_r", "head", "tail"]),
+        ("red_fox", "wave_hi", 250, ["arm_r", "head", "tail"]),
+        ("red_fox", "wave_hi", 750, ["arm_r", "head", "tail"]),
+        ("red_panda", "happy_hop", 450, ["hips", "arm_l", "arm_r", "ear_l", "ear_r"]),
         ("red_panda", "celebrate", 260, ["hips", "arm_l", "arm_r", "leg_l", "leg_r"]),
-        ("barn_owl", "reading_book", 1000, ["head", "arm_l", "arm_r"]),
-        ("red_fox", "sip_coffee", 1100, ["head", "arm_r"]),
+        ("barn_owl", "reading_book", 800, ["head", "arm_l", "arm_r"]),
+        ("capybara", "sip_coffee", 1400, ["head", "arm_r"]),
+        ("red_panda", "idle_breathe", 2000, ["torso", "hips", "head", "tail"]),
         ("red_fox", "listening_music", 300, ["hips", "head", "ear_l", "ear_r"]),
         ("red_fox", "stargaze", 1200, ["head", "arm_l", "arm_r"]),
     ]
@@ -152,12 +154,16 @@ def main() -> None:
             "full_body_viewbox": catalog["fullBodyViewBox"],
             "canonical_json_sha256": sha,
             "gzip_bytes": gz_len,
-            "max_gzip_bytes": 184320,
+            "max_gzip_bytes": 262144,
         },
         "animation_cases": anim_cases,
         "species_fit_cases": fit_cases,
         "view_angle_cases": view_angle_cases,
-        "total_vector_count": len(anim_cases) + len(fit_cases) + len(view_angle_cases) + 1,
+        "expression_ids": [
+            "calm_warm", "joyful_smile", "laughing_crinkle", "curious_tilt", "sleepy_cozy",
+            "focused_reading", "surprised_oh", "shy_blush", "determined", "playful_wink",
+        ],
+        "total_vector_count": len(anim_cases) + len(fit_cases) + len(view_angle_cases) + 10 + 1,
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

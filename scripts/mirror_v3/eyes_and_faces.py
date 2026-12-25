@@ -279,7 +279,7 @@ def build_muzzle_and_mouth_parts() -> list[PartDef]:
             # Distinct soft comma nostrils
             prims.append(Prim(d=tilted_ellipse_d(118.5, ny - 4.0, 3.0, 2.0, 26), fill=INK_LIGHT))
             prims.append(Prim(d=tilted_ellipse_d(137.5, ny - 4.0, 3.0, 2.0, -26), fill=INK_LIGHT))
-            prims.append(Prim(d=f"{move(128, ny + 1.0)} {line(128, ny + 12.5)}", stroke=INK_LIGHT, sw=1.9))
+            prims.append(Prim(d=f"{move(128, ny + 1.0)} {line(128, ny + 7.2)}", stroke=INK_LIGHT, sw=1.8))
             mprims.append(Prim(
                 d=f"{move(117, my - 3.5)} {cubic(121, my + 3.0, 126, my + 2.0, 128, my - 2.0)} {cubic(130, my + 2.0, 135, my + 3.0, 139, my - 3.5)}",
                 stroke=INK_LIGHT, sw=2.0,
