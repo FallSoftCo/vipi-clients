@@ -474,28 +474,107 @@ def _greenhouse_conservatory() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _bodega_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    """Edison pendants + stocked corner-store shelves sized strictly to window width."""
+    if w >= 32:
+        b.pendant_lamp(x + w * 0.25, y + 1.5, 4.2, "#242A36", is_lit=is_lit)
+        b.pendant_lamp(x + w * 0.75, y + 1.5, 4.2, "#242A36", is_lit=is_lit)
+    else:
+        b.pendant_lamp(x + w * 0.30, y + 1.5, 4.0, "#242A36", is_lit=is_lit)
+    cols = ("#D25444", "#E6B44C", "#4E8C62", "#4E78A4", "#C87A48")
+    dark_cols = ("#84322A", "#9E782C", "#2F583E", "#2E4A68", "#7E482A")
+    count = max(2, min(5, int((w - 5.0) // 7.2)))
+    step = (w - 6.4) / count
+    for r_i, sy in enumerate((y + h * 0.56, y + h * 0.80)):
+        b.rect(x + 2.0, sy, w - 4.0, 1.8, "#5A3A28", is_lit=is_lit)
+        for i in range(count):
+            bx = x + 3.2 + i * step
+            bh = 5.0 + (i + r_i) % 2 * 1.8
+            b.rect(bx, sy - bh, min(5.2, step - 1.4), bh, dark_cols[i % 5] if is_lit else cols[i % 5], rx=0.6, is_lit=is_lit)
+
+
+def _mini_water_tower(b: BuildingCanvas, cx: float, roof_y: float, s: float = 1.0) -> None:
+    """Compact Williamsburg-style cedar-stave rooftop water tank on X-braced steel legs."""
+    b.beam(cx - 7.5 * s, roof_y, cx - 5.2 * s, roof_y - 12 * s, 1.4 * s, "#3A3038")
+    b.beam(cx + 7.5 * s, roof_y, cx + 5.2 * s, roof_y - 12 * s, 1.4 * s, "#3A3038")
+    b.beam(cx - 6.0 * s, roof_y - 3 * s, cx + 5.8 * s, roof_y - 10 * s, 0.9 * s, "#4E404A")
+    b.beam(cx + 6.0 * s, roof_y - 3 * s, cx - 5.8 * s, roof_y - 10 * s, 0.9 * s, "#4E404A")
+    b.rect(cx - 8.2 * s, roof_y - 13.5 * s, 16.4 * s, 2.0 * s, "#46383E")
+    b.rect(cx - 7.6 * s, roof_y - 28 * s, 15.2 * s, 14.5 * s,
+           grad=lin_grad(cx - 7.6 * s, roof_y - 28 * s, cx + 7.6 * s, roof_y - 28 * s, "#C4946A", "#6A4634"))
+    for hy in (25.0, 20.5, 16.0):
+        b.rect(cx - 7.8 * s, roof_y - hy * s, 15.6 * s, 1.0 * s, "#382D34", a=0.88)
+    b.poly([(cx - 9.6 * s, roof_y - 28 * s), (cx, roof_y - 37 * s), (cx + 9.6 * s, roof_y - 28 * s)], "#4A404B")
+    b.poly([(cx - 9.6 * s, roof_y - 28 * s), (cx, roof_y - 37 * s), (cx - 1.2 * s, roof_y - 28 * s)], "#82727C")
+    b.rect(cx - 0.6 * s, roof_y - 40.5 * s, 1.2 * s, 4.0 * s, "#3A3038")
+
+
 def _corner_bodega() -> dict[str, Any]:
     b = BuildingCanvas("corner_bodega", "Bodega", "common", ["urban"], "global", "market_bazaar")
-    b.two_plane_wall(36, 56, 92, 38, GROUND_Y - 56, "#D9C3B0", texture="brick", seed=12)
-    b.rect(34, 50, 134, 8, shade("#8C584C"), rx=1.5)
-    b.eaves_shadow(34, 58, 134, 7)
-    # Upper apartment windows
-    for wx in (48, 76, 104):
-        b.cutout_window(wx, 68, 18, 26, shutters="#3E5C7C")
-    # Cobalt & cream striped awning + fruit crates
-    b.striped_awning(30, 134, 104, 120, "#355C8C", "#FFF6E8", stripes=7)
-    b.cutout_window(46, 128, 38, 28, mullions=False)
-    b.rect(92, 126, 28, 46, "#325278", rx=2.0)
-    b.cutout_window(96, 132, 20, 20, mullions=False, night_halo=False)
-    # Stepped produce crates
-    for idx, fc in enumerate(("#E67244", "#F2BA42", "#6FA256")):
-        bx = 36 + idx * 18
-        b.rect(bx, 156, 16, 16, shade("#946442"), rx=1.5)
-        for d in range(3):
-            b.ellipse(bx + 4 + d * 4, 154 - (d % 2) * 2.5, 3.8, 3.6, fc)
-            b.ellipse(bx + 3 + d * 4, 152.5 - (d % 2) * 2.5, 1.2, 1.0, "#FFFFFF", a=0.45)
-    b.cutout_window(136, 118, 20, 26)
-    b.brass_sconce(128, 126, 3.5)
+    # Rooftop compact NYC cedar water tower & vent stack
+    _mini_water_tower(b, 140, 50, 0.92)
+    b.rect(48, 40, 4.5, 11, "#4E4652")
+    b.rect(46, 38, 8.5, 2.4, "#6E6470", rx=0.6)
+    # Warm sandstone-brick corner building with shaded return wall
+    b.two_plane_wall(34, 54, 96, 38, GROUND_Y - 54, "#D8BA9E", texture="brick", seed=12)
+    # Heavy heritage cornice with rhythmic dentils & cast facade drop shadow
+    b.cornice_dentils(31, 49, 140, 6.8, "#7C4C42", lit("#C48A74"), "#2A1822", step=6.5, side_split_x=130)
+    # Rusted copper downspout on corner seam
+    b.rect(128.5, 57, 2.4, 110, "#4E4846")
+    b.rect(128.5, 57, 0.9, 110, "#827A76", a=0.62)
+    # Upper tenement apartment windows with louvered slate-blue shutters & Edison pendants
+    for idx, wx in enumerate((46, 74, 102)):
+        b.cutout_window(wx, 65, 16, 22, shutters="#3A5B7E", day_tint="#44586E",
+                        lintel_col="#9C7A68", sill_col="#E4D4BE", frame_col="#2C262E",
+                        flowerbox=(idx == 2),
+                        interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.8, "#2C242C", il))
+    # Compact Williamsburg wrought-iron fire escape balcony spanning left two windows
+    b.rect(42, 88, 52, 2.8, "#341C24", a=0.30)  # cast shadow
+    b.rect(41, 86, 52, 2.2, "#2A2430")
+    b.rect(41, 79, 52, 1.3, "#2A2430")
+    for fx in range(44, 92, 6):
+        b.rect(fx, 79, 1.1, 7.2, "#2A2430")
+    b.beam(86, 88, 69, 95.8, 1.6, "#2A2430")
+    # Vintage cobalt & amber bodega fascia signboard above awning
+    b.rect(36, 96, 92, 11.5, "#1E2A3C", rx=1.4)
+    b.rect(38, 97.6, 88, 8.2, "#2B4C78", rx=0.8)
+    b.rect(38, 97.6, 88, 1.0, "#F0C458", a=0.88)
+    for gx, gw in ((46, 12), (61, 8), (72, 14), (89, 10), (102, 14)):
+        b.rect(gx, 100.8, gw, 2.4, "#F6D068", rx=0.6, a=0.90)
+        b.rect(gx, 100.8, gw, 2.4, "#FFF2C0", rx=0.6, a=0.92, is_lit=True)
+    b.glow_halo(82, 102, 22, "#FFE088", "#E88E38", 0.28)
+    # Scalloped cobalt-blue & warm-cream striped storefront awning
+    b.striped_awning(29, 134, 107, 120, "#2E5688", "#FFF5E4", stripes=7, shadow_depth=6.5)
+    # Wide deli showcase window stocked with grocery shelves & twin Edison pendants
+    b.cutout_window(41, 125, 42, 31, day_tint="#405468", sill_col="#DECDB6",
+                    frame_col="#23344A", interior=_bodega_window_interior)
+    # Recessed cobalt bodega door with glowing glass pane & brass handle
+    b.panel_door(92, 124, 24, 48, "#2A4D78", arched=False, transom=True, step_col="#DECDB6")
+    b.brass_sconce(87.5, 124, 3.0)
+    b.brass_sconce(120.5, 124, 3.0)
+    # Shaded side facade: upper apartment window + lower glowing deli side window
+    b.cutout_window(140, 66, 16, 21, day_tint="#34465A", lintel_col="#7C5E4E",
+                    sill_col="#BAA896", frame_col="#242028",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.8, "#242028", il))
+    b.cutout_window(139, 118, 20, 28, day_tint="#384A5E", lintel_col="#7C5E4E",
+                    sill_col="#BAA896", frame_col="#222E3E", interior=_bodega_window_interior)
+    # Stepped wooden slat produce crates overflowing with oranges, apples & leafy greens
+    crate_data = (
+        (26, "#E67244", "#F6A472"),
+        (46, "#F0B83C", "#FCE08A"),
+        (66, "#629852", "#9CC882"),
+    )
+    for bx, fc, hi in crate_data:
+        for ox, oy in ((4.2, 154.5), (9.0, 153.0), (13.8, 154.5)):
+            b.ellipse(bx + ox, oy, 3.8, 3.3, fc)
+            b.ellipse(bx + ox - 1.0, oy - 1.1, 1.2, 1.0, hi, a=0.72)
+        b.rect(bx, 155.5, 18.0, 16.5, "#7C5236", rx=0.8)
+        for sy_c in (159.5, 164.0, 168.5):
+            b.rect(bx + 1.0, sy_c, 16.0, 1.1, "#4A2E1E", a=0.65)
+        b.rect(bx + 10.5, 157.0, 5.2, 3.6, "#FAF2E2", rx=0.4)
+    # Bright bodega flower bucket on right corner
+    b.poly([(140, GROUND_Y), (152, GROUND_Y), (154, 159), (138, 159)], "#2E4E6E")
+    b.foliage(146, 154, 9.5, 8.0, "#3A5E3E", "#628E56", "#A4C67E", blossom="#F4C848", seed=54)
     return b.to_dict()
 
 
