@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14308.0,
-    "canonical_json_sha256": "db67ea3350c354f3d7c927a13bad8a4706e11a97476a0f4699f96843ddfbcac3",
-    "gzip_bytes": 14308,
+    "avg_bytes_per_scene_gz": 23770.0,
+    "canonical_json_sha256": "bb694aad23215034be51cdfc0bc51a73a1a71696c3f3f7d8d2ad3774399971ec",
+    "gzip_bytes": 23770,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,24 +15,24 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 85402,
+    "raw_json_bytes": 139648,
     "scene_count": 1
   },
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
       "layer_counts": {
-        "far_horizon": 83,
-        "ground_surface": 54,
-        "lit_night": 244,
-        "mid_architecture": 247,
-        "mid_landmark": 175,
-        "mid_water": 34,
-        "near_street": 184,
-        "sky_haze": 11
+        "far_horizon": 106,
+        "ground_surface": 161,
+        "lit_night": 322,
+        "mid_architecture": 485,
+        "mid_landmark": 231,
+        "mid_water": 45,
+        "near_street": 237,
+        "sky_haze": 27
       },
       "name": "Williamsburg",
-      "total_primitives": 1032
+      "total_primitives": 1614
     }
   ]
 }

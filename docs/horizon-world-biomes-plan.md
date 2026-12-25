@@ -8,7 +8,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 
 | # | Place ID | Name | Tier | Status | Craft Focus |
 |---:|---|---|---:|---|---|
-| 001 | `us/nyc/brooklyn/williamsburg` | Williamsburg | T3 | `studio_crafted` | Williamsburg Bridge, East River shimmer & ferry, 1WTC & Empire State, Domino Sugar Refinery, fire escapes, cedar water towers, vinyl & café storefronts, London plane trees (`1,032` primitives, `14.0 KiB` gz) |
+| 001 | `us/nyc/brooklyn/williamsburg` | Williamsburg | T3 | `studio_crafted` | Williamsburg Bridge (3D sunlit flanges + rivets + J/M/Z train), 3-plane Lower Manhattan (1WTC, Woolworth, 40 Wall, 30 Park, ESB), East River tug/ferry/sailboat, Domino Refinery (weathered brick courses, dentils, copper downspout, Edison interiors, marquee), sculpted botanical Bezier London plane trees & cast-shadow promenade (`1,614` primitives, `23.2 KiB` gz) |
 | 002 | `us/nyc/manhattan/midtown` | Midtown | T3 | `crafted` | Rain-kissed boulevard with vertical window/lamp reflections, perspective crosswalk & streetcar rails, Art-Deco stepped spires (Empire/Chrysler), 3-plane lit window skyline |
 | 003 | `us/nyc/brooklyn/park_slope` | Park Slope | T3 | `crafted` | Prospect Park multi-lobed autumn oak/cherry canopy, warm limestone flagstones with dappled leaf shadows, wrought-iron tree guards & garden railings, vintage park bench |
 | 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `crafted` | Faceted 2-plane sunlit/cool-indigo snow peaks, layered uneven alpine spruce boughs, undulating meadow trail, foaming glacial stream & timber footbridge, edelweiss wildflowers |
