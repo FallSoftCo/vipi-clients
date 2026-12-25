@@ -5,12 +5,81 @@ public enum HorizonBuildingCategory: String, Sendable, CaseIterable {
     case common
     case regional
     case landmark
+    case civic
+    case sacred
+    case workplace
 }
 
 public enum HorizonStreetscapeDensity: String, Sendable, CaseIterable {
     case rural
     case suburban
     case urban
+}
+
+public struct HorizonBiomeProfile: Equatable, Sendable {
+    public let defaultDensity: HorizonStreetscapeDensity
+    public let minStructures: Int
+    public let maxStructures: Int
+    public let depthLayers: Int
+    public let elevationJitterPt: Float
+    public let hasWaterfront: Bool
+    public let spacingScale: Float
+}
+
+public enum HorizonWorldBiome: String, Sendable, CaseIterable {
+    case alpineMountain = "alpine_mountain"
+    case coastalHarbor = "coastal_harbor"
+    case desertOasis = "desert_oasis"
+    case ruralCountryside = "rural_countryside"
+    case suburbanNeighborhood = "suburban_neighborhood"
+    case historicOldTown = "historic_old_town"
+    case denseMetropolis = "dense_metropolis"
+    case tropicalRainforestVillage = "tropical_rainforest_village"
+
+    public var profile: HorizonBiomeProfile {
+        switch self {
+        case .alpineMountain:
+            return HorizonBiomeProfile(
+                defaultDensity: .rural, minStructures: 2, maxStructures: 3, depthLayers: 2,
+                elevationJitterPt: 16, hasWaterfront: true, spacingScale: 1.35
+            )
+        case .coastalHarbor:
+            return HorizonBiomeProfile(
+                defaultDensity: .suburban, minStructures: 3, maxStructures: 4, depthLayers: 1,
+                elevationJitterPt: 0, hasWaterfront: true, spacingScale: 1.05
+            )
+        case .desertOasis:
+            return HorizonBiomeProfile(
+                defaultDensity: .rural, minStructures: 3, maxStructures: 4, depthLayers: 1,
+                elevationJitterPt: 4, hasWaterfront: true, spacingScale: 1.18
+            )
+        case .ruralCountryside:
+            return HorizonBiomeProfile(
+                defaultDensity: .rural, minStructures: 2, maxStructures: 2, depthLayers: 1,
+                elevationJitterPt: 6, hasWaterfront: false, spacingScale: 1.55
+            )
+        case .suburbanNeighborhood:
+            return HorizonBiomeProfile(
+                defaultDensity: .suburban, minStructures: 4, maxStructures: 4, depthLayers: 1,
+                elevationJitterPt: 2, hasWaterfront: false, spacingScale: 1.05
+            )
+        case .historicOldTown:
+            return HorizonBiomeProfile(
+                defaultDensity: .urban, minStructures: 5, maxStructures: 6, depthLayers: 1,
+                elevationJitterPt: 3, hasWaterfront: false, spacingScale: 0.72
+            )
+        case .denseMetropolis:
+            return HorizonBiomeProfile(
+                defaultDensity: .urban, minStructures: 6, maxStructures: 8, depthLayers: 2,
+                elevationJitterPt: 0, hasWaterfront: false, spacingScale: 0.62
+            )
+        case .tropicalRainforestVillage:
+            return HorizonBiomeProfile(
+                defaultDensity: .rural, minStructures: 3, maxStructures: 4, depthLayers: 2,
+                elevationJitterPt: 8, hasWaterfront: true, spacingScale: 1.15
+            )
+        }
+    }
 }
 
 public struct HorizonPackGradStop: Equatable, Sendable {
@@ -85,7 +154,7 @@ public struct HorizonBuildingPack: Equatable, Sendable {
 
 public enum HorizonBuildingPackCodec: Sendable {
     public static let maxPackGzipBytes: Int = 112_640
-    public static let packV1Sha256: String = "7d3387c295728ab30df0c4b280f9df27df35aaeffdb3820b5fb8ef1184250952"
+    public static let packV1Sha256: String = "d2de60955da7dcd08ff95cd6a1df413d0160a6b74a398e00cb3f1138ad46e9d0"
 
     public static let buildingsPackV1: HorizonBuildingPack = {
         guard
