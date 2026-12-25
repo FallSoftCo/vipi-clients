@@ -12,7 +12,7 @@ from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shif
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -325,6 +325,18 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     elif sid == "sea_otter":
         # Signature full velvet cream mask framing eyes & muzzle in 3/4 R!
         h_prims.append(Prim(d=ellipse_d(cx + 9.0, s.eye_y + 10.0, 29.0, 24.5), grad=rad_grad(cx + 11.0, s.eye_y + 6.0, 31.0, (0.0, "#F9EFE4", 1.0), (0.76, "#ECD8C3", 1.0), (1.0, "#C9AB91", 0.0))))
+    elif sid == "hedgehog":
+        # Subtle layered cream-tipped inner quill sheen + soft cream hedgehog face framing eyes!
+        iqpts: list[tuple[float, float]] = []
+        for i in range(7):
+            ang = math.radians(-210 + i * (130.0 / 6.0))
+            r_t = 57.5 if 1 <= i <= 5 else 49.0
+            iqpts.append((cx - 8 + math.cos(ang) * r_t, 118 + math.sin(ang) * r_t))
+            if i < 6:
+                am = math.radians(-210 + (i + 0.5) * (130.0 / 6.0))
+                iqpts.append((cx - 8 + math.cos(am) * 46.5, 118 + math.sin(am) * 46.5))
+        h_prims.append(Prim(d=move(*iqpts[0]) + " " + " ".join(line(*p) for p in iqpts[1:]) + f" {line(cx - 8, 146)} Z", fill="#8A6650", opacity=0.45))
+        h_prims.append(Prim(d=ellipse_d(cx + 10.0, s.eye_y + 8.0, 28.0, 24.5), grad=rad_grad(cx + 12.0, s.eye_y + 5.0, 30.0, (0.0, "#FFFBF4", 1.0), (0.82, "#F2E2CE", 1.0), (1.0, "#E4CEB4", 0.96))))
     elif sid == "tanuki":
         h_prims.append(Prim(d=tilted_ellipse_d(cx - 4, s.eye_y + 1, 13.5, 11.0, -8), fill="#44302A", opacity=0.92))
         h_prims.append(Prim(d=tilted_ellipse_d(cx + 24, s.eye_y + 1, 10.8, 9.8, 8), fill="#44302A", opacity=0.92))
@@ -579,6 +591,31 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         f"{cubic(84, s.head_y_upper, 94, ht, 122, ht)} Z"
     )
     hp = [Prim(d=head_d, grad=lin_grad(88, ht, snout_ext, s.chin_y, "fur_primary:+0.24", "fur_primary", "fur_primary:-0.16"))]
+    if sid == "hedgehog":
+        # Iconic fanning rear hedgehog quill mantle behind side-profile skull!
+        qpts_p: list[tuple[float, float]] = []
+        for i in range(9):
+            ang = math.radians(-228 + i * (145.0 / 8.0))
+            r_t = 62.0 if 1 <= i <= 7 else 53.0
+            qpts_p.append((124 + math.cos(ang) * r_t, 118 + math.sin(ang) * r_t))
+            if i < 8:
+                am = math.radians(-228 + (i + 0.5) * (145.0 / 8.0))
+                qpts_p.append((124 + math.cos(am) * 47.0, 118 + math.sin(am) * 47.0))
+        qd_p = move(*qpts_p[0]) + " " + " ".join(line(*p) for p in qpts_p[1:]) + f" {line(124, 152)} Z"
+        hp.insert(0, Prim(d=qd_p, fill="#6B4B3B"))
+        # Warm inner quill highlight layer
+        iq_p: list[tuple[float, float]] = []
+        for i in range(7):
+            ang = math.radians(-218 + i * (125.0 / 6.0))
+            r_t = 57.0 if 1 <= i <= 5 else 48.0
+            iq_p.append((124 + math.cos(ang) * r_t, 118 + math.sin(ang) * r_t))
+            if i < 6:
+                am = math.radians(-218 + (i + 0.5) * (125.0 / 6.0))
+                iq_p.append((124 + math.cos(am) * 46.0, 118 + math.sin(am) * 46.0))
+        hp.insert(1, Prim(d=move(*iq_p[0]) + " " + " ".join(line(*p) for p in iq_p[1:]) + f" {line(124, 146)} Z", fill="#8C6650", opacity=0.48))
+        # Soft cream hedgehog face mask sweeping softly around eye & snout!
+        hp.append(Prim(d=f"{move(124, s.eye_y - 3)} {cubic(132, s.eye_y - 16, 152, s.eye_y - 14, 165, s.nose_y - 5)} {cubic(169, s.nose_y + 3, 166, s.chin_y - 1, 146, s.chin_y - 1)} {cubic(128, s.chin_y - 1, 118, s.eye_y + 12, 124, s.eye_y - 3)} Z", grad=rad_grad(147, s.eye_y + 6, 30.0, (0.0, "#FFFBF4", 1.0), (0.78, "#F2E2CE", 1.0), (1.0, "#D8BEA3", 0.90))))
+        hp.append(Prim(d=ellipse_d(131, s.eye_y + 14.5, 8.2, 4.8), grad=rad_grad(131, s.eye_y + 14.5, 9.0, (0.0, "#EA8A7B", 0.40), (1.0, "#F5B8AA", 0.0))))
     if sid == "grizzly_bear":
         hp.append(Prim(d=f"{move(116, ht + 3)} {quad(121, ht - 6.5, 126, ht + 1)} {quad(130, ht - 4.5, 135, ht + 3)} Z", fill="fur_primary:+0.08"))
         # Broad warm tan projecting ursid muzzle pad in pure side-profile!
@@ -832,6 +869,21 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
     elif sid == "sea_otter":
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, rx * 0.62, 5.2), fill="#422B1E", opacity=0.16))
         bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, rx * 0.46, 10.5), fill="fur_primary:+0.18", opacity=0.26))
+    elif sid == "hedgehog":
+        # HERO radial spiky hedgehog quill fan across entire rear silhouette!
+        qpts_b: list[tuple[float, float]] = []
+        for i in range(13):
+            ang = math.radians(-195 + i * (210.0 / 12.0))
+            r_t = 58.0 if 1 <= i <= 11 else 49.0
+            qpts_b.append((cx + math.cos(ang) * r_t, 120 + math.sin(ang) * r_t))
+            if i < 12:
+                am = math.radians(-195 + (i + 0.5) * (210.0 / 12.0))
+                qpts_b.append((cx + math.cos(am) * 44.0, 120 + math.sin(am) * 44.0))
+        bh_prims.insert(0, Prim(d=move(*qpts_b[0]) + " " + " ".join(line(*p) for p in qpts_b[1:]) + f" {line(cx, 152)} Z", fill="#6B4B3B"))
+        # Layered mid-tone rear quill chevron textures for true gouache depth!
+        for row_y, xs in ((108, (-24, -8, 8, 24)), (124, (-30, -14, 0, 14, 30)), (140, (-20, -6, 6, 20))):
+            for ox in xs:
+                bh_prims.append(Prim(d=f"{move(cx + ox - 5, row_y)} {line(cx + ox, row_y - 7)} {line(cx + ox + 5, row_y)} Z", fill="#9E795E", opacity=0.42))
     add("head", "head", bh_prims, z=60)
 
     if s.default_headwear == "beret_guava":
