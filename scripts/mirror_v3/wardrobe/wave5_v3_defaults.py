@@ -5,7 +5,7 @@ from __future__ import annotations
 from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, rad_grad
 from ..species_registry import SpeciesSpec
-from .helpers import ALL_SPECIES
+from .helpers import ALL_SPECIES, V4_IDS
 
 
 def fit_glasses_round(s: SpeciesSpec) -> SpeciesFit:
@@ -289,6 +289,92 @@ def fit_scarf_knit(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def canvas_shoe_front(cx: float, sole_y: float, rx: float, h: float, bone_id: str, dim: bool = False) -> list[Prim]:
+    """Lineless v6.1 vulcanized canvas low-top sneaker with rubber toe cap & foxing stripe (0 strokes!)."""
+    up_hi = "accent_primary:+0.16" if dim else "accent_primary:+0.26"
+    up_mid = "accent_primary:-0.06" if dim else "accent_primary"
+    up_lo = "accent_primary:-0.26" if dim else "accent_primary:-0.18"
+    fox_hi, fox_lo = ("#F2E9DB", "#D4C6B2") if dim else ("#FFFBF3", "#E3D6C3")
+    cap_hi, cap_lo = ("#EDE4D6", "#D2C3AF") if dim else ("#FFFFFF", "#E6D9C7")
+    waffle = "#3D2B36" if dim else "#4D3744"
+    stripe = "accent_primary:-0.34"
+    lace = "#F5ECE0" if dim else "#FFFDF8"
+    y_fox = sole_y - 4.8
+    y_bot = sole_y - 1.4
+    y_top = sole_y - h
+    # Bottom dark waffle tread + cream vulcanized rubber foxing band + curved racing stripe
+    tread_d = rounded_rect_d(cx - rx - 0.8, y_bot, (rx + 0.8) * 2.0, 2.2, 1.0)
+    fox_d = rounded_rect_d(cx - rx - 1.0, y_fox, (rx + 1.0) * 2.0, 3.8, 1.6)
+    stripe_d = (
+        f"{move(cx - rx - 0.6, y_fox + 1.1)} {quad(cx, y_fox + 1.9, cx + rx + 0.6, y_fox + 1.1)} "
+        f"{line(cx + rx + 0.6, y_fox + 2.3)} {quad(cx, y_fox + 3.1, cx - rx - 0.6, y_fox + 2.3)} Z"
+    )
+    # Sculpted rounded canvas upper + soft darker tongue peek at ankle collar
+    tongue_d = rounded_rect_d(cx - rx * 0.34, y_top - 2.2, rx * 0.68, 5.0, 2.0)
+    up_d = (
+        f"{move(cx - rx, y_fox + 0.5)} "
+        f"{cubic(cx - rx - 0.6, sole_y - h * 0.72, cx - rx * 0.68, y_top, cx, y_top)} "
+        f"{cubic(cx + rx * 0.68, y_top, cx + rx + 0.6, sole_y - h * 0.72, cx + rx, y_fox + 0.5)} Z"
+    )
+    # Recessed lace throat placket + 3 crisp cotton lace bars + silver metal eyelet dots
+    throat_d = (
+        f"{move(cx - rx * 0.38, y_top + 0.6)} {line(cx + rx * 0.38, y_top + 0.6)} "
+        f"{line(cx + rx * 0.44, y_fox - 4.0)} {line(cx - rx * 0.44, y_fox - 4.0)} Z"
+    )
+    laces_d = " ".join(
+        rounded_rect_d(cx - rx * (0.33 + i * 0.03), y_top + 1.3 + i * 1.95, rx * (0.66 + i * 0.06), 1.4, 0.7)
+        for i in range(3)
+    )
+    eyelets_d = " ".join(
+        ellipse_d(cx + side * rx * (0.38 + i * 0.025), y_top + 2.0 + i * 1.95, 0.78, 0.78)
+        for side in (-1, 1)
+        for i in range(3)
+    )
+    # Iconic glossy ivory rubber toe cap curving above foxing rim + tiny sheen arc
+    cap_d = (
+        f"{move(cx - rx * 0.74, y_fox + 0.4)} "
+        f"{cubic(cx - rx * 0.62, y_fox - 5.0, cx + rx * 0.62, y_fox - 5.0, cx + rx * 0.74, y_fox + 0.4)} Z"
+    )
+    cap_hi_d = (
+        f"{move(cx - rx * 0.54, y_fox - 1.1)} "
+        f"{quad(cx - rx * 0.16, y_fox - 4.0, cx + rx * 0.24, y_fox - 3.1)} "
+        f"{quad(cx - rx * 0.16, y_fox - 2.2, cx - rx * 0.48, y_fox - 0.5)} Z"
+    )
+    return [
+        Prim(d=tread_d, fill=waffle, bone_id=bone_id),
+        Prim(d=fox_d, grad=lin_grad(cx - rx, y_fox, cx + rx, sole_y, fox_hi, fox_lo), bone_id=bone_id),
+        Prim(d=stripe_d, fill=stripe, opacity=0.78, bone_id=bone_id),
+        Prim(d=tongue_d, fill=up_lo, bone_id=bone_id),
+        Prim(d=up_d, grad=lin_grad(cx - rx, y_top, cx + rx, y_fox, up_hi, up_mid, up_lo), bone_id=bone_id),
+        Prim(d=throat_d, fill="accent_primary:-0.30", opacity=0.45, bone_id=bone_id),
+        Prim(d=eyelets_d, fill="#E6E0D6", bone_id=bone_id),
+        Prim(d=laces_d, fill=lace, bone_id=bone_id),
+        Prim(d=cap_d, grad=lin_grad(cx - rx * 0.7, y_fox - 5.0, cx + rx * 0.7, y_fox, cap_hi, cap_lo), bone_id=bone_id),
+        Prim(d=cap_hi_d, fill="#FFFFFF", opacity=0.65, bone_id=bone_id),
+    ]
+
+
+def fit_sneakers_canvas(s: SpeciesSpec) -> SpeciesFit:
+    """#33 Canvas Sneakers — classic vulcanized low-tops with rubber toe cap & foxing stripe (0 strokes, 36 fits!)."""
+    if s.species_id in ("emperor_penguin", "tree_frog"):
+        return SpeciesFit(hidden=True)
+    cx = 128.0
+    is_v4 = s.species_id in V4_IDS
+    dx = s.leg_dx + (0.5 if is_v4 else 1.5)
+    rx = max(13.6, min(16.4, s.foot_rx * 0.92))
+    h = 15.2 if is_v4 else 14.6
+    if s.species_id in ("atlantic_puffin", "flamingo", "kingfisher"):
+        rx = max(14.5, rx)
+    elif s.species_id == "octopus":
+        rx, h = 14.2, 15.4
+    b_l = "leg_l" if is_v4 else "foot_l"
+    b_r = "leg_r" if is_v4 else "foot_r"
+    return SpeciesFit(paths=[
+        *canvas_shoe_front(cx - dx, 318.0, rx, h, b_l, dim=True),
+        *canvas_shoe_front(cx + dx, 318.0, rx, h, b_r, dim=False),
+    ])
+
+
 def build_wave5_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
@@ -296,6 +382,7 @@ def build_wave5_overrides() -> dict[str, PartDef]:
         ("beanie_knit", "Knit Cuffed Beanie", "headwear", "headwear", (128, 72), fit_beanie_knit, ["crop_top_hair"]),
         ("beret_guava", "Guava Wool Beret", "headwear", "headwear", (128, 72), fit_beret_guava, ["crop_top_hair"]),
         ("scarf_knit", "Ribbed Knit Scarf", "scarf", "scarf", (128, 158), fit_scarf_knit, []),
+        ("sneakers_canvas", "Canvas Sneakers", "shoes", "foot_l", (128, 310), fit_sneakers_canvas, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
