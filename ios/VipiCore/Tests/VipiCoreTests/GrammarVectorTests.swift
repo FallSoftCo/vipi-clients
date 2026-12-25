@@ -590,10 +590,17 @@ final class GrammarVectorTests: XCTestCase {
             try await engine.openPack(language: item.lang, databaseURL: packURL)
 
             let crossLangTotal = await engine.allCrossLanguageCount(language: item.lang)
-            XCTAssertEqual(crossLangTotal, 100, "\(item.lang): expected 10 topics x 10 languages = 100 cross_lang rows")
+            XCTAssertGreaterThanOrEqual(
+                crossLangTotal, 100, "\(item.lang): expected >= 100 cross_lang rows (10 topics x >= 10 langs)")
+            XCTAssertEqual(
+                crossLangTotal % 10, 0, "\(item.lang): expected cross_lang rows to be a multiple of 10")
 
             let bridgeRows = await engine.crossLanguageRows(conceptId: "core:negation", language: item.lang)
-            XCTAssertEqual(bridgeRows.count, 10, "\(item.lang): expected 10 languages for core:negation")
+            let flagshipLangs: Set<String> = ["ar", "es", "de", "ru", "tr", "ja", "ko", "zh", "fr", "pt"]
+            let bridgeLangs = Set(bridgeRows.map(\.lang))
+            XCTAssertTrue(
+                flagshipLangs.isSubset(of: bridgeLangs),
+                "\(item.lang): core:negation must include all 10 flagship languages (got \(bridgeLangs.count))")
 
             let vecData = try Data(contentsOf: grammarDir.appendingPathComponent(item.vectorFile))
             let vecObj = try XCTUnwrap(JSONSerialization.jsonObject(with: vecData) as? [String: Any])

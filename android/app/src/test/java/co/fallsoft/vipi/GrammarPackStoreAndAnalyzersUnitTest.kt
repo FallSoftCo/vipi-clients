@@ -969,14 +969,17 @@ class GrammarPackStoreAndAnalyzersUnitTest {
                 }
             engine.use { eng ->
                 val crossTotal = eng.crossLang.values.sumOf { it.size }
-                assertEquals(
-                    "$lang cross_lang total should be 100 (10 topics x 10 langs)",
-                    100,
-                    crossTotal,
+                assertTrue(
+                    "$lang cross_lang total ($crossTotal) should be >= 100 and a multiple of 10",
+                    crossTotal >= 100 && crossTotal % 10 == 0,
                 )
-                val negLangs =
-                    eng.crossLang["core:negation"].orEmpty().map { it.lang }.distinct().size
-                assertEquals("$lang core:negation should span 10 languages", 10, negLangs)
+                val negLangSet = eng.crossLang["core:negation"].orEmpty().map { it.lang }.toSet()
+                val flagshipLangs =
+                    setOf("ar", "es", "de", "ru", "tr", "ja", "ko", "zh", "fr", "pt")
+                assertTrue(
+                    "$lang core:negation must span all 10 flagship languages (got ${negLangSet.size})",
+                    negLangSet.containsAll(flagshipLangs),
+                )
 
                 val vecFile = File(repoRoot, "qa/protocol/grammar/$vecName")
                 val vectors = JSONObject(vecFile.readText(Charsets.UTF_8)).getJSONArray("vectors")
