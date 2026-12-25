@@ -147,6 +147,28 @@ class Wave6A2CoreTest {
             )!!
         assertEquals("23:40 for Maya", tokyo24.labelForPeer)
 
+        val tokyoJa =
+            PeerTimezoneCalculator.compute(
+                tokyoHint,
+                "マヤ",
+                instantMs,
+                localZone,
+                Locale.JAPANESE,
+                is24Hour = true,
+            )!!
+        assertEquals("23:40（マヤ）", tokyoJa.labelForPeer)
+
+        val tokyoEs =
+            PeerTimezoneCalculator.compute(
+                tokyoHint,
+                "Maya",
+                instantMs,
+                localZone,
+                Locale.forLanguageTag("es-MX"),
+                is24Hour = true,
+            )!!
+        assertEquals("23:40 para Maya", tokyoEs.labelForPeer)
+
         // Quiet hour exact boundaries: 21:59 false, 22:00 true, 00:00 true, 06:59 true, 07:00 false
         assertFalse(PeerTimezoneCalculator.isQuietHour(21))
         assertTrue(PeerTimezoneCalculator.isQuietHour(22))

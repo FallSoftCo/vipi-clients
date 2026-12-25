@@ -265,6 +265,43 @@ object PeerTimezoneCalculator {
             hourOfDay < PeerTimezoneHint.QUIET_END_HOUR
 
     /**
+     * Formats a calm localized whisper label across all 14 supported Vipi locales (matching
+     * `R.string.peer_local_time_for_name` and Swift `PeerLocalTimeSnapshot.formatWhisperLabel`).
+     */
+    fun formatLabelForPeer(
+        formattedTime: String,
+        peerDisplayName: String,
+        localeIdentifier: String,
+    ): String {
+        val trimmedName = peerDisplayName.trim()
+        if (trimmedName.isEmpty()) return formattedTime
+        val base =
+            localeIdentifier.trim().replace('_', '-').lowercase(Locale.ROOT).substringBefore('-')
+        val canonical =
+            when (base) {
+                "nb",
+                "nn" -> "no"
+                "iw" -> "he"
+                "in" -> "id"
+                "fil" -> "tl"
+                else -> base
+            }
+        return when (canonical) {
+            "ar" -> "$formattedTime لـ $trimmedName"
+            "de" -> "$formattedTime für $trimmedName"
+            "es",
+            "pt" -> "$formattedTime para $trimmedName"
+            "fr" -> "$formattedTime pour $trimmedName"
+            "it" -> "$formattedTime per $trimmedName"
+            "ja",
+            "zh" -> "$formattedTime（$trimmedName）"
+            "ko" -> "$formattedTime ($trimmedName)"
+            "sw" -> "$formattedTime kwa $trimmedName"
+            else -> "$formattedTime for $trimmedName"
+        }
+    }
+
+    /**
      * Computes [PeerLocalTimeStatus] when [peerHint] carries a valid timezone whose UTC offset
      * differs from [localZone] by at least [PeerTimezoneHint.MIN_OFFSET_DELTA_SECONDS] (2 hours).
      * Returns `null` when unshared, cleared, invalid, or within `< 2h`.
@@ -278,7 +315,8 @@ object PeerTimezoneCalculator {
         is24Hour: Boolean = false,
     ): PeerLocalTimeStatus? {
         val rawTz = peerHint?.tz ?: return null
-        val peerZone = runCatching { ZoneId.of(rawTz) }.getOrNull() ?: return null
+        val cleanTz = PeerTimezoneHint.normalizeZoneId(rawTz) ?: return null
+        val peerZone = ZoneId.of(cleanTz)
         val instant = Instant.ofEpochMilli(nowMs)
         val peerOffsetSeconds = peerZone.rules.getOffset(instant).totalSeconds
         val localOffsetSeconds = localZone.rules.getOffset(instant).totalSeconds
@@ -288,9 +326,7 @@ object PeerTimezoneCalculator {
         val peerDateTime = instant.atZone(peerZone)
         val pattern = if (is24Hour) "HH:mm" else "h:mm a"
         val formattedTime = DateTimeFormatter.ofPattern(pattern, locale).format(peerDateTime)
-        val trimmedName = peerDisplayName.trim()
-        val label =
-            if (trimmedName.isNotEmpty()) "$formattedTime for $trimmedName" else formattedTime
+        val label = formatLabelForPeer(formattedTime, peerDisplayName, locale.toLanguageTag())
         return PeerLocalTimeStatus(
             peerZoneId = peerZone.id,
             formattedTime = formattedTime,

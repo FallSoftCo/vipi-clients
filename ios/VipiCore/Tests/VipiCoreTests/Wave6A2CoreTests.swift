@@ -149,6 +149,17 @@ final class Wave6A2CoreTests: XCTestCase {
         XCTAssertEqual(tokyo.relativeOffsetLabel, "+14h")
         XCTAssertTrue(tokyo.whisperLabel(peerName: "Maya").contains("for Maya"))
 
+        let tokyoJa = try XCTUnwrap(
+            PeerLocalTimePolicy.evaluate(
+                peerTimeZoneID: "Asia/Tokyo",
+                localTimeZone: nyc,
+                now: fixedNow,
+                locale: Locale(identifier: "ja_JP")
+            )
+        )
+        XCTAssertFalse(tokyoJa.whisperLabel(peerName: "マヤ").contains("for "))
+        XCTAssertTrue(tokyoJa.whisperLabel(peerName: "マヤ").hasSuffix("（マヤ）"))
+
         // London (14:40 -> daytime, not quiet hours).
         let london = try XCTUnwrap(
             PeerLocalTimePolicy.evaluate(
