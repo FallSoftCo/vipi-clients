@@ -12,6 +12,7 @@ from .schema import PartDef, Prim, lin_grad
 from .wardrobe.helpers import rect_garment
 from .wardrobe.wave1_urban import build_wave1_urban
 from .wardrobe.wave2_rural import build_wave2_rural
+from .wardrobe.wave3_cultural import build_wave3_cultural
 
 
 def build_v4_biome_wardrobe() -> list[PartDef]:
@@ -22,11 +23,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     # --- RURAL (Wave 2 #08..#14) ---
     parts.extend(build_wave2_rural())
 
-    # --- SUBURBAN ---
-    parts.append(PartDef("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), rect_garment("#EAE0CF", "#D9CCB8", "#BFAEA0") + [
-        Prim(d=f"{move(cx - 12, 156)} {line(cx, 198)} {line(cx + 12, 156)} Z", fill="#F9F4EA"),
-        *[Prim(d=ellipse_d(cx, py, 2.8, 2.8), fill="#6E5348") for py in (204, 218, 232)],
-    ], base_z=50, biome="suburban"))
+    # --- SUBURBAN (Wave 3 #15..#18) ---
+    parts.extend(build_wave3_cultural())
     parts.append(PartDef("quilted_vest", "Quilted Vest", "outfit_outer", "torso", (128, 200), rect_garment("#D67A5E", "#C26046", "#9E4634", hem_y=242, hw=35) + [
         Prim(d=f"{move(cx - 28, 178)} {line(cx + 28, 224)} {move(cx - 28, 224)} {line(cx + 28, 178)}", stroke="#8C392A", sw=1.6, opacity=0.35),
     ], base_z=54, biome="suburban"))
