@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render023SouthCongress() {
+        renderNamed(
+            id = "us/austin/south_congress",
+            outName = "biome_023_south_congress_master_proof.png",
+            title = "023 · United States · Austin · South Congress",
+            friendsSpec =
+                "corgi:0.22:18:62:true,red_fox:0.50:18:62:true,fennec_fox:0.84:18:60:false",
+            cropsSpec =
+                "gh:160:60:480:460:Crop A · Retro Cowboy Boot Sign,twi:740:40:440:480:Crop B · Capitol Vista & Oak,twi:1060:120:460:420:Crop C · Airstream Taco Trailer,twi:1260:60:640:500:Crop D · Hotel Marquee & Cacti",
+        )
+    }
+
+    @Test
     fun render022Austin() {
         renderNamed(
             id = "us/austin",
