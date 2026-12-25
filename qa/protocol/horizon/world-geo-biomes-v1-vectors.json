@@ -1,0 +1,161 @@
+{
+  "atlas_audit": {
+    "avg_bytes_per_node_gz": 55.1,
+    "canonical_json_sha256": "441360826ceb9795d99cbb3f36fc097ff026bb116a6d7f0cd3ee209480ea7923",
+    "gzip_bytes": 12171,
+    "max_gzip_bytes": 32768,
+    "node_count": 221,
+    "raw_json_bytes": 83930,
+    "tier_counts": {
+      "1": 68,
+      "2": 124,
+      "3": 29
+    }
+  },
+  "format": "vipi-horizon-world-geo-biomes-v1-vectors",
+  "resolve_vectors": [
+    {
+      "expectedBreadcrumb": [
+        "New York City",
+        "Brooklyn",
+        "Williamsburg"
+      ],
+      "expectedId": "us/nyc/brooklyn/williamsburg",
+      "lat": 40.7081,
+      "lon": -73.9571
+    },
+    {
+      "expectedBreadcrumb": [
+        "New York City",
+        "Brooklyn"
+      ],
+      "expectedId": "us/nyc/brooklyn",
+      "lat": 40.66,
+      "lon": -73.92
+    },
+    {
+      "expectedBreadcrumb": [
+        "New York City"
+      ],
+      "expectedId": "us/nyc",
+      "lat": 40.7357,
+      "lon": -74.1724
+    },
+    {
+      "expectedBreadcrumb": [
+        "New York City",
+        "Manhattan",
+        "Midtown"
+      ],
+      "expectedId": "us/nyc/manhattan/midtown",
+      "lat": 40.7549,
+      "lon": -73.984
+    },
+    {
+      "expectedBreadcrumb": [
+        "New York City",
+        "Brooklyn",
+        "Park Slope"
+      ],
+      "expectedId": "us/nyc/brooklyn/park_slope",
+      "lat": 40.671,
+      "lon": -73.9778
+    },
+    {
+      "expectedBreadcrumb": [
+        "Tokyo",
+        "Shibuya",
+        "Daikanyama"
+      ],
+      "expectedId": "jp/tokyo/shibuya/daikanyama",
+      "lat": 35.6491,
+      "lon": 139.7031
+    },
+    {
+      "expectedBreadcrumb": [
+        "Kyoto",
+        "Higashiyama",
+        "Gion"
+      ],
+      "expectedId": "jp/kyoto/higashiyama/gion",
+      "lat": 35.0037,
+      "lon": 135.7751
+    },
+    {
+      "expectedBreadcrumb": [
+        "London",
+        "Hackney",
+        "Shoreditch"
+      ],
+      "expectedId": "gb/london/hackney/shoreditch",
+      "lat": 51.5245,
+      "lon": -0.0786
+    },
+    {
+      "expectedBreadcrumb": [
+        "Paris",
+        "Montmartre",
+        "Abbesses"
+      ],
+      "expectedId": "fr/paris/montmartre/abbesses",
+      "lat": 48.8842,
+      "lon": 2.3385
+    },
+    {
+      "expectedBreadcrumb": [
+        "Marrakech",
+        "Medina",
+        "Jemaa el-Fnaa"
+      ],
+      "expectedId": "ma/marrakech/medina/jemaa",
+      "lat": 31.6258,
+      "lon": -7.9891
+    },
+    {
+      "expectedBreadcrumb": [
+        "Bernese Oberland",
+        "Lauterbrunnen"
+      ],
+      "expectedId": "ch/bernese_oberland/lauterbrunnen",
+      "lat": 46.5935,
+      "lon": 7.9091
+    },
+    {
+      "expectedBreadcrumb": [
+        "Tuscany",
+        "Val d'Orcia"
+      ],
+      "expectedId": "it/tuscany/val_dorcia",
+      "lat": 43.063,
+      "lon": 11.617
+    },
+    {
+      "expectedBreadcrumb": [
+        "Vermont",
+        "Stowe"
+      ],
+      "expectedId": "us/vermont/stowe",
+      "lat": 44.4654,
+      "lon": -72.6874
+    },
+    {
+      "expectedBreadcrumb": [
+        "Bali",
+        "Ubud"
+      ],
+      "expectedId": "id/bali/ubud",
+      "lat": -8.5069,
+      "lon": 115.2625
+    },
+    {
+      "expectedBreadcrumb": [
+        "Sydney",
+        "Manly",
+        "Manly Beachfront"
+      ],
+      "expectedId": "au/sydney/manly/beachfront",
+      "lat": -33.7975,
+      "lon": 151.2886
+    }
+  ]
+}

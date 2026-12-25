@@ -24,7 +24,7 @@ tasks.named<Copy>("processResources") {
         into("mirror")
     }
     from("../../data/horizon") {
-        include("buildings-pack-v1.json.gz")
+        include("buildings-pack-v1.json.gz", "world-geo-biomes-v1.json.gz")
         into("horizon")
     }
 }
