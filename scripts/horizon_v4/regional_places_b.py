@@ -519,19 +519,105 @@ def _seoul_hanok_pavilion() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _yali_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    if is_lit:
+        b.pendant_lamp(x + w * 0.5, y + 3.0, h * 0.22, "#362220", is_lit=True)
+        b.poly([(x + 0.8, y + 3.0), (x + w * 0.28, y + 3.0), (x + w * 0.16, y + h * 0.90), (x + 0.8, y + h * 0.90)], "#6E2F34", a=0.58, is_lit=True)
+        b.poly([(x + w - 0.8, y + 3.0), (x + w * 0.72, y + 3.0), (x + w * 0.84, y + h * 0.90), (x + w - 0.8, y + h * 0.90)], "#6E2F34", a=0.58, is_lit=True)
+    # Ottoman sash cross-bars & cream diamond upper kafes lattice
+    b.rect(x + 0.6, y + h * 0.44, w - 1.2, 1.3, "#F2EDE0", a=0.90, is_lit=is_lit)
+    b.rect(x + w * 0.5 - 0.5, y + 1.0, 1.0, h - 1.6, "#F2EDE0", a=0.88, is_lit=is_lit)
+    b.beam(x + 1.4, y + h * 0.42, x + w * 0.5, y + 1.6, 0.8, "#F2EDE0", a=0.72, is_lit=is_lit)
+    b.beam(x + w - 1.4, y + h * 0.42, x + w * 0.5, y + 1.6, 0.8, "#F2EDE0", a=0.72, is_lit=is_lit)
+
+
 def _istanbul_wooden_yali() -> dict[str, Any]:
     b = BuildingCanvas("istanbul_wooden_yali", "Bosphorus Yali", "regional", ["urban", "suburban"], "TR", "home")
-    b.water_pool(100, 165, 82, 9, "#4F94A2")
-    b.two_plane_wall(36, 98, 94, 34, 62, "#C8D6BE", texture="wood", plinth=False, seed=34)
-    # Cantilevered upper bay cumba floor
-    b.two_plane_wall(28, 52, 108, 36, 46, "#D6E2CA", texture="wood", plinth=False, seed=36)
-    b.poly([(18, 56), (98, 30), (178, 56)], lit("#9E5442"))
-    b.eaves_shadow(28, 98, 144, 7)
-    for wx in (38, 66, 94, 120):
-        b.cutout_window(wx, 62, 18, 28, arched=True)
-    for wx in (46, 78, 110):
-        b.cutout_window(wx, 112, 20, 26, arched=True)
-    b.poly([(136, 98), (156, 98), (136, 118)], shade("#9CB094"))
+    # Slim Ottoman brick chimney peeking over hipped roof
+    b.roof_chimney(124, 24, 10, 18, "#9E5442", with_steam=True)
+    # Shimmering Bosphorus turquoise water band + horizontal wave gleams
+    b.water_pool(100, 166, 86, 10, "#3E8E9E")
+    # Golden Blue-Hour lantern/window ripples dancing across Bosphorus water
+    for rx, rw in ((46, 14), (74, 18), (104, 16), (132, 12)):
+        b.rect(rx, 163.5, rw, 1.6, "#FFD888", a=0.42, rx=0.8, is_lit=True)
+        b.rect(rx + 2, 167.2, rw * 0.65, 1.3, "#FFCA72", a=0.30, rx=0.6, is_lit=True)
+    # Dressed marble waterfront quay (rihtim) behind water edge
+    b.rect(28, 152, 106, 10, "#DFD8CA", rx=0.6)
+    b.rect(134, 152, 34, 10, "#A9A198", rx=0.6)
+    b.rect(27, 151, 142, 2.2, "#F6F2E8", a=0.80)
+    # Lower pistachio-sage Ottoman timber clapboard wall
+    b.two_plane_wall(36, 98, 94, 34, 54, "#B8CCB0", texture="wood", plinth=False, seed=34)
+    # Cream horizontal clapboard siding seams & carved corner pilasters
+    for sy in range(106, 150, 7):
+        b.rect(36, sy, 94, 0.8, "#6E8268", a=0.22)
+    b.rect(35, 98, 4.4, 54, "#F2EDE0")
+    b.rect(126, 98, 4.4, 54, "#E2DCce")
+    # Arched waterside kayikhane boathouse door (right front bay)
+    b.arch(100, 114, 22, 38, "#F2EDE0")
+    b.arch(102.2, 116.2, 17.6, 35.8, "#5A382C")
+    b.rect(110.4, 118, 1.2, 34, "#3A221A")
+    for hy in (126, 140):
+        b.rect(102.2, hy, 5.2, 1.2, "#2C1E1B")
+        b.rect(114.6, hy, 5.2, 1.2, "#2C1E1B")
+    # Lower arched Ottoman windows (left & center bays)
+    for wx in (46, 72):
+        b.cutout_window(
+            wx, 112, 20, 27, arched=True, mullions=False, day_tint="#3E5868",
+            lintel_col="#F2EDE0", sill_col="#F2EDE0", frame_col="#F2EDE0",
+            interior=_yali_interior,
+        )
+    # Brass waterfront sconce beside boathouse door
+    b.brass_sconce(97, 121, 3.3)
+    # Deep shadow cast underneath cantilevered upper cumba floor
+    b.eaves_shadow(28, 98, 144, 8)
+    # Sculpted curved Ottoman S-scroll brackets (elibogrunde) supporting cumba overhang
+    for bx in (34, 64, 94, 123):
+        b.path(
+            f"M{bx:.1f},98.0L{bx + 6.4:.1f},98.0L{bx + 6.4:.1f},111.0"
+            f"Q{bx + 5.6:.1f},106.0,{bx + 2.0:.1f},103.6Q{bx:.1f},101.6,{bx:.1f},98.0Z",
+            "#EAE2D2",
+        )
+    # Right side return scroll brace supporting upper overhang
+    b.path("M164,98L170,98L164,113Z", shade("#A6B49E", 0.30))
+    # Cantilevered upper cumba floor projecting wider in pistachio-sage clapboard
+    b.two_plane_wall(28, 52, 108, 36, 46, "#C8D8BC", texture="wood", plinth=False, seed=36)
+    for sy in range(60, 96, 7):
+        b.rect(28, sy, 108, 0.8, "#72866C", a=0.22)
+    # Crisp cream trim molding & pilasters framing cumba bay
+    b.rect(27, 95.8, 146, 3.2, "#F2EDE0", rx=0.6)
+    b.rect(27, 52, 4.2, 46, "#F4EFE4")
+    b.rect(132, 52, 4.2, 46, "#E2DCCE")
+    # Tall arched upper Ottoman windows with delicate cream kafes diamond grilles
+    for wx in (38, 63, 88, 112):
+        b.cutout_window(
+            wx, 60, 17, 29, arched=True, mullions=False, day_tint="#445E70",
+            lintel_col="#F4EFE4", sill_col="#F2EDE0", frame_col="#F4EFE4",
+            interior=_yali_interior,
+        )
+    # Recessed shaded side return windows (upper & lower)
+    for rwy, rwh in ((61, 26), (112, 24)):
+        b.arch(148, rwy, 12, rwh, "#2D3840", a=0.48)
+        b.arch(149, rwy + 1.0, 10, rwh - 2.0, "#384E5C")
+        b.arch(149.8, rwy + 1.8, 8.4, rwh - 3.6, grad=lin_grad(149, rwy, 149, rwy + rwh, "#F5CC82", "#C47836"), a=0.62, is_lit=True)
+        for is_l in (False, True):
+            b.rect(149, rwy + rwh * 0.48, 10, 1.0, "#DCD6CA", is_lit=is_l)
+        b.rect(147.6, rwy + rwh - 1.2, 12.8, 2.0, "#DCD6CA", rx=0.4)
+    # Wide overhanging Ottoman hipped terracotta barrel-tile roof + tucked white dentil cornice
+    b.cornice_dentils(30, 53.0, 140, 3.8, "#F2EDE0", hi="#FFFFFF", shadow_col="#2C2428", step=6.5, side_split_x=136)
+    b.poly([(14, 54.4), (96, 27), (144, 27), (138, 54.4)], grad=lin_grad(14, 27, 138, 54.4, "#B85E48", "#843C2E"))
+    b.poly([(138, 54.4), (144, 27), (185, 54.4)], shade("#7A362A", 0.34))
+    b.tile_roof_courses(96, 144, 27, 14, 138, 54.4, "#9E4C38", rows=4)
+    b.rect(94, 26, 52, 2.8, "#D47C62", rx=0.8)
+    # Wooden jetty mooring bollards on quay
+    for bx in (33, 127):
+        b.rect(bx, 150, 4.2, 8.2, "#5E3E2E", rx=0.8)
+        b.rect(bx - 0.8, 148.8, 5.8, 2.0, "#7C523E", rx=0.5)
+    # Graceful crescent-prow Ottoman kaik wooden rowboat floating squarely in Bosphorus water
+    b.path("M121,164.0Q143,172.0,167,163.5Q169,160.5,170,159.5Q163,164.1,143,164.1Q125,164.1,118,159.5Z", "#7E3E2C")
+    b.path("M119,160.5Q143,165.3,169,160.5L167,163.5Q143,168.5,121,163.7Z", "#C8A06E")
+    b.rect(139, 161.9, 8.0, 1.4, "#5A2E22")
+    # Thin rope tying kaik prow directly to right quay mooring bollard
+    b.beam(121, 162.0, 129, 154.0, 0.8, "#C6AC84", a=0.82)
     return b.to_dict()
 
 
