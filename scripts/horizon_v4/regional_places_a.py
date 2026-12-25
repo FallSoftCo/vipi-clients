@@ -8,26 +8,85 @@ from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_gra
 
 def _kyoto_machiya_teahouse() -> dict[str, Any]:
     b = BuildingCanvas("kyoto_machiya_teahouse", "Kyoto Machiya", "regional", ["urban", "suburban"], "JP", "cafe_bakery")
-    b.poly([(22, 92), (100, 62), (178, 92)], lit("#424B5A"))
-    b.poly([(100, 62), (178, 92), (154, 92), (100, 72)], shade("#2C3340"))
-    b.poly([(36, 56), (100, 32), (164, 56)], lit("#4A5364"))
-    b.two_plane_wall(36, 56, 94, 34, 34, "#5C453C", texture="wood", plinth=False, seed=4)
-    # Upper wooden koshi lattice screen
-    for lx in range(44, 124, 6):
-        b.rect(lx, 62, 2.4, 24, "#3C2C26")
-    b.two_plane_wall(36, 90, 94, 34, GROUND_Y - 90, "#4F3B34", texture="wood", seed=6)
-    b.eaves_shadow(36, 90, 128, 7)
-    b.rect(46, 114, 72, 46, "#F8EED6", rx=1.0)
-    b.rect(46, 114, 72, 46, "#FFE296", a=0.88, rx=1.0, is_lit=True)
-    for lx in range(52, 116, 8):
-        b.rect(lx, 114, 1.5, 46, "#463028", a=0.72)
-    # Split indigo noren curtains
-    for nx in (48, 72, 96):
-        b.rect(nx, 96, 20, 26, "#2D4264", rx=1.5)
-        b.ellipse(nx + 10, 108, 4.2, 4.2, "#FFF5E4", a=0.72)
-    b.chochin_lantern(38, 116, 9.5, 16.0)
-    b.chochin_lantern(126, 116, 9.5, 16.0)
-    b.steam(142, 34, 0.8)
+    # Small curling teakettle steam wisp rising behind roof
+    b.steam(136, 36, 0.72)
+    # Upper sweeping kawara-slate tiled roof with ridge beam & bronze onigawara caps
+    b.path("M20,58Q44,44,58,32L142,32Q156,44,180,58Q142,53,100,53Q58,53,20,58Z",
+           grad=lin_grad(20, 32, 180, 58, "#5A6578", "#2E3544"))
+    for rx in range(52, 152, 13):
+        b.rect(rx, 36, 1.6, 18, "#232936", a=0.42)
+    b.path("M56,32Q100,29,144,32L143,36.5Q100,33.5,57,36.5Z", "#3B4354")
+    for fx in (56, 144):
+        b.ellipse(fx, 33.5, 3.4, 3.8, "#3B4354")
+        b.ellipse(fx, 33.5, 1.3, 1.3, "#D8B058")
+    # Upper yakisugi smoked-cedar facade with warm backlit koshi lattice screen
+    b.two_plane_wall(34, 54, 96, 36, 36, "#5C4238", texture="wood", plinth=False, seed=4)
+    b.eaves_shadow(34, 54, 132, 5.5)
+    b.rect(42, 60, 80, 24, "#F6E8CC", rx=0.6)
+    b.rect(42, 60, 80, 24, grad=lin_grad(42, 60, 42, 84, "#FFE89E", "#E69642"), a=0.88, rx=0.6, is_lit=True)
+    for is_l in (False, True):
+        for lx in range(44, 122, 6):
+            b.rect(lx, 60, 2.2, 24, "#36251F", is_lit=is_l)
+        b.rect(42, 71.4, 80, 1.2, "#36251F", is_lit=is_l)
+        b.rect(42, 59.5, 80, 2.0, "#2E1F1A", is_lit=is_l)
+        b.rect(42, 82.8, 80, 2.2, "#2E1F1A", is_lit=is_l)
+    # Shaded right upper lattice window with recessed frame
+    b.rect(138.4, 60.4, 21.2, 21.2, "#2C1E1A", rx=0.8)
+    b.rect(140, 62, 18, 18, "#E8D8B8", rx=0.4)
+    b.rect(140, 62, 18, 18, "#FFD888", a=0.78, rx=0.6, is_lit=True)
+    for is_l in (False, True):
+        for lx in range(142, 158, 5):
+            b.rect(lx, 62, 1.6, 18, "#2C1E1A", is_lit=is_l)
+    # Lower projecting hisashi kawara-slate eave canopy
+    b.path("M14,96Q44,86,58,82L144,82Q158,86,184,96Q144,92,100,92Q56,92,14,96Z",
+           grad=lin_grad(14, 82, 184, 96, "#556074", "#2B3140"))
+    for rx in range(38, 166, 12):
+        b.rect(rx, 85, 1.4, 8.0, "#232936", a=0.40)
+    # Lower ground teahouse timber facade
+    b.two_plane_wall(34, 92, 96, 36, GROUND_Y - 92, "#4E3830", texture="wood", plinth=False, seed=6)
+    b.eaves_shadow(34, 92, 132, 6.5)
+    b.rect(34, 91.5, 132, 2.8, "#2C1D18")
+    # Copper rain-chain (kusari-doi) linked by dark bronze rod
+    b.rect(129.6, 94, 0.9, 69, "#3E2C22")
+    for ry in range(97, 160, 7):
+        b.ellipse(130, ry, 1.8, 2.2, "#9C7450")
+    # Luminous shoji sliding doors with razor-sharp kumiko lattice (BOTH day & night!)
+    b.rect(42, 114, 80, 50, "#F8EED8", rx=0.8)
+    b.rect(42, 114, 80, 50, grad=lin_grad(42, 114, 42, 164, "#FFF2C0", "#E8983E"), a=0.92, rx=0.8, is_lit=True)
+    for is_l in (False, True):
+        for lx in range(42, 123, 10):
+            b.rect(lx, 114, 1.4, 50, "#3F2B22", is_lit=is_l)
+        for ly in (129, 144):
+            b.rect(42, ly, 80, 1.3, "#3F2B22", is_lit=is_l)
+        b.rect(42, 155, 80, 9.0, "#5E3E2E", is_lit=is_l)
+    b.glow_halo(82, 138, 42, "#FFE088", "#E88E38", 0.30)
+    # Split indigo-dyed noren curtain panels with white mon family-crest circles (above mullions!)
+    b.rect(39, 98, 86, 2.2, "#2A1F1A")
+    for is_l in (False, True):
+        nc = "#243756" if not is_l else "#1F304A"
+        for nx in (44, 69, 94):
+            b.rect(nx, 100, 21.0, 22.0, nc, rx=1.2, is_lit=is_l)
+            b.ellipse(nx + 10.5, 110.5, 4.0, 4.0, "#F8F0E0", a=0.88 if not is_l else 0.78, is_lit=is_l)
+    # Stone plinth, threshold stepstone & tsukubai stone water basin beneath rain-chain
+    b.rect(34, 164, 132, 8.0, "#867E78")
+    b.ellipse(82, 169.5, 14.0, 3.6, "#BEB4A8")
+    b.ellipse(130, 168.0, 5.8, 3.8, "#9C948E")
+    b.ellipse(130, 166.0, 4.0, 1.7, "#6AA4B4")
+    # Twin hanging vermilion chochin paper lanterns
+    b.chochin_lantern(36, 116, 8.4, 14.0)
+    b.chochin_lantern(127, 116, 8.4, 14.0)
+    # Shaded side window with recessed frame & low teahouse wooden bench (shogi)
+    b.rect(137.4, 116.4, 23.2, 29.2, "#2C1E1A", rx=0.8)
+    b.rect(139, 118, 20, 26, "#E8D8B8", rx=0.4)
+    b.rect(139, 118, 20, 26, "#FFD888", a=0.82, rx=0.6, is_lit=True)
+    for is_l in (False, True):
+        b.rect(148.4, 118, 1.2, 26, "#34241E", is_lit=is_l)
+        b.rect(139, 130.5, 20, 1.2, "#34241E", is_lit=is_l)
+    b.rect(13, 159, 24, 3.2, "#7C5036", rx=0.6)
+    b.rect(15, 158, 20, 2.0, "#C4423A")
+    b.rect(16, 162.2, 2.2, 9.8, "#4A3022")
+    b.rect(32, 162.2, 2.2, 9.8, "#4A3022")
+    b.ellipse(23, 156.2, 2.8, 2.0, "#467062")  # matcha chawan bowl
     return b.to_dict()
 
 
