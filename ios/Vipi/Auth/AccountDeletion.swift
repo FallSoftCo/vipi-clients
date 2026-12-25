@@ -247,6 +247,8 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         try MessageSpeechCache.erase()
         CustomSoundStore.wipeAllCachedSoundFiles()
         MirrorLocalVault.shared.resetForAccountDeletion()
+        MeSpaceStore.wipeAllLocalData()
+        AloneTimeLocalStore.wipeAllLocalData()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {

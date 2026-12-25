@@ -16,6 +16,7 @@ DEFAULT_BASELINE_REL = Path("qa/quality/android-baseline.json")
 
 ALLOWED_SUBSYSTEMS = frozenset(
     {
+        "alonetime",
         "app",
         "auth",
         "backup",
@@ -23,7 +24,9 @@ ALLOWED_SUBSYSTEMS = frozenset(
         "crypto",
         "debug",
         "groups",
+        "horizon",
         "immersion",
+        "mebot",
         "media",
         "mirror",
         "notifications",
@@ -37,12 +40,9 @@ ALLOWED_SUBSYSTEMS = frozenset(
 # Pure JVM :core packages that do not correspond to an :app subsystem directory.
 PURE_CORE_ONLY_PACKAGES = frozenset(
     {
-        "alonetime",
         "broadcasts",
         "core",
         "etiquette",
-        "horizon",
-        "mebot",
         "mediaradio",
         "pronunciation",
         "quota",
@@ -50,29 +50,36 @@ PURE_CORE_ONLY_PACKAGES = frozenset(
     }
 )
 
-# Strictly acyclic layered DAG across ALL 15 Android :app subsystems (zero blind spots, zero cycle allow-lists).
+# Strictly acyclic layered DAG across ALL Android :app subsystems (zero blind spots, zero cycle allow-lists).
 # Clean edges strictly follow:
 #   debug (6) -> app (5) -> chat/groups (4) -> immersion (3d) ->
-#   auth/backup/media/notifications/speech (3c) -> transport (2) -> crypto/mirror/readings (1) -> ui (0)
+#   auth/backup/media/notifications/speech (3c) -> horizon (2d) -> alonetime (2c) -> mebot (2b) ->
+#   transport (2a) -> crypto/mirror/readings (1) -> ui (0)
 CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "ui": frozenset(),
     "crypto": frozenset(),
     "mirror": frozenset({"crypto", "ui"}),
     "readings": frozenset(),
     "transport": frozenset({"crypto"}),
+    "mebot": frozenset({"crypto", "ui"}),
+    "alonetime": frozenset({"mebot", "crypto", "ui"}),
+    "horizon": frozenset({"alonetime", "mebot", "crypto", "ui"}),
     "speech": frozenset({"readings", "transport", "crypto"}),
     "media": frozenset({"transport", "crypto", "ui"}),
     "backup": frozenset({"transport", "crypto", "ui"}),
     "notifications": frozenset({"transport", "crypto"}),
-    "auth": frozenset({"transport", "crypto", "mirror", "ui"}),
+    "auth": frozenset({"alonetime", "horizon", "mebot", "mirror", "transport", "crypto", "ui"}),
     "immersion": frozenset(
         {"readings", "speech", "media", "mirror", "transport", "crypto", "ui"}
     ),
     "chat": frozenset(
         {
+            "alonetime",
             "auth",
             "backup",
+            "horizon",
             "immersion",
+            "mebot",
             "media",
             "mirror",
             "notifications",
@@ -85,9 +92,12 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "groups": frozenset(
         {
+            "alonetime",
             "auth",
             "backup",
+            "horizon",
             "immersion",
+            "mebot",
             "media",
             "mirror",
             "notifications",
@@ -100,12 +110,15 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "app": frozenset(
         {
+            "alonetime",
             "auth",
             "backup",
             "chat",
             "crypto",
             "groups",
+            "horizon",
             "immersion",
+            "mebot",
             "media",
             "mirror",
             "notifications",
@@ -117,13 +130,16 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "debug": frozenset(
         {
+            "alonetime",
             "app",
             "auth",
             "backup",
             "chat",
             "crypto",
             "groups",
+            "horizon",
             "immersion",
+            "mebot",
             "media",
             "mirror",
             "notifications",
