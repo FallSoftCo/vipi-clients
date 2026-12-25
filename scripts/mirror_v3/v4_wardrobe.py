@@ -690,6 +690,97 @@ def _fit_bucket_hat(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def _fit_crossbody_messenger(s: SpeciesSpec) -> SpeciesFit:
+    """#07 Crossbody Messenger — cognac saddle-leather satchel, curved woven strap & brass hardware (0 strokes!)."""
+    cx = 128.0
+    sh = s.shoulder_hw
+    ny = s.neck_y
+    bx = cx + max(13.0, s.hip_hw - 16.0)
+    by = max(s.waist_y + 6.0, s.shoulder_y + 46.0)
+    bw, bh = 32.0, 26.0
+    if s.species_id in ("fennec_fox", "raven", "kingfisher"):
+        bw, bh = 28.0, 23.0
+
+    # Anchors for curved woven crossbody strap hugging collar-to-hip S-curve cleanly
+    sx0, sy0 = cx - max(14.0, min(s.neck_hw + 1.0, sh * 0.54)), ny + 1.5
+    mx, my = cx + 1.0, (sy0 + by) * 0.52 + 3.0
+    sx1, sy1 = bx + 3.6, by + 2.2
+    sw = 4.0  # Half-width of strap ribbon
+
+    def strap_ribbon(dx_off: float, dy_off: float, hw: float) -> str:
+        x0, y0 = sx0 + dx_off, sy0 + dy_off
+        xm, ym = mx + dx_off, my + dy_off
+        x1, y1 = sx1 + dx_off, sy1 + dy_off
+        # Approximate perpendicular normal of diagonal (~45 deg)
+        nx, ny_n = hw * 0.68, -hw * 0.73
+        return (
+            f"{move(x0 + nx, y0 + ny_n)} {quad(xm + nx, ym + ny_n, x1 + nx, y1 + ny_n)} "
+            f"{line(x1 - nx, y1 - ny_n)} {quad(xm - nx, ym - ny_n, x0 - nx, y0 - ny_n)} Z"
+        )
+
+    cog_hi, cog_mid, cog_lo = "#B47452", "#8E5538", "#613622"
+    flap_hi, flap_lo = "#BE7E5A", "#92573A"
+    dk = "#3B2014"
+    strap_hi, strap_lo = "#6E4634", "#4E3022"
+    brass_hi, brass_mid, brass_dk = "#ECC476", "#C48F40", "#734F1E"
+
+    # Bag body (front panel + darker depth gusset on right/bottom)
+    gusset_d = rounded_rect_d(bx + 2.0, by + 1.5, bw, bh, 6.0)
+    body_d = rounded_rect_d(bx, by, bw - 2.0, bh - 1.0, 5.5)
+    # Deep cast shadow under overhanging flap
+    flap_sh = (
+        f"{move(bx, by + 11.0)} {line(bx + bw - 2.0, by + 11.0)} "
+        f"{line(bx + bw - 2.0, by + 15.8)} {quad(bx + (bw - 2.0) * 0.5, by + 19.2, bx, by + 15.8)} Z"
+    )
+    # Curved overhanging saddle-leather messenger flap
+    flap_d = (
+        f"{move(bx - 1.0, by + 5.0)} {cubic(bx - 1.0, by - 1.0, bx + 4.0, by - 1.5, bx + 7.0, by - 1.5)} "
+        f"{line(bx + bw - 7.0, by - 1.5)} {cubic(bx + bw - 4.0, by - 1.5, bx + bw - 1.0, by - 1.0, bx + bw - 1.0, by + 5.0)} "
+        f"{line(bx + bw - 1.0, by + 11.5)} {quad(bx + (bw - 2.0) * 0.5, by + 16.5, bx - 1.0, by + 11.5)} Z"
+    )
+    flap_hi_d = (
+        f"{move(bx + 2.0, by + 2.2)} {quad(bx + bw * 0.45, by - 0.4, bx + bw - 5.0, by + 2.2)} "
+        f"{quad(bx + bw * 0.45, by + 3.6, bx + 2.0, by + 2.2)} Z"
+    )
+    # Twin vertical buckle straps + brass roller buckles
+    str_l = rounded_rect_d(bx + 5.5, by + 2.0, 4.2, 16.5, 1.4)
+    str_r = rounded_rect_d(bx + bw - 11.7, by + 2.0, 4.2, 16.5, 1.4)
+    bkl_l = rounded_rect_d(bx + 4.6, by + 11.8, 6.0, 5.2, 1.2)
+    bkl_r = rounded_rect_d(bx + bw - 12.6, by + 11.8, 6.0, 5.2, 1.2)
+    bkl_in = f"{rounded_rect_d(bx + 5.9, by + 13.0, 3.4, 2.8, 0.7)} {rounded_rect_d(bx + bw - 11.3, by + 13.0, 3.4, 2.8, 0.7)}"
+    # Mid-chest brass strap adjuster slider
+    adj_x = sx0 + (sx1 - sx0) * 0.34
+    adj_y = sy0 + (sy1 - sy0) * 0.34 + 1.0
+    adj_d = rounded_rect_d(adj_x - 4.5, adj_y - 3.6, 9.0, 7.2, 1.6)
+    adj_in = rounded_rect_d(adj_x - 2.6, adj_y - 1.8, 5.2, 3.6, 0.8)
+    # Side brass D-ring connecting strap cleanly to bag upper-left corner
+    dring_d = ellipse_d(bx + 2.2, by + 2.0, 4.2, 3.2)
+    dring_in = ellipse_d(bx + 2.2, by + 2.0, 2.0, 1.5)
+    # Small embossed saddle seam / edge glint on lower front pocket
+    pocket_lip = rounded_rect_d(bx + 4.0, by + 19.6, bw - 10.0, 1.8, 0.9)
+
+    return SpeciesFit(paths=[
+        Prim(d=strap_ribbon(1.5, 3.2, sw + 0.6), fill="#2A1812", opacity=0.22, bone_id="torso"),
+        Prim(d=strap_ribbon(0.0, 0.0, sw), grad=lin_grad(sx0, sy0, sx1, sy1, strap_hi, strap_lo), bone_id="torso"),
+        Prim(d=strap_ribbon(-0.8, -0.8, 1.0), fill="#9A6D54", opacity=0.45, bone_id="torso"),
+        Prim(d=adj_d, grad=lin_grad(adj_x - 4, adj_y - 3, adj_x + 4, adj_y + 3, brass_hi, brass_dk), bone_id="torso"),
+        Prim(d=adj_in, fill=strap_lo, bone_id="torso"),
+        Prim(d=dring_d, fill=brass_mid, bone_id="torso"),
+        Prim(d=dring_in, fill=strap_lo, bone_id="torso"),
+        Prim(d=gusset_d, fill=dk, bone_id="torso"),
+        Prim(d=body_d, grad=lin_grad(bx, by, bx + bw, by + bh, cog_hi, cog_mid, cog_lo), bone_id="torso"),
+        Prim(d=pocket_lip, fill=cog_lo, opacity=0.65, bone_id="torso"),
+        Prim(d=flap_sh, fill=dk, opacity=0.48, bone_id="torso"),
+        Prim(d=flap_d, grad=lin_grad(bx, by, bx + bw, by + 16, flap_hi, flap_lo), bone_id="torso"),
+        Prim(d=flap_hi_d, fill=CREAM_HI, opacity=0.20, bone_id="torso"),
+        Prim(d=str_l, fill=strap_lo, bone_id="torso"),
+        Prim(d=str_r, fill=strap_lo, bone_id="torso"),
+        Prim(d=bkl_l, grad=lin_grad(bx + 4, by + 11, bx + 11, by + 17, brass_hi, brass_mid), bone_id="torso"),
+        Prim(d=bkl_r, grad=lin_grad(bx + bw - 13, by + 11, bx + bw - 6, by + 17, brass_hi, brass_mid), bone_id="torso"),
+        Prim(d=bkl_in, fill=strap_lo, bone_id="torso"),
+    ])
+
+
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
@@ -759,10 +850,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.append(PartDef("chunky_sneakers", "Chunky Sneakers", "shoes", "foot_l", (128, 308), sneaker_fits["red_fox"].paths or [], base_z=39, biome="urban", species_fits=sneaker_fits))
     bucket_fits = {s.species_id: _fit_bucket_hat(s) for s in ALL_SPECIES}
     parts.append(PartDef("bucket_hat", "Bucket Hat", "headwear", "headwear", (128, 72), bucket_fits["red_fox"].paths or [], base_z=150, biome="urban", species_fits=bucket_fits))
-    parts.append(PartDef("crossbody_messenger", "Crossbody Messenger", "outfit_outer", "torso", (128, 210), [
-        Prim(d=f"{move(cx - 28, 162)} {line(cx + 28, 232)}", stroke="#6E4634", sw=5.5),
-        Prim(d=rounded_rect_d(cx + 12, 224, 30, 24, 6), fill="#8C5942"),
-    ], base_z=56, biome="urban"))
+    messenger_fits = {s.species_id: _fit_crossbody_messenger(s) for s in ALL_SPECIES}
+    parts.append(PartDef("crossbody_messenger", "Crossbody Messenger", "outfit_outer", "torso", (128, 210), messenger_fits["red_fox"].paths or [], base_z=56, biome="urban", species_fits=messenger_fits))
 
     # --- CULTURAL & PROPS ---
     parts.append(PartDef("kimono_haori", "Kimono Haori", "outfit_outer", "torso", (128, 210), _rect_garment("#58627E", "#424B66", "#2E354C", hem_y=266, hw=40) + [
