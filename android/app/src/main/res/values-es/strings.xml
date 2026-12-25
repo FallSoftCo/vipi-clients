@@ -1874,4 +1874,38 @@
     <string name="atlas_dest_share_target">Compartir en Vipi</string>
     <string name="atlas_parcels_title">Paquetes archivados</string>
     <string name="atlas_parcels_subtitle">Novedades mensuales del primer viernes que puedes volver a abrir cuando quieras.</string>
+
+    <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">Horizonte vivo, cielo tranquilo</string>
+    <string name="horizon_canvas_live_a11y">Horizonte vivo, %1$d amigos cerca</string>
+    <string name="horizon_sanctuary_a11y">Cielo de santuario en Tiempo a solas</string>
+    <string name="horizon_sun_lamp_a11y">Lámpara solar, rutina a las %1$s. Arrastra o ajusta para cambiar tu rutina.</string>
+    <string name="horizon_moon_lamp_a11y">Lámpara lunar, rutina tranquila a las %1$s. Arrastra o ajusta para cambiar tu rutina.</string>
+    <string name="horizon_lamp_action_earlier">Adelantar rutina 30 minutos</string>
+    <string name="horizon_lamp_action_later">Retrasar rutina 30 minutos</string>
+    <string name="horizon_peer_orb_a11y">%1$s en %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s en %2$s, walkie listo</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d transmisiones nuevas esperando</string>
+    <string name="horizon_held_pebble_a11y">%1$d alertas silenciosas retenidas. Toca para ver</string>
+    <string name="horizon_wayfinder_shimmer_a11y">Trayecto con %1$d minutos de retraso. Toca para abrir Wayfinder</string>
+    <string name="horizon_place_home">Casa</string>
+    <string name="horizon_place_office">Estudio y trabajo</string>
+    <string name="horizon_place_cafe">Café y panadería</string>
+    <string name="horizon_place_park">Parque</string>
+    <string name="horizon_place_library">Biblioteca</string>
+    <string name="horizon_place_gym">Gimnasio y piscina</string>
+    <string name="horizon_place_transit">Transporte</string>
+    <string name="horizon_place_market">Mercado</string>
+    <string name="horizon_place_airport">Viaje</string>
+    <string name="horizon_place_sleeping">Descansando</string>
+    <string name="horizon_parcel_badge_unwrap">Abrir</string>
+    <string name="horizon_parcel_badge_a11y">Paquete del primer viernes: %1$s. Toca dos veces para abrir</string>
+    <string name="horizon_parcel_try_subtitle">%1$d novedades rápidas para probar · menos de 60 s</string>
+    <string name="horizon_parcel_card_step">%1$d de %2$d</string>
+    <string name="horizon_parcel_try_action">Pruébalo aquí</string>
+    <string name="horizon_parcel_tried_badge">Probado</string>
+    <string name="horizon_parcel_dismiss_later">Archivar para después</string>
+    <string name="horizon_parcel_next_card">Siguiente tarjeta</string>
+    <string name="horizon_parcel_done_action">Listo</string>
+    <string name="horizon_parcel_archived_note">Archivado en silencio en Yo y Atlas</string>
 </resources>

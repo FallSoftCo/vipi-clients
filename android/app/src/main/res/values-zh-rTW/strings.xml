@@ -1857,4 +1857,38 @@
     <string name="atlas_dest_share_target">捷徑分享</string>
     <string name="atlas_parcels_title">已封存月度禮盒</string>
     <string name="atlas_parcels_subtitle">每月首個週五發佈的功能禮盒，隨時都可重新體驗。</string>
+
+    <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">動態天際線，寧靜天空</string>
+    <string name="horizon_canvas_live_a11y">動態天際線，%1$d 位好友在線</string>
+    <string name="horizon_sanctuary_a11y">獨處時光靜謐天空</string>
+    <string name="horizon_sun_lamp_a11y">太陽燈，作息時間 %1$s。拖曳或調整以變更作息。</string>
+    <string name="horizon_moon_lamp_a11y">月亮燈，靜謐作息 %1$s。拖曳或調整以變更作息。</string>
+    <string name="horizon_lamp_action_earlier">將作息提前 30 分鐘</string>
+    <string name="horizon_lamp_action_later">將作息延後 30 分鐘</string>
+    <string name="horizon_peer_orb_a11y">%1$s 在 %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s 在 %2$s，對講就緒</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d 則新動態待查看</string>
+    <string name="horizon_held_pebble_a11y">%1$d 則靜默暫存提醒。輕點預覽</string>
+    <string name="horizon_wayfinder_shimmer_a11y">通勤延誤 %1$d 分鐘。輕點開啟 Wayfinder</string>
+    <string name="horizon_place_home">家</string>
+    <string name="horizon_place_office">工作室與辦公</string>
+    <string name="horizon_place_cafe">咖啡館與烘焙坊</string>
+    <string name="horizon_place_park">公園</string>
+    <string name="horizon_place_library">圖書館</string>
+    <string name="horizon_place_gym">健身房與泳池</string>
+    <string name="horizon_place_transit">大眾運輸</string>
+    <string name="horizon_place_market">市集</string>
+    <string name="horizon_place_airport">旅途</string>
+    <string name="horizon_place_sleeping">休息中</string>
+    <string name="horizon_parcel_badge_unwrap">拆開</string>
+    <string name="horizon_parcel_badge_a11y">每月首個週五禮盒：%1$s。點兩下拆開</string>
+    <string name="horizon_parcel_try_subtitle">%1$d 項快速體驗 · 不到 60 秒</string>
+    <string name="horizon_parcel_card_step">%1$d / %2$d</string>
+    <string name="horizon_parcel_try_action">在此試用</string>
+    <string name="horizon_parcel_tried_badge">已體驗</string>
+    <string name="horizon_parcel_dismiss_later">稍後在封存中查看</string>
+    <string name="horizon_parcel_next_card">下一張</string>
+    <string name="horizon_parcel_done_action">完成</string>
+    <string name="horizon_parcel_archived_note">已靜默封存至「我」與全覽圖譜</string>
 </resources>

@@ -1874,4 +1874,38 @@
     <string name="atlas_dest_share_target">Lengo la Kushiriki</string>
     <string name="atlas_parcels_title">Vifurushi Vilivyohifadhiwa</string>
     <string name="atlas_parcels_subtitle">Matoleo ya kila Ijumaa ya kwanza ya mwezi unayoweza kuyatembelea tena wakati wowote.</string>
+
+    <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">Upeo Hai, anga tulivu</string>
+    <string name="horizon_canvas_live_a11y">Upeo Hai, marafiki %1$d wapo</string>
+    <string name="horizon_sanctuary_a11y">Anga tulivu la Wakati wa Pekee</string>
+    <string name="horizon_sun_lamp_a11y">Taa ya jua, ratiba saa %1$s. Buruta au rekebisha kubadili ratiba yako.</string>
+    <string name="horizon_moon_lamp_a11y">Taa ya mwezi, ratiba tulivu saa %1$s. Buruta au rekebisha kubadili ratiba yako.</string>
+    <string name="horizon_lamp_action_earlier">Rudisha ratiba nyuma kwa dakika 30</string>
+    <string name="horizon_lamp_action_later">Sogeza ratiba mbele kwa dakika 30</string>
+    <string name="horizon_peer_orb_a11y">%1$s yupo %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s yupo %2$s, tayari kwa walkie</string>
+    <string name="horizon_broadcast_cluster_a11y">Matangazo mapya %1$d yanasubiri</string>
+    <string name="horizon_held_pebble_a11y">Arifa tulivu %1$d zimehifadhiwa. Gusa kuchungulia</string>
+    <string name="horizon_wayfinder_shimmer_a11y">Safari imechelewa dakika %1$d. Gusa kufungua Wayfinder</string>
+    <string name="horizon_place_home">Nyumbani</string>
+    <string name="horizon_place_office">Studio na Kazini</string>
+    <string name="horizon_place_cafe">Mgahawa naoka</string>
+    <string name="horizon_place_park">Bustani</string>
+    <string name="horizon_place_library">Maktaba</string>
+    <string name="horizon_place_gym">Ukumbi wa mazoezi</string>
+    <string name="horizon_place_transit">Usafiri</string>
+    <string name="horizon_place_market">Soko</string>
+    <string name="horizon_place_airport">Safarini</string>
+    <string name="horizon_place_sleeping">Anapumzika</string>
+    <string name="horizon_parcel_badge_unwrap">Fungua</string>
+    <string name="horizon_parcel_badge_a11y">Kifurushi cha Ijumaa ya Kwanza: %1$s. Gusa mara mbili kufungua</string>
+    <string name="horizon_parcel_try_subtitle">Mambo %1$d ya kujaribu haraka · chini ya sekunde 60</string>
+    <string name="horizon_parcel_card_step">%1$d kati ya %2$d</string>
+    <string name="horizon_parcel_try_action">Jaribu hapa</string>
+    <string name="horizon_parcel_tried_badge">Imejaribiwa</string>
+    <string name="horizon_parcel_dismiss_later">Hifadhi kwa baadaye</string>
+    <string name="horizon_parcel_next_card">Kadi inayofuata</string>
+    <string name="horizon_parcel_done_action">Tayari</string>
+    <string name="horizon_parcel_archived_note">Imehifadhiwa kimya katika Mimi na Atlasi</string>
 </resources>

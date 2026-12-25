@@ -397,6 +397,8 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/me-bot-intents-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/etiquette-vectors-v1.json
+        buildPhase: resources
       - path: ../qa/protocol/alone-time-vectors-v1.json
         buildPhase: resources
     dependencies:
