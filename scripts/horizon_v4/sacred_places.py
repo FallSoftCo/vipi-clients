@@ -311,27 +311,88 @@ def _heritage_synagogue() -> dict[str, Any]:
 
 def _hindu_mandir() -> dict[str, Any]:
     b = BuildingCanvas("hindu_mandir", "Mandir", "sacred", ["rural", "urban", "suburban"], "IN", "park")
-    # Sculpted stepped warm sandstone shikhara spire
-    tiers = [
-        (68, 102, 64, 16, "#DF9E68"),
-        (74, 86, 52, 16, "#E6A872"),
-        (80, 70, 40, 16, "#D8925C"),
-        (86, 54, 28, 16, "#E2A26C"),
-        (91, 40, 18, 14, "#CC8450"),
-    ]
-    for tx, ty, tw, th, col in tiers:
-        b.rect(tx, ty, tw, th, grad=lin_grad(tx, ty, tx + tw, ty, lit(col), shade(col)), rx=3.0)
-        b.rect(tx + 4, ty + th - 3.5, tw - 8, 2.5, "#8E4E34", a=0.35)
-    # Amalaka crown & saffron pennant
-    b.ellipse(100, 36, 11, 5, "#D9AE52")
-    b.rect(99, 14, 2.0, 22, "#B88438")
-    b.poly([(101, 15), (120, 20), (101, 27)], "#E87A38")
-    # Mandapa columned sanctum pavilion base
-    b.two_plane_wall(40, 118, 96, 24, GROUND_Y - 118, "#E2B284", texture="stone", seed=61)
-    b.eaves_shadow(40, 118, 120, 6)
-    for cx in (48, 68, 108, 128):
-        b.rect(cx, 124, 6.5, 42, "#C88E60")
-    b.arch(80, 126, 24, 46, "#5C3028")
-    b.ellipse(92, 148, 10, 14, "#FFE69C", a=0.84, is_lit=True)
-    b.foliage(26, 158, 12, 12, "#466842", "#6C9458", "#A4C680", blossom="#F4B444")
+    # Graceful Nagara parabolic carved sandstone shikhara main spire (exact Bezier edge helper)
+    def _shik_x(y: float) -> tuple[float, float]:
+        # Solve quadratic Bezier y(t) for Q(118, 74, 40) -> t in [0, 1] bottom-to-top
+        # y = 118*(1-t)^2 + 2*74*(1-t)*t + 40*t^2 = 118 - 88*t + 10*t^2
+        a_c, b_c, c_c = 10.0, -88.0, 118.0 - y
+        disc = max(0.0, b_c * b_c - 4.0 * a_c * c_c)
+        t = (-b_c - math.sqrt(disc)) / (2.0 * a_c)
+        lx = 66.0 * (1 - t) ** 2 + 2 * 70.0 * (1 - t) * t + 85.0 * t ** 2
+        return lx, 194.0 - lx
+
+    b.path("M66,118Q70,74,85,40L109,40Q124,74,128,118Z", grad=lin_grad(66, 40, 128, 118, "#E8A870", "#AA6840"))
+    # Central projecting bhadra relief spine giving authentic Nagara depth
+    b.path("M85,118Q87,74,92,40L102,40Q107,74,109,118Z", grad=lin_grad(85, 40, 109, 118, "#F2BA84", "#C47C4E"), a=0.72)
+    # Curved vertical stone flutes following parabolic shikhara contour
+    for u in (0.16, 0.34, 0.50, 0.66, 0.84):
+        for idx in range(6):
+            y0, y1 = 117.0 - idx * 12.6, 117.0 - (idx + 1) * 12.6
+            l0, r0 = _shik_x(y0)
+            l1, r1 = _shik_x(y1)
+            b.beam(l0 + (r0 - l0) * u, y0, l1 + (r1 - l1) * u, y1, 1.5, "#FCE0BA" if u < 0.5 else "#8E4E2E", a=0.42)
+    # Horizontal carved bhumi cornice strata matched edge-to-edge to spire profile
+    for sy in (52.0, 64.0, 76.0, 88.0, 100.0, 111.0):
+        lx, rx = _shik_x(sy)
+        b.rect(lx - 1.1, sy, (rx - lx) + 2.2, 2.4, "#8F5232", a=0.58, rx=0.6)
+        b.rect(lx - 1.1, sy - 1.2, (rx - lx) + 2.2, 1.3, "#FBE0B8", a=0.68, rx=0.5)
+    # Flanking subsidiary urushringa miniature turret spires with carved tier notches
+    for side in (-1.0, 1.0):
+        ux = 97.0 + side * 26.8
+        col = "#DE9B64" if side < 0 else "#AE6D44"
+        b.path(f"M{ux - 9.0:.1f},118.0Q{ux - 7.4:.1f},92.0,{ux:.1f},73.0Q{ux + 7.4:.1f},92.0,{ux + 9.0:.1f},118.0Z", col)
+        b.path(f"M{ux - 9.0:.1f},118.0Q{ux - 7.4:.1f},92.0,{ux:.1f},73.0L{ux:.1f},118.0Z", "#F2BE8A", a=0.35 if side < 0 else 0.14)
+        for ty, tw in ((86.0, 10.6), (97.0, 14.0), (108.0, 16.4)):
+            b.rect(ux - tw * 0.5, ty, tw, 1.5, "#8C5030", a=0.50, rx=0.4)
+            b.rect(ux - tw * 0.5, ty - 0.9, tw, 0.9, "#F6D4A8", a=0.52)
+        b.ellipse(ux, 71.5, 4.6, 2.3, "#D9AE52")
+        b.ellipse(ux, 67.9, 1.7, 2.3, "#E8C468")
+    # Ribbed stone amalaka crown disc, golden kalasha finial & fluttering saffron dhwaja pennant
+    b.ellipse(97.0, 38.0, 13.0, 5.4, "#D9AE52")
+    for rx in (-8.0, -4.0, 0.0, 4.0, 8.0):
+        b.rect(97.0 + rx - 0.6, 33.4, 1.2, 9.2, "#926624", a=0.48)
+    b.ellipse(97.0, 30.8, 3.6, 3.8, "#E8C468")
+    b.rect(96.0, 11.5, 2.0, 19.5, "#B88438")
+    b.path("M98.0,12.6Q109.5,10.2,120.0,16.8Q109.0,20.4,98.0,23.2Z", "#E87234")
+    b.path("M98.0,12.6Q107.0,11.6,115.0,15.6L98.0,17.0Z", "#F89A54", a=0.42)
+    # Mandapa pillared sandstone sanctum pavilion & raised carved jagati plinth
+    b.two_plane_wall(40, 118, 98, 24, GROUND_Y - 118, "#E2B284", texture="stone", plinth=False, seed=61)
+    # Projecting carved chhajja eave molding trimmed cleanly to wall + drop shadow
+    b.cornice_dentils(37, 115, 128, 4.8, "#C98E5C", hi="#F2C89C", shadow_col="#3B2420", step=6.4, side_split_x=138)
+    b.eaves_shadow(40, 119.8, 122, 5.2)
+    # Carved stepped stone pillars framing mandapa porch
+    for cx in (46, 68, 108, 128):
+        b.rect(cx, 122, 6.8, 40, grad=lin_grad(cx, 122, cx + 6.8, 122, "#F2C89C", "#A86E48"))
+        b.rect(cx + 1.4, 125.2, 1.0, 34.0, "#FCE2C0", a=0.38)
+        b.rect(cx - 1.2, 122, 9.2, 3.2, "#E8BA8C", rx=0.5)
+        b.rect(cx - 1.2, 159.4, 9.2, 3.0, "#C98E5C", rx=0.5)
+    # Deep recessed sanctum doorway glowing warm golden oil-lamp (diya) radiance!
+    b.arch(79, 125, 24, 38, "#4B2620")
+    b.glow_halo(91, 146, 19.0, "#FFE8A4", "#E88238", 0.54)
+    b.arch(82, 129, 18, 34, grad=lin_grad(82, 129, 82, 163, "#5E2E26", "#D9823C"))
+    b.arch(83.2, 131, 15.6, 32, grad=lin_grad(83, 131, 83, 163, "#FFE8A0", "#F0983A"), a=0.82, is_lit=True)
+    # Warm diya glow spill across top ceremonial step in Blue Hour
+    b.ellipse(91.0, 164.2, 13.0, 2.8, "#FFD884", a=0.32, is_lit=True)
+    # Pair of glowing oil-lamp flames & hanging brass temple bell inside sanctum doorway
+    for is_l in (False, True):
+        b.rect(90.5, 128.4, 1.0, 6.2, "#38201B", is_lit=is_l)
+        b.poly([(88.2, 137.8), (90.0, 134.0), (92.0, 134.0), (93.8, 137.8)], "#D9AE54" if not is_l else "#4E3022", is_lit=is_l)
+    for dx_l in (86.4, 95.6):
+        b.ellipse(dx_l, 161.2, 1.8, 0.9, "#6E3824")
+        b.ellipse(dx_l, 159.4, 0.9, 1.7, "#FFF4C2", a=0.95, is_lit=True)
+    # Festive orange & saffron marigold toran garland on dark-green mango-leaf cord
+    b.path("M75,123.6Q91,128.8,107,123.6L107,125.0Q91,130.0,75,125.0Z", "#3B6238")
+    for mx, my in ((76, 124.2), (81, 126.0), (86, 127.0), (91, 127.4), (96, 127.0), (101, 126.0), (106, 124.2)):
+        b.ellipse(mx, my, 2.1, 1.9, "#F4A638" if int(mx) % 2 == 0 else "#E86C34")
+    # Shaded right return wall carved blind-arch niche
+    b.arch(144, 130, 12, 22, "#7C5642", a=0.58)
+    b.arch(146, 133, 8, 19, "#4E342A", a=0.65)
+    # Raised granite jagati terrace plinth & central ceremonial stone steps
+    b.rect(36, 162, 102, 10, "#B89A7E")
+    b.rect(138, 162, 26, 10, "#947A64")
+    b.rect(76, 162, 30, 10, "#DCC2A6")
+    for sy in (165.4, 168.6):
+        b.rect(76, sy, 30, 1.1, "#8A7058", a=0.52)
+    # Anchored marigold terracotta planter flanking left steps
+    b.potted_plant(27.5, GROUND_Y, pot_w=12.6, pot_h=11.0, pot_col="#BE6040", deep_col="#3B603A", mid_col="#608E52", lit_col="#9EC478", blossom="#F4A838", seed=46)
     return b.to_dict()
