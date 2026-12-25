@@ -62,6 +62,8 @@ internal abstract class V2GrammarPackEngine(
         GrammarBoundedCache<String, Map<String, String>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
 
     private val hasIsColloquialColumn: Boolean = detectColumn("lexicon", "is_colloquial")
+    private val hasUsageNotesColumn: Boolean = detectColumn("lexicon", "usage_notes")
+    private val hasReadingNormColumn: Boolean = detectColumn("lexicon", "reading_norm")
     private val hasWordFreqTable: Boolean = detectTable("word_freq")
     private val inflFreqCache =
         GrammarBoundedCache<String, List<GrammarInflRow>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
@@ -204,6 +206,88 @@ internal abstract class V2GrammarPackEngine(
             arrayOf(norm),
             "w5:$lang:$norm",
         )
+
+    protected fun queryLexSea(norm: String): List<GrammarLexRow> {
+        val usageOrder =
+            if (hasUsageNotesColumn) "CASE WHEN usage_notes != '' THEN 0 ELSE 1 END, " else ""
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 ${usageOrder}CASE WHEN pos IN ('noun','verb','adj') THEN 0 ELSE 1 END,
+                 freq_rank ASC
+               LIMIT 8""",
+            arrayOf(norm),
+            "sea:$lang:$norm",
+        )
+    }
+
+    protected fun queryLexByReadingNorm(norm: String): List<GrammarLexRow> {
+        if (!hasReadingNormColumn) return emptyList()
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE reading_norm = ?
+               ORDER BY freq_rank ASC
+               LIMIT 5""",
+            arrayOf(norm),
+            "rn:$lang:$norm",
+        )
+    }
+
+    protected fun queryLexWave6(norm: String, closedFreqCap: Int = 0): List<GrammarLexRow> {
+        val closedOrder =
+            if (closedFreqCap > 0) {
+                "CASE WHEN pos IN ('prep','conj','pron','det','part') AND freq_rank <= $closedFreqCap THEN 0 ELSE 1 END, "
+            } else {
+                ""
+            }
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'letter %' OR short_gloss LIKE 'The % letter%' THEN 2 ELSE 0 END,
+                 ${closedOrder}freq_rank ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "w6:$lang:$closedFreqCap:$norm",
+        )
+    }
+
+    protected fun loadSingleWordKnownRoots(
+        includeInflectionLemmas: Boolean = false
+    ): MutableSet<String> {
+        val out = HashSet<String>(4096)
+        support.backend
+            .rawQuery("SELECT DISTINCT surf_norm FROM lexicon WHERE surf_norm NOT LIKE '% %'", null)
+            .use { c ->
+                while (c.moveToNext()) {
+                    val v = c.getString(0)
+                    if (v.isNotEmpty()) out += v
+                }
+            }
+        if (includeInflectionLemmas) {
+            support.backend.rawQuery("SELECT DISTINCT lemma FROM inflections", null).use { c ->
+                while (c.moveToNext()) {
+                    val v = c.getString(0).lowercase(java.util.Locale.ROOT)
+                    if (v.isNotEmpty()) out += v
+                }
+            }
+        }
+        return out
+    }
+
+    protected fun loadMultiWordLexiconNorms(): Set<String> {
+        val out = HashSet<String>(2048)
+        support.backend
+            .rawQuery("SELECT DISTINCT surf_norm FROM lexicon WHERE surf_norm LIKE '% %'", null)
+            .use { c ->
+                while (c.moveToNext()) {
+                    val v = c.getString(0)
+                    if (v.isNotEmpty()) out += v
+                }
+            }
+        return out
+    }
 
     protected fun queryInflByFreq(norm: String, limit: Int = 18): List<GrammarInflRow> {
         if (!hasWordFreqTable) return queryInfl(norm, limit = limit)

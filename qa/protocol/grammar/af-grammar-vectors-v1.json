@@ -1,0 +1,909 @@
+{
+  "schema": "vipi-af-grammar-vectors-v1",
+  "language": "af",
+  "vectors": [
+    {
+      "name": "af_double_negation_brace",
+      "input": "Ek praat nie Frans nie, en ek het geen tyd nie.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "double_negation_af",
+        "double_negation_af"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ek",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ek",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "praat",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "praat",
+          "pos": "verb",
+          "short_gloss": "talk",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nie",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "nie",
+          "pos": "part",
+          "short_gloss": "not (negation brace)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Frans",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "Frans",
+          "pos": "adj",
+          "short_gloss": "French",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nie",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "nie",
+          "pos": "part",
+          "short_gloss": "not (negation brace)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ek",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ek",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "het",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "het",
+          "pos": "aux",
+          "short_gloss": "have / has (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "geen",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "geen",
+          "pos": "det",
+          "short_gloss": "no / not any",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tyd",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "tyd",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nie",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "nie",
+          "pos": "part",
+          "short_gloss": "not (negation brace)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 46,
+          "end_utf16": 47
+        }
+      ]
+    },
+    {
+      "name": "af_het_ge_past_and_sal_future",
+      "input": "Ek het gister gewerk en die boek gelees; môre sal ons vroeg begin.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "het_ge_past_af",
+        "sal_future_af"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ek",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ek",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "het",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "het",
+          "pos": "aux",
+          "short_gloss": "have / has (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gister",
+          "start_utf16": 7,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "gister",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gewerk",
+          "start_utf16": 14,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "werk",
+          "pos": "verb",
+          "short_gloss": "worked",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "die",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "die",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "boek",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "boek",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gelees",
+          "start_utf16": 33,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "lees",
+          "pos": "verb",
+          "short_gloss": "read (past)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "môre",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "môre",
+          "pos": "adv",
+          "short_gloss": "tomorrow / morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sal",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "sal",
+          "pos": "aux",
+          "short_gloss": "will / shall",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ons",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "ons",
+          "pos": "pron",
+          "short_gloss": "we / us / our",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vroeg",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "vroeg",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "begin",
+          "start_utf16": 60,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "begin",
+          "pos": "verb",
+          "short_gloss": "begin",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 65,
+          "end_utf16": 66
+        }
+      ]
+    },
+    {
+      "name": "af_diminutives_compounds_se",
+      "input": "My vriend se hondjie wag by die koffiewinkel vir ’n koppie koffie en ’n bietjie rus.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "possessive_se_af",
+        "diminutive_af",
+        "compound_noun_af",
+        "diminutive_af",
+        "diminutive_af"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "My",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "my",
+          "pos": "pron",
+          "short_gloss": "me / my",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vriend",
+          "start_utf16": 3,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "vriend",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "part",
+          "short_gloss": "’s (possessive linker)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hondjie",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "hond",
+          "pos": "noun",
+          "short_gloss": "dog",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "wag",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "wag",
+          "pos": "noun",
+          "short_gloss": "guard",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "by",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "by",
+          "pos": "prep",
+          "short_gloss": "at / near / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "die",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "die",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "koffiewinkel",
+          "start_utf16": 32,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "koffiewinkel",
+          "pos": "noun",
+          "short_gloss": "coffee shop",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vir",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "vir",
+          "pos": "prep",
+          "short_gloss": "for / [anim. obj.]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "’n",
+          "start_utf16": 49,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "'n",
+          "pos": "det",
+          "short_gloss": "a / an",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "koppie",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "koppie",
+          "pos": "noun",
+          "short_gloss": "cup (dim.) / small hill",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "koffie",
+          "start_utf16": 59,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "koffie",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 66,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "’n",
+          "start_utf16": 69,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "'n",
+          "pos": "det",
+          "short_gloss": "a / an",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bietjie",
+          "start_utf16": 72,
+          "end_utf16": 79,
+          "resolved": true,
+          "lemma": "bietjie",
+          "pos": "noun",
+          "short_gloss": "a little bit (dim.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rus",
+          "start_utf16": 80,
+          "end_utf16": 83,
+          "resolved": true,
+          "lemma": "rus",
+          "pos": "verb",
+          "short_gloss": "rest",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 83,
+          "end_utf16": 84
+        }
+      ]
+    },
+    {
+      "name": "af_passive_besig_sep",
+      "input": "Die brief is gister gestuur, sy het my opgebel en ek is nou besig om te kook.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "passive_voice_af",
+        "het_ge_past_af",
+        "besig_progressive_af"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Die",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "die",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "brief",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "brief",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "is",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "wees",
+          "pos": "aux",
+          "short_gloss": "am / is / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gister",
+          "start_utf16": 13,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "gister",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gestuur",
+          "start_utf16": 20,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "stuur",
+          "pos": "verb",
+          "short_gloss": "sent",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "sy",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "sy",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "het",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "het",
+          "pos": "aux",
+          "short_gloss": "have / has (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "my",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "my",
+          "pos": "pron",
+          "short_gloss": "me / my",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "opgebel",
+          "start_utf16": 39,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "opbel",
+          "pos": "verb",
+          "short_gloss": "called up",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ek",
+          "start_utf16": 50,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "ek",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "is",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "wees",
+          "pos": "aux",
+          "short_gloss": "am / is / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nou",
+          "start_utf16": 56,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "nou",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "besig",
+          "start_utf16": 60,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "besig",
+          "pos": "adj",
+          "short_gloss": "busy / -ing (prog.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "om",
+          "start_utf16": 66,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "om",
+          "pos": "prep",
+          "short_gloss": "around / at / in order",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "te",
+          "start_utf16": 69,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "part",
+          "short_gloss": "to (inf.) / too",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kook",
+          "start_utf16": 72,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "kook",
+          "pos": "verb",
+          "short_gloss": "kook",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    },
+    {
+      "name": "af_sa_chat_url",
+      "input": "Howzit! Ja-nee, ag dis baie lekker, baie dankie, geen probleem, sharp https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "af:phr:geen_probleem",
+        "af:phr:baie_dankie",
+        "af:phr:ja_nee"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Howzit",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "howzit",
+          "pos": "intj",
+          "short_gloss": "hey / how’s it going",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "Ja-nee",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ja-nee",
+          "pos": "intj",
+          "short_gloss": "well yes / definitely",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "ag",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "ag",
+          "pos": "intj",
+          "short_gloss": "oh / aw / come on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dis",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "dit",
+          "pos": "pron",
+          "short_gloss": "it is / that’s",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "baie",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "baie",
+          "pos": "det",
+          "short_gloss": "very / much / many",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lekker",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "lekker",
+          "pos": "adj",
+          "short_gloss": "nice / tasty / great",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "baie",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "baie",
+          "pos": "det",
+          "short_gloss": "very / much / many",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dankie",
+          "start_utf16": 41,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "dankie",
+          "pos": "intj",
+          "short_gloss": "thank you / thanks",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 47,
+          "end_utf16": 48
+        },
+        {
+          "kind": "word",
+          "raw": "geen",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "geen",
+          "pos": "det",
+          "short_gloss": "no / not any",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "probleem",
+          "start_utf16": 54,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "probleem",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 62,
+          "end_utf16": 63
+        },
+        {
+          "kind": "word",
+          "raw": "sharp",
+          "start_utf16": 64,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "sharp",
+          "pos": "intj",
+          "short_gloss": "cool / all good / bye",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 70,
+          "end_utf16": 91
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 92,
+          "end_utf16": 96
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 97,
+          "end_utf16": 99
+        }
+      ]
+    }
+  ]
+}

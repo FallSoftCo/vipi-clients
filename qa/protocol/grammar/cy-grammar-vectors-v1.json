@@ -1,0 +1,918 @@
+{
+  "schema": "vipi-cy-grammar-vectors-v1",
+  "language": "cy",
+  "vectors": [
+    {
+      "name": "cy_soft_mutation_recovery",
+      "input": "Mae’r gath fawr yn mynd i dref gyda ffrind wrth yr ardd.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bod_aspect_vso_cy",
+        "soft_mutation_cy",
+        "soft_mutation_cy",
+        "soft_mutation_cy",
+        "soft_mutation_cy"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mae",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "is / are (3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "’r",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "det",
+          "short_gloss": "the (post-vowel)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gath",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "cath",
+          "pos": "noun",
+          "short_gloss": "cat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fawr",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "mawr",
+          "pos": "adj",
+          "short_gloss": "large",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yn",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "aux",
+          "short_gloss": "progressive aspect",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mynd",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "mynd",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "to (+SM) / I (pron.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dref",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "tref",
+          "pos": "noun",
+          "short_gloss": "town",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gyda",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "gyda",
+          "pos": "prep",
+          "short_gloss": "with (+AM)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ffrind",
+          "start_utf16": 36,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ffrind",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "wrth",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "wrth",
+          "pos": "prep",
+          "short_gloss": "by / next to (+SM)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yr",
+          "start_utf16": 48,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "det",
+          "short_gloss": "the (before vowel/h)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ardd",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "gardd",
+          "pos": "noun",
+          "short_gloss": "garden",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    },
+    {
+      "name": "cy_nasal_aspirate_mutations",
+      "input": "Mae fy nghi yn aros yn nhŷ fy mrawd yng Nghaerdydd gyda choffi a the.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bod_aspect_vso_cy",
+        "nasal_mutation_cy",
+        "nasal_mutation_cy",
+        "nasal_mutation_cy",
+        "nasal_mutation_cy",
+        "aspirate_mutation_cy",
+        "aspirate_mutation_cy"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mae",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "is / are (3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fy",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "fy",
+          "pos": "det",
+          "short_gloss": "my (+ Nasal Mut.!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nghi",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ci",
+          "pos": "noun",
+          "short_gloss": "dog",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yn",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "aux",
+          "short_gloss": "progressive aspect",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aros",
+          "start_utf16": 15,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "aros",
+          "pos": "verb",
+          "short_gloss": "wait",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yn",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "prep",
+          "short_gloss": "in (+ Nasal Mut.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nhŷ",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "tŷ",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fy",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "fy",
+          "pos": "det",
+          "short_gloss": "my (+ Nasal Mut.!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mrawd",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "brawd",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yng",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "prep",
+          "short_gloss": "in (+ Nasal Mut. ng-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Nghaerdydd",
+          "start_utf16": 40,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "Caerdydd",
+          "pos": "propn",
+          "short_gloss": "Cardiff",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gyda",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "gyda",
+          "pos": "prep",
+          "short_gloss": "with (+AM)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "choffi",
+          "start_utf16": 56,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "coffi",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 63,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and (+Aspirate Mut.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "the",
+          "start_utf16": 65,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "cy_vso_bod_yn_wedi_aspect",
+      "input": "Dw i’n dysgu Cymraeg heddiw a dw i wedi gorffen y gwaith.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "bod_aspect_vso_cy",
+        "bod_aspect_vso_cy"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dw",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "am (1sg colloq.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "fi",
+          "pos": "pron",
+          "short_gloss": "I (subject)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "’n",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "aux",
+          "short_gloss": "in / aspect / pred.",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dysgu",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "dysgu",
+          "pos": "verb",
+          "short_gloss": "learn",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Cymraeg",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "Cymraeg",
+          "pos": "propn",
+          "short_gloss": "Welsh",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "heddiw",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "heddiw",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and (+Aspirate Mut.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dw",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "am (1sg colloq.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 33,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "fi",
+          "pos": "pron",
+          "short_gloss": "I (subject)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "wedi",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "wedi",
+          "pos": "aux",
+          "short_gloss": "after / have (perf.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gorffen",
+          "start_utf16": 40,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "gorffen",
+          "pos": "verb",
+          "short_gloss": "end",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 48,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "det",
+          "short_gloss": "the (before cons.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gwaith",
+          "start_utf16": 50,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "gwaith",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "cy_conjugated_prepositions",
+      "input": "Mae gen i amser heddiw, diolch iti am y neges a mae eisiau coffi arna i.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "conjugated_prep_cy",
+        "conjugated_prep_cy",
+        "conjugated_prep_cy"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mae",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "is / are (3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gen",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "gan",
+          "pos": "prep",
+          "short_gloss": "with me (have, 1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "fi",
+          "pos": "pron",
+          "short_gloss": "I (subject)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amser",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "amser",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "heddiw",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "heddiw",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "diolch",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "diolch",
+          "pos": "intj",
+          "short_gloss": "thank you / thanks!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "iti",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "to/for you (2sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "am",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "am",
+          "pos": "prep",
+          "short_gloss": "for / about / at (+SM)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 38,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "det",
+          "short_gloss": "the (before cons.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "neges",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "neges",
+          "pos": "noun",
+          "short_gloss": "message",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 46,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and (+Aspirate Mut.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mae",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "is / are (3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eisiau",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "eisiau",
+          "pos": "noun",
+          "short_gloss": "want / need",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "coffi",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "coffi",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "arna",
+          "start_utf16": 65,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "ar",
+          "pos": "prep",
+          "short_gloss": "on me (1sg colloq.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 70,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "fi",
+          "pos": "pron",
+          "short_gloss": "I (subject)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "cy_colloquial_chat_url",
+      "input": "Shwmae! Sut wyt ti? Diolch yn fawr, iawn, dim problem, hwyl fawr https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "cy:phr:diolch_yn_fawr",
+        "cy:phr:dim_problem",
+        "cy:phr:sut_wyt_ti",
+        "cy:phr:hwyl_fawr"
+      ],
+      "constructions": [
+        "bod_aspect_vso_cy",
+        "soft_mutation_cy",
+        "soft_mutation_cy"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Shwmae",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "shwmae",
+          "pos": "intj",
+          "short_gloss": "hey! / how’s it going?",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "Sut",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "sut",
+          "pos": "adv",
+          "short_gloss": "how",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "wyt",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "bod",
+          "pos": "aux",
+          "short_gloss": "are (2sg ti)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ti",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "ti",
+          "pos": "pron",
+          "short_gloss": "you (informal sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "Diolch",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "diolch",
+          "pos": "intj",
+          "short_gloss": "thank you / thanks!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yn",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "yn",
+          "pos": "part",
+          "short_gloss": "in / aspect / pred.",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fawr",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "mawr",
+          "pos": "adj",
+          "short_gloss": "large",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "iawn",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "iawn",
+          "pos": "adv",
+          "short_gloss": "very / fine / okay!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 40,
+          "end_utf16": 41
+        },
+        {
+          "kind": "word",
+          "raw": "dim",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "dim",
+          "pos": "part",
+          "short_gloss": "no / nothing",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "problem",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "problem",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 53,
+          "end_utf16": 54
+        },
+        {
+          "kind": "word",
+          "raw": "hwyl",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "hwyl",
+          "pos": "noun",
+          "short_gloss": "fun / cheer / bye!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fawr",
+          "start_utf16": 60,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "mawr",
+          "pos": "adj",
+          "short_gloss": "large",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 65,
+          "end_utf16": 86
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 87,
+          "end_utf16": 91
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 92,
+          "end_utf16": 94
+        }
+      ]
+    }
+  ]
+}

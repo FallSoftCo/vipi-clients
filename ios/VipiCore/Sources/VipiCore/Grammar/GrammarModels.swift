@@ -5,6 +5,7 @@ import Foundation
 public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
     case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el, cs, ro, ca, da, nb
     case sk, hr, sr, bg, sl, `is`, sq, fi, hu, et, lt, lv, sw
+    case id, ms, vi, tl, af, az, eu, be, bs, mk, gl, ga, cy
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
@@ -21,6 +22,8 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case "iw": base = "he"
         case "cmn": base = "zh"
         case "no": base = "nb"
+        case "in": base = "id"
+        case "fil": base = "tl"
         default: base = rawBase
         }
         return GrammarLanguage(rawValue: base)
@@ -33,8 +36,20 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .ar:
             "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
         case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi, .nl, .pl, .uk, .sv, .el, .cs, .ro, .ca, .da, .nb,
-            .bg, .fi, .hu, .et, .lt, .lv:
+            .bg, .fi, .hu, .et, .lt, .lv, .id, .tl, .bs, .mk:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
+        case .ms, .vi, .eu, .gl:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .af:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Afrikaans-AfriBooms (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .az:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0)"
+        case .be:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Belarusian-HSE (CC BY-SA 4.0)"
+        case .ga:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Irish-IDT (CC BY-SA 3.0)"
+        case .cy:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Welsh-CCG (CC BY-SA 4.0)"
         case .sk:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Slovak-SNK (CC BY-SA 4.0) · FrequencyWords (MIT)"
         case .hr:
@@ -103,6 +118,19 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .lt: "lithuanian-grammar-v1.sqlite"
         case .lv: "latvian-grammar-v1.sqlite"
         case .sw: "swahili-grammar-v1.sqlite"
+        case .id: "indonesian-grammar-v1.sqlite"
+        case .ms: "malay-grammar-v1.sqlite"
+        case .vi: "vietnamese-grammar-v1.sqlite"
+        case .tl: "tagalog-grammar-v1.sqlite"
+        case .af: "afrikaans-grammar-v1.sqlite"
+        case .az: "azerbaijani-grammar-v1.sqlite"
+        case .eu: "basque-grammar-v1.sqlite"
+        case .be: "belarusian-grammar-v1.sqlite"
+        case .bs: "bosnian-grammar-v1.sqlite"
+        case .mk: "macedonian-grammar-v1.sqlite"
+        case .gl: "galician-grammar-v1.sqlite"
+        case .ga: "irish-grammar-v1.sqlite"
+        case .cy: "welsh-grammar-v1.sqlite"
         }
     }
 }

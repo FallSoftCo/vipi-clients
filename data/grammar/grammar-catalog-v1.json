@@ -1,10 +1,45 @@
 {
   "schema": "vipi-grammar-cdn-catalog-1",
-  "generated_at": "2026-12-25T18:00:00Z",
-  "pack_count": 39,
-  "total_gzip_bytes": 378883699,
-  "total_raw_bytes": 1277923328,
+  "generated_at": "2026-12-25T19:30:00Z",
+  "pack_count": 52,
+  "total_gzip_bytes": 443778197,
+  "total_raw_bytes": 1494450176,
   "packs": [
+    {
+      "language": "af",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "afrikaans-grammar-v1.sqlite",
+      "path": "grammar-v1/af/afrikaans-grammar-v1-9a401c2b.sqlite.gz",
+      "bytes": 8515584,
+      "sha256": "873a5a8d8ecba492b56822f09567911f1c29b456f60c7fe628d96841a2d2361c",
+      "gzip_bytes": 2706407,
+      "gzip_sha256": "9a401c2b01851cfa6f118e7633d7005863578846d4bd7f641d700f9faa8c6b78",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Afrikaans",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Afrikaans/"
+        },
+        {
+          "name": "UniMorph Afrikaans (unimorph/afr)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/afr"
+        },
+        {
+          "name": "UD_Afrikaans-AfriBooms train/dev morphological forms",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Afrikaans-AfriBooms"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (af_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
     {
       "language": "ar",
       "variety": "msa",
@@ -51,6 +86,66 @@
       ]
     },
     {
+      "language": "az",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "azerbaijani-grammar-v1.sqlite",
+      "path": "grammar-v1/az/azerbaijani-grammar-v1-cfb65a95.sqlite.gz",
+      "bytes": 8585216,
+      "sha256": "9c05f4e1fc7c2940d504511e9a9f31d4654cf9be484ddc40a90f27cefb530e29",
+      "gzip_bytes": 2674374,
+      "gzip_sha256": "cfb65a95018b96b761fedeab9cabbcd16f5d4ec86c62e7a0ed68c83514a48477",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Azerbaijani",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Azerbaijani/"
+        },
+        {
+          "name": "UniMorph Azerbaijani (unimorph/aze)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/aze"
+        },
+        {
+          "name": "UD_Azerbaijani-TueCL (held-out benchmark only)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Azerbaijani-TueCL"
+        }
+      ]
+    },
+    {
+      "language": "be",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "belarusian-grammar-v1.sqlite",
+      "path": "grammar-v1/be/belarusian-grammar-v1-09537a21.sqlite.gz",
+      "bytes": 30416896,
+      "sha256": "f420ed331b1a8bf090f9673323aa1065b7db0d0dc0c56b12739cd9756aefc279",
+      "gzip_bytes": 7613775,
+      "gzip_sha256": "09537a21bb316bfba6f1e24af54edc450a7fbeabe3a4189e85502a08e209119f",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Belarusian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Belarusian/"
+        },
+        {
+          "name": "UniMorph Belarusian (unimorph/bel)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/bel"
+        },
+        {
+          "name": "UD_Belarusian-HSE train/dev morphological forms",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Belarusian-HSE"
+        }
+      ]
+    },
+    {
       "language": "bg",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -75,6 +170,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (bg_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "bs",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "bosnian-grammar-v1.sqlite",
+      "path": "grammar-v1/bs/bosnian-grammar-v1-18c401d9.sqlite.gz",
+      "bytes": 17797120,
+      "sha256": "6b1e18fbe2f0d19a0b814d5308b833b09451cdf65d511c020185d14a88c4f0b0",
+      "gzip_bytes": 5308448,
+      "gzip_sha256": "18c401d9169776c94d401b65f4c22b2267cc92b3d391980b22586e80ce003814",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Serbo-Croatian (Bosnian Latin/Ijekavian)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Serbo-Croatian/"
+        },
+        {
+          "name": "UniMorph Serbo-Croatian (unimorph/hbs)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/hbs"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (bs_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -137,6 +262,36 @@
           "name": "HermitDave FrequencyWords 2018 (cs_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "cy",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "welsh-grammar-v1.sqlite",
+      "path": "grammar-v1/cy/welsh-grammar-v1-ffe4b844.sqlite.gz",
+      "bytes": 13930496,
+      "sha256": "5956597510515b059b6ffaf30c042910972c4118fdc591def66792c34cf0e502",
+      "gzip_bytes": 4295570,
+      "gzip_sha256": "ffe4b844131d7240a0bd2ab9d37076c1065575770e8b633f8a777d30115e2f06",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Welsh",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Welsh/"
+        },
+        {
+          "name": "UniMorph Welsh (unimorph/cym)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/cym"
+        },
+        {
+          "name": "UD_Welsh-CCG train/dev morphological forms",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Welsh-CCG"
         }
       ]
     },
@@ -321,6 +476,31 @@
       ]
     },
     {
+      "language": "eu",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "basque-grammar-v1.sqlite",
+      "path": "grammar-v1/eu/basque-grammar-v1-b9bf8caf.sqlite.gz",
+      "bytes": 7831552,
+      "sha256": "d4fc37c1984ad3ee70d414a022efe8f0a07b3b19a495e5a45a1caffaae7d1e21",
+      "gzip_bytes": 2480106,
+      "gzip_sha256": "b9bf8caf35bf48e85f938322776cad40279690236eab07ed09f5d1adfdcd70f7",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Basque (lexicon & attested Wiktionary benchmark; UD_Basque-BDT CC BY-NC-SA excluded)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Basque/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (eu_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "fa",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -410,6 +590,61 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (fr_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ga",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "irish-grammar-v1.sqlite",
+      "path": "grammar-v1/ga/irish-grammar-v1-ce71cba1.sqlite.gz",
+      "bytes": 24858624,
+      "sha256": "0533170b0e16f3675a145d1d799bc77a0f3a15baca165853f461ce180d201bf9",
+      "gzip_bytes": 7316259,
+      "gzip_sha256": "ce71cba1e0cd9c0610cbc433411c51f4ba7b529faa92286dcc3db3273745337b",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Irish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Irish/"
+        },
+        {
+          "name": "UniMorph Irish (unimorph/gle)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/gle"
+        },
+        {
+          "name": "UD_Irish-IDT train/dev morphological forms",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/UniversalDependencies/UD_Irish-IDT"
+        }
+      ]
+    },
+    {
+      "language": "gl",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "galician-grammar-v1.sqlite",
+      "path": "grammar-v1/gl/galician-grammar-v1-0717a10b.sqlite.gz",
+      "bytes": 18526208,
+      "sha256": "c944d2daab453abe18b29db818f24094696091dbafe21b06e76a52dc9f96a59e",
+      "gzip_bytes": 5649033,
+      "gzip_sha256": "0717a10b7650cbc8779e4c6a4330e21d9912c7c935e148e54ece786d4d12402b",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Galician",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Galician/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (gl_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -540,6 +775,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (hu_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "id",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "indonesian-grammar-v1.sqlite",
+      "path": "grammar-v1/id/indonesian-grammar-v1-9a9e1309.sqlite.gz",
+      "bytes": 12902400,
+      "sha256": "2aeaaf5a53368f0d34312398df446ca93b91a7048c732b765aa7fcb7db984fa6",
+      "gzip_bytes": 4904927,
+      "gzip_sha256": "9a9e13091ae4a71e6cbee360e67be5fa5f972d7e00997358d8e2f1c41ddc5cd4",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Indonesian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Indonesian/"
+        },
+        {
+          "name": "UniMorph Indonesian (unimorph/ind)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ind"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (id_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -730,6 +995,61 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (lv_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "mk",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "macedonian-grammar-v1.sqlite",
+      "path": "grammar-v1/mk/macedonian-grammar-v1-8ca17b23.sqlite.gz",
+      "bytes": 42422272,
+      "sha256": "3ae548e0e7b0c2485861517c1d8d62655e9fd779bde48a408fbe3651754810af",
+      "gzip_bytes": 10216145,
+      "gzip_sha256": "8ca17b2399272d05e87bcb4c7d55962e4cd61ca5feaec972a9c2d2b3f4b8abee",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Macedonian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Macedonian/"
+        },
+        {
+          "name": "UniMorph Macedonian (unimorph/mkd)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/mkd"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (mk_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ms",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "malay-grammar-v1.sqlite",
+      "path": "grammar-v1/ms/malay-grammar-v1-f5a7a9b9.sqlite.gz",
+      "bytes": 5439488,
+      "sha256": "e1ae8271718a277dad4c30d01b9da29ec3e199f7919782383695d1f4e4a208ff",
+      "gzip_bytes": 2294204,
+      "gzip_sha256": "f5a7a9b9751dde86e6fc2970b113f8a14ec950dda6dfc686fc9aab3fcfb6efda",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Malay",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Malay/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ms_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -1101,6 +1421,36 @@
       ]
     },
     {
+      "language": "tl",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "tagalog-grammar-v1.sqlite",
+      "path": "grammar-v1/tl/tagalog-grammar-v1-9e96e1b9.sqlite.gz",
+      "bytes": 14274560,
+      "sha256": "12bfb6f8aab061c504a99ccb97922014b9c58635a8abfe6302d45fc0a691151b",
+      "gzip_bytes": 4741353,
+      "gzip_sha256": "9e96e1b9a2040e22442cac0c9c298db91ee7b8b5e803beea01ee883b069c3136",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Tagalog",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Tagalog/"
+        },
+        {
+          "name": "UniMorph Tagalog (unimorph/tgl)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/tgl"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (tl_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "tr",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -1192,6 +1542,31 @@
           "name": "Vipi Roman Urdu Reading Lexicon (humair025/zuhri Apache-2.0 + AI4Bharat IndicXlit MIT + Wiktionary CC BY-SA 4.0)",
           "license": "CC BY-SA 4.0 + Apache-2.0 + MIT",
           "url": "https://github.com/AI4Bharat/IndicXlit"
+        }
+      ]
+    },
+    {
+      "language": "vi",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "vietnamese-grammar-v1.sqlite",
+      "path": "grammar-v1/vi/vietnamese-grammar-v1-b209637a.sqlite.gz",
+      "bytes": 11026432,
+      "sha256": "77d5b81b0e92ea564b060428089d8cab49c4a82c3232e71fbceffbbf64054e86",
+      "gzip_bytes": 4693897,
+      "gzip_sha256": "b209637a5dda75532d1308722720f64690e55b0ac9169e744ace2d846b660375",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Vietnamese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Vietnamese/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (vi_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
         }
       ]
     },

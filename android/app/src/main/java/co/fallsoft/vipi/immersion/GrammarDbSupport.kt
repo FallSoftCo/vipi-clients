@@ -185,8 +185,12 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
                     limit >= 16 ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                    limit == 15 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 15"
                     limit >= 14 ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 14"
+                    limit <= 8 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 8"
                     else ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
                 }

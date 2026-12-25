@@ -1,0 +1,878 @@
+{
+  "schema": "vipi-be-grammar-vectors-v1",
+  "language": "be",
+  "vectors": [
+    {
+      "name": "be_short_u_akanne_yakanne",
+      "input": "Ён быў заўтра ў Мінску; стары горад і новыя гарады, вялікі дом і дамы.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "short_u_be",
+        "short_u_be",
+        "short_u_be",
+        "prep_case_be",
+        "akanne_yakanne_be",
+        "akanne_yakanne_be",
+        "akanne_yakanne_be"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ён",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ён",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": "yon"
+        },
+        {
+          "kind": "word",
+          "raw": "быў",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "быць",
+          "pos": "aux",
+          "short_gloss": "was (m.)",
+          "reading": "byw"
+        },
+        {
+          "kind": "word",
+          "raw": "заўтра",
+          "start_utf16": 7,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "заўтра",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "zawtra"
+        },
+        {
+          "kind": "word",
+          "raw": "ў",
+          "start_utf16": 14,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "у",
+          "pos": "prep",
+          "short_gloss": "in / at (post-vowel ў!)",
+          "reading": "w"
+        },
+        {
+          "kind": "word",
+          "raw": "Мінску",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "Мінск",
+          "pos": "propn",
+          "short_gloss": "Minsk",
+          "reading": "minsku"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "стары",
+          "start_utf16": 24,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "стары",
+          "pos": "adj",
+          "short_gloss": "old",
+          "reading": "starý"
+        },
+        {
+          "kind": "word",
+          "raw": "горад",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "горад",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "hórad"
+        },
+        {
+          "kind": "word",
+          "raw": "і",
+          "start_utf16": 36,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "і",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "новыя",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "новы",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "novyya"
+        },
+        {
+          "kind": "word",
+          "raw": "гарады",
+          "start_utf16": 44,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "горад",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "harady"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 50,
+          "end_utf16": 51
+        },
+        {
+          "kind": "word",
+          "raw": "вялікі",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "вялікі",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": "vjalíki"
+        },
+        {
+          "kind": "word",
+          "raw": "дом",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "дом",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "dom"
+        },
+        {
+          "kind": "word",
+          "raw": "і",
+          "start_utf16": 63,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "і",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "дамы",
+          "start_utf16": 65,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "дом",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "damy"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 69,
+          "end_utf16": 70
+        }
+      ]
+    },
+    {
+      "name": "be_six_cases_vocative",
+      "input": "Прывітанне, дружа! Мы едзем цягніком у Мінск з добрым сябрам без праблем.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "vocative_be",
+        "prep_case_be",
+        "prep_case_be",
+        "prep_case_be"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Прывітанне",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "прывітанне",
+          "pos": "intj",
+          "short_gloss": "hello / hi!",
+          "reading": "pryvitannye"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "дружа",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "друг",
+          "pos": "noun",
+          "short_gloss": "friend! (voc.)",
+          "reading": "druzha"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "Мы",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "мы",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": "my"
+        },
+        {
+          "kind": "word",
+          "raw": "едзем",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ехаць",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "yedzyem"
+        },
+        {
+          "kind": "word",
+          "raw": "цягніком",
+          "start_utf16": 28,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "цягнік",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": "tsyahnikom"
+        },
+        {
+          "kind": "word",
+          "raw": "у",
+          "start_utf16": 37,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "у",
+          "pos": "prep",
+          "short_gloss": "in / at / into",
+          "reading": "u"
+        },
+        {
+          "kind": "word",
+          "raw": "Мінск",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "Мінск",
+          "pos": "propn",
+          "short_gloss": "Minsk",
+          "reading": "Minsk"
+        },
+        {
+          "kind": "word",
+          "raw": "з",
+          "start_utf16": 45,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "з",
+          "pos": "prep",
+          "short_gloss": "with / from",
+          "reading": "z"
+        },
+        {
+          "kind": "word",
+          "raw": "добрым",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "добры",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "dobrym"
+        },
+        {
+          "kind": "word",
+          "raw": "сябрам",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "сябар",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "syabram"
+        },
+        {
+          "kind": "word",
+          "raw": "без",
+          "start_utf16": 61,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "без",
+          "pos": "prep",
+          "short_gloss": "without",
+          "reading": "byez"
+        },
+        {
+          "kind": "word",
+          "raw": "праблем",
+          "start_utf16": 65,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "праблема",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": "prablyem"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 72,
+          "end_utf16": 73
+        }
+      ]
+    },
+    {
+      "name": "be_aspect_future_kab",
+      "input": "Зараз я пішу ліст, заўтра буду працаваць і хачу, каб ты прыйшоў.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "short_u_be",
+        "impf_future_be",
+        "kab_clause_be",
+        "short_u_be"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Зараз",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "зараз",
+          "pos": "adv",
+          "short_gloss": "now / right now",
+          "reading": "zaraz"
+        },
+        {
+          "kind": "word",
+          "raw": "я",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "я",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "ya"
+        },
+        {
+          "kind": "word",
+          "raw": "пішу",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "пісаць",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": "pishu"
+        },
+        {
+          "kind": "word",
+          "raw": "ліст",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "ліст",
+          "pos": "noun",
+          "short_gloss": "leaf",
+          "reading": "list"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "заўтра",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "заўтра",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "zawtra"
+        },
+        {
+          "kind": "word",
+          "raw": "буду",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "быць",
+          "pos": "aux",
+          "short_gloss": "will be (1sg)",
+          "reading": "budu"
+        },
+        {
+          "kind": "word",
+          "raw": "працаваць",
+          "start_utf16": 31,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "працаваць",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": "pracavácʹ"
+        },
+        {
+          "kind": "word",
+          "raw": "і",
+          "start_utf16": 41,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "і",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "хачу",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "хацець",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": "khachu"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 47,
+          "end_utf16": 48
+        },
+        {
+          "kind": "word",
+          "raw": "каб",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "каб",
+          "pos": "conj_sub",
+          "short_gloss": "in order to / that",
+          "reading": "kab"
+        },
+        {
+          "kind": "word",
+          "raw": "ты",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "ты",
+          "pos": "pron",
+          "short_gloss": "you (sg.)",
+          "reading": "ty"
+        },
+        {
+          "kind": "word",
+          "raw": "прыйшоў",
+          "start_utf16": 56,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "прыйсці",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": "pryyshow"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "be_ci_question_nyama",
+      "input": "Ці маеш ты час сёння? У мяне няма вольнага часу, кава ці гарбата?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "ci_question_be",
+        "prep_case_be",
+        "nyama_genitive_be",
+        "ci_question_be"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ці",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ці",
+          "pos": "part",
+          "short_gloss": "question particle / or",
+          "reading": "tsi"
+        },
+        {
+          "kind": "word",
+          "raw": "маеш",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "мець",
+          "pos": "verb",
+          "short_gloss": "have",
+          "reading": "mayesh"
+        },
+        {
+          "kind": "word",
+          "raw": "ты",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "ты",
+          "pos": "pron",
+          "short_gloss": "you (sg.)",
+          "reading": "ty"
+        },
+        {
+          "kind": "word",
+          "raw": "час",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "час",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "čas"
+        },
+        {
+          "kind": "word",
+          "raw": "сёння",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "сёння",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "syonnya"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "У",
+          "start_utf16": 22,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "у",
+          "pos": "prep",
+          "short_gloss": "in / at / into",
+          "reading": "u"
+        },
+        {
+          "kind": "word",
+          "raw": "мяне",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "я",
+          "pos": "pron",
+          "short_gloss": "me (gen./acc.)",
+          "reading": "myanye"
+        },
+        {
+          "kind": "word",
+          "raw": "няма",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "няма",
+          "pos": "verb",
+          "short_gloss": "there is no (+Gen.)",
+          "reading": "nyama"
+        },
+        {
+          "kind": "word",
+          "raw": "вольнага",
+          "start_utf16": 34,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "вольны",
+          "pos": "adj",
+          "short_gloss": "free",
+          "reading": "vol'naha"
+        },
+        {
+          "kind": "word",
+          "raw": "часу",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "час",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "chasu"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 47,
+          "end_utf16": 48
+        },
+        {
+          "kind": "word",
+          "raw": "кава",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "кава",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": "káva"
+        },
+        {
+          "kind": "word",
+          "raw": "ці",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ці",
+          "pos": "part",
+          "short_gloss": "question particle / or",
+          "reading": "tsi"
+        },
+        {
+          "kind": "word",
+          "raw": "гарбата",
+          "start_utf16": 57,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "гарбата",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": "harbáta"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "be_colloquial_chat_url",
+      "input": "Прывітанне! Дзякуй вялікі, калі ласка, няма за што, добра і выдатна https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "be:phr:dzyakuy_vyaliki",
+        "be:phr:nyama_za_shto",
+        "be:phr:kali_laska"
+      ],
+      "constructions": [
+        "akanne_yakanne_be",
+        "nyama_genitive_be",
+        "prep_case_be"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Прывітанне",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "прывітанне",
+          "pos": "intj",
+          "short_gloss": "hello / hi!",
+          "reading": "pryvitannye"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "Дзякуй",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "дзякуй",
+          "pos": "intj",
+          "short_gloss": "thank you / thanks!",
+          "reading": "dzyakuy"
+        },
+        {
+          "kind": "word",
+          "raw": "вялікі",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "вялікі",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": "vjalíki"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "калі",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "калі",
+          "pos": "conj_sub",
+          "short_gloss": "when / if",
+          "reading": "kali"
+        },
+        {
+          "kind": "word",
+          "raw": "ласка",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ласка",
+          "pos": "noun",
+          "short_gloss": "kindness / grace",
+          "reading": "laska"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "няма",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "няма",
+          "pos": "verb",
+          "short_gloss": "there is no (+Gen.)",
+          "reading": "nyama"
+        },
+        {
+          "kind": "word",
+          "raw": "за",
+          "start_utf16": 44,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "за",
+          "pos": "prep",
+          "short_gloss": "for / behind",
+          "reading": "za"
+        },
+        {
+          "kind": "word",
+          "raw": "што",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "што",
+          "pos": "pron",
+          "short_gloss": "what / that",
+          "reading": "shto"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 50,
+          "end_utf16": 51
+        },
+        {
+          "kind": "word",
+          "raw": "добра",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "добра",
+          "pos": "adv",
+          "short_gloss": "well / okay / good",
+          "reading": "dobra"
+        },
+        {
+          "kind": "word",
+          "raw": "і",
+          "start_utf16": 58,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "і",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "выдатна",
+          "start_utf16": 60,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "выдатна",
+          "pos": "adv",
+          "short_gloss": "great / awesome",
+          "reading": "vydatna"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 68,
+          "end_utf16": 89
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 90,
+          "end_utf16": 94
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 95,
+          "end_utf16": 97
+        }
+      ]
+    }
+  ]
+}

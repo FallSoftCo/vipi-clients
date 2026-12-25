@@ -1,0 +1,887 @@
+{
+  "schema": "vipi-bs-grammar-vectors-v1",
+  "language": "bs",
+  "vectors": [
+    {
+      "name": "bs_enclitics_vocative_seven_cases",
+      "input": "Merhaba, prijatelju! Poslao sam mu ga jučer; ona mi ga je dala u Sarajevu.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "enclitic_cluster_bs",
+        "enclitic_cluster_bs",
+        "vocative_address_bs",
+        "prep_case_bs"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Merhaba",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "merhaba",
+          "pos": "intj",
+          "short_gloss": "hello! (Bosnian!)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "prijatelju",
+          "start_utf16": 9,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "prijatelj",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "Poslao",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "poslati",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sam",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "am / past aux",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mu",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "to him / it (dat.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ga",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "him / it (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jučer",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "jučer",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "ona",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mi",
+          "start_utf16": 49,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "pron",
+          "short_gloss": "to me (dat. clitic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ga",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "him / it (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 55,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "is / aux 3sg",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dala",
+          "start_utf16": 58,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "dati",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 63,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Sarajevu",
+          "start_utf16": 65,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "Sarajevo",
+          "pos": "propn",
+          "short_gloss": "Sarajevo",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 73,
+          "end_utf16": 74
+        }
+      ]
+    },
+    {
+      "name": "bs_ijekavian_h_orientalisms",
+      "input": "Idemo u mahalu na kahvu, baš je ćejf i lahko ćemo završiti posao danas.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "prep_case_bs",
+        "prep_case_bs",
+        "future_i_bs"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Idemo",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "ići",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mahalu",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "mahala",
+          "pos": "noun",
+          "short_gloss": "neighborhood (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "prep",
+          "short_gloss": "on / to / at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kahvu",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "kahva",
+          "pos": "noun",
+          "short_gloss": "Bosnian coffee (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "baš",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "baš",
+          "pos": "adv",
+          "short_gloss": "really / totally!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "is / aux 3sg",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ćejf",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ćejf",
+          "pos": "noun",
+          "short_gloss": "pure pleasure / mood",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 37,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lahko",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "lahko",
+          "pos": "adv",
+          "short_gloss": "easily (Bosnian h!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ćemo",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "htjeti",
+          "pos": "aux",
+          "short_gloss": "will (1pl)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "završiti",
+          "start_utf16": 50,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "završiti",
+          "pos": "verb",
+          "short_gloss": "end",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "posao",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "posao",
+          "pos": "noun",
+          "short_gloss": "job",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "danas",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "danas",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "bs_future_i_and_da_vs_inf",
+      "input": "Radit ću sutra ujutro; moram danas raditi, ali želim da dođeš na kahvu.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "future_i_bs",
+        "modal_infinitive_bs",
+        "da_present_bs",
+        "prep_case_bs"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Radit",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "raditi",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ću",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "htjeti",
+          "pos": "aux",
+          "short_gloss": "will (1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sutra",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "sutra",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ujutro",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ujutro",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "moram",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "morati",
+          "pos": "verb",
+          "short_gloss": "have to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "danas",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "danas",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "raditi",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "raditi",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "ali",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ali",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "želim",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "željeti",
+          "pos": "verb",
+          "short_gloss": "wish",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "da",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "da",
+          "pos": "conj_sub",
+          "short_gloss": "that / to / yes",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dođeš",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "doći",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "prep",
+          "short_gloss": "on / to / at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kahvu",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "kahva",
+          "pos": "noun",
+          "short_gloss": "Bosnian coffee (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "bs_conditional_nema_gen",
+      "input": "Htio bih popiti jednu kahvu, ali danas nemam puno vremena poslije posla.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Htio",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "htjeti",
+          "pos": "verb",
+          "short_gloss": "wish",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bih",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "would (1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "popiti",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "popiti",
+          "pos": "verb",
+          "short_gloss": "drink",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jednu",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "jedan",
+          "pos": "num",
+          "short_gloss": "one (f.acc)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kahvu",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "kahva",
+          "pos": "noun",
+          "short_gloss": "Bosnian coffee (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "ali",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "ali",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "danas",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "danas",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nemam",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "nemati",
+          "pos": "verb",
+          "short_gloss": "I don’t have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "puno",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "puno",
+          "pos": "adv",
+          "short_gloss": "a lot / much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vremena",
+          "start_utf16": 50,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "vreme",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "poslije",
+          "start_utf16": 58,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "poslije",
+          "pos": "prep",
+          "short_gloss": "after",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "posla",
+          "start_utf16": 66,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "poslati",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "bs_colloquial_chat_url",
+      "input": "Šta ima, ba? Hajde bolan, hvala lijepo, nema problema, baš super https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "bs:phr:nema_problema",
+        "bs:phr:hvala_lijepo",
+        "bs:phr:sta_ima"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Šta",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "šta",
+          "pos": "pron",
+          "short_gloss": "what (Bosnian!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ima",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "imati",
+          "pos": "verb",
+          "short_gloss": "has / there is",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "ba",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ba",
+          "pos": "part",
+          "short_gloss": "man / hey (Bosnian!)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 11,
+          "end_utf16": 12
+        },
+        {
+          "kind": "word",
+          "raw": "Hajde",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "hajde",
+          "pos": "intj",
+          "short_gloss": "come on! / let’s go!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bolan",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "bolan",
+          "pos": "part",
+          "short_gloss": "buddy / man (Bosnian!)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "hvala",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "hvala",
+          "pos": "intj",
+          "short_gloss": "thank you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lijepo",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "lijepo",
+          "pos": "adv",
+          "short_gloss": "beautifully",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "nema",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "nemati",
+          "pos": "verb",
+          "short_gloss": "there isn’t / lacks",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "problema",
+          "start_utf16": 45,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "problem",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 53,
+          "end_utf16": 54
+        },
+        {
+          "kind": "word",
+          "raw": "baš",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "baš",
+          "pos": "adv",
+          "short_gloss": "really / totally!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "super",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "super",
+          "pos": "adv",
+          "short_gloss": "super / awesome!",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 65,
+          "end_utf16": 86
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 87,
+          "end_utf16": 91
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 92,
+          "end_utf16": 94
+        }
+      ]
+    }
+  ]
+}

@@ -39,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllThirtyNineFlagshipPacks() {
+    fun bundledCatalogContainsAllFiftyTwoFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(39, catalog.packs.size)
+        assertEquals(52, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -176,6 +176,19 @@ class GrammarHardwareDeviceTest {
                 "lt",
                 "lv",
                 "sw",
+                "id",
+                "ms",
+                "vi",
+                "tl",
+                "af",
+                "az",
+                "eu",
+                "be",
+                "bs",
+                "mk",
+                "gl",
+                "ga",
+                "cy",
             )
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val vectorFileName =
@@ -205,6 +218,10 @@ class GrammarHardwareDeviceTest {
                     "lt" -> "grammar/lithuanian-grammar-vectors-v1.json"
                     "lv" -> "grammar/latvian-grammar-vectors-v1.json"
                     "sw" -> "grammar/swahili-grammar-vectors-v1.json"
+                    "id" -> "grammar/indonesian-grammar-vectors-v1.json"
+                    "ms" -> "grammar/malay-grammar-vectors-v1.json"
+                    "vi" -> "grammar/vietnamese-grammar-vectors-v1.json"
+                    "tl" -> "grammar/tagalog-grammar-vectors-v1.json"
                     else -> "grammar/$lang-grammar-vectors-v1.json"
                 }
             val file =
@@ -330,9 +347,27 @@ class GrammarHardwareDeviceTest {
             }
         }
         val totalManifestVectors =
-            240 // 104 Wave 1-3 + 65 Wave 4 + 71 Wave 4C/5 (5x7 Wave 4C + 6x6 Wave 5)
+            309 // 104 Wave 1-3 + 65 Wave 4 + 71 Wave 4C/5 + 69 Wave 6 (6x4 SEA + 5x9 W7A/B)
         val sevenVectorLangs = setOf("en", "it", "nl", "pl", "uk", "sv", "el")
-        val fiveVectorLangs = setOf("sk", "hr", "sr", "bg", "sl", "is", "sq")
+        val fiveVectorLangs =
+            setOf(
+                "sk",
+                "hr",
+                "sr",
+                "bg",
+                "sl",
+                "is",
+                "sq",
+                "af",
+                "az",
+                "eu",
+                "be",
+                "bs",
+                "mk",
+                "gl",
+                "ga",
+                "cy",
+            )
         val skippedVectorCount = skippedPreUploadLangs.sumOf {
             when (it) {
                 in sevenVectorLangs -> 7

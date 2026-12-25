@@ -445,8 +445,12 @@ final class GrammarV2PackStore {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
                 } else if limit >= 16 {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                } else if limit == 15 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 15"
                 } else if limit >= 14 {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 14"
+                } else if limit <= 8 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 8"
                 } else {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
                 }

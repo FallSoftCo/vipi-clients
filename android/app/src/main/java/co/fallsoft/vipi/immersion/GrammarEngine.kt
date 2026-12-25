@@ -57,10 +57,10 @@ internal class GuardedGrammarPackEngine(private val delegate: GrammarPackEngine)
 }
 
 /**
- * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 39
+ * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 52
  * flagship grammar languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl,
- * pl, uk, sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw`), wrapped
- * in [GuardedGrammarPackEngine].
+ * pl, uk, sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw, id, ms,
+ * vi, tl, af, az, eu, be, bs, mk, gl, ga, cy`), wrapped in [GuardedGrammarPackEngine].
  */
 internal object GrammarEngine {
     private val FACTORIES: Map<String, (File) -> GrammarPackEngine> =
@@ -104,6 +104,19 @@ internal object GrammarEngine {
             "lt" to ::LtGrammarAnalyzer,
             "lv" to ::LvGrammarAnalyzer,
             "sw" to ::SwGrammarAnalyzer,
+            "id" to ::IdGrammarAnalyzer,
+            "ms" to ::MsGrammarAnalyzer,
+            "vi" to ::ViGrammarAnalyzer,
+            "tl" to ::TlGrammarAnalyzer,
+            "af" to ::AfGrammarAnalyzer,
+            "az" to ::AzGrammarAnalyzer,
+            "eu" to ::EuGrammarAnalyzer,
+            "be" to ::BeGrammarAnalyzer,
+            "bs" to ::BsGrammarAnalyzer,
+            "mk" to ::MkGrammarAnalyzer,
+            "gl" to ::GlGrammarAnalyzer,
+            "ga" to ::GaGrammarAnalyzer,
+            "cy" to ::CyGrammarAnalyzer,
         )
 
     fun open(language: String, dbFile: File): GrammarPackEngine {

@@ -17,17 +17,22 @@ struct GrammarSheetTarget: Identifiable, Equatable {
 }
 
 /// Language-aware resolver ensuring chat actions and `ShareTranslateGrammarSheet` detect which
-/// of the 39 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh,
-/// nl, pl, uk, sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw`)
-/// matches the text or its translated practice output instead of failing silently when
-/// `targetLanguage` is unsupported (e.g. `"vi"`).
+/// of the 52 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh,
+/// nl, pl, uk, sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw,
+/// id, ms, vi, tl, af, az, eu, be, bs, mk, gl, ga, cy`) matches the text or its translated practice
+/// output instead of failing silently when `targetLanguage` is unsupported (e.g. `"th"`).
 enum GrammarLanguageDetector {
-    private static let unsupportedCyrillicCodes: Set<String> = ["be", "mk"]
+    private static let unsupportedCyrillicCodes: Set<String> = ["kk", "ky", "mn", "tg"]
     private static let unsupportedArabicScriptCodes: Set<String> = ["ug", "ps", "ckb"]
     private static let nonHindiDevanagariCodes: Set<String> = ["mr", "ne", "sa"]
     private static let nonHebrewScriptCodes: Set<String> = ["yi"]
-    private static let ukrainianDistinctChars = Set("єЄіІїЇґҐ")
-    private static let serbianDistinctChars = Set("ђЂјЈљЉњЊћЋџЏ")
+    private static let belarusianDistinctChars = Set("ўЎ")
+    private static let macedonianDistinctChars = Set("ѓЃќЌѕЅ")
+    private static let ukrainianExclusiveChars = Set("єЄїЇґҐ")
+    private static let sharedUkBeChars = Set("іІ")
+    private static let serbianExclusiveChars = Set("ђЂћЋ")
+    private static let sharedSrMkChars = Set("јЈљЉњЊџЏ")
+    private static let nonBelarusianCyrillicChars = Set("ъЪиИ")
     private static let russianDistinctChars = Set("ёЁъЪыЫэЭ")
     private static let russianOnlyDistinctChars = Set("ёЁыЫэЭ")
     private static let urduDistinctChars = Set(
@@ -35,6 +40,9 @@ enum GrammarLanguageDetector {
     private static let persianDistinctChars = Set("\u{067E}\u{0686}\u{0698}\u{06AF}\u{06A9}\u{06CC}")
     private static let arabicDistinctChars = Set("\u{0629}\u{0649}")
     private static let latinHintRules: [(chars: Set<Character>, lang: GrammarLanguage)] = [
+        (Set("ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữựảạẻẽẹỉĩịỏọủũụỷỹỵơưƠƯ"), .vi),
+        (Set("əƏ"), .az),
+        (Set("ŵŴŷŶ"), .cy),
         (Set("þÞðÐ"), .`is`),
         (Set("őŐűŰ"), .hu),
         (Set("ėĖįĮųŲ"), .lt),
@@ -46,12 +54,13 @@ enum GrammarLanguageDetector {
         (Set("řŘěĚůŮ"), .cs),
         (Set("şŞ"), .tr),
         (Set("ßẞ"), .de),
-        (Set("¿¡ñÑ"), .es),
+        (Set("¿¡"), .es),
+        (Set("ñÑ"), .es),
         (Set("ãÃõÕ"), .pt),
         (Set("œŒ"), .fr)
     ]
 
-    /// Detects if `text` itself is written in one of the 39 offline grammar pack languages.
+    /// Detects if `text` itself is written in one of the 52 offline grammar pack languages.
     static func detectTextLanguage(_ text: String, preferred: GrammarLanguage? = nil) -> GrammarLanguage? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return nil }
@@ -144,8 +153,20 @@ enum GrammarLanguageDetector {
     private static func detectCyrillicLanguage(
         _ trimmed: String, preferred: GrammarLanguage?
     ) -> ScriptDetectionResult {
-        if trimmed.contains(where: { ukrainianDistinctChars.contains($0) }) { return .matched(.uk) }
-        if trimmed.contains(where: { serbianDistinctChars.contains($0) }) { return .matched(.sr) }
+        if trimmed.contains(where: { belarusianDistinctChars.contains($0) }) { return .matched(.be) }
+        if trimmed.contains(where: { macedonianDistinctChars.contains($0) }) { return .matched(.mk) }
+        if trimmed.contains(where: { ukrainianExclusiveChars.contains($0) }) { return .matched(.uk) }
+        if trimmed.contains(where: { serbianExclusiveChars.contains($0) }) { return .matched(.sr) }
+        if trimmed.contains(where: { sharedUkBeChars.contains($0) }) {
+            let looksBe =
+                preferred == .be
+                || (trimmed.contains(where: { russianOnlyDistinctChars.contains($0) })
+                    && !trimmed.contains(where: { nonBelarusianCyrillicChars.contains($0) }))
+            return .matched(looksBe ? .be : .uk)
+        }
+        if trimmed.contains(where: { sharedSrMkChars.contains($0) }) {
+            return .matched(preferred == .mk ? .mk : .sr)
+        }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
         if let dom = recognizer.dominantLanguage?.rawValue {
@@ -153,10 +174,15 @@ enum GrammarLanguageDetector {
             if code == "uk" { return .matched(.uk) }
             if code == "sr" { return .matched(.sr) }
             if code == "bg" { return .matched(.bg) }
+            if code == "be" { return .matched(.be) }
+            if code == "mk" { return .matched(.mk) }
             if unsupportedCyrillicCodes.contains(code) { return .unsupportedNonLatin }
         }
+        if !trimmed.contains(where: { nonBelarusianCyrillicChars.contains($0) }), preferred == .be {
+            return .matched(.be)
+        }
         if !trimmed.contains(where: { russianDistinctChars.contains($0) }),
-            let preferred, preferred == .uk || preferred == .sr
+            let preferred, preferred == .uk || preferred == .sr || preferred == .mk
         {
             return .matched(preferred)
         }
@@ -210,26 +236,30 @@ enum GrammarLanguageDetector {
             return .ca
         }
         for rule in latinHintRules where trimmed.contains(where: { rule.chars.contains($0) }) {
+            if rule.lang == .tr && preferred == .az { return .az }
+            if rule.lang == .es && preferred == .gl && !trimmed.contains("¿") && !trimmed.contains("¡") {
+                return .gl
+            }
             if rule.lang == .pt && preferred == .et && trimmed.contains(where: { $0 == "õ" || $0 == "Õ" }) {
                 return .et
             }
             return rule.lang
         }
         if trimmed.contains("đ") || trimmed.contains("Đ") {
-            return preferred == .sr ? .sr : .hr
+            if preferred == .sr { return .sr }
+            if preferred == .bs { return .bs }
+            return .hr
         }
         return nil
     }
 
     /// Supported Latin-script packs that Apple's `NLLanguageRecognizer` does not natively model,
-    /// so closed-world Latin guesses (e.g. Indonesian/Malay for Swahili) must not veto an explicit
-    /// supported `targetLanguage` unless the text carries an unsupported script or Vietnamese tones.
+    /// so closed-world Latin guesses (e.g. Indonesian/Malay for Swahili or Spanish for Galician)
+    /// must not veto an explicit supported `targetLanguage` unless the text carries an unsupported script.
     private static let nlRecognizerUnsupportedLatinTargets: Set<GrammarLanguage> = [
-        .sw, .sq, .et, .lt, .lv, .sl, .sr, .`is`
+        .sw, .sq, .et, .lt, .lv, .sl, .sr, .`is`,
+        .af, .az, .eu, .bs, .gl, .ga, .cy, .tl
     ]
-    private static let vietnameseToneDistinctChars = Set(
-        "ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữựảạẻẽẹỉĩịỏọủũụỷỹỵơưƠƯ"
-    )
 
     private static func isConfidentlyUnsupportedLanguage(
         _ text: String, targetLanguage: GrammarLanguage? = nil
@@ -245,9 +275,6 @@ enum GrammarLanguageDetector {
                 return true
             }
         }
-        if trimmed.contains(where: { vietnameseToneDistinctChars.contains($0) }) {
-            return true
-        }
         if let targetLanguage, nlRecognizerUnsupportedLatinTargets.contains(targetLanguage) {
             return false
         }
@@ -261,7 +288,7 @@ enum GrammarLanguageDetector {
     }
 
     /// Resolves the best `(text, GrammarLanguage)` pair for a chat message or shared text snippet.
-    /// Returns `nil` when neither the text nor the translated practice output belongs to the 39 supported packs.
+    /// Returns `nil` when neither the text nor the translated practice output belongs to the 52 supported packs.
     static func resolveTarget(
         rawText: String,
         cachedPracticeText: String? = nil,

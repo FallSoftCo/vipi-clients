@@ -1,0 +1,832 @@
+{
+  "schema": "vipi-eu-grammar-vectors-v1",
+  "language": "eu",
+  "vectors": [
+    {
+      "name": "eu_ergative_k_postposed_a_ak",
+      "input": "Nik liburua irakurri dut, lagunak kafea hartu du eta etxe handia ederra da.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "ergative_agent_eu",
+        "postposed_article_eu",
+        "polypersonal_aux_eu",
+        "ergative_agent_eu",
+        "postposed_article_eu",
+        "postposed_article_eu",
+        "polypersonal_aux_eu",
+        "postposed_article_eu",
+        "polypersonal_aux_eu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Nik",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ni",
+          "pos": "pron",
+          "short_gloss": "I (Erg. Nork -k!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "liburua",
+          "start_utf16": 4,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "liburu",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "irakurri",
+          "start_utf16": 12,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "irakurri",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dut",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "ukan",
+          "pos": "aux",
+          "short_gloss": "I [do] it (Nork=1s",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "lagunak",
+          "start_utf16": 26,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "lagun",
+          "pos": "noun",
+          "short_gloss": "companion",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kafea",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "kafe",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hartu",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "hartu",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ukan",
+          "pos": "aux",
+          "short_gloss": "s/he [does] it (No",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eta",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "eta",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "etxe",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "etxe",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "handia",
+          "start_utf16": 58,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "handi",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ederra",
+          "start_utf16": 65,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "Eder",
+          "pos": "propn",
+          "short_gloss": "a male given name",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "da",
+          "start_utf16": 72,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "izan",
+          "pos": "aux",
+          "short_gloss": "is (Nor: 3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 74,
+          "end_utf16": 75
+        }
+      ]
+    },
+    {
+      "name": "eu_polypersonal_nor_nori_nork",
+      "input": "Niri musika gustatzen zait, asko maite zaitut eta nik zuri liburua eman dizut.",
+      "register_status": "standard",
+      "phrases": [
+        "eu:phr:maite_zaitut"
+      ],
+      "constructions": [
+        "polypersonal_aux_eu",
+        "polypersonal_aux_eu",
+        "ergative_agent_eu",
+        "postposed_article_eu",
+        "polypersonal_aux_eu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Niri",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ni",
+          "pos": "pron",
+          "short_gloss": "to me (Dat. Nori)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "musika",
+          "start_utf16": 5,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "musika",
+          "pos": "noun",
+          "short_gloss": "music",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gustatzen",
+          "start_utf16": 12,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "gustatu",
+          "pos": "verb",
+          "short_gloss": "like",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zait",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "izan",
+          "pos": "aux",
+          "short_gloss": "to me (3sg→1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "asko",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "asko",
+          "pos": "adv",
+          "short_gloss": "much / many / a lot",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "maite",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "maite",
+          "pos": "adj",
+          "short_gloss": "beloved / love",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zaitut",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "ukan",
+          "pos": "aux",
+          "short_gloss": "I [verb] you! (Nor",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eta",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "eta",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nik",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "ni",
+          "pos": "pron",
+          "short_gloss": "I (Erg. Nork -k!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zuri",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "zu",
+          "pos": "pron",
+          "short_gloss": "to you (Dat. Nori)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "liburua",
+          "start_utf16": 59,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "liburu",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eman",
+          "start_utf16": 67,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "eman",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dizut",
+          "start_utf16": 72,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "ukan",
+          "pos": "aux",
+          "short_gloss": "I-it-to_you",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 77,
+          "end_utf16": 78
+        }
+      ]
+    },
+    {
+      "name": "eu_agglutinative_spatial_cases",
+      "input": "Gaur etxean nago, bihar Bilbora joango naiz eta trena Bilbotik dator.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "postposed_article_eu",
+        "polypersonal_aux_eu",
+        "postposed_article_eu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Gaur",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "gaur",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "etxean",
+          "start_utf16": 5,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "etxe",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nago",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "egon",
+          "pos": "verb",
+          "short_gloss": "I am / stay",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "bihar",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "bihar",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bilbora",
+          "start_utf16": 24,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "Bilbo",
+          "pos": "propn",
+          "short_gloss": "Bilbao",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "joango",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "joan",
+          "pos": "verb",
+          "short_gloss": "will go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "naiz",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "izan",
+          "pos": "aux",
+          "short_gloss": "I am (Nor: 1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eta",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "eta",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "trena",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "tren",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bilbotik",
+          "start_utf16": 54,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "Bilbo",
+          "pos": "propn",
+          "short_gloss": "Bilbao",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dator",
+          "start_utf16": 63,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "etorri",
+          "pos": "verb",
+          "short_gloss": "is coming",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "eu_neg_aux_fronting_partitive",
+      "input": "Ez dut hori ulertzen, baina badakit bidea eta ez dago arazorik.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "eu:phr:ez_dago_arazorik"
+      ],
+      "constructions": [
+        "neg_aux_fronting_eu",
+        "polypersonal_aux_eu",
+        "postposed_article_eu",
+        "neg_aux_fronting_eu",
+        "partitive_rik_eu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ez",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ez",
+          "pos": "part",
+          "short_gloss": "no / not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dut",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "ukan",
+          "pos": "aux",
+          "short_gloss": "I [do] it (Nork=1s",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hori",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "hori",
+          "pos": "det",
+          "short_gloss": "that (near you)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ulertzen",
+          "start_utf16": 12,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "ulertu",
+          "pos": "verb",
+          "short_gloss": "understand",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "baina",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "baina",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "badakit",
+          "start_utf16": 28,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "jakin",
+          "pos": "verb",
+          "short_gloss": "I know (indeed/if)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bidea",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "bide",
+          "pos": "noun",
+          "short_gloss": "path",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eta",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "eta",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ez",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ez",
+          "pos": "part",
+          "short_gloss": "no / not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dago",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "egon",
+          "pos": "verb",
+          "short_gloss": "is / there is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "arazorik",
+          "start_utf16": 54,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "arazo",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "eu_colloquial_chat_url",
+      "input": "Kaixo, aupa! Bai, ongi, eskerrik asko, ez horregatik, lasai, agur https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "eu:phr:eskerrik_asko",
+        "eu:phr:ez_horregatik"
+      ],
+      "constructions": [
+        "partitive_rik_eu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kaixo",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "kaixo",
+          "pos": "intj",
+          "short_gloss": "hello! / hi!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "aupa",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "aupa",
+          "pos": "intj",
+          "short_gloss": "hey! / cheers!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 11,
+          "end_utf16": 12
+        },
+        {
+          "kind": "word",
+          "raw": "Bai",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "bai",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "ongi",
+          "start_utf16": 18,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ongi",
+          "pos": "adv",
+          "short_gloss": "well / good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "eskerrik",
+          "start_utf16": 24,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "esker",
+          "pos": "noun",
+          "short_gloss": "gratitude",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "asko",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "asko",
+          "pos": "adv",
+          "short_gloss": "much / many / a lot",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "ez",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "ez",
+          "pos": "part",
+          "short_gloss": "no / not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "horregatik",
+          "start_utf16": 42,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "hori",
+          "pos": "adv",
+          "short_gloss": "because of that",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 52,
+          "end_utf16": 53
+        },
+        {
+          "kind": "word",
+          "raw": "lasai",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "lasai",
+          "pos": "adj",
+          "short_gloss": "calm / relax / no worries!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 59,
+          "end_utf16": 60
+        },
+        {
+          "kind": "word",
+          "raw": "agur",
+          "start_utf16": 61,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "agur",
+          "pos": "intj",
+          "short_gloss": "goodbye!",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 66,
+          "end_utf16": 87
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 88,
+          "end_utf16": 92
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 93,
+          "end_utf16": 95
+        }
+      ]
+    }
+  ]
+}
