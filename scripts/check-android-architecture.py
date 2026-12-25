@@ -34,7 +34,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
 )
 
 # Pure JVM :core packages that do not correspond to an :app subsystem directory.
-PURE_CORE_ONLY_PACKAGES = frozenset({"core", "pronunciation"})
+PURE_CORE_ONLY_PACKAGES = frozenset({"core", "etiquette", "pronunciation"})
 
 # Strictly acyclic layered DAG across ALL 14 Android :app subsystems (zero blind spots, zero cycle allow-lists).
 # Clean edges strictly follow:
