@@ -81,15 +81,18 @@ def _build_all_jaw_anchors() -> dict[tuple[str, str], JawAnchor]:
         my = s.mouth_y
         cy = s.chin_y
 
-        # FRONT
-        a[(sid, "front")] = JawAnchor(
-            lip_tip=(128.0, my),
-            jaw_hinge=(128.0 - hw, my - 2.0),
-            chin_y=cy,
-            jaw_style=style,
-            front_half_w=hw,
-            nose_y=ny,
-        )
+        # FRONT (nest Barn Owl chirp opening snugly right inside the lower hooked beak!)
+        if sid == "barn_owl":
+            a[(sid, "front")] = JawAnchor((128.0, ny + 0.5), (128.0 - hw, ny - 0.5), ny + 10.0, style, front_half_w=hw, nose_y=ny)
+        else:
+            a[(sid, "front")] = JawAnchor(
+                lip_tip=(128.0, my),
+                jaw_hinge=(128.0 - hw, my - 2.0),
+                chin_y=cy,
+                jaw_style=style,
+                front_half_w=hw,
+                nose_y=ny,
+            )
 
         # THREE_QUARTER_RIGHT — anchored directly to actual snout/muzzle/beak edge!
         fx = _v3_3q_head_front_x(sid)

@@ -306,6 +306,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         for ox, oy in ((-18, 92), (10, 82), (24, 92), (-28, 122)):
             h_prims.append(Prim(d=ellipse_d(cx + ox, oy, 3.6, 2.6), fill="#5A555E", opacity=0.58))
     elif sid == "barn_owl":
+        # Cinnamon scalloped rim framing the luminous heart-shaped facial disc!
+        h_prims.append(Prim(d=ellipse_d(cx + 8.0, s.eye_y + 4.0, 36.2, 38.0), fill="#9A6A46", opacity=0.45))
         h_prims.append(Prim(
             d=ellipse_d(cx + 8.0, s.eye_y + 4.0, 34.0, 36.0),
             grad=rad_grad(cx + 10, s.eye_y + 2, 36, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0)),
@@ -333,6 +335,13 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             e_prims.append(Prim(d=ellipse_d(ex, ey, er, er * 0.68), fill=INK_LIGHT))
             e_prims.append(Prim(d=f"{move(ex - er - 1, ey - 2)} {quad(ex, ey - er * 0.9, ex + er + 1, ey - 2)}", stroke=INK_LIGHT, sw=2.4))
             e_prims.append(Prim(d=ellipse_d(ex - 1.8, ey - 1.0, 1.6, 1.4), fill=CREAM_HI))
+    elif sid == "barn_owl":
+        # Signature luminous amber-gold Barn Owl iris gradients!
+        for ex, sc in ((near_ex, 1.0), (far_ex, 0.84)):
+            er = 9.2 * s.eye_scale * sc
+            e_prims.append(Prim(d=ellipse_d(ex, ey, er, er), grad=rad_grad(ex, ey - 1.0, er, (0.0, "#F0C872", 1.0), (0.68, "#C3883B", 1.0), (1.0, "#6E4726", 1.0))))
+            e_prims.append(Prim(d=ellipse_d(ex, ey, er * 0.62, er * 0.64), fill="#2B1B26"))
+            e_prims.append(Prim(d=ellipse_d(ex - er * 0.24, ey - er * 0.24, er * 0.22, er * 0.19), fill=CREAM_HI, opacity=0.86))
     else:
         for ex, sc in ((near_ex, 1.0), (far_ex, 0.82)):
             er = 7.4 * s.eye_scale * sc
@@ -506,7 +515,8 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     elif sid == "red_panda":
         hp.append(Prim(d=f"{move(124, s.nose_y - 10)} {quad(172, s.nose_y - 2, 148, s.chin_y - 2)} {quad(118, s.chin_y - 2, 124, s.nose_y - 10)} Z", fill=s.fur_secondary))
     elif sid == "barn_owl":
-        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20, 32), fill="#FAF1E4"))
+        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 22.0, 34.0), fill="#9A6A46", opacity=0.45))
+        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20.0, 32.0), grad=rad_grad(148, s.eye_y + 2, 32, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0))))
     add("head", "head", hp, z=60)
 
     # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
@@ -517,6 +527,13 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(134, ey - 1.6)} {quad(142, ey - 6.8, 150, ey - 1.6)}", stroke=INK_LIGHT, sw=2.3),
             Prim(d=ellipse_d(140.2, ey - 1.0, 1.5, 1.3), fill=CREAM_HI, opacity=0.80),
             Prim(d=ellipse_d(131, ey + 15.0, 9.0, 5.4), grad=rad_grad(131, ey + 15.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))),
+        ], z=90)
+    elif sid == "barn_owl":
+        er = 9.4 * s.eye_scale
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(144, ey, er, er), grad=rad_grad(144, ey - 1.0, er, (0.0, "#F0C872", 1.0), (0.68, "#C3883B", 1.0), (1.0, "#6E4726", 1.0))),
+            Prim(d=ellipse_d(144, ey, er * 0.62, er * 0.64), fill="#2B1B26"),
+            Prim(d=ellipse_d(141.6, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.86),
         ], z=90)
     else:
         add("eyes", "eyes", [
@@ -645,7 +662,10 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
                     Prim(d=f"{move(tip_x - w * 0.22, tip_y + 18)} {cubic(tip_x - w * 0.14, tip_y + 8, tip_x - w * 0.04, tip_y + 2, tip_x, tip_y)} {cubic(tip_x + w * 0.06, tip_y + 2, tip_x + w * 0.16, tip_y + 8, tip_x + w * 0.22, tip_y + 18)} {quad(tip_x, tip_y + 15, tip_x - w * 0.22, tip_y + 18)} Z", fill="#3D2630"),
                 ]
             elif s.ear_style == "owl_tufts":
-                ep = [Prim(d=f"{move(bx - w * 0.45, by + 10)} {quad(bx + side * w * 0.65, by - h - 7, bx + w * 0.58, by + 10)} Z", fill="fur_primary:-0.10")]
+                # Symmetric feathered sweeping rear owl ear-tufts (mirror-safe for side = -1 & +1!)
+                tip_x = bx + side * w * 0.68
+                tip_y = by - h - 10.0
+                ep = [Prim(d=f"{move(bx - side * w * 0.36, by + 12)} {cubic(bx - side * w * 0.14, by - h * 0.50, tip_x - side * 4, tip_y + 4, tip_x, tip_y)} {cubic(tip_x - side * 1, tip_y + 12, bx + side * w * 0.44, by - h * 0.20, bx + side * w * 0.48, by + 12)} Z", fill="fur_primary:-0.12")]
             else:
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.28, w * 0.56, h * 0.56), fill="fur_primary:-0.12")]
             add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=59)
@@ -656,9 +676,9 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         Prim(d=ellipse_d(cx, (ht + s.chin_y) * 0.5, rx * 0.94, (s.chin_y - ht) * 0.50), grad=lin_grad(cx - rx, ht, cx + rx, s.chin_y, "fur_primary:+0.10", "fur_primary:-0.14")),
     ]
     if sid == "barn_owl":
-        for row_y, xs in ((104, (-16, 0, 16)), (120, (-22, -7, 7, 22)), (134, (-14, 0, 14))):
+        for row_y, xs in ((96, (-14, 0, 14)), (110, (-22, -7, 7, 22)), (124, (-18, -5, 5, 18)), (138, (-12, 0, 12))):
             for ox in xs:
-                bh_prims.append(Prim(d=ellipse_d(cx + ox, row_y, 5.5, 3.2), fill="#7A624B", opacity=0.35))
+                bh_prims.append(Prim(d=ellipse_d(cx + ox, row_y, 5.2, 3.0), fill="#7A5A42", opacity=0.38))
     add("head", "head", bh_prims, z=60)
 
     if s.default_headwear == "beret_guava":
