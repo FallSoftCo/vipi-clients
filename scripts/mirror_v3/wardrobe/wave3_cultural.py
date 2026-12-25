@@ -80,9 +80,68 @@ def fit_cozy_cardigan(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_quilted_vest(s: SpeciesSpec) -> SpeciesFit:
+    """#16 Quilted Vest — terracotta diamond-quilted down gilet with stand collar & brass snaps (0 strokes!)."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 3.2
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 4.5
+    hh = s.hip_hw + (5.8 if s.species_id in V4_IDS else 4.2)
+    hem_y = max(s.waist_y + 26.0, s.crotch_y + 4.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = s.crotch_y + 10.0
+
+    hi, mid, lo, dk = "#E58E72", "#C96A4E", "#9C4934", "#702F20"
+    fleece_hi, fleece_lo = "#FAF3E7", "#DFD1BC"
+    snap_dk, snap_hi = "#5C3D18", "#F7D98D"
+
+    # Symmetric 2-column diamond-quilted puff baffles flanking placket cleanly (0 strokes!)
+    y0, y1 = ny + 22.0, hem_y - 16.0
+    ox_c = max(12.5, min(17.5, wh * 0.48))
+    baffles: list[str] = []
+    baffle_hi: list[str] = []
+    step_y = 17.5
+    n_rows = min(4, max(2, int((y1 - y0) // step_y) + 1))
+    for r in range(n_rows):
+        cy_b = y0 + r * step_y + 2.0
+        if cy_b > y1:
+            break
+        for ox in (-ox_c, ox_c):
+            bx = cx + ox
+            baffles.append(f"{move(bx, cy_b - 8.2)} {line(bx + 10.6, cy_b)} {line(bx, cy_b + 8.2)} {line(bx - 10.6, cy_b)} Z")
+            baffle_hi.append(f"{move(bx, cy_b - 6.8)} {line(bx + 8.8, cy_b - 1.2)} {line(bx, cy_b + 4.4)} {line(bx - 8.8, cy_b - 1.2)} Z")
+
+    col_d = f"{move(cx - s.neck_hw - 3.5, ny - 2.0)} {quad(cx, ny + 4.0, cx + s.neck_hw + 3.5, ny - 2.0)} {line(cx + s.neck_hw + 4.5, ny + 11.0)} {quad(cx, ny + 17.5, cx - s.neck_hw - 4.5, ny + 11.0)} Z"
+    arm_l = f"{move(cx - sh + 1.5, s.shoulder_y - 1.0)} {cubic(cx - sh + 5.5, s.shoulder_y + 12.0, cx - sh + 5.5, s.shoulder_y + 26.0, cx - wh - 2.0, s.shoulder_y + 34.0)} {line(cx - wh + 1.0, s.shoulder_y + 36.0)} {cubic(cx - sh + 8.5, s.shoulder_y + 26.0, cx - sh + 8.5, s.shoulder_y + 12.0, cx - sh + 4.0, s.shoulder_y)} Z"
+    arm_r = f"{move(cx + sh - 1.5, s.shoulder_y - 1.0)} {cubic(cx + sh - 5.5, s.shoulder_y + 12.0, cx + sh - 5.5, s.shoulder_y + 26.0, cx + wh + 2.0, s.shoulder_y + 34.0)} {line(cx + wh - 1.0, s.shoulder_y + 36.0)} {cubic(cx + sh - 8.5, s.shoulder_y + 26.0, cx + sh - 8.5, s.shoulder_y + 12.0, cx + sh - 4.0, s.shoulder_y)} Z"
+    ys = [ny + 24.0 + i * ((hem_y - ny - 36.0) / 3.0) for i in range(4)]
+    py = hem_y - 26.0
+    px_o = max(11.0, wh * 0.42)
+    return SpeciesFit(paths=[
+        Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=3.5), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
+        Prim(d=" ".join(baffles), fill=dk, opacity=0.30, bone_id="torso"),
+        Prim(d=" ".join(baffle_hi), fill=hi, opacity=0.58, bone_id="torso"),
+        Prim(d=f"{move(cx + hh * 0.42, s.shoulder_y + 14)} {cubic(cx + wh + 1, s.waist_y, cx + hh - 1, hem_y - 16, cx + hh - 1, hem_y - 5)} {quad(cx + hh * 0.60, hem_y + 3, cx + hh * 0.48, hem_y + 3)} {cubic(cx + hh * 0.60, hem_y - 16, cx + wh * 0.60, s.waist_y, cx + hh * 0.42, s.shoulder_y + 14)} Z", fill=dk, opacity=0.28, bone_id="torso"),
+        Prim(d=arm_l, fill=dk, opacity=0.46, bone_id="torso"),
+        Prim(d=arm_r, fill=dk, opacity=0.46, bone_id="torso"),
+        Prim(d=col_d, grad=lin_grad(cx - s.neck_hw, ny - 2, cx + s.neck_hw, ny + 17, hi, lo), bone_id="torso"),
+        Prim(d=f"{move(cx - s.neck_hw - 2.0, ny - 2.4)} {quad(cx, ny + 5.2, cx + s.neck_hw + 2.0, ny - 2.4)} {quad(cx, ny + 1.4, cx - s.neck_hw - 2.0, ny - 2.4)} Z", grad=lin_grad(cx - 14, ny - 2, cx + 14, ny + 5, fleece_hi, fleece_lo), bone_id="torso"),
+        # Placket + brass snaps
+        Prim(d=rounded_rect_d(cx - 4.6, ny + 12.0, 9.2, hem_y - ny - 6.0, 2.0), fill=mid, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + 4.2, ny + 12.0, 1.8, hem_y - ny - 7.0, 0.9), fill=dk, opacity=0.45, bone_id="torso"),
+        Prim(d=" ".join(ellipse_d(cx, y, 2.9, 2.9) for y in ys), fill=snap_dk, bone_id="torso"),
+        Prim(d=" ".join(ellipse_d(cx - 0.8, y - 0.8, 1.1, 1.0) for y in ys), fill=snap_hi, bone_id="torso"),
+        # Angled welt pockets
+        Prim(d=f"{move(cx - px_o - 8.5, py)} {line(cx - px_o + 0.5, py + 12.5)} {line(cx - px_o - 2.6, py + 14.0)} {line(cx - px_o - 11.4, py + 1.5)} Z", fill=dk, opacity=0.78, bone_id="torso"),
+        Prim(d=f"{move(cx + px_o + 8.5, py)} {line(cx + px_o - 0.5, py + 12.5)} {line(cx + px_o + 2.6, py + 14.0)} {line(cx + px_o + 11.4, py + 1.5)} Z", fill=dk, opacity=0.78, bone_id="torso"),
+        # Bottom hem binding shadow
+        Prim(d=f"{move(cx - hh + 2.0, hem_y - 2.0)} {quad(cx, hem_y + 3.5, cx + hh - 2.0, hem_y - 2.0)} {line(cx + hh - 3.0, hem_y + 3.5)} {quad(cx, hem_y + 7.5, cx - hh + 3.0, hem_y + 3.5)} Z", fill=dk, opacity=0.42, bone_id="torso"),
+    ])
+
+
 def build_wave3_cultural() -> list[PartDef]:
     specs = [
         ("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), 50, "suburban", fit_cozy_cardigan),
+        ("quilted_vest", "Quilted Vest", "outfit_outer", "torso", (128, 200), 54, "suburban", fit_quilted_vest),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:

@@ -25,9 +25,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- SUBURBAN (Wave 3 #15..#18) ---
     parts.extend(build_wave3_cultural())
-    parts.append(PartDef("quilted_vest", "Quilted Vest", "outfit_outer", "torso", (128, 200), rect_garment("#D67A5E", "#C26046", "#9E4634", hem_y=242, hw=35) + [
-        Prim(d=f"{move(cx - 28, 178)} {line(cx + 28, 224)} {move(cx - 28, 224)} {line(cx + 28, 178)}", stroke="#8C392A", sw=1.6, opacity=0.35),
-    ], base_z=54, biome="suburban"))
     parts.append(PartDef("linen_tunic", "Linen Tunic", "outfit_base", "torso", (128, 205), rect_garment("#F2EBDE", "#E2D7C5", "#C8B8A2", hem_y=258, hw=36) + [
         Prim(d=rounded_rect_d(cx - 24, 216, 48, 5, 2.5), fill="#BFA88E"),
     ], base_z=50, biome="suburban"))
