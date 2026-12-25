@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 10,
-  "studio_crafted_count": 10,
+  "crafted_count": 15,
+  "studio_crafted_count": 15,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -141,7 +141,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
+      "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
     },
     {
@@ -152,7 +153,8 @@
       "tier": 2,
       "parentId": "ca/montreal",
       "baseBiome": "historic_old_town",
-      "status": "queued",
+      "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
     },
     {
@@ -163,7 +165,8 @@
       "tier": 2,
       "parentId": "ca/montreal",
       "baseBiome": "historic_old_town",
-      "status": "queued",
+      "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
     },
     {
@@ -174,7 +177,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
+      "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
     },
     {
@@ -185,7 +189,8 @@
       "tier": 2,
       "parentId": "ca/vancouver",
       "baseBiome": "historic_old_town",
-      "status": "queued",
+      "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
     },
     {

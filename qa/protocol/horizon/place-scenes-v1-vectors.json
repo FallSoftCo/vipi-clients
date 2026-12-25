@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14591.0,
-    "canonical_json_sha256": "b66de897b11a012c812d6730514474edb06332239171fd979b2896080451ca02",
-    "gzip_bytes": 145910,
+    "avg_bytes_per_scene_gz": 12881.6,
+    "canonical_json_sha256": "e69fa3d6c1b5a88fe9858d627089c8078df90d5453b3f6bdc0c5abed74337adc",
+    "gzip_bytes": 193224,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 929635,
-    "scene_count": 10
+    "raw_json_bytes": 1299566,
+    "scene_count": 15
   },
   "scenes": [
     {
@@ -168,6 +168,81 @@
       },
       "name": "Ubud",
       "total_primitives": 647
+    },
+    {
+      "id": "ca/montreal",
+      "layer_counts": {
+        "far_horizon": 45,
+        "ground_surface": 71,
+        "lit_night": 274,
+        "mid_architecture": 532,
+        "mid_landmark": 49,
+        "mid_water": 0,
+        "near_street": 178,
+        "sky_haze": 12
+      },
+      "name": "Montreal",
+      "total_primitives": 1161
+    },
+    {
+      "id": "ca/montreal/mile_end",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 74,
+        "lit_night": 138,
+        "mid_architecture": 500,
+        "mid_landmark": 32,
+        "mid_water": 0,
+        "near_street": 178,
+        "sky_haze": 9
+      },
+      "name": "Mile End",
+      "total_primitives": 932
+    },
+    {
+      "id": "ca/montreal/old_port",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 160,
+        "lit_night": 110,
+        "mid_architecture": 534,
+        "mid_landmark": 79,
+        "mid_water": 13,
+        "near_street": 56,
+        "sky_haze": 9
+      },
+      "name": "Old Montreal",
+      "total_primitives": 962
+    },
+    {
+      "id": "ca/vancouver",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 69,
+        "lit_night": 250,
+        "mid_architecture": 0,
+        "mid_landmark": 96,
+        "mid_water": 33,
+        "near_street": 126,
+        "sky_haze": 12
+      },
+      "name": "Vancouver",
+      "total_primitives": 604
+    },
+    {
+      "id": "ca/vancouver/gastown",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 172,
+        "lit_night": 155,
+        "mid_architecture": 580,
+        "mid_landmark": 67,
+        "mid_water": 0,
+        "near_street": 28,
+        "sky_haze": 9
+      },
+      "name": "Gastown",
+      "total_primitives": 1012
     }
   ]
 }

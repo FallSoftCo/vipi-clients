@@ -36,6 +36,70 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render015Gastown() {
+        renderNamed(
+            id = "ca/vancouver/gastown",
+            outName = "biome_015_gastown_master_proof.png",
+            title = "015 · Canada · Vancouver · Gastown",
+            friendsSpec =
+                "tuxedo_cat:0.22:18:60:true,red_fox:0.44:18:62:true,barn_owl:0.82:18:62:false",
+            cropsSpec =
+                "gh:940:40:580:500:Crop A · Gastown Steam Clock,twi:20:140:640:520:Crop B · Water St. Brick & Awnings,gh:1300:60:640:500:Crop C · Maple & Triple Lamps,twi:740:300:880:440:Crop D · Rain-Kissed Cobbles",
+        )
+    }
+
+    @Test
+    fun render014Vancouver() {
+        renderNamed(
+            id = "ca/vancouver",
+            outName = "biome_014_vancouver_master_proof.png",
+            title = "014 · Canada · Vancouver",
+            friendsSpec =
+                "capybara:0.24:18:62:true,alpaca:0.56:18:64:true,snow_leopard:0.82:18:62:false",
+            cropsSpec =
+                "gh:820:30:740:500:Crop A · The Lions & Canada Place,twi:280:80:560:460:Crop B · Harbour Centre & Towers,gh:1320:200:540:360:Crop C · Floatplane & Harbour,twi:740:300:900:440:Crop D · Seawall Bike Lane & Pilings",
+        )
+    }
+
+    @Test
+    fun render013OldPort() {
+        renderNamed(
+            id = "ca/montreal/old_port",
+            outName = "biome_013_old_port_master_proof.png",
+            title = "013 · Canada · Montreal · Old Port",
+            friendsSpec = "red_fox:0.20:18:62:true,corgi:0.38:18:62:true,barn_owl:0.84:18:60:false",
+            cropsSpec =
+                "gh:880:30:740:520:Crop A · Notre-Dame & Clock Tower,twi:20:140:640:520:Crop B · Place Jacques-Cartier,gh:600:80:460:460:Crop C · Grande Roue & Ferry,twi:700:320:880:420:Crop D · Cobblestones & Twin Lamps",
+        )
+    }
+
+    @Test
+    fun render012MileEnd() {
+        renderNamed(
+            id = "ca/montreal/mile_end",
+            outName = "biome_012_mile_end_master_proof.png",
+            title = "012 · Canada · Montreal · Mile End",
+            friendsSpec =
+                "corgi:0.22:18:62:true,red_fox:0.59:18:62:true,tuxedo_cat:0.84:18:60:false",
+            cropsSpec =
+                "gh:860:90:700:460:Crop A · Wood-Fired Bagel Shop,twi:20:140:640:520:Crop B · Painted Triplexes,gh:1220:60:680:520:Crop C · Van Horne & Water Tower,twi:740:300:900:440:Crop D · Bike Lane & Café",
+        )
+    }
+
+    @Test
+    fun render011Montreal() {
+        renderNamed(
+            id = "ca/montreal",
+            outName = "biome_011_montreal_master_proof.png",
+            title = "011 · Canada · Montreal",
+            friendsSpec =
+                "red_fox:0.24:18:62:true,tuxedo_cat:0.54:20:60:true,barn_owl:0.82:18:62:false",
+            cropsSpec =
+                "gh:720:20:680:520:Crop A · Mount Royal Cross & Oratory,twi:20:140:640:520:Crop B · Triplex & Spiral Stairs,gh:1380:140:780:520:Crop C · Biosphère & Maples,twi:740:300:880:440:Crop D · Sidewalk & Crosswalk",
+        )
+    }
+
+    @Test
     fun render010Ubud() {
         renderNamed(
             id = "id/bali/ubud",
