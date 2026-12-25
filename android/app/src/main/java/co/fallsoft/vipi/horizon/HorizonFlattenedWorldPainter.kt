@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -136,4 +137,58 @@ object HorizonFlattenedWorldPainter {
             "fan_cobble" -> Color(0xFF9C988EL)
             else -> Color(0xFFC2B6A8L)
         }
+
+    fun terrainWireName(style: HorizonTerrainStyle): String =
+        when (style) {
+            HorizonTerrainStyle.RAIN_BOULEVARD -> "rain_boulevard"
+            HorizonTerrainStyle.IRREGULAR_COBBLES -> "irregular_cobbles"
+            HorizonTerrainStyle.FLAGSTONE_TREE_WALK -> "flagstone_tree_walk"
+            HorizonTerrainStyle.ALPINE_MEADOW_STREAM -> "alpine_meadow_stream"
+            HorizonTerrainStyle.DESERT_SAND_OASIS -> "desert_sand_oasis"
+            HorizonTerrainStyle.TOBI_ISHI_GARDEN -> "tobi_ishi_garden"
+            HorizonTerrainStyle.TIMBER_PIER_WATER -> "timber_pier_water"
+            HorizonTerrainStyle.COUNTRY_DIRT_MEDIAN -> "country_dirt_median"
+            HorizonTerrainStyle.BAMBOO_LOTUS_TERRACE -> "bamboo_lotus_terrace"
+        }
+
+    /**
+     * Mounts a crafted physical biome connector (`connectors-pack-v1.json.gz`) at `seamX`,
+     * horizontally mirroring when `resolved.mirrored == true` and scaling `litPrimitives` by
+     * `nightGlow` (`0f` midday -> `1f` night).
+     */
+    fun DrawScope.drawConnector(
+        resolved: HorizonResolvedConnector,
+        seamX: Float,
+        groundY: Float,
+        targetWidth: Float,
+        nightGlow: Float = 0f,
+        opacity: Float = 1f,
+    ) {
+        val conn = resolved.connector
+        val vbW = conn.viewBoxW.coerceAtLeast(1f)
+        val scale = targetWidth / vbW
+        val alphaScale = opacity.coerceIn(0f, 1f)
+        if (alphaScale <= 0.005f) return
+
+        withTransform({
+            translate(left = seamX, top = groundY - conn.groundY * scale)
+            scale(
+                scaleX = if (resolved.mirrored) -scale else scale,
+                scaleY = scale,
+                pivot = Offset.Zero,
+            )
+            translate(left = -vbW * 0.5f, top = 0f)
+        }) {
+            for (prim in conn.primitives) {
+                drawPackPrimitive(prim, alphaScale)
+            }
+            val glow = nightGlow.coerceIn(0f, 1f)
+            if (glow > 0.01f && conn.litPrimitives.isNotEmpty()) {
+                val litAlpha = alphaScale * glow
+                for (prim in conn.litPrimitives) {
+                    drawPackPrimitive(prim, litAlpha)
+                }
+            }
+        }
+    }
 }

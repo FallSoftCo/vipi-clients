@@ -133,6 +133,52 @@ enum HorizonFlattenedWorldPainter {
         )
     }
 
+    nonisolated static func terrainWireName(for style: HorizonTerrainStyle) -> String {
+        switch style {
+        case .rainBoulevard: return "rain_boulevard"
+        case .irregularCobbles: return "irregular_cobbles"
+        case .flagstoneTreeWalk: return "flagstone_tree_walk"
+        case .alpineMeadowStream: return "alpine_meadow_stream"
+        case .desertSandOasis: return "desert_sand_oasis"
+        case .tobiIshiGarden: return "tobi_ishi_garden"
+        case .timberPierWater: return "timber_pier_water"
+        case .countryDirtMedian: return "country_dirt_median"
+        case .bambooLotusTerrace: return "bamboo_lotus_terrace"
+        }
+    }
+
+    nonisolated static func drawConnector(
+        _ resolved: HorizonResolvedConnector,
+        seamX: CGFloat,
+        groundY: CGFloat,
+        targetWidth: CGFloat,
+        nightGlow: CGFloat = 0,
+        opacity: CGFloat = 1,
+        in context: inout GraphicsContext
+    ) {
+        let conn = resolved.connector
+        let vbW = max(1, CGFloat(conn.viewBoxW))
+        let scale = targetWidth / vbW
+        let alphaScale = min(max(opacity, 0), 1)
+        guard alphaScale > 0.005 else { return }
+
+        var ctx = context
+        ctx.translateBy(x: seamX, y: groundY - CGFloat(conn.groundY) * scale)
+        ctx.scaleBy(x: resolved.mirrored ? -scale : scale, y: scale)
+        ctx.translateBy(x: -vbW * 0.5, y: 0)
+
+        for prim in conn.primitives {
+            HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: alphaScale, in: &ctx)
+        }
+        let glow = min(max(nightGlow, 0), 1)
+        if glow > 0.01 && !conn.litPrimitives.isEmpty {
+            let litAlpha = alphaScale * glow
+            for prim in conn.litPrimitives {
+                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: litAlpha, in: &ctx)
+            }
+        }
+    }
+
     nonisolated private static func argb(_ v: UInt32) -> Color {
         Color(
             .sRGB,

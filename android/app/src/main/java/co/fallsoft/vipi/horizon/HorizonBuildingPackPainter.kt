@@ -50,7 +50,7 @@ fun DrawScope.drawPackBuilding(
     }
 }
 
-private fun DrawScope.drawPackPrimitive(prim: HorizonPackPrimitive, alphaScale: Float) {
+internal fun DrawScope.drawPackPrimitive(prim: HorizonPackPrimitive, alphaScale: Float) {
     val a = (prim.alpha * alphaScale).coerceIn(0f, 1f)
     if (a <= 0.004f) return
     val brush = prim.gradient?.let { buildBrush(it, a) }
