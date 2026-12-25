@@ -264,6 +264,8 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             try FileManager.default.removeItem(at: invitationFolder)
         }
         ClipInvitationHandoff.wipeAll()
+        ShareInboxStore.wipeAll()
+        ShareDirectDonations.deleteAllDonations()
         AttachmentRepository.sweepTemporaryFiles()
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
         ConversationImmersion.evictActiveMemoryCaches()

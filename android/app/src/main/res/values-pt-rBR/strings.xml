@@ -1547,4 +1547,31 @@
     <string name="message_requests_bulk_block_detail" formatted="false">Essas pessoas não poderão enviar mensagens novamente, e as solicitações serão excluídas deste dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">Não foi possível concluir a alteração. Tente novamente.</string>
     <string name="inbox_backup_in_progress" formatted="false">Aguarde o backup das conversas terminar e tente novamente.</string>
+
+    <!-- Phase 1B Universal Share Target -->
+    <string name="media_file" formatted="false">Arquivo</string>
+    <string name="share_target_me" formatted="false">Eu</string>
+    <string name="share_sheet_title" formatted="false">Compartilhar no Vipi</string>
+    <string name="share_preparing" formatted="false">Preparando…</string>
+    <string name="share_stage_failed" formatted="false">Não foi possível ler o item compartilhado. Tente novamente.</string>
+    <string name="share_signed_out_prompt" formatted="false">Faça login no Vipi para compartilhar itens.</string>
+    <string name="share_guest_media_blocked" formatted="false">Salve sua conta para compartilhar arquivos ou mídia.</string>
+    <string name="share_file_too_large" formatted="false">Os arquivos devem ter 32 MB ou menos.</string>
+    <string name="share_unsupported_file" formatted="false">Este tipo de arquivo não pode ser compartilhado no Vipi.</string>
+    <string name="share_items_capped_notice">Apenas os primeiros 10 itens foram incluídos (%1$d omitidos).</string>
+    <string name="share_rejected_items_notice">%1$d item(ns) inseguro(s) ou ilegível(is) ignorado(s).</string>
+    <string name="share_search_placeholder" formatted="false">Buscar contatos ou grupos</string>
+    <string name="share_action_browser" formatted="false">Abrir no navegador</string>
+    <string name="share_action_translate" formatted="false">Traduzir / Gramática</string>
+    <string name="share_action_ocr" formatted="false">Ler texto (OCR)</string>
+    <string name="share_action_send_media" formatted="false">Enviar mídia</string>
+    <string name="share_action_voice" formatted="false">Enviar nota de voz</string>
+    <string name="share_action_custom_sound" formatted="false">Usar como som</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">Enviar arquivo criptografado</string>
+    <string name="share_action_import_history" formatted="false">Importar backup</string>
+    <string name="share_action_import_avatar" formatted="false">Importar pacote de avatares</string>
+    <string name="share_etiquette_now" formatted="false">Enviar agora</string>
+    <string name="share_etiquette_quiet" formatted="false">Em silêncio</string>
+    <string name="share_etiquette_next_open" formatted="false">Próxima janela livre</string>
 </resources>

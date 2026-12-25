@@ -44,6 +44,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     let onboardingLanguagePreparation: LanguagePreparation
     var onboardingDownloadPair: TranslationPair?
     var pendingDeveloperChat = false
+    var pendingShare: StagedShareManifest?
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -146,7 +147,33 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         pendingNotificationPreviews = nil
         onboardingDownloadPair = nil
         pendingDeveloperChat = false
+        pendingShare = nil
         invitations.cancel()
+        ShareInboxStore.wipeAll()
+        ShareDirectDonations.deleteAllDonations()
+    }
+
+    func drainNextPendingShare(deletionActive: Bool) {
+        guard !deletionActive else {
+            pendingShare = nil
+            ShareInboxStore.wipeAll()
+            return
+        }
+        ShareInboxStore.sweepExpiredShares()
+        if pendingShare == nil {
+            pendingShare = ShareInboxStore.loadPendingShares().first
+        }
+    }
+
+    @discardableResult func acceptIncomingShareURL(_ url: URL, deletionActive: Bool) -> Bool {
+        guard let shareID = ShareInboxStore.parseIncomingShareID(from: url) else { return false }
+        if deletionActive {
+            ShareInboxStore.deleteShare(id: shareID)
+            return true
+        }
+        ShareInboxStore.sweepExpiredShares()
+        pendingShare = ShareInboxStore.loadShare(id: shareID)
+        return true
     }
 
     init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {

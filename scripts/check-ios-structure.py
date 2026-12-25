@@ -66,6 +66,7 @@ GENERATED_OR_FETCHED_YML_PATHS = frozenset(
         "../vendor/onnxruntime",
         "Vipi/Info.plist",
         "VipiNotificationService/Info.plist",
+        "VipiShareExtension/Info.plist",
     }
 )
 

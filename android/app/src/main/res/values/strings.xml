@@ -1625,4 +1625,31 @@
     <string name="message_requests_bulk_block_detail" formatted="false">These senders won’t be able to message you again, and their requests will be deleted from this device.</string>
     <string name="inbox_action_failed" formatted="false">Couldn’t finish that change. Please try again.</string>
     <string name="inbox_backup_in_progress" formatted="false">Wait for the conversation backup to finish and try again.</string>
+
+    <!-- Phase 1B Universal Share Target -->
+    <string name="media_file" formatted="false">File</string>
+    <string name="share_target_me" formatted="false">Me</string>
+    <string name="share_sheet_title" formatted="false">Share to Vipi</string>
+    <string name="share_preparing" formatted="false">Preparing…</string>
+    <string name="share_stage_failed" formatted="false">Couldn’t read the shared item. Try again.</string>
+    <string name="share_signed_out_prompt" formatted="false">Sign in to Vipi to share items.</string>
+    <string name="share_guest_media_blocked" formatted="false">Save your account to share files or media.</string>
+    <string name="share_file_too_large" formatted="false">Files must be 32 MB or smaller.</string>
+    <string name="share_unsupported_file" formatted="false">This file type can’t be shared to Vipi.</string>
+    <string name="share_items_capped_notice">Only the first 10 items were included (%1$d omitted).</string>
+    <string name="share_rejected_items_notice">%1$d unsafe or unreadable item(s) were skipped.</string>
+    <string name="share_search_placeholder" formatted="false">Search contacts or groups</string>
+    <string name="share_action_browser" formatted="false">Open in Browser</string>
+    <string name="share_action_translate" formatted="false">Translate / Grammar</string>
+    <string name="share_action_ocr" formatted="false">Read Text (OCR)</string>
+    <string name="share_action_send_media" formatted="false">Send media</string>
+    <string name="share_action_voice" formatted="false">Send voice note</string>
+    <string name="share_action_custom_sound" formatted="false">Use as sound</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">Send encrypted file</string>
+    <string name="share_action_import_history" formatted="false">Import backup</string>
+    <string name="share_action_import_avatar" formatted="false">Import avatar pack</string>
+    <string name="share_etiquette_now" formatted="false">Send now</string>
+    <string name="share_etiquette_quiet" formatted="false">Quietly</string>
+    <string name="share_etiquette_next_open" formatted="false">Next open</string>
 </resources>

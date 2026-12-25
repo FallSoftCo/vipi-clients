@@ -40,6 +40,7 @@ import VipiCore
         if !Self.isRunningXCTest {
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
             LegacyUpgradeCleanup.scheduleLaunchCleanup()
+            ShareInboxStore.sweepExpiredShares()
         }
         #if DEBUG
         if MainThreadHangWatchdog.shouldAutoStart {
@@ -111,6 +112,8 @@ import VipiCore
                     isInPlaceGuestClaim: authentication.consumeInPlaceGuestClaimFlag())
                 if accountSignedOut {
                     SessionKeepAlive.shared.cancel()
+                    ShareInboxStore.wipeAll()
+                    ShareDirectDonations.deleteAllDonations()
                 }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -126,6 +129,7 @@ import VipiCore
                     }
                     #endif
                     recoverInvitation()
+                    state.drainNextPendingShare(deletionActive: deletion.active)
                     if !QualificationLaunch.shouldIgnoreAuthSessionChange,
                         !Self.hasDebugLaunchArg,
                         !Self.isRunningXCTest
@@ -167,6 +171,9 @@ import VipiCore
                 }
             }
             .onOpenURL { url in
+                if state.acceptIncomingShareURL(url, deletionActive: deletion.active) {
+                    return
+                }
                 if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {
                     Task { await authentication.complete(url) }
                 } else {
@@ -184,10 +191,34 @@ import VipiCore
                 if active {
                     state.invitations.cancel()
                     state.invitationUsername = nil
+                    state.pendingShare = nil
+                    ShareInboxStore.wipeAll()
+                    ShareDirectDonations.deleteAllDonations()
                     PushNotifications.shared.clearInboxPresentation()
                 } else if previous {
                     state.resetForFreshStart()
                 }
+            }
+            .sheet(
+                item: Binding(
+                    get: { state.pendingShare },
+                    set: { state.pendingShare = $0 }
+                )
+            ) { manifest in
+                ShareDestinationSheet(
+                    manifest: manifest,
+                    isSignedIn: state.isAuthenticated || state.guestMode,
+                    isGuest: state.guestMode && !state.isAuthenticated,
+                    targets: ShareInboxStore.loadTrustedTargets(),
+                    onDismiss: {
+                        ShareInboxStore.deleteShare(id: manifest.id)
+                        state.pendingShare = nil
+                    },
+                    onSelect: { _, _, _ in
+                        ShareInboxStore.deleteShare(id: manifest.id)
+                        state.pendingShare = nil
+                    }
+                )
             }
             .qualificationWindowModifiers()
         }

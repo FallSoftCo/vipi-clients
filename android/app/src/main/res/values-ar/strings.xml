@@ -1611,4 +1611,31 @@
     <string name="message_requests_bulk_block_detail" formatted="false">لن يتمكن هؤلاء المرسلون من مراسلتك مجددًا، وسيتم حذف طلباتهم من هذا الجهاز.</string>
     <string name="inbox_action_failed" formatted="false">تعذر إكمال هذا التغيير. يُرجى المحاولة مرة أخرى.</string>
     <string name="inbox_backup_in_progress" formatted="false">انتظر حتى تكتمل النسخة الاحتياطية للمحادثات ثم حاول مرة أخرى.</string>
+
+    <!-- Phase 1B Universal Share Target -->
+    <string name="media_file" formatted="false">ملف</string>
+    <string name="share_target_me" formatted="false">أنا</string>
+    <string name="share_sheet_title" formatted="false">المشاركة إلى Vipi</string>
+    <string name="share_preparing" formatted="false">جارٍ التجهيز…</string>
+    <string name="share_stage_failed" formatted="false">تعذرت قراءة العنصر المشارَك. حاول مرة أخرى.</string>
+    <string name="share_signed_out_prompt" formatted="false">سجّل الدخول إلى Vipi لمشاركة العناصر.</string>
+    <string name="share_guest_media_blocked" formatted="false">احفظ حسابك لمشاركة الملفات أو الوسائط.</string>
+    <string name="share_file_too_large" formatted="false">يجب أن يكون حجم الملفات 32 ميغابايت أو أقل.</string>
+    <string name="share_unsupported_file" formatted="false">لا يمكن مشاركة نوع الملف هذا إلى Vipi.</string>
+    <string name="share_items_capped_notice">تم تضمين أول 10 عناصر فقط (تم استبعاد %1$d).</string>
+    <string name="share_rejected_items_notice">تم تخطي %1$d من العناصر غير الآمنة أو غير القابلة للقراءة.</string>
+    <string name="share_search_placeholder" formatted="false">ابحث في جهات الاتصال أو المجموعات</string>
+    <string name="share_action_browser" formatted="false">فتح في المتصفح</string>
+    <string name="share_action_translate" formatted="false">ترجمة / قواعد</string>
+    <string name="share_action_ocr" formatted="false">قراءة النص (OCR)</string>
+    <string name="share_action_send_media" formatted="false">إرسال وسائط</string>
+    <string name="share_action_voice" formatted="false">إرسال رسالة صوتية</string>
+    <string name="share_action_custom_sound" formatted="false">استخدام كصوت</string>
+    <string name="share_action_wayfind" formatted="false">توجيه</string>
+    <string name="share_action_encrypted_file" formatted="false">إرسال ملف مشفّر</string>
+    <string name="share_action_import_history" formatted="false">استيراد نسخة احتياطية</string>
+    <string name="share_action_import_avatar" formatted="false">استيراد حزمة صور رمزية</string>
+    <string name="share_etiquette_now" formatted="false">إرسال الآن</string>
+    <string name="share_etiquette_quiet" formatted="false">بهدوء</string>
+    <string name="share_etiquette_next_open" formatted="false">عند التفرغ</string>
 </resources>

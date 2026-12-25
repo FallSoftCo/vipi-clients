@@ -531,6 +531,8 @@ internal class AccountDeletion(
             StudioVoiceStore.clearForAccountDeletion(context)
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)
+            co.fallsoft.vipi.media.ShareInboxStorage.wipeAll(context)
+            co.fallsoft.vipi.app.ShareDirectShortcuts.clearAllShortcuts(context)
             deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)
             KeyStore.getInstance("AndroidKeyStore").apply {
                 load(null)

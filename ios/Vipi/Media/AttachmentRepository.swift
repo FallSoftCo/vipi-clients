@@ -512,11 +512,60 @@ final class AttachmentRepository: Sendable {
             width: width, height: height, contentType: contentType,
             filename: filename, sealSource: sealSource, thumbnailImage: image)
     }
-    func prepare(source: URL, kind: AttachmentKind, skipPhotoReencode: Bool = false) async throws -> AttachmentManifest
-    {
-        guard [.photo, .video, .voice].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
+    private func prepareGenericFile(
+        source: URL,
+        displayFilename: String?,
+        declaredMime: String?
+    ) async throws -> AttachmentManifest {
+        let id = UUID().uuidString.lowercased()
+        let key = MediaCryptography.freshKey()
+        let clear = verified.appendingPathComponent("inspect-\(UUID()).bin")
+        defer { try? FileManager.default.removeItem(at: clear) }
+        try copyBounded(source, clear, maxBytes: MediaCryptography.maxBytes)
+        let candidateName = displayFilename ?? source.lastPathComponent
+        let sanitizedName = ShareTargetCore.sanitizeFilename(candidateName, fallback: "attachment.bin")
+        let handle = try FileHandle(forReadingFrom: clear)
+        let header = (try? handle.read(upToCount: ShareTargetPolicy.maxMagicHeaderBytes)) ?? Data()
+        try? handle.close()
+        let inspection = ShareTargetCore.inspectMagicBytes(
+            header: header,
+            declaredFilename: sanitizedName,
+            declaredMime: declaredMime
+        )
+        guard !inspection.rejected else { throw MediaCryptography.Failure.invalidFile }
+        try Task.checkCancellation()
+        let (original, originalFile) = try await crypto.seal(
+            source: clear, directory: root, key: key, attachment: id, role: "original")
+        pruneDirectory(
+            root, limitBytes: Self.maxCiphertextDiskBytes, keeping: protectedCiphertextURLs(keeping: [originalFile]))
+        let manifest = AttachmentManifest(
+            version: 1, id: id, kind: .file, key: key, original: original,
+            thumbnail: nil, filename: sanitizedName, contentType: inspection.effectiveMime,
+            width: nil, height: nil, durationMillis: nil
+        )
+        do {
+            try manifest.validate()
+            return manifest
+        } catch {
+            try? FileManager.default.removeItem(at: originalFile)
+            throw error
+        }
+    }
+
+    func prepare(
+        source: URL,
+        kind: AttachmentKind,
+        skipPhotoReencode: Bool = false,
+        displayFilename: String? = nil,
+        declaredMime: String? = nil
+    ) async throws -> AttachmentManifest {
+        guard [.photo, .video, .voice, .file].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        if kind == .file {
+            return try await prepareGenericFile(
+                source: source, displayFilename: displayFilename, declaredMime: declaredMime)
+        }
         let id = UUID().uuidString.lowercased(), key = MediaCryptography.freshKey()
         // AVFoundation selects a demuxer from the local URL's type hint.
         // Keep only a short native type extension, never a sender path/name.

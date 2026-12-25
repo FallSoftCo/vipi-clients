@@ -15,6 +15,7 @@
 	<array>
 		<string>group.co.fallsoft.vipi.notifications</string>
 		<string>group.co.fallsoft.vipi.invitation</string>
+		<string>group.co.fallsoft.vipi.share</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>

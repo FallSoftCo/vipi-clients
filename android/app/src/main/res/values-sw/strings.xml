@@ -1547,4 +1547,31 @@
     <string name="message_requests_bulk_block_detail" formatted="false">Watu hawa hawataweza kukutumia ujumbe tena, na maombi yao yatafutwa kwenye kifaa hiki.</string>
     <string name="inbox_action_failed" formatted="false">Imeshindwa kukamilisha badiliko hilo. Tafadhali jaribu tena.</string>
     <string name="inbox_backup_in_progress" formatted="false">Subiri hifadhi nakala ya mazungumzo ikamilike kisha ujaribu tena.</string>
+
+    <!-- Phase 1B Universal Share Target -->
+    <string name="media_file" formatted="false">Faili</string>
+    <string name="share_target_me" formatted="false">Mimi</string>
+    <string name="share_sheet_title" formatted="false">Shiriki kwenye Vipi</string>
+    <string name="share_preparing" formatted="false">Inaandaa…</string>
+    <string name="share_stage_failed" formatted="false">Haikuweza kusoma kipengee kilichoshirikiwa. Jaribu tena.</string>
+    <string name="share_signed_out_prompt" formatted="false">Ingia kwenye Vipi ili kushiriki vipengee.</string>
+    <string name="share_guest_media_blocked" formatted="false">Hifadhi akaunti yako ili kushiriki faili au midia.</string>
+    <string name="share_file_too_large" formatted="false">Faili lazima ziwe MB 32 au chini.</string>
+    <string name="share_unsupported_file" formatted="false">Aina hii ya faili haiwezi kushirikiwa kwenye Vipi.</string>
+    <string name="share_items_capped_notice">Vipengee 10 vya kwanza pekee vilijumuishwa (%1$d vimeachwa).</string>
+    <string name="share_rejected_items_notice">Vipengee %1$d visivyo salama au visivyosomeka vimerukwa.</string>
+    <string name="share_search_placeholder" formatted="false">Tafuta anwani au vikundi</string>
+    <string name="share_action_browser" formatted="false">Fungua kwenye kivinjari</string>
+    <string name="share_action_translate" formatted="false">Tafsiri / Sarufi</string>
+    <string name="share_action_ocr" formatted="false">Soma maandishi (OCR)</string>
+    <string name="share_action_send_media" formatted="false">Tuma midia</string>
+    <string name="share_action_voice" formatted="false">Tuma ujumbe wa sauti</string>
+    <string name="share_action_custom_sound" formatted="false">Tumia kama mlio</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">Tuma faili iliyosimbwa</string>
+    <string name="share_action_import_history" formatted="false">Leta nakala rudufu</string>
+    <string name="share_action_import_avatar" formatted="false">Leta kifurushi cha avatar</string>
+    <string name="share_etiquette_now" formatted="false">Tuma sasa</string>
+    <string name="share_etiquette_quiet" formatted="false">Kimya kimya</string>
+    <string name="share_etiquette_next_open" formatted="false">Wakati ujao wa wazi</string>
 </resources>

@@ -1,0 +1,565 @@
+{
+  "version": 1,
+  "description": "Canonical cross-platform golden vectors for Phase 1B Universal OS Share Target and MediaKind.file (asserted identically by Kotlin :core and Swift VipiCore).",
+  "constants": {
+    "max_file_bytes": 33554432,
+    "max_items": 10,
+    "max_custom_sound_duration_ms": 5000,
+    "staged_share_ttl_ms": 86400000,
+    "max_filename_length": 120,
+    "max_magic_header_bytes": 512,
+    "share_app_group_id": "group.co.fallsoft.vipi.share",
+    "share_url_scheme": "co.fallsoft.vipi"
+  },
+  "filename_cases": [
+    {
+      "name": "normal_pdf",
+      "input": "Quarterly Report 2026.pdf",
+      "expected": "Quarterly Report 2026.pdf"
+    },
+    {
+      "name": "posix_traversal",
+      "input": "../../../etc/passwd",
+      "expected": "passwd"
+    },
+    {
+      "name": "windows_traversal",
+      "input": "..\\..\\Windows\\System32\\notes.txt",
+      "expected": "notes.txt"
+    },
+    {
+      "name": "mixed_traversal_with_ext",
+      "input": "dir/../../secret/my_doc.pdf",
+      "expected": "my_doc.pdf"
+    },
+    {
+      "name": "nul_and_control_chars",
+      "input": "re\u0000port\u0007\u001f\u007f.pdf",
+      "expected": "report.pdf"
+    },
+    {
+      "name": "bidi_override_spoof",
+      "input": "invoice\u202efdp.exe",
+      "expected": "invoicefdp.exe"
+    },
+    {
+      "name": "bidi_isolate_and_bom",
+      "input": "\ufeff\u2066guide\u2069\u200f.vipihistory",
+      "expected": "guide.vipihistory"
+    },
+    {
+      "name": "windows_reserved_con_with_ext",
+      "input": "CON.pdf",
+      "expected": "_CON.pdf"
+    },
+    {
+      "name": "windows_reserved_nul_bare",
+      "input": "nul",
+      "expected": "_nul"
+    },
+    {
+      "name": "windows_reserved_lpt1",
+      "input": "LPT1.txt",
+      "expected": "_LPT1.txt"
+    },
+    {
+      "name": "windows_reserved_com3",
+      "input": "com3.zip",
+      "expected": "_com3.zip"
+    },
+    {
+      "name": "trailing_dots_and_spaces",
+      "input": "report.pdf..   ",
+      "expected": "report.pdf"
+    },
+    {
+      "name": "empty_string_fallback",
+      "input": "",
+      "expected": "attachment.bin"
+    },
+    {
+      "name": "dotdot_only_fallback",
+      "input": "../..",
+      "expected": "attachment.bin"
+    },
+    {
+      "name": "whitespace_only_fallback",
+      "input": "   \t\n  ",
+      "expected": "attachment.bin"
+    },
+    {
+      "name": "leading_dot_hidden_file",
+      "input": ".secret.txt",
+      "expected": "secret.txt"
+    },
+    {
+      "name": "bare_vipihistory_extension",
+      "input": ".vipihistory",
+      "expected": "backup.vipihistory"
+    },
+    {
+      "name": "bare_vipiavatarpack_extension",
+      "input": ".vipiavatarpack",
+      "expected": "pack.vipiavatarpack"
+    },
+    {
+      "name": "illegal_chars_replaced",
+      "input": "a<b>c:d\"e|f?g*h.png",
+      "expected": "a_b_c_d_e_f_g_h.png"
+    },
+    {
+      "name": "unicode_preserved",
+      "input": "résumé_東京.pdf",
+      "expected": "résumé_東京.pdf"
+    },
+    {
+      "name": "long_name_preserves_pdf_extension",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"
+    },
+    {
+      "name": "long_name_preserves_vipiavatarpack_extension",
+      "input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.vipiavatarpack",
+      "expected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.vipiavatarpack"
+    }
+  ],
+  "magic_byte_cases": [
+    {
+      "name": "valid_pdf",
+      "filename": "doc.pdf",
+      "declared_mime": "application/pdf",
+      "header_hex": "255044462d312e370a",
+      "expected_sniffed_mime": "application/pdf",
+      "expected_effective_mime": "application/pdf",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_png",
+      "filename": "shot.png",
+      "declared_mime": "image/png",
+      "header_hex": "89504e470d0a1a0a0000000d49484452",
+      "expected_sniffed_mime": "image/png",
+      "expected_effective_mime": "image/png",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_jpeg",
+      "filename": "photo.jpg",
+      "declared_mime": "image/jpeg",
+      "header_hex": "ffd8ffe000104a4649460001",
+      "expected_sniffed_mime": "image/jpeg",
+      "expected_effective_mime": "image/jpeg",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_webp",
+      "filename": "pic.webp",
+      "declared_mime": "image/webp",
+      "header_hex": "52494646240000005745425056503820",
+      "expected_sniffed_mime": "image/webp",
+      "expected_effective_mime": "image/webp",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_mp4",
+      "filename": "clip.mp4",
+      "declared_mime": "video/mp4",
+      "header_hex": "000000186674797069736f6d00000200",
+      "expected_sniffed_mime": "video/mp4",
+      "expected_effective_mime": "video/mp4",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_mov",
+      "filename": "clip.mov",
+      "declared_mime": "video/quicktime",
+      "header_hex": "00000014667479707174202020050300",
+      "expected_sniffed_mime": "video/quicktime",
+      "expected_effective_mime": "video/quicktime",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_m4a",
+      "filename": "memo.m4a",
+      "declared_mime": "audio/mp4",
+      "header_hex": "0000001c667479704d34412000000000",
+      "expected_sniffed_mime": "audio/mp4",
+      "expected_effective_mime": "audio/mp4",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_ogg",
+      "filename": "note.ogg",
+      "declared_mime": "audio/ogg",
+      "header_hex": "4f67675300020000000000000000",
+      "expected_sniffed_mime": "audio/ogg",
+      "expected_effective_mime": "audio/ogg",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_mp3_id3",
+      "filename": "song.mp3",
+      "declared_mime": "audio/mpeg",
+      "header_hex": "49443304000000000000",
+      "expected_sniffed_mime": "audio/mpeg",
+      "expected_effective_mime": "audio/mpeg",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_zip",
+      "filename": "archive.zip",
+      "declared_mime": "application/zip",
+      "header_hex": "504b0304140000000800",
+      "expected_sniffed_mime": "application/zip",
+      "expected_effective_mime": "application/zip",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_docx_zip_container",
+      "filename": "resume.docx",
+      "declared_mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "header_hex": "504b0304140006000800",
+      "expected_sniffed_mime": "application/zip",
+      "expected_effective_mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_vipihistory",
+      "filename": "backup.vipihistory",
+      "declared_mime": "application/octet-stream",
+      "header_hex": "564950494849535401000000",
+      "expected_sniffed_mime": "application/x-vipi-history",
+      "expected_effective_mime": "application/x-vipi-history",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_vipiavatarpack",
+      "filename": "cat.vipiavatarpack",
+      "declared_mime": "application/zip",
+      "header_hex": "504b0304140000000800",
+      "expected_sniffed_mime": "application/zip",
+      "expected_effective_mime": "application/x-vipi-avatar-pack",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "spoofed_png_as_jpg",
+      "filename": "fake.jpg",
+      "declared_mime": "image/jpeg",
+      "header_hex": "89504e470d0a1a0a0000000d49484452",
+      "expected_sniffed_mime": "image/png",
+      "expected_effective_mime": "image/png",
+      "expected_spoofed": true,
+      "expected_rejected": false
+    },
+    {
+      "name": "spoofed_exe_as_pdf",
+      "filename": "invoice.pdf",
+      "declared_mime": "application/pdf",
+      "header_hex": "4d5a90000300000004000000",
+      "expected_sniffed_mime": "application/x-dosexec",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "spoofed_elf_as_png",
+      "filename": "meme.png",
+      "declared_mime": "image/png",
+      "header_hex": "7f454c460201010000000000",
+      "expected_sniffed_mime": "application/x-elf",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "spoofed_macho_as_jpg",
+      "filename": "selfie.jpg",
+      "declared_mime": "image/jpeg",
+      "header_hex": "cffaedfe0c00000100000000",
+      "expected_sniffed_mime": "application/x-mach-binary",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "spoofed_shell_script_as_txt",
+      "filename": "notes.txt",
+      "declared_mime": "text/plain",
+      "header_hex": "23212f62696e2f73680a6563686f206869",
+      "expected_sniffed_mime": "application/x-shellscript",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "spoofed_html_as_jpg",
+      "filename": "pic.jpg",
+      "declared_mime": "image/jpeg",
+      "header_hex": "3c21444f43545950452068746d6c3e3c68746d6c3e",
+      "expected_sniffed_mime": "text/html",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "spoofed_svg_script_as_pdf",
+      "filename": "form.pdf",
+      "declared_mime": "application/pdf",
+      "header_hex": "20203c73766720786d6c6e733d22687474703a2f2f223e",
+      "expected_sniffed_mime": "image/svg+xml",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "executable_extension_apk",
+      "filename": "installer.apk",
+      "declared_mime": "application/vnd.android.package-archive",
+      "header_hex": "504b0304140000000800",
+      "expected_sniffed_mime": "application/zip",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": false,
+      "expected_rejected": true
+    },
+    {
+      "name": "executable_extension_js",
+      "filename": "payload.js",
+      "declared_mime": "application/javascript",
+      "header_hex": "636f6e73742078203d20313b",
+      "expected_sniffed_mime": null,
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": false,
+      "expected_rejected": true
+    },
+    {
+      "name": "unknown_binary_downgraded_safe",
+      "filename": "firmware.dat",
+      "declared_mime": "application/x-custom-unknown",
+      "header_hex": "deadbeef0102030405060708",
+      "expected_sniffed_mime": null,
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    }
+  ],
+  "classify_text_cases": [
+    { "input": "https://example.com/article?id=42", "expected_kind": "url" },
+    { "input": "http://mambovipi.app", "expected_kind": "url" },
+    { "input": "geo:35.6762,139.6503", "expected_kind": "location" },
+    { "input": "https://maps.google.com/?q=Tokyo+Station", "expected_kind": "location" },
+    { "input": "https://maps.apple.com/?ll=35.68,139.76", "expected_kind": "location" },
+    { "input": "https://maps.app.goo.gl/abc123", "expected_kind": "location" },
+    { "input": "Check out this Japanese idiom: 一期一会", "expected_kind": "text" },
+    { "input": "See https://example.com for details", "expected_kind": "text" }
+  ],
+  "routing_cases": [
+    {
+      "name": "url_to_immersion_browser",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "url", "size_bytes": 32, "duration_ms": null }],
+      "expected_primary": "immersion_browser",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "text_to_translate_grammar",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "text", "size_bytes": 48, "duration_ms": null }],
+      "expected_primary": "translate_grammar",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "location_to_wayfind",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "location", "size_bytes": 24, "duration_ms": null }],
+      "expected_primary": "wayfind",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "image_to_ocr_photo",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "image", "size_bytes": 102400, "duration_ms": null }],
+      "expected_primary": "ocr_photo",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "short_audio_to_custom_sound",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "audio", "size_bytes": 48000, "duration_ms": 5000 }],
+      "expected_primary": "custom_sound_candidate",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "long_audio_to_voice_message",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "audio", "size_bytes": 120000, "duration_ms": 5001 }],
+      "expected_primary": "voice_message",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "history_backup_importer",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "history_backup", "size_bytes": 4096, "duration_ms": null }],
+      "expected_primary": "import_history",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "avatar_pack_importer",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "avatar_pack", "size_bytes": 8192, "duration_ms": null }],
+      "expected_primary": "import_avatar_pack",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "generic_file_encrypted",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "file", "size_bytes": 1048576, "duration_ms": null }],
+      "expected_primary": "encrypted_file",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "max_file_size_exact_boundary_accepted",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "file", "size_bytes": 33554432, "duration_ms": null }],
+      "expected_primary": "encrypted_file",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "oversized_file_rejected",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [{ "kind": "file", "size_bytes": 33554433, "duration_ms": null }],
+      "expected_primary": null,
+      "expected_accepted": 0,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": "file_too_large"
+    },
+    {
+      "name": "twelve_images_capped_at_ten",
+      "is_signed_in": true,
+      "is_guest": false,
+      "items": [
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null },
+        { "kind": "image", "size_bytes": 1024, "duration_ms": null }
+      ],
+      "expected_primary": "ocr_photo",
+      "expected_accepted": 10,
+      "expected_truncated": 2,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "guest_file_rejected",
+      "is_signed_in": true,
+      "is_guest": true,
+      "items": [{ "kind": "file", "size_bytes": 2048, "duration_ms": null }],
+      "expected_primary": null,
+      "expected_accepted": 0,
+      "expected_truncated": 0,
+      "expected_guest_allowed": false,
+      "expected_rejected_reason": "guest_media_not_allowed"
+    },
+    {
+      "name": "guest_image_rejected",
+      "is_signed_in": true,
+      "is_guest": true,
+      "items": [{ "kind": "image", "size_bytes": 4096, "duration_ms": null }],
+      "expected_primary": null,
+      "expected_accepted": 0,
+      "expected_truncated": 0,
+      "expected_guest_allowed": false,
+      "expected_rejected_reason": "guest_media_not_allowed"
+    },
+    {
+      "name": "guest_text_allowed",
+      "is_signed_in": true,
+      "is_guest": true,
+      "items": [{ "kind": "text", "size_bytes": 32, "duration_ms": null }],
+      "expected_primary": "translate_grammar",
+      "expected_accepted": 1,
+      "expected_truncated": 0,
+      "expected_guest_allowed": true,
+      "expected_rejected_reason": null
+    },
+    {
+      "name": "signed_out_rejected",
+      "is_signed_in": false,
+      "is_guest": false,
+      "items": [{ "kind": "text", "size_bytes": 32, "duration_ms": null }],
+      "expected_primary": null,
+      "expected_accepted": 0,
+      "expected_truncated": 0,
+      "expected_guest_allowed": false,
+      "expected_rejected_reason": "signed_out"
+    }
+  ],
+  "ttl_cases": [
+    { "name": "fresh_1m", "created_at_ms": 1700000000000, "now_ms": 1700000060000, "expected_expired": false },
+    { "name": "boundary_exact_24h", "created_at_ms": 1700000000000, "now_ms": 1700086400000, "expected_expired": false },
+    { "name": "expired_24h_plus_1ms", "created_at_ms": 1700000000000, "now_ms": 1700086400001, "expected_expired": true },
+    { "name": "clock_skew_future_created", "created_at_ms": 1700000060000, "now_ms": 1700000000000, "expected_expired": false }
+  ]
+}

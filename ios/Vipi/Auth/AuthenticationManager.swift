@@ -818,6 +818,8 @@ import WorkOS
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()
         HistoryBackupStore.sweepStagedBackupsOnLaunch()
+        ShareInboxStore.wipeAll()
+        ShareDirectDonations.deleteAllDonations()
         wipeClipHandoff()
         ConversationImmersion.evictActiveMemoryCaches()
         UserDefaults.standard.removeObject(forKey: "invitationUsername")

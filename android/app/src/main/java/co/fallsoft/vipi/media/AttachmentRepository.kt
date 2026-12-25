@@ -195,9 +195,16 @@ internal class AttachmentRepository(
 
     fun ciphertext(part: MediaPart): File = File(root, "${part.blobId}.ciphertext")
 
-    suspend fun prepare(uri: Uri, kind: AttachmentKind): AttachmentManifest =
+    suspend fun prepare(
+        uri: Uri,
+        kind: AttachmentKind,
+        displayFilename: String? = null,
+        declaredMime: String? = null,
+    ): AttachmentManifest =
         withContext(Dispatchers.IO) {
-            require(kind in setOf(AttachmentKind.PHOTO, AttachmentKind.VIDEO, AttachmentKind.VOICE))
+            if (kind == AttachmentKind.FILE) {
+                return@withContext prepareGenericFile(uri, displayFilename, declaredMime)
+            }
             val execution = currentCoroutineContext()
             val id = UUID.randomUUID()
             val key = MediaCryptography.freshKey()
@@ -232,78 +239,16 @@ internal class AttachmentRepository(
                     image = photo.thumbnail
                     payloadToSeal = stripped
                 } else {
-                    validateRawContainerBeforeRetriever(kind, rawSource) {
-                        execution.ensureActive()
-                    }
-                    val reader = MediaMetadataRetriever()
-                    var rotationDegrees = 0
-                    try {
-                        reader.setDataSource(rawSource.path)
-                        val parsedDuration =
-                            reader
-                                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                                ?.toLongOrNull()
-                        require(parsedDuration != null && parsedDuration in 1..180000) {
-                            "Choose media shorter than three minutes"
+                    val av =
+                        prepareAudioOrVideoPayload(kind, rawSource, stripped) {
+                            execution.ensureActive()
                         }
-                        duration = parsedDuration
-                        contentType =
-                            reader
-                                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
-                                .orEmpty()
-                        if (kind == AttachmentKind.VIDEO) {
-                            require(
-                                reader.extractMetadata(
-                                    MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO
-                                ) == "yes" && contentType.startsWith("video/")
-                            ) {
-                                "Choose a supported video"
-                            }
-                            val videoMeta = extractVideoPreviewMetadata(reader)
-                            rotationDegrees = videoMeta.rotationDegrees
-                            width = videoMeta.displayWidth
-                            height = videoMeta.displayHeight
-                            image = videoMeta.previewFrame
-                        } else {
-                            require(
-                                reader.extractMetadata(
-                                    MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO
-                                ) == "yes" &&
-                                    reader.extractMetadata(
-                                        MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO
-                                    ) != "yes" &&
-                                    (contentType.startsWith("audio/") || contentType == "video/mp4")
-                            ) {
-                                "Choose a supported voice recording"
-                            }
-                        }
-                    } finally {
-                        reader.release()
-                    }
-                    if (kind == AttachmentKind.VIDEO) {
-                        MediaMetadataStripper.remuxVideoStripMetadata(
-                            sourceFile = rawSource,
-                            outputFile = stripped,
-                            rotationDegrees = rotationDegrees,
-                            checkCancelled = { execution.ensureActive() },
-                        )
-                        contentType = "video/mp4"
-                        payloadToSeal = stripped
-                    } else if (
-                        contentType == "audio/mp4" ||
-                            contentType == "audio/mp4a-latm" ||
-                            contentType == "video/mp4"
-                    ) {
-                        MediaMetadataStripper.remuxAudioStripMetadata(
-                            sourceFile = rawSource,
-                            outputFile = stripped,
-                            checkCancelled = { execution.ensureActive() },
-                        )
-                        contentType = "audio/mp4"
-                        payloadToSeal = stripped
-                    } else {
-                        payloadToSeal = rawSource
-                    }
+                    width = av.width
+                    height = av.height
+                    duration = av.duration
+                    contentType = av.contentType
+                    image = av.thumbnail
+                    payloadToSeal = av.payloadToSeal
                 }
                 require(payloadToSeal.length() in 1..MediaCryptography.MAX_BYTES) {
                     "Attachment exceeds maximum allowed size"
@@ -366,6 +311,147 @@ internal class AttachmentRepository(
                 stripped.delete()
             }
         }
+
+    private data class PreparedAvPayload(
+        val width: Int?,
+        val height: Int?,
+        val duration: Long,
+        val contentType: String,
+        val thumbnail: Bitmap?,
+        val payloadToSeal: File,
+    )
+
+    private fun prepareAudioOrVideoPayload(
+        kind: AttachmentKind,
+        rawSource: File,
+        stripped: File,
+        checkCancelled: () -> Unit,
+    ): PreparedAvPayload {
+        validateRawContainerBeforeRetriever(kind, rawSource, checkCancelled)
+        val reader = MediaMetadataRetriever()
+        var rotationDegrees = 0
+        var width: Int? = null
+        var height: Int? = null
+        var image: Bitmap? = null
+        val duration: Long
+        var contentType: String
+        try {
+            reader.setDataSource(rawSource.path)
+            val parsedDuration =
+                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            require(parsedDuration != null && parsedDuration in 1..180000) {
+                "Choose media shorter than three minutes"
+            }
+            duration = parsedDuration
+            contentType =
+                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE).orEmpty()
+            if (kind == AttachmentKind.VIDEO) {
+                require(
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) ==
+                        "yes" && contentType.startsWith("video/")
+                ) {
+                    "Choose a supported video"
+                }
+                val videoMeta = extractVideoPreviewMetadata(reader)
+                rotationDegrees = videoMeta.rotationDegrees
+                width = videoMeta.displayWidth
+                height = videoMeta.displayHeight
+                image = videoMeta.previewFrame
+            } else {
+                require(
+                    reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) ==
+                        "yes" &&
+                        reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) !=
+                            "yes" &&
+                        (contentType.startsWith("audio/") || contentType == "video/mp4")
+                ) {
+                    "Choose a supported voice recording"
+                }
+            }
+        } finally {
+            reader.release()
+        }
+        val payloadToSeal =
+            if (kind == AttachmentKind.VIDEO) {
+                MediaMetadataStripper.remuxVideoStripMetadata(
+                    rawSource,
+                    stripped,
+                    rotationDegrees,
+                    checkCancelled,
+                )
+                contentType = "video/mp4"
+                stripped
+            } else if (contentType in setOf("audio/mp4", "audio/mp4a-latm", "video/mp4")) {
+                MediaMetadataStripper.remuxAudioStripMetadata(rawSource, stripped, checkCancelled)
+                contentType = "audio/mp4"
+                stripped
+            } else {
+                rawSource
+            }
+        return PreparedAvPayload(width, height, duration, contentType, image, payloadToSeal)
+    }
+
+    private suspend fun prepareGenericFile(
+        uri: Uri,
+        displayFilename: String?,
+        declaredMime: String?,
+    ): AttachmentManifest {
+        val execution = currentCoroutineContext()
+        val id = UUID.randomUUID()
+        val key = MediaCryptography.freshKey()
+        val rawSource = File.createTempFile("raw-", ".private", verified)
+        var createdFile: File? = null
+        try {
+            requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                MediaMetadataStripper.copyBoundedToTempFile(
+                    input = input,
+                    output = rawSource,
+                    maxBytes = MediaCryptography.MAX_BYTES,
+                    checkCancelled = { execution.ensureActive() },
+                )
+            }
+            val sanitizedName =
+                ShareTargetCore.sanitizeFilename(
+                    displayFilename ?: uri.lastPathSegment.orEmpty(),
+                    fallback = MediaMetadataStripper.sanitizedFilename(AttachmentKind.FILE),
+                )
+            val header = ShareInboxStorage.readHeaderBytes(rawSource)
+            val inspection = ShareTargetCore.inspectMagicBytes(header, sanitizedName, declaredMime)
+            require(!inspection.rejected) { "Unsupported or unsafe file type" }
+            val (original, originalFile) =
+                rawSource.inputStream().use { cleanInput ->
+                    MediaCryptography.seal(
+                        cleanInput,
+                        root,
+                        key,
+                        id,
+                        "original",
+                        checkCancelled = { execution.ensureActive() },
+                    )
+                }
+            createdFile = originalFile
+            execution.ensureActive()
+            enforceAccountQuotaIfNeeded(setOf(originalFile.name))
+            return AttachmentManifest(
+                    id = id,
+                    kind = AttachmentKind.FILE,
+                    key = key,
+                    original = original,
+                    thumbnail = null,
+                    filename = sanitizedName,
+                    contentType = inspection.effectiveMime,
+                    width = null,
+                    height = null,
+                    durationMillis = null,
+                )
+                .also { it.validate() }
+        } catch (error: Exception) {
+            createdFile?.delete()
+            throw error
+        } finally {
+            rawSource.delete()
+        }
+    }
 
     private fun enforceAccountQuotaIfNeeded(extraProtected: Set<String>) {
         if (!preview) {
