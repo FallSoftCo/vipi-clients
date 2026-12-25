@@ -66,12 +66,25 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
         return _hex_shell(cx - 34.0, 210.0, 14.0, 34.0, "#7E6B3C")
     if sid == "stegosaurus":
         if angle == "back":
-            return [_stego_plate(cx, py, 14.0, 0, s.accent_primary) for py in (176, 198, 220, 240)]
-        plates = [_stego_plate(cx - 28, 182, 13, -38, s.accent_primary), _stego_plate(cx - 34, 206, 15, -52, s.accent_primary), _stego_plate(cx - 32, 232, 12, -62, s.accent_primary)]
+            prims_b: list[Prim] = []
+            for py in (176, 198, 220, 240):
+                prims_b.append(_stego_plate(cx, py, 14.5, 0, s.accent_primary))
+                prims_b.append(_stego_plate(cx - 0.6, py - 1.0, 6.5, 0, shift_hex(s.accent_primary, 0.26)))
+            return prims_b
+        plates: list[Prim] = []
+        for ox, py, sz, ang in ((-28, 182, 13.5, -38), (-34, 206, 15.5, -52), (-32, 232, 12.5, -62)):
+            plates.append(_stego_plate(cx + ox, py, sz, ang, s.accent_primary))
+            plates.append(_stego_plate(cx + ox - 0.6, py - 0.8, sz * 0.44, ang, shift_hex(s.accent_primary, 0.26)))
         tail = [
-            Prim(d=f"{move(cx - 24, hy - 8)} {cubic(cx - 62, hy - 4, cx - 80, hy + 18, cx - 72, hy + 30)} {cubic(cx - 56, hy + 18, cx - 36, hy + 12, cx - 18, hy + 8)} Z", fill=s.fur_primary),
-            Prim(d=f"{move(cx - 66, hy + 18)} {line(cx - 80, hy + 8)} {line(cx - 72, hy + 26)} Z", fill="#F2EAD8"),
-            Prim(d=f"{move(cx - 58, hy + 22)} {line(cx - 72, hy + 34)} {line(cx - 62, hy + 30)} Z", fill="#F2EAD8"),
+            # Classic 4-spike thagomizer (2 far spikes slightly shaded behind tail, 2 near bright ivory!)
+            Prim(d=f"{move(cx - 60, hy + 12)} {line(cx - 72, hy - 2)} {line(cx - 66, hy + 16)} Z", fill="#DDD0B6"),
+            Prim(d=f"{move(cx - 52, hy + 16)} {line(cx - 62, hy + 4)} {line(cx - 57, hy + 20)} Z", fill="#DDD0B6"),
+            Prim(
+                d=f"{move(cx - 24, hy - 8)} {cubic(cx - 62, hy - 4, cx - 80, hy + 18, cx - 72, hy + 30)} {cubic(cx - 56, hy + 18, cx - 36, hy + 12, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 78, hy - 8, cx - 18, hy + 30, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20)),
+            ),
+            Prim(d=f"{move(cx - 66, hy + 18)} {line(cx - 82, hy + 8)} {line(cx - 72, hy + 26)} Z", fill="#FAF4E6"),
+            Prim(d=f"{move(cx - 58, hy + 22)} {line(cx - 74, hy + 35)} {line(cx - 62, hy + 30)} Z", fill="#FAF4E6"),
         ]
         return plates + tail
     if sid == "ankylosaurus":

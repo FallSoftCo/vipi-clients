@@ -286,11 +286,24 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 14, 110, 6.8, 0.90))
 
     elif sid == "stegosaurus":
-        # SMALL NARROW TAPERED HERBIVORE SKULL contrasting with towering terracotta diamond plates!
+        # SMALL NARROW TAPERED HERBIVORE SKULL contrasting with anchored terracotta diamond plates!
+        hi_col = shift_hex(s.fur_primary, 0.22)
+        dot_col = shift_hex(s.fur_primary, -0.20)
         if is_f or is_b:
-            for ox, oy, ang in ((-16, 62, -16), (0, 50, 0), (16, 62, 16)):
-                back.append(_stego_plate(cx + ox, oy, 14.0, ang, s.accent_primary))
+            # Plates anchored firmly into the cranium/nape (zero floating sky gap!)
+            for ox, oy, sz, ang in ((-16, 76, 14.5, -18), (0, 66, 17.5, 0), (16, 76, 14.5, 18)):
+                back.append(_stego_plate(cx + ox, oy, sz, ang, s.accent_primary))
+                back.append(_stego_plate(cx + ox - 0.8, oy - 1.2, sz * 0.46, ang, shift_hex(s.accent_primary, 0.26)))
             head.append(Prim(d=f"{move(cx, 78)} {cubic(cx + 26, 78, cx + 34, 106, cx + 30, 132)} {cubic(cx + 24, 148, cx + 12, 156, cx, 156)} {cubic(cx - 12, 156, cx - 24, 148, cx - 30, 132)} {cubic(cx - 34, 106, cx - 26, 78, cx, 78)} Z", grad=_head_grad(s, cx - 30, 78, cx + 30, 156)))
+            mark.append(Prim(d=ellipse_d(cx - 7, 92, 14.5, 6.2), fill=hi_col, opacity=0.28))
+            spots = ((-14, 96, 3.6, 2.6), (14, 94, 3.4, 2.4)) if is_f else ((-12, 98, 4.2, 3.0), (12, 96, 3.8, 2.8), (-10, 124, 3.4, 2.6), (10, 128, 3.6, 2.6))
+            for ox, oy, rx_d, ry_d in spots:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_d, ry_d), fill=dot_col, opacity=0.40))
+            if is_b:
+                mark.append(Prim(d=f"{move(cx - 21, 150)} {quad(cx, 157, cx + 21, 150)} {line(cx + 18, 155)} {quad(cx, 160, cx - 18, 155)} Z", fill="#352233", opacity=0.18))
+                for py, sz_b in ((98, 10.5), (120, 12.0), (142, 13.0)):
+                    mark.append(_stego_plate(cx, py, sz_b, 0, s.accent_primary))
+                    mark.append(_stego_plate(cx - 0.6, py - 1.0, sz_b * 0.44, 0, shift_hex(s.accent_primary, 0.26)))
             if is_f:
                 eyes.extend(_eye(cx - 16, 112, 6.4))
                 eyes.extend(_eye(cx + 16, 112, 6.4))
@@ -298,16 +311,20 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 muzzle.append(Prim(d=ellipse_d(cx - 4, 134, 2.0, 1.5), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 4, 134, 2.0, 1.5), fill=s.nose_color))
         else:
-            # Towering plates stepping dramatically from nape up neck behind tiny tapered head!
-            sh = -4.0 if is_3q else -8.0
-            for ox, oy, sz, ang in ((-12 + sh, 76, 10.5, -20), (-26 + sh, 94, 13.5, -32), (-32 + sh, 120, 15.5, -40), (-30 + sh, 148, 16.5, -46)):
+            # Towering beveled plates anchored cleanly along the nape curve into the spine!
+            sh = -3.0 if is_3q else -6.0
+            for ox, oy, sz, ang in ((-6 + sh, 82, 11.5, -18), (-19 + sh, 98, 14.5, -32), (-25 + sh, 122, 16.5, -42), (-24 + sh, 146, 17.0, -48)):
                 back.append(_stego_plate(cx + ox, oy, sz, ang, s.accent_primary))
+                back.append(_stego_plate(cx + ox - 0.8, oy - 1.0, sz * 0.46, ang, shift_hex(s.accent_primary, 0.26)))
             ext = 52.0 if is_p else 42.0
             # Distinctly SMALL narrow tapered triangular skull!
             head.append(Prim(
                 d=f"{move(cx - 16, 86)} {cubic(cx + 8, 86, cx + 22, 98, cx + ext, 122)} {cubic(cx + ext + 4, 128, cx + ext - 2, 138, cx + ext - 10, 142)} {cubic(cx + 18, 148, cx + 2, 154, cx - 18, 152)} {cubic(cx - 30, 148, cx - 30, 104, cx - 16, 86)} Z",
                 grad=_head_grad(s, cx - 28, 86, cx + ext, 152),
             ))
+            mark.append(Prim(d=tilted_ellipse_d(cx - 2, 99, 13.0, 4.6, 10), fill=hi_col, opacity=0.30))
+            for ox, oy, rx_d, ry_d in ((-16, 110, 3.8, 2.6), (-12, 128, 3.2, 2.2), (6, 100, 3.0, 2.0)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_d, ry_d), fill=dot_col, opacity=0.40))
             muzzle.append(Prim(d=f"{move(cx + ext - 16, 128)} {quad(cx + ext + 2, 126, cx + ext - 2, 140)} {line(cx + ext - 18, 144)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 8, 126, 2.4, 1.8), fill=s.nose_color))
             if is_3q:
