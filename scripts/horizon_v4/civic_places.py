@@ -349,20 +349,76 @@ def _community_hospital() -> dict[str, Any]:
 
 def _post_office() -> dict[str, Any]:
     b = BuildingCanvas("post_office", "Post Office", "civic", ["suburban", "rural", "urban"], "global", "market_bazaar")
-    b.poly([(30, 76), (88, 52), (146, 76)], lit("#5C6C7C"))
-    b.poly([(88, 52), (156, 52), (168, 76), (146, 76)], shade("#3E4A58"))
-    b.two_plane_wall(36, 76, 98, 30, GROUND_Y - 76, "#EFE0C4", texture="brick", seed=49)
-    b.eaves_shadow(36, 76, 128, 7)
-    # Arched sorting-room windows
-    for wx in (46, 104):
-        b.cutout_window(wx, 94, 22, 26, arched=True)
-    # Classic arched portico doorway + subtle brass envelope emblem
-    b.arch(72, 106, 28, 66, "#3C5E74")
-    b.rect(76, 90, 20, 12, "#C89B4C", rx=1.8)
-    b.poly([(76, 90), (86, 97), (96, 90)], "#E8C678")
-    # Iconic red pillar postbox outside
-    b.rect(24, 142, 10, 30, "#C4463C", rx=4.0)
-    b.rect(26, 150, 6, 2.2, "#382428")
-    b.brass_sconce(101, 118, 3.6)
-    b.foliage(162, 158, 12, 11, "#446448", "#6C9464", "#A4C488")
+    # Brick chimney stack with terracotta flue pot & curling woodsmoke
+    b.roof_chimney(120, 38, 10, 18, "#9E5C48", with_steam=True)
+    # Hipped Welsh-slate roof with slope-clipped shingle courses & ridge cap
+    b.poly([(28, 76), (88, 49), (144, 76)], grad=lin_grad(28, 49, 144, 76, "#58687A", "#384350"))
+    b.poly([(88, 49), (154, 49), (168, 76), (144, 76)], shade("#343E4C", 0.34))
+    b.tile_roof_courses(88, 88, 49, 28, 144, 76, "#4A5868", rows=3)
+    b.rect(86, 47.6, 70, 2.4, "#8894A4", rx=0.6)
+    # Warm cream-sandstone brick facade + shaded return wall
+    b.two_plane_wall(36, 76, 98, 30, GROUND_Y - 76, "#EFE0C4", texture="brick", plinth=False, seed=49)
+    # White dentil cornice & corner quoin blocks
+    b.cornice_dentils(33, 73, 134, 4.8, "#F8F2E6", hi="#FFFFFF", shadow_col="#2C2224", step=6.5, side_split_x=134)
+    b.eaves_shadow(36, 77.8, 128, 6)
+    for qy in range(84, 160, 12):
+        b.rect(35.4, qy, 4.2 if (qy // 12) % 2 == 0 else 2.8, 5.8, "#FAF4E8", a=0.78, rx=0.4)
+    # Stone lower plinth course
+    b.rect(35, 162, 99, 10, "#BFAEA0")
+    b.rect(134, 162, 30, 10, "#968A80")
+    b.rect(34, 161, 131, 2.0, "#F2EAE0", a=0.72)
+    # Sculpted gilded brass envelope relief emblem w/ crimson wax seal above doorway arch!
+    b.rect(74, 86, 22, 13, "#C89B4C", rx=1.4)
+    b.rect(75.2, 87.2, 19.6, 10.6, "#E2BE66", rx=1.0)
+    b.poly([(75.2, 87.2), (85, 93.6), (94.8, 87.2)], "#B88A3E")
+    b.poly([(75.2, 87.2), (85, 92.6), (94.8, 87.2)], "#F2D480")
+    b.ellipse(85, 93.2, 2.0, 2.0, "#B83B34")
+    # Twin arched sorting-room windows w/ backlit Edison pendants & flowerboxes
+    for wx in (44, 104):
+        b.cutout_window(
+            wx, 102, 20, 28, arched=True, flowerbox=True, mullions=False, day_tint="#445C6C",
+            lintel_col="#FAF4E8", sill_col="#FAF4E8", frame_col="#F8F2E6",
+            interior=lambda c, x, y, w, h, l: [
+                c.pendant_lamp(x + w * 0.5, y + 2.2, h * 0.22, "#322422", is_lit=True) if l else None,
+                c.rect(x + w * 0.5 - 0.5, y + 1.4, 1.0, h - 2.0, "#F8F2E6", a=0.88, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.52, w - 1.2, 1.0, "#F8F2E6", a=0.86, is_lit=l),
+            ],
+        )
+    # Shaded side return arched sorting window
+    b.arch(144, 102, 12, 24, "#2B262C", a=0.52)
+    b.arch(145, 103.2, 10, 21.6, "#364A5A")
+    b.arch(145.8, 104.0, 8.4, 20.0, "#F4CE82", a=0.62, is_lit=True)
+    for is_l in (False, True):
+        b.rect(145, 113.6, 10, 1.0, "#DCD2C2", is_lit=is_l)
+    b.rect(143.2, 124.2, 13.6, 1.8, "#DCD2C2", rx=0.4)
+    # Deep recessed Georgian portico archway with postal-blue paneled doors & fanlight transom
+    b.arch(70, 108, 30, 64, "#F6EFE2")
+    b.arch(72.6, 110.6, 24.8, 61.4, "#2B4A60")
+    b.arch(74.2, 112.2, 21.6, 11.4, grad=lin_grad(74, 112, 74, 124, "#466276", "#6A8696"))
+    b.arch(74.2, 112.2, 21.6, 11.4, grad=lin_grad(74, 112, 74, 124, "#FFF2C0", "#E89B42"), a=0.92, is_lit=True)
+    for is_l in (False, True):
+        b.beam(85, 123.4, 75.5, 116.5, 0.9, "#F6EFE2", is_lit=is_l)
+        b.beam(85, 123.4, 85, 112.8, 0.9, "#F6EFE2", is_lit=is_l)
+        b.beam(85, 123.4, 94.5, 116.5, 0.9, "#F6EFE2", is_lit=is_l)
+        b.rect(73, 123.2, 24, 1.8, "#F6EFE2", is_lit=is_l)
+    for dx in (74.6, 85.8):
+        b.rect(dx, 125.0, 9.6, 43.4, "#2E526A")
+        b.rect(dx + 1.4, 129.0, 6.8, 14, "#223E52", rx=0.5)
+        b.rect(dx + 1.4, 147.0, 6.8, 16, "#223E52", rx=0.5)
+    b.ellipse(82.8, 145.5, 1.2, 1.2, "#E6C068")
+    b.ellipse(87.2, 145.5, 1.2, 1.2, "#E6C068")
+    b.rect(68, 168.4, 34, 3.6, "#E8DFD0", rx=0.5)
+    # Iconic crimson cast-iron pillar postbox with domed cap, black plinth & collection plate
+    b.rect(20.5, 164, 11.0, 8.0, "#2C2428", rx=0.8)
+    b.rect(21.4, 140, 9.2, 24.4, grad=lin_grad(21.4, 140, 30.6, 164, "#D4483C", "#9A2C24"))
+    b.dome(26.0, 140.4, 5.4, 4.2, "#C44034", ribs=False)
+    b.rect(23.2, 146.4, 5.6, 1.8, "#281C1E", rx=0.4)
+    b.rect(23.4, 151.6, 5.2, 6.4, "#FAF4EC", rx=0.5)
+    b.brass_sconce(101.5, 122, 3.2)
+    b.brass_sconce(68.5, 122, 3.2)
+    # Terracotta bay-tree planter anchoring right corner
+    b.poly([(154, GROUND_Y), (164, GROUND_Y), (165.6, 161), (152.4, 161)], "#B86044")
+    b.rect(151.6, 159.4, 14.8, 2.2, "#CA7050", rx=0.5)
+    b.rect(157.8, 151, 2.4, 9, "#5C3E2E")
+    b.foliage(159, 145, 8.6, 8.8, "#2E5038", "#4E7A50", "#82AA72", blossom="#F4C2CE", seed=49)
     return b.to_dict()
