@@ -273,22 +273,93 @@ def _sydney_sail_opera() -> dict[str, Any]:
 
 def _big_ben_clock_spire() -> dict[str, Any]:
     b = BuildingCanvas("big_ben_clock_spire", "Big Ben", "landmark", ["urban"], "GB", "train_subway")
-    # Honey-limestone Gothic clock tower
-    b.two_plane_wall(76, 56, 32, 16, GROUND_Y - 56, "#DFC89E", texture="stone", plinth=False, seed=4)
-    # Steep slate Gothic spire + golden finial
-    b.poly([(72, 56), (92, 14), (108, 56)], lit("#4A5866"))
-    b.poly([(92, 14), (124, 56), (108, 56)], shade("#323D4A"))
-    b.ellipse(92, 14, 3.0, 3.0, "#E4B852")
-    # Ornate belfry band + clock housing
-    b.rect(72, 56, 52, 28, lit("#D4B88A"), rx=1.5)
-    b.clock_dial(92, 70, 11.0)
-    # Gothic vertical ribs
-    for rx in (80, 92, 104):
-        b.rect(rx, 88, 2.5, 80, "#C6AD82", a=0.65)
-    # Adjacent Parliament wing
-    b.two_plane_wall(28, 128, 48, 0, GROUND_Y - 128, "#D4BC94", texture="stone", seed=8)
-    for wx in (34, 48, 62):
-        b.cutout_window(wx, 138, 8, 18, arched=True)
+    # Adjacent Palace of Westminster riverfront wing with steep slate roof & cresting
+    b.poly([(22, 128), (32, 114), (78, 114), (78, 128)], grad=lin_grad(32, 114, 78, 128, "#4A5666", "#2E3642"))
+    b.rect(31, 112.8, 47, 2.0, "#C9A85E", rx=0.5)
+    b.two_plane_wall(24, 128, 54, 0, GROUND_Y - 128, "#D4BC94", texture="stone", plinth=False, seed=8)
+    # Westminster parapet crenellations & cast eaves shadow
+    for mx in range(25, 76, 8):
+        b.rect(mx, 124.4, 4.8, 4.2, "#DFC89E", rx=0.4)
+    b.eaves_shadow(24, 128, 54, 5)
+    # Lower limestone Thames embankment plinth
+    b.rect(22, 162, 112, 10, "#9E8C78")
+    b.rect(22, 161.2, 112, 1.8, "#EDE2CE", a=0.72)
+    # Tall pointed Gothic Parliament wing lancet windows glowing warm amber
+    for wx in (30, 46, 62):
+        b.cutout_window(
+            wx, 136, 9.5, 22, arched=True, mullions=False, day_tint="#3C4E60",
+            lintel_col="#E4CEAA", sill_col="#DFC89E",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.5, y + 1.0, 1.0, h - 1.6, "#3B2D24", a=0.88, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.52, w - 1.2, 1.0, "#3B2D24", a=0.85, is_lit=l),
+            ],
+        )
+    # Honey-limestone Elizabeth Tower main shaft + shaded return wall
+    b.two_plane_wall(76, 86, 38, 16, GROUND_Y - 86, "#DFC89E", texture="stone", plinth=False, seed=4)
+    # Carved vertical Gothic panel ribs & horizontal stringcourses
+    for rx in (80, 89, 98, 107, 111):
+        b.rect(rx, 88, 1.8, 72, "#C2A678", a=0.72)
+    for rx in (118, 124):
+        b.rect(rx, 88, 1.6, 72, "#8C7458", a=0.55)
+    for sy in (108, 132, 152):
+        b.rect(75, sy, 39, 2.2, "#EFE0C2")
+        b.rect(114, sy, 16, 2.2, "#B49C7A")
+    # Tiny glowing slit Gothic tower windows recessed between ribs
+    for wy in (96, 118, 140):
+        for wx in (83.6, 92.6, 101.6):
+            b.rect(wx, wy, 3.0, 7.6, "#3C322A", rx=0.6)
+            b.rect(wx + 0.5, wy + 0.6, 2.0, 6.4, "#FFE498", a=0.80, is_lit=True)
+    # Projecting gilded Gothic clock stage housing + ornate cornice bands
+    b.rect(72, 56, 46, 31, lit("#D4B684"), rx=1.0)
+    b.rect(118, 56, 14, 31, shade("#B89C70", 0.30), rx=0.6)
+    b.rect(71, 55, 62, 3.0, "#C69F4E", rx=0.6)
+    b.rect(71, 86, 62, 3.4, "#B89046", rx=0.6)
+    b.eaves_shadow(74, 89.2, 56, 5)
+    # Subtle sculpted gilt shield niches along clock stage upper & lower frieze
+    for gx in range(76, 114, 7):
+        b.rect(gx, 58.6, 3.6, 2.4, "#E6C66A", a=0.85, rx=0.4)
+        b.rect(gx, 83.2, 3.6, 2.4, "#E6C66A", a=0.85, rx=0.4)
+    # Luminous oversized clock dial + warm Blue-Hour glow + razor-sharp night hands & ticks!
+    b.glow_halo(95, 71.5, 22, "#FFF0BA", "#E8A242", 0.44)
+    b.clock_dial(95, 71.5, 11.4)
+    for i in range(12):
+        ang = i * (math.pi / 6.0)
+        tr = 1.0 if i % 3 == 0 else 0.55
+        b.ellipse(95 + math.cos(ang) * 8.9, 71.5 + math.sin(ang) * 8.9, tr, tr, "#322422", is_lit=True)
+    b.poly([(94.2, 72.3), (95.8, 70.7), (90.0, 68.1), (89.5, 69.2)], "#322422", is_lit=True)
+    b.poly([(94.2, 70.7), (95.8, 72.3), (102.1, 67.9), (101.4, 66.9)], "#322422", is_lit=True)
+    # Foreshortened glowing side-return clock dial on shaded right face for true 3D depth!
+    b.ellipse(125, 71.5, 4.0, 10.6, "#B48E48")
+    b.ellipse(125, 71.5, 3.2, 9.2, "#DFD2B8")
+    b.ellipse(125, 71.5, 3.2, 9.2, "#FFE6A0", a=0.66, is_lit=True)
+    for is_l in (False, True):
+        b.rect(124.5, 66.2, 1.0, 5.4, "#322422", a=0.72, is_lit=is_l)
+    # Narrow Gothic belfry arcade lantern stage (glowing warm amber Ayrton Light!)
+    b.rect(78, 46, 34, 10, "#C8AB7C")
+    b.rect(112, 46, 12, 10, shade("#A68C64", 0.30))
+    for bx in (81, 88, 95, 102):
+        b.arch(bx, 47.6, 4.6, 7.6, "#362B28")
+        b.arch(bx + 0.7, 48.4, 3.2, 6.2, "#FFE6A0", a=0.82, is_lit=True)
+    # Corner gilded spirelet pinnacles framing belfry & slate roof
+    for px, col in ((73.5, "#C8A052"), (116.5, "#B08A42"), (130.0, "#8C6E38")):
+        b.rect(px - 2.0, 44, 4.0, 12, "#D2B888" if px < 118 else "#A68E68")
+        b.poly([(px - 2.8, 44), (px, 34), (px + 2.8, 44)], col)
+    # Steeply-pitched Welsh-slate Gothic spire + gilded dormer lucarnes & crown finial
+    b.poly([(75, 46), (95, 14), (115, 46)], grad=lin_grad(75, 14, 115, 46, "#546272", "#343E4C"))
+    b.poly([(95, 14), (126, 46), (115, 46)], shade("#2C3442", 0.34))
+    # Subtle slate spire ribs & tiered dormer vents
+    for dy, dw in ((36, 4.0), (26, 2.8)):
+        b.poly([(95 - dw, dy + 4), (95, dy - 1.5), (95 + dw, dy + 4)], "#2A303B")
+        b.ellipse(95, dy + 2.6, dw * 0.45, 1.4, "#E2BE66")
+    # Glowing amber Ayrton Light lantern crown perched below gilded fleur-de-lis finial
+    b.glow_halo(95, 14, 11, "#FFF2C0", "#E89C42", 0.56)
+    b.rect(93.6, 11.4, 2.8, 4.0, "#FFF2C0", is_lit=True)
+    b.rect(94.2, 6.4, 1.6, 6.2, "#E4B852")
+    b.ellipse(95.0, 11.2, 2.6, 2.0, "#E4B852")
+    # Victorian Westminster Bridge globe lamp on left foreground embankment
+    b.rect(17.2, 152, 1.6, 20, "#24242A")
+    b.glow_halo(18, 149.8, 11, "#FFE6A0", "#E88E38", 0.48)
+    b.ellipse(18, 149.8, 2.6, 2.6, "#FFF2C4")
     return b.to_dict()
 
 
