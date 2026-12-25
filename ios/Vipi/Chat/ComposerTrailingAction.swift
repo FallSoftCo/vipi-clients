@@ -22,10 +22,12 @@ struct ComposerTrailingAction: View {
     var onSendQuietly: (() -> Void)? = nil
     var onOpenEtiquetteSheet: (() -> Void)? = nil
     var quietArmed: Bool = false
+    var etiquetteSheetPresented: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sendTrigger = 0
     @State private var sendPressed = false
+    @State private var suppressNextTap = false
     @State private var morphScale: CGFloat = 1.0
     @State private var morphRotation: Double = 0
 
@@ -99,6 +101,7 @@ struct ComposerTrailingAction: View {
         }
         .onChange(of: showsSend) { _, isSending in
             sendPressed = false
+            suppressNextTap = false
             guard !reduceMotion else { return }
             morphScale = 0.82
             morphRotation = isSending ? -18 : 18
@@ -107,10 +110,19 @@ struct ComposerTrailingAction: View {
                 morphRotation = 0
             }
         }
+        .onChange(of: etiquetteSheetPresented) { _, presented in
+            if !presented {
+                suppressNextTap = false
+            }
+        }
     }
 
     @ViewBuilder private var sendControlButton: some View {
         let base = Button {
+            if suppressNextTap {
+                suppressNextTap = false
+                return
+            }
             if canSend { sendTrigger += 1 }
             if quietArmed, let onSendQuietly {
                 onSendQuietly()
@@ -141,6 +153,7 @@ struct ComposerTrailingAction: View {
             base.simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.45).onEnded { _ in
                     guard canSend else { return }
+                    suppressNextTap = true
                     VipiHaptics.selectionChanged()
                     onOpenEtiquetteSheet()
                 }

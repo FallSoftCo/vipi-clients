@@ -28,6 +28,7 @@ struct EtiquetteRoutineSettingsView: View {
     @State private var activeException: LocalRoutineException? = nil
     @State private var saveError = false
     @State private var serverSyncBusy = false
+    @State private var isLoadingFromVault = false
 
     var body: some View {
         Form {
@@ -162,6 +163,7 @@ struct EtiquetteRoutineSettingsView: View {
         Section {
             Toggle("Allow urgent knocks from VIPs", isOn: $urgentKnockEnabled)
                 .onChange(of: urgentKnockEnabled) { _, newValue in
+                    guard !isLoadingFromVault else { return }
                     do {
                         try chat.setGlobalUrgentKnockEnabled(newValue)
                         saveError = false
@@ -237,6 +239,8 @@ struct EtiquetteRoutineSettingsView: View {
     }
 
     private func loadFromVault() {
+        isLoadingFromVault = true
+        defer { isLoadingFromVault = false }
         let schedule = chat.localRoutineSchedule()
         shareRoutineHint = schedule.shareRoutineHint
         serverQuietWindowEnabled = schedule.serverQuietWindowEnabled
@@ -317,9 +321,10 @@ struct EtiquetteRoutineSettingsView: View {
     }
 
     private func persistSchedule(syncServer: Bool = false) {
+        guard !isLoadingFromVault else { return }
         let schedule = buildSchedule()
         do {
-            try chat.saveLocalRoutineSchedule(schedule)
+            try chat.saveLocalRoutineSchedule(schedule, syncServer: false)
             saveError = false
         } catch {
             saveError = true

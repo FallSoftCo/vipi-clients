@@ -64,8 +64,8 @@ extension ChatSession {
                     try EtiquetteHoldStore.clearConversationInTransaction(
                         vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
                 }
+                DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
             }
-            DeferredAlertScheduler.cancelForDirect(peer: peer)
         }
         groups?.activeGroupIDProvider = { [weak self] in
             if case .group(let groupID) = self?.activeConversation { return groupID }

@@ -104,6 +104,10 @@ extension GroupsV2SenderKeys {
                     }
                     if nowMs - decoded.quarantined_at_ms >= Self.quarantineTTLMs {
                         try vault.remove(Self.quarantineKind, rowKey)
+                        _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                            vault,
+                            conversationKey: EtiquetteHoldStore.groupConversationKey(groupID),
+                            messageID: decoded.message_id)
                         pruned += 1
                     }
                 }
@@ -218,6 +222,12 @@ extension GroupsV2SenderKeys {
                             == .skippedBlocked
                     if expired || blocked {
                         try vault.remove(bucket, rowKey)
+                        if bucket == Self.quarantineKind {
+                            _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                                vault,
+                                conversationKey: EtiquetteHoldStore.groupConversationKey(groupID),
+                                messageID: decoded.message_id)
+                        }
                         pruned += 1
                     }
                 }

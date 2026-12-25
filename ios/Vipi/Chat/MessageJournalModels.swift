@@ -111,6 +111,10 @@ extension MessageJournal {
                     {
                         try vault.remove("incoming", recordKey)
                         try vault.remove(Self.callSignalIndexKind, idxKey)
+                        _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                            vault,
+                            conversationKey: EtiquetteHoldStore.directConversationKey(saved.envelope.sender),
+                            messageID: saved.envelope.id)
                         pruned += 1
                     } else {
                         try vault.remove(Self.callSignalIndexKind, idxKey)
@@ -163,10 +167,42 @@ struct EncodedProfileAvatar: Codable {
 }
 
 struct EncodedEtiquettePayload: Codable {
-    let value: EtiquettePayload?
-    init(_ payload: EtiquettePayload) { value = payload }
-    init(from decoder: Decoder) throws { value = try? EtiquettePayload(from: decoder) }
-    func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
+    private let outgoing: EtiquettePayload?
+    let rawJSON: String?
+
+    init(_ payload: EtiquettePayload) {
+        outgoing = payload
+        rawJSON = payload.canonicalJSONString
+    }
+
+    init(from decoder: Decoder) throws {
+        outgoing = nil
+        rawJSON = (try? CollabJsonValue(from: decoder))?.canonicalJSONString
+    }
+
+    func encode(to encoder: Encoder) throws {
+        if let outgoing {
+            try outgoing.encode(to: encoder)
+        } else if let rawJSON,
+            let raw = try? JSONDecoder().decode(CollabJsonValue.self, from: Data(rawJSON.utf8))
+        {
+            try raw.encode(to: encoder)
+        }
+    }
+
+    func decodeWire(createdAtMs: Int64, transportSilent: Bool) -> DecodedEtiquetteResult {
+        guard let rawJSON else {
+            return DecodedEtiquetteResult(
+                payload: nil,
+                effectiveMode: EtiquettePayload.fallbackMode(transportSilent: transportSilent)
+            )
+        }
+        return EtiquettePayload.decodeWire(
+            json: rawJSON,
+            createdAtMs: createdAtMs,
+            transportSilent: transportSilent
+        )
+    }
 }
 
 struct ChatPayload: Codable {

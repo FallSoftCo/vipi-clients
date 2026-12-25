@@ -348,8 +348,8 @@ extension ChatSession {
         if let senderID = item.sender_id, blockedPeers.contains(senderID) { return }
         let result = try await processDirectIncomingAsync(
             item, core: core, vault: vault, account: profile!.id, nowMs: now,
-            certNowMs: certValidationNow, blockedSnapshot: blockedPeers,
-            acceptedSnapshot: acceptedPeers)
+            certNowMs: certValidationNow, isGuestAccount: isGuestAccount,
+            blockedSnapshot: blockedPeers, acceptedSnapshot: acceptedPeers)
         guard !closed else { throw CancellationError() }
         switch result {
         case .processed(

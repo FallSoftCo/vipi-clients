@@ -93,7 +93,7 @@ extension ChatSession {
         changedIdentities.insert(peer)
         invalidatePeerTrustDerivedCaches(peer)
         voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
-        DeferredAlertScheduler.cancelForDirect(peer: peer)
+        DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
     }
 
     func buildKeyPublicationIfNeeded(
@@ -228,6 +228,7 @@ extension ChatSession {
         account: UUID,
         nowMs: Int64,
         certNowMs: Int64,
+        isGuestAccount: Bool = false,
         blockedSnapshot: Set<UUID>,
         acceptedSnapshot: Set<UUID>
     ) async throws -> DirectIncomingSyncResult {
@@ -240,6 +241,7 @@ extension ChatSession {
                 var inserted = false
                 let outcome = try coreBox.value.receiveIncoming(
                     receivedItem, account: account, now: nowMs, certNow: certNowMs,
+                    isGuestAccount: isGuestAccount,
                     isBlocked: { blockedSnapshot.contains($0) },
                     onNew: { inserted = true })
                 guard isCurrent() else { throw CancellationError() }

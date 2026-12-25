@@ -467,16 +467,14 @@ extension ChatSession {
         return LocalRoutineStore.loadSchedule(in: vault)
     }
 
-    func saveLocalRoutineSchedule(_ schedule: LocalRoutineSchedule) {
-        guard let vault else { return }
-        do {
-            try LocalRoutineStore.saveSchedule(in: vault, schedule: schedule, now: now)
-            revision += 1
+    func saveLocalRoutineSchedule(_ schedule: LocalRoutineSchedule, syncServer: Bool = false) throws {
+        guard let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        try LocalRoutineStore.saveSchedule(in: vault, schedule: schedule, now: now)
+        revision += 1
+        if syncServer {
             Task { @MainActor [weak self] in
-                await self?.syncServerQuietWindow(schedule: schedule)
+                try? await self?.syncServerQuietWindow(schedule: schedule)
             }
-        } catch {
-            notice = Self.explanation(error)
         }
     }
 
@@ -485,14 +483,10 @@ extension ChatSession {
         return LocalRoutineStore.isGlobalUrgentKnockEnabled(in: vault)
     }
 
-    func setGlobalUrgentKnockEnabled(_ enabled: Bool) {
-        guard let vault else { return }
-        do {
-            try LocalRoutineStore.setGlobalUrgentKnockEnabled(in: vault, enabled: enabled)
-            revision += 1
-        } catch {
-            notice = Self.explanation(error)
-        }
+    func setGlobalUrgentKnockEnabled(_ enabled: Bool) throws {
+        guard let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        try LocalRoutineStore.setGlobalUrgentKnockEnabled(in: vault, enabled: enabled)
+        revision += 1
     }
 
     func reconcileTimezoneTravelIfNeeded() {
@@ -506,26 +500,23 @@ extension ChatSession {
             revision += 1
             if result.updatedSchedule.serverQuietWindowEnabled {
                 Task { @MainActor [weak self] in
-                    await self?.syncServerQuietWindow(schedule: result.updatedSchedule)
+                    try? await self?.syncServerQuietWindow(schedule: result.updatedSchedule)
                 }
             }
         }
     }
 
-    func syncServerQuietWindow(schedule: LocalRoutineSchedule) async {
-        guard ready, !closed, !needsReauthentication, !isGuestAccount, let core else { return }
+    func syncServerQuietWindow(schedule: LocalRoutineSchedule) async throws {
+        guard ready, !closed, !needsReauthentication, !isGuestAccount, let core else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
         let window = LocalRoutineEngine.deriveServerQuietWindow(schedule: schedule, nowMs: now)
         let blocks = window.blocksUtc.map {
             ["start_utc_min": $0.startUtcMin, "end_utc_min": $0.endUtcMin]
         }
         let payload: [String: Any] = ["enabled": window.enabled, "blocks_utc": blocks]
-        do {
-            let _: NoContentResponse = try await request(
-                "PUT", "/v1/devices/quiet-window", body: body(payload), device: core.device)
-        } catch {
-            // Older relays or offline states degrade silently; next foreground/edit retries.
-            _ = error
-        }
+        let _: NoContentResponse = try await request(
+            "PUT", "/v1/devices/quiet-window", body: body(payload), device: core.device)
     }
 }
 #endif

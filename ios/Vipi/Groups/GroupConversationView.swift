@@ -15,6 +15,7 @@ struct GroupConversationView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var uiStorage: GroupConversationUIState
+    @State private var suppressNextTap = false
     var ui: GroupConversationUIState { uiStorage }
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
@@ -187,6 +188,11 @@ struct GroupConversationView: View {
                     nowMs: chat.now
                 ) { payload in
                     submitGroupSend(etiquette: payload)
+                }
+            }
+            .onChange(of: ui.showEtiquetteSheet) { _, presented in
+                if !presented {
+                    suppressNextTap = false
                 }
             }
             .alert(
@@ -719,6 +725,10 @@ struct GroupConversationView: View {
             !composerDisabled && !ui.isSubmittingSend
             && !ui.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return Button("Send") {
+            if suppressNextTap {
+                suppressNextTap = false
+                return
+            }
             submitGroupSend()
         }
         .buttonStyle(VipiPressStyle())
@@ -727,6 +737,7 @@ struct GroupConversationView: View {
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45).onEnded { _ in
                 guard canSendNow, group?.isV2 == true else { return }
+                suppressNextTap = true
                 VipiHaptics.selectionChanged()
                 ui.composing = false
                 ui.showEtiquetteSheet = true

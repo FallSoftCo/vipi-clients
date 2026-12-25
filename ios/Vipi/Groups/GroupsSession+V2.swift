@@ -530,6 +530,7 @@ extension GroupsSession {
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: activeGroup.id)
             v2.clearBootstrapState(groupID: activeGroup.id)
             cancelPendingSends(for: activeGroup.id)
             invalidatePreferencesCache(activeGroup.id)

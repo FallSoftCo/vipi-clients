@@ -257,6 +257,10 @@ final class MessageJournal {
                 ["failed", "expired"].contains(draft.state)
             {
                 try vault.remove("draft", recordKey)
+                _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                    vault,
+                    conversationKey: EtiquetteHoldStore.directConversationKey(draft.recipient),
+                    messageID: draft.id)
             }
             if let bytes = try vault.get("outgoing", recordKey),
                 let saved = try? decoder.decode(StoredChat.self, from: bytes),
@@ -264,6 +268,10 @@ final class MessageJournal {
             {
                 try vault.remove("outgoing", recordKey)
                 try vault.remove("pending", recordKey)
+                _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                    vault,
+                    conversationKey: EtiquetteHoldStore.directConversationKey(saved.envelope.recipient),
+                    messageID: saved.envelope.id)
             }
         }
     }
@@ -373,32 +381,51 @@ final class MessageJournal {
         return (nil, nil)
     }
 
+    private struct ResolvedDirectEtiquette {
+        let etiquette: EtiquettePayload?
+        let isSilent: Bool
+        let suppressUnread: Bool
+        let heldReleaseAtMs: Int64?
+    }
+
     private func resolveIncomingEtiquetteInTransaction(
         payload: ChatPayload,
         envelope: ChatEnvelope,
         now: Int64,
+        transportSilent: Bool,
         isGuestAccount: Bool
-    ) throws -> (etiquette: EtiquettePayload?, silent: Bool, heldReleaseAtMs: Int64?) {
+    ) throws -> ResolvedDirectEtiquette {
+        let effectiveGuest =
+            isGuestAccount
+            || (try? LocalRoutineStore.isGuestPeerInTransaction(vault, peer: vault.account)) == true
         if let rHint = payload.routine_hint?.value {
             try LocalRoutineStore.receiveInTransaction(
-                vault, peer: envelope.sender, hint: rHint, isGuestAccount: isGuestAccount)
+                vault, peer: envelope.sender, hint: rHint, isGuestAccount: effectiveGuest)
         }
-        let validEtiquette = payload.etiquette?.value?.clamped(createdAtMs: envelope.createdAt)
-        let decision = try EtiquetteHoldStore.evaluateIncomingDirectPolicyInTransaction(
+        let decoded = payload.etiquette?.decodeWire(
+            createdAtMs: envelope.createdAt,
+            transportSilent: transportSilent
+        )
+        let validEtiquette = decoded?.payload
+        let fallbackTransportSilent =
+            validEtiquette == nil
+            ? (decoded.map { $0.effectiveMode == .silent } ?? transportSilent)
+            : (validEtiquette?.mode == .silent)
+        let resolution = try EtiquetteHoldStore.resolveIncomingDirectInTransaction(
             vault,
             peer: envelope.sender,
             etiquette: validEtiquette,
-            transportSilent: validEtiquette?.mode == .silent,
+            transportSilent: fallbackTransportSilent,
             createdAtMs: envelope.createdAt,
             nowMs: now,
-            isGuestAccount: isGuestAccount
+            isGuestAccount: effectiveGuest
         )
-        let isSilent = decision.action == .silent
-        let heldRelease: Int64? =
-            (decision.action == .defer && (decision.deliverAlertAtMs ?? 0) > now)
-            ? decision.deliverAlertAtMs
-            : nil
-        return (validEtiquette, isSilent, heldRelease)
+        return ResolvedDirectEtiquette(
+            etiquette: validEtiquette,
+            isSilent: resolution.isSilent,
+            suppressUnread: resolution.suppressUnread,
+            heldReleaseAtMs: resolution.heldReleaseAtMs
+        )
     }
 
     func queue(
@@ -509,6 +536,7 @@ final class MessageJournal {
     }
     func receive(
         _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil, serverAcceptedAtMs: Int64? = nil,
+        transportSilent: Bool = false, isGuestAccount: Bool = false,
         onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
         decrypt: (Int, Data) throws -> Data
@@ -516,6 +544,7 @@ final class MessageJournal {
         let outcome = try vault.transaction {
             try receiveInTransaction(
                 envelope, now: now, senderDevice: senderDevice, serverAcceptedAtMs: serverAcceptedAtMs,
+                transportSilent: transportSilent, isGuestAccount: isGuestAccount,
                 commitMetadata: commitMetadata, validateRoute: validateRoute, decrypt: decrypt)
         }
         if outcome.inserted { onNew() }
@@ -540,7 +569,7 @@ final class MessageJournal {
 
     func receiveInTransaction(
         _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil,
-        serverAcceptedAtMs: Int64? = nil,
+        serverAcceptedAtMs: Int64? = nil, transportSilent: Bool = false, isGuestAccount: Bool = false,
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
         decrypt: (Int, Data) throws -> Data
     ) throws -> (chat: StoredChat, inserted: Bool) {
@@ -610,10 +639,11 @@ final class MessageJournal {
             payload.text == "Reaction" && payload.chat_features?.rawHadReaction == true && features?.reaction == nil
         let validAcceptedAtMs = serverAcceptedAtMs.flatMap { $0 > 0 ? $0 : nil }
         let resolvedEtiquette = try resolveIncomingEtiquetteInTransaction(
-            payload: payload, envelope: envelope, now: now, isGuestAccount: false)
+            payload: payload, envelope: envelope, now: now,
+            transportSilent: transportSilent, isGuestAccount: isGuestAccount)
         let saved = StoredChat(
             envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
-            features: features, silent: resolvedEtiquette.silent ? true : nil,
+            features: features, silent: resolvedEtiquette.isSilent ? true : nil,
             etiquette: resolvedEtiquette.etiquette, heldUntilMs: resolvedEtiquette.heldReleaseAtMs,
             collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
             callSignal: validCallSignal, ignoredReactionEvent: ignoredReactionEvent ? true : nil,
@@ -637,7 +667,7 @@ final class MessageJournal {
         validCallSignal: CallSignalPayload?,
         ignoredReactionEvent: Bool,
         validAcceptedAtMs: Int64?,
-        resolvedEtiquette: (etiquette: EtiquettePayload?, silent: Bool, heldReleaseAtMs: Int64?),
+        resolvedEtiquette: ResolvedDirectEtiquette,
         now: Int64
     ) throws {
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
@@ -659,7 +689,7 @@ final class MessageJournal {
                 vault, id: MessageReactions.key(.direct, envelope.sender, envelope.id, envelope.sender))
             try ConversationHistory.record(
                 vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
-                unread: true, serverAcceptedAtMs: validAcceptedAtMs, silent: resolvedEtiquette.silent,
+                unread: true, serverAcceptedAtMs: validAcceptedAtMs, silent: resolvedEtiquette.suppressUnread,
                 heldReleaseAtMs: resolvedEtiquette.heldReleaseAtMs, nowMs: now)
             try ChatMediaDrawerStore.indexDirectMessageInTransaction(
                 vault, peer: envelope.sender, messageID: envelope.id, text: payload.text,
@@ -704,6 +734,10 @@ final class MessageJournal {
                 signalType == .ice || signalType == .ringing
             {
                 try vault.remove("incoming", recordKey)
+                _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                    vault,
+                    conversationKey: EtiquetteHoldStore.directConversationKey(saved.envelope.sender),
+                    messageID: saved.envelope.id)
                 if let callID = saved.callSignal?.callID {
                     try vault.remove(
                         Self.callSignalIndexKind,
@@ -723,6 +757,10 @@ final class MessageJournal {
                     saved.state = "expired"
                     try vault.put("outgoing", id, encoder.encode(saved))
                     try vault.remove("pending", id)
+                    _ = try EtiquetteHoldStore.removeMessageInTransaction(
+                        vault,
+                        conversationKey: EtiquetteHoldStore.directConversationKey(saved.envelope.recipient),
+                        messageID: saved.envelope.id)
                 } else {
                     result.append(saved.envelope)
                 }
@@ -783,7 +821,7 @@ final class MessageJournal {
         }
         #if !VIPI_NOTIFICATION_EXTENSION
         if blocked {
-            DeferredAlertScheduler.cancelForDirect(peer: peer)
+            DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
         }
         if !cancelledSnoozeIDs.isEmpty {
             CallMeSnoozeScheduler.cancel(identifiers: cancelledSnoozeIDs)

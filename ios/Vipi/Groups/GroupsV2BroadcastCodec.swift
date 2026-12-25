@@ -235,22 +235,24 @@ enum GroupsV2BroadcastCodec: Sendable {
         isNonTimeline: Bool,
         nowMs: Int64
     ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool) {
-        let parsed = payload.etiquetteJSON
-            .flatMap {
-                EtiquettePayload.decodeWire(
-                    json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
-                ).payload
-            }
+        let decoded = payload.etiquetteJSON.map {
+            EtiquettePayload.decodeWire(
+                json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
+            )
+        }
+        let parsed = decoded?.payload
+        let fallbackTransportSilent =
+            parsed == nil
+            ? (decoded.map { $0.effectiveMode == .silent } ?? item.silent)
+            : (parsed?.mode == .silent)
         guard !isNonTimeline, item.sender_id != store.vault.account else {
-            return (parsed, nil, item.silent || parsed?.mode == .silent)
+            let nonTimelineSilent = isNonTimeline || (parsed != nil ? parsed?.mode == .silent : fallbackTransportSilent)
+            return (parsed, nil, nonTimelineSilent)
         }
-        let decision = try EtiquetteHoldStore.evaluateIncomingGroupV2PolicyInTransaction(
+        let resolution = try EtiquetteHoldStore.resolveIncomingGroupV2InTransaction(
             store.vault, groupID: groupID, sender: item.sender_id, etiquette: parsed,
-            transportSilent: item.silent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
-        if decision.action == .defer, let releaseAt = decision.deliverAlertAtMs, releaseAt > nowMs {
-            return (parsed, releaseAt, item.silent)
-        }
-        return (parsed, nil, item.silent || decision.action == .silent || parsed?.mode == .silent)
+            transportSilent: fallbackTransportSilent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
+        return (parsed, resolution.heldReleaseAtMs, resolution.isSilent)
     }
 
     private static func recordHeldGroupMessageIfNeededInTransaction(

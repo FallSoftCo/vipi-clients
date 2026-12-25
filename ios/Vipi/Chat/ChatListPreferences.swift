@@ -441,7 +441,9 @@ extension ChatSession {
             revision += 1
             if muted {
                 clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
-                DeferredAlertScheduler.cancelForDirect(peer: peer)
+                DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
+            } else {
+                rearmDeferredAlertIfHeld(scope: .direct, targetID: peer, vault: vault)
             }
             scheduleBadgeReconciliation()
         } catch {
@@ -461,7 +463,9 @@ extension ChatSession {
         revision += 1
         if muted {
             clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
-            DeferredAlertScheduler.cancelForGroup(groupID: groupID)
+            DeferredAlertScheduler.cancelForGroup(account: groups.account, groupID: groupID)
+        } else {
+            rearmDeferredAlertIfHeld(scope: .group, targetID: groupID, vault: groups.store.vault)
         }
         scheduleBadgeReconciliation()
         if groups.snapshot(groupID)?.isV2 == true {
@@ -496,6 +500,19 @@ extension ChatSession {
             clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
         }
         scheduleBadgeReconciliation()
+    }
+
+    private func rearmDeferredAlertIfHeld(
+        scope: EtiquetteHoldStore.Scope,
+        targetID: UUID,
+        vault: MessageVault
+    ) {
+        let gate = backgroundGate
+        Task {
+            guard !gate.isInBackground else { return }
+            _ = await EtiquetteHoldStore.rearmIfUnmutedWithHeldMessages(
+                vault, scope: scope, targetID: targetID)
+        }
     }
 
     private func clearDeliveredNotifications(threadIdentifier: String) {
@@ -777,9 +794,11 @@ extension ChatSession {
             applyLocalDirectPrefs(peer: peer, prefs)
             if shouldClearDirect || (isMarkRead && batchResult.clearedDirectUnreadPeers.contains(peer)) {
                 clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
-                if action == .mute(true) || isMarkRead {
-                    DeferredAlertScheduler.cancelForDirect(peer: peer)
+                if action == .mute(true) || isMarkRead, let vault {
+                    DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
                 }
+            } else if action == .mute(false), let vault {
+                rearmDeferredAlertIfHeld(scope: .direct, targetID: peer, vault: vault)
             }
         }
         applyBulkGroupUpdates(batchResult, action: action)
@@ -804,7 +823,9 @@ extension ChatSession {
             }
             if action == .archive(true) || isMarkRead {
                 clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
-                if isMarkRead { DeferredAlertScheduler.cancelForGroup(groupID: groupID) }
+                if isMarkRead {
+                    DeferredAlertScheduler.cancelForGroup(account: groups.account, groupID: groupID)
+                }
             } else if case .mute(let muted) = action {
                 applyBulkGroupMute(groupID: groupID, muted: muted, groups: groups)
             }
@@ -821,7 +842,9 @@ extension ChatSession {
         groups.applyLocalPushLevel(groupID, targetLevel)
         if muted {
             clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
-            DeferredAlertScheduler.cancelForGroup(groupID: groupID)
+            DeferredAlertScheduler.cancelForGroup(account: groups.account, groupID: groupID)
+        } else {
+            rearmDeferredAlertIfHeld(scope: .group, targetID: groupID, vault: groups.store.vault)
         }
         if groups.snapshot(groupID)?.isV2 == true {
             Task { @MainActor [weak groups] in

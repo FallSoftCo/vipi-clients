@@ -227,11 +227,17 @@ enum MessageRequests {
 
     @discardableResult
     static func deleteConversation(
-        _ vault: MessageVault, peer: UUID, removeContact: Bool = true
+        _ vault: MessageVault,
+        peer: UUID,
+        removeContact: Bool = true
     ) throws -> DeletedConversation {
-        try vault.transaction {
+        let deleted = try vault.transaction {
             try deleteConversationInTransaction(vault, peer: peer, removeContact: removeContact)
         }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
+        #endif
+        return deleted
     }
 
     @discardableResult
@@ -242,10 +248,16 @@ enum MessageRequests {
         shouldAbort: (() -> Bool)? = nil
     ) throws -> [UUID: DeletedConversation] {
         guard !peers.isEmpty else { return [:] }
-        return try vault.transaction(shouldAbort: shouldAbort) {
+        let deleted = try vault.transaction(shouldAbort: shouldAbort) {
             try deleteConversationsBatchInTransaction(
                 vault, peers: peers, removeContact: removeContact, shouldAbort: shouldAbort)
         }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        for peer in peers {
+            DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
+        }
+        #endif
+        return deleted
     }
 
     struct BatchBlockAndDeleteResult: Sendable {
@@ -912,6 +924,7 @@ extension ChatSession {
         }
         var didRemoveLanguage = false
         for peer in peers {
+            DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
             let directKey = ConversationRef.direct(peer).storageKey
             if conversationLanguages.removeValue(forKey: directKey) != nil {
                 didRemoveLanguage = true

@@ -369,7 +369,7 @@ import os
             }
             guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual || hasHeld else { return }
             try store.markRead(id, visible: eligible)
-            DeferredAlertScheduler.cancelForGroup(groupID: id)
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: id)
             if let refreshed = try? store.preferences(id) {
                 recordPreferencesWrite(id, refreshed)
             } else {
@@ -382,7 +382,7 @@ import os
         guard !closed else { return }
         do {
             try store.markAllRead(id)
-            DeferredAlertScheduler.cancelForGroup(groupID: id)
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: id)
             if let refreshed = try? store.preferences(id) {
                 recordPreferencesWrite(id, refreshed)
             } else {
@@ -810,6 +810,7 @@ import os
             try rememberMutation(plan, scope: scope, fanout: fanout)
             let accepted = try await api.leave(plan.group, request: plan.request, control: fanout)
             try completeMutation(plan: plan, scope: scope, fanout: fanout, snapshot: nil, accepted: accepted)
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: group.id)
             cancelPendingSends(for: group.id)
             return true
         } ?? false
@@ -840,6 +841,7 @@ import os
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: group.id)
             v2.clearBootstrapState(groupID: group.id)
             cancelPendingSends(for: group.id)
             invalidatePreferencesCache(group.id)

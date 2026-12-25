@@ -279,7 +279,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         await LocalPhotoVision.shared.evictStaleForEpoch()
         await MessageReminderScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
-        await DeferredAlertScheduler.cancelAll(center: deferredAlertCenter)
+        await DeferredAlertScheduler.cancelAll(forAccount: record.account, center: deferredAlertCenter)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {

@@ -39,6 +39,13 @@ enum EtiquetteHoldStore {
         let isMuted: Bool
     }
 
+    struct IncomingResolution: Equatable, Sendable {
+        let decision: EtiquettePolicyDecision
+        let heldReleaseAtMs: Int64?
+        let isSilent: Bool
+        let suppressUnread: Bool
+    }
+
     struct ReleasedConversationBatch: Equatable, Sendable {
         let conversationKey: String
         let scope: Scope
@@ -69,6 +76,7 @@ enum EtiquetteHoldStore {
     }
 
     private struct GroupRosterPushProbe: Decodable {
+        let state: String?
         let push_level: String?
         let member_count: Int?
         struct Member: Decodable { let user_id: UUID }
@@ -81,6 +89,11 @@ enum EtiquetteHoldStore {
                 ?? GroupsV2Policy.behavior(for: count).defaultPushLevel
             return resolved == .muted
         }
+    }
+
+    private struct GroupApprovedProbe: Decodable {
+        struct Member: Decodable { let user_id: UUID }
+        let members: [Member]
     }
 
     private static let encoder = JSONEncoder()
@@ -100,6 +113,155 @@ enum EtiquetteHoldStore {
 
     // MARK: - Policy Evaluation
 
+    static func resolveIncomingTargetDeliverAtMs(
+        etiquette: EtiquettePayload?,
+        createdAtMs: Int64,
+        localTz: String,
+        preferLocalNamedBucket: Bool = false
+    ) -> Int64? {
+        guard let etiquette, etiquette.mode == .defer else { return nil }
+        if let bucket = etiquette.bucket,
+            bucket != .custom,
+            preferLocalNamedBucket || etiquette.deliverAlertAtMs == nil
+        {
+            return EtiquetteSlotResolver.resolveBucket(
+                bucket: bucket,
+                nowMs: createdAtMs,
+                senderTz: localTz,
+                peerRoutineHint: nil,
+                peerTimezoneId: localTz
+            ).deliverAlertAtMs
+        }
+        return etiquette.deliverAlertAtMs
+    }
+
+    private static func buildIncomingResolution(
+        input: EtiquettePolicyInput,
+        decision: EtiquettePolicyDecision
+    ) -> IncomingResolution {
+        let unmutedDecision: EtiquettePolicyDecision?
+        if decision.action == .suppress {
+            unmutedDecision = EtiquettePolicy.resolve(
+                EtiquettePolicyInput(
+                    nowMs: input.nowMs,
+                    createdAtMs: input.createdAtMs,
+                    accountState: input.accountState,
+                    isBlocked: input.isBlocked,
+                    hasUnreviewedIdentityChange: input.hasUnreviewedIdentityChange,
+                    isNonTimelineControl: input.isNonTimelineControl,
+                    isChatMuted: false,
+                    isTrusted: input.isTrusted,
+                    isGuestPeer: input.isGuestPeer,
+                    osFocusActive: input.osFocusActive,
+                    contactOverride: input.contactOverride,
+                    vipUrgentOnly: input.vipUrgentOnly,
+                    globalUrgentKnockEnabled: input.globalUrgentKnockEnabled,
+                    lastUrgentKnockAtMs: input.lastUrgentKnockAtMs,
+                    receiverSchedule: input.receiverSchedule,
+                    senderMode: input.senderMode,
+                    senderDeliverAtMs: input.senderDeliverAtMs,
+                    isRepeatedBurst: input.isRepeatedBurst,
+                    allowCustomSound: input.allowCustomSound
+                )
+            )
+        } else {
+            unmutedDecision = nil
+        }
+
+        let candidateDefer: Int64?
+        switch decision.action {
+        case .defer, .gate:
+            candidateDefer = decision.deliverAlertAtMs
+        case .suppress:
+            if let unmuted = unmutedDecision,
+                unmuted.action == .defer || unmuted.action == .gate
+            {
+                candidateDefer = unmuted.deliverAlertAtMs
+            } else {
+                candidateDefer = nil
+            }
+        case .drop, .silent, .normal:
+            candidateDefer = nil
+        }
+
+        if let releaseAt = candidateDefer, releaseAt > input.nowMs {
+            return IncomingResolution(
+                decision: decision,
+                heldReleaseAtMs: releaseAt,
+                isSilent: false,
+                suppressUnread: false
+            )
+        }
+
+        let isSilent =
+            decision.action == .silent
+            || decision.action == .suppress
+            || decision.action == .drop
+            || (decision.action == .gate && input.senderMode == .silent)
+        let suppressUnread =
+            decision.action == .silent
+            || decision.action == .drop
+            || input.senderMode == .silent
+            || (decision.action == .suppress && unmutedDecision?.action == .silent)
+        return IncomingResolution(
+            decision: decision,
+            heldReleaseAtMs: nil,
+            isSilent: isSilent,
+            suppressUnread: suppressUnread
+        )
+    }
+
+    static func resolveIncomingDirectInTransaction(
+        _ vault: MessageVault,
+        peer: UUID,
+        etiquette: EtiquettePayload?,
+        transportSilent: Bool,
+        createdAtMs: Int64,
+        nowMs: Int64,
+        isGuestAccount: Bool = false,
+        isGuestPeer: Bool? = nil,
+        isRepeatedBurst: Bool = false
+    ) throws -> IncomingResolution {
+        let trust = try LocalRoutineStore.trustContextInTransaction(
+            vault, peer: peer, isGuestAccount: isGuestAccount, isGuestPeer: isGuestPeer)
+        let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
+        let contactPolicy = try LocalRoutineStore.contactPolicyInTransaction(vault, peer: peer)
+        let globalUrgent = try LocalRoutineStore.isGlobalUrgentKnockEnabledInTransaction(vault)
+        let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault)
+        let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
+        let senderDeliver = resolveIncomingTargetDeliverAtMs(
+            etiquette: etiquette,
+            createdAtMs: createdAtMs,
+            localTz: schedule.tz,
+            preferLocalNamedBucket: false
+        )
+        let input = EtiquettePolicyInput(
+            nowMs: nowMs,
+            createdAtMs: createdAtMs,
+            accountState: .active,
+            isBlocked: trust.isBlocked,
+            hasUnreviewedIdentityChange: trust.hasUnreviewedIdentityChange,
+            isNonTimelineControl: false,
+            isChatMuted: listPrefs.muted,
+            isTrusted: trust.isTrusted,
+            isGuestPeer: trust.isGuest,
+            contactOverride: contactPolicy.override,
+            vipUrgentOnly: contactPolicy.vipUrgentOnly,
+            globalUrgentKnockEnabled: globalUrgent,
+            lastUrgentKnockAtMs: contactPolicy.lastUrgentKnockAtMs,
+            receiverSchedule: schedule,
+            senderMode: senderMode,
+            senderDeliverAtMs: senderDeliver,
+            isRepeatedBurst: isRepeatedBurst,
+            allowCustomSound: contactPolicy.allowCustomSound
+        )
+        let decision = EtiquettePolicy.resolve(input)
+        if let knockTs = decision.recordUrgentKnockAtMs {
+            try LocalRoutineStore.recordUrgentKnockInTransaction(vault, peer: peer, atMs: knockTs)
+        }
+        return buildIncomingResolution(input: input, decision: decision)
+    }
+
     static func evaluateIncomingDirectPolicyInTransaction(
         _ vault: MessageVault,
         peer: UUID,
@@ -111,41 +273,63 @@ enum EtiquetteHoldStore {
         isGuestPeer: Bool? = nil,
         isRepeatedBurst: Bool = false
     ) throws -> EtiquettePolicyDecision {
-        let trust = try LocalRoutineStore.trustContextInTransaction(
-            vault, peer: peer, isGuestAccount: isGuestAccount, isGuestPeer: isGuestPeer)
-        let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
-        let contactPolicy = try LocalRoutineStore.contactPolicyInTransaction(vault, peer: peer)
-        let globalUrgent = try LocalRoutineStore.isGlobalUrgentKnockEnabledInTransaction(vault)
-        let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault)
-        let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
-        let senderDeliver = etiquette?.deliverAlertAtMs
+        try resolveIncomingDirectInTransaction(
+            vault,
+            peer: peer,
+            etiquette: etiquette,
+            transportSilent: transportSilent,
+            createdAtMs: createdAtMs,
+            nowMs: nowMs,
+            isGuestAccount: isGuestAccount,
+            isGuestPeer: isGuestPeer,
+            isRepeatedBurst: isRepeatedBurst
+        ).decision
+    }
 
-        let decision = EtiquettePolicy.resolve(
-            EtiquettePolicyInput(
-                nowMs: nowMs,
-                createdAtMs: createdAtMs,
-                accountState: .active,
-                isBlocked: trust.isBlocked,
-                hasUnreviewedIdentityChange: trust.hasUnreviewedIdentityChange,
-                isNonTimelineControl: false,
-                isChatMuted: listPrefs.muted,
-                isTrusted: trust.isTrusted,
-                isGuestPeer: trust.isGuest,
-                contactOverride: contactPolicy.override,
-                vipUrgentOnly: contactPolicy.vipUrgentOnly,
-                globalUrgentKnockEnabled: globalUrgent,
-                lastUrgentKnockAtMs: contactPolicy.lastUrgentKnockAtMs,
-                receiverSchedule: schedule,
-                senderMode: senderMode,
-                senderDeliverAtMs: senderDeliver,
-                isRepeatedBurst: isRepeatedBurst,
-                allowCustomSound: contactPolicy.allowCustomSound
-            )
+    static func resolveIncomingGroupV2InTransaction(
+        _ vault: MessageVault,
+        groupID: UUID,
+        sender: UUID,
+        etiquette: EtiquettePayload?,
+        transportSilent: Bool,
+        createdAtMs: Int64,
+        nowMs: Int64,
+        localTimeZoneID: String = TimeZone.current.identifier
+    ) throws -> IncomingResolution {
+        let senderKey = sender.uuidString.lowercased()
+        let blocked = try vault.get("blocked", senderKey) != nil
+        let identityChanged = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)
+        let groupMuted = try isGroupMutedInTransaction(vault, groupID: groupID)
+        let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault, fallbackTz: localTimeZoneID)
+        let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
+        let resolvedSenderDeliver = resolveIncomingTargetDeliverAtMs(
+            etiquette: etiquette,
+            createdAtMs: createdAtMs,
+            localTz: schedule.tz,
+            preferLocalNamedBucket: true
         )
-        if let knockTs = decision.recordUrgentKnockAtMs {
-            try LocalRoutineStore.recordUrgentKnockInTransaction(vault, peer: peer, atMs: knockTs)
-        }
-        return decision
+        let input = EtiquettePolicyInput(
+            nowMs: nowMs,
+            createdAtMs: createdAtMs,
+            accountState: .active,
+            isBlocked: blocked,
+            hasUnreviewedIdentityChange: identityChanged,
+            isNonTimelineControl: false,
+            isChatMuted: groupMuted,
+            isTrusted: true,
+            isGuestPeer: false,
+            contactOverride: .default,
+            vipUrgentOnly: false,
+            globalUrgentKnockEnabled: false,
+            lastUrgentKnockAtMs: nil,
+            receiverSchedule: schedule,
+            senderMode: senderMode,
+            senderDeliverAtMs: resolvedSenderDeliver,
+            isRepeatedBurst: false,
+            allowCustomSound: true
+        )
+        let decision = EtiquettePolicy.resolve(input)
+        return buildIncomingResolution(input: input, decision: decision)
     }
 
     static func evaluateIncomingGroupV2PolicyInTransaction(
@@ -158,53 +342,16 @@ enum EtiquetteHoldStore {
         nowMs: Int64,
         localTimeZoneID: String = TimeZone.current.identifier
     ) throws -> EtiquettePolicyDecision {
-        let senderKey = sender.uuidString.lowercased()
-        let blocked = try vault.get("blocked", senderKey) != nil
-        let identityChanged = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)
-        let groupMuted = try isGroupMutedInTransaction(vault, groupID: groupID)
-        let schedule = try LocalRoutineStore.loadScheduleInTransaction(vault, fallbackTz: localTimeZoneID)
-        let senderMode = etiquette?.mode ?? EtiquettePayload.fallbackMode(transportSilent: transportSilent)
-
-        let resolvedSenderDeliver: Int64?
-        if senderMode == .defer {
-            if let bucket = etiquette?.bucket, bucket != .custom {
-                resolvedSenderDeliver =
-                    EtiquetteSlotResolver.resolveBucket(
-                        bucket: bucket,
-                        nowMs: createdAtMs,
-                        senderTz: schedule.tz,
-                        peerRoutineHint: nil,
-                        peerTimezoneId: schedule.tz
-                    ).deliverAlertAtMs
-            } else {
-                resolvedSenderDeliver = etiquette?.deliverAlertAtMs
-            }
-        } else {
-            resolvedSenderDeliver = nil
-        }
-
-        return EtiquettePolicy.resolve(
-            EtiquettePolicyInput(
-                nowMs: nowMs,
-                createdAtMs: createdAtMs,
-                accountState: .active,
-                isBlocked: blocked,
-                hasUnreviewedIdentityChange: identityChanged,
-                isNonTimelineControl: false,
-                isChatMuted: groupMuted,
-                isTrusted: true,
-                isGuestPeer: false,
-                contactOverride: .default,
-                vipUrgentOnly: false,
-                globalUrgentKnockEnabled: false,
-                lastUrgentKnockAtMs: nil,
-                receiverSchedule: schedule,
-                senderMode: senderMode,
-                senderDeliverAtMs: resolvedSenderDeliver,
-                isRepeatedBurst: false,
-                allowCustomSound: true
-            )
-        )
+        try resolveIncomingGroupV2InTransaction(
+            vault,
+            groupID: groupID,
+            sender: sender,
+            etiquette: etiquette,
+            transportSilent: transportSilent,
+            createdAtMs: createdAtMs,
+            nowMs: nowMs,
+            localTimeZoneID: localTimeZoneID
+        ).decision
     }
 
     // MARK: - Held Record Persistence
@@ -345,13 +492,19 @@ enum EtiquetteHoldStore {
         return removedAny
     }
 
+    @discardableResult
     static func removeMessageInTransaction(
         _ vault: MessageVault,
         conversationKey: String,
         messageID: UUID
     ) throws -> ConversationMeta? {
+        let existing = try heldMessagesInTransaction(vault, conversationKey: conversationKey)
         try vault.remove(heldKind, recordKey(conversationKey: conversationKey, messageID: messageID))
-        let remaining = try heldMessagesInTransaction(vault, conversationKey: conversationKey)
+        let stepped = DeferredThreadStateMachine.step(
+            state: DeferredThreadState(heldMessages: existing),
+            event: .deleteOrExpireMessage(messageId: messageID.uuidString.lowercased())
+        )
+        let remaining = stepped.heldMessages
         guard !remaining.isEmpty,
             let bytes = try vault.get(metaKind, conversationKey),
             let old = try? decoder.decode(ConversationMeta.self, from: bytes),
@@ -369,6 +522,36 @@ enum EtiquetteHoldStore {
         )
         try vault.put(metaKind, conversationKey, encoder.encode(updated))
         return updated
+    }
+
+    @discardableResult
+    static func rearmIfUnmutedWithHeldMessages(
+        _ vault: MessageVault,
+        scope: Scope,
+        targetID: UUID,
+        now: Date = Date(),
+        center: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter()
+    ) async -> String? {
+        let convKey = scope == .direct ? directConversationKey(targetID) : groupConversationKey(targetID)
+        let meta: ConversationMeta? = try? vault.readTransaction {
+            guard !(try isConversationMutedInTransaction(vault, scope: scope, targetID: targetID)),
+                let current = try metaInTransaction(vault, conversationKey: convKey),
+                current.heldCount > 0
+            else { return nil }
+            return current
+        }
+        guard let meta else { return nil }
+        let convID = DeferredAlertScheduler.conversationIdentifier(scope: scope.rawValue, targetID: targetID)
+        return await DeferredAlertScheduler.scheduleRelease(
+            account: vault.account,
+            conversationID: convID,
+            scope: scope.rawValue,
+            targetID: targetID,
+            releaseAtMs: meta.earliestReleaseAtMs,
+            heldCount: meta.heldCount,
+            now: now,
+            center: center
+        )
     }
 
     static func clearAllInTransaction(_ vault: MessageVault) throws {
@@ -415,15 +598,18 @@ enum EtiquetteHoldStore {
         }
         let isBlocked: Bool
         let hasIdentityChange: Bool
+        let isGroupActive: Bool
         if meta.scope == .direct {
             let peerKey = meta.targetID.uuidString.lowercased()
             isBlocked = try vault.get("blocked", peerKey) != nil
             hasIdentityChange = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)
+            isGroupActive = true
         } else {
             isBlocked = false
             hasIdentityChange = false
+            isGroupActive = try isGroupActiveInTransaction(vault, groupID: meta.targetID)
         }
-        let isActive = accountState == .active
+        let isActive = accountState == .active && isGroupActive
         let (currentUnread, isArchived, isMuted) = try loadConversationFlagsInTransaction(
             vault, scope: meta.scope, targetID: meta.targetID)
         let before = DeferredThreadState(
@@ -497,6 +683,37 @@ enum EtiquetteHoldStore {
         case .group:
             return try isGroupMutedInTransaction(vault, groupID: targetID)
         }
+    }
+
+    static func isGroupActiveInTransaction(_ vault: MessageVault, groupID: UUID) throws -> Bool {
+        let groupKey = groupID.uuidString.lowercased()
+        var listedInActiveIDs = false
+        if let activeBytes = try vault.get("group-active", "ids"),
+            let activeIDs = try? decoder.decode([UUID].self, from: activeBytes)
+        {
+            guard activeIDs.contains(groupID) else { return false }
+            listedInActiveIDs = true
+        }
+        guard let rosterBytes = try vault.get("group-roster", groupKey),
+            let roster = try? decoder.decode(GroupRosterPushProbe.self, from: rosterBytes)
+        else {
+            return listedInActiveIDs
+        }
+        if let state = roster.state, state != "active" {
+            return false
+        }
+        if let members = roster.members, !members.isEmpty {
+            guard members.contains(where: { $0.user_id == vault.account }) else { return false }
+        } else if (roster.member_count ?? 0) <= 0 {
+            return false
+        }
+        if let approvedBytes = try vault.get("group-approved", groupKey),
+            let approved = try? decoder.decode(GroupApprovedProbe.self, from: approvedBytes),
+            !approved.members.contains(where: { $0.user_id == vault.account })
+        {
+            return false
+        }
+        return true
     }
 
     static func isGroupMutedInTransaction(_ vault: MessageVault, groupID: UUID) throws -> Bool {
@@ -592,7 +809,10 @@ extension ChatSession {
                     )
                 }
             } else {
-                DeferredAlertScheduler.cancelForConversation(batch.schedulerConversationID)
+                DeferredAlertScheduler.cancelForConversation(
+                    batch.schedulerConversationID,
+                    account: accountID
+                )
             }
             if batch.scope == .group {
                 groups?.store.invalidateInbox(batch.targetID)

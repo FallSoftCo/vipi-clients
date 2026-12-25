@@ -182,10 +182,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     ) {
         let rawKind = request.content.userInfo["kind"] as? String
         let isInbox = rawKind == "inbox_changed"
-        let isWakeV1 =
-            rawKind == "wake" || rawKind == "wake_v1" || rawKind == "deferred_wake"
-            || (request.content.userInfo["wake"] as? String) == "wake-v1"
-            || (request.content.userInfo["urgency"] as? String) == "wake-v1"
+        let isWakeV1 = DeferredAlertScheduler.isWakeV1Push(request.content.userInfo)
         let isCallUrgency = (request.content.userInfo["urgency"] as? String) == "call"
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }

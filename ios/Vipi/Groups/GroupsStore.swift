@@ -706,6 +706,27 @@ final class GroupsStore: @unchecked Sendable {
             vault, conversationKey: EtiquetteHoldStore.groupConversationKey(group))
         return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
+    @discardableResult
+    func deleteMessageInTransaction(_ group: UUID, id: UUID) throws -> EtiquetteHoldStore.ConversationMeta? {
+        let groupKey = key(group)
+        let msgKey = key(id)
+        let rowKey = groupKey + "/" + msgKey
+        if let raw = try vault.get("group-message", rowKey),
+            let saved = try? decoder.decode(GroupMessage.self, from: raw)
+        {
+            try vault.remove(
+                Self.historyKind,
+                Self.historyKey(group: group, createdAt: saved.createdAt, id: id))
+        }
+        try vault.remove("group-message", rowKey)
+        try vault.remove(Self.queuedKind, rowKey)
+        invalidateInbox(group)
+        return try EtiquetteHoldStore.removeMessageInTransaction(
+            vault,
+            conversationKey: EtiquetteHoldStore.groupConversationKey(group),
+            messageID: id)
+    }
+
     /// Deletes a group transactionally and cancels scheduled reminder notifications outside the SQLite lock.
     @discardableResult
     static func deleteGroup(_ vault: MessageVault, group: UUID) throws -> [String] {
@@ -713,7 +734,7 @@ final class GroupsStore: @unchecked Sendable {
             try deleteGroupInTransaction(vault, group: group)
         }
         #if !VIPI_NOTIFICATION_EXTENSION
-        DeferredAlertScheduler.cancelForGroup(groupID: group)
+        DeferredAlertScheduler.cancelForGroup(account: vault.account, groupID: group)
         if !cancelledReminders.isEmpty {
             MessageReminderScheduler.cancel(identifiers: cancelledReminders)
         }

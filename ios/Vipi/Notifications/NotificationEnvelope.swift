@@ -403,12 +403,12 @@ struct NotificationEnvelope: Decodable {
         targetPeer: UUID,
         vault: MessageVault
     ) throws {
+        let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: targetPeer)
         let convKey = EtiquetteHoldStore.directConversationKey(targetPeer)
         if try EtiquetteHoldStore.isMessageHeldInTransaction(
             vault, conversationKey: convKey, messageID: saved.envelope.id)
         {
             let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)
-            let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: targetPeer)
             if listPrefs.muted {
                 throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: true)
             }
@@ -420,6 +420,10 @@ struct NotificationEnvelope: Decodable {
                     heldCount: meta.heldCount, badgeCount: badge, didCommitNewMessage: true)
             }
             throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: true)
+        }
+        if listPrefs.muted {
+            let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)
+            throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: true)
         }
         if saved.silent == true || saved.etiquette?.mode == .silent {
             let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)

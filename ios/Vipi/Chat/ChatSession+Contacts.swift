@@ -12,7 +12,7 @@ extension ChatSession {
         changedIdentities.insert(peer)
         invalidatePeerTrustDerivedCaches(peer)
         voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
-        DeferredAlertScheduler.cancelForDirect(peer: peer)
+        DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
     }
     func reviewPeerIdentity(_ peer: UUID) async throws -> PeerIdentityChange {
         guard ready, !historyBusy, let core, let vault, !blockedPeers.contains(peer) else {
@@ -437,7 +437,7 @@ extension ChatSession {
             pendingRequestPeers.remove(peer)
             invalidatePeerTrustDerivedCaches(peer)
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
-            DeferredAlertScheduler.cancelForDirect(peer: peer)
+            DeferredAlertScheduler.cancelForDirect(account: vault.account, peer: peer)
         }
         if !blockedSet.isEmpty {
             for group in groups?.groups ?? [] where group.isV2 {
@@ -469,7 +469,7 @@ extension ChatSession {
             pendingRequestPeers.remove(peer)
             invalidatePeerTrustDerivedCaches(peer)
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
-            DeferredAlertScheduler.cancelForDirect(peer: peer)
+            DeferredAlertScheduler.cancelForDirect(account: core.journal.vault.account, peer: peer)
             for group in groups?.groups ?? [] where group.isV2 && group.members.contains(where: { $0.user_id == peer })
             {
                 try? groups?.v2.senderKeys.markRotationNeeded(

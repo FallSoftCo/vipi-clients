@@ -95,6 +95,14 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         return "0"
     }
 
+    nonisolated static func isWakeV1Kind(_ kind: String?) -> Bool {
+        DeferredAlertScheduler.isWakeV1Kind(kind)
+    }
+
+    nonisolated static func isWakeV1Push(_ userInfo: [AnyHashable: Any]) -> Bool {
+        DeferredAlertScheduler.isWakeV1Push(userInfo)
+    }
+
     nonisolated static func shouldRequestBadgeUpgrade(
         enabled: Bool,
         authorization: UNAuthorizationStatus,
@@ -398,7 +406,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         kind: String?, actionIdentifier: String, account: UUID? = nil, peer: UUID? = nil, group: UUID? = nil,
         message: UUID? = nil
     ) async {
-        guard kind == "inbox_changed", actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        guard kind == "inbox_changed" || Self.isWakeV1Kind(kind),
+            actionIdentifier == UNNotificationDefaultActionIdentifier
+        else { return }
+        chat?.reconcileDueDeferredAlerts()
         reminderTarget = nil
         callMeSnoozeTarget = nil
         deferredAlertTarget = nil
@@ -565,9 +576,11 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         -> UIBackgroundFetchResult
     {
         let kind = userInfo["kind"] as? String
-        if kind == "skdm_sync" || kind == "wake_v1" || kind == "deferred_wake" || kind == "wake"
+        if kind == "skdm_sync"
+            || PushNotifications.isWakeV1Push(userInfo)
             || (kind == "inbox_changed" && (userInfo["urgency"] as? String) == "skdm_sync")
         {
+            PushNotifications.shared.attachedChat?.reconcileDueDeferredAlerts()
             return await backgroundInboxSync()
         }
         guard kind == "inbox_changed" else { return .noData }
@@ -620,7 +633,11 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
                     )
                 )
             }
-            let kind = userInfo["kind"] as? String
+            let rawKind = userInfo["kind"] as? String
+            let kind =
+                PushNotifications.isWakeV1Push(userInfo)
+                ? (PushNotifications.isWakeV1Kind(rawKind) ? rawKind : "wake-v1")
+                : rawKind
             let account = (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:))
             let peer = (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:))
             if kind == MessageReminderScheduler.notificationKind {

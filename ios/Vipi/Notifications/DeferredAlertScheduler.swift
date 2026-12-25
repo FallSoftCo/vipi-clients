@@ -46,26 +46,80 @@ struct DeferredAlertNavigationTarget: Equatable, Sendable {
 
 /// Ownership: Local `UNCalendarNotificationTrigger` scheduler for deferred Etiquette alerts.
 /// Threading: Stateless `Sendable` helpers safe from `@MainActor`, background tasks, or NSE.
-/// Security: Uses stable per-conversation identifier `etiquette-release-<convId>` so 12+ held
-/// messages collapse into 1 alert; never includes plaintext or sender labels in alert payload.
+/// Security: Uses account-scoped per-conversation identifier `etiquette-release-<accountPrefix>-<convId>`
+/// so multi-account switches never collide and 12+ held messages collapse into 1 alert; never includes
+/// plaintext or sender labels in alert payload.
 enum DeferredAlertScheduler {
     static let identifierPrefix = "etiquette-release-"
     static let notificationKind = "etiquette_release"
+    private static let wakeV1Kinds: Set<String> = ["wake-v1", "wake_v1", "deferred_wake", "wake"]
+    private static let wakeV1Values: Set<String> = ["wake-v1", "wake_v1"]
+    private static let wakeV1Urgencies: Set<String> = ["wake-v1", "wake_v1", "deferred_wake"]
+
+    static func isWakeV1Kind(_ kind: String?) -> Bool {
+        guard let clean = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !clean.isEmpty else {
+            return false
+        }
+        return wakeV1Kinds.contains(clean)
+    }
+
+    static func isWakeV1Push(_ userInfo: [AnyHashable: Any]) -> Bool {
+        if isWakeV1Kind(userInfo["kind"] as? String) {
+            return true
+        }
+        if let wakeVersion = (userInfo["wake_version"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            wakeV1Values.contains(wakeVersion)
+        {
+            return true
+        }
+        if let wake = (userInfo["wake"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            wakeV1Values.contains(wake)
+        {
+            return true
+        }
+        if let urgency = (userInfo["urgency"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            wakeV1Urgencies.contains(urgency)
+        {
+            return true
+        }
+        return false
+    }
+
+    static func accountPrefix(for account: UUID) -> String {
+        String(account.uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
+    }
+
+    static func accountIdentifierPrefix(for account: UUID) -> String {
+        "\(identifierPrefix)\(accountPrefix(for: account))-"
+    }
 
     static func conversationIdentifier(scope: String, targetID: UUID) -> String {
         "\(scope)-\(targetID.uuidString.lowercased())"
     }
 
-    static func notificationIdentifier(conversationID: String) -> String {
-        identifierPrefix + conversationID
+    static func notificationIdentifier(account: UUID, conversationID: String) -> String {
+        if conversationID.hasPrefix(identifierPrefix) {
+            return conversationID
+        }
+        let scopedPrefix = "\(accountPrefix(for: account))-"
+        if conversationID.hasPrefix(scopedPrefix) {
+            return identifierPrefix + conversationID
+        }
+        return "\(identifierPrefix)\(scopedPrefix)\(conversationID)"
     }
 
-    static func directNotificationIdentifier(peer: UUID) -> String {
-        notificationIdentifier(conversationID: conversationIdentifier(scope: "direct", targetID: peer))
+    static func directNotificationIdentifier(account: UUID, peer: UUID) -> String {
+        notificationIdentifier(
+            account: account,
+            conversationID: conversationIdentifier(scope: "direct", targetID: peer)
+        )
     }
 
-    static func groupNotificationIdentifier(groupID: UUID) -> String {
-        notificationIdentifier(conversationID: conversationIdentifier(scope: "group", targetID: groupID))
+    static func groupNotificationIdentifier(account: UUID, groupID: UUID) -> String {
+        notificationIdentifier(
+            account: account,
+            conversationID: conversationIdentifier(scope: "group", targetID: groupID)
+        )
     }
 
     static func makeReleaseRequest(
@@ -78,7 +132,7 @@ enum DeferredAlertScheduler {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> UNNotificationRequest {
-        let identifier = notificationIdentifier(conversationID: conversationID)
+        let identifier = notificationIdentifier(account: account, conversationID: conversationID)
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Vipi")
         let count = max(1, heldCount)
@@ -145,28 +199,46 @@ enum DeferredAlertScheduler {
 
     static func cancelForConversation(
         _ conversationID: String,
+        account: UUID,
         center: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter()
     ) {
-        let identifier =
-            conversationID.hasPrefix(identifierPrefix)
-            ? conversationID
-            : notificationIdentifier(conversationID: conversationID)
+        let identifier = notificationIdentifier(account: account, conversationID: conversationID)
         center.removePendingRequests(withIdentifiers: [identifier])
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 
     static func cancelForDirect(
+        account: UUID,
         peer: UUID,
         center: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter()
     ) {
-        cancelForConversation(conversationIdentifier(scope: "direct", targetID: peer), center: center)
+        cancelForConversation(
+            conversationIdentifier(scope: "direct", targetID: peer),
+            account: account,
+            center: center
+        )
     }
 
     static func cancelForGroup(
+        account: UUID,
         groupID: UUID,
         center: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter()
     ) {
-        cancelForConversation(conversationIdentifier(scope: "group", targetID: groupID), center: center)
+        cancelForConversation(
+            conversationIdentifier(scope: "group", targetID: groupID),
+            account: account,
+            center: center
+        )
+    }
+
+    static func cancelAll(
+        forAccount account: UUID,
+        center: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter()
+    ) async {
+        let pending = await center.pendingRequestIdentifiers(withPrefix: accountIdentifierPrefix(for: account))
+        guard !pending.isEmpty else { return }
+        center.removePendingRequests(withIdentifiers: pending)
+        center.removeDeliveredNotifications(withIdentifiers: pending)
     }
 
     static func cancelAll(

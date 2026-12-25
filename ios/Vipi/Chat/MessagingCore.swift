@@ -82,6 +82,8 @@ struct RoutedMessage {
         let group_message_id: UUID?
         let group_kind: String?
         var accepted_at_ms: Int64? = nil
+        var silent: Bool? = nil
+        var isTransportSilent: Bool { silent == true }
         var hasGroupContext: Bool {
             group_id != nil || group_epoch != nil || group_message_id != nil || group_kind != nil
         }
@@ -106,7 +108,10 @@ struct RoutedMessage {
                 envelope: ChatEnvelope(
                     id: id, sender: sender_id, recipient: account,
                     createdAt: try parseCreatedAt(), type: cipher_type,
-                    ciphertext: ciphertext), senderDevice: sender_device_id, recipientDevice: recipient_device_id)
+                    ciphertext: ciphertext),
+                senderDevice: sender_device_id,
+                recipientDevice: recipient_device_id,
+                silent: isTransportSilent)
         }
     }
 }
@@ -618,6 +623,7 @@ final class MessagingCore {
 
     private func receiveNonSealedIncoming(
         _ item: RoutedMessage.Received, account: UUID, now: Int64, certNow: Int64?, acceptedAtMs: Int64?,
+        isGuestAccount: Bool,
         isBlocked: (UUID) -> Bool, validate: (UUID) throws -> Void, onNew: () -> Void,
         commitMetadata: () throws -> Void
     ) throws -> ReceivedOutcome {
@@ -628,6 +634,7 @@ final class MessagingCore {
         }
         let saved = try receive(
             routed, now: now, certNow: certNow, serverAcceptedAtMs: acceptedAtMs,
+            isGuestAccount: isGuestAccount,
             validate: { try validate(routed.envelope.sender) }, onNew: onNew,
             commitMetadata: commitMetadata)
         return ReceivedOutcome(sender: routed.envelope.sender, chat: saved, isReceipt: false)
@@ -637,6 +644,7 @@ final class MessagingCore {
         _ item: RoutedMessage.Received, account: UUID, now: Int64,
         fallbackAcceptedAtMs: Int64? = nil,
         certNow: Int64? = nil,
+        isGuestAccount: Bool = false,
         isBlocked: (UUID) -> Bool = { _ in false },
         validate: (UUID) throws -> Void = { _ in }, onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}
@@ -645,7 +653,8 @@ final class MessagingCore {
         guard item.cipher_type == 4 else {
             return try receiveNonSealedIncoming(
                 item, account: account, now: now, certNow: certNow, acceptedAtMs: acceptedAtMs,
-                isBlocked: isBlocked, validate: validate, onNew: onNew, commitMetadata: commitMetadata)
+                isGuestAccount: isGuestAccount, isBlocked: isBlocked, validate: validate,
+                onNew: onNew, commitMetadata: commitMetadata)
         }
         guard !item.hasGroupContext, item.recipient_device_id == device.id,
             (32...65536).contains(item.ciphertext.count)
@@ -736,6 +745,7 @@ final class MessagingCore {
                 ciphertext: item.ciphertext)
             let outcome = try journal.receiveInTransaction(
                 env, now: now, senderDevice: senderDevice, serverAcceptedAtMs: acceptedAtMs,
+                transportSilent: item.isTransportSilent, isGuestAccount: isGuestAccount,
                 commitMetadata: commitMetadata, decrypt: { _, _ in clear })
             let isSilent = MessageJournal.isSilentControlMessage(
                 features: outcome.chat.features, collabObj: outcome.chat.collabObj,
@@ -767,6 +777,7 @@ final class MessagingCore {
     }
     func receive(
         _ value: RoutedMessage, now: Int64, certNow: Int64? = nil, serverAcceptedAtMs: Int64? = nil,
+        isGuestAccount: Bool = false,
         validate: () throws -> Void = {}, onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}
     ) throws -> StoredChat {
@@ -776,6 +787,7 @@ final class MessagingCore {
         let effectiveCertNow = certNow ?? now
         return try journal.receive(
             value.envelope, now: now, senderDevice: value.senderDevice, serverAcceptedAtMs: serverAcceptedAtMs,
+            transportSilent: value.silent, isGuestAccount: isGuestAccount,
             onNew: onNew, commitMetadata: commitMetadata,
             validateRoute: {
                 try validate()

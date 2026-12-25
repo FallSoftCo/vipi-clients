@@ -276,10 +276,8 @@ extension GroupsAPI {
     static let maxSKDMRequestSenders = 50
     static let maxJoinRequestApproveBatch = 50
 
-    private static func iso8601String(ms: Int64) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    static func iso8601String(ms: Int64) -> String {
+        RoutedMessage.formatISO8601UTC(epochMs: ms)
     }
 
     func detailDelta(_ id: UUID, sinceEpoch: Int?) async throws -> GroupDetailDeltaResult {

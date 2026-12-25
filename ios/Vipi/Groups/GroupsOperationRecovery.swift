@@ -550,6 +550,7 @@ extension GroupsSession {
             MessageReminderScheduler.cancel(identifiers: cancelledReminders)
         }
         if plan.suffix == "/leave" {
+            DeferredAlertScheduler.cancelForGroup(account: account, groupID: plan.group.id)
             invalidatePreferencesCache(plan.group.id)
         }
         try reloadSavedGroups()

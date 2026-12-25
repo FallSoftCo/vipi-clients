@@ -362,7 +362,8 @@ extension FriendConversationView {
                                     ui.composing = false
                                     ui.showEtiquetteSheet = true
                                 },
-                            quietArmed: ui.sendQuietlyArmed
+                            quietArmed: ui.sendQuietlyArmed,
+                            etiquetteSheetPresented: ui.showEtiquetteSheet
                         )
                     }
                 }

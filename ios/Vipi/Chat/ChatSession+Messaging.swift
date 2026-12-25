@@ -61,7 +61,9 @@ extension ChatSession {
             }) == true
         guard hasRealUnread || hasManualUnread || hasHeld else { return }
         try history?.markRead(peer)
-        DeferredAlertScheduler.cancelForDirect(peer: peer)
+        if let accountID = vault?.account ?? profile?.id {
+            DeferredAlertScheduler.cancelForDirect(account: accountID, peer: peer)
+        }
         if hasManualUnread {
             var updated = chatListPrefs(for: peer)
             updated.manual_unread = false
