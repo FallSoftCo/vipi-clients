@@ -31,6 +31,7 @@ struct ResolvedPhotoTag: Equatable, Sendable {
     private(set) var metadata: PhotoVisionMetadata?
     private(set) var resolvedByID: [String: ResolvedPhotoTag] = [:]
     private(set) var isAnalyzing = false
+    private(set) var isQuotaPaused = false
     var activeTagID: String?
     var peekingTagID: String?
     var romanizedTagIDs: Set<String> = []
@@ -48,6 +49,12 @@ struct ResolvedPhotoTag: Equatable, Sendable {
     private var analysisTask: Task<Void, Never>?
     private var highlightClearTask: Task<Void, Never>?
     private var lastAttachmentID: String?
+    @ObservationIgnored private weak var cachedVault: MessageVault?
+    @ObservationIgnored private var quotaUnlockObserverID: UUID?
+
+    var activeQuotaCoordinator: ImmersionQuotaCoordinator? {
+        parentImmersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active
+    }
 
     init(
         attachmentID: String,
@@ -65,6 +72,11 @@ struct ResolvedPhotoTag: Equatable, Sendable {
             modelStatus: immersion.modelStatus,
             fullTranslationTimeout: .seconds(8),
             nativeTranslation: immersion.nativeTranslation)
+        if let quota = immersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active {
+            self.quotaUnlockObserverID = quota.addUnlockObserver { [weak self] _ in
+                self?.resumeAfterQuotaUnlock()
+            }
+        }
     }
 
     var tags: [PhotoVisionTag] { metadata?.tags ?? [] }
@@ -92,6 +104,14 @@ struct ResolvedPhotoTag: Equatable, Sendable {
     }
 
     func start(image: CGImage, vault: MessageVault?) {
+        cachedVault = vault
+        if isQuotaPaused, let existing = metadata {
+            analysisTask?.cancel()
+            analysisTask = Task { @MainActor [weak self] in
+                await self?.translateTags(existing, vault: vault)
+            }
+            return
+        }
         guard lastAttachmentID != attachmentID || metadata == nil else { return }
         lastAttachmentID = attachmentID
         analysisTask?.cancel()
@@ -104,37 +124,96 @@ struct ResolvedPhotoTag: Equatable, Sendable {
             guard !Task.isCancelled else { return }
             self.metadata = result
             self.isAnalyzing = false
-            // Enqueue tag translations concurrently so ConversationTranslationTask keeps one
-            // Apple TranslationSession mounted across all tags in the batch.
-            let tagTasks: [Task<(String, ResolvedPhotoTag)?, Never>] = result.tags.map { tag in
-                Task { @MainActor [weak self] in
-                    guard let self, !Task.isCancelled else { return nil }
-                    let resolved = await self.resolveTag(tag)
-                    guard !Task.isCancelled else { return nil }
-                    return (tag.id, resolved)
-                }
+            await self.translateTags(result, vault: vault)
+        }
+    }
+
+    private func shouldPauseTagTranslationForQuota() async -> Bool {
+        guard let quota = activeQuotaCoordinator, knownLanguage != targetLanguage else { return false }
+        let pair = TranslationPair(source: "en", target: targetLanguage)
+        let fallbackPair = TranslationPair(source: knownLanguage, target: targetLanguage)
+        let checkPair = pair.valid ? pair : fallbackPair
+        let status = checkPair.valid ? await photoImmersion.modelStatus(checkPair) : .unsupported
+        guard !Task.isCancelled, status == .installed else { return false }
+        let decision = quota.preCheckBeforeTranslation(
+            event: .photoOcrImmersion,
+            itemId: quota.photoOcrItemId(for: attachmentID),
+            isExplicitUserIntent: true,
+            hostTarget: .photoViewer
+        )
+        return decision.outcome == .silentPause || decision.outcome == .openPrefetchedCheckout
+    }
+
+    private func translateTags(_ result: PhotoVisionMetadata, vault: MessageVault?) async {
+        guard !result.tags.isEmpty else { return }
+        let photoQuotaId = activeQuotaCoordinator?.photoOcrItemId(for: attachmentID)
+        if await shouldPauseTagTranslationForQuota() {
+            isQuotaPaused = true
+            return
+        }
+        var committedQuota = false
+        defer {
+            if !committedQuota, let photoQuotaId {
+                activeQuotaCoordinator?.releasePendingImmersion(itemId: photoQuotaId)
             }
-            await withTaskCancellationHandler {
-                for task in tagTasks {
-                    guard !Task.isCancelled else { break }
-                    if let (tagID, resolved) = await task.value {
-                        self.resolvedByID[tagID] = resolved
-                        if let vault, resolved.speakLanguage == self.targetLanguage, !resolved.targetText.isEmpty {
-                            SpacedExposureStore.recordPhotoEncounter(
-                                vault: vault,
-                                targetLanguage: resolved.speakLanguage,
-                                targetText: resolved.targetText,
-                                knownLanguage: self.knownLanguage,
-                                knownText: resolved.knownText,
-                                attachmentID: id
-                            )
-                            self.parentImmersion.reloadEncounteredVocab()
-                        }
+        }
+        guard !Task.isCancelled else { return }
+        isQuotaPaused = false
+        let id = attachmentID
+        // Enqueue tag translations concurrently so ConversationTranslationTask keeps one
+        // Apple TranslationSession mounted across all tags in the batch.
+        let tagTasks: [Task<(String, ResolvedPhotoTag)?, Never>] = result.tags.map { tag in
+            Task { @MainActor [weak self] in
+                guard let self, !Task.isCancelled else { return nil }
+                let resolved = await self.resolveTag(tag)
+                guard !Task.isCancelled else { return nil }
+                return (tag.id, resolved)
+            }
+        }
+        var translatedAny = false
+        await withTaskCancellationHandler {
+            for task in tagTasks {
+                guard !Task.isCancelled else { break }
+                if let (tagID, resolved) = await task.value {
+                    self.resolvedByID[tagID] = resolved
+                    if resolved.speakLanguage == self.targetLanguage,
+                        resolved.targetText.caseInsensitiveCompare(resolved.tag.label) != .orderedSame
+                    {
+                        translatedAny = true
+                    }
+                    if let vault, resolved.speakLanguage == self.targetLanguage, !resolved.targetText.isEmpty {
+                        SpacedExposureStore.recordPhotoEncounter(
+                            vault: vault,
+                            targetLanguage: resolved.speakLanguage,
+                            targetText: resolved.targetText,
+                            knownLanguage: self.knownLanguage,
+                            knownText: resolved.knownText,
+                            attachmentID: id
+                        )
+                        self.parentImmersion.reloadEncounteredVocab()
                     }
                 }
-            } onCancel: {
-                for task in tagTasks { task.cancel() }
             }
+        } onCancel: {
+            for task in tagTasks { task.cancel() }
+        }
+        if translatedAny, let quota = activeQuotaCoordinator, let photoQuotaId {
+            committedQuota = true
+            _ = quota.commitSuccessfulImmersion(
+                event: .photoOcrImmersion,
+                itemId: photoQuotaId,
+                isExplicitUserIntent: true
+            )
+        }
+    }
+
+    private func resumeAfterQuotaUnlock() {
+        guard isQuotaPaused, let existing = metadata else { return }
+        isQuotaPaused = false
+        let vault = cachedVault
+        analysisTask?.cancel()
+        analysisTask = Task { @MainActor [weak self] in
+            await self?.translateTags(existing, vault: vault)
         }
     }
 
@@ -189,6 +268,11 @@ struct ResolvedPhotoTag: Equatable, Sendable {
     }
 
     func teardown() {
+        if let id = quotaUnlockObserverID {
+            activeQuotaCoordinator?.removeUnlockObserver(id)
+            quotaUnlockObserverID = nil
+        }
+        cachedVault = nil
         analysisTask?.cancel()
         analysisTask = nil
         highlightClearTask?.cancel()

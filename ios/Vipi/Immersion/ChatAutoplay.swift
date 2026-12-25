@@ -94,6 +94,26 @@ import VipiCore
         queue.append(message)
         resume(immersion: immersion, speech: speech, foreground: foreground)
     }
+    private func resolvePendingManualPhase(
+        _ identity: ImmersionRequestIdentity,
+        immersion: ConversationImmersion,
+        onModels: (TranslationPair) -> Void
+    ) -> Bool {
+        switch immersion.phase(for: identity) {
+        case .failed, .timedOut:
+            immersion.retry(identity)
+            return true
+        case .needsDownload, .unsupported:
+            onModels(immersion.requiredPair(for: identity))
+            return false
+        case .quotaPaused:
+            immersion.handleExplicitPausedTap(identity)
+            return false
+        default:
+            return true
+        }
+    }
+
     func manual(
         _ identity: ImmersionRequestIdentity, displayed: DisplayedPracticeAudio? = nil,
         immersion: ConversationImmersion, speech: SpeechPlayback,
@@ -137,12 +157,8 @@ import VipiCore
             if let displayed {
                 audio = displayed
             } else {
-                switch immersion.phase(for: identity) {
-                case .failed, .timedOut: immersion.retry(identity)
-                case .needsDownload, .unsupported:
-                    onModels(immersion.requiredPair(for: identity))
+                guard self.resolvePendingManualPhase(identity, immersion: immersion, onModels: onModels) else {
                     return
-                default: break
                 }
                 guard let value = await immersion.translatedMessage(for: identity) else { return }
                 let rawSpans = value.practiceSpeech.map { ($0.text, $0.language) }

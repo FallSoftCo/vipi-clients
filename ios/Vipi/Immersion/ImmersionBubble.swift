@@ -72,6 +72,7 @@ struct ImmersionBubble: View {
             return true
         }
         guard speech.state != .preparing else { return false }
+        _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.audioPlaybackTap)
         if start {
             speech.start(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
         } else {
@@ -123,6 +124,7 @@ struct ImmersionBubble: View {
             return true
         }
         guard speech.state != .preparing else { return false }
+        _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.pronunciationTap)
         speech.cycleTap(
             message: messageID, spans: audio.spans, pauseBetweenSpans: false, face: transitionFace, wordID: audio.wordID
         )

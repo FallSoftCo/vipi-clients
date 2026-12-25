@@ -202,6 +202,13 @@ struct ImmersionBrowserView: View {
             }
         }
         .onDisappear { model.teardown() }
+        .modifier(
+            ImmersionQuotaSheetModifier(
+                coordinator: model.activeQuotaCoordinator,
+                hostTarget: .browser,
+                visiblePausedItemIds: { [] }
+            )
+        )
     }
 
     private var chromeBar: some View {
@@ -352,6 +359,27 @@ struct ImmersionBrowserView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(VipiDesign.subdued)
+        }
+        if model.isQuotaPaused, model.activeQuotaCoordinator?.showsSubtlePausedGlyph == true {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                Text("Immersion paused")
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.ink)
+                Spacer(minLength: 0)
+                Button("See unlimited") {
+                    model.requestUnlockCheckout()
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(VipiDesign.highlight)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("immersion-browser-unlock-button")
+            }
+            .padding(.horizontal, 14)
+            .background(VipiDesign.surface)
+            .overlay(alignment: .bottom) { Divider().overlay(VipiDesign.separator) }
         }
         if let hint = model.readerFallbackHint {
             HStack(spacing: 8) {

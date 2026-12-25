@@ -40,6 +40,7 @@ import os
     var canGoBack = false
     var estimatedProgress: Double = 0
     var modelNotReady = false
+    var isQuotaPaused = false
     var loadFailed = false
     var pageLoaded = false
 
@@ -76,6 +77,12 @@ import os
     var pendingSpeechRequestID: String?
     var readerQueue: [BrowserReaderParagraph] = []
     var readerQueuedIDs: Set<String> = []
+    @ObservationIgnored var quotaUnlockObserverID: UUID?
+    @ObservationIgnored var lastSendToPage: (@MainActor (String) -> Void)?
+
+    var activeQuotaCoordinator: ImmersionQuotaCoordinator? {
+        parentImmersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active
+    }
 
     init(
         initialURL: URL,
@@ -99,6 +106,11 @@ import os
             modelStatus: immersion.modelStatus,
             fullTranslationTimeout: .seconds(8),
             nativeTranslation: immersion.nativeTranslation)
+        if let quota = immersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active {
+            self.quotaUnlockObserverID = quota.addUnlockObserver { [weak self] _ in
+                self?.resumeAfterQuotaUnlock()
+            }
+        }
         Task.detached(priority: .utility) {
             _ = Self.loadDomScript()
         }
@@ -199,6 +211,7 @@ import os
     func handleNavigationStarted() {
         pageLoaded = false
         loadFailed = false
+        isQuotaPaused = false
         pageTitle = ""
         readerExtracting = false
         readerFallbackHint = nil
@@ -240,6 +253,7 @@ import os
         canGoBack: Bool,
         sendToPage: @escaping @MainActor (String) -> Void
     ) {
+        lastSendToPage = sendToPage
         pageLoaded = true
         loadFailed = false
         self.canGoBack = canGoBack
@@ -366,6 +380,7 @@ import os
         case .readerArticle(let article):
             handleReaderArticle(article, sendToPage: sendToPage)
         case .translateBatch(let batchId, let batchMode, _, _, let segments):
+            lastSendToPage = sendToPage
             guard mode == .shallow, batchMode == .shallow else { return }
             shallowTask?.cancel()
             shallowTask = Task { @MainActor [weak self] in
@@ -421,6 +436,7 @@ import os
             return
         }
         guard canSpeak, mode != .off else { return }
+        _ = activeQuotaCoordinator?.recordExemptInteraction(.audioPlaybackTap)
         if isShowingReader {
             let spoken = activeReaderSpeechText()
             guard !spoken.isEmpty else {
@@ -460,7 +476,44 @@ import os
         if isSpeaking { speech.stop() }
     }
 
+    func requestUnlockCheckout() {
+        guard let quota = activeQuotaCoordinator else { return }
+        let pageId = quota.browserPageItemId(for: currentURL)
+        let decision = quota.preCheckBeforeTranslation(
+            event: .browserPageImmersion,
+            itemId: pageId,
+            isExplicitUserIntent: true,
+            bypassPauseWaveSuppression: true,
+            hostTarget: .browser
+        )
+        switch decision.outcome {
+        case .allowAndCount, .allowAlreadyCounted, .allowUnlimitedEntitled:
+            if isQuotaPaused {
+                resumeAfterQuotaUnlock()
+            } else {
+                quota.releasePendingImmersion(itemId: pageId)
+            }
+        case .silentPause, .openPrefetchedCheckout, .allowFreeExempt, .honestModelOrFailureNotice:
+            break
+        }
+    }
+
+    private func resumeAfterQuotaUnlock() {
+        guard isQuotaPaused else { return }
+        isQuotaPaused = false
+        if isShowingReader, let article = readerArticle {
+            startReaderTranslation(for: article)
+        } else if mode == .shallow, let sendToPage = lastSendToPage {
+            sendLiveDomMode(.shallow, sendToPage: sendToPage)
+        }
+    }
+
     func teardown() {
+        if let id = quotaUnlockObserverID {
+            activeQuotaCoordinator?.removeUnlockObserver(id)
+            quotaUnlockObserverID = nil
+        }
+        lastSendToPage = nil
         shallowTask?.cancel()
         shallowTask = nil
         readerExtractTimeoutTask?.cancel()

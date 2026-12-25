@@ -283,7 +283,10 @@ struct DisplayedPracticeAudio {
     func hold(at point: CGPoint) {
         pressedMessageID = nil
         cornerArmingMessageID = nil
-        if hasVisibleTranslation && !showingMeaning { revealVisit?.revealed(keepSpace: true) }
+        if hasVisibleTranslation && !showingMeaning {
+            revealVisit?.revealed(keepSpace: true)
+            _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.holdToRevealNative)
+        }
         learnedGesture()
         pendingPlayback = nil
         holding = true
@@ -304,6 +307,7 @@ struct DisplayedPracticeAudio {
     func toggleScript() {
         learnedGesture()
         nativeScript.toggle()
+        _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.scriptRomanizationToggle)
     }
     func toggleMeaning() {
         if hasVisibleTranslation && !showingMeaning { revealVisit?.revealed(keepSpace: false) }

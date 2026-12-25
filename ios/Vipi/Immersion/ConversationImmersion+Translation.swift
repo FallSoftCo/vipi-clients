@@ -90,6 +90,7 @@ extension ConversationImmersion {
             // explicitly retries it or model availability changes.
             if inFlight[identity] == nil, let phase = phases[identity],
                 phase == .failed || phase == .timedOut || phase == .unsupported || phase == .needsDownload
+                    || phase == .quotaPaused
             {
                 return nil
             }
@@ -387,16 +388,15 @@ extension ConversationImmersion {
                 return value
             }
             let requestedPair = TranslationPair(source: input, target: pair.target)
-            requiredPairs[identity] = requestedPair
-            let observed = await modelStatus(requestedPair)
-            guard valid() else { return nil }
-            availability = observed
-            guard observed == .installed else {
-                if observed == .downloadable, !missingPairs.contains(requestedPair) {
-                    missingPairs.append(requestedPair)
-                }
-                return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
+            let isRestored = (try? restoredFromHistory(identity)) == true
+            switch await checkDirectionInstalledAndQuota(
+                identity: identity, direction: requestedPair, active: active, isRestoredHistory: isRestored)
+            {
+            case .proceed: break
+            case .failed(let phase): return fail(phase, calls: 0)
+            case .paused, .aborted: return nil
             }
+            defer { quotaReleasePendingImmersion(for: identity) }
             var providerCalls = 0
             do {
                 providerCalls += 1
@@ -410,16 +410,9 @@ extension ConversationImmersion {
                 let base = FullMessageTranslation(
                     original: identity.text, practiceText: actual, meaningText: identity.text, inputLanguage: input,
                     practiceLanguage: pair.target, meaningLanguage: pair.source)
-                let value = await refreshReading(base, for: identity)
-                guard valid() else { return nil }
-                guard encodedTranslation(value, identity: identity) != nil else {
-                    return fail(.failed, calls: providerCalls)
-                }
-                readingRevision += 1
-                saveTranslation(value, identity: identity)
-                remember(value, for: identity)
-                lastOutcome = .init(localTranslationCalls: providerCalls)
-                return value
+                return await finishFullMessageCommit(
+                    base: base, identity: identity, active: active, providerCalls: providerCalls,
+                    isRestoredHistory: isRestored)
             } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
                 .modelNotReady
             { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
@@ -460,6 +453,13 @@ extension ConversationImmersion {
                 return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
             }
         }
+        let isRestoredMixed = (try? restoredFromHistory(identity)) == true
+        if !checkedPairs.isEmpty,
+            !quotaPreCheckBeforeTranslation(for: identity, isRestoredHistory: isRestoredMixed)
+        {
+            return nil
+        }
+        defer { quotaReleasePendingImmersion(for: identity) }
         var providerCalls = 0
         var practice = ""
         var meaning = ""
@@ -534,16 +534,9 @@ extension ConversationImmersion {
             let base = FullMessageTranslation(
                 original: identity.text, practiceText: practice, meaningText: meaning, inputLanguage: pair.source,
                 practiceLanguage: pair.target, meaningLanguage: pair.source)
-            let value = await refreshReading(base, for: identity)
-            guard valid() else { return nil }
-            guard encodedTranslation(value, identity: identity) != nil else {
-                return fail(.failed, calls: providerCalls)
-            }
-            readingRevision += 1
-            saveTranslation(value, identity: identity)
-            remember(value, for: identity)
-            lastOutcome = .init(localTranslationCalls: providerCalls)
-            return value
+            return await finishFullMessageCommit(
+                base: base, identity: identity, active: active, providerCalls: providerCalls,
+                isRestoredHistory: isRestoredMixed || checkedPairs.isEmpty)
         } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
             .modelNotReady
         { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
@@ -685,6 +678,13 @@ extension ConversationImmersion {
                 unknown,
                 messageID: identity.messageID,
                 spacedBoosts: spacedCandidateBoosts(source: input, target: pair.target))
+            guard
+                await applyShallowDirectionAndQuota(
+                    identity: identity, input: input, hasTokens: !tokens.isEmpty,
+                    hasKnownWords: !known.isEmpty, hasUnknownCandidates: !candidates.isEmpty,
+                    isRestoredHistory: isRestored, active: active)
+            else { return nil }
+            defer { quotaReleasePendingImmersion(for: identity) }
             var introduced: IntroducedWord?
             switch try await selectAttestedNativeWord(
                 identity: identity, input: input, distinctTokenCount: distinctTokenCount,
@@ -715,6 +715,9 @@ extension ConversationImmersion {
             try commit(value, plan: plan, introduced: introduced, identity: identity, recordExposure: !isRestored)
             guard valid() else { return nil }
             remember(value, for: identity)
+            if !words.isEmpty || introduced != nil {
+                quotaCommitSuccessfulImmersion(for: identity, isRestoredHistory: isRestored)
+            }
             readingRevision += 1
             lastOutcome = .init(localTranslationCalls: providerCalls)
             return value

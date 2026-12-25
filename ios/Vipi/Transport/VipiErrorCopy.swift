@@ -455,4 +455,30 @@ enum VipiErrorCopy {
     ) -> String? {
         descriptor(for: failure, context: context)?.localizedMessage
     }
+
+    static func isTransientBillingOutage(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if let failure = error as? ServiceFailure {
+            return failure.status == 0 || failure.status == 408 || failure.status == 429 || failure.status >= 500
+                || failure.code == "purchase_verification_unavailable"
+        }
+        return false
+    }
+
+    static func isBillingPurchaseSyncConflict(_ error: Error) -> Bool {
+        guard let failure = error as? ServiceFailure else { return false }
+        return failure.status == 409 && failure.code == "purchase_sync_conflict"
+    }
+
+    static func isHardBillingPurchaseRejection(_ error: Error) -> Bool {
+        guard let failure = error as? ServiceFailure else { return false }
+        return [400, 403, 409].contains(failure.status)
+            && [
+                "purchase_account_mismatch",
+                "purchase_environment_mismatch",
+                "purchase_invalid",
+                "account_unavailable",
+                "full_account_required"
+            ].contains(failure.code)
+    }
 }

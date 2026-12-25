@@ -1,4 +1,5 @@
 import UIKit
+import VipiCore
 
 extension ChatSession {
     func previewTitle(_ preview: IncomingPreview) -> String {
@@ -243,11 +244,15 @@ extension ChatSession {
             acknowledged: Array(Set(sealed.acknowledged + serverReply.acknowledged)),
             read: serverReply.read)
     }
-    func dismissFundingCard() { showingFundingSurvey = false }
+    func dismissFundingCard() {
+        showingFundingSurvey = false
+        showingImmersionTrendCard = false
+    }
     func leftForeground() {
         feedbackSession = UUID()
         surveyUnavailable = false
         showingFundingSurvey = false
+        showingImmersionTrendCard = false
     }
     var feedbackVault: MessageVault? {
         guard ready, !closed, !needsReauthentication, !needsDeviceReplacement, !needsProfile,
@@ -282,7 +287,28 @@ extension ChatSession {
             }
         }
         if usage.eligible(.review, now: Date(), session: session), claim(.review) { return .review }
+        if !showingImmersionTrendCard, !isGuestAccount, let quota = immersionQuota {
+            let schedule = LocalRoutineStore.loadSchedule(in: vault)
+            let routineEval = LocalRoutineEngine.evaluate(schedule: schedule, nowMs: now)
+            let decision = quota.evaluateCalmTrendPrompt(
+                isCalmIdleBreak: whileIdle(),
+                isMidConversation: false,
+                isDowntimeOrAloneTimeActive: routineEval.isAlertHolding,
+                isOnboardingActive: false,
+                isAccountDeletionInProgress: false,
+                hasRecentErrorOrFailure: notice != nil
+            )
+            if decision.shouldShowCalmPrompt && whileIdle() && session == feedbackSession {
+                immersionTrendActiveDays14d = decision.metrics.activeDays14d
+                showingImmersionTrendCard = true
+                return .immersionTrend
+            }
+        }
         return nil
+    }
+    func respondToImmersionTrendPrompt(_ response: TrendPromptResponse) {
+        showingImmersionTrendCard = false
+        _ = immersionQuota?.respondToTrendPrompt(response, hostTarget: .root)
     }
     func chooseFundingResponse(_ choice: FundingChoice) {
         guard showingFundingSurvey, let vault = feedbackVault else { return }

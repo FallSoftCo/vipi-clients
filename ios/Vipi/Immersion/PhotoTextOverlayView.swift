@@ -139,6 +139,37 @@ struct PhotoTextOverlayView: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
                 }
 
+                if controller.isQuotaPaused, controller.activeQuotaCoordinator?.showsSubtlePausedGlyph == true {
+                    VStack(spacing: 0) {
+                        Button {
+                            controller.requestUnlockCheckout()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "sparkles")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(PhotoTextStyle.warmAccent)
+                                Text("Immersion paused")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                            }
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background {
+                                ZStack {
+                                    Capsule().fill(.ultraThinMaterial)
+                                    Capsule().fill(Color.black.opacity(0.54))
+                                }
+                            }
+                            .overlay(Capsule().strokeBorder(PhotoTextStyle.warmAccent.opacity(0.45), lineWidth: 1))
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .padding(.top, CGFloat(safeBounds.minY) + 4)
+                        .accessibilityIdentifier("photo-text-quota-paused-pill")
+                        Spacer(minLength: 0)
+                    }
+                    .transition(.opacity)
+                }
+
                 if let notice = controller.calmNotice, !notice.isEmpty {
                     VStack(spacing: 0) {
                         PhotoTextCalmNoticeBanner(message: notice) {
@@ -173,7 +204,7 @@ struct PhotoTextOverlayView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { controller.isActive && controller.isSheetPresented },
+                get: { controller.isActive && controller.isSheetPresented && !controller.isQuotaPaused },
                 set: { controller.isSheetPresented = $0 }
             )
         ) {

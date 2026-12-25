@@ -12,7 +12,7 @@ enum FundingChoice: String, Codable, CaseIterable {
     }
 }
 
-enum ChatIntervention { case survey, review }
+enum ChatIntervention { case survey, review, immersionTrend }
 
 /// One encrypted record per account. No message IDs, text, contacts, or usage counters leave the device.
 struct ChatFeedback: Codable {
@@ -103,6 +103,7 @@ struct ChatFeedback: Codable {
         switch kind {
         case .survey: return Self.surveyEnabled && !surveyOffered && sends >= 20 && sendDays.count >= 7
         case .review: return !reviewed && sends >= 40 && sendDays.count >= 14
+        case .immersionTrend: return false
         }
     }
     mutating func claim(_ kind: ChatIntervention, now: Date, session: UUID) -> Bool {
@@ -112,6 +113,7 @@ struct ChatFeedback: Codable {
         switch kind {
         case .survey: surveyOffered = true
         case .review: reviewed = true
+        case .immersionTrend: break
         }
         return true
     }

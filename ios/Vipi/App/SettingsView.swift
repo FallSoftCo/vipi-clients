@@ -124,6 +124,9 @@ struct SettingsView: View {
                     Text("Your chats")
                 }
             }
+            if let quota = chat?.immersionQuota, !authentication.isGuest, chat?.isGuestAccount != true {
+                ImmersionSubscriptionSettingsSection(coordinator: quota)
+            }
             Section {
                 Picker("Theme", selection: $state.appearance) {
                     ForEach(AppAppearance.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
@@ -162,6 +165,7 @@ struct SettingsView: View {
                 Button("Sign out", role: .destructive) {
                     Task {
                         let guestRecord = authentication.guestSession
+                        chat?.wipeImmersionQuotaForSignOut()
                         if let closeActiveChat = authentication.onCloseActiveChat {
                             try? closeActiveChat()
                         } else {

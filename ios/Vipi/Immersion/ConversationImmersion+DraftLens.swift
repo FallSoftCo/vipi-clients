@@ -79,40 +79,81 @@ extension ConversationImmersion {
 
         let targetIdentity = identity(messageID: messageID, text: prepared.originalText)
         guard translations[targetIdentity] == nil else { return }
+        let alreadyTarget = prepared.translation.inputLanguage == prepared.translation.practiceLanguage
+        let hasImmersedContent = (prepared.mode == .fullMessages) || !(prepared.translation.words ?? []).isEmpty
+        let needsQuotaCommit = !alreadyTarget && hasImmersedContent
+        if needsQuotaCommit {
+            guard quotaPreCheckBeforeTranslation(for: targetIdentity, isAlreadyTargetLanguage: false) else {
+                return
+            }
+        }
+        defer {
+            if needsQuotaCommit {
+                quotaReleasePendingImmersion(for: targetIdentity)
+            }
+        }
 
         if mode == .incremental, let shallowSeed = prepared.shallowSeed {
-            let plan = MessagePlan(
-                originalSHA256: originalHash(targetIdentity),
-                input: shallowSeed.inputLanguage,
-                spans: shallowSeed.spans.map { .init(start: $0.start, length: $0.length, key: $0.key) }
+            commitIncrementalOutgoingSeed(
+                prepared: prepared,
+                targetIdentity: targetIdentity,
+                shallowSeed: shallowSeed,
+                needsQuotaCommit: needsQuotaCommit
             )
-            if let vault = cacheVault {
-                persistShallowSeedOffMain(
-                    prepared: prepared, targetIdentity: targetIdentity, plan: plan,
-                    shallowSeed: shallowSeed, vault: vault)
-            } else {
-                var introducedToCommit = shallowSeed.introduced
-                if let introduced = shallowSeed.introduced,
-                    let existing = try? introducedWords.word(
-                        source: introduced.source, target: introduced.target, key: introduced.key)
-                {
-                    guard existing.translation == introduced.translation else { return }
-                    introducedToCommit = nil
-                }
-                do {
-                    try commit(
-                        prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity,
-                        recordExposure: true)
-                    remember(prepared.translation, for: targetIdentity)
-                    readingRevision += 1
-                } catch {
-                    return
-                }
-            }
         } else {
+            guard encodedTranslation(prepared.translation, identity: targetIdentity) != nil else { return }
             saveTranslation(prepared.translation, identity: targetIdentity)
             remember(prepared.translation, for: targetIdentity)
+            if needsQuotaCommit {
+                quotaCommitSuccessfulImmersion(for: targetIdentity, isAlreadyTargetLanguage: false)
+            }
             readingRevision += 1
+        }
+    }
+
+    private func commitIncrementalOutgoingSeed(
+        prepared: LiveComposerPreview,
+        targetIdentity: ImmersionRequestIdentity,
+        shallowSeed: LiveComposerShallowSeed,
+        needsQuotaCommit: Bool
+    ) {
+        let plan = MessagePlan(
+            originalSHA256: originalHash(targetIdentity),
+            input: shallowSeed.inputLanguage,
+            spans: shallowSeed.spans.map { .init(start: $0.start, length: $0.length, key: $0.key) }
+        )
+        if let vault = cacheVault {
+            guard !cacheWriter.shouldAbort,
+                encodedTranslation(prepared.translation, identity: targetIdentity) != nil,
+                (try? JSONEncoder().encode(plan)) != nil
+            else { return }
+            if needsQuotaCommit {
+                quotaCommitSuccessfulImmersion(for: targetIdentity, isAlreadyTargetLanguage: false)
+            }
+            persistShallowSeedOffMain(
+                prepared: prepared, targetIdentity: targetIdentity, plan: plan,
+                shallowSeed: shallowSeed, vault: vault)
+            return
+        }
+        var introducedToCommit = shallowSeed.introduced
+        if let introduced = shallowSeed.introduced,
+            let existing = try? introducedWords.word(
+                source: introduced.source, target: introduced.target, key: introduced.key)
+        {
+            guard existing.translation == introduced.translation else { return }
+            introducedToCommit = nil
+        }
+        do {
+            try commit(
+                prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity,
+                recordExposure: true)
+            remember(prepared.translation, for: targetIdentity)
+            if needsQuotaCommit {
+                quotaCommitSuccessfulImmersion(for: targetIdentity, isAlreadyTargetLanguage: false)
+            }
+            readingRevision += 1
+        } catch {
+            return
         }
     }
 

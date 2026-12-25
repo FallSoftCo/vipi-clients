@@ -73,7 +73,27 @@ extension ImmersionBrowserModel {
             statusCache[defaultPair] = defaultStatus
             guard !Task.isCancelled else { return }
             self.modelNotReady = (defaultStatus != .installed)
+            let pageQuotaID = self.activeQuotaCoordinator?.browserPageItemId(for: self.currentURL)
+            if defaultStatus == .installed, let quota = self.activeQuotaCoordinator, let pageQuotaID {
+                let decision = quota.preCheckBeforeTranslation(
+                    event: .browserPageImmersion,
+                    itemId: pageQuotaID,
+                    isExplicitUserIntent: true,
+                    hostTarget: .browser
+                )
+                if decision.outcome == .silentPause || decision.outcome == .openPrefetchedCheckout {
+                    self.isQuotaPaused = true
+                    return
+                }
+            }
+            self.isQuotaPaused = false
             self.isReaderTranslating = true
+            var committedPageQuota = false
+            defer {
+                if !committedPageQuota, let pageQuotaID {
+                    self.activeQuotaCoordinator?.releasePendingImmersion(itemId: pageQuotaID)
+                }
+            }
 
             if !article.title.isEmpty && self.readerTranslatedTitle == nil {
                 if let translated = await self.resolveAndTranslateReaderText(
@@ -81,6 +101,11 @@ extension ImmersionBrowserModel {
                     !Task.isCancelled, self.readerArticle?.requestId == article.requestId
                 {
                     self.readerTranslatedTitle = translated
+                    if !committedPageQuota, let quota = self.activeQuotaCoordinator, let pageQuotaID {
+                        committedPageQuota = true
+                        _ = quota.commitSuccessfulImmersion(
+                            event: .browserPageImmersion, itemId: pageQuotaID, isExplicitUserIntent: true)
+                    }
                 }
             }
 
@@ -93,6 +118,11 @@ extension ImmersionBrowserModel {
                     !Task.isCancelled, self.readerArticle?.requestId == article.requestId
                 {
                     self.readerParagraphTranslations[paragraph.id] = translated
+                    if !committedPageQuota, let quota = self.activeQuotaCoordinator, let pageQuotaID {
+                        committedPageQuota = true
+                        _ = quota.commitSuccessfulImmersion(
+                            event: .browserPageImmersion, itemId: pageQuotaID, isExplicitUserIntent: true)
+                    }
                 }
             }
         }
@@ -118,17 +148,41 @@ extension ImmersionBrowserModel {
             }
         }
         modelNotReady = false
+        let pageQuotaID = activeQuotaCoordinator?.browserPageItemId(for: currentURL)
+        if let quota = activeQuotaCoordinator, let pageQuotaID {
+            let decision = quota.preCheckBeforeTranslation(
+                event: .browserPageImmersion,
+                itemId: pageQuotaID,
+                isExplicitUserIntent: true,
+                hostTarget: .browser
+            )
+            if decision.outcome == .silentPause || decision.outcome == .openPrefetchedCheckout {
+                isQuotaPaused = true
+                return segments.map {
+                    BrowserTranslatedSegment(id: $0.id, originalText: $0.text, immersedText: $0.text)
+                }
+            }
+        }
+        isQuotaPaused = false
+        var committedPageQuota = false
+        defer {
+            if !committedPageQuota, let pageQuotaID {
+                activeQuotaCoordinator?.releasePendingImmersion(itemId: pageQuotaID)
+            }
+        }
 
         // Never feed private E2EE chat spaced-exposure history into live webpage DOM rewriting
         // so untrusted page scripts cannot probe personal chat vocabulary via MutationObserver.
         let spacedBoosts: [String: Double] = [:]
         var results: [BrowserTranslatedSegment] = []
         results.reserveCapacity(segments.count)
+        var anyHighlighted = false
         for segment in segments {
             guard !Task.isCancelled else { break }
             let cacheKey = "shallow|\(knownLanguage)|\(targetLanguage)|\(segment.text)"
             if let cached = shallowSegmentCache[cacheKey] {
                 recordShallowHighlights(from: cached)
+                if !cached.highlights.isEmpty { anyHighlighted = true }
                 results.append(
                     BrowserTranslatedSegment(
                         id: segment.id,
@@ -140,7 +194,13 @@ extension ImmersionBrowserModel {
             let item = await translateShallow(segment: segment, pair: pair, spacedBoosts: spacedBoosts)
             rememberShallowCache(key: cacheKey, value: item)
             recordShallowHighlights(from: item)
+            if !item.highlights.isEmpty { anyHighlighted = true }
             results.append(item)
+        }
+        if anyHighlighted, let quota = activeQuotaCoordinator, let pageQuotaID {
+            committedPageQuota = true
+            _ = quota.commitSuccessfulImmersion(
+                event: .browserPageImmersion, itemId: pageQuotaID, isExplicitUserIntent: true)
         }
         return results
     }

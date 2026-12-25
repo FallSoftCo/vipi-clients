@@ -69,6 +69,7 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
     private(set) var isActive = false
     private(set) var isRecognizing = false
     private(set) var isTranslating = false
+    private(set) var isQuotaPaused = false
     private(set) var scriptSupport: PhotoTextScriptSupport
     private(set) var calmNotice: String?
     private(set) var snapshot: PhotoTextOcrSnapshot?
@@ -90,6 +91,11 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
     private var pipelineTask: Task<Void, Never>?
     private var lastViewportHeightPx: Double = 900.0
     private var lastObjectTags: [PhotoVisionTag] = []
+    @ObservationIgnored private var quotaUnlockObserverID: UUID?
+
+    var activeQuotaCoordinator: ImmersionQuotaCoordinator? {
+        parentImmersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active
+    }
 
     init(
         attachmentID: String,
@@ -121,6 +127,11 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             practiceLanguage: self.targetLanguage,
             nativeLanguage: self.knownLanguage,
             supportedVisionLanguages: supported)
+        if let quota = self.parentImmersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active {
+            self.quotaUnlockObserverID = quota.addUnlockObserver { [weak self] _ in
+                self?.resumeAfterQuotaUnlock()
+            }
+        }
     }
 
     var isLoading: Bool { isRecognizing || isTranslating }
@@ -198,6 +209,16 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
         }
 
         if snapshot != nil {
+            if isQuotaPaused {
+                if let snap = snapshot {
+                    pipelineTask?.cancel()
+                    let isMeme = sceneMode == .memeOrCaptionedPhoto
+                    pipelineTask = Task { @MainActor [weak self] in
+                        await self?.translateAllBlocks(snap: snap, isMeme: isMeme)
+                    }
+                }
+                return
+            }
             if resolvedBlocks.isEmpty {
                 if calmNotice == nil {
                     calmNotice = String(localized: "No readable text found in this photo.")
@@ -247,6 +268,7 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
     func setRevealingBlock(_ blockID: String, active: Bool) {
         if active {
             revealedBlockID = blockID
+            _ = activeQuotaCoordinator?.recordExemptInteraction(.holdToRevealNative)
         } else if revealedBlockID == blockID {
             revealedBlockID = nil
         }
@@ -266,6 +288,39 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
         } else {
             showingReadingBlockIDs.insert(blockID)
         }
+        _ = activeQuotaCoordinator?.recordExemptInteraction(.scriptRomanizationToggle)
+    }
+
+    func requestUnlockCheckout() {
+        guard let quota = activeQuotaCoordinator else { return }
+        let photoId = quota.photoOcrItemId(for: attachmentID)
+        let decision = quota.preCheckBeforeTranslation(
+            event: .photoOcrImmersion,
+            itemId: photoId,
+            isExplicitUserIntent: true,
+            bypassPauseWaveSuppression: true,
+            hostTarget: .photoViewer
+        )
+        switch decision.outcome {
+        case .allowAndCount, .allowAlreadyCounted, .allowUnlimitedEntitled:
+            if isQuotaPaused, isActive, snapshot != nil {
+                resumeAfterQuotaUnlock()
+            } else {
+                quota.releasePendingImmersion(itemId: photoId)
+            }
+        case .silentPause, .openPrefetchedCheckout, .allowFreeExempt, .honestModelOrFailureNotice:
+            break
+        }
+    }
+
+    private func resumeAfterQuotaUnlock() {
+        guard isQuotaPaused, isActive, let snap = snapshot else { return }
+        isQuotaPaused = false
+        let isMeme = sceneMode == .memeOrCaptionedPhoto
+        pipelineTask?.cancel()
+        pipelineTask = Task { @MainActor [weak self] in
+            await self?.translateAllBlocks(snap: snap, isMeme: isMeme)
+        }
     }
 
     func speakBlock(_ item: ResolvedPhotoTextBlock, preferOriginal: Bool = false) {
@@ -283,6 +338,7 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             language = item.speakLanguage
         }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        _ = activeQuotaCoordinator?.recordExemptInteraction(.audioPlaybackTap)
         speech.toggle(message: speechMessageID(for: item.id), spans: [(text: text, language: language)])
     }
 
@@ -299,6 +355,7 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             return (text: item.translatedText, language: item.speakLanguage)
         }
         guard !spans.isEmpty else { return }
+        _ = activeQuotaCoordinator?.recordExemptInteraction(.audioPlaybackTap)
         speech.toggle(message: speechAllMessageID, spans: spans, pauseBetweenSpans: true)
     }
 
@@ -321,6 +378,10 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
     }
 
     func teardown() {
+        if let id = quotaUnlockObserverID {
+            activeQuotaCoordinator?.removeUnlockObserver(id)
+            quotaUnlockObserverID = nil
+        }
         deactivate()
         textImmersion.close()
     }
@@ -383,20 +444,50 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             objectTags: lastObjectTags,
             fits: Array(initialFits.values),
             backgroundStats: snap.backgroundStatsByBlockID)
-        if presentationMode == .sheet {
-            isSheetPresented = true
-        }
 
         await translateAllBlocks(snap: snap, isMeme: isMeme)
+    }
+
+    private func shouldPausePhotoTranslationForQuota() async -> Bool {
+        guard let quota = activeQuotaCoordinator, knownLanguage != targetLanguage else { return false }
+        let defaultPair = TranslationPair(source: knownLanguage, target: targetLanguage)
+        let defaultStatus = defaultPair.valid ? await textImmersion.modelStatus(defaultPair) : .unsupported
+        guard !Task.isCancelled, isActive, defaultStatus == .installed else { return false }
+        let photoId = quota.photoOcrItemId(for: attachmentID)
+        let decision = quota.preCheckBeforeTranslation(
+            event: .photoOcrImmersion,
+            itemId: photoId,
+            isExplicitUserIntent: true,
+            hostTarget: .photoViewer
+        )
+        return decision.outcome == .silentPause || decision.outcome == .openPrefetchedCheckout
     }
 
     private func translateAllBlocks(snap: PhotoTextOcrSnapshot, isMeme: Bool) async {
         let blocks = snap.mergedBlocks.filter { $0.role == .content }
         guard !blocks.isEmpty else { return }
+        let photoQuotaId = activeQuotaCoordinator?.photoOcrItemId(for: attachmentID)
+        if await shouldPausePhotoTranslationForQuota() {
+            isQuotaPaused = true
+            isSheetPresented = false
+            return
+        }
+        var committedQuota = false
+        defer {
+            if !committedQuota, let photoQuotaId {
+                activeQuotaCoordinator?.releasePendingImmersion(itemId: photoQuotaId)
+            }
+        }
+        guard !Task.isCancelled, isActive else { return }
+        isQuotaPaused = false
+        if presentationMode == .sheet {
+            isSheetPresented = true
+        }
         isTranslating = true
         defer { isTranslating = false }
 
         var missingOfflinePack = false
+        var translatedNonTargetBlock = false
         var updatedByID: [String: ResolvedPhotoTextBlock] = Dictionary(
             uniqueKeysWithValues: resolvedBlocks.map { ($0.id, $0) })
 
@@ -414,8 +505,19 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             updatedByID[block.id] = outcome.resolved
             if outcome.resolved.isTranslated {
                 translatedCount += 1
+                if outcome.resolved.sourceLanguage != targetLanguage {
+                    translatedNonTargetBlock = true
+                }
             }
             resolvedBlocks = blocks.compactMap { updatedByID[$0.id] }
+        }
+        if translatedNonTargetBlock, let quota = activeQuotaCoordinator, let photoQuotaId {
+            committedQuota = true
+            _ = quota.commitSuccessfulImmersion(
+                event: .photoOcrImmersion,
+                itemId: photoQuotaId,
+                isExplicitUserIntent: true
+            )
         }
 
         // Recompute expansion fits with real translated character ratios and re-route cleanly.

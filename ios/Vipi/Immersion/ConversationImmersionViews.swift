@@ -113,6 +113,9 @@ struct ConversationImmersionText: View {
         case .needsDownload, .unsupported:
             onTranslationSetup?(immersion.requiredPair(for: identity))
             return true
+        case .quotaPaused:
+            immersion.handleExplicitPausedTap(identity)
+            return true
         case .failed, .timedOut:
             immersion.retry(identity)
             return false
@@ -176,7 +179,25 @@ struct ConversationImmersionText: View {
                         Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
                             .frame(minWidth: 44, minHeight: 24, alignment: .leading)
                             .accessibilityHint(accessibilityMessageContext ?? "")
-                        if immersion.phase(for: identity) != .translating {
+                        if immersion.phase(for: identity) == .quotaPaused {
+                            if immersion.quotaCoordinator?.showsSubtlePausedGlyph == true {
+                                Button {
+                                    immersion.handleExplicitPausedTap(identity, bypassSuppression: true)
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "sparkles")
+                                            .font(.caption2.weight(.semibold))
+                                        Text("Immersion paused")
+                                            .font(.caption)
+                                    }
+                                    .foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
+                                    .frame(minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("message-immersion-paused-glyph")
+                            }
+                        } else if immersion.phase(for: identity) != .translating {
                             Button {
                                 state.chatReading.activate(identity)
                             } label: {

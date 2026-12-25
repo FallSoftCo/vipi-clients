@@ -168,21 +168,21 @@ final class ServerClock: @unchecked Sendable {
         }
     }
 
-    func effectiveServerNowMs(
+    func anchoredServerNowMs(
         localWallMs: Int64 = ServerClock.wallNowMs(),
         monoMs: Int64 = ServerClock.monotonicNowMs()
-    ) -> Int64 {
+    ) -> Int64? {
         lock.withLock {
-            guard let anchor = anchorServerNowMs else { return localWallMs }
+            guard let anchor = anchorServerNowMs else { return nil }
             guard monoMs >= monoAtSyncMs else {
                 clearLocked()
-                return localWallMs
+                return nil
             }
             let monoDelta = monoMs - monoAtSyncMs
             let wallDelta = localWallMs.subtractingReportingOverflow(wallAtSyncMs)
             guard !wallDelta.overflow else {
                 clearLocked()
-                return localWallMs
+                return nil
             }
             let drift =
                 wallDelta.partialValue >= monoDelta
@@ -190,14 +190,21 @@ final class ServerClock: @unchecked Sendable {
                 : monoDelta.subtractingReportingOverflow(wallDelta.partialValue)
             if drift.overflow || drift.partialValue > Self.maxWallJumpMs {
                 clearLocked()
-                return localWallMs
+                return nil
             }
             guard anchor <= Int64.max - monoDelta else {
                 clearLocked()
-                return localWallMs
+                return nil
             }
             return anchor + monoDelta
         }
+    }
+
+    func effectiveServerNowMs(
+        localWallMs: Int64 = ServerClock.wallNowMs(),
+        monoMs: Int64 = ServerClock.monotonicNowMs()
+    ) -> Int64 {
+        anchoredServerNowMs(localWallMs: localWallMs, monoMs: monoMs) ?? localWallMs
     }
 
     var serverClockOffsetMs: Int64 { offsetMs() }

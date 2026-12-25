@@ -1,9 +1,17 @@
 import Foundation
+import VipiCore
 
 enum HistoryBackupStore {
     struct ImportResult: Sendable {
         let added: Int
         let existing: Int
+    }
+
+    /// Enforces Phase 0 local-only vault exclusion for `.vipihistory` export and import.
+    /// All `immersion-quota-*`, `immersion-trend-*`, `immersion-pause-*`, and
+    /// `immersion-entitlement-*` vault records are strictly excluded from interchange backups.
+    static func isExcludedLocalOnlyVaultRecord(kind: String, key: String) -> Bool {
+        ImmersionQuotaCore.shouldExcludeFromHistoryBackup(vaultKind: kind, recordKey: key)
     }
 
     /// Directory URLs may differ in their trailing directory identity after
@@ -181,11 +189,16 @@ enum HistoryBackupStore {
                 try Task.checkCancellation()
                 let peer: HistoryBackupPeer = try vault.readTransaction {
                     let id = peerID.uuidString.lowercased()
+                    guard !isExcludedLocalOnlyVaultRecord(kind: "contact", key: id) else {
+                        return HistoryBackupPeer(id: peerID, username: nil, displayName: nil)
+                    }
                     if let data = try vault.get("contact", id) {
                         let value = try JSONDecoder().decode(ChatProfile.self, from: data)
                         return HistoryBackupPeer(id: peerID, username: value.username, displayName: value.display_name)
                     }
-                    if let data = try vault.get("imported-peer", id) {
+                    if !isExcludedLocalOnlyVaultRecord(kind: "imported-peer", key: id),
+                        let data = try vault.get("imported-peer", id)
+                    {
                         return try JSONDecoder().decode(HistoryBackupPeer.self, from: data)
                     }
                     return HistoryBackupPeer(id: peerID, username: nil, displayName: nil)

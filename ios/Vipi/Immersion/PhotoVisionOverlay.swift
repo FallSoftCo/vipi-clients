@@ -397,6 +397,13 @@ struct PhotoVisionOverlayHost: View {
             textController?.teardown()
             textController = nil
         }
+        .modifier(
+            ImmersionQuotaSheetModifier(
+                coordinator: immersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active,
+                hostTarget: .photoViewer,
+                visiblePausedItemIds: { [] }
+            )
+        )
     }
 }
 
