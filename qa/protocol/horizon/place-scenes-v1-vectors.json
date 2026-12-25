@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14591.0,
-    "canonical_json_sha256": "b66de897b11a012c812d6730514474edb06332239171fd979b2896080451ca02",
-    "gzip_bytes": 145910,
+    "avg_bytes_per_scene_gz": 14246.7,
+    "canonical_json_sha256": "1d2cd4a1546009e043cfe9fcfd025e2043c8e7236dcd09c88867624a03c98406",
+    "gzip_bytes": 156714,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 929635,
-    "scene_count": 10
+    "raw_json_bytes": 1019548,
+    "scene_count": 11
   },
   "scenes": [
     {
@@ -168,6 +168,21 @@
       },
       "name": "Ubud",
       "total_primitives": 647
+    },
+    {
+      "id": "ca/montreal",
+      "layer_counts": {
+        "far_horizon": 45,
+        "ground_surface": 71,
+        "lit_night": 274,
+        "mid_architecture": 532,
+        "mid_landmark": 49,
+        "mid_water": 0,
+        "near_street": 178,
+        "sky_haze": 12
+      },
+      "name": "Montreal",
+      "total_primitives": 1161
     }
   ]
 }
