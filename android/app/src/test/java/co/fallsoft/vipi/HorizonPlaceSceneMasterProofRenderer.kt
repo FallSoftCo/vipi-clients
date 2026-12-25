@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render012MileEnd() {
+        renderNamed(
+            id = "ca/montreal/mile_end",
+            outName = "biome_012_mile_end_master_proof.png",
+            title = "012 · Canada · Montreal · Mile End",
+            friendsSpec =
+                "corgi:0.22:18:62:true,red_fox:0.59:18:62:true,tuxedo_cat:0.84:18:60:false",
+            cropsSpec =
+                "gh:860:90:700:460:Crop A · Wood-Fired Bagel Shop,twi:20:140:640:520:Crop B · Painted Triplexes,gh:1220:60:680:520:Crop C · Van Horne & Water Tower,twi:740:300:900:440:Crop D · Bike Lane & Café",
+        )
+    }
+
+    @Test
     fun render011Montreal() {
         renderNamed(
             id = "ca/montreal",

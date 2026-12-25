@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14246.7,
-    "canonical_json_sha256": "1d2cd4a1546009e043cfe9fcfd025e2043c8e7236dcd09c88867624a03c98406",
-    "gzip_bytes": 156714,
+    "avg_bytes_per_scene_gz": 13899.8,
+    "canonical_json_sha256": "0d09543d1ed5627057081a336bdd10d7b5fb7020e65eaa5b5b934f956f59044e",
+    "gzip_bytes": 166797,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1019548,
-    "scene_count": 11
+    "raw_json_bytes": 1092819,
+    "scene_count": 12
   },
   "scenes": [
     {
@@ -183,6 +183,21 @@
       },
       "name": "Montreal",
       "total_primitives": 1161
+    },
+    {
+      "id": "ca/montreal/mile_end",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 74,
+        "lit_night": 138,
+        "mid_architecture": 500,
+        "mid_landmark": 32,
+        "mid_water": 0,
+        "near_street": 178,
+        "sky_haze": 9
+      },
+      "name": "Mile End",
+      "total_primitives": 932
     }
   ]
 }

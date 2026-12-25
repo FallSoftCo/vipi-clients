@@ -2,7 +2,7 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `11 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `11 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `12 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `12 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
@@ -23,7 +23,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | # | Place ID | Name | Tier | Status | Craft Focus |
 |---:|---|---|---:|---|---|
 | 011 | `ca/montreal` | Montreal | T1 | `studio_crafted` | Mount Royal wooded ridge & illuminated Cross, Saint Joseph's Oratory verdigris dome & drum, 1000 de La Gauchetière copper crown & Place Ville Marie, triangulated Biosphère geodesic sphere, greystone/red-brick triplexes w/ mansard roofs, dormers, brass mailboxes & wrought-iron spiral staircases, autumn sugar maples, globe lamps, BIXI dock, green park bench, limestone sidewalk & rain-kissed avenue (`1,161` primitives, `+10.5 KiB` gz) |
-| 012 | `ca/montreal/mile_end` | Mile End | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 012 | `ca/montreal/mile_end` | Mile End | T2 | `studio_crafted` | Wood-fired bagel shop (steaming brick chimney, bagel emblem bracket, oven hearth glow, 5 stacked golden bagels), Van Horne brick loft w/ hooped cedar water tower, Saint-Viateur church spire, sage/mustard/coral/slate-blue painted triplexes w/ arched parapets, balconies & spiral stairs, festoon café gap, striped umbrella/chairs/chalkboard, cruiser bike, autumn maples & green painted bike lane w/ arrows (`932` primitives, `+9.8 KiB` gz) |
 | 013 | `ca/montreal/old_port` | Old Montreal | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 014 | `ca/vancouver` | Vancouver | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 015 | `ca/vancouver/gastown` | Gastown | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
