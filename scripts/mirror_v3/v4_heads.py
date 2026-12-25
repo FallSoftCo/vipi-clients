@@ -222,27 +222,41 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 18, 101, 6.8, 0.90))
 
     elif sid == "triceratops":
-        # CERATOPSIAN: undulating scalloped frill + twin curved brow horns + nasal horn + hooked parrot beak!
+        # CERATOPSIAN: undulating scalloped frill with fan shading + epoccipital rim beads + 3 shaded ivory horns + hooked parrot beak!
         pts: list[tuple[float, float]] = []
         fcx = cx - (8.0 if is_3q else 16.0 if is_p else 0.0)
         frx = 58.0 if (is_f or is_b) else (48.0 if is_3q else 38.0)
+        frill_lo = shift_hex(s.fur_primary, -0.22)
+        horn_grad = lin_grad(cx - 42, 48, cx + 46, 98, "#FBF6E8", "#E5D4B6", "#C3AA84")
         for i in range(9):
             ang = math.radians(-186 + i * (192.0 / 8.0))
             pts.append((fcx + math.cos(ang) * frx * (1.07 if i % 2 == 0 else 0.93), 108.0 + math.sin(ang) * 58.0 * (1.07 if i % 2 == 0 else 0.93)))
-        back.append(Prim(d=move(*pts[0]) + " " + " ".join(line(*p) for p in pts[1:]) + f" {line(fcx, 148)} Z", grad=lin_grad(fcx - frx, 48, fcx + frx, 148, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20))))
+        back.append(Prim(d=move(*pts[0]) + " " + " ".join(line(*p) for p in pts[1:]) + f" {line(fcx, 148)} Z", grad=lin_grad(fcx - frx, 48, fcx + frx, 148, shift_hex(s.fur_primary, 0.20), s.fur_primary, frill_lo)))
+        # Subtle gouache radial bone fan wedges inside the frill
         for i in (1, 3, 5, 7):
             px, py = pts[i]
-            back.append(Prim(d=ellipse_d(fcx + (px - fcx) * 0.78, 108 + (py - 108) * 0.78, 4.4, 4.4), fill=s.accent_secondary, opacity=0.84))
+            bx_r = fcx + (px - fcx) * 0.78
+            by_r = 108 + (py - 108) * 0.78
+            back.append(Prim(d=f"{move(fcx, 122)} {line(bx_r - 5, by_r)} {line(bx_r + 5, by_r)} Z", fill=frill_lo, opacity=0.22))
+            back.append(Prim(d=ellipse_d(bx_r, by_r, 4.8, 4.8), grad=rad_grad(bx_r - 1.2, by_r - 1.2, 5.2, (0.0, "#FAF2DE", 0.96), (1.0, shift_hex(s.accent_secondary, -0.18), 0.90))))
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 76)} {cubic(cx + 36, 76, cx + 44, 106, cx + 38, 134)} {cubic(cx + 30, 152, cx + 14, 160, cx, 160)} {cubic(cx - 14, 160, cx - 30, 152, cx - 38, 134)} {cubic(cx - 44, 106, cx - 36, 76, cx, 76)} Z", grad=_head_grad(s, cx - 40, 76, cx + 40, 160)))
+            mark.append(Prim(d=ellipse_d(cx - 8, 89, 18.0, 6.8), fill=shift_hex(s.fur_primary, 0.22), opacity=0.28))
+            if is_b:
+                # Subtle nape AO + rear dorsal crest spine ridge + scalloped rim shadow
+                mark.append(Prim(d=f"{move(cx - 26, 153)} {quad(cx, 161, cx + 26, 153)} {line(cx + 22, 158)} {quad(cx, 164, cx - 22, 158)} Z", fill="#352233", opacity=0.18))
+                mark.append(Prim(d=tilted_ellipse_d(cx, 114, 6.5, 24.0, 0), fill=frill_lo, opacity=0.30))
+                for ox, oy in ((-16, 104), (16, 104), (-12, 126), (12, 126)):
+                    mark.append(Prim(d=ellipse_d(cx + ox, oy, 4.4, 3.2), fill=frill_lo, opacity=0.28))
             if is_f:
                 for side in (-1, 1):
-                    mark.append(Prim(d=f"{move(cx + side * 20, 88)} {cubic(cx + side * 34, 70, cx + side * 42, 54, cx + side * 32, 48)} {cubic(cx + side * 30, 62, cx + side * 22, 74, cx + side * 12, 82)} Z", fill="#F4EAD5"))
-                mark.append(Prim(d=f"{move(cx - 6, 126)} {quad(cx, 108, cx + 6, 126)} Z", fill="#F4EAD5"))
+                    mark.append(Prim(d=ellipse_d(cx + side * 16, 86, 8.2, 4.6), fill=frill_lo, opacity=0.38))
+                    mark.append(Prim(d=f"{move(cx + side * 20, 88)} {cubic(cx + side * 34, 70, cx + side * 42, 54, cx + side * 32, 48)} {cubic(cx + side * 30, 62, cx + side * 22, 74, cx + side * 12, 82)} Z", grad=horn_grad))
+                mark.append(Prim(d=f"{move(cx - 6, 126)} {quad(cx, 106, cx + 6, 126)} Z", grad=lin_grad(cx - 6, 106, cx + 6, 126, "#FBF6E8", "#DECAA8")))
                 eyes.extend(_eye(cx - 20, 114, 6.8))
                 eyes.extend(_eye(cx + 20, 114, 6.8))
-                # Hooked cream parrot-beak!
-                muzzle.append(Prim(d=f"{move(cx - 14, 132)} {quad(cx, 128, cx + 14, 132)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 132)} Z", fill="#EEDCC0"))
+                # Hooked cream parrot-beak with subtle sunlit ridge!
+                muzzle.append(Prim(d=f"{move(cx - 14, 132)} {quad(cx, 128, cx + 14, 132)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 132)} Z", grad=lin_grad(cx - 14, 130, cx + 14, 160, "#F6EAD4", "#E6CFAF", "#CEB189")))
                 muzzle.append(Prim(d=ellipse_d(cx - 5, 134, 2.2, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 5, 134, 2.2, 1.8), fill=s.nose_color))
         else:
@@ -252,16 +266,18 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 d=f"{move(cx - 16, 78)} {cubic(cx + 12, 74, cx + 28, 92, cx + ext - 8, 114)} {cubic(cx + ext + 6, 124, cx + ext + 4, 144, cx + ext - 8, 150)} {cubic(cx + 28, 154, cx + 10, 160, cx - 16, 158)} {cubic(cx - 34, 152, cx - 36, 102, cx - 16, 78)} Z",
                 grad=_head_grad(s, cx - 34, 78, cx + ext, 158),
             ))
-            # Sweeping forward-curved twin brow horns (far horn foreshortened in 3/4!)
+            mark.append(Prim(d=tilted_ellipse_d(cx - 6, 92, 14.0, 5.4, -18), fill=shift_hex(s.fur_primary, 0.22), opacity=0.28))
+            # Sweeping forward-curved twin brow horns with warm ivory gradients (far horn foreshortened in 3/4!)
             if is_3q:
-                back.append(Prim(d=f"{move(cx + 22, 86)} {cubic(cx + 38, 70, cx + 48, 60, cx + 52, 58)} {cubic(cx + 42, 74, cx + 32, 84, cx + 26, 94)} Z", fill="#E4D6B8"))
-            mark.append(Prim(d=f"{move(cx + 6, 86)} {cubic(cx + 26, 68, cx + 44, 58, cx + 48, 52)} {cubic(cx + 42, 68, cx + 28, 82, cx + 16, 94)} Z", fill="#F6EEDB"))
+                back.append(Prim(d=f"{move(cx + 22, 86)} {cubic(cx + 38, 70, cx + 48, 60, cx + 52, 58)} {cubic(cx + 42, 74, cx + 32, 84, cx + 26, 94)} Z", grad=lin_grad(cx + 22, 92, cx + 52, 58, "#C2AB87", "#E6D7BA")))
+            mark.append(Prim(d=ellipse_d(cx + 11, 90, 7.8, 4.6), fill=frill_lo, opacity=0.38))
+            mark.append(Prim(d=f"{move(cx + 6, 86)} {cubic(cx + 26, 68, cx + 44, 58, cx + 48, 52)} {cubic(cx + 42, 68, cx + 28, 82, cx + 16, 94)} Z", grad=lin_grad(cx + 6, 92, cx + 48, 52, "#D2BC98", "#F7F0DF")))
             # Upturned nasal horn seated flush on snout bridge!
             nx = cx + (38.0 if is_p else 28.0)
-            mark.append(Prim(d=f"{move(nx - 4, 114)} {cubic(nx + 4, 102, nx + 12, 98, nx + 14, 96)} {cubic(nx + 12, 108, nx + 10, 116, nx + 6, 121)} Z", fill="#F6EEDB"))
+            mark.append(Prim(d=f"{move(nx - 4, 114)} {cubic(nx + 4, 102, nx + 12, 98, nx + 14, 96)} {cubic(nx + 12, 108, nx + 10, 116, nx + 6, 121)} Z", grad=lin_grad(nx - 4, 118, nx + 14, 96, "#D6C19D", "#FBF5E6")))
             # Hooked cream ceratopsian parrot beak at tip!
             tx = cx + ext
-            muzzle.append(Prim(d=f"{move(tx - 10, 122)} {cubic(tx + 8, 126, tx + 8, 146, tx - 4, 153)} {line(tx - 18, 146)} Z", fill="#EAD6B4"))
+            muzzle.append(Prim(d=f"{move(tx - 10, 122)} {cubic(tx + 8, 126, tx + 8, 146, tx - 4, 153)} {line(tx - 18, 146)} Z", grad=lin_grad(tx - 16, 122, tx + 6, 152, "#F5E9D0", "#DFC69E")))
             muzzle.append(Prim(d=ellipse_d(tx - 16, 128, 3.0, 2.2), fill=s.nose_color))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 110, 6.8))

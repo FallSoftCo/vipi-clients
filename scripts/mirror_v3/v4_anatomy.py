@@ -84,6 +84,14 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=f"{move(cx - 26, hy - 6)} {cubic(cx - 58, hy - 4, cx - 72, hy + 10, cx - 68, hy + 18)} {cubic(cx - 54, hy + 16, cx - 36, hy + 14, cx - 22, hy + 6)} Z", fill=s.fur_primary),
             Prim(d=ellipse_d(cx - 70, hy + 14, 10.5, 8.5), fill=shift_hex(s.fur_primary, -0.18)),
         ]
+    if sid == "triceratops":
+        return [
+            Prim(
+                d=f"{move(cx - 22, hy - 8)} {cubic(cx - 56, hy - 4, cx - 72, hy + 16, cx - 64, hy + 28)} {cubic(cx - 46, hy + 18, cx - 32, hy + 14, cx - 16, hy + 8)} Z",
+                grad=lin_grad(cx - 70, hy - 8, cx - 16, hy + 28, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20)),
+            ),
+            *[Prim(d=ellipse_d(cx + ox, hy + oy, 3.6, 2.8), fill=shift_hex(s.accent_secondary, -0.10), opacity=0.65) for ox, oy in ((-36, -1), (-48, 8), (-56, 19))],
+        ]
     if sid == "t_rex":
         stripe_c = shift_hex(s.fur_primary, -0.24)
         return [
