@@ -192,15 +192,15 @@ public final class BroadcastsApiClient {
         limit: Int = BroadcastsPolicy.defaultFetchLimit,
         after: String? = nil
     ) async throws -> BroadcastFetchResponse {
-        let queryParams: (limit: Int, after: String?)
+        let validatedLimit: Int
         switch BroadcastsWireCodec.validateFetchQuery(limit: limit, after: after) {
         case .err(let code):
             throw BroadcastsApiError(status: 400, code: code)
         case .ok(let validated):
-            queryParams = validated
+            validatedLimit = validated
         }
-        var query: [String: String] = ["limit": String(queryParams.limit)]
-        if let cursor = queryParams.after {
+        var query: [String: String] = ["limit": String(validatedLimit)]
+        if let cursor = after {
             query["after"] = cursor
         }
         let rawResponse = try await exchangeRawJson(
