@@ -486,9 +486,16 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
         # Domed reptilian brow + curved chelonian beak + olive-gold cheek scute tiles!
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 36, 70, cx + 44, 98, cx + 42, 128)} {cubic(cx + 38, 148, cx + 22, 158, cx, 158)} {cubic(cx - 22, 158, cx - 38, 148, cx - 42, 128)} {cubic(cx - 44, 98, cx - 36, 70, cx, 70)} Z", grad=_head_grad(s, cx - 42, 70, cx + 42, 158)))
+            mark.append(Prim(d=ellipse_d(cx - 8, 86, 18.0, 8.5), fill=shift_hex(s.fur_primary, 0.20), opacity=0.30))
             if is_f:
+                for side in (-1, 1):
+                    for ox, oy, rx_s, ry_s in ((30, 120, 5.2, 4.0), (26, 132, 4.2, 3.2)):
+                        mark.append(Prim(d=ellipse_d(cx + side * ox, oy, rx_s, ry_s), fill="#9E8B4A", opacity=0.45))
                 eyes.extend(_eye(cx - 19, 114, 6.6))
                 eyes.extend(_eye(cx + 19, 114, 6.6))
+            else:
+                for ox, oy, rx_s, ry_s in ((-16, 102, 5.6, 4.2), (16, 104, 5.2, 3.8), (0, 120, 6.4, 4.6)):
+                    mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_s, ry_s), fill="#9E8B4A", opacity=0.34))
         else:
             ext = 52.0 if is_p else 42.0
             head.append(Prim(
@@ -498,8 +505,8 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
             # Subtle olive-amber cheek scute tiles behind the eye!
             for ox, oy, rx, ry in ((-16, 120, 7.0, 5.2), (-6, 130, 6.0, 4.6), (-18, 134, 5.4, 4.0)):
                 mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#9E8B4A", opacity=0.45))
-            # Friendly gently hooked chelonian beak!
-            muzzle.append(Prim(d=f"{move(cx + 22, 136)} {quad(cx + ext - 6, 135, cx + ext, 139)} {quad(cx + 32, 150, cx + 20, 145)} Z", fill=s.fur_secondary, opacity=0.88))
+            # Friendly gently hooked chelonian beak tinted cohesively to sage-olive!
+            muzzle.append(Prim(d=f"{move(cx + 22, 136)} {quad(cx + ext - 6, 135, cx + ext, 139)} {quad(cx + 32, 150, cx + 20, 145)} Z", fill="#8E9E76", opacity=0.72))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 123, 2.5, 1.8), fill=s.nose_color))
             if is_3q:
                 eyes.extend(_eye(cx - 1, 112, 6.6))
@@ -742,7 +749,7 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
     if not is_b:
         jcol = (
             "#CA988B" if sid == "highland_cow"
-            else s.fur_primary if sid in ("axolotl", "octopus", "narwhal", "stegosaurus", "pangolin")
+            else s.fur_primary if sid in ("axolotl", "octopus", "narwhal", "sea_turtle", "stegosaurus", "pangolin")
             else s.fur_secondary
         )
         muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle, jaw_col=jcol))

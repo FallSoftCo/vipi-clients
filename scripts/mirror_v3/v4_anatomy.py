@@ -17,20 +17,24 @@ from .v4_heads import _stego_plate, build_v4_head_layers
 
 
 def _hex_shell(cx: float, cy: float, rx: float, ry: float, col: str) -> list[Prim]:
-    """Sculpted hexagonal sea-turtle carapace shell with warm amber-olive scutes."""
+    """Sculpted hexagonal sea-turtle carapace shell with warm amber-olive central & lateral scutes."""
     d_outer = ellipse_d(cx, cy, rx, ry)
     prims = [
-        Prim(d=d_outer, grad=lin_grad(cx - rx, cy - ry, cx + rx, cy + ry, shift_hex(col, 0.22), col, shift_hex(col, -0.22))),
-        Prim(d=ellipse_d(cx, cy, rx * 0.80, ry * 0.80), fill=shift_hex(col, -0.14)),
+        Prim(d=d_outer, grad=lin_grad(cx - rx, cy - ry, cx + rx, cy + ry, shift_hex(col, 0.24), col, shift_hex(col, -0.22))),
+        Prim(d=ellipse_d(cx, cy, rx * 0.84, ry * 0.84), fill=shift_hex(col, -0.14)),
     ]
     for oy in (-ry * 0.42, 0.0, ry * 0.42):
-        w = rx * (0.48 if oy == 0 else 0.36)
-        h = ry * 0.20
+        w = rx * (0.44 if oy == 0 else 0.34)
+        h = ry * 0.19
         d_hex = (
             f"{move(cx - w, cy + oy)} {line(cx - w * 0.5, cy + oy - h)} {line(cx + w * 0.5, cy + oy - h)} "
             f"{line(cx + w, cy + oy)} {line(cx + w * 0.5, cy + oy + h)} {line(cx - w * 0.5, cy + oy + h)} Z"
         )
-        prims.append(Prim(d=d_hex, fill=shift_hex(col, 0.14), opacity=0.82))
+        prims.append(Prim(d=d_hex, fill=shift_hex(col, 0.16), opacity=0.86))
+    if rx >= 38.0:
+        for side in (-1, 1):
+            for oy in (-ry * 0.24, ry * 0.24):
+                prims.append(Prim(d=ellipse_d(cx + side * rx * 0.58, cy + oy, rx * 0.16, ry * 0.16), fill=shift_hex(col, 0.08), opacity=0.66))
     return prims
 
 
