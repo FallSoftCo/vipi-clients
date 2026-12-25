@@ -1560,4 +1560,30 @@
     <string name="grammar_language_label">%1$s 语法</string>
     <string name="grammar_strokes_format">%1$d 画</string>
     <string name="grammar_offline_badge">离线</string>
+
+    <string name="media_file" formatted="false">文件</string>
+    <string name="share_target_me" formatted="false">我</string>
+    <string name="share_sheet_title" formatted="false">分享到 Vipi</string>
+    <string name="share_preparing" formatted="false">正在准备…</string>
+    <string name="share_stage_failed" formatted="false">无法读取分享的内容，请重试。</string>
+    <string name="share_signed_out_prompt" formatted="false">登录 Vipi 后即可分享内容。</string>
+    <string name="share_guest_media_blocked" formatted="false">保存账号后即可分享文件或媒体。</string>
+    <string name="share_file_too_large" formatted="false">文件大小不能超过 32 MB。</string>
+    <string name="share_unsupported_file" formatted="false">此文件类型无法分享到 Vipi。</string>
+    <string name="share_items_capped_notice">仅包含前 10 个项目（已省略 %1$d 个）。</string>
+    <string name="share_rejected_items_notice">已跳过 %1$d 个不安全或无法读取的项目。</string>
+    <string name="share_search_placeholder" formatted="false">搜索联系人或群组</string>
+    <string name="share_action_browser" formatted="false">在浏览器中打开</string>
+    <string name="share_action_translate" formatted="false">翻译 / 语法</string>
+    <string name="share_action_ocr" formatted="false">识别文字 (OCR)</string>
+    <string name="share_action_send_media" formatted="false">发送媒体</string>
+    <string name="share_action_voice" formatted="false">发送语音</string>
+    <string name="share_action_custom_sound" formatted="false">用作提示音</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">发送加密文件</string>
+    <string name="share_action_import_history" formatted="false">导入备份</string>
+    <string name="share_action_import_avatar" formatted="false">导入头像包</string>
+    <string name="share_etiquette_now" formatted="false">立即发送</string>
+    <string name="share_etiquette_quiet" formatted="false">静默发送</string>
+    <string name="share_etiquette_next_open" formatted="false">下次空闲</string>
 </resources>

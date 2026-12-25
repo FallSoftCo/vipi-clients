@@ -268,7 +268,8 @@ internal fun AttachmentKind.mediaLabel() =
     when (this) {
         AttachmentKind.VIDEO -> R.string.media_video
         AttachmentKind.VOICE -> R.string.media_voice
-        else -> R.string.photo_message
+        AttachmentKind.FILE -> R.string.media_file
+        AttachmentKind.PHOTO -> R.string.photo_message
     }
 
 @Composable

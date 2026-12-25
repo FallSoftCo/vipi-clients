@@ -85,6 +85,8 @@ targets:
       - target: VipiClip
         embed: true
       - target: VipiNotificationService
+      - target: VipiShareExtension
+        embed: true
       - sdk: libz.tbd
       - package: VipiCore
       - package: WorkOS
@@ -135,6 +137,31 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLSchemes: [co.fallsoft.vipi]
             CFBundleURLName: co.fallsoft.vipi.auth
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Vipi History Backup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [co.fallsoft.vipi.history]
+          - CFBundleTypeName: Vipi Avatar Pack
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [co.fallsoft.vipi.avatarpack]
+          - CFBundleTypeName: Generic File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data, public.item]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: co.fallsoft.vipi.history
+            UTTypeDescription: Vipi Encrypted History Backup
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [vipihistory]
+          - UTTypeIdentifier: co.fallsoft.vipi.avatarpack
+            UTTypeDescription: Vipi Avatar Pack
+            UTTypeConformsTo: [public.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [vipiavatarpack]
         VipiNotificationKeyGroup: $(AppIdentifierPrefix)co.fallsoft.vipi.notification-access
         NSCameraUsageDescription: Take a photo or video to share with a friend.
         NSMicrophoneUsageDescription: Record audio for a voice message, video, or voice call.
@@ -280,6 +307,40 @@ targets:
         OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
+  VipiShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: VipiShareExtension
+        excludes: [Info.plist, VipiShareExtension.entitlements, PrivacyInfo.xcprivacy]
+      - path: VipiShareExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: VipiCore
+    info:
+      path: VipiShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Vipi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsMovieWithMaxCount: 5
+              NSExtensionActivationSupportsFileWithMaxCount: 5
+    settings:
+      base:
+        COREML_CODEGEN_LANGUAGE: None
+        PRODUCT_BUNDLE_IDENTIFIER: co.fallsoft.vipi.ShareExtension
+        CODE_SIGN_ENTITLEMENTS: VipiShareExtension/VipiShareExtension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
   VipiCryptoTests:
     type: bundle.unit-test
     platform: iOS

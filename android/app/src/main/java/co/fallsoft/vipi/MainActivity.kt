@@ -149,6 +149,31 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        if (intent.action == co.fallsoft.vipi.app.ShareReceiveActivity.ACTION_HANDLE_STAGED_SHARE) {
+            consumed = true
+            val shareId =
+                intent.getStringExtra(co.fallsoft.vipi.app.ShareReceiveActivity.EXTRA_SHARE_ID)
+            if (!shareId.isNullOrBlank()) {
+                if (deletionActive) {
+                    co.fallsoft.vipi.media.ShareInboxStorage.deleteStagedShare(
+                        noBackupFilesDir,
+                        shareId,
+                    )
+                } else {
+                    co.fallsoft.vipi.media.ShareInboxStorage.sweepExpired(noBackupFilesDir)
+                    val targetId =
+                        intent.getStringExtra(
+                            co.fallsoft.vipi.app.ShareReceiveActivity.EXTRA_TARGET_ID
+                        )
+                    if (
+                        !targetId.isNullOrBlank() &&
+                            targetId != co.fallsoft.vipi.app.ShareReceiveActivity.TARGET_ME_ID
+                    ) {
+                        model.openNotification(targetId, model.authentication.userID, null)
+                    }
+                }
+            }
+        }
         if (consumed) {
             // Mark in place rather than replacing with ACTION_MAIN so callers/ActivityScenario
             // retain the launch intent while preventing duplicate replay.

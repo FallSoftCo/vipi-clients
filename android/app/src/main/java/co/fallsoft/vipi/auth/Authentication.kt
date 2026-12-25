@@ -1071,6 +1071,12 @@ internal constructor(
                 co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(ctx)
             }
             AttachmentRepository.cleanupAllTransientCaches(ctx)
+            runCleanupStep("share_inbox_wipe") {
+                co.fallsoft.vipi.media.ShareInboxStorage.wipeAll(ctx)
+            }
+            runCleanupStep("share_shortcuts_wipe") {
+                co.fallsoft.vipi.app.ShareDirectShortcuts.clearAllShortcuts(ctx)
+            }
             runCleanupStep("voice_caption_prefs") {
                 VoiceCaptionOptInPrefs.clearForAccountErase(ctx)
             }

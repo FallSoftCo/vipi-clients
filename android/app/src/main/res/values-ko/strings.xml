@@ -1560,4 +1560,30 @@
     <string name="grammar_language_label">%1$s 문법</string>
     <string name="grammar_strokes_format">%1$d획</string>
     <string name="grammar_offline_badge">오프라인</string>
+
+    <string name="media_file" formatted="false">파일</string>
+    <string name="share_target_me" formatted="false">나</string>
+    <string name="share_sheet_title" formatted="false">Vipi로 공유</string>
+    <string name="share_preparing" formatted="false">준비 중…</string>
+    <string name="share_stage_failed" formatted="false">공유된 항목을 읽을 수 없습니다. 다시 시도하세요.</string>
+    <string name="share_signed_out_prompt" formatted="false">항목을 공유하려면 Vipi에 로그인하세요.</string>
+    <string name="share_guest_media_blocked" formatted="false">파일이나 미디어를 공유하려면 계정을 저장하세요.</string>
+    <string name="share_file_too_large" formatted="false">파일은 32MB 이하여야 합니다.</string>
+    <string name="share_unsupported_file" formatted="false">이 파일 형식은 Vipi로 공유할 수 없습니다.</string>
+    <string name="share_items_capped_notice">처음 10개 항목만 포함되었습니다(%1$d개 제외).</string>
+    <string name="share_rejected_items_notice">안전하지 않거나 읽을 수 없는 %1$d개 항목을 건너뛰었습니다.</string>
+    <string name="share_search_placeholder" formatted="false">연락처 또는 그룹 검색</string>
+    <string name="share_action_browser" formatted="false">브라우저에서 열기</string>
+    <string name="share_action_translate" formatted="false">번역 / 문법</string>
+    <string name="share_action_ocr" formatted="false">텍스트 읽기 (OCR)</string>
+    <string name="share_action_send_media" formatted="false">미디어 보내기</string>
+    <string name="share_action_voice" formatted="false">음성 메시지 보내기</string>
+    <string name="share_action_custom_sound" formatted="false">알림음으로 사용</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">암호화 파일 보내기</string>
+    <string name="share_action_import_history" formatted="false">백업 가져오기</string>
+    <string name="share_action_import_avatar" formatted="false">아바타 팩 가져오기</string>
+    <string name="share_etiquette_now" formatted="false">지금 보내기</string>
+    <string name="share_etiquette_quiet" formatted="false">조용히</string>
+    <string name="share_etiquette_next_open" formatted="false">다음 가능 시간</string>
 </resources>

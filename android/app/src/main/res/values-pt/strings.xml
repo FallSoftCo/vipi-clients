@@ -1576,4 +1576,30 @@
     <string name="grammar_language_label">Gramática de %1$s</string>
     <string name="grammar_strokes_format">%1$d traços</string>
     <string name="grammar_offline_badge">Offline</string>
+
+    <string name="media_file" formatted="false">Ficheiro</string>
+    <string name="share_target_me" formatted="false">Eu</string>
+    <string name="share_sheet_title" formatted="false">Partilhar no Vipi</string>
+    <string name="share_preparing" formatted="false">A preparar…</string>
+    <string name="share_stage_failed" formatted="false">Não foi possível ler o item partilhado. Tenta novamente.</string>
+    <string name="share_signed_out_prompt" formatted="false">Inicia sessão no Vipi para partilhar itens.</string>
+    <string name="share_guest_media_blocked" formatted="false">Guarda a tua conta para partilhar ficheiros ou multimédia.</string>
+    <string name="share_file_too_large" formatted="false">Os ficheiros têm de ter 32 MB ou menos.</string>
+    <string name="share_unsupported_file" formatted="false">Este tipo de ficheiro não pode ser partilhado no Vipi.</string>
+    <string name="share_items_capped_notice">Apenas os primeiros 10 itens foram incluídos (%1$d omitidos).</string>
+    <string name="share_rejected_items_notice">%1$d item(ns) inseguro(s) ou ilegível(is) ignorado(s).</string>
+    <string name="share_search_placeholder" formatted="false">Procurar contactos ou grupos</string>
+    <string name="share_action_browser" formatted="false">Abrir no navegador</string>
+    <string name="share_action_translate" formatted="false">Traduzir / Gramática</string>
+    <string name="share_action_ocr" formatted="false">Ler texto (OCR)</string>
+    <string name="share_action_send_media" formatted="false">Enviar multimédia</string>
+    <string name="share_action_voice" formatted="false">Enviar nota de voz</string>
+    <string name="share_action_custom_sound" formatted="false">Usar como som</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">Enviar ficheiro encriptado</string>
+    <string name="share_action_import_history" formatted="false">Importar cópia de segurança</string>
+    <string name="share_action_import_avatar" formatted="false">Importar pacote de avatares</string>
+    <string name="share_etiquette_now" formatted="false">Enviar agora</string>
+    <string name="share_etiquette_quiet" formatted="false">Em silêncio</string>
+    <string name="share_etiquette_next_open" formatted="false">Próxima abertura</string>
 </resources>

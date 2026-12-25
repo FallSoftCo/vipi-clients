@@ -1576,4 +1576,30 @@
     <string name="grammar_language_label">%1$s-Grammatik</string>
     <string name="grammar_strokes_format">%1$d Striche</string>
     <string name="grammar_offline_badge">Offline</string>
+
+    <string name="media_file" formatted="false">Datei</string>
+    <string name="share_target_me" formatted="false">Ich</string>
+    <string name="share_sheet_title" formatted="false">Mit Vipi teilen</string>
+    <string name="share_preparing" formatted="false">Wird vorbereitet…</string>
+    <string name="share_stage_failed" formatted="false">Das geteilte Element konnte nicht gelesen werden. Versuche es erneut.</string>
+    <string name="share_signed_out_prompt" formatted="false">Melde dich bei Vipi an, um Elemente zu teilen.</string>
+    <string name="share_guest_media_blocked" formatted="false">Speichere dein Konto, um Dateien oder Medien zu teilen.</string>
+    <string name="share_file_too_large" formatted="false">Dateien dürfen höchstens 32 MB groß sein.</string>
+    <string name="share_unsupported_file" formatted="false">Dieser Dateityp kann nicht mit Vipi geteilt werden.</string>
+    <string name="share_items_capped_notice">Nur die ersten 10 Elemente wurden übernommen (%1$d ausgelassen).</string>
+    <string name="share_rejected_items_notice">%1$d unsichere(s) oder nicht lesbare(s) Element(e) übersprungen.</string>
+    <string name="share_search_placeholder" formatted="false">Kontakte oder Gruppen suchen</string>
+    <string name="share_action_browser" formatted="false">Im Browser öffnen</string>
+    <string name="share_action_translate" formatted="false">Übersetzen / Grammatik</string>
+    <string name="share_action_ocr" formatted="false">Text erkennen (OCR)</string>
+    <string name="share_action_send_media" formatted="false">Medien senden</string>
+    <string name="share_action_voice" formatted="false">Sprachnachricht senden</string>
+    <string name="share_action_custom_sound" formatted="false">Als Ton verwenden</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">Verschlüsselte Datei senden</string>
+    <string name="share_action_import_history" formatted="false">Backup importieren</string>
+    <string name="share_action_import_avatar" formatted="false">Avatar-Paket importieren</string>
+    <string name="share_etiquette_now" formatted="false">Jetzt senden</string>
+    <string name="share_etiquette_quiet" formatted="false">Leise</string>
+    <string name="share_etiquette_next_open" formatted="false">Nächste freie Zeit</string>
 </resources>

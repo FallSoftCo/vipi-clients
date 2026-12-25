@@ -1560,4 +1560,30 @@
     <string name="grammar_language_label">%1$s文法</string>
     <string name="grammar_strokes_format">%1$d画</string>
     <string name="grammar_offline_badge">オフライン</string>
+
+    <string name="media_file" formatted="false">ファイル</string>
+    <string name="share_target_me" formatted="false">自分</string>
+    <string name="share_sheet_title" formatted="false">Vipiで共有</string>
+    <string name="share_preparing" formatted="false">準備中…</string>
+    <string name="share_stage_failed" formatted="false">共有された項目を読み込めませんでした。もう一度お試しください。</string>
+    <string name="share_signed_out_prompt" formatted="false">項目を共有するにはVipiにサインインしてください。</string>
+    <string name="share_guest_media_blocked" formatted="false">ファイルやメディアを共有するにはアカウントを保存してください。</string>
+    <string name="share_file_too_large" formatted="false">ファイルは32 MB以下にしてください。</string>
+    <string name="share_unsupported_file" formatted="false">このファイル形式はVipiで共有できません。</string>
+    <string name="share_items_capped_notice">最初の10件のみ含まれました（%1$d件は除外）。</string>
+    <string name="share_rejected_items_notice">安全でないか読み込めない%1$d件をスキップしました。</string>
+    <string name="share_search_placeholder" formatted="false">連絡先やグループを検索</string>
+    <string name="share_action_browser" formatted="false">ブラウザで開く</string>
+    <string name="share_action_translate" formatted="false">翻訳 / 文法</string>
+    <string name="share_action_ocr" formatted="false">テキストを読み取る (OCR)</string>
+    <string name="share_action_send_media" formatted="false">メディアを送信</string>
+    <string name="share_action_voice" formatted="false">ボイスノートを送信</string>
+    <string name="share_action_custom_sound" formatted="false">通知音として使う</string>
+    <string name="share_action_wayfind" formatted="false">Wayfind</string>
+    <string name="share_action_encrypted_file" formatted="false">暗号化ファイルを送信</string>
+    <string name="share_action_import_history" formatted="false">バックアップを読み込む</string>
+    <string name="share_action_import_avatar" formatted="false">アバターパックを読み込む</string>
+    <string name="share_etiquette_now" formatted="false">今すぐ送信</string>
+    <string name="share_etiquette_quiet" formatted="false">サイレント</string>
+    <string name="share_etiquette_next_open" formatted="false">次の空き時間</string>
 </resources>
