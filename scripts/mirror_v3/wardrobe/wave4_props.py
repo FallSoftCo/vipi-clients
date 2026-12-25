@@ -258,12 +258,78 @@ def fit_film_camera(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_boba_tea(s: SpeciesSpec) -> SpeciesFit:
+    """#26 Boba Milk Tea — clear domed cup with brown-sugar tiger stripes, pearls & wide straw (0 strokes!)."""
+    hx, hy = hand_anchor(s)
+    # Seat cup flush against right paw/wingtip/tentacle across both v3 and v4 rigs
+    is_v4 = s.species_id in V4_IDS
+    bcx = hx - (4.5 if is_v4 else -0.5)
+    bcy = hy - (8.0 if is_v4 else 4.0)
+    tw, bw, ch = 12.2, 8.8, 30.0
+    top_y, bot_y = bcy - ch * 0.5, bcy + ch * 0.5
+    cup_d = (
+        f"{move(bcx - tw, top_y)} {line(bcx + tw, top_y)} "
+        f"{line(bcx + bw, bot_y - 2.2)} {quad(bcx + bw, bot_y, bcx + bw - 2.5, bot_y)} "
+        f"{line(bcx - bw + 2.5, bot_y)} {quad(bcx - bw, bot_y, bcx - bw, bot_y - 2.2)} Z"
+    )
+    # Tilted wide boba straw (0 strokes!) with lower segment faintly visible inside cup
+    straw_top = (
+        f"{move(bcx + 4.8, top_y - 21.5)} {line(bcx + 9.2, top_y - 20.5)} "
+        f"{line(bcx + 4.8, top_y - 4.0)} {line(bcx + 0.4, top_y - 5.0)} Z"
+    )
+    straw_in = (
+        f"{move(bcx + 0.4, top_y - 5.0)} {line(bcx + 4.8, top_y - 4.0)} "
+        f"{line(bcx - 1.0, bot_y - 3.0)} {line(bcx - 5.0, bot_y - 4.0)} Z"
+    )
+    # Creamy milk-foam top band + caramel brown-sugar tiger stripes sweeping inside glass wall
+    foam_d = f"{move(bcx - tw + 0.6, top_y + 1.0)} {line(bcx + tw - 0.6, top_y + 1.0)} {line(bcx + tw - 1.2, top_y + 7.2)} {quad(bcx, top_y + 9.2, bcx - tw + 1.2, top_y + 7.2)} Z"
+    stripe_l = (
+        f"{move(bcx - tw + 1.0, top_y + 5.0)} {cubic(bcx - 5.0, top_y + 9.5, bcx - 7.5, bot_y - 12.0, bcx - 2.0, bot_y - 7.0)} "
+        f"{line(bcx - bw + 0.5, bot_y - 3.0)} {line(bcx - tw + 0.4, top_y + 11.0)} Z"
+    )
+    stripe_r = (
+        f"{move(bcx + tw - 1.2, top_y + 8.0)} {cubic(bcx + 4.5, top_y + 11.0, bcx + 6.5, bot_y - 10.0, bcx + 1.5, bot_y - 4.5)} "
+        f"{line(bcx + bw - 0.5, bot_y - 2.5)} {line(bcx + tw - 0.4, top_y + 15.0)} Z"
+    )
+    # Glossy chewy espresso tapioca pearls nestled along cup base
+    pearl_pts = [
+        (-5.6, -3.2), (-1.9, -2.5), (1.9, -2.8), (5.5, -3.4),
+        (-3.6, -6.5), (0.4, -6.2), (4.0, -6.8),
+    ]
+    pearls_d = " ".join(ellipse_d(bcx + dx, bot_y + dy, 2.25, 2.25) for dx, dy in pearl_pts)
+    glints_d = " ".join(ellipse_d(bcx + dx - 0.7, bot_y + dy - 0.7, 0.72, 0.62) for dx, dy in pearl_pts)
+    # Domed clear lid & specular sheen
+    dome_d = f"{move(bcx - tw - 1.0, top_y)} {cubic(bcx - tw - 1.0, top_y - 13.5, bcx + tw + 1.0, top_y - 13.5, bcx + tw + 1.0, top_y)} Z"
+    lid_hi = f"{move(bcx - tw + 2.5, top_y - 2.0)} {cubic(bcx - 8.5, top_y - 9.5, bcx - 2.0, top_y - 10.0, bcx - 0.8, top_y - 8.0)} {quad(bcx - 6.0, top_y - 6.8, bcx - tw + 4.8, top_y - 2.0)} Z"
+    cup_hi = f"{move(bcx - tw + 2.4, top_y + 3.0)} {line(bcx - tw + 4.4, top_y + 3.0)} {line(bcx - bw + 3.4, bot_y - 9.0)} {line(bcx - bw + 1.6, bot_y - 9.0)} Z"
+    # Floating ice cubes
+    ice_d = f"{rounded_rect_d(bcx - 7.8, top_y + 2.2, 6.2, 5.4, 1.3)} {rounded_rect_d(bcx + 1.2, top_y + 3.6, 5.8, 5.0, 1.2)}"
+    return SpeciesFit(paths=[
+        Prim(d=straw_top, grad=lin_grad(bcx + 2, top_y - 22, bcx + 9, top_y - 5, "#D97C63", "#A4493A")),
+        Prim(d=cup_d, grad=lin_grad(bcx - tw, top_y, bcx + tw, bot_y, "#FAF0DC", "#E4C193", "#B9854E")),
+        Prim(d=foam_d, fill="#FFF8EA", opacity=0.66),
+        Prim(d=straw_in, fill="#B85C48", opacity=0.38),
+        Prim(d=stripe_l, fill="#703C1E", opacity=0.58),
+        Prim(d=stripe_r, fill="#633219", opacity=0.52),
+        Prim(d=ice_d, fill="#FFFBF2", opacity=0.56),
+        Prim(d=pearls_d, fill="#2F1B24"),
+        Prim(d=glints_d, fill="#FFFFFF", opacity=0.58),
+        Prim(d=rounded_rect_d(bcx - bw + 0.8, bot_y - 1.6, (bw - 0.8) * 2.0, 1.8, 0.9), fill="#6B4A35", opacity=0.45),
+        Prim(d=cup_hi, fill="#FFFFFF", opacity=0.48),
+        Prim(d=dome_d, grad=lin_grad(bcx - tw, top_y - 12, bcx + tw, top_y, "#FFFFFF", "#DCEBF2"), opacity=0.62),
+        Prim(d=lid_hi, fill="#FFFFFF", opacity=0.72),
+        Prim(d=rounded_rect_d(bcx - tw - 1.6, top_y - 1.6, (tw + 1.6) * 2.0, 3.4, 1.6), grad=lin_grad(bcx - tw, top_y - 2, bcx + tw, top_y + 2, "#FFFFFF", "#CBD8E0")),
+        Prim(d=ellipse_d(bcx + 2.6, top_y - 5.2, 2.7, 1.1), fill="#5D372E", opacity=0.45),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
         ("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), 130, "urban", fit_cat_eye_glasses),
         ("acoustic_guitar", "Acoustic Guitar", "prop_hand", "torso", (156, 224), 160, "universal", fit_acoustic_guitar),
         ("film_camera", "Film Camera", "prop_hand", "torso", (132, 210), 160, "urban", fit_film_camera),
+        ("boba_tea", "Boba Milk Tea", "prop_hand", "prop_right", (174, 216), 160, "urban", fit_boba_tea),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
