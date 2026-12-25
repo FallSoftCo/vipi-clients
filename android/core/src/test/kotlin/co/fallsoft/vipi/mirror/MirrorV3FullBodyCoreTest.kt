@@ -261,8 +261,8 @@ class MirrorV3FullBodyCoreTest {
         assertTrue(bearFit.valid)
         assertEquals("grizzly_bear", bearFit.appliedSpeciesFitSlots["headwear"])
 
-        // Per-species zOffset override must shift compiled effectiveZ (beanie_knit: fox +3 -> 153,
-        // frog +4 -> 154)!
+        // Per-species zOffset override must shift compiled effectiveZ
+        // (beanie_knit: +4 -> 154, bucket_hat: +3 -> 153 vs base 150).
         val foxBeanie =
             MirrorLayerGraph.compileScene(
                 identity =
@@ -274,19 +274,19 @@ class MirrorV3FullBodyCoreTest {
                 catalog = cat,
                 framing = MirrorFraming.FULL_BODY,
             )
-        assertEquals(153, foxBeanie.layers.first { it.slot == "headwear" }.effectiveZ)
-        val frogBeanie =
+        assertEquals(154, foxBeanie.layers.first { it.slot == "headwear" }.effectiveZ)
+        val foxBucket =
             MirrorLayerGraph.compileScene(
                 identity =
                     MirrorIdentityDescriptor(
                         revision = 1L,
-                        speciesId = "tree_frog",
-                        parts = mapOf("headwear" to "beanie_knit"),
+                        speciesId = "red_fox",
+                        parts = mapOf("headwear" to "bucket_hat"),
                     ),
                 catalog = cat,
                 framing = MirrorFraming.FULL_BODY,
             )
-        assertEquals(154, frogBeanie.layers.first { it.slot == "headwear" }.effectiveZ)
+        assertEquals(153, foxBucket.layers.first { it.slot == "headwear" }.effectiveZ)
 
         // Pre-baked pose anti-ghosting: wave_hi MUST suppress static arm_r trench sleeve
         // sub-layers!

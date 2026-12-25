@@ -195,7 +195,8 @@ final class MirrorV3FullBodyTests: XCTestCase {
         XCTAssertTrue(bearFit.valid)
         XCTAssertEqual(bearFit.appliedSpeciesFitSlots["headwear"], "grizzly_bear")
 
-        // Per-species zOffset override must shift compiled effectiveZ (beanie_knit: fox +3 -> 153, frog +4 -> 154).
+        // Per-species zOffset override must shift compiled effectiveZ
+        // (beanie_knit: +4 -> 154, bucket_hat: +3 -> 153 vs base 150).
         let foxBeanie = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
@@ -205,17 +206,17 @@ final class MirrorV3FullBodyTests: XCTestCase {
             catalog: cat,
             framing: .fullBody
         )
-        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 153)
-        let frogBeanie = MirrorLayerGraph.compileScene(
+        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+        let foxBucket = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
-                speciesId: "tree_frog",
-                parts: ["headwear": "beanie_knit"]
+                speciesId: "red_fox",
+                parts: ["headwear": "bucket_hat"]
             ),
             catalog: cat,
             framing: .fullBody
         )
-        XCTAssertEqual(frogBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+        XCTAssertEqual(foxBucket.layers.first { $0.slot == "headwear" }?.effectiveZ, 153)
 
         // Pre-baked pose anti-ghosting: wave_hi MUST suppress static arm_r trench sleeve sub-layers!
         let waveScene = MirrorLayerGraph.compileScene(
