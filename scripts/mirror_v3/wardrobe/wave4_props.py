@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
 from ..species_registry import SpeciesSpec
@@ -114,10 +116,93 @@ def fit_cat_eye_glasses(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_acoustic_guitar(s: SpeciesSpec) -> SpeciesFit:
+    """#24 Acoustic Guitar — honey-spruce dreadnought slung across torso with strap & tuning pegs (0 strokes!)."""
+    cx = 128.0
+    gcx = cx + 8.0
+    gcy = max(s.waist_y - 3.0, s.shoulder_y + 42.0)
+    ang = math.radians(-28.0)
+    ca, sa = math.cos(ang), math.sin(ang)
+    sc = 1.12
+
+    def p(lx: float, ly: float) -> tuple[float, float]:
+        # Local +x points along guitar neck (up-right at -28 deg)
+        sx_l, sy_l = lx * sc, ly * sc
+        return gcx + sx_l * ca - sy_l * sa, gcy + sx_l * sa + sy_l * ca
+
+    def rrect(x0: float, y0: float, x1: float, y1: float) -> str:
+        return f"{move(*p(x0, y0))} {line(*p(x1, y0))} {line(*p(x1, y1))} {line(*p(x0, y1))} Z"
+
+    # Authentic figure-8 dreadnought outline (lower bout at -x, upper bout at +x)
+    def body_path(dx_d: float = 0.0, dy_d: float = 0.0) -> str:
+        def q(lx: float, ly: float) -> tuple[float, float]:
+            px, py = p(lx, ly)
+            return px + dx_d, py + dy_d
+        return (
+            f"{move(*q(-28, 0))} "
+            f"{cubic(*q(-28, -20), *q(-10, -21), *q(-2, -14))} "
+            f"{cubic(*q(4, -10), *q(14, -16), *q(22, -12))} "
+            f"{cubic(*q(26, -8), *q(26, 8), *q(22, 12))} "
+            f"{cubic(*q(14, 16), *q(4, 10), *q(-2, 14))} "
+            f"{cubic(*q(-10, 21), *q(-28, 20), *q(-28, 0))} Z"
+        )
+
+    hi, mid, lo, rim = "#F5C478", "#D48A3E", "#9E5522", "#522C16"
+    dark, cream, leather = "#3B2219", "#F8F0E2", "#6E3B25"
+    # Woven guitar strap gently curved over left shoulder collarbone with leather end-tab
+    sx0 = cx - max(12.5, min(s.neck_hw + 0.5, s.shoulder_hw * 0.46))
+    sy0 = s.neck_y + 1.5
+    p_end = p(-21.0, -7.0)
+    mx, my = (sx0 + p_end[0]) * 0.5 - 3.5, (sy0 + p_end[1]) * 0.5
+    strap_d = (
+        f"{move(sx0 - 2.6, sy0 - 1.4)} {quad(mx - 2.8, my, p_end[0] - 2.8, p_end[1] - 1.4)} "
+        f"{line(p_end[0] + 2.8, p_end[1] + 1.6)} {quad(mx + 2.8, my, sx0 + 2.6, sy0 + 1.4)} Z"
+    )
+    tab_d = rrect(-25.0, -9.5, -18.0, -3.5)
+    # Soft gouache upper-left spruce highlight crescent on lower bout
+    spruce_hi = (
+        f"{move(*p(-22.5, -6.5))} {cubic(*p(-21.0, -16.0), *p(-9.0, -16.5), *p(-4.0, -11.5))} "
+        f"{cubic(*p(-10.0, -13.0), *p(-18.0, -12.0), *p(-20.5, -5.5))} Z"
+    )
+    sh_c = p(6.0, 0.0)
+    fret_marks = " ".join(rrect(fx, -2.9, fx + 0.8, 2.9) for fx in (28.0, 35.0, 42.0, 49.0, 53.6))
+    strings_d = " ".join(rrect(-11.5, sy_s - 0.25, 55.2, sy_s + 0.25) for sy_s in (-1.9, -0.6, 0.6, 1.9))
+    pegs = " ".join(
+        ellipse_d(*p(px_l, py_l), 1.65, 1.65)
+        for px_l in (57.2, 61.8, 66.4)
+        for py_l in (-5.6, 5.6)
+    )
+    # Teardrop tortoiseshell pickguard nestled beneath soundhole
+    pg_d = f"{move(*p(8, 5))} {cubic(*p(4, 12.5), *p(-6, 13.5), *p(-10, 6))} {cubic(*p(-4, 5), *p(2, 4), *p(8, 5))} Z"
+    return SpeciesFit(paths=[
+        Prim(d=strap_d, fill="#556F65", bone_id="torso"),
+        Prim(d=tab_d, fill=leather, bone_id="torso"),
+        Prim(d=body_path(2.6, 4.8), fill="#2A1922", opacity=0.20, bone_id="torso"),
+        Prim(d=body_path(2.4, 3.6), fill=rim, bone_id="torso"),
+        Prim(d=body_path(0.0, 0.0), grad=lin_grad(*p(-22, -18), *p(22, 18), hi, mid, lo), bone_id="torso"),
+        Prim(d=spruce_hi, fill=CREAM_HI, opacity=0.34, bone_id="torso"),
+        Prim(d=pg_d, fill="#5A261D", opacity=0.92, bone_id="torso"),
+        Prim(d=ellipse_d(sh_c[0], sh_c[1], 8.2, 8.2), fill=cream, bone_id="torso"),
+        Prim(d=ellipse_d(sh_c[0], sh_c[1], 6.4, 6.4), fill="#C97E38", bone_id="torso"),
+        Prim(d=ellipse_d(sh_c[0], sh_c[1], 5.6, 5.6), fill=dark, bone_id="torso"),
+        # Bridge, ivory saddle & endpin
+        Prim(d=rrect(-14.5, -8.2, -9.8, 8.2), fill=dark, bone_id="torso"),
+        Prim(d=rrect(-13.0, -6.0, -11.6, 6.0), fill=cream, bone_id="torso"),
+        Prim(d=ellipse_d(*p(-28.4, 0.0), 1.5, 1.5), fill=cream, bone_id="torso"),
+        # Mahogany neck, fretboard, nut, fret bars, strings & headstock with nickel tuning pegs
+        Prim(d=rrect(16.0, -3.5, 55.0, 3.5), fill=dark, bone_id="torso"),
+        Prim(d=fret_marks, fill=cream, opacity=0.45, bone_id="torso"),
+        Prim(d=strings_d, fill=cream, opacity=0.66, bone_id="torso"),
+        Prim(d=rrect(54.2, -4.8, 69.0, 4.8), grad=lin_grad(*p(54, -4), *p(69, 4), "#6E4029", dark), bone_id="torso"),
+        Prim(d=pegs, fill="#E5DFD5", bone_id="torso"),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
         ("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), 130, "urban", fit_cat_eye_glasses),
+        ("acoustic_guitar", "Acoustic Guitar", "prop_hand", "torso", (156, 224), 160, "universal", fit_acoustic_guitar),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
