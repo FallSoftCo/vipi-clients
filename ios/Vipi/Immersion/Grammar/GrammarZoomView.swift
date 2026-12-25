@@ -157,9 +157,14 @@ enum GrammarLanguageDetector {
         return nil
     }
 
+    private static let nepaliDistinctSubstrings = ["तपाईं", "तपाईँ", "हुनुहुन्छ", "छैन", "गर्छु", "गर्नु"]
+
     private static func detectDevanagariLanguage(
         _ trimmed: String, preferred: GrammarLanguage?
     ) -> ScriptDetectionResult {
+        if nepaliDistinctSubstrings.contains(where: { trimmed.contains($0) }) {
+            return .unsupportedNonLatin
+        }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
         let domCode = recognizer.dominantLanguage.map { LocalLanguageCatalog.canonicalCode($0.rawValue) }

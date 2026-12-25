@@ -189,6 +189,19 @@ class GrammarHardwareDeviceTest {
                 "gl",
                 "ga",
                 "cy",
+                "th",
+                "bn",
+                "ta",
+                "te",
+                "mr",
+                "gu",
+                "kn",
+                "ml",
+                "ka",
+                "ug",
+                "eo",
+                "ht",
+                "mt",
             )
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val vectorFileName =
@@ -222,6 +235,14 @@ class GrammarHardwareDeviceTest {
                     "ms" -> "grammar/malay-grammar-vectors-v1.json"
                     "vi" -> "grammar/vietnamese-grammar-vectors-v1.json"
                     "tl" -> "grammar/tagalog-grammar-vectors-v1.json"
+                    "th" -> "grammar/thai-grammar-vectors-v1.json"
+                    "bn" -> "grammar/bengali-grammar-vectors-v1.json"
+                    "ta" -> "grammar/tamil-grammar-vectors-v1.json"
+                    "te" -> "grammar/telugu-grammar-vectors-v1.json"
+                    "mr" -> "grammar/marathi-grammar-vectors-v1.json"
+                    "gu" -> "grammar/gujarati-grammar-vectors-v1.json"
+                    "kn" -> "grammar/kannada-grammar-vectors-v1.json"
+                    "ml" -> "grammar/malayalam-grammar-vectors-v1.json"
                     else -> "grammar/$lang-grammar-vectors-v1.json"
                 }
             val file =
@@ -347,7 +368,7 @@ class GrammarHardwareDeviceTest {
             }
         }
         val totalManifestVectors =
-            309 // 104 Wave 1-3 + 65 Wave 4 + 71 Wave 4C/5 + 69 Wave 6 (6x4 SEA + 5x9 W7A/B)
+            382 // 104 Wave 1-3 + 65 Wave 4 + 71 Wave 4C/5 + 69 Wave 6 + 73 Wave 7 (6x8 + 5x5)
         val sevenVectorLangs = setOf("en", "it", "nl", "pl", "uk", "sv", "el")
         val fiveVectorLangs =
             setOf(
@@ -367,6 +388,11 @@ class GrammarHardwareDeviceTest {
                 "gl",
                 "ga",
                 "cy",
+                "ka",
+                "ug",
+                "eo",
+                "ht",
+                "mt",
             )
         val skippedVectorCount = skippedPreUploadLangs.sumOf {
             when (it) {
