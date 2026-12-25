@@ -293,21 +293,121 @@ def _brooklyn_brownstone_stoop() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _mews_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    if is_lit:
+        b.pendant_lamp(x + w * 0.5, y + 0.8, h * 0.24, "#30242A", is_lit=True)
+        b.poly([(x + 0.8, y + 0.8), (x + w * 0.26, y + 0.8), (x + w * 0.14, y + h * 0.88), (x + 0.8, y + h * 0.88)], "#5E7C7E", a=0.52, is_lit=True)
+        b.poly([(x + w - 0.8, y + 0.8), (x + w * 0.74, y + 0.8), (x + w * 0.86, y + h * 0.88), (x + w - 0.8, y + h * 0.88)], "#5E7C7E", a=0.52, is_lit=True)
+    # Classic 6-over-6 white Georgian glazing bars
+    for is_f in (True,):
+        b.rect(x + w * 0.5 - 0.55, y + 0.6, 1.1, h - 1.2, "#F4F0E8", a=0.92, is_lit=is_lit)
+        b.rect(x + 0.6, y + h * 0.36, w - 1.2, 1.0, "#F4F0E8", a=0.88, is_lit=is_lit)
+        b.rect(x + 0.6, y + h * 0.68, w - 1.2, 1.0, "#F4F0E8", a=0.88, is_lit=is_lit)
+
+
 def _london_mews_house() -> dict[str, Any]:
     b = BuildingCanvas("london_mews_house", "London Mews", "regional", ["urban", "suburban"], "GB", "home")
-    b.poly([(36, 62), (48, 42), (132, 42), (128, 62)], lit("#4C5462"))
-    b.poly([(128, 62), (132, 42), (154, 42), (166, 62)], shade("#343A46"))
-    b.two_plane_wall(40, 62, 88, 34, GROUND_Y - 62, "#92B8BE", texture="brick", seed=29)
-    b.eaves_shadow(40, 62, 122, 6)
-    b.cutout_window(50, 74, 22, 26, flowerbox=True)
-    b.cutout_window(94, 74, 22, 26, flowerbox=True)
-    # White arched coach-house carriage doors
-    b.arch(48, 118, 42, 54, "#F8F6F0")
-    b.rect(68.2, 120, 1.6, 52, "#C8C2B8")
-    b.arch(98, 126, 22, 46, "#3C5862")
-    b.ellipse(114, 148, 2.2, 2.2, "#D9B266")
-    b.brass_sconce(94, 124, 3.5)
-    b.foliage(36, 160, 12, 11, "#3E6248", "#649062", "#9EBC84", blossom="#E89CB4")
+    # Tall London brick chimney stack with twin terracotta chimney pots & woodsmoke
+    b.rect(120, 26, 14, 24, "#9A5B48")
+    b.rect(118.6, 24.4, 16.8, 3.0, "#704236", rx=0.6)
+    for px in (122.4, 128.4):
+        b.rect(px, 19.2, 3.6, 5.4, "#B86446", rx=0.5)
+        b.rect(px - 0.5, 18.6, 4.6, 1.2, "#D27E5A")
+    b.steam(127, 17.5, 0.80)
+    # Welsh slate mansard roof w/ slope-clipped shingle courses & lead ridge cap
+    b.poly([(34, 62), (46, 38), (134, 38), (130, 62)], grad=lin_grad(46, 38, 130, 62, "#545E6E", "#38404E"))
+    b.poly([(130, 62), (134, 38), (154, 38), (166, 62)], shade("#2C323E", 0.30))
+    b.tile_roof_courses(46, 134, 38, 34, 130, 62, "#464F5E", rows=3)
+    b.rect(45, 36.8, 110, 2.6, "#8892A2", rx=0.8)
+    # Two charming gabled dormer windows tucked cleanly inside Welsh slate mansard
+    for dx in (56, 98):
+        b.poly([(dx - 2, 48), (dx + 9, 39.2), (dx + 20, 48)], "#4A5262")
+        b.poly([(dx, 48), (dx + 9, 41.2), (dx + 18, 48)], "#F4EFE6")
+        b.rect(dx + 1, 48, 16, 11.2, "#F2EDE4")
+        b.rect(dx + 3.2, 49.4, 11.6, 8.8, "#3C5062")
+        b.rect(dx + 3.6, 49.8, 10.8, 8.0, grad=lin_grad(dx + 3, 49, dx + 3, 58, "#FFF2C0", "#EA9B42"), a=0.88, is_lit=True)
+        for is_l in (False, True):
+            b.rect(dx + 8.6, 49.4, 0.9, 8.8, "#F4F0E8", is_lit=is_l)
+            b.rect(dx + 3.2, 53.6, 11.6, 0.9, "#F4F0E8", is_lit=is_l)
+    # Soft duck-egg painted brick facade + darker shaded return wall
+    b.two_plane_wall(40, 62, 90, 32, GROUND_Y - 62, "#8BB2B9", texture="brick", plinth=False, seed=29)
+    # Crisp white Georgian cornice & dentils + cast facade shadow
+    b.cornice_dentils(37, 59, 128, 5.2, "#F2EDE4", hi="#FFFFFF", shadow_col="#262E38", step=6.5, side_split_x=130)
+    b.eaves_shadow(40, 64, 122, 6)
+    # Subtle white corner quoin blocks along left facade edge
+    for qy in range(69, 160, 12):
+        b.rect(39.4, qy, 4.6 if (qy // 12) % 2 == 0 else 3.2, 6.0, "#EFEAE0", a=0.72, rx=0.4)
+    # Cobbled mews plinth course
+    b.rect(39, 164, 91, 8, "#7D7A7E")
+    b.rect(130, 164, 32, 8, "#58565C")
+    for cx in range(41, 128, 9):
+        b.rect(cx, 165.4, 7.2, 4.8, "#949094" if (cx // 9) % 2 == 0 else "#6E6C72", rx=1.2)
+    # Twin upper Georgian sash windows w/ white mullions, backlit interiors & pink geranium boxes
+    for wx in (50, 95):
+        b.cutout_window(
+            wx, 75, 22, 26, mullions=False, flowerbox=True, day_tint="#445C6C",
+            lintel_col="#F2EDE4", sill_col="#F2EDE4", frame_col="#F4F0E8",
+            interior=_mews_interior,
+        )
+    # Side return cottage window for 3D mews depth
+    b.rect(141, 75, 11, 22, "#2A343E", a=0.52, rx=0.6)
+    b.rect(142, 76, 9, 20, "#344858", rx=0.5)
+    b.rect(142.8, 76.8, 7.4, 18.4, grad=lin_grad(142, 76, 142, 95, "#F6D48A", "#C87A38"), a=0.66, is_lit=True)
+    for is_l in (False, True):
+        b.rect(142, 85.4, 9, 1.0, "#DCD7CE", is_lit=is_l)
+    b.rect(140.5, 95.8, 12, 2.0, "#DCD7CE", rx=0.4)
+    # Iconic glossy ivory-white coach-house double carriage doors w/ black strap hinges
+    b.arch(47, 116, 44, 56, "#E6E0D4")
+    b.arch(49.5, 118.5, 39, 53.5, "#F8F6F0")
+    b.rect(68.3, 120, 1.4, 52, "#BCB6AA")
+    for vx in (53.5, 58.2, 63.0, 73.2, 78.0, 82.8):
+        b.rect(vx, 128, 0.8, 42, "#DDD7CC", a=0.68)
+    # Raised coach-door recessed bottom panels
+    for px in (52, 71.5):
+        b.rect(px, 148, 14.5, 17, "#EAE5DA", rx=0.6)
+        b.rect(px + 1.0, 149, 12.5, 15, "#F8F6F0", rx=0.4)
+    # Sleek black iron carriage strap hinges w/ brass bolt tips & twin ring handles
+    for hy in (138, 158):
+        b.rect(49.6, hy, 9.0, 1.3, "#2C2E34", rx=0.4)
+        b.rect(79.4, hy, 9.0, 1.3, "#2C2E34", rx=0.4)
+        b.ellipse(57.2, hy + 0.65, 0.6, 0.6, "#5C5E64")
+        b.ellipse(80.8, hy + 0.65, 0.6, 0.6, "#5C5E64")
+    b.ellipse(65.4, 145, 1.6, 1.6, "#D4AE5E")
+    b.ellipse(72.6, 145, 1.6, 1.6, "#D4AE5E")
+    # Glossy British deep-teal pedestrian door w/ white surround & semicircular fanlight
+    b.arch(97, 121, 26, 51, "#F2EDE4")
+    b.arch(99.5, 123.5, 21, 48.5, "#1E4B52")
+    # Glowing fanlight transom clipped cleanly above white rail
+    b.arch(101.2, 125.2, 17.6, 10.6, grad=lin_grad(101, 125, 101, 136, "#466276", "#6A8696"))
+    b.arch(101.2, 125.2, 17.6, 10.6, grad=lin_grad(101, 125, 101, 136, "#FFF2C0", "#EA9B42"), a=0.92, is_lit=True)
+    for is_l in (False, True):
+        b.beam(110, 135.4, 102, 129, 0.9, "#F2EDE4", is_lit=is_l)
+        b.beam(110, 135.4, 110, 125.6, 0.9, "#F2EDE4", is_lit=is_l)
+        b.beam(110, 135.4, 118, 129, 0.9, "#F2EDE4", is_lit=is_l)
+        b.rect(100, 135.4, 20, 1.8, "#F2EDE4", is_lit=is_l)
+    # Recessed door panels, brass knocker, letterbox slot & stone doorstep
+    b.rect(102.6, 140, 6.2, 12, "#16383E", rx=0.5)
+    b.rect(111.2, 140, 6.2, 12, "#16383E", rx=0.5)
+    b.rect(102.6, 155.5, 14.8, 12, "#16383E", rx=0.5)
+    b.rect(107.6, 158.6, 4.8, 1.6, "#E2BE66", rx=0.4)
+    b.ellipse(110.0, 146.0, 1.2, 1.2, "#E6C26A")
+    b.ellipse(116.8, 151.6, 1.2, 1.2, "#E6C26A")
+    b.rect(96, 168.6, 28, 3.4, "#ECE6DA", rx=0.5)
+    b.rect(96, 168.6, 28, 1.0, "#FFFFFF", a=0.72)
+    # Twin black cast-iron carriage lanterns flanking coach/pedestrian doors
+    for lx in (94, 44):
+        b.glow_halo(lx, 122, 13, "#FFE49E", "#E88E38", 0.44)
+        b.rect(lx - 0.8, 117.6, 1.6, 3.0, "#24242A")
+        b.poly([(lx - 2.6, 120.2), (lx + 2.6, 120.2), (lx + 2.0, 125.0), (lx - 2.0, 125.0)], "#24242A")
+        b.rect(lx - 1.3, 121.0, 2.6, 3.2, "#FFF2C0", is_lit=True)
+        b.rect(lx - 1.1, 121.2, 2.2, 2.8, "#F8E0A0", a=0.72)
+    # Climbing pink roses softly framing left coach door pilaster
+    b.potted_plant(36, GROUND_Y, pot_w=13.0, pot_h=11.0, pot_col="#BA6448", deep_col="#355A42", mid_col="#5A8A58", lit_col="#98BE7C", blossom="#EFA2B8", seed=29)
+    # Neatly clipped bay-tree topiary in terracotta pot on right corner
+    b.poly([(127, GROUND_Y), (137, GROUND_Y), (138.6, 161), (125.4, 161)], "#B86044")
+    b.rect(124.6, 159.4, 14.8, 2.2, "#CA7050", rx=0.5)
+    b.rect(130.8, 150, 2.4, 10, "#5C3E2E")
+    b.foliage(132, 144, 8.8, 9.0, "#2E5038", "#4E7A50", "#82AA72", blossom="#F4C2CE", seed=31)
     return b.to_dict()
 
 
