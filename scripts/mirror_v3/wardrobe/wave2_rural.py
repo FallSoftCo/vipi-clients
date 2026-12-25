@@ -99,9 +99,70 @@ def fit_fisherman_cable_knit(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_waxed_rain_slicker(s: SpeciesSpec) -> SpeciesFit:
+    """#09 Waxed Rain Slicker — maritime ochre oilskin coat with corduroy collar, storm yoke & brass snaps."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 5.2
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 4.2
+    hh = s.hip_hw + (7.2 if s.species_id in V4_IDS else 5.8)
+    hem_y = max(s.crotch_y + 18.0, 266.0)
+    if s.species_id == "octopus":
+        hem_y = 260.0
+    elif s.species_id == "atlantic_puffin":
+        hem_y = 276.0
+
+    hi, mid, lo, dk = "#ECC362", "#D59D36", "#A7721E", "#754C10"
+    cord_hi, cord_lo = "#64583C", "#423925"
+    snap_dk, snap_hi = "#5D421C", "#F6D98E"
+
+    placket_d = rounded_rect_d(cx - 5.5, ny + 12.0, 11.0, hem_y - ny - 7.0, 2.2)
+    placket_sh = rounded_rect_d(cx + 5.2, ny + 12.0, 2.0, hem_y - ny - 8.0, 0.9)
+    # Corduroy turned-down collar wings (soft rounded maritime points)
+    col_l = f"{move(cx - s.neck_hw - 3.0, ny + 0.5)} {quad(cx - 21.5, ny + 12.0, cx - 18.5, ny + 18.0)} {quad(cx - 8.5, ny + 17.0, cx - 1.5, ny + 9.5)} {line(cx - 8.5, ny - 0.5)} Z"
+    col_r = f"{move(cx + s.neck_hw + 3.0, ny + 0.5)} {quad(cx + 21.5, ny + 12.0, cx + 18.5, ny + 18.0)} {quad(cx + 8.5, ny + 17.0, cx + 1.5, ny + 9.5)} {line(cx + 8.5, ny - 0.5)} Z"
+    # Upper rain-yoke shoulder cape shadow arc
+    yoke_sh = f"{move(cx - sh + 2.0, s.shoulder_y + 17.0)} {quad(cx, s.shoulder_y + 23.0, cx + sh - 2.0, s.shoulder_y + 17.0)} {line(cx + sh - 1.0, s.shoulder_y + 19.8)} {quad(cx, s.shoulder_y + 25.8, cx - sh + 1.0, s.shoulder_y + 19.8)} Z"
+    # Glossy waxed-cotton sheen band on left side
+    sheen_d = f"{move(cx - sh + 5.0, s.shoulder_y + 10.0)} {cubic(cx - wh - 1.0, s.waist_y, cx - hh + 4.0, hem_y - 30.0, cx - hh + 6.0, hem_y - 10.0)} {line(cx - hh + 12.0, hem_y - 10.0)} {cubic(cx - hh + 10.0, hem_y - 32.0, cx - wh + 6.0, s.waist_y, cx - sh + 12.0, s.shoulder_y + 10.0)} Z"
+    # Brass storm snaps down placket (4 snaps, compound paths)
+    ys = [ny + 26.0 + i * ((hem_y - ny - 44.0) / 3.0) for i in range(4)]
+    snaps_d = " ".join(ellipse_d(cx, sy, 3.0, 3.0) for sy in ys)
+    snaps_hi = " ".join(ellipse_d(cx - 0.9, sy - 0.9, 1.1, 1.0) for sy in ys)
+    # Bellows rain pockets with storm flaps
+    py = max(s.waist_y + 4.0, ny + 56.0)
+    pw = max(13.5, min(18.5, hh * 0.43))
+    pox = max(9.5, hh * 0.31)
+    return SpeciesFit(paths=[
+        *sleeve_pair(s, hi, mid, lo, dk, extra_w=3.2, length_ratio=0.80, cuff_h=6.8, cover_bird=False),
+        Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
+        Prim(d=f"{move(cx + hh * 0.44, s.shoulder_y + 16)} {cubic(cx + wh + 1, s.waist_y, cx + hh - 1, hem_y - 24, cx + hh - 1, hem_y - 5)} {quad(cx + hh * 0.62, hem_y + 4, cx + hh * 0.50, hem_y + 5)} {cubic(cx + hh * 0.62, hem_y - 24, cx + wh * 0.60, s.waist_y, cx + hh * 0.44, s.shoulder_y + 16)} Z", fill=dk, opacity=0.30, bone_id="torso"),
+        Prim(d=sheen_d, fill=CREAM_HI, opacity=0.18, bone_id="torso"),
+        Prim(d=yoke_sh, fill=dk, opacity=0.22, bone_id="torso"),
+        Prim(d=f"{move(cx - hh + 2.0, hem_y - 3.0)} {quad(cx, hem_y + 3.0, cx + hh - 2.0, hem_y - 3.0)} {line(cx + hh - 3.5, hem_y + 4.0)} {quad(cx, hem_y + 8.0, cx - hh + 3.5, hem_y + 4.0)} Z", fill=dk, opacity=0.34, bone_id="torso"),
+        Prim(d=placket_sh, fill=dk, opacity=0.40, bone_id="torso"),
+        Prim(d=placket_d, grad=lin_grad(cx - 5, ny, cx + 5, hem_y, hi, lo), bone_id="torso"),
+        # Under-collar shadows + corduroy turned-down collar
+        Prim(d=f"{move(cx - s.neck_hw - 3.0, ny + 3.0)} {line(cx - 20.5, ny + 21.5)} {line(cx - 2.0, ny + 14.0)} {line(cx + 20.5, ny + 21.5)} {line(cx + s.neck_hw + 3.0, ny + 3.0)} Z", fill=dk, opacity=0.28, bone_id="torso"),
+        Prim(d=col_l, grad=lin_grad(cx - 22, ny, cx - 2, ny + 18, cord_hi, cord_lo), bone_id="torso"),
+        Prim(d=col_r, grad=lin_grad(cx + 2, ny, cx + 22, ny + 18, cord_hi, cord_lo), bone_id="torso"),
+        Prim(d=f"{move(cx - 10.0, ny - 1.0)} {quad(cx, ny + 8.0, cx + 10.0, ny - 1.0)} Z", fill="#3E2735", opacity=0.22, bone_id="torso"),
+        # Deep bellows pockets + flaps + pocket snaps
+        Prim(d=rounded_rect_d(cx - pox - pw, py + 3.0, pw, 16.0, 3.2), fill=lo, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - pox - pw - 0.5, py + 1.8, pw + 1.0, 6.2, 2.2), fill=dk, opacity=0.45, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - pox - pw - 0.5, py, pw + 1.0, 6.0, 2.2), fill=hi, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + pox, py + 3.0, pw, 16.0, 3.2), fill=lo, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + pox - 0.5, py + 1.8, pw + 1.0, 6.2, 2.2), fill=dk, opacity=0.45, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + pox - 0.5, py, pw + 1.0, 6.0, 2.2), fill=mid, bone_id="torso"),
+        Prim(d=f"{ellipse_d(cx - pox - pw * 0.5, py + 3.2, 1.8, 1.8)} {ellipse_d(cx + pox + pw * 0.5, py + 3.2, 1.8, 1.8)}", fill=snap_dk, bone_id="torso"),
+        Prim(d=snaps_d, fill=snap_dk, bone_id="torso"),
+        Prim(d=snaps_hi, fill=snap_hi, bone_id="torso"),
+    ])
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
+        ("waxed_rain_slicker", "Waxed Rain Slicker", "outfit_outer", "torso", (128, 205), 54, fit_waxed_rain_slicker),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:
