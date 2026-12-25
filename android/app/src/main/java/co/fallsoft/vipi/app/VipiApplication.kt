@@ -23,6 +23,7 @@ import co.fallsoft.vipi.immersion.IndicXlitNormalizer
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
 import co.fallsoft.vipi.notifications.DeferredAlertWorker
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
@@ -114,6 +115,7 @@ class VipiApplication : Application(), Configuration.Provider {
                 }
         )
         PushDelivery.ensureIncomingCallChannel(this)
+        CustomSoundChannelManager.ensureDefaultSlotChannels(this)
         val keepAliveEpoch = SessionKeepAliveWorker.currentScheduleEpoch()
         bootstrapScope.launch {
             if (

@@ -1725,4 +1725,46 @@
     <string name="etiquette_time_picker_done">تم</string>
     <string name="etiquette_settings_urgent_knock">السماح بالنداءات العاجلة من جهات VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">معطّل افتراضيًا. يسمح لجهات الاتصال المميزة كـ VIP بالرنين خلال ساعات الهدوء مع فترة تهدئة.</string>
+    <string name="custom_sound_channel_peer" formatted="false">تنبيه صديق</string>
+    <string name="custom_sound_channel_call_me" formatted="false">تنبيهات اتصل بي</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">إشعارات طلب الاتصال من الأصدقاء الموثوقين.</string>
+    <string name="custom_sound_channel_groups" formatted="false">تنبيهات المجموعات</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">إشعارات محادثات المجموعات المشفرة.</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">نغمة إشعار مخصصة مشفرة من طرف إلى طرف.</string>
+    <string name="custom_sound_settings_title" formatted="false">نغمات إشعارات الأصدقاء</string>
+    <string name="custom_sound_settings_detail" formatted="false">تتم موازنة مستوى صوت نغمات الأصدقاء الموثوقين وكتمها أثناء وقت الراحة أو الرسائل المتتالية أو الطلبات أو المحظورين.</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">نغمات إشعاراتي</string>
+    <string name="custom_sound_manage_action" formatted="false">تخصيص</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">السماح للأصدقاء الموثوقين</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">السؤال لكل صديق</string>
+    <string name="custom_sound_policy_always_default" formatted="false">استخدام النغمة الافتراضية دائماً</string>
+    <string name="custom_sound_menu_action" formatted="false">نغمة الإشعار</string>
+    <string name="custom_sound_group_button" formatted="false">نغمة إشعار المجموعة</string>
+    <string name="custom_sound_peer_title">النغمة لـ %1$s</string>
+    <string name="custom_sound_group_title">النغمة لـ %1$s</string>
+    <string name="custom_sound_override_heading" formatted="false">نغمة التنبيه هنا</string>
+    <string name="custom_sound_override_inherit" formatted="false">استخدام الإعداد العام</string>
+    <string name="custom_sound_override_allow" formatted="false">السماح بالنغمة المخصصة</string>
+    <string name="custom_sound_override_default" formatted="false">استخدام الافتراضية</string>
+    <string name="custom_sound_override_silent" formatted="false">صامت</string>
+    <string name="custom_sound_slot_message" formatted="false">الرسائل</string>
+    <string name="custom_sound_slot_call_me" formatted="false">اتصل بي</string>
+    <string name="custom_sound_presets_heading" formatted="false">نغمات هادئة جاهزة</string>
+    <string name="custom_sound_preset_default" formatted="false">افتراضي</string>
+    <string name="custom_sound_preset_chime" formatted="false">جرس</string>
+    <string name="custom_sound_preset_drop" formatted="false">قطرة</string>
+    <string name="custom_sound_preset_pebble" formatted="false">حصاة</string>
+    <string name="custom_sound_preset_wood" formatted="false">خشب</string>
+    <string name="custom_sound_record_heading" formatted="false">سجل نغمة مخصصة</string>
+    <string name="custom_sound_record_hint" formatted="false">يُوصى بـ 0.5 إلى 4.0 ثوانٍ (الحد الأقصى 5.0 ثوانٍ). تتم موازنة الصوت تلقائياً ببدء ناعم.</string>
+    <string name="custom_sound_start_recording" formatted="false">تسجيل</string>
+    <string name="custom_sound_stop_recording">إيقاف (%1$sث)</string>
+    <string name="custom_sound_preview_action" formatted="false">معاينة</string>
+    <string name="custom_sound_save_action" formatted="false">حفظ النغمة</string>
+    <string name="custom_sound_revert_action" formatted="false">العودة للافتراضي</string>
+    <string name="custom_sound_saved_notice" formatted="false">تم حفظ النغمة المخصصة.</string>
+    <string name="custom_sound_reverted_notice" formatted="false">تمت العودة إلى النغمة الافتراضية.</string>
+    <string name="custom_sound_save_failed" formatted="false">تعذر حفظ النغمة المخصصة. حاول مجدداً.</string>
+    <string name="custom_sound_record_failed" formatted="false">تعذر تسجيل الصوت الآن.</string>
+    <string name="custom_sound_too_quiet" formatted="false">الصوت خافت جداً — جرّب تسجيل نغمة واضحة ولطيفة.</string>
 </resources>

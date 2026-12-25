@@ -839,6 +839,7 @@ final class GroupsStore: @unchecked Sendable {
         try vault.remove("group-broadcast-cursor", groupKey)
         try vault.remove("metadata", Self.latestSeqPrefix + groupKey)
         try PeerLearningStore.wipeGroupInTransaction(vault, group: group)
+        try CustomSoundStore.wipeGroupInTransaction(vault, groupID: group)
         let storageKey = ConversationRef.group(group).storageKey
         try vault.remove("compose-features", storageKey)
         try vault.remove("compose-preview-muted", storageKey)

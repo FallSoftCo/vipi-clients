@@ -8,9 +8,11 @@ import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.groups.SenderKeyRotationReason
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.sounds.CustomSoundGcTrigger
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -165,6 +167,12 @@ internal fun ChatSession.applyLocalBlock(blocked: Boolean, peer: UUID) {
         PushDelivery.clearPeer(appContext, userID, peer)
         MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
         CallMeReminderWorker.cancelPeer(appContext, peer)
+        CustomSoundChannelManager.onPeerRemovedOrBlocked(
+            appContext,
+            sessionVault,
+            peer,
+            CustomSoundGcTrigger.PEER_BLOCKED,
+        )
         DeferredAlertScheduler.cancelForConversation(
             appContext,
             peer,

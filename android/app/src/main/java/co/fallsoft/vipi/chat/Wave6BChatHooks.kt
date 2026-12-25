@@ -8,6 +8,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundStore
 import java.util.UUID
 import org.json.JSONObject
 
@@ -202,6 +203,7 @@ internal object Wave6BChatHooks {
         VipiCollabStore.purgeConversationInTransaction(vault, ConversationRef.Group(groupId))
         PeerPaymentProfileStore.wipeGroupInTransaction(vault, groupId)
         PeerLearningContextStore.wipeGroupInTransaction(vault, groupId)
+        CustomSoundStore.wipeGroupInTransaction(vault, groupId)
     }
 
     fun bumpGlobalPurgeEpochs() {

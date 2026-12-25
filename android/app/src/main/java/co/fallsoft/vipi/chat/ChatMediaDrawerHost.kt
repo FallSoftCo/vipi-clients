@@ -129,6 +129,16 @@ internal fun DirectConversationOverlaysHost(
             onDismiss = { dialogs.showCallMeSheet = false },
         )
     }
+    if (dialogs.showCustomSoundSheet && drawerAllowed && !blocked) {
+        chat.streakVault?.let { vault ->
+            CustomSoundPickerSheet(
+                chat = chat,
+                vault = vault,
+                sheetScope = CustomSoundSheetScope.DirectPeer(peer, chat.name(peer)),
+                onDismiss = { dialogs.showCustomSoundSheet = false },
+            )
+        }
+    }
     if (dialogs.showTabSplitSheet && drawerAllowed && !blocked) {
         val selfId = chat.profile?.id
         val selfName = stringResource(R.string.message_self)

@@ -1657,4 +1657,46 @@
     <string name="etiquette_time_picker_done">Fertig</string>
     <string name="etiquette_settings_urgent_knock">Dringendes Anklopfen von VIPs erlauben</string>
     <string name="etiquette_settings_urgent_knock_detail">Standardmäßig aus. Lässt als VIP markierte Kontakte mit einer Abklingzeit auch in Ruhezeiten klingeln.</string>
+    <string name="custom_sound_channel_peer" formatted="false">Freund-Hinweis</string>
+    <string name="custom_sound_channel_call_me" formatted="false">Rückruf-Hinweise</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">Rückrufbitten von vertrauenswürdigen Freunden.</string>
+    <string name="custom_sound_channel_groups" formatted="false">Gruppen-Hinweise</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">Verschlüsselte Gruppenchat-Benachrichtigungen.</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">Ende-zu-Ende-verschlüsselter eigener Benachrichtigungston.</string>
+    <string name="custom_sound_settings_title" formatted="false">Benachrichtigungstöne von Freunden</string>
+    <string name="custom_sound_settings_detail" formatted="false">Eigene Töne vertrauenswürdiger Freunde werden normalisiert und bei Ruhezeiten, Nachrichtenserien, Anfragen oder blockierten Chats stummgeschaltet.</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">Meine Benachrichtigungstöne</string>
+    <string name="custom_sound_manage_action" formatted="false">Anpassen</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">Vertrauenswürdigen Freunden erlauben</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">Pro Freund fragen</string>
+    <string name="custom_sound_policy_always_default" formatted="false">Immer meinen Standard verwenden</string>
+    <string name="custom_sound_menu_action" formatted="false">Benachrichtigungston</string>
+    <string name="custom_sound_group_button" formatted="false">Gruppen-Benachrichtigungston</string>
+    <string name="custom_sound_peer_title">Ton für %1$s</string>
+    <string name="custom_sound_group_title">Ton für %1$s</string>
+    <string name="custom_sound_override_heading" formatted="false">Hinweiston hier</string>
+    <string name="custom_sound_override_inherit" formatted="false">Globale Einstellung</string>
+    <string name="custom_sound_override_allow" formatted="false">Eigenen Ton erlauben</string>
+    <string name="custom_sound_override_default" formatted="false">Meinen Standard nutzen</string>
+    <string name="custom_sound_override_silent" formatted="false">Lautlos</string>
+    <string name="custom_sound_slot_message" formatted="false">Nachrichten</string>
+    <string name="custom_sound_slot_call_me" formatted="false">Ruf mich an</string>
+    <string name="custom_sound_presets_heading" formatted="false">Sanfte Vorlagen</string>
+    <string name="custom_sound_preset_default" formatted="false">Standard</string>
+    <string name="custom_sound_preset_chime" formatted="false">Glocke</string>
+    <string name="custom_sound_preset_drop" formatted="false">Tropfen</string>
+    <string name="custom_sound_preset_pebble" formatted="false">Kiesel</string>
+    <string name="custom_sound_preset_wood" formatted="false">Holz</string>
+    <string name="custom_sound_record_heading" formatted="false">Eigenen Ton aufnehmen</string>
+    <string name="custom_sound_record_hint" formatted="false">0,5–4,0 s empfohlen (max. 5,0 s). Wird automatisch sanft eingepegelt und weich eingeblendet.</string>
+    <string name="custom_sound_start_recording" formatted="false">Aufnehmen</string>
+    <string name="custom_sound_stop_recording">Stopp (%1$ss)</string>
+    <string name="custom_sound_preview_action" formatted="false">Vorschau</string>
+    <string name="custom_sound_save_action" formatted="false">Ton speichern</string>
+    <string name="custom_sound_revert_action" formatted="false">Auf Standard zurücksetzen</string>
+    <string name="custom_sound_saved_notice" formatted="false">Eigener Ton gespeichert.</string>
+    <string name="custom_sound_reverted_notice" formatted="false">Auf Standardton zurückgesetzt.</string>
+    <string name="custom_sound_save_failed" formatted="false">Ton konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="custom_sound_record_failed" formatted="false">Audioaufnahme derzeit nicht möglich.</string>
+    <string name="custom_sound_too_quiet" formatted="false">Zu leise — versuche einen sanften, gut hörbaren Ton aufzunehmen.</string>
 </resources>

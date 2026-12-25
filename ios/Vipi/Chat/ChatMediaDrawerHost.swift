@@ -146,6 +146,10 @@ extension FriendConversationView {
                         ui.showSearch = true
                     }
                     .accessibilityIdentifier("conversation-search")
+                    Button("Notification sound", systemImage: "waveform") {
+                        ui.showCustomSoundSheet = true
+                    }
+                    .accessibilityIdentifier("conversation-custom-sound")
                 }
                 Button("Shared media & links", systemImage: "square.grid.2x2") {
                     if chat.isGuestAccount {

@@ -13,8 +13,11 @@ import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
+import co.fallsoft.vipi.notifications.CustomSoundStore
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.sounds.CustomSoundGcTrigger
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.Locale
 import java.util.UUID
@@ -511,6 +514,7 @@ internal object MessageRequests {
             originalForImmersion =
                 message.text.takeIf { preview != null && it.isNotBlank() && it.length <= 512 },
             isMessageRequest = false,
+            isCallMe = message.features.callMe?.action == CallMeAction.REQUEST,
         )
     }
 
@@ -703,6 +707,7 @@ internal object MessageRequests {
             PeerTimezoneStore.wipeDirectBatchInTransaction(vault, wipeTargets)
             LocalRoutineStore.wipeDirectBatchInTransaction(vault, wipeTargets)
             PeerPaymentProfileStore.wipeDirectBatchInTransaction(vault, wipeTargets)
+            CustomSoundStore.wipeDirectBatchInTransaction(vault, wipeTargets)
         }
         EtiquetteHoldStore.cancelDirectBatchInTransaction(vault, peers)
         for (peer in peers) {
@@ -877,6 +882,13 @@ internal object MessageRequests {
                 accountUserId = chat.userID,
             )
             PushDelivery.clearPeer(chat.appContext, chat.userID, peer)
+            CustomSoundChannelManager.onPeerRemovedOrBlocked(
+                chat.appContext,
+                chat.sessionVault,
+                peer,
+                if (peer in blockTargets) CustomSoundGcTrigger.PEER_BLOCKED
+                else CustomSoundGcTrigger.PEER_DELETED,
+            )
             chat.sessionActivity?.composer(peer, false)
         }
         if (blockTargets.isNotEmpty()) {
@@ -1052,6 +1064,12 @@ internal object MessageRequests {
                         isGroup = false,
                         accountUserId = chat.userID,
                     )
+                    CustomSoundChannelManager.onPeerRemovedOrBlocked(
+                        chat.appContext,
+                        store,
+                        peer,
+                        CustomSoundGcTrigger.PEER_BLOCKED,
+                    )
                 }
                 markGroupsRotationRequiredForBlockedPeers(chat, peers)
                 chat.blockedPeers = chat.blockedPeers + peers
@@ -1189,6 +1207,12 @@ private fun ChatSession.finishDeleteConversationOnMain(
         accountUserId = userID,
     )
     PushDelivery.clearPeer(appContext, userID, peer)
+    CustomSoundChannelManager.onPeerRemovedOrBlocked(
+        appContext,
+        sessionVault,
+        peer,
+        CustomSoundGcTrigger.PEER_DELETED,
+    )
     sessionActivity?.composer(peer, false)
     if (!keepContact) contacts = contacts - peer
     acceptedPeers = acceptedPeers - peer

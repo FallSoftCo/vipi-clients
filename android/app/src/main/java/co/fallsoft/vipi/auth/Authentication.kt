@@ -27,6 +27,8 @@ import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
+import co.fallsoft.vipi.notifications.CustomSoundStore
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -545,7 +547,13 @@ internal constructor(
                 if (mismatch || !needsSpeechErase) break
                 // Erase private speech strictly outside sessionStateLock so UI/BroadcastReceiver
                 // teardown can never deadlock or run while holding auth state locks.
-                appContextOrNull?.let { PrivateSpeechCache.erase(it) }
+                appContextOrNull?.let { ctx ->
+                    PrivateSpeechCache.erase(ctx)
+                    runCleanupStep("custom_sound_channels") {
+                        CustomSoundChannelManager.wipeAllDynamicChannels(ctx)
+                    }
+                    runCleanupStep("custom_sound_files") { CustomSoundStore.wipeAllLocalFiles(ctx) }
+                }
                 erasedSpeech = true
             }
         }
@@ -1066,6 +1074,10 @@ internal constructor(
             DeferredAlertScheduler.cancelAll(ctx)
             PushDelivery.cancel(ctx)
             PushDelivery.clearPushRegistered(ctx)
+            runCleanupStep("custom_sound_channels") {
+                CustomSoundChannelManager.wipeAllDynamicChannels(ctx)
+            }
+            runCleanupStep("custom_sound_files") { CustomSoundStore.wipeAllLocalFiles(ctx) }
             HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)

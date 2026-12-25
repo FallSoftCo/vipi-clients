@@ -286,6 +286,8 @@ final class MessageJournal {
         var ppRev: Int64?
         var ppFp: String?
         var ppNonEmpty: Bool?
+        var soundSlot: CustomSoundSlot?
+        var soundUpdatedAtMs: Int64?
     }
 
     private func attachAllPiggybacksInTransaction(
@@ -356,7 +358,62 @@ final class MessageJournal {
                 payload.profile_avatar = nil
             }
         }
+        let soundAttached = try attachCustomSoundIfNeededInTransaction(
+            payload: &payload, clear: &clear, recipient: recipient,
+            target: target, isGuestAccount: isGuestAccount)
+        result.soundSlot = soundAttached.slot
+        result.soundUpdatedAtMs = soundAttached.updatedAtMs
         return result
+    }
+
+    private func attachCustomSoundIfNeededInTransaction(
+        payload: inout ChatPayload,
+        clear: inout Data,
+        recipient: UUID,
+        target: Data?,
+        isGuestAccount: Bool
+    ) throws -> (slot: CustomSoundSlot?, updatedAtMs: Int64?) {
+        guard let target else { return (nil, nil) }
+        let deviceKey = String(decoding: target, as: UTF8.self)
+        let slot: CustomSoundSlot = payload.call_me != nil ? .callMe : .message
+        guard
+            let sound = try CustomSoundStore.outboundDirectSoundIfNeededInTransaction(
+                vault, peer: recipient, slot: slot, peerDeviceKey: deviceKey, isGuestAccount: isGuestAccount)
+        else { return (nil, nil) }
+        payload.notification_sound = EncodedNotificationSound(sound)
+        let decorated = try encoder.encode(payload)
+        if decorated.count <= 58 * 1024 {
+            clear = decorated
+            return (sound.slot, sound.updatedAtMs)
+        }
+        payload.notification_sound = nil
+        return (nil, nil)
+    }
+
+    private func receiveCustomSoundInTransaction(
+        payload: ChatPayload,
+        sender: UUID,
+        trust: Bool,
+        isGuestAccount: Bool,
+        now: Int64
+    ) throws {
+        guard let incomingSound = payload.notification_sound?.value,
+            incomingSound.slot != .group,
+            !isGuestAccount,
+            !(try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: sender))
+        else { return }
+        let senderKey = key(sender)
+        let blocked = try vault.get("blocked", senderKey) != nil
+        let changed = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)
+        _ = try CustomSoundStore.receiveManifestInTransaction(
+            vault,
+            entityId: senderKey,
+            incoming: incomingSound,
+            isTrusted: trust,
+            isBlocked: blocked,
+            hasUnreviewedIdentityChange: changed,
+            nowMs: now
+        )
     }
 
     private func attachRoutineHintIfNeededInTransaction(
@@ -511,6 +568,8 @@ final class MessageJournal {
                         includedPaymentProfileRevision: piggy.ppRev,
                         includedPaymentProfileFingerprint: piggy.ppFp,
                         includedPaymentProfileNonEmpty: piggy.ppNonEmpty,
+                        includedSoundSlot: piggy.soundSlot,
+                        includedSoundUpdatedAtMs: piggy.soundUpdatedAtMs,
                         attachments: attachments.isEmpty ? nil : attachments, features: features,
                         silent: silentFlag, etiquette: validEtiquette, collabObj: validCollab, callMe: validCallMe,
                         paymentRequest: validPaymentReq, callSignal: validCallSignal)))
@@ -607,6 +666,9 @@ final class MessageJournal {
         }
         let senderKey = key(envelope.sender)
         let trust = try senderTrustInTransaction(envelope.sender)
+        try receiveCustomSoundInTransaction(
+            payload: payload, sender: envelope.sender, trust: trust.messaging,
+            isGuestAccount: isGuestAccount, now: now)
         let rawCollab = payload.collab_obj?.value?.validated()
         let validCollab = trust.messaging ? rawCollab : nil
         if let validCollab {
@@ -792,6 +854,7 @@ final class MessageJournal {
             try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
             try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
             try LocalRoutineStore.wipeDirectInTransaction(vault, peer: peer)
+            try CustomSoundStore.wipeDirectInTransaction(vault, peer: peer)
             _ = try EtiquetteHoldStore.clearConversationInTransaction(
                 vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
             try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
@@ -887,6 +950,10 @@ final class MessageJournal {
                 try PeerPaymentProfileStore.markSentReceiptInTransaction(
                     vault, peer: peer, peerDeviceKey: deviceKey, revision: rev, fingerprint: fp,
                     wasNonEmpty: saved.includedPaymentProfileNonEmpty == true)
+            }
+            if let soundSlot = saved.includedSoundSlot, let soundTs = saved.includedSoundUpdatedAtMs {
+                try CustomSoundStore.markDirectSoundSentReceiptInTransaction(
+                    vault, peer: peer, slot: soundSlot, peerDeviceKey: deviceKey, updatedAtMs: soundTs)
             }
         }
         if ["accepted", "delivered"].contains(state) {

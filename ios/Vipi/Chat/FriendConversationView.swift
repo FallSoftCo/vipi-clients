@@ -334,6 +334,9 @@ struct FriendConversationView: View {
         }
         .sheet(isPresented: Bindable(ui).showSecurityNumber) { SecurityNumberView(chat: chat, peer: peer) }
         .sheet(isPresented: Bindable(ui).showEtiquetteSheet) { etiquetteSendSheet }
+        .sheet(isPresented: Bindable(ui).showCustomSoundSheet) {
+            CustomSoundPickerSheet(chat: chat, mode: .peerControl(peer: peer, peerName: chat.name(peer)))
+        }
         .sheet(
             isPresented: Bindable(ui).choosingReport,
             onDismiss: {

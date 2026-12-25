@@ -6,6 +6,7 @@ import co.fallsoft.vipi.chat.LocalRoutineStore
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.GroupsVaultKinds
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.sounds.CustomSoundsPolicy
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.SecureRandom
 import java.util.Base64
@@ -108,7 +109,9 @@ internal object DeviceRecovery {
                     EtiquetteHoldStore.KIND_HELD_ALERT,
                     EtiquetteHoldStore.KIND_HELD_META,
                     LocalRoutineStore.KIND_SENT,
-                ) + GroupsVaultKinds.ALL) vault.ids(kind).forEach {
+                ) +
+                    GroupsVaultKinds.ALL +
+                    CustomSoundsPolicy.DEVICE_RECOVERY_WIPE_VAULT_KINDS) vault.ids(kind).forEach {
                 vault.remove(kind, it)
             }
             for ((key, value) in preservedLocalPrefs) {

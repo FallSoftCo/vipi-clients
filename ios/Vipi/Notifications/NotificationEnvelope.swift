@@ -36,6 +36,7 @@ struct NotificationEnvelope: Decodable {
         let immersion: NotificationImmersion?
         let peer: UUID
         let allowReply: Bool
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome
     }
 
     struct LocalFallbackCard: Sendable {
@@ -47,6 +48,7 @@ struct NotificationEnvelope: Decodable {
         let repeated: Bool
         let immersion: NotificationImmersion?
         let allowReply: Bool
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome
     }
 
     let id: UUID
@@ -105,6 +107,7 @@ struct NotificationEnvelope: Decodable {
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil,
+        soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> DirectPreviewCard {
@@ -167,7 +170,8 @@ struct NotificationEnvelope: Decodable {
                 targetPeer: targetPeer,
                 vault: vault,
                 effectiveNowMs: effectiveNowMs,
-                serverDisplayName: display_name
+                serverDisplayName: display_name,
+                soundDirectories: soundDirectories
             )
         }
     }
@@ -200,6 +204,7 @@ struct NotificationEnvelope: Decodable {
         device: DeviceCredential,
         hintedMessageID: UUID? = nil,
         nowMs: Int64? = nil,
+        soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (card: LocalFallbackCard?, dropReason: String?) {
         guard grant.account == vault.account else { return (nil, "fallback_account_mismatch") }
@@ -281,7 +286,8 @@ struct NotificationEnvelope: Decodable {
                     targetPeer: targetPeer,
                     vault: vault,
                     effectiveNowMs: effectiveNowMs,
-                    serverDisplayName: nil
+                    serverDisplayName: nil,
+                    soundDirectories: soundDirectories
                 )
             } catch let suppression as CallNotificationSuppression {
                 throw suppression
@@ -299,7 +305,8 @@ struct NotificationEnvelope: Decodable {
                     body: card.body,
                     repeated: card.repeated,
                     immersion: card.immersion,
-                    allowReply: card.allowReply
+                    allowReply: card.allowReply,
+                    resolvedSound: card.resolvedSound
                 ),
                 nil
             )
@@ -311,7 +318,8 @@ struct NotificationEnvelope: Decodable {
         targetPeer: UUID,
         vault: MessageVault,
         effectiveNowMs: Int64,
-        serverDisplayName: String?
+        serverDisplayName: String?,
+        soundDirectories: [URL]
     ) throws -> DirectPreviewCard {
         let id = saved.envelope.id
         let idKey = id.uuidString.lowercased()
@@ -336,9 +344,11 @@ struct NotificationEnvelope: Decodable {
             if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
             let displaySender = try resolveDisplaySender(
                 vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
+            // Live incoming WebRTC calls keep the full continuous call ringtone, never a 5s chime.
             return DirectPreviewCard(
                 sender: displaySender, body: String(localized: "Incoming voice call"),
-                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false)
+                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false,
+                resolvedSound: .defaultSound)
         }
         try checkEtiquetteSuppressionInTransaction(saved: saved, targetPeer: targetPeer, vault: vault)
         guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
@@ -358,8 +368,20 @@ struct NotificationEnvelope: Decodable {
         if !trusted && !blocked {
             return DirectPreviewCard(
                 sender: String(localized: "Vipi"), body: String(localized: "New message request"),
-                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false)
+                repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false,
+                resolvedSound: .defaultSound)
         }
+        let soundSlot: CustomSoundSlot = saved.callMe?.action == .request ? .callMe : .message
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome =
+            repeated
+            ? .silent
+            : (try? CustomSoundStore.evaluateDirectNotificationSoundInTransaction(
+                vault: vault,
+                peer: targetPeer,
+                slot: soundSlot,
+                nowMs: effectiveNowMs,
+                directories: soundDirectories
+            ).outcome) ?? .defaultSound
         let allowReply = trusted && !blocked
         let displaySender = try resolveDisplaySender(
             vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
@@ -369,14 +391,16 @@ struct NotificationEnvelope: Decodable {
                 vault: vault, peer: targetPeer, id: id, original: saved.text)
             return DirectPreviewCard(
                 sender: displaySender, body: rawText, repeated: repeated,
-                immersion: immersion, peer: targetPeer, allowReply: allowReply)
+                immersion: immersion, peer: targetPeer, allowReply: allowReply,
+                resolvedSound: resolvedSound)
         }
         if let attachments = saved.attachments, !attachments.isEmpty {
             let label = NotificationAccess.line(attachmentPreviewLabel(for: attachments))
             guard !label.isEmpty else { throw MessageVault.Failure.invalidRecord }
             return DirectPreviewCard(
                 sender: displaySender, body: label, repeated: repeated,
-                immersion: nil, peer: targetPeer, allowReply: allowReply)
+                immersion: nil, peer: targetPeer, allowReply: allowReply,
+                resolvedSound: resolvedSound)
         }
         throw MessageVault.Failure.invalidRecord
     }

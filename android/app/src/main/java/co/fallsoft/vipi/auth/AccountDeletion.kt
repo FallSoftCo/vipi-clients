@@ -22,6 +22,8 @@ import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
+import co.fallsoft.vipi.notifications.CustomSoundStore
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -526,6 +528,10 @@ internal class AccountDeletion(
             DeferredAlertScheduler.cancelAll(context)
             PushDelivery.cancel(context)
             PushDelivery.clearPushRegistered(context)
+            CustomSoundChannelManager.wipeAllDynamicChannels(context)
+            check(CustomSoundStore.wipeAllLocalFiles(context)) {
+                "Custom notification sounds cleanup incomplete"
+            }
             LocalPhotoVision.evictAsync()
             PrivateSpeechCache.erase(context)
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(context)

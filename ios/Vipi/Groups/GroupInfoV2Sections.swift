@@ -2,10 +2,12 @@ import SwiftUI
 import VipiCore
 
 /// Notification push-level picker (`All` / `Mentions & Replies` / `Muted`) backed by
-/// `PUT /v1/groups/{id}/push-level` and local preferences.
+/// `PUT /v1/groups/{id}/push-level` and local preferences, plus Groups v2 single shared sound.
 struct GroupPushLevelSection: View {
     let groups: GroupsSession
     let group: GroupSnapshot
+    var chat: ChatSession? = nil
+    @State private var showGroupSoundPicker = false
 
     private var selectedLevel: GroupPushLevel {
         if groups.preferences(group.id).muted && group.push_level == nil {
@@ -37,6 +39,33 @@ struct GroupPushLevelSection: View {
                 Text("Muted").tag(GroupPushLevel.muted)
             }
             .accessibilityIdentifier("group-info-push-level")
+            if group.isV2, let chat, !chat.isGuestAccount {
+                Button {
+                    showGroupSoundPicker = true
+                } label: {
+                    LabeledContent {
+                        Text(
+                            CustomSoundLabels.summary(
+                                for: chat.ownCustomSound(slot: .group, groupID: group.id)?.wire
+                            )
+                        )
+                        .foregroundStyle(VipiDesign.secondary)
+                    } label: {
+                        Label("Group notification sound", systemImage: "waveform")
+                            .foregroundStyle(VipiDesign.ink)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("group-info-custom-sound")
+                .sheet(isPresented: $showGroupSoundPicker) {
+                    CustomSoundPickerSheet(
+                        chat: chat,
+                        mode: .groupSlot(groupID: group.id, groupTitle: group.title)
+                    )
+                }
+            }
             Text(footerText)
                 .font(.footnote)
                 .foregroundStyle(VipiDesign.secondary)

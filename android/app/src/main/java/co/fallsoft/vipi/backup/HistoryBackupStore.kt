@@ -7,6 +7,7 @@ import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.etiquette.DeferredThreadStateMachine
+import co.fallsoft.vipi.sounds.CustomSoundsCore
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject
@@ -16,7 +17,12 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
     data class Imported(val added: Int, val unchanged: Int)
 
     internal fun portable(kind: String, bytes: ByteArray): JSONObject? {
-        if (DeferredThreadStateMachine.shouldStripVaultKindFromBackup(kind)) return null
+        if (
+            DeferredThreadStateMachine.shouldStripVaultKindFromBackup(kind) ||
+                CustomSoundsCore.shouldStripVaultKindFromBackup(kind)
+        ) {
+            return null
+        }
         if (kind == "imported") return JSONObject(bytes.toString(Charsets.UTF_8))
         val saved = StoredChat.parse(bytes)
         if (saved.features.isNonTimelineEvent) return null
@@ -390,7 +396,10 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
          * Filters out local alarm/hold/routine-hint vault kinds that must never leak in backups.
          */
         internal fun exportableKinds(candidates: List<String>): List<String> =
-            candidates.filterNot(DeferredThreadStateMachine::shouldStripVaultKindFromBackup)
+            candidates.filterNot {
+                DeferredThreadStateMachine.shouldStripVaultKindFromBackup(it) ||
+                    CustomSoundsCore.shouldStripVaultKindFromBackup(it)
+            }
 
         fun item(row: JSONObject, cursor: String) =
             ChatItem(

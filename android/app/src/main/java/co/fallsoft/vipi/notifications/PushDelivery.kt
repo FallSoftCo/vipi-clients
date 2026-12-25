@@ -38,10 +38,13 @@ import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.MainActivity
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CustomSoundSyncCoordinator
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import co.fallsoft.vipi.media.CallSignalPayload
+import co.fallsoft.vipi.sounds.CustomSoundPlaybackAction
+import co.fallsoft.vipi.sounds.CustomSoundSlot
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -921,6 +924,15 @@ internal object PushDelivery {
         protectedStorageAvailable: Boolean,
     ): Boolean = notificationPreviews && protectedStorageAvailable
 
+    internal fun resolveAlertChannelAndSilence(
+        route: CustomSoundRouteResult?,
+        fallbackChannel: String = CHANNEL,
+    ): Pair<String, Boolean> {
+        val resolvedChannel = route?.channelId ?: fallbackChannel
+        val isSilent = route?.decision?.action == CustomSoundPlaybackAction.SILENT
+        return resolvedChannel to isSilent
+    }
+
     private fun buildMessageNotification(
         context: Context,
         account: String,
@@ -931,6 +943,8 @@ internal object PushDelivery {
         groupKey: String? = null,
         senderName: String? = null,
         allowReply: Boolean = false,
+        channelId: String = CHANNEL,
+        silent: Boolean = false,
     ): Notification {
         val identifier =
             when {
@@ -954,12 +968,13 @@ internal object PushDelivery {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val builder =
-            NotificationCompat.Builder(context, CHANNEL)
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.vipi_notification)
                 .setContentTitle(title ?: context.getString(R.string.app_brand_name))
                 .setContentText(body ?: context.getString(R.string.notification_new_message_body))
                 .setContentIntent(pending)
                 .setAutoCancel(true)
+                .setSilent(silent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -1043,6 +1058,20 @@ internal object PushDelivery {
             val body = if (name != null) receipt.preview else null
             if (body != null) {
                 val peerTag = tag(chat.userID, peer)
+                val slot =
+                    if (receipt.isCallMe) CustomSoundSlot.CALL_ME else CustomSoundSlot.MESSAGE
+                val route =
+                    if (receipt.pending) {
+                        CustomSoundSyncCoordinator.resolveDirectAlertRoute(
+                            context = context,
+                            chat = chat,
+                            peer = peer,
+                            slot = slot,
+                            isMessageRequest = false,
+                            displayLabel = name,
+                        )
+                    } else null
+                val (resolvedChannel, isSilent) = resolveAlertChannelAndSilence(route, CHANNEL)
                 alerts +=
                     Alert(
                         tag = peerTag,
@@ -1055,6 +1084,8 @@ internal object PushDelivery {
                                 body = body,
                                 groupKey = peerTag,
                                 allowReply = protectedStorageAvailable,
+                                channelId = resolvedChannel,
+                                silent = isSilent,
                             ),
                         deliveries = newDelivery,
                     )
@@ -1082,6 +1113,18 @@ internal object PushDelivery {
                 }
             if (formattedBody != null) {
                 val gTag = groupTag(chat.userID, delivery.groupId)
+                val route =
+                    if (delivery.pending) {
+                        CustomSoundSyncCoordinator.resolveGroupAlertRoute(
+                            context = context,
+                            chat = chat,
+                            groupId = delivery.groupId,
+                            displayLabel = delivery.groupTitle,
+                            isMuted = false,
+                            senderId = delivery.senderId,
+                        )
+                    } else null
+                val (resolvedChannel, isSilent) = resolveAlertChannelAndSilence(route, CHANNEL)
                 alerts +=
                     Alert(
                         tag = gTag,
@@ -1095,6 +1138,8 @@ internal object PushDelivery {
                                 groupKey = gTag,
                                 senderName = delivery.senderName,
                                 allowReply = protectedStorageAvailable,
+                                channelId = resolvedChannel,
+                                silent = isSilent,
                             ),
                         groupDeliveries = newGroupDelivery,
                     )

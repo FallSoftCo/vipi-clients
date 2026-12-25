@@ -182,6 +182,7 @@ data class GroupV2SKDMPayload(
  * - `"kind"` (`"group-v2-message"`)
  * - `"membership_revision"` (Int `>= 1`)
  * - `"message_id"` (lowercase canonical UUID)
+ * - `"notification_sound"` (optional raw JSON object matching `CustomSoundManifest`)
  * - `"payment_profile"` (optional raw JSON object)
  * - `"payment_request"` (optional raw JSON object)
  * - `"sender_device_id"` (lowercase canonical UUID)
@@ -213,6 +214,7 @@ data class GroupV2BroadcastPayload(
     val paymentRequestJson: String? = null,
     val callMeJson: String? = null,
     val etiquetteJson: String? = null,
+    val notificationSoundJson: String? = null,
 ) {
     /** Validates every invariant and returns canonical UTF-8 JSON string. */
     fun encodeJson(): String {
@@ -250,6 +252,9 @@ data class GroupV2BroadcastPayload(
         }
         val callMeVal = callMeJson?.let { parseRequiredJsonObject(it, "call_me") }
         val etiquetteVal = etiquetteJson?.let { parseRequiredJsonObject(it, "etiquette") }
+        val notificationSoundVal = notificationSoundJson?.let {
+            parseRequiredJsonObject(it, "notification_sound")
+        }
 
         if (
             text.isEmpty() &&
@@ -278,6 +283,7 @@ data class GroupV2BroadcastPayload(
         map["kind"] = CollabJsonValue.Str(WIRE_KIND)
         map["membership_revision"] = CollabJsonValue.IntNum(membershipRevision.toLong())
         map["message_id"] = CollabJsonValue.Str(canonicalMessageId)
+        if (notificationSoundVal != null) map["notification_sound"] = notificationSoundVal
         if (paymentProfileVal != null) map["payment_profile"] = paymentProfileVal
         if (paymentRequestVal != null) map["payment_request"] = paymentRequestVal
         map["sender_device_id"] = CollabJsonValue.Str(canonicalSenderDeviceId)
@@ -358,6 +364,9 @@ data class GroupV2BroadcastPayload(
             val callMe = extractOptionalObject(obj.entries["call_me"], "call_me")?.toCanonicalJson()
             val etiquette =
                 extractOptionalObject(obj.entries["etiquette"], "etiquette")?.toCanonicalJson()
+            val notificationSound =
+                extractOptionalObject(obj.entries["notification_sound"], "notification_sound")
+                    ?.toCanonicalJson()
 
             if (
                 text.isEmpty() &&
@@ -390,6 +399,7 @@ data class GroupV2BroadcastPayload(
                 paymentRequestJson = paymentRequest,
                 callMeJson = callMe,
                 etiquetteJson = etiquette,
+                notificationSoundJson = notificationSound,
             )
         }
     }

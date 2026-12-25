@@ -1640,4 +1640,46 @@
     <string name="etiquette_time_picker_done">完了</string>
     <string name="etiquette_settings_urgent_knock">VIPからの緊急ノックを許可</string>
     <string name="etiquette_settings_urgent_knock_detail">初期状態はオフです。VIPに設定した相手からの緊急通知を、クールダウン付きで静かな時間帯でも鳴らせます。</string>
+    <string name="custom_sound_channel_peer" formatted="false">友だちの通知</string>
+    <string name="custom_sound_channel_call_me" formatted="false">コールミー通知</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">信頼できる友だちからの通話リクエスト通知。</string>
+    <string name="custom_sound_channel_groups" formatted="false">グループ通知</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">エンドツーエンド暗号化グループチャットの通知。</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">エンドツーエンド暗号化されたカスタム通知音。</string>
+    <string name="custom_sound_settings_title" formatted="false">友だちの通知音</string>
+    <string name="custom_sound_settings_detail" formatted="false">信頼できる友だちのカスタム通知音は音量が自動調整され、おやすみ時間・連続受信・リクエスト・ブロック中は消音されます。</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">自分の通知音</string>
+    <string name="custom_sound_manage_action" formatted="false">設定</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">信頼できる友だちを許可</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">友だちごとに確認</string>
+    <string name="custom_sound_policy_always_default" formatted="false">常にデフォルト音を使う</string>
+    <string name="custom_sound_menu_action" formatted="false">通知音</string>
+    <string name="custom_sound_group_button" formatted="false">グループの通知音</string>
+    <string name="custom_sound_peer_title">%1$s の通知音</string>
+    <string name="custom_sound_group_title">%1$s の通知音</string>
+    <string name="custom_sound_override_heading" formatted="false">このチャットの通知音</string>
+    <string name="custom_sound_override_inherit" formatted="false">全体設定に従う</string>
+    <string name="custom_sound_override_allow" formatted="false">カスタム音を許可</string>
+    <string name="custom_sound_override_default" formatted="false">デフォルト音を使う</string>
+    <string name="custom_sound_override_silent" formatted="false">サイレント</string>
+    <string name="custom_sound_slot_message" formatted="false">メッセージ</string>
+    <string name="custom_sound_slot_call_me" formatted="false">コールミー</string>
+    <string name="custom_sound_presets_heading" formatted="false">穏やかなプリセット</string>
+    <string name="custom_sound_preset_default" formatted="false">デフォルト</string>
+    <string name="custom_sound_preset_chime" formatted="false">チャイム</string>
+    <string name="custom_sound_preset_drop" formatted="false">しずく</string>
+    <string name="custom_sound_preset_pebble" formatted="false">小石</string>
+    <string name="custom_sound_preset_wood" formatted="false">木琴</string>
+    <string name="custom_sound_record_heading" formatted="false">カスタム通知音を録音</string>
+    <string name="custom_sound_record_hint" formatted="false">0.5〜4.0秒推奨（最大5.0秒）。穏やかな音量となめらかなフェードインに自動調整されます。</string>
+    <string name="custom_sound_start_recording" formatted="false">録音</string>
+    <string name="custom_sound_stop_recording">停止 (%1$s秒)</string>
+    <string name="custom_sound_preview_action" formatted="false">試聴</string>
+    <string name="custom_sound_save_action" formatted="false">保存</string>
+    <string name="custom_sound_revert_action" formatted="false">デフォルトに戻す</string>
+    <string name="custom_sound_saved_notice" formatted="false">カスタム通知音を保存しました。</string>
+    <string name="custom_sound_reverted_notice" formatted="false">デフォルト通知音に戻しました。</string>
+    <string name="custom_sound_save_failed" formatted="false">通知音を保存できませんでした。もう一度お試しください。</string>
+    <string name="custom_sound_record_failed" formatted="false">現在録音できません。</string>
+    <string name="custom_sound_too_quiet" formatted="false">音が小さすぎます。穏やかにはっきり録音してみてください。</string>
 </resources>

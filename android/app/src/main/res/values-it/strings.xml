@@ -1657,4 +1657,46 @@
     <string name="etiquette_time_picker_done">Fine</string>
     <string name="etiquette_settings_urgent_knock">Consenti avvisi urgenti dai VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">Disattivato per impostazione predefinita. Consente ai contatti segnati come VIP di suonare durante le ore silenziose con un intervallo di attesa.</string>
+    <string name="custom_sound_channel_peer" formatted="false">Avviso amico</string>
+    <string name="custom_sound_channel_call_me" formatted="false">Avvisi Chiamami</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">Richieste di chiamata da amici fidati.</string>
+    <string name="custom_sound_channel_groups" formatted="false">Avvisi di gruppo</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">Notifiche delle chat di gruppo crittografate.</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">Suono di notifica personalizzato crittografato end-to-end.</string>
+    <string name="custom_sound_settings_title" formatted="false">Suoni di notifica degli amici</string>
+    <string name="custom_sound_settings_detail" formatted="false">I suoni personalizzati degli amici fidati sono livellati nel volume e silenziati in pausa, raffiche, richieste o chat bloccate.</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">I miei suoni di notifica</string>
+    <string name="custom_sound_manage_action" formatted="false">Personalizza</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">Consenti agli amici fidati</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">Chiedi per ogni amico</string>
+    <string name="custom_sound_policy_always_default" formatted="false">Usa sempre il mio predefinito</string>
+    <string name="custom_sound_menu_action" formatted="false">Suono di notifica</string>
+    <string name="custom_sound_group_button" formatted="false">Suono di notifica del gruppo</string>
+    <string name="custom_sound_peer_title">Suono per %1$s</string>
+    <string name="custom_sound_group_title">Suono per %1$s</string>
+    <string name="custom_sound_override_heading" formatted="false">Suono avviso qui</string>
+    <string name="custom_sound_override_inherit" formatted="false">Usa impostazione globale</string>
+    <string name="custom_sound_override_allow" formatted="false">Consenti suono personalizzato</string>
+    <string name="custom_sound_override_default" formatted="false">Usa il mio predefinito</string>
+    <string name="custom_sound_override_silent" formatted="false">Silenzioso</string>
+    <string name="custom_sound_slot_message" formatted="false">Messaggi</string>
+    <string name="custom_sound_slot_call_me" formatted="false">Chiamami</string>
+    <string name="custom_sound_presets_heading" formatted="false">Toni rilassanti</string>
+    <string name="custom_sound_preset_default" formatted="false">Predefinito</string>
+    <string name="custom_sound_preset_chime" formatted="false">Campanella</string>
+    <string name="custom_sound_preset_drop" formatted="false">Goccia</string>
+    <string name="custom_sound_preset_pebble" formatted="false">Ciottolo</string>
+    <string name="custom_sound_preset_wood" formatted="false">Legno</string>
+    <string name="custom_sound_record_heading" formatted="false">Registra un suono personalizzato</string>
+    <string name="custom_sound_record_hint" formatted="false">Consigliati 0,5–4,0 s (max 5,0 s). Livellato automaticamente a un volume delicato con dissolvenza iniziale.</string>
+    <string name="custom_sound_start_recording" formatted="false">Registra</string>
+    <string name="custom_sound_stop_recording">Ferma (%1$ss)</string>
+    <string name="custom_sound_preview_action" formatted="false">Anteprima</string>
+    <string name="custom_sound_save_action" formatted="false">Salva suono</string>
+    <string name="custom_sound_revert_action" formatted="false">Ripristina predefinito</string>
+    <string name="custom_sound_saved_notice" formatted="false">Suono personalizzato salvato.</string>
+    <string name="custom_sound_reverted_notice" formatted="false">Ripristinato al suono predefinito.</string>
+    <string name="custom_sound_save_failed" formatted="false">Impossibile salvare il suono. Riprova.</string>
+    <string name="custom_sound_record_failed" formatted="false">Impossibile registrare audio in questo momento.</string>
+    <string name="custom_sound_too_quiet" formatted="false">Troppo basso per sentirlo — prova a registrare un suono delicato.</string>
 </resources>

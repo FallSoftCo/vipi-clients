@@ -23,6 +23,7 @@ extension ChatSession {
                         guard let self, !self.isInBackground, !self.backgroundGate.isInBackground else { return nil }
                         return self.groups?.messageOriginal(message.id, group: message.groupID)
                     }
+                    CustomSoundStore.scheduleGroupSoundHydration(groupID: message.groupID, chat: self)
                 }
                 let isHeldGroupMessage = message.heldUntilMs.map { $0 > self.now } ?? false
                 if let groups = self.groups,
@@ -781,6 +782,7 @@ extension ChatSession {
         let reopenGroups = groups != nil
         closeGroups()
         try core.confirmDeviceReplacement(candidate)
+        CustomSoundStore.wipeAllCachedSoundFiles()
         await DeferredAlertScheduler.cancelAll()
         let newCore = try MessagingCore(vault: vault)
         self.core = newCore

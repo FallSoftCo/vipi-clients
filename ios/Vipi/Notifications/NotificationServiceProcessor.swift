@@ -52,6 +52,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let repeated: Bool
         let badgeCount: Int?
         let allowReply: Bool
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome
     }
 
     private struct PendingInvocation {
@@ -115,6 +116,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private let rootProvider: @Sendable () -> URL?
     private let trustRoots: [PublicKey]
     private let nowMs: (@Sendable () -> Int64)?
+    private let soundDirectories: [URL]
     private let invocationBudgetSeconds: TimeInterval
     private let expirationDrainBudgetMs: Int
     private let uptimeProvider: @Sendable () -> TimeInterval
@@ -135,6 +137,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         rootProvider: @escaping @Sendable () -> URL? = { NotificationAccess.root },
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: (@Sendable () -> Int64)? = nil,
+        soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
         invocationBudgetSeconds: TimeInterval = NotificationServiceProcessor.defaultInvocationBudgetSeconds,
         expirationDrainBudgetMs: Int = NotificationServiceProcessor.expirationDrainBudgetMilliseconds,
         uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
@@ -150,6 +153,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         self.rootProvider = rootProvider
         self.trustRoots = trustRoots
         self.nowMs = nowMs
+        self.soundDirectories = soundDirectories
         self.invocationBudgetSeconds = invocationBudgetSeconds
         self.expirationDrainBudgetMs = max(0, expirationDrainBudgetMs)
         self.uptimeProvider = uptimeProvider
@@ -311,7 +315,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 card: Display(
                     account: grant.account, target: card.target, message: card.id,
                     title: card.title, body: body, repeated: card.repeated,
-                    badgeCount: card.badgeCount, allowReply: card.allowReply),
+                    badgeCount: card.badgeCount, allowReply: card.allowReply,
+                    resolvedSound: card.resolvedSound),
                 outcome: resolution.outcome,
                 reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
@@ -374,6 +379,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let didCommitNewMessage: Bool
         let badgeCount: Int?
         let allowReply: Bool
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome
     }
 
     private struct CardResolution: Sendable {
@@ -470,7 +476,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 }
                 let card = try match.previewCardWithPeer(
                     grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                    nowMs: nowMs?(), onStage: { stage.set($0) }
+                    nowMs: nowMs?(), soundDirectories: soundDirectories, onStage: { stage.set($0) }
                 ) {
                     try Task.checkCancellation()
                     guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
@@ -484,13 +490,13 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                         id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
                         title: card.sender, body: card.body, repeated: card.repeated,
                         immersion: card.immersion, device: device, didCommitNewMessage: true,
-                        badgeCount: badge, allowReply: card.allowReply),
+                        badgeCount: badge, allowReply: card.allowReply, resolvedSound: card.resolvedSound),
                     outcome: .decryptedDM,
                     reason: "ok")
             case .groupV2(let groupMatch):
                 let result = try groupMatch.previewWithDropReason(
                     grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                    nowMs: nowMs?(), onStage: { stage.set($0) },
+                    nowMs: nowMs?(), soundDirectories: soundDirectories, onStage: { stage.set($0) },
                     checkGrant: {
                         try Task.checkCancellation()
                         guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
@@ -505,7 +511,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                         id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
                         title: card.title, body: card.body, repeated: card.repeated,
                         immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
-                        badgeCount: card.badgeCount, allowReply: true),
+                        badgeCount: card.badgeCount, allowReply: true, resolvedSound: card.resolvedSound),
                     outcome: .decryptedGroup,
                     reason: "ok")
             case .notFound(let responseHintID):
@@ -536,6 +542,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             device: device,
             hintedMessageID: hintedMessageID,
             nowMs: nowMs?(),
+            soundDirectories: soundDirectories,
             checkGrant: {
                 try Task.checkCancellation()
                 guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
@@ -551,7 +558,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
                 title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
                 immersion: fallback.immersion, device: device, didCommitNewMessage: false,
-                badgeCount: badge, allowReply: fallback.allowReply),
+                badgeCount: badge, allowReply: fallback.allowReply, resolvedSound: fallback.resolvedSound),
             nil
         )
     }
@@ -615,7 +622,18 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             display.title = card.title
             display.body = card.body
             display.categoryIdentifier = card.allowReply ? Self.replyCategoryIdentifier : ""
-            if card.repeated { display.sound = nil }
+            if card.repeated {
+                display.sound = nil
+            } else {
+                switch card.resolvedSound {
+                case .custom(let filename):
+                    display.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: filename))
+                case .defaultSound:
+                    display.sound = .default
+                case .silent:
+                    display.sound = nil
+                }
+            }
             if let badge = card.badgeCount, badge >= 0 {
                 display.badge = NSNumber(value: badge)
             }
