@@ -1996,4 +1996,20 @@
     <string name="floor0_plans_play_title">同乐游戏与惊喜</string>
     <string name="floor0_plans_avatar_gift_cta">赠送形象礼包</string>
     <string name="floor0_composer_placeholder">发消息…</string>
+    <string name="keyboard_a11y_deck_label">Vipi 多语言键盘</string>
+    <string name="keyboard_a11y_shift_lower">上档键</string>
+    <string name="keyboard_a11y_shift_active">上档已开启</string>
+    <string name="keyboard_a11y_caps_lock">大写锁定</string>
+    <string name="keyboard_a11y_backspace">退格删除</string>
+    <string name="keyboard_a11y_numbers_layer">数字键盘</string>
+    <string name="keyboard_a11y_symbols_layer">符号键盘</string>
+    <string name="keyboard_a11y_letters_layer">字母键盘</string>
+    <string name="keyboard_a11y_emoji_layer">表情键盘</string>
+    <string name="keyboard_a11y_language_toggle">切换键盘语言，%1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">按键音标提示已开启</string>
+    <string name="keyboard_a11y_phonetic_hints_off">按键音标提示已关闭</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s，读音 %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">%1$s 的变音选项</string>
+    <string name="keyboard_lens_show_original">显示已输入原文</string>
+    <string name="keyboard_phonetic_hints_pill">音标提示</string>
 </resources>

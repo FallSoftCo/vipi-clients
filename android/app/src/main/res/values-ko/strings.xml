@@ -1996,4 +1996,20 @@
     <string name="floor0_plans_play_title">파티 게임 및 서프라이즈</string>
     <string name="floor0_plans_avatar_gift_cta">아바타 팩 선물하기</string>
     <string name="floor0_composer_placeholder">메시지…</string>
+    <string name="keyboard_a11y_deck_label">Vipi 다국어 키보드</string>
+    <string name="keyboard_a11y_shift_lower">시프트 키</string>
+    <string name="keyboard_a11y_shift_active">시프트 켜짐</string>
+    <string name="keyboard_a11y_caps_lock">대문자 고정</string>
+    <string name="keyboard_a11y_backspace">지우기</string>
+    <string name="keyboard_a11y_numbers_layer">숫자 키패드</string>
+    <string name="keyboard_a11y_symbols_layer">기호 키패드</string>
+    <string name="keyboard_a11y_letters_layer">문자 키패드</string>
+    <string name="keyboard_a11y_emoji_layer">이모티콘 키패드</string>
+    <string name="keyboard_a11y_language_toggle">키보드 언어 전환, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">키패드 발음 힌트 켜짐</string>
+    <string name="keyboard_a11y_phonetic_hints_off">키패드 발음 힌트 꺼짐</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, 발음 %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">%1$s 변형 문자 옵션</string>
+    <string name="keyboard_lens_show_original">입력한 원문 보기</string>
+    <string name="keyboard_phonetic_hints_pill">발음 힌트</string>
 </resources>

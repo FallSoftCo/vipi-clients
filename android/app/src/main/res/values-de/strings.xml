@@ -2013,4 +2013,20 @@
     <string name="floor0_plans_play_title">Partyspiele &amp; Überraschungen</string>
     <string name="floor0_plans_avatar_gift_cta">Avatar-Paket schenken</string>
     <string name="floor0_composer_placeholder">Nachricht…</string>
+    <string name="keyboard_a11y_deck_label">Mehrsprachige Vipi-Tastatur</string>
+    <string name="keyboard_a11y_shift_lower">Umschalttaste</string>
+    <string name="keyboard_a11y_shift_active">Umschalttaste aktiv</string>
+    <string name="keyboard_a11y_caps_lock">Feststelltaste aktiv</string>
+    <string name="keyboard_a11y_backspace">Löschen</string>
+    <string name="keyboard_a11y_numbers_layer">Zahlenebene</string>
+    <string name="keyboard_a11y_symbols_layer">Symbolebene</string>
+    <string name="keyboard_a11y_letters_layer">Buchstabenebene</string>
+    <string name="keyboard_a11y_emoji_layer">Emoji-Auswahl</string>
+    <string name="keyboard_a11y_language_toggle">Tastatursprache wechseln, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">Lautschrift-Hinweise auf Tasten ein</string>
+    <string name="keyboard_a11y_phonetic_hints_off">Lautschrift-Hinweise auf Tasten aus</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, Lautwert %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">Akzentvarianten für %1$s</string>
+    <string name="keyboard_lens_show_original">Eingegebenen Text anzeigen</string>
+    <string name="keyboard_phonetic_hints_pill">Lautschrift</string>
 </resources>

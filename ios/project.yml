@@ -407,6 +407,10 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/media-radio-vectors-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/keyboard-autocorrect-vectors-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/keyboard-wave1-layouts-v1.json
+        buildPhase: resources
     dependencies:
       - target: Vipi
     settings:

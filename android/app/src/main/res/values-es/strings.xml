@@ -2013,4 +2013,20 @@
     <string name="floor0_plans_play_title">Juegos en grupo y sorpresas</string>
     <string name="floor0_plans_avatar_gift_cta">Regalar paquete de avatar</string>
     <string name="floor0_composer_placeholder">Mensaje…</string>
+    <string name="keyboard_a11y_deck_label">Teclado multilingüe de Vipi</string>
+    <string name="keyboard_a11y_shift_lower">Mayúsculas</string>
+    <string name="keyboard_a11y_shift_active">Mayúscula activada</string>
+    <string name="keyboard_a11y_caps_lock">Bloqueo de mayúsculas</string>
+    <string name="keyboard_a11y_backspace">Borrar carácter</string>
+    <string name="keyboard_a11y_numbers_layer">Teclado numérico</string>
+    <string name="keyboard_a11y_symbols_layer">Teclado de símbolos</string>
+    <string name="keyboard_a11y_letters_layer">Teclado de letras</string>
+    <string name="keyboard_a11y_emoji_layer">Selector de emojis</string>
+    <string name="keyboard_a11y_language_toggle">Cambiar idioma del teclado, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">Guías fonéticas en teclas activadas</string>
+    <string name="keyboard_a11y_phonetic_hints_off">Guías fonéticas en teclas desactivadas</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, sonido %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">Variantes acentuadas de %1$s</string>
+    <string name="keyboard_lens_show_original">Mostrar texto escrito</string>
+    <string name="keyboard_phonetic_hints_pill">Guías fonéticas</string>
 </resources>

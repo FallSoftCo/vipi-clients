@@ -2094,4 +2094,20 @@
     <string name="floor0_plans_play_title">Party Games &amp; Surprises</string>
     <string name="floor0_plans_avatar_gift_cta">Gift Avatar Pack</string>
     <string name="floor0_composer_placeholder">Message…</string>
+    <string name="keyboard_a11y_deck_label">Vipi multilingual keyboard</string>
+    <string name="keyboard_a11y_shift_lower">Keyboard shift</string>
+    <string name="keyboard_a11y_shift_active">Keyboard shift active</string>
+    <string name="keyboard_a11y_caps_lock">Keyboard caps lock</string>
+    <string name="keyboard_a11y_backspace">Keyboard delete</string>
+    <string name="keyboard_a11y_numbers_layer">Keyboard numbers</string>
+    <string name="keyboard_a11y_symbols_layer">Keyboard symbols</string>
+    <string name="keyboard_a11y_letters_layer">Keyboard letters</string>
+    <string name="keyboard_a11y_emoji_layer">Keyboard emoji</string>
+    <string name="keyboard_a11y_language_toggle">Switch keyboard language, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">Phonetic key hints on</string>
+    <string name="keyboard_a11y_phonetic_hints_off">Phonetic key hints off</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, phonetic %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">Accent options for %1$s</string>
+    <string name="keyboard_lens_show_original">Show typed text</string>
+    <string name="keyboard_phonetic_hints_pill">Phonetic hints</string>
 </resources>

@@ -27,6 +27,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
         "groups",
         "horizon",
         "immersion",
+        "keyboard",
         "mebot",
         "media",
         "mirror",
@@ -76,6 +77,9 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "immersion": frozenset(
         {"readings", "speech", "media", "mirror", "transport", "crypto", "ui"}
     ),
+    "keyboard": frozenset(
+        {"immersion", "readings", "speech", "media", "mirror", "transport", "crypto", "ui"}
+    ),
     "chat": frozenset(
         {
             "alonetime",
@@ -84,6 +88,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "broadcasts",
             "horizon",
             "immersion",
+            "keyboard",
             "mebot",
             "media",
             "mirror",
@@ -103,6 +108,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "broadcasts",
             "horizon",
             "immersion",
+            "keyboard",
             "mebot",
             "media",
             "mirror",
@@ -125,6 +131,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "groups",
             "horizon",
             "immersion",
+            "keyboard",
             "mebot",
             "media",
             "mirror",
@@ -147,6 +154,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "groups",
             "horizon",
             "immersion",
+            "keyboard",
             "mebot",
             "media",
             "mirror",

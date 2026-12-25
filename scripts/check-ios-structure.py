@@ -98,6 +98,19 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "Immersion": frozenset(
         {"Readings", "Pronunciation", "Speech", "Media", "Mirror", "Transport", "Crypto", "UI"}
     ),
+    "Keyboard": frozenset(
+        {
+            "Immersion",
+            "Readings",
+            "Pronunciation",
+            "Speech",
+            "Media",
+            "Mirror",
+            "Transport",
+            "Crypto",
+            "UI",
+        }
+    ),
     "Chat": frozenset(
         {
             "AloneTime",
@@ -106,6 +119,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Broadcasts",
             "Horizon",
             "Immersion",
+            "Keyboard",
             "MeBot",
             "Media",
             "Mirror",
@@ -127,6 +141,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Broadcasts",
             "Horizon",
             "Immersion",
+            "Keyboard",
             "MeBot",
             "Media",
             "Mirror",
@@ -151,6 +166,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Groups",
             "Horizon",
             "Immersion",
+            "Keyboard",
             "MeBot",
             "Media",
             "Mirror",
@@ -175,6 +191,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Groups",
             "Horizon",
             "Immersion",
+            "Keyboard",
             "MeBot",
             "Media",
             "Mirror",

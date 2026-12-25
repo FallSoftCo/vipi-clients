@@ -2081,4 +2081,20 @@
     <string name="floor0_plans_play_title">الألعاب الجماعية والمفاجآت</string>
     <string name="floor0_plans_avatar_gift_cta">إهداء حزمة أفاتار</string>
     <string name="floor0_composer_placeholder">رسالة…</string>
+    <string name="keyboard_a11y_deck_label">لوحة مفاتيح Vipi متعددة اللغات</string>
+    <string name="keyboard_a11y_shift_lower">تبديل حالة الأحرف</string>
+    <string name="keyboard_a11y_shift_active">حالة الأحرف الكبيرة مفعّلة</string>
+    <string name="keyboard_a11y_caps_lock">تثبيت الأحرف الكبيرة</string>
+    <string name="keyboard_a11y_backspace">حذف حرف</string>
+    <string name="keyboard_a11y_numbers_layer">لوحة الأرقام</string>
+    <string name="keyboard_a11y_symbols_layer">لوحة الرموز</string>
+    <string name="keyboard_a11y_letters_layer">لوحة الحروف</string>
+    <string name="keyboard_a11y_emoji_layer">لوحة الرموز التعبيرية</string>
+    <string name="keyboard_a11y_language_toggle">تبديل لغة لوحة المفاتيح، %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">تلميحات النطق على المفاتيح مفعّلة</string>
+    <string name="keyboard_a11y_phonetic_hints_off">تلميحات النطق على المفاتيح متوقفة</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s، نطق %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">خيارات التشكيل للحرف %1$s</string>
+    <string name="keyboard_lens_show_original">إظهار النص المكتوب</string>
+    <string name="keyboard_phonetic_hints_pill">تلميحات النطق</string>
 </resources>
