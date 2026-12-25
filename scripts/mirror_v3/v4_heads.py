@@ -163,33 +163,58 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 15.0, 108, 7.0, 0.90, blush=(cx + 7, 124, 7.0)))
 
     elif sid == "t_rex":
-        # DEEP BOXY TYRANNOSAUR SKULL: supraorbital brow ridge, flat squared snout, curved jaw hinge, tiny tooth-peek!
+        # DEEP BOXY TYRANNOSAUR SKULL: supraorbital brow ridge, dorsal emerald stripes, flat squared snout, tooth-peek!
+        stripe_col = shift_hex(s.fur_primary, -0.24)
+        hi_col = shift_hex(s.fur_primary, 0.22)
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 34, 66, cx + 44, 80, cx + 44, 108)} {cubic(cx + 46, 128, cx + 38, 152, cx + 26, 157)} {line(cx - 26, 157)} {cubic(cx - 38, 152, cx - 46, 128, cx - 44, 108)} {cubic(cx - 44, 80, cx - 34, 66, cx, 66)} Z", grad=_head_grad(s, cx - 44, 66, cx + 44, 158)))
+            # Forest-emerald crown & dorsal stripes + sunlit dome sheen
+            mark.append(Prim(d=ellipse_d(cx - 10, 80, 20.0, 7.5), fill=hi_col, opacity=0.30))
+            st_defs = (
+                ((cx - 4, 69, 4.4, 9.5, -8), (cx + 12, 71, 3.6, 8.0, 10), (cx - 20, 72, 3.6, 7.5, -18))
+                if is_f else
+                ((cx, 72, 5.2, 10.5, 0), (cx - 16, 78, 4.4, 8.5, -16), (cx + 16, 78, 4.4, 8.5, 16), (cx, 104, 6.2, 5.0, 0), (cx, 124, 5.8, 4.4, 0), (cx, 142, 5.0, 3.8, 0))
+            )
+            for ox, oy, rx_s, ry_s, ang_s in st_defs:
+                mark.append(Prim(d=tilted_ellipse_d(ox, oy, rx_s, ry_s, ang_s), fill=stripe_col, opacity=0.52))
+            if is_b:
+                mark.append(Prim(d=f"{move(cx - 26, 152)} {quad(cx, 160, cx + 26, 152)} {line(cx + 22, 157)} {quad(cx, 163, cx - 22, 157)} Z", fill="#352233", opacity=0.18))
+                for ox, oy in ((cx, 88), (cx, 112), (cx, 134)):
+                    mark.append(Prim(d=ellipse_d(ox, oy, 4.8, 3.8), fill=s.accent_primary, opacity=0.86))
+                    mark.append(Prim(d=ellipse_d(ox - 1.2, oy - 1.0, 2.0, 1.4), fill=shift_hex(s.accent_primary, 0.28), opacity=0.72))
             if is_f:
+                # Subtle brow ridge planes above eyes
+                mark.append(Prim(d=tilted_ellipse_d(cx - 21, 91, 9.5, 3.2, 10), fill=stripe_col, opacity=0.42))
+                mark.append(Prim(d=tilted_ellipse_d(cx + 21, 91, 9.5, 3.2, -10), fill=stripe_col, opacity=0.42))
                 eyes.extend(_eye(cx - 20, 102, 7.0))
                 eyes.extend(_eye(cx + 20, 102, 7.0))
-                # Soft curved cream chin/jaw patch + delicate rounded tooth-peeks (no harsh boxy grin!)
+                # Soft curved cream chin/jaw patch + delicate tooth-peeks seated flush on smile seam
                 muzzle.append(Prim(d=f"{move(cx - 19, 130)} {quad(cx, 125, cx + 19, 130)} {cubic(cx + 21, 146, cx + 14, 156, cx, 157)} {cubic(cx - 14, 156, cx - 21, 146, cx - 19, 130)} Z", fill=s.fur_secondary, opacity=0.92))
+                muzzle.append(Prim(d=f"{move(cx - 13, 139)} {line(cx - 10, 144.2)} {line(cx - 7, 139)} Z", fill="#FBF8F0"))
+                muzzle.append(Prim(d=f"{move(cx + 7, 139)} {line(cx + 10, 144.2)} {line(cx + 13, 139)} Z", fill="#FBF8F0"))
                 muzzle.append(Prim(d=ellipse_d(cx - 8, 122, 2.8, 2.0), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 8, 122, 2.8, 2.0), fill=s.nose_color))
         else:
             ext = 58.0 if is_p else 46.0
-            # Back dorsal osteoderm bumps
-            for ox, oy in ((-26, 78), (-34, 96), (-36, 114)):
-                back.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 6.2, 4.2, -32), fill=s.accent_primary))
+            # Back dorsal osteoderm bumps with subtle sunlit bevels
+            for ox, oy in ((-26, 78), (-34, 96), (-36, 114), (-33, 132)):
+                back.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 6.4, 4.2, -32), fill=s.accent_primary))
             # Flat boxy snout + pronounced brow ridge!
             head.append(Prim(
-                d=f"{move(cx - 18, 70)} {quad(cx + 10, 62, cx + 24, 78)} {line(cx + 30, 88)} {cubic(cx + ext, 86, cx + ext + 6, 98, cx + ext + 4, 124)} {line(cx + ext - 6, 134)} {quad(cx + 34, 136, cx + 26, 148)} {cubic(cx + 14, 158, cx - 18, 158, cx - 30, 144)} {cubic(cx - 40, 126, cx - 38, 86, cx - 18, 70)} Z",
+                d=f"{move(cx - 18, 70)} {quad(cx + 10, 62, cx + 24, 78)} {line(cx + 30, 88)} {cubic(cx + ext, 86, cx + ext + 6, 98, cx + ext + 4, 124)} {line(cx + ext - 2, 134)} {quad(cx + 34, 136, cx + 26, 148)} {cubic(cx + 14, 158, cx - 18, 158, cx - 30, 144)} {cubic(cx - 40, 126, cx - 38, 86, cx - 18, 70)} Z",
                 grad=_head_grad(s, cx - 36, 66, cx + ext, 156),
             ))
-            # Distinct boxy lower mandible + smiling tooth-peek!
-            jaw_x = cx + ext - 4
-            muzzle.append(Prim(d=f"{move(cx + 8, 134)} {quad(cx + 34, 132, jaw_x, 134)} {cubic(jaw_x + 2, 148, cx + 32, 156, cx + 4, 156)} {quad(cx - 8, 150, cx + 8, 134)} Z", fill=s.fur_secondary))
+            # Sunlit snout bridge & mottled emerald dorsal stripes tucked cleanly inside skull contour
+            mark.append(Prim(d=tilted_ellipse_d(cx + ext * 0.62, 93, 15.0, 4.2, 2), fill=hi_col, opacity=0.34))
+            for ox, oy, rx_s, ry_s, ang_s in ((-17, 83, 3.8, 6.6, -24), (-3, 79, 3.6, 6.2, -10), (-26, 104, 3.8, 6.0, -56)):
+                mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx_s, ry_s, ang_s), fill=stripe_col, opacity=0.46))
+            # Distinct boxy lower mandible meeting snout edge cleanly + smiling tooth-peek!
+            jaw_x = cx + ext - 1
+            muzzle.append(Prim(d=f"{move(cx + 8, 134)} {quad(cx + 34, 132, jaw_x, 133.5)} {cubic(jaw_x + 2, 148, cx + 32, 156, cx + 4, 156)} {quad(cx - 8, 150, cx + 8, 134)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=f"{move(jaw_x - 16, 133)} {line(jaw_x - 12, 140)} {line(jaw_x - 8, 133)} Z", fill="#FBF8F0"))
             muzzle.append(Prim(d=f"{move(jaw_x - 28, 134)} {line(jaw_x - 25, 139.5)} {line(jaw_x - 22, 134)} Z", fill="#FBF8F0"))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 102, 3.8, 2.4), fill=s.nose_color))
-            mark.append(Prim(d=f"{move(cx + 8, 82)} {quad(cx + 22, 76, cx + 34, 86)}", stroke=shift_hex(s.fur_primary, -0.24), sw=3.2))
+            mark.append(Prim(d=f"{move(cx + 8, 82)} {quad(cx + 22, 76, cx + 34, 86)}", stroke=stripe_col, sw=3.2))
             if is_3q:
                 eyes.extend(_eye(cx + 2, 101, 6.8))
                 eyes.extend(_eye(cx + 28, 101, 6.4, 0.72))
