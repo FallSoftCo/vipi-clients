@@ -145,10 +145,26 @@ final class MirrorStudioHardwareTests: XCTestCase {
         let pack = makeSignedSinglePartPack(part: crown, title: "Maple Crown")
         let packJson = MirrorPackCodec.encodePackJson(pack)
 
-        let tamperedJson = packJson.replacingOccurrences(of: "Maple Crown", with: "Fake Crown!")
-        let tamperedRes = try vault.installAvatarPack(tamperedJson, senderPeerId: "peer-maya")
-        XCTAssertFalse(tamperedRes.valid)
-        XCTAssertEqual(tamperedRes.errorReason, "pack_sha256_mismatch")
+        // Tampering ONLY pack envelope metadata must trigger pack_sha256_mismatch.
+        let tamperedPackJson = packJson.replacingOccurrences(
+            of: "\"title\":\"Maple Crown\"",
+            with: "\"title\":\"Fake Crown!\""
+        )
+        XCTAssertNotEqual(tamperedPackJson, packJson)
+        let tamperedPackRes = try vault.installAvatarPack(tamperedPackJson, senderPeerId: "peer-maya")
+        XCTAssertFalse(tamperedPackRes.valid)
+        XCTAssertEqual(tamperedPackRes.errorReason, "pack_sha256_mismatch")
+
+        // Tampering an inner part payload must trigger part_sha256_mismatch.
+        let tamperedPartJson = packJson.replacingOccurrences(
+            of: "Autumn Maple Crown",
+            with: "Autumn Fake Crown!"
+        )
+        XCTAssertNotEqual(tamperedPartJson, packJson)
+        let tamperedPartRes = try vault.installAvatarPack(tamperedPartJson, senderPeerId: "peer-maya")
+        XCTAssertFalse(tamperedPartRes.valid)
+        XCTAssertEqual(tamperedPartRes.errorReason, "part_sha256_mismatch")
+        let tamperedJson = tamperedPackJson
 
         let wornRes = try vault.wearAvatarGiftPack(packJson, senderPeerId: "peer-maya")
         XCTAssertTrue(wornRes.valid)
