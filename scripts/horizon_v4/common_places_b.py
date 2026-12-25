@@ -310,21 +310,74 @@ def _community_dojo() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _obs_win_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.30, y + 2.5, 3.8, "#2C2E3A", is_lit=is_lit)
+    # Celestial brass globe on stand inside glowing chart room
+    gc = "#8C6834" if is_lit else "#D8AE58"
+    b.rect(x + w * 0.62 - 0.8, y + h - 4.5, 1.6, 4.5, "#3E3028", is_lit=is_lit)
+    b.ellipse(x + w * 0.62, y + h - 7.0, 3.6, 3.6, gc, is_lit=is_lit)
+    b.rect(x + 2.0, y + h - 2.0, w - 4.0, 2.0, "#46362E", is_lit=is_lit)
+
+
 def _rooftop_observatory() -> dict[str, Any]:
     b = BuildingCanvas("rooftop_observatory", "Observatory", "common", ["rural", "urban"], "global", "library")
-    b.dome(100, 86, 42, 40, "#C49E62", ribs=True)
-    # Telescope dome aperture slit
-    b.path("M96,47L108,47L112,86L92,86Z", deep("#3E323A"))
-    b.rect(100, 38, 14, 5, "#6E5E68", rx=1.5)
-    b.two_plane_wall(52, 86, 70, 28, GROUND_Y - 86, "#EAE4D8", texture="stone", seed=27)
-    b.rect(48, 84, 104, 6, lit("#D4CEC2"), rx=1.5)
-    b.eaves_shadow(52, 90, 98, 6)
-    b.cutout_window(62, 104, 18, 22, arched=True)
-    b.cutout_window(94, 104, 18, 22, arched=True)
-    b.arch(78, 138, 18, 34, "#4C5E68")
-    b.ellipse(100, 42, 4.0, 4.0, "#FFE598", is_lit=True)
-    b.foliage(40, 156, 14, 15, "#3E5C48", "#628860", "#98B682")
-    b.foliage(160, 158, 12, 12, "#3E5C48", "#628860", "#98B682")
+    # Slanted protruding brass refractor telescope peeking skyward from dome slit
+    b.beam(99.0, 62.0, 118.0, 30.0, 7.2, "#463E4A")
+    b.beam(98.2, 61.5, 117.2, 29.5, 2.2, "#B8A692", a=0.72)
+    b.beam(114.5, 35.8, 119.5, 27.6, 9.2, "#C89E4E")
+    b.ellipse(119.8, 27.2, 4.6, 2.6, "#88B8CE")
+    b.ellipse(119.8, 27.2, 8.5, 8.5, grad=rad_grad(119.8, 27.2, 8.5, "#FFF0B8", "#88B8CE", 0.56, 0.0), is_lit=True)
+    # Sculpted riveted aged-brass observatory dome
+    b.dome(100, 86, 44, 42, "#C8A05E", ribs=False)
+    b.path("M56,86C56,62,76,44,100,44C124,44,144,62,144,86Z",
+           grad=lin_grad(56, 44, 144, 86, "#E6C682", "#7E5D3E"))
+    # Subtle curved meridian plate seam ribs
+    b.path("M75,86Q82,58,92,45L94,45.5Q84,58.5,77.5,86Z", "#78583C", a=0.45)
+    b.path("M125,86Q118,58,108,45L106,45.5Q116,58.5,122.5,86Z", "#523A2E", a=0.45)
+    # Soft sunlit brass highlight sheen
+    b.path("M66,76Q72,56,86,49Q78,60,72,78Z", "#FFF8DE", a=0.34)
+    # Open deep-indigo telescope aperture slit + sliding shutter rails + warm interior chamber glow
+    b.path("M94,45L108,45L114,86L88,86Z", "#262238")
+    b.path("M96,50L106,50L110,84L92,84Z", grad=lin_grad(100, 50, 100, 84, "#2A2440", "#FFE296", 0.2, 0.72), is_lit=True)
+    b.rect(91.5, 45, 2.4, 41, "#5A4434")
+    b.rect(108.5, 45, 2.4, 41, "#44322A")
+    # Re-draw lower half of telescope barrel + tiny finder scope emerging out of slit cleanly
+    b.beam(100.5, 62.0, 111.0, 44.5, 6.8, "#4E4652")
+    b.beam(99.6, 61.5, 110.1, 44.0, 2.0, "#D4C2AC", a=0.72)
+    b.beam(105.0, 47.0, 112.0, 35.5, 1.8, "#C89E4E")
+    # Wraparound wrought-iron observation catwalk railing (redrawn on lit layer over slit glow!)
+    for is_l in (False, True):
+        b.rect(48, 78, 104, 1.5, "#32323E", is_lit=is_l)
+        for rx in range(52, 150, 8):
+            b.rect(rx, 78, 1.3, 8.0, "#32323E", is_lit=is_l)
+    # Warm limestone masonry observatory drum with shaded right return wall
+    b.two_plane_wall(48, 86, 76, 30, GROUND_Y - 86, "#ECE5D8", texture="stone", seed=27)
+    b.cornice_dentils(44, 84, 112, 6.4, "#CFC6B8", "#FAF4E8", "#2E2430", step=6.5, side_split_x=124)
+    # Mid-drum stone beltcourse & gilded crescent/star emblem medallion above door
+    b.rect(47, 130, 106, 2.4, "#D6CEC0")
+    b.ellipse(86, 121, 5.6, 5.6, "#2D3B4E")
+    b.ellipse(86, 121, 3.8, 3.8, "#E8BE62")
+    b.ellipse(87.4, 120.2, 2.8, 2.8, "#2D3B4E")
+    # Flanking tall arched chart-room windows with celestial globes & Edison pendants
+    b.cutout_window(56, 98, 19, 26, arched=True, day_tint="#3E5066", lintel_col="#9C9284",
+                    sill_col="#DFD6C8", frame_col="#2C323E", interior=_obs_win_interior)
+    b.cutout_window(97, 98, 19, 26, arched=True, day_tint="#3E5066", lintel_col="#9C9284",
+                    sill_col="#DFD6C8", frame_col="#2C323E", interior=_obs_win_interior)
+    # Recessed slate-teal arched entrance portal with glowing fanlight & threshold step
+    b.panel_door(74, 134, 24, 38, "#3C5664", arched=True, transom=True, step_col="#D8D0C2")
+    b.brass_sconce(69.5, 138, 3.0)
+    b.brass_sconce(102.5, 138, 3.0)
+    # Shaded right facade stairwell arched window
+    b.cutout_window(131, 104, 16, 22, arched=True, day_tint="#34465A", lintel_col="#847C72",
+                    sill_col="#C2B8AA", frame_col="#282E38",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.8, 3.8, "#282E38", il))
+    # Brass sundial cleanly separated on left + grounded garden shrubs
+    b.rect(20.8, 159, 2.6, 13.0, "#B8AEA2")
+    b.rect(17.8, 170, 8.6, 2.2, "#9C9288")
+    b.poly([(17, 159), (27, 159), (25, 157), (19, 157)], "#C89E52")
+    b.beam(22.2, 157, 25.4, 153.0, 1.1, "#9E7838")
+    b.foliage(38, 165, 12, 9.5, "#385642", "#5D865A", "#98BC80", seed=101)
+    b.foliage(164, 164, 13, 11.0, "#34523E", "#567E56", "#90B47A", seed=104)
     return b.to_dict()
 
 
