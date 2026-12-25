@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 5,
+  "studio_crafted_count": 10,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -82,6 +82,7 @@
       "parentId": "jp/kyoto/higashiyama",
       "baseBiome": "historic_old_town",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Misty layered Fuji/cedar hills, stepped granite tobi-ishi garden path through raked gravel & mossy verge, glowing stone toro lantern, hanging paper lanterns, falling cherry petals"
     },
     {
@@ -93,6 +94,7 @@
       "parentId": "au/sydney/manly",
       "baseBiome": "coastal_harbor",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Weathered timber pier boardwalk & pilings over sparkling ocean waves with upside-down vertical water reflections, distant sailboats, headland lighthouse beam & gulls"
     },
     {
@@ -104,6 +106,7 @@
       "parentId": "us/vermont",
       "baseBiome": "rural_countryside",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Interlocking quilted farmland & golden-wheat hills, curving country dirt lane with wildflower grass median, split-rail fence, rolled hay bales, autumn maple foliage & windmill"
     },
     {
@@ -115,6 +118,7 @@
       "parentId": "pt/lisbon",
       "baseBiome": "historic_old_town",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Steep layered terracotta hill rooftops & belltower behind, hand-laid curved calçada cobblestone terrace, hanging terracotta flower baskets, striped café parasol & festoon lights"
     },
     {
@@ -126,6 +130,7 @@
       "parentId": "id/bali",
       "baseBiome": "tropical_rainforest_village",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Misty emerald volcanic peaks, sculptural monstera & banana-leaf foreground frame, swaying bamboo groves, elevated woven boardwalk over mirror-like lotus pond & fireflies"
     },
     {

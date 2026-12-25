@@ -249,7 +249,7 @@ def _draw_koutoubia_and_medina(c: PlaceSceneCanvas) -> None:
         wx = mx_b + mw * 0.30
         wy = gy - mh + 22
         c.rect("mid_architecture", wx - 2, wy - 2, 24, 22, "#5E3C2C", rx=1.2)
-        c.rect("lit_night", wx + 1, wy + 1, 18, 16, rad_grad(wx + 10, wy + 9, 13, "#FFF0B4", "#E6983C", 0.94, 0.80), rx=0.6)
+        c.rect("lit_night", wx + 1, wy + 1, 18, 16, grad=rad_grad(wx + 10, wy + 9, 13, "#FFF0B4", "#E6983C", 0.94, 0.80), rx=0.6)
         for lx in range(int(wx + 4), int(wx + 19), 4):
             c.rect("mid_architecture", lx, wy + 1, 1.0, 16, "#4A2E22")
             c.rect("lit_night", lx, wy + 1, 1.1, 16, "#4A2E22", a=0.88)

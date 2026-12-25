@@ -36,6 +36,70 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render010Ubud() {
+        renderNamed(
+            id = "id/bali/ubud",
+            outName = "biome_010_ubud_master_proof.png",
+            title = "010 · Indonesia · Bali · Ubud",
+            friendsSpec =
+                "capybara:0.24:18:62:true,red_panda:0.52:18:60:true,snow_leopard:0.82:18:62:false",
+            cropsSpec =
+                "gh:900:20:680:520:Crop A · Candi Bentar & Meru,twi:20:140:640:520:Crop B · Bale & Rattan Lamps,gh:1420:140:760:520:Crop C · Rice Terraces & Jungle,twi:620:300:960:440:Crop D · Lotus Pond & Fireflies",
+        )
+    }
+
+    @Test
+    fun render009Alfama() {
+        renderNamed(
+            id = "pt/lisbon/alfama",
+            outName = "biome_009_alfama_master_proof.png",
+            title = "009 · Portugal · Lisbon · Alfama",
+            friendsSpec =
+                "corgi:0.22:44:62:true,tuxedo_cat:0.66:42:60:true,barn_owl:0.86:42:60:false",
+            cropsSpec =
+                "gh:920:30:660:520:Crop A · Pantheon & Tram 28,twi:20:140:660:520:Crop B · Azulejo & Laundry,gh:1480:140:680:520:Crop C · Balconies & Festoons,twi:740:300:860:440:Crop D · Calçada & Tram Rails",
+        )
+    }
+
+    @Test
+    fun render008Stowe() {
+        renderNamed(
+            id = "us/vermont/stowe",
+            outName = "biome_008_stowe_master_proof.png",
+            title = "008 · USA · Vermont · Stowe",
+            friendsSpec =
+                "highland_cow:0.24:44:64:true,red_fox:0.55:44:62:true,barn_owl:0.84:42:60:false",
+            cropsSpec =
+                "gh:940:10:640:540:Crop A · Stowe Church Steeple,twi:20:140:640:520:Crop B · Red Barn & Silo,gh:1500:140:680:520:Crop C · Sugarhouse & Maples,twi:460:320:820:420:Crop D · Dirt Lane & Hay Bales",
+        )
+    }
+
+    @Test
+    fun render007Manly() {
+        renderNamed(
+            id = "au/sydney/manly/beachfront",
+            outName = "biome_007_manly_master_proof.png",
+            title = "007 · Australia · Sydney · Manly Beachfront",
+            friendsSpec = "capybara:0.24:22:62:true,corgi:0.54:20:60:true,red_fox:0.82:22:62:false",
+            cropsSpec =
+                "gh:560:80:1040:440:Crop A · Harbour Bridge & Opera,twi:20:140:640:500:Crop B · Boatshed & Surf Shop,gh:1480:110:700:460:Crop C · Lighthouse & Headland,twi:720:320:860:420:Crop D · Pier Pilings & Reflections",
+        )
+    }
+
+    @Test
+    fun render006Gion() {
+        renderNamed(
+            id = "jp/kyoto/higashiyama/gion",
+            outName = "biome_006_gion_master_proof.png",
+            title = "006 · Japan · Kyoto · Higashiyama · Gion",
+            friendsSpec =
+                "shiba_inu:0.22:46:64:true,red_panda:0.52:40:60:true,snow_leopard:0.84:44:62:false",
+            cropsSpec =
+                "gh:940:10:620:540:Crop A · Yasaka Pagoda & Fuji,twi:20:150:660:520:Crop B · Machiya & Chochin,gh:760:260:860:460:Crop C · Canal & Tōrō Lantern,twi:1360:140:840:540:Crop D · Sakura & Noren",
+        )
+    }
+
+    @Test
     fun render005Marrakech() {
         renderNamed(
             id = "ma/marrakech/medina/jemaa",

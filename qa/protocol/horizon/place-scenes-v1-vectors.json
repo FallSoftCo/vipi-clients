@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 17510.8,
-    "canonical_json_sha256": "10b58789dc7ac6a8fbfa688ee838ca49fe39452e8971256ba70f0ab81d35fd66",
-    "gzip_bytes": 87554,
+    "avg_bytes_per_scene_gz": 14591.0,
+    "canonical_json_sha256": "b66de897b11a012c812d6730514474edb06332239171fd979b2896080451ca02",
+    "gzip_bytes": 145910,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 556473,
-    "scene_count": 5
+    "raw_json_bytes": 929635,
+    "scene_count": 10
   },
   "scenes": [
     {
@@ -93,6 +93,81 @@
       },
       "name": "Jemaa el-Fnaa",
       "total_primitives": 1334
+    },
+    {
+      "id": "jp/kyoto/higashiyama/gion",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 148,
+        "lit_night": 319,
+        "mid_architecture": 427,
+        "mid_landmark": 119,
+        "mid_water": 1,
+        "near_street": 263,
+        "sky_haze": 14
+      },
+      "name": "Gion",
+      "total_primitives": 1298
+    },
+    {
+      "id": "au/sydney/manly/beachfront",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 217,
+        "lit_night": 123,
+        "mid_architecture": 237,
+        "mid_landmark": 76,
+        "mid_water": 47,
+        "near_street": 131,
+        "sky_haze": 16
+      },
+      "name": "Manly Beachfront",
+      "total_primitives": 857
+    },
+    {
+      "id": "us/vermont/stowe",
+      "layer_counts": {
+        "far_horizon": 89,
+        "ground_surface": 148,
+        "lit_night": 35,
+        "mid_architecture": 169,
+        "mid_landmark": 45,
+        "mid_water": 0,
+        "near_street": 141,
+        "sky_haze": 14
+      },
+      "name": "Stowe",
+      "total_primitives": 641
+    },
+    {
+      "id": "pt/lisbon/alfama",
+      "layer_counts": {
+        "far_horizon": 28,
+        "ground_surface": 106,
+        "lit_night": 132,
+        "mid_architecture": 692,
+        "mid_landmark": 20,
+        "mid_water": 7,
+        "near_street": 68,
+        "sky_haze": 13
+      },
+      "name": "Alfama",
+      "total_primitives": 1066
+    },
+    {
+      "id": "id/bali/ubud",
+      "layer_counts": {
+        "far_horizon": 131,
+        "ground_surface": 189,
+        "lit_night": 48,
+        "mid_architecture": 64,
+        "mid_landmark": 65,
+        "mid_water": 0,
+        "near_street": 138,
+        "sky_haze": 12
+      },
+      "name": "Ubud",
+      "total_primitives": 647
     }
   ]
 }
