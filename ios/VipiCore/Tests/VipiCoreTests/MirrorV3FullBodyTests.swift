@@ -313,6 +313,41 @@ final class MirrorV3FullBodyTests: XCTestCase {
                 )
             }
         }
+        // Explicitly assert missing-angle fallback invariant even when all 36 prod species carry
+        // all 5 angles.
+        let fox = try XCTUnwrap(cat.species["red_fox"])
+        let strippedFox = MirrorSpeciesProfile(
+            speciesId: fox.speciesId,
+            displayName: fox.displayName,
+            defaultParts: fox.defaultParts,
+            defaultTints: fox.defaultTints,
+            speciesClass: fox.speciesClass,
+            fullBody: fox.fullBody,
+            portraitCrop: fox.portraitCrop,
+            bonePivots: fox.bonePivots,
+            defaultPartsByAngle: [:],
+            family: fox.family,
+            biome: fox.biome
+        )
+        var strippedSpecies = cat.species
+        strippedSpecies[fox.speciesId] = strippedFox
+        let strippedCat = MirrorCatalog(
+            species: strippedSpecies,
+            parts: cat.parts,
+            clips: cat.clips,
+            skeleton: cat.skeleton,
+            clipMasks: cat.clipMasks,
+            fullBodyViewBox: cat.fullBodyViewBox
+        )
+        let fbScene = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(revision: 1, speciesId: fox.speciesId),
+            catalog: strippedCat,
+            framing: .fullBody,
+            viewAngle: .profileRight
+        )
+        XCTAssertTrue(fbScene.valid)
+        XCTAssertEqual(fbScene.resolvedViewAngle, .front)
+        XCTAssertTrue(fbScene.usedAngleFallback)
     }
 
     func testV4FamilyTaxonomyAndBiomeOutfitsCompileAcrossAll36Species() throws {

@@ -399,6 +399,25 @@ class MirrorV3FullBodyCoreTest {
                 )
             }
         }
+        // Explicitly assert missing-angle fallback invariant even when all 36 prod species carry
+        // all 5 angles.
+        val foxSpec = requireNotNull(cat.species["red_fox"])
+        val strippedCat =
+            cat.copy(
+                species =
+                    cat.species +
+                        (foxSpec.speciesId to foxSpec.copy(defaultPartsByAngle = emptyMap()))
+            )
+        val fbScene =
+            MirrorLayerGraph.compileScene(
+                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = foxSpec.speciesId),
+                catalog = strippedCat,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.PROFILE_RIGHT,
+            )
+        assertTrue(fbScene.valid)
+        assertEquals(MirrorViewAngle.FRONT, fbScene.resolvedViewAngle)
+        assertTrue("Expected usedAngleFallback when angle map is absent", fbScene.usedAngleFallback)
     }
 
     @Test
