@@ -363,29 +363,78 @@ def _big_ben_clock_spire() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _gg_cable_y(x: float) -> float:
+    """True parabolic catenary cable y-coordinate matching Golden Gate towers (58, 142)."""
+    if x <= 58.0:
+        t = (58.0 - x) / 46.0
+        return 34.0 + 89.0 * (t ** 1.48)
+    if x >= 142.0:
+        t = (x - 142.0) / 46.0
+        return 34.0 + 89.0 * (t ** 1.48)
+    # Center span parabola from saddles (58,34) & (142,34) to lowest point (100,118)
+    u = (x - 100.0) / 42.0
+    return 118.0 - 84.0 * (u * u)
+
+
 def _golden_gate_arch() -> dict[str, Any]:
     b = BuildingCanvas("golden_gate_arch", "Suspension Bridge", "landmark", ["urban", "rural"], "US", "travel_tower")
-    # Harbor water + peach-lavender fog bank
-    b.water_pool(100, 162, 92, 10, "#4F7D96")
-    b.ellipse(100, 138, 92, 16, "#F0D8D0", a=0.45)
-    # Twin Art Deco International Orange towers
-    for tx in (56, 136):
-        b.rect(tx, 34, 8, 130, "#C84B36")
-        b.rect(tx + 8, 34, 4, 130, "#9E3426")
-        for by in (44, 68, 94, 120):
-            b.rect(tx - 1, by, 14, 4.5, "#C84B36")
-    # Smooth parabolic catenary cable arcs + vertical suspender rods down to deck
-    b.path("M12,120Q36,104,62,38Q102,158,142,38Q168,104,188,120L188,124Q168,109,142,45Q102,165,62,45Q36,109,12,124Z", "#D4563E")
-    for sx, top_y in ((74, 72), (86, 94), (98, 102), (106, 102), (118, 94), (130, 72), (42, 98), (160, 98)):
-        b.rect(sx, top_y, 1.4, max(2, 124 - top_y), "#D4563E", a=0.72)
-    # Soft peach-lavender harbor fog ribbon drifting beneath deck
-    b.ellipse(100, 144, 88, 12, "#F6E2DA", a=0.46)
-    # Road deck + twinkling warm car lights
-    b.rect(12, 124, 176, 6, "#B64230")
-    for lx in (32, 64, 96, 128, 160):
-        b.ellipse(lx, 122, 3.0, 2.2, "#FFEEA8", is_lit=True)
-    for tx in (62, 142):
-        b.ellipse(tx, 32, 3.0, 3.0, "#FF6E58", is_lit=True)
+    # Distant Marin Headlands coastal hills framing right shore (smooth organic slopes)
+    b.path("M122,158Q140,136,156,130Q172,124,192,148L192,158Z", grad=lin_grad(122, 124, 192, 158, "#5A6E82", "#3A495A"))
+    # Smaller Fort Point rocky shore abutment far left
+    b.path("M8,158Q18,140,34,143Q42,145,48,158Z", "#4B5B6E")
+    # Feathered pastel Karl-the-Fog wisps drifting softly across channel (zero hard edges!)
+    b.ellipse(100, 145, 58, 9.0, grad=rad_grad(100, 145, 58, "#F4E2DC", "#F4E2DC", 0.36, 0.0))
+    b.ellipse(142, 142, 34, 6.5, grad=rad_grad(142, 142, 34, "#F6E8E2", "#F6E8E2", 0.28, 0.0))
+    # Rippling San Francisco Bay cerulean-slate water + tower reflection shimmer
+    b.water_pool(100, 165, 92, 9.5, "#3E6F8A")
+    for tx in (58, 142):
+        b.rect(tx - 5.0, 160.2, 10.0, 6.2, "#B84834", a=0.28, rx=1.2)
+    for rx, rw in ((26, 14), (72, 18), (96, 16), (118, 14), (160, 12)):
+        b.rect(rx, 161.6, rw, 1.4, "#FFE096", a=0.34, rx=0.7, is_lit=True)
+    # Concrete sea-level pier fenders anchored firmly in bay water
+    for tx in (58, 142):
+        b.ellipse(tx, 157.8, 12.5, 4.0, "#8B847E")
+        b.rect(tx - 10.5, 151.0, 21.0, 7.0, "#B4ACA2", rx=1.2)
+        b.rect(tx - 10.5, 151.0, 21.0, 1.8, "#DED6CC", rx=0.6)
+    # Dense vertical steel suspender cables computed along EXACT catenary parabola
+    for sx in (22, 30, 38, 46, 68, 76, 84, 92, 100, 108, 116, 124, 132, 154, 162, 170, 178):
+        top_y = _gg_cable_y(float(sx))
+        if 124.0 - top_y > 2.5:
+            b.rect(sx - 0.45, top_y, 0.9, 124.0 - top_y, "#C64E38", a=0.78)
+    # Sweeping main catenary suspension cables (drawn smoothly over suspenders)
+    pts_top: list[tuple[float, float]] = []
+    pts_bot: list[tuple[float, float]] = []
+    for k in range(37):
+        px = 12.0 + k * (176.0 / 36.0)
+        py = _gg_cable_y(px)
+        pts_top.append((px, py - 1.8))
+        pts_bot.append((px, py + 1.8))
+    b.poly(pts_top + list(reversed(pts_bot)), "#DC5A3E")
+    # Twin stepped Art Deco International Orange towers (4 tapering setback tiers!)
+    for tx in (58, 142):
+        for tw, y0, y1 in ((15.0, 124, 152), (12.6, 86, 124), (10.4, 54, 86), (8.2, 31, 54)):
+            b.rect(tx - tw * 0.5, y0, tw * 0.68, y1 - y0, "#D95238", rx=0.6)
+            b.rect(tx + tw * 0.18, y0, tw * 0.32, y1 - y0, "#9E3326", rx=0.4)
+        # Art Deco stepped horizontal cross-portal struts + subtle underside shadows
+        for sy, sw in ((46, 11.4), (68, 13.0), (92, 14.6), (118, 16.4)):
+            b.rect(tx - sw * 0.5, sy + 3.6, sw, 1.8, "#5A1E1A", a=0.32)
+            b.rect(tx - sw * 0.5, sy, sw, 4.0, "#E05A3E", rx=0.6)
+        # Summit aviation warning beacon (blinking warm coral-red at Blue Hour)
+        b.glow_halo(tx, 29.0, 10.0, "#FF8A68", "#D94430", 0.58)
+        b.ellipse(tx, 29.0, 2.2, 2.2, "#FF6E58", is_lit=True)
+        b.rect(tx - 0.8, 29.4, 1.6, 2.8, "#8C2C22")
+    # Cantilevered International Orange steel-truss road deck
+    b.rect(10, 124.0, 180, 6.4, "#B8402C", rx=0.8)
+    b.rect(10, 124.0, 180, 1.6, "#EB7858", a=0.72)
+    b.rect(10, 129.0, 180, 1.6, "#5C201B", a=0.55)
+    # Subtle open steel truss diagonal bracing inside deck band
+    for dx in range(14, 182, 12):
+        b.beam(dx, 129.4, dx + 6, 125.0, 0.8, "#8E2E22", a=0.65)
+        b.beam(dx + 6, 125.0, dx + 12, 129.4, 0.8, "#8E2E22", a=0.65)
+    # Golden string-of-pearls roadway lamps & warm Blue-Hour glow across the span
+    for lx in range(18, 184, 12):
+        b.glow_halo(lx, 122.4, 5.5, "#FFE8A2", "#E88E38", 0.42)
+        b.ellipse(lx, 122.6, 1.4, 1.4, "#FFF4C8", is_lit=True)
     return b.to_dict()
 
 
