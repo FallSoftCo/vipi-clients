@@ -236,25 +236,79 @@ def _moroccan_courtyard_riad() -> dict[str, Any]:
 
 def _nordic_fjord_boathouse() -> dict[str, Any]:
     b = BuildingCanvas("nordic_fjord_boathouse", "Fjord Boathouse", "regional", ["rural"], "NO", "train_subway")
-    # Calm slate fjord water + pier pilings
-    b.water_pool(100, 164, 78, 10, "#4F7D96")
-    for px in (44, 72, 128, 156):
-        b.rect(px, 148, 6, 22, "#5A4236")
-    b.rect(34, 144, 132, 5, "#8C684E", rx=1.0)
-    # Falun-red vertical timber boathouse with crisp white gable trim
-    b.two_plane_wall(46, 76, 78, 34, 68, "#9E3E38", texture="wood", plinth=False, seed=15)
-    b.poly([(46, 76), (85, 36), (124, 76)], lit("#9E3E38"))
-    b.poly([(36, 78), (85, 30), (85, 38), (44, 80)], "#384452")
-    b.poly([(85, 30), (168, 78), (160, 82), (85, 38)], "#26303E")
-    # Crisp white Nordic trim
-    b.poly([(44, 76), (85, 34), (85, 39), (48, 78)], "#F8F4EC")
-    b.poly([(85, 34), (126, 76), (122, 78), (85, 39)], "#F8F4EC")
-    b.rect(45, 76, 3.2, 68, "#F8F4EC")
-    b.rect(121, 76, 3.2, 68, "#F8F4EC")
-    b.cutout_window(73, 56, 24, 18)
-    b.cutout_window(56, 98, 22, 24)
-    b.rect(90, 102, 24, 42, "#5A362E", rx=1.5)
-    b.cutout_window(134, 100, 18, 20)
+    # Small curling hearth woodsmoke & stone chimney rooted solidly into roof slope
+    b.roof_chimney(124, 30, 9.5, 30.0, "#7C7472", with_steam=True)
+    # Calm layered slate-blue fjord water w/ tapered wave glints & night lantern reflection
+    b.water_pool(100, 165, 86, 10.5, "#3E6F88")
+    b.rect(42, 160, 44, 1.4, "#B8DCE8", a=0.44, rx=0.7)
+    b.rect(112, 163, 38, 1.4, "#B8DCE8", a=0.42, rx=0.7)
+    # Broken golden water reflection beneath glowing wharf lantern & front window at Blue Hour
+    for ry, rw, al in ((158, 14, 0.56), (162, 10, 0.40), (166, 7, 0.24)):
+        b.ellipse(83, ry, rw * 0.5, 1.2, "#FFD888", a=al, is_lit=True)
+    for ry, rw, al in ((159, 18, 0.44), (164, 12, 0.28)):
+        b.ellipse(63, ry, rw * 0.5, 1.2, "#FFE098", a=al, is_lit=True)
+    # Cross-braced dark soaked timber pier pilings & weathered cedar deck
+    for px in (40, 68, 100, 128, 156):
+        b.rect(px, 146, 5.8, 22, "#4B372E")
+        b.rect(px, 156, 5.8, 12, "#2F2426", a=0.52)
+    b.beam(44, 149, 69, 160, 1.8, "#3B2B24")
+    b.beam(128, 149, 105, 160, 1.8, "#3B2B24")
+    b.rect(28, 142, 144, 5.4, "#8E694C", rx=0.8)
+    b.rect(28, 142, 144, 1.6, "#BA9472")
+    # Small clinker wooden rowboat floating cleanly inside left fjord water
+    b.poly([(22, 162), (50, 162), (45, 168.0), (27, 168.0)], "#6E4632")
+    b.poly([(23, 162), (49, 162), (47, 164.0), (25, 164.0)], "#E8DFD2")
+    # Falun-red vertical board-and-batten boathouse walls w/ shaded return wall
+    b.two_plane_wall(44, 74, 80, 36, 68, "#A23E36", texture="wood", plinth=False, seed=15)
+    # Front gable triangle
+    b.poly([(44, 74), (84, 34), (124, 74)], lit("#A23E36", 0.08))
+    # Steep slate-shingle pitched roof with crisp ridge courses strictly inside slope
+    b.poly([(84, 28), (170, 76), (160, 80), (84, 36)], "#2B3442")
+    b.poly([(84, 28), (124, 74), (160, 80), (170, 76)], "#222936")
+    for k in (0.30, 0.56, 0.80):
+        lx = 84 + 40 * k
+        rx = 84 + 86 * k
+        ry = 30 + 46 * k
+        b.rect(lx, ry, max(2.0, rx - lx - 1), 1.3, "#4A566A", a=0.38)
+    b.poly([(32, 76), (84, 28), (84, 36), (40, 79)], "#424E60")
+    # Crisp chalk-white Nordic cornerboards, fascia & gable bargeboards
+    b.poly([(42, 75), (84, 32), (84, 37), (46, 77)], "#F8F4EC")
+    b.poly([(84, 32), (126, 75), (122, 77), (84, 37)], "#F8F4EC")
+    b.rect(43, 74, 3.2, 68, "#F8F4EC")
+    b.rect(121.2, 74, 3.2, 68, "#F8F4EC")
+    # White-trimmed gable louver vent & loft casement window
+    b.ellipse(84, 43.2, 4.2, 4.2, "#F8F4EC")
+    b.ellipse(84, 43.2, 2.8, 2.8, "#5A3828")
+    b.rect(81.6, 42.6, 4.8, 1.0, "#F8F4EC")
+    b.cutout_window(73, 52, 22, 17, day_tint="#445C70", lintel_col="#F8F4EC",
+                    sill_col="#F8F4EC", frame_col="#F8F4EC",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.8, 3.2, "#322424", il))
+    # Main facade Nordic casement window w/ white frame & flowerbox
+    b.cutout_window(52, 96, 23, 25, day_tint="#445C70", lintel_col="#F8F4EC",
+                    sill_col="#F8F4EC", frame_col="#F8F4EC", flowerbox=True,
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.2, 4.0, "#322424", il))
+    # Cross-braced double boathouse cargo doors framed in crisp white trim
+    b.rect(86.5, 96.5, 29.0, 45.5, "#F8F4EC", rx=0.8)
+    b.rect(89.0, 99.0, 24.0, 43.0, "#5E382E")
+    b.rect(100.3, 99.0, 1.4, 43.0, "#3A221C")
+    for dx in (89.0, 101.7):
+        b.beam(dx + 1.0, 101.0, dx + 10.3, 139.0, 1.8, "#7D4E3E")
+        b.beam(dx + 10.3, 101.0, dx + 1.0, 139.0, 1.8, "#7D4E3E")
+        b.rect(dx + 9.2 if dx == 89.0 else dx + 1.0, 121.0, 1.6, 4.5, "#E4B854")
+    # Classic red-and-white lifebuoy ring mounted on left corner wall + glowing brass sconce
+    b.ellipse(150, 128, 5.2, 5.2, "#F8F4EC")
+    b.rect(144.8, 126.8, 10.4, 2.4, "#C84238")
+    b.rect(148.8, 122.8, 2.4, 10.4, "#C84238")
+    b.ellipse(150, 128, 2.6, 2.6, shade("#A23E36", 0.28))
+    b.brass_sconce(82.5, 104, 3.2)
+    # Shaded right facade white-trimmed harbor window
+    b.cutout_window(135, 96, 18, 21, day_tint="#384E60", lintel_col="#E4DFD6",
+                    sill_col="#E4DFD6", frame_col="#EAE4DC",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.0, 3.6, "#2E2220", il))
+    # Iron mooring bollard & coiled hemp rope on right pier
+    b.rect(155, 136.5, 4.2, 5.8, "#2C2E38", rx=0.8)
+    b.rect(154, 135.5, 6.2, 1.8, "#464A58", rx=0.5)
+    b.ellipse(147, 141.0, 5.0, 2.0, "#C8A46E")
     return b.to_dict()
 
 
