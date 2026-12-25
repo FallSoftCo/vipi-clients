@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.media.SwipeExclusionRegistry
 import co.fallsoft.vipi.ui.VipiHaptics
@@ -77,6 +78,7 @@ internal class TranscriptActions {
 
     val hits = mutableMapOf<String, Hit>()
     private val actionCallbacks = mutableStateMapOf<String, () -> Unit>()
+    private val grammarCallbacks = mutableStateMapOf<String, () -> Unit>()
     var active by mutableStateOf<String?>(null)
     var travel by mutableFloatStateOf(0f)
     var armed by mutableStateOf(false)
@@ -84,14 +86,70 @@ internal class TranscriptActions {
     var reactionCornerOpens by mutableIntStateOf(0)
     internal var onOverlayOpened: (() -> Unit)? = null
     var overlay by mutableStateOf<MessageOverlayRequest?>(null)
+    var grammarTarget by mutableStateOf<GrammarSheetTarget?>(null)
 
     fun registerAction(id: String, callback: () -> Unit) {
         actionCallbacks[id] = callback
     }
 
+    fun registerGrammarAction(id: String, callback: (() -> Unit)?) {
+        if (callback == null) grammarCallbacks.remove(id) else grammarCallbacks[id] = callback
+    }
+
     fun unregisterAction(id: String) {
         hits.remove(id)
         actionCallbacks.remove(id)
+        grammarCallbacks.remove(id)
+    }
+
+    fun grammarActionFor(messageId: String): (() -> Unit)? {
+        grammarCallbacks[messageId]?.let {
+            return it
+        }
+        if (messageId.startsWith("group:")) {
+            return grammarCallbacks[messageId.substringAfterLast(':')]
+        }
+        return null
+    }
+
+    @androidx.compose.runtime.Composable
+    fun RegisterGrammarTarget(
+        messageId: String,
+        enabled: Boolean,
+        text: String,
+        translationState: co.fallsoft.vipi.immersion.ConversationTranslation?,
+        renderId: String = messageId,
+    ): (() -> Unit)? {
+        val open: (() -> Unit)? =
+            if (enabled && text.isNotBlank()) {
+                {
+                    val tr = translationState?.state(renderId, text)?.value
+                    val chosenText = tr?.practiceText?.takeIf { it.isNotBlank() } ?: text
+                    val chosenLang =
+                        co.fallsoft.vipi.immersion.GrammarLanguageDetection.detectForMessage(
+                            text = chosenText,
+                            preferredLanguage = tr?.practiceLanguage ?: tr?.inputLanguage,
+                            fallbackLanguage = translationState?.target,
+                        )
+                    grammarTarget =
+                        co.fallsoft.vipi.immersion.GrammarSheetTarget(
+                            messageId = messageId,
+                            text = chosenText,
+                            language = chosenLang,
+                        )
+                }
+            } else null
+        androidx.compose.runtime.DisposableEffect(
+            this,
+            messageId,
+            open != null,
+            text,
+            translationState?.target,
+        ) {
+            registerGrammarAction(messageId, open)
+            onDispose { registerGrammarAction(messageId, null) }
+        }
+        return open
     }
 
     fun actionFor(messageId: String): (() -> Unit)? {

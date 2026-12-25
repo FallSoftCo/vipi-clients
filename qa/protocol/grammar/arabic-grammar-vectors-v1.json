@@ -1,0 +1,1246 @@
+{
+  "schema": "vipi-arabic-grammar-vectors-v1",
+  "db_schema": "vipi-arabic-grammar-db-1",
+  "db_sha256": "14d27fa2f106a70b449ade800268c3a87202651e00d9275b70e06377afb74b3d",
+  "vectors": [
+    {
+      "name": "formal_go_station",
+      "input": "أريد أن أذهب إلى محطة القطار الجديدة غدًا.",
+      "msa_status": "msa_vocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "an_subjunctive",
+          "surface": "أن أذهب"
+        },
+        {
+          "type": "prepositional_phrase",
+          "surface": "إلى محطة"
+        },
+        {
+          "type": "idafa_candidate",
+          "surface": "محطة القطار"
+        },
+        {
+          "type": "idafa_adj_span",
+          "surface": "محطة القطار الجديدة"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "أريد",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "اراد",
+          "pos": "verb",
+          "verb_form": "IV",
+          "root": "ر.و.د",
+          "card_ids": [
+            "vform:IV",
+            "feat:asp:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أن",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ان",
+          "pos": "conj_sub",
+          "verb_form": "",
+          "root": "ه م م",
+          "card_ids": [
+            "gov:ان"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أذهب",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ذهب",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ذ.ه.ب",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:i",
+            "feat:mod:s"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "إلى",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "الي",
+          "pos": "prep",
+          "verb_form": "",
+          "root": "ء و ل",
+          "card_ids": [
+            "gov:الي"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "محطة",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "محطه",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ح.ط.ط",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "القطار",
+          "start_utf16": 22,
+          "end_utf16": 28,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "قطار",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ق.ط.ر",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1ِ2ا3"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الجديدة",
+          "start_utf16": 29,
+          "end_utf16": 36,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "جديد",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "ج.د.د",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1َ2ِي3"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "غدًا",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "غد",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "غ.د.و",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 41,
+          "end_utf16": 42
+        }
+      ]
+    },
+    {
+      "name": "formal_lam_jussive",
+      "input": "لم أفهم السؤال، من فضلك",
+      "msa_status": "msa_unvocalized",
+      "phrases": [
+        "phr:min_fadlak"
+      ],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "lam_jussive",
+          "surface": "لم أفهم"
+        },
+        {
+          "type": "prepositional_phrase",
+          "surface": "من فضلك"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "لم",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "لم",
+          "pos": "part_neg",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:لم"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أفهم",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "فهم",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ف.ه.م",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:i",
+            "feat:mod:j"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "السؤال",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "سوال",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "س.أ.ل",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "arabic",
+          "raw": "من",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "من",
+          "pos": "prep",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:من"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "فضلك",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "فضل",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ف.ض.ل",
+          "card_ids": [
+            "enc0:2ms_poss",
+            "feat:cas:n",
+            "feat:stt:c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "formal_lan_subjunctive",
+      "input": "لن أنسى هذه اللحظة أبدًا.",
+      "msa_status": "msa_vocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "lan_subjunctive",
+          "surface": "لن أنسى"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "لن",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "لن",
+          "pos": "part_neg",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:لن"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أنسى",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "نسي",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ن.س.ي",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:i",
+            "feat:mod:s"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "هذه",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "هذا",
+          "pos": "pron_dem",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "اللحظة",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "لحظه",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ل.ح.ظ",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أبدًا",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ابد",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "أ.ب.د",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 24,
+          "end_utf16": 25
+        }
+      ]
+    },
+    {
+      "name": "voc_passive_written",
+      "input": "كُتِبَتِ الرِّسَالَةُ بِسُرْعَةٍ",
+      "msa_status": "msa_vocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "كُتِبَتِ",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "كتب",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ك.ت.ب",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:p",
+            "feat:vox:p"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الرِّسَالَةُ",
+          "start_utf16": 9,
+          "end_utf16": 21,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "رساله",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ر.س.ل",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "بِسُرْعَةٍ",
+          "start_utf16": 22,
+          "end_utf16": 32,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "سرعه",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "س.ر.ع",
+          "card_ids": [
+            "prc1:bi_prep",
+            "feat:cas:g",
+            "feat:stt:i"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "voc_active_wrote",
+      "input": "كَتَبَ الصَّدِيقُ رِسَالَةً",
+      "msa_status": "msa_vocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "كَتَبَ",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "كتب",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ك.ت.ب",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:p"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الصَّدِيقُ",
+          "start_utf16": 7,
+          "end_utf16": 17,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "صديق",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ص.د.ق",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1َ2ِي3"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "رِسَالَةً",
+          "start_utf16": 18,
+          "end_utf16": 27,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "رساله",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ر.س.ل",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "voc_form2_taught",
+      "input": "عَلَّمَنِي أُسْتَاذِي كُلَّ شَيْءٍ",
+      "msa_status": "msa_vocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "prepositional_phrase",
+          "surface": "كُلَّ شَيْءٍ"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "عَلَّمَنِي",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "علم",
+          "pos": "verb",
+          "verb_form": "II",
+          "root": "ع.ل.م",
+          "card_ids": [
+            "enc0:1s_dobj",
+            "vform:II",
+            "feat:asp:p"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أُسْتَاذِي",
+          "start_utf16": 11,
+          "end_utf16": 21,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "استاذ",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "أ.س.ت.ذ",
+          "card_ids": [
+            "enc0:1s_poss",
+            "feat:cas:n",
+            "feat:stt:c"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "كُلَّ",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "كل",
+          "pos": "noun_quant",
+          "verb_form": "",
+          "root": "ك.ل.ل",
+          "card_ids": [
+            "gov:كل",
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "شَيْءٍ",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "شيء",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ش.ي.أ",
+          "card_ids": [
+            "feat:cas:g",
+            "feat:stt:i"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "partial_good_morning",
+      "input": "صباح الخير",
+      "msa_status": "msa_unvocalized",
+      "phrases": [
+        "phr:sabah_khayr"
+      ],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "idafa_candidate",
+          "surface": "صباح الخير"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "صباح",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "صباح",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ص.ب.ح",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الخير",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "خير",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "خ.ي.ر",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "partial_on_the_way",
+      "input": "في الطريق",
+      "msa_status": "msa_unvocalized",
+      "phrases": [
+        "phr:fi_tariq"
+      ],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "prepositional_phrase",
+          "surface": "في الطريق"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "في",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "في",
+          "pos": "prep",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:في"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الطريق",
+          "start_utf16": 3,
+          "end_utf16": 9,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "طريق",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ط.ر.ق",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1َ2ِي3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "casual_hamza_and_taa",
+      "input": "انا اسف علي التاخير، اريد قهوه الان",
+      "msa_status": "msa_unvocalized",
+      "phrases": [
+        "phr:asif_takhir"
+      ],
+      "dialect_markers": [],
+      "constructions": [
+        {
+          "type": "prepositional_phrase",
+          "surface": "علي التاخير"
+        },
+        {
+          "type": "idafa_candidate",
+          "surface": "قهوه الان"
+        }
+      ],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "انا",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "انا",
+          "pos": "pron",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "اسف",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "اسف",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "أ.س.ف",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "علي",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "علي",
+          "pos": "prep",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:علي"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "التاخير",
+          "start_utf16": 12,
+          "end_utf16": 19,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "تاخير",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "أ.خ.ر",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:تَ1ْ2ِي3"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "arabic",
+          "raw": "اريد",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "اراد",
+          "pos": "verb",
+          "verb_form": "IV",
+          "root": "ر.و.د",
+          "card_ids": [
+            "vform:IV",
+            "feat:asp:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "قهوه",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "قهوه",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ق.ه.و",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الان",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ان",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "أ.و.ن",
+          "card_ids": [
+            "prc0:Al_det",
+            "gov:ان",
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "casual_elongation_tatweel",
+      "input": "شكراااا ممتـــاز جدااا!",
+      "msa_status": "msa_unvocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "شكراااا",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "chat_notes": [
+            "Expressive chat elongation collapsed (“شكراااا” → “شكرا”)."
+          ],
+          "lemma_norm": "شكر",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ش.ك.ر",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "ممتـــاز",
+          "start_utf16": 8,
+          "end_utf16": 16,
+          "resolved": true,
+          "chat_notes": [
+            "Kashida/tatweel stretching removed for lookup."
+          ],
+          "lemma_norm": "ممتاز",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "م.ي.ز",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "جدااا",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "chat_notes": [
+            "Expressive chat elongation collapsed (“جدااا” → “جدا”)."
+          ],
+          "lemma_norm": "جد",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ج.د.د",
+          "card_ids": [
+            "feat:cas:a",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 22,
+          "end_utf16": 23
+        }
+      ]
+    },
+    {
+      "name": "clitic_wa_bi_al_book",
+      "input": "وبالكتاب الجديد",
+      "msa_status": "msa_unvocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "وبالكتاب",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "كتاب",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ك.ت.ب",
+          "card_ids": [
+            "prc2:wa_conj",
+            "prc1:bi_prep",
+            "prc0:Al_det",
+            "feat:cas:g",
+            "feat:stt:d",
+            "wazn:1ِ2ا3"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الجديد",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "جديد",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "ج.د.د",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1َ2ِي3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mixed_url_mention_emoji",
+      "input": "أرسلت لك الرابط https://mambovipi.app يا @ali 😀",
+      "msa_status": "msa_unvocalized",
+      "phrases": [],
+      "dialect_markers": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "أرسلت",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ارسل",
+          "pos": "verb",
+          "verb_form": "IV",
+          "root": "ر.س.ل",
+          "card_ids": [
+            "vform:IV",
+            "feat:asp:p"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "لك",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ل",
+          "pos": "prep",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "enc0:2fs_pron"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "الرابط",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "رابط",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "ر.ب.ط",
+          "card_ids": [
+            "prc0:Al_det",
+            "feat:cas:n",
+            "feat:stt:d",
+            "wazn:1ا2ِ3"
+          ]
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 16,
+          "end_utf16": 37
+        },
+        {
+          "kind": "arabic",
+          "raw": "يا",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "يا",
+          "pos": "part_voc",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:يا"
+          ]
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 41,
+          "end_utf16": 45
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 46,
+          "end_utf16": 48
+        }
+      ]
+    },
+    {
+      "name": "dialect_egyptian_flag",
+      "input": "أنا مش عايز أروح دلوقتي",
+      "msa_status": "colloquial_markers_detected",
+      "phrases": [],
+      "dialect_markers": [
+        "مش",
+        "عايز",
+        "دلوقتي"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "أنا",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "انا",
+          "pos": "pron",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:d"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "مش",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "مش",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "م.ش.ش",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:p"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "عايز",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "عايز",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "ع.و.ز",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i",
+            "wazn:1ا2ِ3"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "أروح",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "راح",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "ر.و.ح",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "دلوقتي",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": false,
+          "chat_notes": [],
+          "lemma_norm": null,
+          "pos": null,
+          "verb_form": null,
+          "root": null,
+          "card_ids": []
+        }
+      ]
+    },
+    {
+      "name": "dialect_levantine_flag",
+      "input": "شو بدك تاكل هلأ؟ هيك ممتاز",
+      "msa_status": "colloquial_markers_detected",
+      "phrases": [],
+      "dialect_markers": [
+        "شو",
+        "بدّك",
+        "هلّأ",
+        "هيك"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "arabic",
+          "raw": "شو",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "شو",
+          "pos": "noun_prop",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "بدك",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "بد",
+          "pos": "noun",
+          "verb_form": "",
+          "root": "ب.د.د",
+          "card_ids": [
+            "enc0:2ms_poss",
+            "feat:cas:n",
+            "feat:stt:c"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "تاكل",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "اكل",
+          "pos": "verb",
+          "verb_form": "I",
+          "root": "أ.ك.ل",
+          "card_ids": [
+            "vform:I",
+            "feat:asp:i"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "هلأ",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "هل",
+          "pos": "part_interrog",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "gov:هل"
+          ]
+        },
+        {
+          "kind": "punct",
+          "raw": "؟",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "arabic",
+          "raw": "هيك",
+          "start_utf16": 17,
+          "end_utf16": 20,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "هي",
+          "pos": "noun_prop",
+          "verb_form": "",
+          "root": "",
+          "card_ids": [
+            "enc0:2ms_poss",
+            "feat:cas:n",
+            "feat:stt:c"
+          ]
+        },
+        {
+          "kind": "arabic",
+          "raw": "ممتاز",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "chat_notes": [],
+          "lemma_norm": "ممتاز",
+          "pos": "adj",
+          "verb_form": "",
+          "root": "م.ي.ز",
+          "card_ids": [
+            "feat:cas:n",
+            "feat:stt:i"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,747 @@
+import Foundation
+
+// MARK: - Supported Languages & Catalog
+
+public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
+    case ar, es, de, ru, tr, ja, ko, zh
+
+    public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
+
+    public static func resolve(_ code: String) -> GrammarLanguage? {
+        let base =
+            code.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+            .split(separator: "-")
+            .first
+            .map(String.init) ?? ""
+        return GrammarLanguage(rawValue: base)
+    }
+
+    public var isRTL: Bool { self == .ar }
+
+    public var attribution: String {
+        switch self {
+        case .ar:
+            "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .es, .ko, .de, .ru, .tr:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
+        case .ja:
+            "JMdict & KANJIDIC2 (EDRDG, CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .zh:
+            "CC-CEDICT (CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        }
+    }
+
+    public var defaultPackFileName: String {
+        switch self {
+        case .ar: "arabic-grammar-msa-v1.sqlite"
+        case .es: "spanish-grammar-v1.sqlite"
+        case .de: "german-grammar-v1.sqlite"
+        case .ru: "russian-grammar-v1.sqlite"
+        case .tr: "turkish-grammar-v1.sqlite"
+        case .ja: "japanese-grammar-v1.sqlite"
+        case .ko: "korean-grammar-v1.sqlite"
+        case .zh: "chinese-grammar-v1.sqlite"
+        }
+    }
+}
+
+public enum GrammarZoomLevel: Int, Codable, Sendable, Comparable {
+    case resting = 0
+    case inlineGloss = 1
+    case fullSheet = 2
+
+    public static func < (lhs: GrammarZoomLevel, rhs: GrammarZoomLevel) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
+public struct GrammarUpstream: Codable, Equatable, Sendable {
+    public let name: String
+    public let license: String
+    public let attribution: String?
+    public let url: String?
+
+    public init(name: String, license: String, attribution: String? = nil, url: String? = nil) {
+        self.name = name
+        self.license = license
+        self.attribution = attribution
+        self.url = url
+    }
+}
+
+public struct GrammarPackSpec: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { language }
+    public let language: String
+    public let variety: String?
+    public let dbSchema: String
+    public let runtimeData: String
+    public let path: String
+    public let bytes: Int64
+    public let sha256: String
+    public let gzipBytes: Int64
+    public let gzipSha256: String
+    public let license: String
+    public let zeroGplLgplNc: Bool
+    public let upstreams: [GrammarUpstream]
+
+    enum CodingKeys: String, CodingKey {
+        case language
+        case variety
+        case dbSchema = "db_schema"
+        case runtimeData = "runtime_data"
+        case path
+        case bytes
+        case sha256
+        case gzipBytes = "gzip_bytes"
+        case gzipSha256 = "gzip_sha256"
+        case license
+        case zeroGplLgplNc = "zero_gpl_lgpl_nc"
+        case upstreams
+    }
+
+    public init(
+        language: String,
+        variety: String? = nil,
+        dbSchema: String,
+        runtimeData: String,
+        path: String,
+        bytes: Int64,
+        sha256: String,
+        gzipBytes: Int64,
+        gzipSha256: String,
+        license: String,
+        zeroGplLgplNc: Bool,
+        upstreams: [GrammarUpstream]
+    ) {
+        self.language = language
+        self.variety = variety
+        self.dbSchema = dbSchema
+        self.runtimeData = runtimeData
+        self.path = path
+        self.bytes = bytes
+        self.sha256 = sha256
+        self.gzipBytes = gzipBytes
+        self.gzipSha256 = gzipSha256
+        self.license = license
+        self.zeroGplLgplNc = zeroGplLgplNc
+        self.upstreams = upstreams
+    }
+}
+
+public struct GrammarCatalog: Codable, Equatable, Sendable {
+    public let schema: String
+    public let generatedAt: String
+    public let packCount: Int
+    public let totalGzipBytes: Int64
+    public let totalRawBytes: Int64
+    public let packs: [GrammarPackSpec]
+
+    enum CodingKeys: String, CodingKey {
+        case schema
+        case generatedAt = "generated_at"
+        case packCount = "pack_count"
+        case totalGzipBytes = "total_gzip_bytes"
+        case totalRawBytes = "total_raw_bytes"
+        case packs
+    }
+
+    public func pack(for language: String) -> GrammarPackSpec? {
+        guard let resolved = GrammarLanguage.resolve(language) else { return nil }
+        return packs.first { $0.language == resolved.rawValue }
+    }
+}
+
+public enum GrammarError: Error, Equatable, Sendable {
+    case unsupportedLanguage(String)
+    case invalidCatalog(String)
+    case databaseOpenFailed(path: String, code: Int32)
+    case databaseQueryFailed(code: Int32)
+    case invalidGzipStream
+    case sizeExceeded(actual: Int64, maxBytes: Int64)
+}
+
+public enum GrammarCatalogParser {
+    public static let expectedSchema = "vipi-grammar-cdn-catalog-1"
+    public static let defaultCdnBaseURL = "https://voices.mambovipi.app/"
+    public static let defaultCatalogPath = "grammar-v1/catalog-v1.json"
+    public static let maxCatalogBytes: Int64 = 256 * 1024
+    public static let maxRawPackBytes: Int64 = 128 * 1024 * 1024
+
+    public static func parse(_ data: Data) throws -> GrammarCatalog {
+        guard Int64(data.count) <= maxCatalogBytes else {
+            throw GrammarError.sizeExceeded(actual: Int64(data.count), maxBytes: maxCatalogBytes)
+        }
+        let catalog: GrammarCatalog
+        do {
+            catalog = try JSONDecoder().decode(GrammarCatalog.self, from: data)
+        } catch {
+            throw GrammarError.invalidCatalog("Failed to decode grammar catalog: \(error.localizedDescription)")
+        }
+        guard catalog.schema == expectedSchema else {
+            throw GrammarError.invalidCatalog("Unexpected schema '\(catalog.schema)'")
+        }
+        guard !catalog.packs.isEmpty else {
+            throw GrammarError.invalidCatalog("Catalog contains no packs")
+        }
+        var seen = Set<String>()
+        for pack in catalog.packs {
+            guard GrammarLanguage.supportedCodes.contains(pack.language) else {
+                throw GrammarError.invalidCatalog("Unknown language '\(pack.language)'")
+            }
+            guard seen.insert(pack.language).inserted else {
+                throw GrammarError.invalidCatalog("Duplicate language '\(pack.language)'")
+            }
+            guard pack.zeroGplLgplNc else {
+                throw GrammarError.invalidCatalog("Pack '\(pack.language)' violates license gate")
+            }
+            guard isSafeRelativePath(pack.path), isSafeFileName(pack.runtimeData) else {
+                throw GrammarError.invalidCatalog("Unsafe path in pack '\(pack.language)'")
+            }
+            guard pack.bytes > 0, pack.bytes <= maxRawPackBytes,
+                pack.gzipBytes > 0, pack.gzipBytes <= pack.bytes,
+                isHexSHA256(pack.sha256), isHexSHA256(pack.gzipSha256)
+            else {
+                throw GrammarError.invalidCatalog("Invalid size or SHA-256 in pack '\(pack.language)'")
+            }
+        }
+        return catalog
+    }
+
+    private static func isSafeRelativePath(_ path: String) -> Bool {
+        guard !path.isEmpty, !path.hasPrefix("/"),
+            !path.contains(".."), !path.contains("//"),
+            !path.contains("?"), !path.contains("#"),
+            !path.contains("\\"), !path.contains("://")
+        else { return false }
+        return path.hasSuffix(".sqlite.gz")
+    }
+
+    private static func isSafeFileName(_ name: String) -> Bool {
+        guard !name.isEmpty, !name.contains("/"), !name.contains("\\"),
+            !name.contains(".."), name.hasSuffix(".sqlite")
+        else { return false }
+        return true
+    }
+
+    private static func isHexSHA256(_ value: String) -> Bool {
+        guard value.count == 64 else { return false }
+        return value.utf8.allSatisfy { byte in
+            (byte >= 0x30 && byte <= 0x39)
+                || (byte >= 0x61 && byte <= 0x66)
+                || (byte >= 0x41 && byte <= 0x46)
+        }
+    }
+}
+
+// MARK: - Universal Grammar & Concept-Graph Models
+
+public struct CrossLangRow: Codable, Equatable, Sendable {
+    public let lang: String
+    public let form: String
+    public let gloss: String
+    public let note: String
+
+    public init(lang: String, form: String, gloss: String, note: String) {
+        self.lang = lang
+        self.form = form
+        self.gloss = gloss
+        self.note = note
+    }
+}
+
+public struct CharBreakdown: Codable, Equatable, Sendable {
+    public let ch: String
+    public let reading: String
+    public let meaning: String
+    public let radical: String
+    public let strokes: Int
+    public let grade: String
+    public let readingAlt: String
+
+    public init(
+        ch: String,
+        reading: String,
+        meaning: String,
+        radical: String = "",
+        strokes: Int = 0,
+        grade: String = "",
+        readingAlt: String = ""
+    ) {
+        self.ch = ch
+        self.reading = reading
+        self.meaning = meaning
+        self.radical = radical
+        self.strokes = strokes
+        self.grade = grade
+        self.readingAlt = readingAlt
+    }
+}
+
+public struct MorphemePiece: Codable, Equatable, Sendable {
+    public let form: String
+    public let gloss: String
+    public let role: String
+
+    public init(form: String, gloss: String, role: String) {
+        self.form = form
+        self.gloss = gloss
+        self.role = role
+    }
+}
+
+public struct ConceptEdge: Codable, Equatable, Sendable {
+    public let rel: String
+    public let to: String
+
+    public init(rel: String, to: String) {
+        self.rel = rel
+        self.to = to
+    }
+}
+
+public struct ConceptNode: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { conceptId }
+    public let conceptId: String
+    public let lang: String
+    public let title: String
+    public let localTerm: String
+    public let level: Int
+    public let plainDef: String
+    public let example: String
+    public let extraNote: String
+    public let edges: [ConceptEdge]
+
+    public init(
+        conceptId: String,
+        lang: String,
+        title: String,
+        localTerm: String,
+        level: Int,
+        plainDef: String,
+        example: String,
+        extraNote: String,
+        edges: [ConceptEdge]
+    ) {
+        self.conceptId = conceptId
+        self.lang = lang
+        self.title = title
+        self.localTerm = localTerm
+        self.level = level
+        self.plainDef = plainDef
+        self.example = example
+        self.extraNote = extraNote
+        self.edges = edges
+    }
+}
+
+public struct RootSibling: Codable, Equatable, Sendable {
+    public let lemma: String
+    public let pos: String
+    public let gloss: String
+
+    public init(lemma: String, pos: String, gloss: String) {
+        self.lemma = lemma
+        self.pos = pos
+        self.gloss = gloss
+    }
+}
+
+public struct UniversalCard: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { cardId }
+    public let cardId: String
+    public let category: String
+    public let code: String
+    public let localForm: String
+    public let title: String
+    public let explanation: String
+    public let example: String
+
+    public init(
+        cardId: String,
+        category: String,
+        code: String,
+        localForm: String,
+        title: String,
+        explanation: String,
+        example: String
+    ) {
+        self.cardId = cardId
+        self.category = category
+        self.code = code
+        self.localForm = localForm
+        self.title = title
+        self.explanation = explanation
+        self.example = example
+    }
+}
+
+public struct UniversalEntry: Codable, Equatable, Sendable {
+    public let surface: String
+    public let reading: String
+    public let shortGloss: String
+    public let senses: [String]
+    public let lemma: String
+    public let pos: String
+    public let subpos: String
+    public let morphemes: [MorphemePiece]
+    public let features: [String: String]
+    public let paradigm: [String: String]
+    public let chars: [CharBreakdown]
+    public let extraNote: String
+    public let cards: [UniversalCard]
+    public let conceptIds: [String]
+    public let root: String
+    public let rootSiblings: [RootSibling]
+    public let altReadings: [UniversalEntry]
+    public let sunMoonNote: String
+    public let dialectTag: String
+    public let wiktVerbInfo: String
+    public let wiktUsageNotes: String
+    public let wiktExample: String
+    public let wiktEtymology: String
+    public let plurals: String
+    public let registerTag: String
+
+    public init(
+        surface: String,
+        reading: String,
+        shortGloss: String,
+        senses: [String],
+        lemma: String,
+        pos: String,
+        subpos: String,
+        morphemes: [MorphemePiece],
+        features: [String: String],
+        paradigm: [String: String],
+        chars: [CharBreakdown],
+        extraNote: String,
+        cards: [UniversalCard],
+        conceptIds: [String],
+        root: String = "",
+        rootSiblings: [RootSibling] = [],
+        altReadings: [UniversalEntry] = [],
+        sunMoonNote: String = "",
+        dialectTag: String = "",
+        wiktVerbInfo: String = "",
+        wiktUsageNotes: String = "",
+        wiktExample: String = "",
+        wiktEtymology: String = "",
+        plurals: String = "",
+        registerTag: String = ""
+    ) {
+        self.surface = surface
+        self.reading = reading
+        self.shortGloss = shortGloss
+        self.senses = senses
+        self.lemma = lemma
+        self.pos = pos
+        self.subpos = subpos
+        self.morphemes = morphemes
+        self.features = features
+        self.paradigm = paradigm
+        self.chars = chars
+        self.extraNote = extraNote
+        self.cards = cards
+        self.conceptIds = conceptIds
+        self.root = root
+        self.rootSiblings = rootSiblings
+        self.altReadings = altReadings
+        self.sunMoonNote = sunMoonNote
+        self.dialectTag = dialectTag
+        self.wiktVerbInfo = wiktVerbInfo
+        self.wiktUsageNotes = wiktUsageNotes
+        self.wiktExample = wiktExample
+        self.wiktEtymology = wiktEtymology
+        self.plurals = plurals
+        self.registerTag = registerTag
+    }
+}
+
+public struct UniversalToken: Codable, Equatable, Sendable {
+    public let kind: String
+    public let raw: String
+    public let startUtf16: Int
+    public let endUtf16: Int
+    public let resolved: Bool
+    public let chatNotes: [String]
+    public let primary: UniversalEntry?
+
+    public init(
+        kind: String,
+        raw: String,
+        startUtf16: Int,
+        endUtf16: Int,
+        resolved: Bool = false,
+        chatNotes: [String] = [],
+        primary: UniversalEntry? = nil
+    ) {
+        self.kind = kind
+        self.raw = raw
+        self.startUtf16 = startUtf16
+        self.endUtf16 = endUtf16
+        self.resolved = resolved
+        self.chatNotes = chatNotes
+        self.primary = primary
+    }
+}
+
+public struct ClauseBracket: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { "\(type):\(startIdx):\(endIdx):\(surface)" }
+    public let type: String
+    public let shortLabel: String
+    public let label: String
+    public let surface: String
+    public let explanation: String
+    public let startIdx: Int
+    public let endIdx: Int
+
+    public init(
+        type: String,
+        shortLabel: String,
+        label: String,
+        surface: String,
+        explanation: String,
+        startIdx: Int = -1,
+        endIdx: Int = -1
+    ) {
+        self.type = type
+        self.shortLabel = shortLabel
+        self.label = label
+        self.surface = surface
+        self.explanation = explanation
+        self.startIdx = startIdx
+        self.endIdx = endIdx
+    }
+
+    public func coversToken(_ index: Int) -> Bool {
+        if startIdx >= 0 && index == startIdx { return true }
+        if endIdx >= 0 && index == endIdx { return true }
+        return false
+    }
+}
+
+public typealias UniversalConstruction = ClauseBracket
+
+public struct UniversalPhrase: Codable, Equatable, Sendable, Identifiable {
+    public var id: String { phraseId }
+    public let phraseId: String
+    public let displayForm: String
+    public let meaning: String
+    public let explanation: String
+
+    public init(phraseId: String, displayForm: String, meaning: String, explanation: String) {
+        self.phraseId = phraseId
+        self.displayForm = displayForm
+        self.meaning = meaning
+        self.explanation = explanation
+    }
+}
+
+public struct UniversalRegisterFlag: Codable, Equatable, Sendable {
+    public let surface: String
+    public let variety: String
+    public let localForm: String
+    public let stdEquiv: String
+    public let note: String
+
+    public init(surface: String, variety: String, localForm: String, stdEquiv: String, note: String) {
+        self.surface = surface
+        self.variety = variety
+        self.localForm = localForm
+        self.stdEquiv = stdEquiv
+        self.note = note
+    }
+}
+
+public struct UniversalMessage: Codable, Equatable, Sendable {
+    public let lang: String
+    public let isRtl: Bool
+    public let input: String
+    public let registerStatus: String
+    public let registerFlags: [UniversalRegisterFlag]
+    public let phrases: [UniversalPhrase]
+    public let constructions: [ClauseBracket]
+    public let conceptOccurrences: [String: [Int]]
+    public let tokens: [UniversalToken]
+
+    public init(
+        lang: String,
+        isRtl: Bool,
+        input: String,
+        registerStatus: String,
+        registerFlags: [UniversalRegisterFlag],
+        phrases: [UniversalPhrase],
+        constructions: [ClauseBracket],
+        conceptOccurrences: [String: [Int]],
+        tokens: [UniversalToken]
+    ) {
+        self.lang = lang
+        self.isRtl = isRtl
+        self.input = input
+        self.registerStatus = registerStatus
+        self.registerFlags = registerFlags
+        self.phrases = phrases
+        self.constructions = constructions
+        self.conceptOccurrences = conceptOccurrences
+        self.tokens = tokens
+    }
+}
+
+// MARK: - Shared Pure Text Helpers
+
+enum GrammarTextHelpers {
+    static let conceptLinkRegex = try! NSRegularExpression(pattern: #"\[\[([a-z]+:[a-z0-9_]+)\|([^\]]+)\]\]"#)
+    static let protectedRegex = try! NSRegularExpression(
+        pattern:
+            #"https?://\S+|www\.\S+|[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}|@[A-Za-z0-9_.\-]+|#[A-Za-z0-9_]+|`[^`]+`"#
+    )
+
+    static let posToConcept: [String: String] = [
+        "noun": "core:noun", "propn": "core:noun", "verb": "core:verb",
+        "adj": "core:adjective", "adv": "core:adverb", "pron": "core:pronoun",
+        "prep": "core:preposition", "conj": "core:conjunction", "part": "core:particle",
+        "classifier": "core:classifier", "counter": "core:classifier", "det": "core:definite"
+    ]
+
+    static func splitProtected(_ text: String) -> [(isProtected: Bool, segment: String, startUtf16: Int)] {
+        let ns = text as NSString
+        let total = ns.length
+        guard total > 0 else { return [] }
+        let matches = protectedRegex.matches(in: text, range: NSRange(location: 0, length: total))
+        if matches.isEmpty { return [(false, text, 0)] }
+        var out: [(Bool, String, Int)] = []
+        var pos = 0
+        for match in matches {
+            let r = match.range
+            if r.location > pos {
+                out.append((false, ns.substring(with: NSRange(location: pos, length: r.location - pos)), pos))
+            }
+            out.append((true, ns.substring(with: r), r.location))
+            pos = NSMaxRange(r)
+        }
+        if pos < total {
+            out.append((false, ns.substring(with: NSRange(location: pos, length: total - pos)), pos))
+        }
+        return out
+    }
+
+    static func extractConceptLinks(in text: String) -> [String] {
+        let ns = text as NSString
+        guard ns.length > 0 else { return [] }
+        let matches = conceptLinkRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        return matches.compactMap { match in
+            guard match.numberOfRanges >= 2 else { return nil }
+            let r = match.range(at: 1)
+            return r.location != NSNotFound ? ns.substring(with: r) : nil
+        }
+    }
+
+    static func collectConcepts(
+        pos: String,
+        cards: [UniversalCard],
+        concepts: [String: ConceptNode],
+        extra: [String] = []
+    ) -> [String] {
+        var ids: [String] = []
+        var seen = Set<String>()
+        func appendIfKnown(_ cid: String) {
+            if concepts[cid] != nil && seen.insert(cid).inserted {
+                ids.append(cid)
+            }
+        }
+        if let mapped = posToConcept[pos] { appendIfKnown(mapped) }
+        for cid in extra { appendIfKnown(cid) }
+        for card in cards {
+            for cid in extractConceptLinks(in: card.explanation) {
+                appendIfKnown(cid)
+            }
+        }
+        return ids
+    }
+
+    static func buildConceptOccurrences(_ tokens: [UniversalToken]) -> [String: [Int]] {
+        var occ: [String: [Int]] = [:]
+        for (idx, token) in tokens.enumerated() {
+            guard let cids = token.primary?.conceptIds else { continue }
+            for cid in cids {
+                occ[cid, default: []].append(idx)
+            }
+        }
+        return occ
+    }
+
+    static func jsonDict(_ raw: String) -> [String: Any] {
+        guard raw.hasPrefix("{"),
+            let data = raw.data(using: .utf8),
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        return obj
+    }
+
+    static func jsonString(_ dict: [String: Any], key: String) -> String {
+        dict[key] as? String ?? ""
+    }
+
+    static func matchesEntire(_ string: String, regex: NSRegularExpression) -> Bool {
+        let len = (string as NSString).length
+        guard len > 0 else { return false }
+        let match = regex.firstMatch(in: string, range: NSRange(location: 0, length: len))
+        return match?.range.location == 0 && match?.range.length == len
+    }
+
+    static func utf16Substrings(_ text: String, regex: NSRegularExpression) -> [(value: String, startUtf16: Int)] {
+        let ns = text as NSString
+        guard ns.length > 0 else { return [] }
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { m in
+            (ns.substring(with: m.range), m.range.location)
+        }
+    }
+
+    static func utf16Slice(_ ns: NSString, location: Int, length: Int) -> String {
+        guard location >= 0, length >= 0, location + length <= ns.length else { return "" }
+        return ns.substring(with: NSRange(location: location, length: length))
+    }
+
+    static func splitPipe(_ text: String, limit: Int = 3) -> [String] {
+        let parts = text.components(separatedBy: " | ")
+        return Array(parts.prefix(limit))
+    }
+
+    static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// Public helper for extracting `[[concept_id|label]]` segments in UI prose renderers.
+public enum GrammarProsePart: Equatable, Sendable {
+    case text(String)
+    case link(conceptId: String, label: String)
+}
+
+public func parseGrammarProse(_ text: String) -> [GrammarProsePart] {
+    let ns = text as NSString
+    let total = ns.length
+    guard total > 0 else { return [] }
+    let matches = GrammarTextHelpers.conceptLinkRegex.matches(
+        in: text, range: NSRange(location: 0, length: total)
+    )
+    if matches.isEmpty { return [.text(text)] }
+    var out: [GrammarProsePart] = []
+    var pos = 0
+    for match in matches {
+        let full = match.range
+        if full.location > pos {
+            out.append(.text(ns.substring(with: NSRange(location: pos, length: full.location - pos))))
+        }
+        let cid = ns.substring(with: match.range(at: 1))
+        let label = ns.substring(with: match.range(at: 2))
+        out.append(.link(conceptId: cid, label: label))
+        pos = NSMaxRange(full)
+    }
+    if pos < total {
+        out.append(.text(ns.substring(with: NSRange(location: pos, length: total - pos))))
+    }
+    return out
+}

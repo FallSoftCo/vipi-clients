@@ -1,0 +1,72 @@
+Vipi Offline Grammar Packs v1 — Upstream Data Attributions & Licenses
+====================================================================
+
+All on-demand Vipi Offline Grammar SQLite packs (ar, de, es, ja, ko, ru, tr, zh)
+are strictly separate runtime data files (zero GPL, LGPL, or NC data).
+CC BY-SA runtime data files carry ShareAlike attribution below and inside the
+in-app 2x Grammar pane footer.
+
+## AR — arabic-grammar-msa-v1.sqlite (CC BY 4.0 + CC BY-SA 4.0 + Apache-2.0 + MIT)
+   SHA-256 (raw):  3e21fb133e9e8d1545934fc9aad3690c4191a96a660ecf802337085545457ca1
+   SHA-256 (gzip): 04c9c003f123b5f0eed48d3aa8818e99595f1af7d6d86d3e2e4896d5b02944b6
+   - Camel Morph MSA v1.0 (CC BY 4.0) — https://github.com/CAMeL-Lab/camel_morph
+     Camel Morph MSA v1.0 © 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024).
+   - Camel Morph EGY SIGMORPHON 2022 v1.0 (CC BY 4.0) — https://github.com/CAMeL-Lab/camel_morph
+     Camel Morph EGY © 2022 by New York University Abu Dhabi is licensed under CC BY 4.0 (SIGMORPHON 2022).
+   - Kaikki.org / English Wiktionary Arabic (CC BY-SA 4.0) — https://kaikki.org/dictionary/Arabic/
+     Extracted from English Wiktionary via wiktextract / Kaikki.org (CC BY-SA 4.0).
+   - Universal Dependencies docs (Apache-2.0 (repo) / CC BY-SA) — https://github.com/UniversalDependencies/docs
+     Universal Dependencies online documentation.
+   - HermitDave FrequencyWords 2018 (ar_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+     Copyright (c) 2016 Hermit Dave (MIT License).
+
+## DE — german-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  f9f5f6644466d59aff55da54f8d66d271ca53bc2ef4580ac98bb8d4c899f39a4
+   SHA-256 (gzip): 79cb7baca5bce5381f9dc8c28cdd6a9e5dc1b4fdfa545c028c486c1f8ef4c9ad
+   - Kaikki.org / English Wiktionary German (CC BY-SA 4.0) — https://kaikki.org/dictionary/German/
+   - UniMorph German (unimorph/deu) (CC BY-SA 3.0) — https://github.com/unimorph/deu
+   - HermitDave FrequencyWords 2018 (de_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## ES — spanish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  e0d9d992bf75a704b847cd8ec0e680c8328cf711498e40fc062029f3a03dc21c
+   SHA-256 (gzip): 116aa86b804f7ded64ef24e441b45c6a554e3fba4c34fc8c1a92599b4cf4a378
+   - Kaikki.org / English Wiktionary Spanish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Spanish/
+   - UniMorph Spanish (unimorph/spa) (CC BY-SA 3.0) — https://github.com/unimorph/spa
+   - HermitDave FrequencyWords 2018 (es_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## JA — japanese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
+   SHA-256 (raw):  c911edec35821463a2c63c002dd4be6c3a36d1d58ec6413b87cb64925468867f
+   SHA-256 (gzip): 81fc6ed7b273d0d8ce7241ee5c0310a07788a341f8e6fe3615c23ecf0fd08707
+   - JMdict_e (EDRDG) (CC BY-SA 4.0) — https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
+   - KANJIDIC2 (EDRDG) (CC BY-SA 4.0) — https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
+   - Kaikki.org / English Wiktionary Japanese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Japanese/
+   - HermitDave FrequencyWords 2018 (ja_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## KO — korean-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  c6563ac37c94777173c7216b38004cbf94dffb731f1c1878d76eb045d3797ec9
+   SHA-256 (gzip): f3d8f6c2a672e3374f538a2721d50213229f9bee7d5340f18a558bca0142ad15
+   - Kaikki.org / English Wiktionary Korean (CC BY-SA 4.0) — https://kaikki.org/dictionary/Korean/
+   - UniMorph Korean (unimorph/kor) (CC BY-SA 3.0) — https://github.com/unimorph/kor
+   - HermitDave FrequencyWords 2018 (ko_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## RU — russian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  a84084ba813b24f21cad9e46f3c6b9ab8c4645523b62b63c56cb015b16becebd
+   SHA-256 (gzip): 44f1ae38e09568042326ebc208dcf534df3aebb91312d423012641167a4dede4
+   - Kaikki.org / English Wiktionary Russian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Russian/
+   - UniMorph Russian (unimorph/rus) (CC BY-SA 3.0) — https://github.com/unimorph/rus
+   - HermitDave FrequencyWords 2018 (ru_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## TR — turkish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  5c9a6c2031cfb6f7c3513f3eddf1134a0cb47fc149b7a8414d8afaca73fbb418
+   SHA-256 (gzip): 4fcf2aa8f0b3d1857f30f9db9c273ad4e3ab272cf11bd28075e6d3d79cdc546c
+   - Kaikki.org / English Wiktionary Turkish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Turkish/
+   - UniMorph Turkish (unimorph/tur) (CC BY-SA 3.0) — https://github.com/unimorph/tur
+   - HermitDave FrequencyWords 2018 (tr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## ZH — chinese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
+   SHA-256 (raw):  80a6a59369ec8e38e9c8697105aa42e01d83090aa2b62578e2ebf284a1a38a53
+   SHA-256 (gzip): 13135b8950a35d17dabf59eed3a655ca40f37e4f7788803ac49d7c683be9305b
+   - CC-CEDICT (MDBG) (CC BY-SA 4.0) — https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+   - Kaikki.org / English Wiktionary Chinese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Chinese/
+   - HermitDave FrequencyWords 2018 (zh_cn_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+

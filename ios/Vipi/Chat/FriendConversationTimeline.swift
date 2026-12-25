@@ -256,18 +256,37 @@ extension FriendConversationView {
                                         directCollabAttachmentCards(item)
                                             .padding(.horizontal, 6).padding(.top, 6)
                                     } else if !item.hasMediaOnlyPlaceholder {
-                                        ConversationImmersionText(
-                                            text: item.text, id: item.id.uuidString, immersion: ui.immersion,
-                                            speech: ui.speech,
-                                            paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
-                                            metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
-                                            onTranslationSetup: { pair in
-                                                requestDirectTranslationPairs([pair])
-                                            },
-                                            onReport: !item.outgoing && item.state != "imported"
-                                                ? { ui.reporting = HumanReportSelection(message: item) } : nil,
-                                            playback: ui.autoplay,
-                                            accessibilityMessageContext: messageAccessibilityContext(item))
+                                        if ui.overlayRegistry.inlineGrammarMessageID == item.id {
+                                            let cached = ui.immersion.cachedTranslation(
+                                                item.text, messageID: item.id.uuidString)
+                                            let gText = cached?.practiceText ?? item.text
+                                            let gLang = cached?.practiceLanguage ?? languageSelection.target
+                                            GrammarZoomInlineView(
+                                                text: gText,
+                                                language: gLang,
+                                                messageID: item.id.uuidString,
+                                                speech: ui.speech,
+                                                onExpandFull: {
+                                                    ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                                        id: item.id, text: gText, language: gLang, speech: ui.speech)
+                                                },
+                                                onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
+                                            )
+                                            .padding(.horizontal, 6).padding(.top, 6)
+                                        } else {
+                                            ConversationImmersionText(
+                                                text: item.text, id: item.id.uuidString, immersion: ui.immersion,
+                                                speech: ui.speech,
+                                                paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
+                                                metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
+                                                onTranslationSetup: { pair in
+                                                    requestDirectTranslationPairs([pair])
+                                                },
+                                                onReport: !item.outgoing && item.state != "imported"
+                                                    ? { ui.reporting = HumanReportSelection(message: item) } : nil,
+                                                playback: ui.autoplay,
+                                                accessibilityMessageContext: messageAccessibilityContext(item))
+                                        }
                                     }
                                 }
                                 Group {
@@ -686,6 +705,10 @@ extension FriendConversationView {
                 onPinDecision: !isMessageRequest && !blocked && item.collabObj == nil
                     && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? { ui.collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
+                onGrammar: !isMessageRequest && !item.hasMediaOnlyPlaceholder
+                    && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && GrammarLanguage.resolve(languageSelection.target) != nil
+                    ? { ui.overlayRegistry.inlineGrammarMessageID = item.id } : nil,
                 overlayRegistry: ui.overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in

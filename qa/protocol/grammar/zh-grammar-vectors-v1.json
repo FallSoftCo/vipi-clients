@@ -1,0 +1,685 @@
+{
+  "schema": "vipi-zh-grammar-vectors-v1",
+  "language": "zh",
+  "vectors": [
+    {
+      "name": "zh_cl_ba_q",
+      "input": "我买了一本新书，把门关上。你去过北京吗？",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "classifier_phrase",
+        "ba_disposal",
+        "le_perf",
+        "resultative_comp"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "我",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "我",
+          "pos": "pron",
+          "short_gloss": "I / me",
+          "reading": "wǒ"
+        },
+        {
+          "kind": "word",
+          "raw": "买",
+          "start_utf16": 1,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "买",
+          "pos": "verb",
+          "short_gloss": "buy",
+          "reading": "mǎi"
+        },
+        {
+          "kind": "word",
+          "raw": "了",
+          "start_utf16": 2,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "了",
+          "pos": "aux",
+          "short_gloss": "done/now",
+          "reading": "le"
+        },
+        {
+          "kind": "word",
+          "raw": "一",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "一",
+          "pos": "num",
+          "short_gloss": "one",
+          "reading": "yī"
+        },
+        {
+          "kind": "word",
+          "raw": "本",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "本",
+          "pos": "classifier",
+          "short_gloss": "volume",
+          "reading": "běn"
+        },
+        {
+          "kind": "word",
+          "raw": "新",
+          "start_utf16": 5,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "新",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "xīn"
+        },
+        {
+          "kind": "word",
+          "raw": "书",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "书",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "shū"
+        },
+        {
+          "kind": "punct",
+          "raw": "，",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "把",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "把",
+          "pos": "prep",
+          "short_gloss": "obj→front",
+          "reading": "bǎ"
+        },
+        {
+          "kind": "word",
+          "raw": "门",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "门",
+          "pos": "noun",
+          "short_gloss": "gate",
+          "reading": "mén"
+        },
+        {
+          "kind": "word",
+          "raw": "关上",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "关上",
+          "pos": "verb",
+          "short_gloss": "close",
+          "reading": "guān shàng"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "你",
+          "start_utf16": 13,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "你",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": "nǐ"
+        },
+        {
+          "kind": "word",
+          "raw": "去",
+          "start_utf16": 14,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "去",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "qù"
+        },
+        {
+          "kind": "word",
+          "raw": "过",
+          "start_utf16": 15,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "过",
+          "pos": "aux",
+          "short_gloss": "ever",
+          "reading": "guo"
+        },
+        {
+          "kind": "word",
+          "raw": "北京",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "北京",
+          "pos": "propn",
+          "short_gloss": "Beijing",
+          "reading": "Běi jīng"
+        },
+        {
+          "kind": "word",
+          "raw": "吗",
+          "start_utf16": 18,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "吗",
+          "pos": "part",
+          "short_gloss": "Q?",
+          "reading": "ma"
+        },
+        {
+          "kind": "punct",
+          "raw": "？",
+          "start_utf16": 19,
+          "end_utf16": 20
+        }
+      ]
+    },
+    {
+      "name": "zh_three_des",
+      "input": "我的朋友慢慢地走，他说得很好。",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "de_adv",
+        "de_deg"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "我",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "我",
+          "pos": "pron",
+          "short_gloss": "I / me",
+          "reading": "wǒ"
+        },
+        {
+          "kind": "word",
+          "raw": "的",
+          "start_utf16": 1,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "的",
+          "pos": "part",
+          "short_gloss": "’s / of",
+          "reading": "de"
+        },
+        {
+          "kind": "word",
+          "raw": "朋友",
+          "start_utf16": 2,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "朋友",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "péng you"
+        },
+        {
+          "kind": "word",
+          "raw": "慢慢",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "慢慢",
+          "pos": "adv",
+          "short_gloss": "slowly",
+          "reading": "màn màn"
+        },
+        {
+          "kind": "word",
+          "raw": "地",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "地",
+          "pos": "part",
+          "short_gloss": "-ly",
+          "reading": "de"
+        },
+        {
+          "kind": "word",
+          "raw": "走",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "走",
+          "pos": "verb",
+          "short_gloss": "walk",
+          "reading": "zǒu"
+        },
+        {
+          "kind": "punct",
+          "raw": "，",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "他",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "他",
+          "pos": "pron",
+          "short_gloss": "he / him",
+          "reading": "tā"
+        },
+        {
+          "kind": "word",
+          "raw": "说",
+          "start_utf16": 10,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "说",
+          "pos": "verb",
+          "short_gloss": "persuade",
+          "reading": "shuì"
+        },
+        {
+          "kind": "word",
+          "raw": "得",
+          "start_utf16": 11,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "得",
+          "pos": "part",
+          "short_gloss": "degree",
+          "reading": "de"
+        },
+        {
+          "kind": "word",
+          "raw": "很",
+          "start_utf16": 12,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "很",
+          "pos": "adv",
+          "short_gloss": "very (link)",
+          "reading": "hěn"
+        },
+        {
+          "kind": "word",
+          "raw": "好",
+          "start_utf16": 13,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "好",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "hǎo"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 14,
+          "end_utf16": 15
+        }
+      ]
+    },
+    {
+      "name": "zh_slang_url",
+      "input": "666 yyds https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "666",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "厉害 (awesome)",
+          "pos": "slang",
+          "short_gloss": "厉害 (awesome)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yyds",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "永远的神",
+          "pos": "slang",
+          "short_gloss": "永远的神",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 9,
+          "end_utf16": 30
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 31,
+          "end_utf16": 33
+        }
+      ]
+    },
+    {
+      "name": "zh_bei_passive",
+      "input": "手机被他拿走了。",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bei_passive",
+        "resultative_comp",
+        "le_cos"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "手机",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "手机",
+          "pos": "noun",
+          "short_gloss": "cell phone",
+          "reading": "shǒu jī"
+        },
+        {
+          "kind": "word",
+          "raw": "被",
+          "start_utf16": 2,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "被",
+          "pos": "aux",
+          "short_gloss": "by (passive)",
+          "reading": "bèi"
+        },
+        {
+          "kind": "word",
+          "raw": "他",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "他",
+          "pos": "pron",
+          "short_gloss": "he / him",
+          "reading": "tā"
+        },
+        {
+          "kind": "word",
+          "raw": "拿走",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "拿走",
+          "pos": "verb",
+          "short_gloss": "take away",
+          "reading": "ná zǒu"
+        },
+        {
+          "kind": "word",
+          "raw": "了",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "了",
+          "pos": "aux",
+          "short_gloss": "done/now",
+          "reading": "le"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 7,
+          "end_utf16": 8
+        }
+      ]
+    },
+    {
+      "name": "zh_trad_after_week",
+      "input": "三週後我的成績很好。",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "三",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "三",
+          "pos": "num",
+          "short_gloss": "three",
+          "reading": "sān"
+        },
+        {
+          "kind": "word",
+          "raw": "週",
+          "start_utf16": 1,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "周",
+          "pos": "word",
+          "short_gloss": "week",
+          "reading": "zhōu"
+        },
+        {
+          "kind": "word",
+          "raw": "後",
+          "start_utf16": 2,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "后",
+          "pos": "prep",
+          "short_gloss": "after / back",
+          "reading": "hòu"
+        },
+        {
+          "kind": "word",
+          "raw": "我",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "我",
+          "pos": "pron",
+          "short_gloss": "I / me",
+          "reading": "wǒ"
+        },
+        {
+          "kind": "word",
+          "raw": "的",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "的",
+          "pos": "part",
+          "short_gloss": "’s / of",
+          "reading": "de"
+        },
+        {
+          "kind": "word",
+          "raw": "成績",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "成绩",
+          "pos": "noun",
+          "short_gloss": "achievement",
+          "reading": "chéng jì"
+        },
+        {
+          "kind": "word",
+          "raw": "很",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "很",
+          "pos": "adv",
+          "short_gloss": "very (link)",
+          "reading": "hěn"
+        },
+        {
+          "kind": "word",
+          "raw": "好",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "好",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "hǎo"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 9,
+          "end_utf16": 10
+        }
+      ]
+    },
+    {
+      "name": "zh_sota_kaikki_single",
+      "input": "她去年在美国说了一件事。",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "classifier_phrase",
+        "le_perf"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "她",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "她",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": "tā"
+        },
+        {
+          "kind": "word",
+          "raw": "去年",
+          "start_utf16": 1,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "去年",
+          "pos": "noun",
+          "short_gloss": "last year",
+          "reading": "qù nián"
+        },
+        {
+          "kind": "word",
+          "raw": "在",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "在",
+          "pos": "prep",
+          "short_gloss": "at / -ing",
+          "reading": "zài"
+        },
+        {
+          "kind": "word",
+          "raw": "美国",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "美国",
+          "pos": "propn",
+          "short_gloss": "United States",
+          "reading": "Měi guó"
+        },
+        {
+          "kind": "word",
+          "raw": "说",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "说",
+          "pos": "verb",
+          "short_gloss": "persuade",
+          "reading": "shuì"
+        },
+        {
+          "kind": "word",
+          "raw": "了",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "了",
+          "pos": "aux",
+          "short_gloss": "done/now",
+          "reading": "le"
+        },
+        {
+          "kind": "word",
+          "raw": "一",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "一",
+          "pos": "num",
+          "short_gloss": "one",
+          "reading": "yī"
+        },
+        {
+          "kind": "word",
+          "raw": "件",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "件",
+          "pos": "classifier",
+          "short_gloss": "item/matter",
+          "reading": "jiàn"
+        },
+        {
+          "kind": "word",
+          "raw": "事",
+          "start_utf16": 10,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "事",
+          "pos": "noun",
+          "short_gloss": "matter",
+          "reading": "shì"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 11,
+          "end_utf16": 12
+        }
+      ]
+    }
+  ]
+}

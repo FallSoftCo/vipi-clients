@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Block
@@ -108,6 +109,7 @@ internal fun GroupMessageOptionsMenu(
     onToggleSave: (() -> Unit)? = null,
     onRemindMe: (() -> Unit)? = null,
     onPinDecision: (() -> Unit)? = null,
+    onOpenGrammar: (() -> Unit)? = null,
 ) {
     var expanded by remember(messageID) { mutableStateOf(false) }
     Box {
@@ -163,6 +165,18 @@ internal fun GroupMessageOptionsMenu(
                     onClick = {
                         expanded = false
                         onPinDecision()
+                    },
+                )
+            }
+            if (onOpenGrammar != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.grammar_menu_action)) },
+                    leadingIcon = {
+                        Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onOpenGrammar()
                     },
                 )
             }

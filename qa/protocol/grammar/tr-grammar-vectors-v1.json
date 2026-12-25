@@ -1,0 +1,406 @@
+{
+  "schema": "vipi-tr-grammar-vectors-v1",
+  "language": "tr",
+  "vectors": [
+    {
+      "name": "tr_evid_harmony",
+      "input": "Gelmiş! İstanbul'da evlerde bekledik.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "evidential"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Gelmiş",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "gelmek",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "İstanbul'da",
+          "start_utf16": 8,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "İstanbul",
+          "pos": "propn",
+          "short_gloss": "İstanbul",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "evlerde",
+          "start_utf16": 20,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ev",
+          "pos": "noun",
+          "short_gloss": "house / home",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bekledik",
+          "start_utf16": 28,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "beklemek",
+          "pos": "verb",
+          "short_gloss": "wait for",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 36,
+          "end_utf16": 37
+        }
+      ]
+    },
+    {
+      "name": "tr_q_clitic_prog",
+      "input": "Hazır mısın? Okula gidiyorum.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "question_clitic"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hazır",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "hazır",
+          "pos": "adj",
+          "short_gloss": "ready",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mısın",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "mi",
+          "pos": "part",
+          "short_gloss": "Q?",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 11,
+          "end_utf16": 12
+        },
+        {
+          "kind": "word",
+          "raw": "Okula",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "okul",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gidiyorum",
+          "start_utf16": 19,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "gitmek",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 28,
+          "end_utf16": 29
+        }
+      ]
+    },
+    {
+      "name": "tr_soft_chain",
+      "input": "Kitabı aldım, geleceğim.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kitabı",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "kitap",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aldım",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "almak",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "geleceğim",
+          "start_utf16": 14,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "gelmek",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 23,
+          "end_utf16": 24
+        }
+      ]
+    },
+    {
+      "name": "tr_chat_slang",
+      "input": "slm nbr tmm kolay gelsin https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "tr:phr:kolay_gelsin"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "slm",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        },
+        {
+          "kind": "word",
+          "raw": "nbr",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        },
+        {
+          "kind": "word",
+          "raw": "tmm",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "tmm",
+          "pos": "intj",
+          "short_gloss": "abbreviation of ta",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kolay",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "kolay",
+          "pos": "adj",
+          "short_gloss": "easy",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gelsin",
+          "start_utf16": 18,
+          "end_utf16": 24,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 25,
+          "end_utf16": 46
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 47,
+          "end_utf16": 49
+        }
+      ]
+    },
+    {
+      "name": "tr_sota_chain_closed",
+      "input": "Türkiye'deki hakkındaki ödemesi ve bir ev var.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Türkiye'deki",
+          "start_utf16": 0,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "Türkiye",
+          "pos": "propn",
+          "short_gloss": "Türkiye",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hakkındaki",
+          "start_utf16": 13,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "hak",
+          "pos": "noun",
+          "short_gloss": "right",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ödemesi",
+          "start_utf16": 24,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ödemek",
+          "pos": "verb",
+          "short_gloss": "pay",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ve",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ve",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bir",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "bir",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ev",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "ev",
+          "pos": "noun",
+          "short_gloss": "A building for a f",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "var",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "var",
+          "pos": "adj",
+          "short_gloss": "there is / exists",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 45,
+          "end_utf16": 46
+        }
+      ]
+    },
+    {
+      "name": "tr_sota_7morph",
+      "input": "evlerinizdekilerden dolardır tarihinin",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "evlerinizdekilerden",
+          "start_utf16": 0,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "ev",
+          "pos": "noun",
+          "short_gloss": "house / home",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dolardır",
+          "start_utf16": 20,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "dolar",
+          "pos": "noun",
+          "short_gloss": "dollar",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tarihinin",
+          "start_utf16": 29,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "tarih",
+          "pos": "noun",
+          "short_gloss": "date",
+          "reading": ""
+        }
+      ]
+    }
+  ]
+}

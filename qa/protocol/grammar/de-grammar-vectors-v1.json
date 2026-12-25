@@ -1,0 +1,502 @@
+{
+  "schema": "vipi-de-grammar-vectors-v1",
+  "language": "de",
+  "vectors": [
+    {
+      "name": "de_sep_verb",
+      "input": "Ich rufe dich morgen im Büro an.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "separable_verb"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ich",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ich",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rufe",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "rufen",
+          "pos": "verb",
+          "short_gloss": "call out",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dich",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "du",
+          "pos": "pron",
+          "short_gloss": "you (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "morgen",
+          "start_utf16": 14,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "morgen",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "im",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "in + dem",
+          "pos": "contraction",
+          "short_gloss": "in the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Büro",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "Büro",
+          "pos": "noun",
+          "short_gloss": "office",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "an",
+          "pos": "prep",
+          "short_gloss": "on",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 31,
+          "end_utf16": 32
+        }
+      ]
+    },
+    {
+      "name": "de_perfekt_compound",
+      "input": "Er hat das Krankenhaus am Bahnhof gefunden.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "perfekt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Er",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "er",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hat",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "haben",
+          "pos": "aux",
+          "short_gloss": "has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "das",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "der",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Krankenhaus",
+          "start_utf16": 11,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "Krankenhaus",
+          "pos": "noun",
+          "short_gloss": "hospital",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "am",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "an + dem",
+          "pos": "contraction",
+          "short_gloss": "at/on the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bahnhof",
+          "start_utf16": 26,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "Bahnhof",
+          "pos": "noun",
+          "short_gloss": "railway depot",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gefunden",
+          "start_utf16": 34,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "gefunden",
+          "pos": "adj",
+          "short_gloss": "found",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 42,
+          "end_utf16": 43
+        }
+      ]
+    },
+    {
+      "name": "de_chat_slang",
+      "input": "Alles klar kp LG https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "de:phr:alles_klar"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Alles",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "all",
+          "pos": "pron",
+          "short_gloss": "everything",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "klar",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "klar",
+          "pos": "adj",
+          "short_gloss": "clear",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kp",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        },
+        {
+          "kind": "word",
+          "raw": "LG",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 17,
+          "end_utf16": 38
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 39,
+          "end_utf16": 41
+        }
+      ]
+    },
+    {
+      "name": "de_cases_art",
+      "input": "Ich helfe dem Freund mit der Aufgabe.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ich",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ich",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "helfe",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "helfen",
+          "pos": "verb",
+          "short_gloss": "help",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dem",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "der",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Freund",
+          "start_utf16": 14,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "Freund",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mit",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "mit",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "der",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "der",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Aufgabe",
+          "start_utf16": 29,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "Aufgabe",
+          "pos": "noun",
+          "short_gloss": "task",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 36,
+          "end_utf16": 37
+        }
+      ]
+    },
+    {
+      "name": "de_sota_func_decl",
+      "input": "In den letzten Tagen oder Wochen hat ihre Familie viele Auswirkungen gesehen.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "perfekt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "In",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "in",
+          "pos": "prep",
+          "short_gloss": "[with dative] in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "den",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "der",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "letzten",
+          "start_utf16": 7,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "letzt",
+          "pos": "adj",
+          "short_gloss": "last / final",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Tagen",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "tagen",
+          "pos": "verb",
+          "short_gloss": "meet",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "oder",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "oder",
+          "pos": "conj",
+          "short_gloss": "or",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Wochen",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "Woche",
+          "pos": "noun",
+          "short_gloss": "week",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hat",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "haben",
+          "pos": "aux",
+          "short_gloss": "has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ihre",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "ihr",
+          "pos": "det",
+          "short_gloss": "her / their",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Familie",
+          "start_utf16": 42,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "Familie",
+          "pos": "noun",
+          "short_gloss": "family",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "viele",
+          "start_utf16": 50,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "viel",
+          "pos": "det",
+          "short_gloss": "many",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Auswirkungen",
+          "start_utf16": 56,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "Auswirkung",
+          "pos": "noun",
+          "short_gloss": "implication",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gesehen",
+          "start_utf16": 69,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "sehen",
+          "pos": "verb",
+          "short_gloss": "seen",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    }
+  ]
+}

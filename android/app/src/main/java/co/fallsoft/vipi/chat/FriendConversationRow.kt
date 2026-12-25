@@ -136,6 +136,12 @@ internal fun FriendConversationRow(
             val sender = if (item.outgoing) requireNotNull(chat.profile).id else peer
             var menu by remember(item.id) { mutableStateOf(false) }
             var voiceElapsedMs by remember(item.id) { mutableLongStateOf(0L) }
+            gestures.actions.RegisterGrammarTarget(
+                item.id.toString(),
+                !isMessageRequest,
+                item.text,
+                translation,
+            )
             val reactions =
                 rememberVisibleReactions(
                     chat.streakVault,

@@ -1,0 +1,269 @@
+{
+  "schema": "vipi-grammar-cdn-catalog-1",
+  "generated_at": "2026-12-25T00:21:31Z",
+  "pack_count": 8,
+  "total_gzip_bytes": 96279576,
+  "total_raw_bytes": 318328832,
+  "packs": [
+    {
+      "language": "ar",
+      "variety": "msa",
+      "db_schema": "vipi-arabic-grammar-db-1",
+      "runtime_data": "arabic-grammar-msa-v1.sqlite",
+      "path": "grammar-v1/ar/arabic-grammar-msa-v1-04c9c003.sqlite.gz",
+      "bytes": 53415936,
+      "sha256": "3e21fb133e9e8d1545934fc9aad3690c4191a96a660ecf802337085545457ca1",
+      "gzip_bytes": 15095285,
+      "gzip_sha256": "04c9c003f123b5f0eed48d3aa8818e99595f1af7d6d86d3e2e4896d5b02944b6",
+      "license": "CC BY 4.0 + CC BY-SA 4.0 + Apache-2.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Camel Morph MSA v1.0",
+          "license": "CC BY 4.0",
+          "attribution": "Camel Morph MSA v1.0 \u00a9 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024).",
+          "url": "https://github.com/CAMeL-Lab/camel_morph"
+        },
+        {
+          "name": "Camel Morph EGY SIGMORPHON 2022 v1.0",
+          "license": "CC BY 4.0",
+          "attribution": "Camel Morph EGY \u00a9 2022 by New York University Abu Dhabi is licensed under CC BY 4.0 (SIGMORPHON 2022).",
+          "url": "https://github.com/CAMeL-Lab/camel_morph"
+        },
+        {
+          "name": "Kaikki.org / English Wiktionary Arabic",
+          "license": "CC BY-SA 4.0",
+          "attribution": "Extracted from English Wiktionary via wiktextract / Kaikki.org (CC BY-SA 4.0).",
+          "url": "https://kaikki.org/dictionary/Arabic/"
+        },
+        {
+          "name": "Universal Dependencies docs",
+          "license": "Apache-2.0 (repo) / CC BY-SA",
+          "attribution": "Universal Dependencies online documentation.",
+          "url": "https://github.com/UniversalDependencies/docs"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ar_50k.txt)",
+          "license": "MIT",
+          "attribution": "Copyright (c) 2016 Hermit Dave (MIT License).",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "de",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "german-grammar-v1.sqlite",
+      "path": "grammar-v1/de/german-grammar-v1-79cb7bac.sqlite.gz",
+      "bytes": 39440384,
+      "sha256": "f9f5f6644466d59aff55da54f8d66d271ca53bc2ef4580ac98bb8d4c899f39a4",
+      "gzip_bytes": 13248545,
+      "gzip_sha256": "79cb7baca5bce5381f9dc8c28cdd6a9e5dc1b4fdfa545c028c486c1f8ef4c9ad",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary German",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/German/"
+        },
+        {
+          "name": "UniMorph German (unimorph/deu)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/deu"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (de_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "es",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "spanish-grammar-v1.sqlite",
+      "path": "grammar-v1/es/spanish-grammar-v1-116aa86b.sqlite.gz",
+      "bytes": 46428160,
+      "sha256": "e0d9d992bf75a704b847cd8ec0e680c8328cf711498e40fc062029f3a03dc21c",
+      "gzip_bytes": 14583812,
+      "gzip_sha256": "116aa86b804f7ded64ef24e441b45c6a554e3fba4c34fc8c1a92599b4cf4a378",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Spanish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Spanish/"
+        },
+        {
+          "name": "UniMorph Spanish (unimorph/spa)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/spa"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (es_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "japanese-grammar-v1.sqlite",
+      "path": "grammar-v1/ja/japanese-grammar-v1-81fc6ed7.sqlite.gz",
+      "bytes": 23552000,
+      "sha256": "c911edec35821463a2c63c002dd4be6c3a36d1d58ec6413b87cb64925468867f",
+      "gzip_bytes": 7039076,
+      "gzip_sha256": "81fc6ed7b273d0d8ce7241ee5c0310a07788a341f8e6fe3615c23ecf0fd08707",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "JMdict_e (EDRDG)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project"
+        },
+        {
+          "name": "KANJIDIC2 (EDRDG)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project"
+        },
+        {
+          "name": "Kaikki.org / English Wiktionary Japanese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Japanese/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ja_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ko",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "korean-grammar-v1.sqlite",
+      "path": "grammar-v1/ko/korean-grammar-v1-f3d8f6c2.sqlite.gz",
+      "bytes": 42119168,
+      "sha256": "c6563ac37c94777173c7216b38004cbf94dffb731f1c1878d76eb045d3797ec9",
+      "gzip_bytes": 10915480,
+      "gzip_sha256": "f3d8f6c2a672e3374f538a2721d50213229f9bee7d5340f18a558bca0142ad15",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Korean",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Korean/"
+        },
+        {
+          "name": "UniMorph Korean (unimorph/kor)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/kor"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ko_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ru",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "russian-grammar-v1.sqlite",
+      "path": "grammar-v1/ru/russian-grammar-v1-44f1ae38.sqlite.gz",
+      "bytes": 45432832,
+      "sha256": "a84084ba813b24f21cad9e46f3c6b9ab8c4645523b62b63c56cb015b16becebd",
+      "gzip_bytes": 12793691,
+      "gzip_sha256": "44f1ae38e09568042326ebc208dcf534df3aebb91312d423012641167a4dede4",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Russian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Russian/"
+        },
+        {
+          "name": "UniMorph Russian (unimorph/rus)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/rus"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ru_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "tr",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "turkish-grammar-v1.sqlite",
+      "path": "grammar-v1/tr/turkish-grammar-v1-4fcf2aa8.sqlite.gz",
+      "bytes": 27811840,
+      "sha256": "5c9a6c2031cfb6f7c3513f3eddf1134a0cb47fc149b7a8414d8afaca73fbb418",
+      "gzip_bytes": 7757703,
+      "gzip_sha256": "4fcf2aa8f0b3d1857f30f9db9c273ad4e3ab272cf11bd28075e6d3d79cdc546c",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Turkish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Turkish/"
+        },
+        {
+          "name": "UniMorph Turkish (unimorph/tur)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/tur"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (tr_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "chinese-grammar-v1.sqlite",
+      "path": "grammar-v1/zh/chinese-grammar-v1-13135b89.sqlite.gz",
+      "bytes": 40128512,
+      "sha256": "80a6a59369ec8e38e9c8697105aa42e01d83090aa2b62578e2ebf284a1a38a53",
+      "gzip_bytes": 14845984,
+      "gzip_sha256": "13135b8950a35d17dabf59eed3a655ca40f37e4f7788803ac49d7c683be9305b",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "CC-CEDICT (MDBG)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
+        },
+        {
+          "name": "Kaikki.org / English Wiktionary Chinese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Chinese/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (zh_cn_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    }
+  ]
+}

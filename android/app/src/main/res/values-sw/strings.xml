@@ -1547,4 +1547,33 @@
     <string name="message_requests_bulk_block_detail" formatted="false">Watu hawa hawataweza kukutumia ujumbe tena, na maombi yao yatafutwa kwenye kifaa hiki.</string>
     <string name="inbox_action_failed" formatted="false">Imeshindwa kukamilisha badiliko hilo. Tafadhali jaribu tena.</string>
     <string name="inbox_backup_in_progress" formatted="false">Subiri hifadhi nakala ya mazungumzo ikamilike kisha ujaribu tena.</string>
+    <string name="grammar_menu_action">Sarufi</string>
+    <string name="grammar_title">Sarufi</string>
+    <string name="grammar_close">Funga</string>
+    <string name="grammar_back_to_chat">Rudi kwenye gumzo</string>
+    <string name="grammar_expand_2x">Maelezo kamili</string>
+    <string name="grammar_expand_2x_count">Maelezo kamili (maneno %1$d)</string>
+    <string name="grammar_shrink_1x">Mwonekano mfupi</string>
+    <string name="grammar_speak">Sikiliza</string>
+    <string name="grammar_loading_pack">Inaandaa sarufi ya %1$s…</string>
+    <string name="grammar_download_title">Pakua sarufi ya %1$s</string>
+    <string name="grammar_download_body">Sarufi na dhana neno kwa neno 100%% bila mtandao (%1$s). Imehifadhiwa faraghani kwenye kifaa chako.</string>
+    <string name="grammar_download_action">Pakua (%1$s)</string>
+    <string name="grammar_downloading">Inapakua %1$d%%…</string>
+    <string name="grammar_download_failed">Imeshindwa kupakua kifurushi hiki cha sarufi. Angalia muunganisho wako na ujaribu tena.</string>
+    <string name="grammar_retry">Jaribu tena</string>
+    <string name="grammar_no_entry">Hakuna maingizo ya kamusi yaliyopatikana.</string>
+    <string name="grammar_details">Maelezo</string>
+    <string name="grammar_here">Hapa</string>
+    <string name="grammar_across_languages">Kati ya lugha</string>
+    <string name="grammar_alt_reading">Usomaji mbadala %1$d kati ya %2$d</string>
+    <string name="grammar_breadcrumb_back">Rudi</string>
+    <string name="grammar_rel_kind_of">Aina ya</string>
+    <string name="grammar_rel_compare">Linganisha</string>
+    <string name="grammar_rel_triggered">Inaanzishwa</string>
+    <string name="grammar_rel_uses">Inatumia</string>
+    <string name="grammar_rel_part_of">Sehemu ya</string>
+    <string name="grammar_language_label">Sarufi ya %1$s</string>
+    <string name="grammar_strokes_format">mistari %1$d</string>
+    <string name="grammar_offline_badge">Nje ya mtandao</string>
 </resources>

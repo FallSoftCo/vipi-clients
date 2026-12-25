@@ -1,0 +1,178 @@
+package co.fallsoft.vipi.immersion
+
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class GrammarCatalogUnitTest {
+    private fun loadRepoCatalogJson(): String {
+        val candidates =
+            listOf(
+                File("../../data/grammar/grammar-catalog-v1.json"),
+                File("../data/grammar/grammar-catalog-v1.json"),
+                File("data/grammar/grammar-catalog-v1.json"),
+            )
+        val file =
+            candidates.firstOrNull { it.isFile }
+                ?: error(
+                    "Could not locate data/grammar/grammar-catalog-v1.json from ${File(".").absolutePath}"
+                )
+        return file.readText(Charsets.UTF_8)
+    }
+
+    @Test
+    fun parsesCanonicalRepositoryCatalog() {
+        val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
+        assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
+        assertEquals(8, catalog.packs.size)
+        assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
+
+        for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
+            val spec = catalog.specFor(lang)
+            assertNotNull("Missing pack spec for $lang", spec)
+            requireNotNull(spec)
+            assertTrue("Expected zero_gpl_lgpl_nc=true for $lang", spec.zeroGplLgplNc)
+            assertTrue("Expected positive bytes for $lang", spec.bytes > 0L)
+            assertTrue("Expected positive gzipBytes for $lang", spec.gzipBytes > 0L)
+            assertEquals("Expected 64-char sha256 for $lang", 64, spec.sha256.length)
+            assertEquals("Expected 64-char gzipSha256 for $lang", 64, spec.gzipSha256.length)
+            assertTrue("Expected non-empty upstreams for $lang", spec.upstreams.isNotEmpty())
+            val url = GrammarCatalog.resolveDownloadUrl(GrammarCatalog.CDN_BASE_URL, spec)
+            assertTrue(url.startsWith("https://voices.mambovipi.app/grammar-v1/"))
+            assertTrue(url.endsWith(".sqlite.gz"))
+            assertEquals(lang == "ar", spec.isRtl)
+        }
+    }
+
+    @Test
+    fun rejectsUnsafeCatalogEntriesAndUrls() {
+        val base = loadRepoCatalogJson()
+        val badSchema = base.replace("vipi-grammar-cdn-catalog-1", "bad-schema-99")
+        assertThrowsIllegal { GrammarCatalog.parse(badSchema) }
+
+        val badTraversal = base.replace("grammar-v1/ar/", "grammar-v1/../")
+        assertThrowsIllegal { GrammarCatalog.parse(badTraversal) }
+
+        val badLicenseFlag =
+            base.replace("\"zero_gpl_lgpl_nc\": true", "\"zero_gpl_lgpl_nc\": false")
+        assertThrowsIllegal { GrammarCatalog.parse(badLicenseFlag) }
+
+        val catalog = GrammarCatalog.parse(base)
+        val ar = catalog.specFor("ar")!!
+        assertThrowsIllegal {
+            GrammarCatalog.resolveDownloadUrl("http://voices.mambovipi.app/", ar)
+        }
+        assertThrowsIllegal {
+            GrammarCatalog.resolveDownloadUrl("https://user:pass@voices.mambovipi.app/", ar)
+        }
+        assertThrowsIllegal {
+            GrammarCatalog.resolveDownloadUrl("https://voices.mambovipi.app/?token=1", ar)
+        }
+        val loopback =
+            GrammarCatalog.resolveDownloadUrl(
+                "http://127.0.0.1:8080/",
+                ar,
+                allowLoopbackHttp = true,
+            )
+        assertTrue(loopback.startsWith("http://127.0.0.1:8080/grammar-v1/ar/"))
+    }
+
+    @Test
+    fun arabicNormalizerPreservesOffsetsAndNormalizesChatForms() {
+        val text = "مرحباً @ali https://example.com كتـــاب جميييل!"
+        val tokens = ArabicGrammarNormalizer.tokenize(text)
+        for (tok in tokens) {
+            assertEquals(tok.raw, text.substring(tok.startUtf16, tok.endUtf16))
+        }
+        assertTrue(tokens.any { it.kind == "protected" && it.raw == "@ali" })
+        assertTrue(tokens.any { it.kind == "protected" && it.raw == "https://example.com" })
+
+        val marhaban = tokens.first { it.raw == "مرحباً" }
+        assertTrue(marhaban.hasDiacritics)
+        assertEquals(ArabicGrammarNormalizer.FATHATAN.toString(), marhaban.trailingTanween)
+
+        val kitab = tokens.first { it.raw == "كتـــاب" }
+        assertEquals("كتاب", kitab.norm)
+        assertTrue(kitab.chatNotes.any { it.contains("Kashida") })
+
+        val jamil = tokens.first { it.raw == "جميييل" }
+        assertEquals("جميل", jamil.cleanUnfolded)
+        assertTrue(jamil.chatNotes.any { it.contains("Elongation") })
+
+        assertEquals("مدرسه", ArabicGrammarNormalizer.normAr("مَدْرَسَةٌ"))
+        assertEquals("الي", ArabicGrammarNormalizer.normAr("إلى"))
+        assertFalse(ArabicGrammarNormalizer.isHarakat('ك'))
+        assertTrue(ArabicGrammarNormalizer.isHarakat(ArabicGrammarNormalizer.FATHA))
+    }
+
+    @Test
+    fun boundedLruCacheEnforcesCapAndConcurrency() {
+        val cache = GrammarBoundedCache<Int, Int>(maxEntries = 16)
+        for (i in 0 until 100) {
+            cache.put(i, i * 10)
+        }
+        assertEquals(16, cache.size())
+        assertEquals(null, cache.get(0))
+        assertEquals(990, cache.get(99))
+
+        val concurrent = GrammarBoundedCache<String, Int>(maxEntries = 64)
+        val pool = Executors.newFixedThreadPool(4)
+        val latch = CountDownLatch(4)
+        val errors = AtomicInteger(0)
+        repeat(4) { worker ->
+            pool.execute {
+                try {
+                    for (i in 0 until 500) {
+                        val key = "k-${(worker * 37 + i) % 120}"
+                        concurrent.getOrPut(key) { i }
+                        concurrent.get(key)
+                    }
+                } catch (_: Throwable) {
+                    errors.incrementAndGet()
+                } finally {
+                    latch.countDown()
+                }
+            }
+        }
+        assertTrue(latch.await(10, TimeUnit.SECONDS))
+        pool.shutdownNow()
+        assertEquals(0, errors.get())
+        assertTrue(concurrent.size() <= 64)
+    }
+
+    @Test
+    fun languageDetectionSelectsExpectedFlagshipPack() {
+        assertEquals("ar", GrammarLanguageDetection.detectForMessage("أريد أن أذهب", "es", "de"))
+        assertEquals("ko", GrammarLanguageDetection.detectForMessage("오늘 날씨가 좋아요", "es", "en"))
+        assertEquals("ja", GrammarLanguageDetection.detectForMessage("昨日駅で待ちました", "zh", "en"))
+        assertEquals("zh", GrammarLanguageDetection.detectForMessage("把门关上", "es", "en"))
+        assertEquals("ja", GrammarLanguageDetection.detectForMessage("電車", "ja", "en"))
+        assertEquals("ru", GrammarLanguageDetection.detectForMessage("Привет мир", "es", "en"))
+        assertEquals(
+            "tr",
+            GrammarLanguageDetection.detectForMessage("İstanbul'da yaşıyorum", null, "en"),
+        )
+        assertEquals(
+            "de",
+            GrammarLanguageDetection.detectForMessage("Ich rufe dich später an.", null, "en"),
+        )
+        assertEquals("es", GrammarLanguageDetection.detectForMessage("¿Cómo estás?", null, "en"))
+    }
+
+    private fun assertThrowsIllegal(block: () -> Unit) {
+        try {
+            block()
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+            // Expected
+        }
+    }
+}

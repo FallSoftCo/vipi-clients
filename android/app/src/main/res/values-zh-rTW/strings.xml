@@ -1531,4 +1531,33 @@
     <string name="message_requests_bulk_block_detail" formatted="false">所選傳送者將無法再傳送訊息給你，其請求也會從此裝置刪除。</string>
     <string name="inbox_action_failed" formatted="false">無法完成這項變更，請再試一次。</string>
     <string name="inbox_backup_in_progress" formatted="false">請等候對話備份完成後再試一次。</string>
+    <string name="grammar_menu_action">文法</string>
+    <string name="grammar_title">文法</string>
+    <string name="grammar_close">關閉</string>
+    <string name="grammar_back_to_chat">返回對話</string>
+    <string name="grammar_expand_2x">完整解析</string>
+    <string name="grammar_expand_2x_count">完整解析（%1$d 詞）</string>
+    <string name="grammar_shrink_1x">精簡檢視</string>
+    <string name="grammar_speak">朗讀</string>
+    <string name="grammar_loading_pack">正在準備 %1$s 文法…</string>
+    <string name="grammar_download_title">下載 %1$s 文法</string>
+    <string name="grammar_download_body">100%% 離線逐詞文法與概念講解（%1$s），私密儲存在您的裝置上。</string>
+    <string name="grammar_download_action">下載（%1$s）</string>
+    <string name="grammar_downloading">正在下載 %1$d%%…</string>
+    <string name="grammar_download_failed">無法下載此文法套件，請檢查連線後重試。</string>
+    <string name="grammar_retry">重試</string>
+    <string name="grammar_no_entry">找不到辭典條目。</string>
+    <string name="grammar_details">詳細資料</string>
+    <string name="grammar_here">此處</string>
+    <string name="grammar_across_languages">跨語言對照</string>
+    <string name="grammar_alt_reading">備選解讀 %1$d/%2$d</string>
+    <string name="grammar_breadcrumb_back">返回</string>
+    <string name="grammar_rel_kind_of">屬於</string>
+    <string name="grammar_rel_compare">比較</string>
+    <string name="grammar_rel_triggered">觸發</string>
+    <string name="grammar_rel_uses">使用</string>
+    <string name="grammar_rel_part_of">組成部分</string>
+    <string name="grammar_language_label">%1$s 文法</string>
+    <string name="grammar_strokes_format">%1$d 畫</string>
+    <string name="grammar_offline_badge">離線</string>
 </resources>

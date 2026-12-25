@@ -310,6 +310,7 @@ internal fun GroupMessageRow(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                val openGrammarForMessage = registerGroupGrammar(gestures, message, translation)
                 if (
                     canModerate &&
                         onReportMessage != null &&
@@ -332,6 +333,7 @@ internal fun GroupMessageRow(
                                         PinDecisionTarget(message.id.toString(), message.text)
                                 }
                             } else null,
+                        onOpenGrammar = openGrammarForMessage,
                     )
                 }
             }
@@ -878,3 +880,17 @@ private fun GroupUnbootstrappedComposerBanner(
         )
     }
 }
+
+@Composable
+private fun registerGroupGrammar(
+    gestures: FullMessageGestures,
+    message: GroupMessage,
+    translation: ConversationTranslation,
+): (() -> Unit)? =
+    gestures.actions.RegisterGrammarTarget(
+        message.id.toString(),
+        message.delivery != GroupDelivery.WITHHELD,
+        message.text,
+        translation,
+        message.renderID,
+    )

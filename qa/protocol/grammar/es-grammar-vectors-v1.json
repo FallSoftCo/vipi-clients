@@ -1,0 +1,700 @@
+{
+  "schema": "vipi-es-grammar-vectors-v1",
+  "language": "es",
+  "vectors": [
+    {
+      "name": "es_subj_clitic",
+      "input": "Quiero que vayas al trabajo; dámelo mañana por favor.",
+      "register_status": "standard",
+      "phrases": [
+        "es:phr:por_favor"
+      ],
+      "constructions": [
+        "subjunctive_trigger"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Quiero",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "querer",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vayas",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "al",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "a + el",
+          "pos": "contraction",
+          "short_gloss": "to the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "trabajo",
+          "start_utf16": 20,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "trabajo",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "dámelo",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "dar",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mañana",
+          "start_utf16": 36,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "mañana",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "por",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "por",
+          "pos": "prep",
+          "short_gloss": "for / by",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "favor",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "favor",
+          "pos": "noun",
+          "short_gloss": "favor",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 52,
+          "end_utf16": 53
+        }
+      ]
+    },
+    {
+      "name": "es_prog_personal_a",
+      "input": "Estoy hablando con Ana y vi a María.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive",
+        "personal_a"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Estoy",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "estar",
+          "pos": "aux",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hablando",
+          "start_utf16": 6,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "hablar",
+          "pos": "verb",
+          "short_gloss": "talk",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "con",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "con",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Ana",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "Ana",
+          "pos": "propn",
+          "short_gloss": "Ana",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 23,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vi",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ver",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "prep",
+          "short_gloss": "obsolete spelling ",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "María",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "María",
+          "pos": "propn",
+          "short_gloss": "a female given nam",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 35,
+          "end_utf16": 36
+        }
+      ]
+    },
+    {
+      "name": "es_vamonos_slang",
+      "input": "Vámonos ahora q ya es tarde pq hay tráfico xfa",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Vámonos",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ahora",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "ahora",
+          "pos": "conj",
+          "short_gloss": "now...now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "q",
+          "start_utf16": 14,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "pron",
+          "short_gloss": "that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ya",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "ya",
+          "pos": "conj",
+          "short_gloss": "first  then",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "es",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ser",
+          "pos": "aux",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tarde",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "tarde",
+          "pos": "adv",
+          "short_gloss": "late",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pq",
+          "start_utf16": 28,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "porque",
+          "pos": "conj",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hay",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ay",
+          "pos": "intj",
+          "short_gloss": "alternative form o",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tráfico",
+          "start_utf16": 35,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "tráfico",
+          "pos": "noun",
+          "short_gloss": "traffic",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "xfa",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": false,
+          "lemma": null,
+          "pos": null,
+          "short_gloss": null,
+          "reading": null
+        }
+      ]
+    },
+    {
+      "name": "es_mixed_url",
+      "input": "Te envié el enlace https://mambovipi.app @ali 😀",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "proclitic"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Te",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "pron",
+          "short_gloss": "dative of tú and v",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "envié",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "enviar",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "el",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "det",
+          "short_gloss": "masculine singular",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "enlace",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "enlace",
+          "pos": "noun",
+          "short_gloss": "link",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 19,
+          "end_utf16": 40
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 41,
+          "end_utf16": 45
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 46,
+          "end_utf16": 48
+        }
+      ]
+    },
+    {
+      "name": "es_closed_pron",
+      "input": "Eso es para ellos y nuestros amigos en cualquier día.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Eso",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ése",
+          "pos": "pron",
+          "short_gloss": "that (neuter)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "es",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "ser",
+          "pos": "aux",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "para",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "para",
+          "pos": "prep",
+          "short_gloss": "for",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ellos",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "él",
+          "pos": "pron",
+          "short_gloss": "they / them",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 18,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nuestros",
+          "start_utf16": 20,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "nuestro",
+          "pos": "det",
+          "short_gloss": "our (m.pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amigos",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "amiga",
+          "pos": "noun",
+          "short_gloss": "amiga",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "prep",
+          "short_gloss": "in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cualquier",
+          "start_utf16": 39,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "cualquiera",
+          "pos": "det",
+          "short_gloss": "any",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "día",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "día",
+          "pos": "noun",
+          "short_gloss": "day",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 52,
+          "end_utf16": 53
+        }
+      ]
+    },
+    {
+      "name": "es_sota_accent_art",
+      "input": "Ella está aquí con la casa y un libro que es bueno.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ella",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ella",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "está",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "estar",
+          "pos": "aux",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aquí",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "aquí",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "con",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "con",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "det",
+          "short_gloss": "feminine singular ",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "casa",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "casa",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 27,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "uno",
+          "pos": "det",
+          "short_gloss": "an",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "libro",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "libro",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "es",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "ser",
+          "pos": "aux",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bueno",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "bueno",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 50,
+          "end_utf16": 51
+        }
+      ]
+    }
+  ]
+}

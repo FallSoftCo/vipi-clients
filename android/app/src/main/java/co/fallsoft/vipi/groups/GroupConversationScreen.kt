@@ -54,7 +54,7 @@ import co.fallsoft.vipi.chat.ConversationWindowInsets
 import co.fallsoft.vipi.chat.JumpBackAutoClearEffect
 import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageActionDraft
-import co.fallsoft.vipi.chat.MessageReactionOverlayHost
+import co.fallsoft.vipi.chat.MessageReactionOverlayHostWithGrammar
 import co.fallsoft.vipi.chat.MessageReminderTarget
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.rememberChatArtifactCounts
@@ -744,7 +744,7 @@ internal fun GroupConversationScreen(
                     }
                 }
             }
-            MessageReactionOverlayHost(gestures)
+            MessageReactionOverlayHostWithGrammar(gestures, speech, target, audio)
             if (showGesturesGuide)
                 ChatGesturesGuideDialog {
                     gesturesGuideDismissed = true

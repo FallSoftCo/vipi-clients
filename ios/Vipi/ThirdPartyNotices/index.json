@@ -1,7 +1,7 @@
 [
   {
     "id": "0",
-    "title": "Vipi \u2014 GNU Affero General Public License v3",
+    "title": "Vipi — GNU Affero General Public License v3",
     "file": "license-0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0.txt",
     "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
     "origin": "ios/LICENSE"
@@ -1205,7 +1205,7 @@
   },
   {
     "id": "195",
-    "title": "pinyin-pro 3.29.5 \u2014 ordinary Chinese reading data and native adapter",
+    "title": "pinyin-pro 3.29.5 — ordinary Chinese reading data and native adapter",
     "file": "license-824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2.txt",
     "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
     "origin": "Pinned MIT upstream source/exporter retained in qa/immersion/chinese-reading-upstream-r01; exact data/readings/chinese-ordinary.json is bundled, with native port in ChineseFullReading.swift."
@@ -1226,14 +1226,14 @@
   },
   {
     "id": "google-siglip2-base-patch32-256",
-    "title": "Google SigLIP2 \u2014 google/siglip2-base-patch32-256 (Apache License 2.0)",
+    "title": "Google SigLIP2 — google/siglip2-base-patch32-256 (Apache License 2.0)",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://huggingface.co/google/siglip2-base-patch32-256"
   },
   {
     "id": "ustc-dfine-small-obj365",
-    "title": "D-FINE-S Objects365 \u2014 ustc-community/dfine-small-obj365 (Apache License 2.0)",
+    "title": "D-FINE-S Objects365 — ustc-community/dfine-small-obj365 (Apache License 2.0)",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://huggingface.co/ustc-community/dfine-small-obj365"
@@ -1247,14 +1247,14 @@
   },
   {
     "id": "rhasspy-piper-voices",
-    "title": "Piper Neural Voices \u2014 optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
+    "title": "Piper Neural Voices — optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
     "file": "license-b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db.txt",
     "sha256": "b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db",
     "origin": "https://huggingface.co/rhasspy/piper-voices"
   },
   {
     "id": "stasel-webrtc-ios",
-    "title": "WebRTC \u2014 stasel/WebRTC 159.0.0 (BSD 3-Clause License)",
+    "title": "WebRTC — stasel/WebRTC 159.0.0 (BSD 3-Clause License)",
     "file": "license-843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d.txt",
     "sha256": "843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d",
     "origin": "https://github.com/stasel/WebRTC/blob/159.0.0/LICENSE.md"
@@ -1275,21 +1275,21 @@
   },
   {
     "id": "google-cld3",
-    "title": "Google CLD3 \u2014 Compact Language Detector v3 (Apache License 2.0)",
+    "title": "Google CLD3 — Compact Language Detector v3 (Apache License 2.0)",
     "file": "license-c2d13ec3b431617beb314705c0f42d17ca579eed00032ed8a13dbcd23fc9bdd5.txt",
     "sha256": "c2d13ec3b431617beb314705c0f42d17ca579eed00032ed8a13dbcd23fc9bdd5",
     "origin": "https://github.com/google/cld3 (commit b48dc46512566f5a2d41118c8c1116c4f96dc661)"
   },
   {
     "id": "facebook-zstd",
-    "title": "Zstandard \u2014 single-file decoder zstddeclib.c v1.5.7 (BSD 3-Clause License)",
+    "title": "Zstandard — single-file decoder zstddeclib.c v1.5.7 (BSD 3-Clause License)",
     "file": "license-7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8.txt",
     "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
     "origin": "https://github.com/facebook/zstd (tag v1.5.7; BSD-3-Clause selected)"
   },
   {
     "id": "google-ruy",
-    "title": "Google Ruy \u2014 Matrix Multiplication Library (Apache License 2.0)",
+    "title": "Google Ruy — Matrix Multiplication Library (Apache License 2.0)",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://github.com/google/ruy (vendored via Bergamot/Marian)"
@@ -1324,17 +1324,17 @@
   },
   {
     "id": "helsinki-nlp-opus-mt",
-    "title": "Helsinki-NLP OPUS-MT / Tatoeba-MT On-Demand Translation Packs (sw, cy, eo, ga, ht, mk, mt \u2014 CC-BY-4.0)",
+    "title": "Helsinki-NLP OPUS-MT / Tatoeba-MT On-Demand Translation Packs (sw, cy, eo, ga, ht, mk, mt — CC-BY-4.0)",
     "file": "license-945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9.txt",
     "sha256": "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9",
     "origin": "https://github.com/Helsinki-NLP/Opus-MT & https://github.com/Helsinki-NLP/Tatoeba-Challenge"
   },
   {
     "id": "nyuad-camel-morph-msa-v1.0",
-    "title": "Camel Morph MSA v1.0 \u2014 NYU Abu Dhabi (CC BY 4.0, Arabic reading lexicon)",
+    "title": "Camel Morph MSA v1.0 — NYU Abu Dhabi (CC BY 4.0, Arabic reading lexicon)",
     "file": "license-592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22.txt",
     "sha256": "592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22",
-    "origin": "Camel Morph MSA v1.0 \u00a9 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024; https://github.com/CAMeL-Lab/camel_morph)."
+    "origin": "Camel Morph MSA v1.0 © 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024; https://github.com/CAMeL-Lab/camel_morph)."
   },
   {
     "id": "reading-lexicons-CC0-1.0",
@@ -1352,7 +1352,7 @@
   },
   {
     "id": "dictabert-menaked-CC-BY-4.0",
-    "title": "DictaBERT-large-char-menaked \u2014 Dicta (CC BY 4.0, Hebrew reading lexicon)",
+    "title": "DictaBERT-large-char-menaked — Dicta (CC BY 4.0, Hebrew reading lexicon)",
     "file": "license-651be80c80007d9eb4601f2814cb3e431386c278d3e7a4a7b46f29cf4d4c1319.txt",
     "sha256": "651be80c80007d9eb4601f2814cb3e431386c278d3e7a4a7b46f29cf4d4c1319",
     "origin": "https://huggingface.co/dicta-il/dictabert-large-char-menaked"
@@ -1370,5 +1370,12 @@
     "file": "license-a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82.txt",
     "sha256": "a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82",
     "origin": "https://www.unicode.org/license.txt"
+  },
+  {
+    "id": "vipi-grammar-packs-v1",
+    "title": "Vipi Offline Grammar Packs v1 (ar, de, es, ja, ko, ru, tr, zh — CC BY 4.0 / CC BY-SA 4.0 / CC BY-SA 3.0 / Apache-2.0 / MIT)",
+    "file": "license-75c69e2b0cac01fdc9d3e4513ff46d070637995dc7a88731d6042e03f5d71bb9.txt",
+    "sha256": "75c69e2b0cac01fdc9d3e4513ff46d070637995dc7a88731d6042e03f5d71bb9",
+    "origin": "https://voices.mambovipi.app/grammar-v1/catalog-v1.json (Camel Morph, Kaikki/Wiktionary, JMdict/KANJIDIC2, CC-CEDICT, UniMorph, Universal Dependencies, FrequencyWords)"
   }
 ]

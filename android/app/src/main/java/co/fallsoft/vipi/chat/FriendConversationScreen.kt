@@ -763,6 +763,7 @@ internal fun FriendConversationScreen(
                 scope,
                 { selectArtifactPage(ChatArtifactPage.CHAT) },
             )
+            ChatGrammarOverlayHost(gestures, speech, target, audio)
         }
     }
 }

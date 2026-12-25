@@ -1,0 +1,185 @@
+import Foundation
+
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 8 flagship
+/// languages (`ar, es, de, ru, tr, ja, ko, zh`). Each open SQLite handle is strictly isolated
+/// inside this actor with deterministic cleanup on close/deinit.
+public actor GrammarEngine {
+    public static let shared = GrammarEngine()
+
+    private enum LoadedPack {
+        case arabic(ArabicGrammarEngine, path: String)
+        case es(GrammarV2PackStore, EsGrammarAnalyzer, path: String)
+        case ja(GrammarV2PackStore, JaGrammarAnalyzer, path: String)
+        case ko(GrammarV2PackStore, KoGrammarAnalyzer, path: String)
+        case zh(GrammarV2PackStore, ZhGrammarAnalyzer, path: String)
+        case de(GrammarV2PackStore, DeGrammarAnalyzer, path: String)
+        case ru(GrammarV2PackStore, RuGrammarAnalyzer, path: String)
+        case tr(GrammarV2PackStore, TrGrammarAnalyzer, path: String)
+
+        var path: String {
+            switch self {
+            case .arabic(_, let path),
+                .es(_, _, let path),
+                .ja(_, _, let path),
+                .ko(_, _, let path),
+                .zh(_, _, let path),
+                .de(_, _, let path),
+                .ru(_, _, let path),
+                .tr(_, _, let path):
+                path
+            }
+        }
+
+        var concepts: [String: ConceptNode] {
+            switch self {
+            case .arabic(let engine, _): engine.concepts
+            case .es(let store, _, _),
+                .ja(let store, _, _),
+                .ko(let store, _, _),
+                .zh(let store, _, _),
+                .de(let store, _, _),
+                .ru(let store, _, _),
+                .tr(let store, _, _):
+                store.concepts
+            }
+        }
+
+        var crossLang: [String: [CrossLangRow]] {
+            switch self {
+            case .arabic(let engine, _): engine.crossLang
+            case .es(let store, _, _),
+                .ja(let store, _, _),
+                .ko(let store, _, _),
+                .zh(let store, _, _),
+                .de(let store, _, _),
+                .ru(let store, _, _),
+                .tr(let store, _, _):
+                store.crossLang
+            }
+        }
+
+        func explain(_ text: String) -> UniversalMessage {
+            switch self {
+            case .arabic(let engine, _): engine.explain(text)
+            case .es(_, let analyzer, _): analyzer.explain(text)
+            case .ja(_, let analyzer, _): analyzer.explain(text)
+            case .ko(_, let analyzer, _): analyzer.explain(text)
+            case .zh(_, let analyzer, _): analyzer.explain(text)
+            case .de(_, let analyzer, _): analyzer.explain(text)
+            case .ru(_, let analyzer, _): analyzer.explain(text)
+            case .tr(_, let analyzer, _): analyzer.explain(text)
+            }
+        }
+
+        func inspectLemma(_ lemma: String) -> UniversalToken? {
+            if case .arabic(let engine, _) = self {
+                return engine.inspectLemma(lemma)
+            }
+            return explain(lemma).tokens.first { $0.kind == "word" && $0.resolved }
+        }
+
+        func close() {
+            switch self {
+            case .arabic(let engine, _): engine.close()
+            case .es(let store, _, _),
+                .ja(let store, _, _),
+                .ko(let store, _, _),
+                .zh(let store, _, _),
+                .de(let store, _, _),
+                .ru(let store, _, _),
+                .tr(let store, _, _):
+                store.db.close()
+            }
+        }
+    }
+
+    private var packs: [GrammarLanguage: LoadedPack] = [:]
+
+    public init() {}
+
+    public func isLoaded(_ language: String) -> Bool {
+        guard let lang = GrammarLanguage.resolve(language) else { return false }
+        return packs[lang] != nil
+    }
+
+    public func openPack(language: String, databaseURL: URL) throws {
+        guard let lang = GrammarLanguage.resolve(language) else {
+            throw GrammarError.unsupportedLanguage(language)
+        }
+        let path = databaseURL.path
+        if let existing = packs[lang], existing.path == path { return }
+        if let old = packs.removeValue(forKey: lang) { old.close() }
+        packs[lang] = try Self.makePack(lang: lang, path: path)
+    }
+
+    public func closePack(_ language: String) {
+        guard let lang = GrammarLanguage.resolve(language) else { return }
+        packs.removeValue(forKey: lang)?.close()
+    }
+
+    public func closeAll() {
+        for pack in packs.values { pack.close() }
+        packs.removeAll()
+    }
+
+    public func explain(text: String, language: String, databaseURL: URL? = nil) throws -> UniversalMessage {
+        guard let lang = GrammarLanguage.resolve(language) else {
+            throw GrammarError.unsupportedLanguage(language)
+        }
+        if let databaseURL {
+            try openPack(language: lang.rawValue, databaseURL: databaseURL)
+        }
+        guard let pack = packs[lang] else {
+            throw GrammarError.databaseOpenFailed(path: lang.defaultPackFileName, code: -1)
+        }
+        return pack.explain(text)
+    }
+
+    public func inspectLemma(lemma: String, language: String) throws -> UniversalToken? {
+        guard let lang = GrammarLanguage.resolve(language) else {
+            throw GrammarError.unsupportedLanguage(language)
+        }
+        guard let pack = packs[lang] else {
+            throw GrammarError.databaseOpenFailed(path: lang.defaultPackFileName, code: -1)
+        }
+        return pack.inspectLemma(lemma)
+    }
+
+    public func concept(id conceptId: String, language: String) -> ConceptNode? {
+        guard let lang = GrammarLanguage.resolve(language) else { return nil }
+        return packs[lang]?.concepts[conceptId]
+    }
+
+    public func crossLanguageRows(conceptId: String, language: String) -> [CrossLangRow] {
+        guard let lang = GrammarLanguage.resolve(language) else { return [] }
+        let rows = packs[lang]?.crossLang[conceptId] ?? []
+        return rows.sorted { $0.lang < $1.lang }
+    }
+
+    public func allCrossLanguageCount(language: String) -> Int {
+        guard let lang = GrammarLanguage.resolve(language), let pack = packs[lang] else { return 0 }
+        return pack.crossLang.values.reduce(0) { $0 + $1.count }
+    }
+
+    public func attribution(for language: String) -> String {
+        GrammarLanguage.resolve(language)?.attribution ?? ""
+    }
+
+    private static func makePack(lang: GrammarLanguage, path: String) throws -> LoadedPack {
+        if lang == .ar {
+            return .arabic(try ArabicGrammarEngine(dbPath: path), path: path)
+        }
+        let db = try GrammarSQLiteConnection(path: path)
+        let store = GrammarV2PackStore(lang: lang.rawValue, db: db)
+        switch lang {
+        case .ar: fatalError("Unreachable")
+        case .es: return .es(store, EsGrammarAnalyzer(store: store), path: path)
+        case .ja: return .ja(store, JaGrammarAnalyzer(store: store), path: path)
+        case .ko: return .ko(store, KoGrammarAnalyzer(store: store), path: path)
+        case .zh: return .zh(store, ZhGrammarAnalyzer(store: store), path: path)
+        case .de: return .de(store, DeGrammarAnalyzer(store: store), path: path)
+        case .ru: return .ru(store, RuGrammarAnalyzer(store: store), path: path)
+        case .tr: return .tr(store, TrGrammarAnalyzer(store: store), path: path)
+        }
+    }
+}

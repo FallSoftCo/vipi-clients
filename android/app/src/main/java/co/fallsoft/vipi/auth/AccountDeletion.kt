@@ -529,6 +529,7 @@ internal class AccountDeletion(
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(context)
             NativePronunciationStore.clearForAccountDeletion(context)
             StudioVoiceStore.clearForAccountDeletion(context)
+            runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)
             deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)

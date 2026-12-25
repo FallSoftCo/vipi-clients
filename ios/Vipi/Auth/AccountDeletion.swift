@@ -247,6 +247,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {
             StudioVoiceStore.shared.resetForAccountDeletion()
+            GrammarPackStore.shared.resetForAccountDeletion()
             UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
         }
         UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")

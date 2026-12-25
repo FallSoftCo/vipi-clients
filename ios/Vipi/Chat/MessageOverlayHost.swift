@@ -22,9 +22,10 @@ struct MessageActionTarget: Identifiable, Equatable {
         var onToggleSave: (() -> Void)? = nil
         var onRemind: ((MessageReminderPreset) -> Void)? = nil
         var onPinDecision: (() -> Void)? = nil
+        var onGrammar: (() -> Void)? = nil
 
         var hasSecondaryActions: Bool {
-            onToggleSave != nil || onRemind != nil || onPinDecision != nil
+            onToggleSave != nil || onRemind != nil || onPinDecision != nil || onGrammar != nil
         }
 
         var canOpenOverlay: Bool {
@@ -32,6 +33,8 @@ struct MessageActionTarget: Identifiable, Equatable {
         }
     }
     var items: [UUID: Entry] = [:]
+    var inlineGrammarMessageID: UUID? = nil
+    var grammarSheet: GrammarSheetTarget? = nil
 }
 
 struct AppliedReactionsBadge: View {
@@ -110,6 +113,7 @@ struct MessageActionFooter<Metadata: View>: View {
     var onToggleSave: (() -> Void)? = nil
     var onRemind: ((MessageReminderPreset) -> Void)? = nil
     var onPinDecision: (() -> Void)? = nil
+    var onGrammar: (() -> Void)? = nil
     var overlayRegistry: MessageOverlayRegistry? = nil
     let reply: () -> Void
     let react: (String?) async throws -> Void
@@ -122,7 +126,8 @@ struct MessageActionFooter<Metadata: View>: View {
         overlayRegistry?.items[target.id] = .init(
             target: target, outgoing: outgoing, copyText: copyText, entries: entries,
             allowReaction: allowReaction, mine: mine, reply: reply, react: react, onReport: onReport,
-            isSaved: isSaved, onToggleSave: onToggleSave, onRemind: onRemind, onPinDecision: onPinDecision)
+            isSaved: isSaved, onToggleSave: onToggleSave, onRemind: onRemind,
+            onPinDecision: onPinDecision, onGrammar: onGrammar)
     }
 
     var body: some View {
@@ -328,50 +333,7 @@ struct WhatsAppMessageOverlayHost: View {
                     }
 
                     if entry.hasSecondaryActions && !more {
-                        MessageOverlayQuickActions(
-                            isSaved: entry.isSaved,
-                            onToggleSave: entry.onToggleSave.map { toggle in
-                                {
-                                    toggle()
-                                    dismiss()
-                                }
-                            },
-                            onRemind: entry.onRemind.map { remind in
-                                { preset in
-                                    remind(preset)
-                                    dismiss()
-                                }
-                            },
-                            onPinDecision: entry.onPinDecision.map { pin in
-                                {
-                                    pin()
-                                    dismiss()
-                                }
-                            }
-                        )
-                        .onGeometryChange(for: CGSize.self) {
-                            $0.size
-                        } action: { newSize in
-                            if abs(actionsSize.width - newSize.width) > 0.5
-                                || abs(actionsSize.height - newSize.height) > 0.5
-                            {
-                                actionsSize = newSize
-                            }
-                        }
-                        .onGeometryChange(for: CGRect.self) {
-                            $0.frame(in: .global)
-                        } action: { frame in
-                            reading.setOverlayInteractiveFrame("actions", frame: frame)
-                        }
-                        .padding(.leading, actionsX)
-                        .padding(.top, actionsY)
-                        .id("actions-\(id.uuidString)")
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .scale(scale: 0.90, anchor: entry.outgoing ? .topTrailing : .topLeading)
-                                    .combined(with: .opacity)
-                        )
+                        secondaryActionsCard(entry: entry, id: id, actionsX: actionsX, actionsY: actionsY)
                     }
                 }
             }
@@ -410,6 +372,74 @@ struct WhatsAppMessageOverlayHost: View {
         } message: {
             Text(error ?? "")
         }
+        .sheet(item: Bindable(registry).grammarSheet) { target in
+            GrammarSheetView(
+                text: target.text,
+                language: target.language,
+                messageID: target.id.uuidString,
+                speech: target.speech,
+                onDismiss: { registry.grammarSheet = nil }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func secondaryActionsCard(
+        entry: MessageOverlayRegistry.Entry,
+        id: UUID,
+        actionsX: CGFloat,
+        actionsY: CGFloat
+    ) -> some View {
+        MessageOverlayQuickActions(
+            isSaved: entry.isSaved,
+            onToggleSave: entry.onToggleSave.map { toggle in
+                {
+                    toggle()
+                    dismiss()
+                }
+            },
+            onRemind: entry.onRemind.map { remind in
+                { preset in
+                    remind(preset)
+                    dismiss()
+                }
+            },
+            onPinDecision: entry.onPinDecision.map { pin in
+                {
+                    pin()
+                    dismiss()
+                }
+            },
+            onGrammar: entry.onGrammar.map { grammar in
+                {
+                    grammar()
+                    dismiss()
+                }
+            }
+        )
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: { newSize in
+            if abs(actionsSize.width - newSize.width) > 0.5
+                || abs(actionsSize.height - newSize.height) > 0.5
+            {
+                actionsSize = newSize
+            }
+        }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: { frame in
+            reading.setOverlayInteractiveFrame("actions", frame: frame)
+        }
+        .padding(.leading, actionsX)
+        .padding(.top, actionsY)
+        .id("actions-\(id.uuidString)")
+        .transition(
+            reduceMotion
+                ? .opacity
+                : .scale(scale: 0.90, anchor: entry.outgoing ? .topTrailing : .topLeading)
+                    .combined(with: .opacity)
+        )
     }
 
     @ViewBuilder

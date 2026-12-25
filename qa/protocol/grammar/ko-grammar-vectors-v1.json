@@ -1,0 +1,417 @@
+{
+  "schema": "vipi-ko-grammar-vectors-v1",
+  "language": "ko",
+  "vectors": [
+    {
+      "name": "ko_polite_irreg",
+      "input": "저는 역에서 친구를 만났어요. 고마워요!",
+      "register_status": "polite",
+      "phrases": [
+        "ko:phr:thanks_p"
+      ],
+      "constructions": [
+        "speech_level"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "저는",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "저",
+          "pos": "pron",
+          "short_gloss": "I (humble)",
+          "reading": "jeoneun"
+        },
+        {
+          "kind": "word",
+          "raw": "역에서",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "역",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": "yeogeseo"
+        },
+        {
+          "kind": "word",
+          "raw": "친구를",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "친구",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "chingureul"
+        },
+        {
+          "kind": "word",
+          "raw": "만났어요",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "만나다",
+          "pos": "verb",
+          "short_gloss": "meet",
+          "reading": "mannasseoyo"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "고마워요",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "고맙다",
+          "pos": "adj",
+          "short_gloss": "thankful",
+          "reading": "gomawoyo"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 21,
+          "end_utf16": 22
+        }
+      ]
+    },
+    {
+      "name": "ko_prog_study",
+      "input": "한국어를 공부하고 있어요.",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "speech_level"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "한국어를",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "한국어",
+          "pos": "noun",
+          "short_gloss": "the Korean languag",
+          "reading": "hangugeoreul"
+        },
+        {
+          "kind": "word",
+          "raw": "공부하고",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "공부하다",
+          "pos": "verb",
+          "short_gloss": "study",
+          "reading": "gongbuhago"
+        },
+        {
+          "kind": "word",
+          "raw": "있어요",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "있다",
+          "pos": "adj",
+          "short_gloss": "exist / have",
+          "reading": "isseoyo"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 13,
+          "end_utf16": 14
+        }
+      ]
+    },
+    {
+      "name": "ko_jamo_slang",
+      "input": "진짜 재밌었어요 ㅋㅋㅋ ㄱㅅ",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "speech_level"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "진짜",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "진짜",
+          "pos": "noun",
+          "short_gloss": "something which is",
+          "reading": "jinjja"
+        },
+        {
+          "kind": "word",
+          "raw": "재밌었어요",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "재밌다",
+          "pos": "adj",
+          "short_gloss": "재밌다",
+          "reading": "jaemisseosseoyo"
+        },
+        {
+          "kind": "word",
+          "raw": "ㅋㅋㅋ",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "(laughter)",
+          "pos": "chat",
+          "short_gloss": "(laughter)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ㄱㅅ",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "감사",
+          "pos": "chat",
+          "short_gloss": "감사",
+          "reading": ""
+        }
+      ]
+    },
+    {
+      "name": "ko_mixed_url",
+      "input": "링크 보냈어요 https://mambovipi.app @ali 😀",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "speech_level"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "링크",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "링크",
+          "pos": "noun",
+          "short_gloss": "link",
+          "reading": "ringkeu"
+        },
+        {
+          "kind": "word",
+          "raw": "보냈어요",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "보내다",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": "bonaesseoyo"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 8,
+          "end_utf16": 29
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 30,
+          "end_utf16": 34
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 35,
+          "end_utf16": 37
+        }
+      ]
+    },
+    {
+      "name": "ko_quote_mod_comp",
+      "input": "큰 문제가 있다고 미국영화협회가 말했어요.",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "speech_level"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "큰",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "크다",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": "keun"
+        },
+        {
+          "kind": "word",
+          "raw": "문제가",
+          "start_utf16": 2,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "문제",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": "munjega"
+        },
+        {
+          "kind": "word",
+          "raw": "있다고",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "있다",
+          "pos": "verb",
+          "short_gloss": "exist / have",
+          "reading": "itdago"
+        },
+        {
+          "kind": "word",
+          "raw": "미국영화협회가",
+          "start_utf16": 10,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "미국영화협회",
+          "pos": "noun",
+          "short_gloss": "association",
+          "reading": "migugyeonghwahyeophoega"
+        },
+        {
+          "kind": "word",
+          "raw": "말했어요",
+          "start_utf16": 18,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "말하다",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": "malhaesseoyo"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 22,
+          "end_utf16": 23
+        }
+      ]
+    },
+    {
+      "name": "ko_sota_homograph_pos",
+      "input": "나는 일을 하고 있는 가장 좋은 사람이 말했다.",
+      "register_status": "neutral",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "나는",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "나",
+          "pos": "pron",
+          "short_gloss": "I (casual)",
+          "reading": "naneun"
+        },
+        {
+          "kind": "word",
+          "raw": "일을",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "일",
+          "pos": "noun",
+          "short_gloss": "work / matter",
+          "reading": "ireul"
+        },
+        {
+          "kind": "word",
+          "raw": "하고",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "하다",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": "hago"
+        },
+        {
+          "kind": "word",
+          "raw": "있는",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "있다",
+          "pos": "adj",
+          "short_gloss": "exist / have",
+          "reading": "itneun"
+        },
+        {
+          "kind": "word",
+          "raw": "가장",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "가장",
+          "pos": "adv",
+          "short_gloss": "most",
+          "reading": "gajang"
+        },
+        {
+          "kind": "word",
+          "raw": "좋은",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "좋다",
+          "pos": "adj",
+          "short_gloss": "be good",
+          "reading": "joheun"
+        },
+        {
+          "kind": "word",
+          "raw": "사람이",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "사람",
+          "pos": "noun",
+          "short_gloss": "human being",
+          "reading": "sarami"
+        },
+        {
+          "kind": "word",
+          "raw": "말했다",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "말하다",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": "malhaetda"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 25,
+          "end_utf16": 26
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+{
+  "schema": "vipi-ja-grammar-vectors-v1",
+  "language": "ja",
+  "vectors": [
+    {
+      "name": "ja_polite_station",
+      "input": "私は昨日駅で電車を待ちました。",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "polite_register"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "私",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "私",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "あたし (atashi)"
+        },
+        {
+          "kind": "word",
+          "raw": "は",
+          "start_utf16": 1,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "は",
+          "pos": "part",
+          "short_gloss": "topic",
+          "reading": "wa"
+        },
+        {
+          "kind": "word",
+          "raw": "昨日",
+          "start_utf16": 2,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "昨日",
+          "pos": "noun",
+          "short_gloss": "yesterday",
+          "reading": "きのう (kinou)"
+        },
+        {
+          "kind": "word",
+          "raw": "駅",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "駅",
+          "pos": "noun",
+          "short_gloss": "railway station",
+          "reading": "えき (eki)"
+        },
+        {
+          "kind": "word",
+          "raw": "で",
+          "start_utf16": 5,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "で",
+          "pos": "part",
+          "short_gloss": "at/by",
+          "reading": "de"
+        },
+        {
+          "kind": "word",
+          "raw": "電車",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "電車",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": "でんしゃ (densha)"
+        },
+        {
+          "kind": "word",
+          "raw": "を",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "を",
+          "pos": "part",
+          "short_gloss": "obj",
+          "reading": "o"
+        },
+        {
+          "kind": "word",
+          "raw": "待ちました",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "待つ",
+          "pos": "verb",
+          "short_gloss": "wait",
+          "reading": "まちました (machimashita)"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 14,
+          "end_utf16": 15
+        }
+      ]
+    },
+    {
+      "name": "ja_chain_caus_pass",
+      "input": "食べさせられなかった",
+      "register_status": "plain",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "食べさせられなかった",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "食べる",
+          "pos": "verb",
+          "short_gloss": "eat",
+          "reading": "たべさせられなかった (tabesaserarenakatta)"
+        }
+      ]
+    },
+    {
+      "name": "ja_desire_polite",
+      "input": "明日新しいカフェに行きたいです。",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "polite_register"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "明日",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "明日",
+          "pos": "noun",
+          "short_gloss": "tomorrow",
+          "reading": "あした (ashita)"
+        },
+        {
+          "kind": "word",
+          "raw": "新しい",
+          "start_utf16": 2,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "新しい",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "あたらしい (atarashii)"
+        },
+        {
+          "kind": "word",
+          "raw": "カフェ",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "カフェ",
+          "pos": "noun",
+          "short_gloss": "café",
+          "reading": "kafue"
+        },
+        {
+          "kind": "word",
+          "raw": "に",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "に",
+          "pos": "part",
+          "short_gloss": "to/at",
+          "reading": "ni"
+        },
+        {
+          "kind": "word",
+          "raw": "行きたい",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "行く",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "いったい (ittai)"
+        },
+        {
+          "kind": "word",
+          "raw": "です",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "です",
+          "pos": "aux",
+          "short_gloss": "is (polite)",
+          "reading": "desu"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 15,
+          "end_utf16": 16
+        }
+      ]
+    },
+    {
+      "name": "ja_slang_url",
+      "input": "マジヤバいりょ https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "マジ",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "マジ",
+          "pos": "adj",
+          "short_gloss": "serious",
+          "reading": "maji"
+        },
+        {
+          "kind": "word",
+          "raw": "ヤバい",
+          "start_utf16": 2,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "やばい",
+          "pos": "adj",
+          "short_gloss": "dangerous",
+          "reading": "やばい (yabai)"
+        },
+        {
+          "kind": "word",
+          "raw": "りょ",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "了解",
+          "pos": "slang",
+          "short_gloss": "了解",
+          "reading": "ryo"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 8,
+          "end_utf16": 29
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 30,
+          "end_utf16": 32
+        }
+      ]
+    },
+    {
+      "name": "ja_kanji_verbs",
+      "input": "妻と映画を見ました。遅いと思います。",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [
+        "polite_register"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "妻",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "妻",
+          "pos": "noun",
+          "short_gloss": "wife",
+          "reading": "つま (tsuma)"
+        },
+        {
+          "kind": "word",
+          "raw": "と",
+          "start_utf16": 1,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "と",
+          "pos": "part",
+          "short_gloss": "and/with",
+          "reading": "to"
+        },
+        {
+          "kind": "word",
+          "raw": "映画",
+          "start_utf16": 2,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "映画",
+          "pos": "noun",
+          "short_gloss": "movie",
+          "reading": "えいが (eiga)"
+        },
+        {
+          "kind": "word",
+          "raw": "を",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "を",
+          "pos": "part",
+          "short_gloss": "obj",
+          "reading": "o"
+        },
+        {
+          "kind": "word",
+          "raw": "見ました",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "見る",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "みました (mimashita)"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 9,
+          "end_utf16": 10
+        },
+        {
+          "kind": "word",
+          "raw": "遅い",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "遅い",
+          "pos": "adj",
+          "short_gloss": "slow",
+          "reading": "おそい (osoi)"
+        },
+        {
+          "kind": "word",
+          "raw": "と",
+          "start_utf16": 12,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "と",
+          "pos": "part",
+          "short_gloss": "and/with",
+          "reading": "to"
+        },
+        {
+          "kind": "word",
+          "raw": "思います",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "思う",
+          "pos": "verb",
+          "short_gloss": "think",
+          "reading": "おもいます (omoimasu)"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 17,
+          "end_utf16": 18
+        }
+      ]
+    },
+    {
+      "name": "ja_sota_func_kata",
+      "input": "その人がしたことは本当だろう。",
+      "register_status": "plain",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "その",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "その",
+          "pos": "det",
+          "short_gloss": "that",
+          "reading": "sono"
+        },
+        {
+          "kind": "word",
+          "raw": "人",
+          "start_utf16": 2,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "人",
+          "pos": "noun",
+          "short_gloss": "person / -ian",
+          "reading": "じん (jin)"
+        },
+        {
+          "kind": "word",
+          "raw": "が",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "が",
+          "pos": "part",
+          "short_gloss": "subj",
+          "reading": "ga"
+        },
+        {
+          "kind": "word",
+          "raw": "した",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "する",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": "した (shita)"
+        },
+        {
+          "kind": "word",
+          "raw": "こと",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "こと",
+          "pos": "noun",
+          "short_gloss": "thing / fact",
+          "reading": "koto"
+        },
+        {
+          "kind": "word",
+          "raw": "は",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "は",
+          "pos": "part",
+          "short_gloss": "topic",
+          "reading": "wa"
+        },
+        {
+          "kind": "word",
+          "raw": "本当",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "本当",
+          "pos": "adj",
+          "short_gloss": "truth",
+          "reading": "ほんとう (hontou)"
+        },
+        {
+          "kind": "word",
+          "raw": "だろう",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "だろう",
+          "pos": "aux",
+          "short_gloss": "probably / will",
+          "reading": "darou"
+        },
+        {
+          "kind": "punct",
+          "raw": "。",
+          "start_utf16": 14,
+          "end_utf16": 15
+        }
+      ]
+    }
+  ]
+}

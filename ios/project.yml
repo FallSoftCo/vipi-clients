@@ -62,6 +62,8 @@ targets:
         buildPhase: resources
       - path: ../data/translation/bergamot-ios-catalog-v1.json
         buildPhase: resources
+      - path: ../data/grammar/grammar-catalog-v1.json
+        buildPhase: resources
       - path: ../data/tutorial/coffee-lesson.json
         buildPhase: resources
       - path: ../data/scriptcore/IndicXlitEncoder.mlpackage

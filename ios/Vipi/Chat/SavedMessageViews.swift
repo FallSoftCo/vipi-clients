@@ -8,6 +8,7 @@ struct MessageOverlayQuickActions: View {
     let onToggleSave: (() -> Void)?
     let onRemind: ((MessageReminderPreset) -> Void)?
     var onPinDecision: (() -> Void)? = nil
+    var onGrammar: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var choosingReminder = false
@@ -146,6 +147,30 @@ struct MessageOverlayQuickActions: View {
                         }
                         .buttonStyle(VipiPressStyle())
                         .accessibilityIdentifier("overlay-pin-decision")
+                    }
+
+                    if (onToggleSave != nil || onRemind != nil || onPinDecision != nil) && onGrammar != nil {
+                        Divider().overlay(VipiDesign.bubbleBorder)
+                    }
+
+                    if let onGrammar {
+                        Button(action: onGrammar) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "text.magnifyingglass")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.accent)
+                                    .frame(width: 20)
+                                Text("Grammar")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(VipiDesign.ink)
+                                Spacer(minLength: 8)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityIdentifier("overlay-grammar")
                     }
                 }
                 .padding(6)

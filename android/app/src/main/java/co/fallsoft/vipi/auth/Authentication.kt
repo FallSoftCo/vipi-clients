@@ -1067,6 +1067,9 @@ internal constructor(
             HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
+            runCleanupStep("grammar_packs") {
+                co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(ctx)
+            }
             AttachmentRepository.cleanupAllTransientCaches(ctx)
             runCleanupStep("voice_caption_prefs") {
                 VoiceCaptionOptInPrefs.clearForAccountErase(ctx)

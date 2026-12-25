@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Bedtime
@@ -61,9 +62,14 @@ internal fun MessageOverlayQuickActionsBar(
     onToggleSave: (() -> Unit)?,
     onRemindMe: (() -> Unit)?,
     onPinDecision: (() -> Unit)? = null,
+    onOpenGrammar: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (onToggleSave == null && onRemindMe == null && onPinDecision == null) return
+    if (
+        onToggleSave == null && onRemindMe == null && onPinDecision == null && onOpenGrammar == null
+    ) {
+        return
+    }
     val palette = vipiPalette()
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -107,6 +113,15 @@ internal fun MessageOverlayQuickActionsBar(
                     tint = MaterialTheme.colorScheme.onSurface,
                     tag = "message-action-pin-decision",
                     onClick = onPinDecision,
+                )
+            }
+            if (onOpenGrammar != null) {
+                OverlayQuickActionChip(
+                    icon = Icons.AutoMirrored.Outlined.MenuBook,
+                    label = stringResource(R.string.grammar_menu_action),
+                    tint = palette.action,
+                    tag = "message-action-grammar",
+                    onClick = onOpenGrammar,
                 )
             }
         }

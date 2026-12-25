@@ -61,6 +61,10 @@ extension GroupConversationView {
             onPinDecision: isActiveMember && message.delivery != .withheld && message.collabObj == nil
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
+            onGrammar: message.delivery != .withheld && !message.hasMediaOnlyPlaceholder
+                && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && GrammarLanguage.resolve(languageSelection.target) != nil
+                ? { ui.overlayRegistry.inlineGrammarMessageID = message.id } : nil,
             overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
@@ -375,22 +379,40 @@ extension GroupConversationView {
         if message.collabObj != nil {
             groupCollabAttachmentCard(message)
         } else if !message.hasMediaOnlyPlaceholder {
-            ConversationImmersionText(
-                text: message.text, id: message.renderID, immersion: ui.immersion,
-                speech: ui.speech, paused: scenePhase != .active, metadata: nil,
-                onVoiceHelp: { ui.voiceHelp = true },
-                onTranslationSetup: { pair in
-                    requestGroupTranslationPairs([pair])
-                },
-                onReport: canReport
-                    ? {
-                        ui.reporting = HumanReportSelection(
-                            peer: message.sender, peerName: sender(message), groupMessage: message)
-                    } : nil,
-                playback: ui.autoplay,
-                accessibilityMessageContext: sender(message) + ". " + status(message)
-            )
-            .environment(\.vipiOutgoingMessage, outgoing)
+            if ui.overlayRegistry.inlineGrammarMessageID == message.id {
+                let cached = ui.immersion.cachedTranslation(message.text, messageID: message.renderID)
+                let gText = cached?.practiceText ?? message.text
+                let gLang = cached?.practiceLanguage ?? languageSelection.target
+                GrammarZoomInlineView(
+                    text: gText,
+                    language: gLang,
+                    messageID: message.renderID,
+                    speech: ui.speech,
+                    onExpandFull: {
+                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                            id: message.id, text: gText, language: gLang, speech: ui.speech)
+                    },
+                    onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
+                )
+                .padding(.horizontal, 6).padding(.top, 6)
+            } else {
+                ConversationImmersionText(
+                    text: message.text, id: message.renderID, immersion: ui.immersion,
+                    speech: ui.speech, paused: scenePhase != .active, metadata: nil,
+                    onVoiceHelp: { ui.voiceHelp = true },
+                    onTranslationSetup: { pair in
+                        requestGroupTranslationPairs([pair])
+                    },
+                    onReport: canReport
+                        ? {
+                            ui.reporting = HumanReportSelection(
+                                peer: message.sender, peerName: sender(message), groupMessage: message)
+                        } : nil,
+                    playback: ui.autoplay,
+                    accessibilityMessageContext: sender(message) + ". " + status(message)
+                )
+                .environment(\.vipiOutgoingMessage, outgoing)
+            }
         } else {
             HStack(spacing: 6) {
                 Image(

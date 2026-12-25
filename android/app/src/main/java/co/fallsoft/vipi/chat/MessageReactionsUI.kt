@@ -627,15 +627,66 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                                 }
                             }
                         }
-                        MessageOverlayQuickActionsBar(
-                            saved = currentActive.saved,
-                            onToggleSave = currentActive.onToggleSave,
-                            onRemindMe = currentActive.onRemindMe,
-                            onPinDecision = currentActive.onPinDecision,
-                        )
+                        RenderOverlayQuickActions(gestures, currentActive)
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+internal fun ChatGrammarOverlayHost(
+    gestures: FullMessageGestures,
+    speech: co.fallsoft.vipi.speech.ConversationSpeech?,
+    target: String,
+    audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+) {
+    co.fallsoft.vipi.immersion.GrammarOverlayHost(
+        target = gestures.actions.grammarTarget,
+        onDismiss = { gestures.actions.grammarTarget = null },
+        conversationSpeech = speech,
+        conversationTarget = target,
+        onBeforeSpeak = {
+            if (audio != null && (audio.enabled || audio.manualMessage != null)) {
+                audio.stopPlayback()
+            }
+        },
+    )
+}
+
+@Composable
+internal fun MessageReactionOverlayHostWithGrammar(
+    gestures: FullMessageGestures,
+    speech: co.fallsoft.vipi.speech.ConversationSpeech?,
+    target: String,
+    audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+) {
+    MessageReactionOverlayHost(gestures)
+    ChatGrammarOverlayHost(gestures, speech, target, audio)
+}
+
+@Composable
+private fun RenderOverlayQuickActions(
+    gestures: FullMessageGestures,
+    currentActive: MessageOverlayRequest,
+) {
+    MessageOverlayQuickActionsBar(
+        saved = currentActive.saved,
+        onToggleSave = currentActive.onToggleSave,
+        onRemindMe = currentActive.onRemindMe,
+        onPinDecision = currentActive.onPinDecision,
+        onOpenGrammar = resolveOverlayGrammarAction(gestures, currentActive),
+    )
+}
+
+private fun resolveOverlayGrammarAction(
+    gestures: FullMessageGestures,
+    currentActive: MessageOverlayRequest,
+): (() -> Unit)? =
+    gestures.actions.grammarActionFor(currentActive.id)?.let { open ->
+        {
+            currentActive.dismiss()
+            open()
+        }
+    }

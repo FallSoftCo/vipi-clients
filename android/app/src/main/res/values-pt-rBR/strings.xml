@@ -1547,4 +1547,33 @@
     <string name="message_requests_bulk_block_detail" formatted="false">Essas pessoas não poderão enviar mensagens novamente, e as solicitações serão excluídas deste dispositivo.</string>
     <string name="inbox_action_failed" formatted="false">Não foi possível concluir a alteração. Tente novamente.</string>
     <string name="inbox_backup_in_progress" formatted="false">Aguarde o backup das conversas terminar e tente novamente.</string>
+    <string name="grammar_menu_action">Gramática</string>
+    <string name="grammar_title">Gramática</string>
+    <string name="grammar_close">Fechar</string>
+    <string name="grammar_back_to_chat">Voltar para o chat</string>
+    <string name="grammar_expand_2x">Análise completa</string>
+    <string name="grammar_expand_2x_count">Análise completa (%1$d palavras)</string>
+    <string name="grammar_shrink_1x">Visão compacta</string>
+    <string name="grammar_speak">Ouvir</string>
+    <string name="grammar_loading_pack">Preparando gramática de %1$s…</string>
+    <string name="grammar_download_title">Baixar gramática de %1$s</string>
+    <string name="grammar_download_body">Gramática e conceitos palavra por palavra 100%% offline (%1$s). Salvo em privado no seu aparelho.</string>
+    <string name="grammar_download_action">Baixar (%1$s)</string>
+    <string name="grammar_downloading">Baixando %1$d%%…</string>
+    <string name="grammar_download_failed">Não foi possível baixar este pacote de gramática. Verifique sua conexão e tente novamente.</string>
+    <string name="grammar_retry">Tentar novamente</string>
+    <string name="grammar_no_entry">Nenhuma entrada de dicionário encontrada.</string>
+    <string name="grammar_details">Detalhes</string>
+    <string name="grammar_here">Aqui</string>
+    <string name="grammar_across_languages">Entre idiomas</string>
+    <string name="grammar_alt_reading">Leitura alternativa %1$d de %2$d</string>
+    <string name="grammar_breadcrumb_back">Voltar</string>
+    <string name="grammar_rel_kind_of">Tipo de</string>
+    <string name="grammar_rel_compare">Comparar</string>
+    <string name="grammar_rel_triggered">Ativado</string>
+    <string name="grammar_rel_uses">Usa</string>
+    <string name="grammar_rel_part_of">Parte de</string>
+    <string name="grammar_language_label">Gramática de %1$s</string>
+    <string name="grammar_strokes_format">%1$d traços</string>
+    <string name="grammar_offline_badge">Offline</string>
 </resources>

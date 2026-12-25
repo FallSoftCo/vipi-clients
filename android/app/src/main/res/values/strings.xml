@@ -1625,4 +1625,33 @@
     <string name="message_requests_bulk_block_detail" formatted="false">These senders won’t be able to message you again, and their requests will be deleted from this device.</string>
     <string name="inbox_action_failed" formatted="false">Couldn’t finish that change. Please try again.</string>
     <string name="inbox_backup_in_progress" formatted="false">Wait for the conversation backup to finish and try again.</string>
+    <string name="grammar_menu_action">Grammar</string>
+    <string name="grammar_title">Grammar</string>
+    <string name="grammar_close">Close</string>
+    <string name="grammar_back_to_chat">Back to chat</string>
+    <string name="grammar_expand_2x">Full breakdown</string>
+    <string name="grammar_expand_2x_count">Full breakdown (%1$d words)</string>
+    <string name="grammar_shrink_1x">Compact view</string>
+    <string name="grammar_speak">Listen</string>
+    <string name="grammar_loading_pack">Preparing %1$s grammar…</string>
+    <string name="grammar_download_title">Download %1$s grammar</string>
+    <string name="grammar_download_body">100%% offline word-by-word grammar and concept notes (%1$s). Stored privately on your device.</string>
+    <string name="grammar_download_action">Download (%1$s)</string>
+    <string name="grammar_downloading">Downloading %1$d%%…</string>
+    <string name="grammar_download_failed">Could not download this grammar pack. Check your connection and try again.</string>
+    <string name="grammar_retry">Retry</string>
+    <string name="grammar_no_entry">No dictionary entry found.</string>
+    <string name="grammar_details">Details</string>
+    <string name="grammar_here">Here</string>
+    <string name="grammar_across_languages">Across languages</string>
+    <string name="grammar_alt_reading">Alternative reading %1$d of %2$d</string>
+    <string name="grammar_breadcrumb_back">Back</string>
+    <string name="grammar_rel_kind_of">Kind of</string>
+    <string name="grammar_rel_compare">Compare</string>
+    <string name="grammar_rel_triggered">Triggered</string>
+    <string name="grammar_rel_uses">Uses</string>
+    <string name="grammar_rel_part_of">Part of</string>
+    <string name="grammar_language_label">%1$s grammar</string>
+    <string name="grammar_strokes_format">%1$d strokes</string>
+    <string name="grammar_offline_badge">Offline</string>
 </resources>

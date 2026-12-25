@@ -276,6 +276,10 @@ val stageClientResources =
             include("bergamot-v3-manifest.json")
             into("translation")
         }
+        from("../../data/grammar") {
+            include("grammar-catalog-v1.json")
+            into("grammar")
+        }
         from("../../data/browser") {
             include("vipi-immersion-dom.js")
             into("browser")

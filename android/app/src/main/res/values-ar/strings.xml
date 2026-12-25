@@ -1611,4 +1611,33 @@
     <string name="message_requests_bulk_block_detail" formatted="false">لن يتمكن هؤلاء المرسلون من مراسلتك مجددًا، وسيتم حذف طلباتهم من هذا الجهاز.</string>
     <string name="inbox_action_failed" formatted="false">تعذر إكمال هذا التغيير. يُرجى المحاولة مرة أخرى.</string>
     <string name="inbox_backup_in_progress" formatted="false">انتظر حتى تكتمل النسخة الاحتياطية للمحادثات ثم حاول مرة أخرى.</string>
+    <string name="grammar_menu_action">القواعد</string>
+    <string name="grammar_title">القواعد</string>
+    <string name="grammar_close">إغلاق</string>
+    <string name="grammar_back_to_chat">العودة للدردشة</string>
+    <string name="grammar_expand_2x">تفصيل كامل</string>
+    <string name="grammar_expand_2x_count">تفصيل كامل (%1$d كلمات)</string>
+    <string name="grammar_shrink_1x">عرض مختصر</string>
+    <string name="grammar_speak">استماع</string>
+    <string name="grammar_loading_pack">جارٍ تجهيز قواعد %1$s…</string>
+    <string name="grammar_download_title">تنزيل قواعد %1$s</string>
+    <string name="grammar_download_body">شرح قواعد ومفاهيم كلمة بكلمة دون إنترنت بنسبة 100%% (%1$s). يُحفظ بخصوصية على جهازك.</string>
+    <string name="grammar_download_action">تنزيل (%1$s)</string>
+    <string name="grammar_downloading">جارٍ التنزيل %1$d%%…</string>
+    <string name="grammar_download_failed">تعذّر تنزيل حزمة القواعد. تحقّق من اتصالك وحاول مجددًا.</string>
+    <string name="grammar_retry">إعادة المحاولة</string>
+    <string name="grammar_no_entry">لم يُعثر على مدخل في القاموس.</string>
+    <string name="grammar_details">تفاصيل</string>
+    <string name="grammar_here">هنا</string>
+    <string name="grammar_across_languages">عبر اللغات</string>
+    <string name="grammar_alt_reading">قراءة بديلة %1$d من %2$d</string>
+    <string name="grammar_breadcrumb_back">رجوع</string>
+    <string name="grammar_rel_kind_of">نوع من</string>
+    <string name="grammar_rel_compare">مقارنة</string>
+    <string name="grammar_rel_triggered">يُفعّله</string>
+    <string name="grammar_rel_uses">يستخدم</string>
+    <string name="grammar_rel_part_of">جزء من</string>
+    <string name="grammar_language_label">قواعد %1$s</string>
+    <string name="grammar_strokes_format">%1$d ضربات</string>
+    <string name="grammar_offline_badge">دون إنترنت</string>
 </resources>
