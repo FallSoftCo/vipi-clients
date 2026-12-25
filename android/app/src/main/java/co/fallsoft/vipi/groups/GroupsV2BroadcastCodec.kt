@@ -271,7 +271,8 @@ internal object GroupsV2BroadcastCodec {
         }
 
         val attachments = parseCanonicalAttachments(wire.attachmentJson)
-        val featurePayload = JSONObject()
+        val featurePayload =
+            JSONObject().put("created_at_ms", wire.createdAtMs).put("silent", item.silent)
         wire.chatFeaturesJson?.let { featurePayload.put("chat_features", JSONObject(it)) }
         wire.collabObjJson?.let { featurePayload.put(CollabWireObject.FIELD_NAME, JSONObject(it)) }
         wire.paymentProfileJson?.let {
@@ -285,7 +286,12 @@ internal object GroupsV2BroadcastCodec {
         }
         // Call-Me pings are strictly 1:1 DM signals; ignore call_me in group broadcasts.
         val features =
-            GroupsCrypto.parseIncomingGroupFeatures(featurePayload, wire.text, item.senderId)
+            GroupsCrypto.parseIncomingGroupFeatures(
+                featurePayload,
+                wire.text,
+                item.senderId,
+                transportSilent = item.silent,
+            )
         val hasRenderableText =
             wire.text.codePoints().anyMatch { cp ->
                 cp != 0x0085 &&
@@ -294,10 +300,20 @@ internal object GroupsV2BroadcastCodec {
                     !Character.isWhitespace(cp) &&
                     !Character.isSpaceChar(cp)
             }
-        require(hasRenderableText || attachments.isNotEmpty() || features != ChatFeatures.EMPTY) {
+        require(
+            hasRenderableText ||
+                attachments.isNotEmpty() ||
+                features.copy(etiquette = null) != ChatFeatures.EMPTY
+        ) {
             "Broadcast message has no renderable content"
         }
 
+        val initialSilent =
+            if (features.etiquette != null) {
+                features.etiquette.mode == co.fallsoft.vipi.etiquette.EtiquetteMode.SILENT
+            } else {
+                item.silent
+            }
         val saved =
             GroupMessage(
                 id = item.messageId,
@@ -310,7 +326,7 @@ internal object GroupsV2BroadcastCodec {
                 delivery = GroupDelivery.RECEIVED,
                 features = features,
                 actionDevice = item.senderDeviceId.takeIf { features.reaction != null },
-                silent = item.silent,
+                silent = initialSilent,
                 attachments = attachments,
                 broadcastSeq = item.seq,
             )
@@ -757,7 +773,15 @@ internal object GroupsV2BroadcastCodec {
                             transportSilent = item.silent,
                             isNonTimelineControl = false,
                         )
-                    if (holdOutcome.isSilent) saved.copy(silent = true) else saved
+                    val resolvedSilent =
+                        if (saved.features.etiquette != null) {
+                            holdOutcome.isSilent ||
+                                saved.features.etiquette.mode ==
+                                    co.fallsoft.vipi.etiquette.EtiquetteMode.SILENT
+                        } else {
+                            holdOutcome.isSilent || item.silent
+                        }
+                    saved.copy(silent = resolvedSilent)
                 } else {
                     saved
                 }

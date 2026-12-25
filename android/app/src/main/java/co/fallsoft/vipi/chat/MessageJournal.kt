@@ -300,10 +300,10 @@ internal class MessageJournal(private val vault: VaultStore) {
         features: ChatFeatures = ChatFeatures.EMPTY,
         senderDevice: UUID? = null,
         silent: Boolean = false,
+        isGuestAccount: Boolean = false,
         encrypt: (ByteArray) -> Pair<Int, ByteArray>,
     ): ChatEnvelope {
-        // Retry of an already-saved outgoing envelope MUST NOT re-enter saveDraft() or re-assert
-        // createdAt <= now + 5m (prevents head-of-line freeze after NTP clock step-back).
+        // Retry of an already-saved outgoing envelope MUST NOT re-enter saveDraft().
         val existingOutgoing = vault.transaction {
             require(now >= 0)
             vault.get("outgoing", id.toString())?.let { saved ->
@@ -382,8 +382,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                             it.put("attachments", MessageAttachments.json(attachments))
                         if (senderDevice != null)
                             it.put("sender_device_id", senderDevice.toString())
-                        // Write message features before optional piggybacks so the 58 KB cap
-                        // matches iOS and always preserves headroom under Signal's 65,536 B limit.
+                        // Write message features before optional piggybacks (58 KB cap).
                         features.writeWire(it)
                         attachDirectPiggybacksInTransaction(
                             vault = vault,
@@ -393,6 +392,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                             messageId = id,
                             features = features,
                             now = now,
+                            isGuestAccount = isGuestAccount,
                         )
                     }
                     .toString()
@@ -444,6 +444,7 @@ internal class MessageJournal(private val vault: VaultStore) {
         envelope: ChatEnvelope,
         now: Long,
         serverAcceptedAtMs: Long? = null,
+        transportSilent: Boolean = false,
         validateRoute: () -> Unit,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat = vault.transaction {
@@ -452,7 +453,7 @@ internal class MessageJournal(private val vault: VaultStore) {
             now,
             validateRoute,
             serverAcceptedAtMs,
-            transportSilent = false,
+            transportSilent = transportSilent,
             decrypt = decrypt,
         )
     }
@@ -499,7 +500,8 @@ internal class MessageJournal(private val vault: VaultStore) {
         }
         val text = payload.getString("text")
         require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
-        val rawFeatures = ChatFeatures.parse(payload, text)
+        val rawFeatures =
+            ChatFeatures.parse(payload, text, transportSilent || payload.optBoolean("silent"))
         val sanitizedFeatures = sanitizeIncomingFeaturesInTransaction(envelope, rawFeatures)
         val validAcceptedAtMs = serverAcceptedAtMs?.takeIf { it > 0L }
         val holdOutcome =
@@ -738,6 +740,7 @@ internal class MessageJournal(private val vault: VaultStore) {
 
     fun pending(now: Long, limit: Int = 100): List<ChatEnvelope> = vault.transaction {
         require(now >= 0 && limit in 1..100)
+        EtiquetteHoldStore.sweepDeletedOrExpiredInTransaction(vault, now)
         val live = mutableListOf<ChatEnvelope>()
         for (id in vault.ids("pending")) {
             val item = StoredChat.parse(requireNotNull(vault.get("outgoing", id)))
@@ -862,6 +865,35 @@ internal class MessageJournal(private val vault: VaultStore) {
         ids.forEach { vault.remove("sealed-delivery-receipt", it.toString()) }
     }
 
+    fun deleteMessage(peer: UUID, id: UUID): HeldConversationMeta? = vault.transaction {
+        deleteMessageInTransaction(peer, id)
+    }
+
+    fun deleteMessageInTransaction(peer: UUID, id: UUID): HeldConversationMeta? {
+        val key = id.toString()
+        for (kind in listOf("incoming", "outgoing", "draft", "imported")) {
+            val bytes = vault.get(kind, key) ?: continue
+            val ts =
+                when (kind) {
+                    "imported" -> GroupsStore.json(bytes).optLong("sent_at_ms", 0L)
+                    "draft" -> DraftChat.parse(bytes).createdAt
+                    else -> StoredChat.parse(bytes).envelope.createdAt
+                }
+            val cursor = "$peer/" + String.format(Locale.ROOT, "%019d", ts) + "/$id"
+            vault.remove("history", cursor)
+            vault.remove(kind, key)
+        }
+        vault.remove("pending", key)
+        val muted = ChatListPrefsStore.getDirectInTransaction(vault, peer).muted
+        return EtiquetteHoldStore.onMessageDeletedOrExpiredInTransaction(
+            vault = vault,
+            conversationId = peer,
+            isGroup = false,
+            messageId = id,
+            muted = muted,
+        )
+    }
+
     fun deleteConversation(
         peer: UUID,
         removeContact: Boolean = true,
@@ -920,6 +952,7 @@ internal class MessageJournal(private val vault: VaultStore) {
             messageId: UUID,
             features: ChatFeatures,
             now: Long,
+            isGuestAccount: Boolean = false,
         ) {
             if (
                 features.isNonTimelineEvent ||
@@ -928,6 +961,7 @@ internal class MessageJournal(private val vault: VaultStore) {
             ) {
                 return
             }
+            val selfGuest = isGuestAccount || LocalRoutineStore.isSelfGuestInTransaction(vault)
             vault.attachOwnAvatar(payload, recipient, messageId, MAX_PIGGYBACK_PAYLOAD_BYTES)
             PeerLearningContextStore.attachIfNeededInTransaction(
                 vault = vault,
@@ -955,6 +989,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                 messageId = messageId,
                 nowMs = now,
                 maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+                isSelfGuest = selfGuest,
             )
             Wave6BChatHooks.onDirectQueuePayloadInTransaction(
                 vault = vault,

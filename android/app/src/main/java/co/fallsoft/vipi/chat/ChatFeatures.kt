@@ -227,7 +227,10 @@ internal data class ChatFeatures(
         }
             .getOrNull()
 
-        private fun parseEtiquetteField(o: JSONObject): EtiquettePayload? {
+        private fun parseEtiquetteField(
+            o: JSONObject,
+            transportSilent: Boolean = o.optBoolean("silent", false),
+        ): EtiquettePayload? {
             if (!o.has(EtiquettePayload.FIELD_NAME) || o.isNull(EtiquettePayload.FIELD_NAME)) {
                 return null
             }
@@ -245,12 +248,16 @@ internal data class ChatFeatures(
             return EtiquettePayload.decodeWire(
                     json = rawStr,
                     createdAtMs = createdAtMs,
-                    transportSilent = o.optBoolean("silent", false),
+                    transportSilent = transportSilent || o.optBoolean("silent", false),
                 )
                 .payload
         }
 
-        fun parse(o: JSONObject, text: String): ChatFeatures {
+        fun parse(
+            o: JSONObject,
+            text: String,
+            transportSilent: Boolean = o.optBoolean("silent", false),
+        ): ChatFeatures {
             val collabObj = runCatching {
                 if (o.has(CollabWireObject.FIELD_NAME) && !o.isNull(CollabWireObject.FIELD_NAME))
                     VipiCollabStore.parseJson(o.opt(CollabWireObject.FIELD_NAME))
@@ -289,7 +296,7 @@ internal data class ChatFeatures(
                 } else null
             }
                 .getOrNull()
-            val etiquette = parseEtiquetteField(o)
+            val etiquette = parseEtiquetteField(o, transportSilent)
             val f = o.optJSONObject("chat_features")
             val ignoredReaction = o.optBoolean("ignored_reaction_event", false)
             if (f == null || f.opt("version") != 1) {

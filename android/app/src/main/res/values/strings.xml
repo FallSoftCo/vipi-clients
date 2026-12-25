@@ -1717,4 +1717,22 @@
         <item quantity="one">%1$d new message</item>
         <item quantity="other">%1$d new messages</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Daily routine</string>
+    <string name="etiquette_settings_daily_routine_detail">Messages still arrive privately right away. Only notifications wait until your window opens.</string>
+    <string name="etiquette_settings_pause_tonight">Pause routine tonight</string>
+    <string name="etiquette_settings_pause_detail">Temporarily lets incoming alerts ring right away without changing your weekly routine.</string>
+    <string name="etiquette_settings_routine_paused">Routine paused</string>
+    <string name="etiquette_settings_resumes_at">Resumes automatically at %1$s</string>
+    <string name="etiquette_settings_resume_action">Resume</string>
+    <string name="etiquette_block_downtime">Downtime</string>
+    <string name="etiquette_block_downtime_sub">Holds alerts until morning</string>
+    <string name="etiquette_block_focus">Focus</string>
+    <string name="etiquette_block_focus_sub">Holds alerts during weekday focus</string>
+    <string name="etiquette_block_open_window_sub">Suggested open window for friends</string>
+    <string name="etiquette_block_starts">Starts</string>
+    <string name="etiquette_block_ends">Ends</string>
+    <string name="etiquette_block_time_to">to</string>
+    <string name="etiquette_time_picker_done">Done</string>
+    <string name="etiquette_settings_urgent_knock">Allow urgent knocks from VIPs</string>
+    <string name="etiquette_settings_urgent_knock_detail">Off by default. Lets contacts you mark as VIP ring through quiet hours with a cooldown.</string>
 </resources>

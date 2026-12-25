@@ -20,6 +20,8 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.crypto.VaultWorkRunner
+import co.fallsoft.vipi.etiquette.LocalRoutineEngine
+import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
 import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
@@ -236,6 +238,17 @@ internal class ChatSession(
 
     var directListPrefs by mutableStateOf<Map<UUID, ChatListPrefs>>(emptyMap())
         internal set
+
+    internal var cachedLocalRoutineConfig by
+        mutableStateOf(
+            LocalRoutineConfig(schedule = LocalRoutineStore.defaultSchedule(), revision = 0L)
+        )
+
+    internal var peerRoutineHints by mutableStateOf<Map<UUID, PeerRoutineHint>>(emptyMap())
+
+    internal var peerTimezoneHints by mutableStateOf<Map<UUID, PeerTimezoneHint>>(emptyMap())
+
+    @Volatile internal var pendingQuietWindowResync = false
 
     internal fun isDirectMuted(peer: UUID): Boolean = directListPrefs[peer]?.muted == true
 
@@ -659,6 +672,10 @@ internal class ChatSession(
         val acceptedPeers: Set<UUID>,
         val pendingRequestPeers: Set<UUID>,
         val directListPrefs: Map<UUID, ChatListPrefs> = emptyMap(),
+        val localRoutineConfig: LocalRoutineConfig =
+            LocalRoutineConfig(schedule = LocalRoutineStore.defaultSchedule(), revision = 0L),
+        val peerRoutineHints: Map<UUID, PeerRoutineHint> = emptyMap(),
+        val peerTimezoneHints: Map<UUID, PeerTimezoneHint> = emptyMap(),
     )
 
     internal fun readSessionSnapshot(
@@ -677,33 +694,37 @@ internal class ChatSession(
                 emptyMap(),
             )
         }
-        val (loadedImported, loadedImportedUsernames, classifiedAndPrefs) =
-            store.transaction {
-                val names = mutableMapOf<UUID, String>()
-                val usernames = mutableMapOf<UUID, String>()
-                for (id in store.ids("imported-peer")) {
-                    val row =
-                        JSONObject(
-                            requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8)
-                        )
-                    val peerId = UUID.fromString(id)
-                    val (displayName, username) = parseImportedPeerFields(row)
-                    if (displayName != null) names[peerId] = displayName
-                    if (username != null) usernames[peerId] = username
-                }
-                val classified =
-                    MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
-                val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
-                Triple(names.toMap(), usernames.toMap(), classified to listPrefs)
+        return store.transaction {
+            val names = mutableMapOf<UUID, String>()
+            val usernames = mutableMapOf<UUID, String>()
+            for (id in store.ids("imported-peer")) {
+                val row =
+                    JSONObject(
+                        requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8)
+                    )
+                val peerId = UUID.fromString(id)
+                val (displayName, username) = parseImportedPeerFields(row)
+                if (displayName != null) names[peerId] = displayName
+                if (username != null) usernames[peerId] = username
             }
-        return ReloadedSessionSnapshot(
-            threads = loadedThreads,
-            importedNames = loadedImported,
-            importedUsernames = loadedImportedUsernames,
-            acceptedPeers = classifiedAndPrefs.first.first,
-            pendingRequestPeers = classifiedAndPrefs.first.second,
-            directListPrefs = classifiedAndPrefs.second,
-        )
+            val classified =
+                MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+            val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
+            val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
+            val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
+            val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
+            ReloadedSessionSnapshot(
+                threads = loadedThreads,
+                importedNames = names.toMap(),
+                importedUsernames = usernames.toMap(),
+                acceptedPeers = classified.first,
+                pendingRequestPeers = classified.second,
+                directListPrefs = listPrefs,
+                localRoutineConfig = routineConfig,
+                peerRoutineHints = routineHints,
+                peerTimezoneHints = tzHints,
+            )
+        }
     }
 
     internal fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
@@ -713,6 +734,9 @@ internal class ChatSession(
         acceptedPeers = snapshot.acceptedPeers
         pendingRequestPeers = snapshot.pendingRequestPeers
         directListPrefs = snapshot.directListPrefs
+        cachedLocalRoutineConfig = snapshot.localRoutineConfig
+        peerRoutineHints = snapshot.peerRoutineHints
+        peerTimezoneHints = snapshot.peerTimezoneHints
         revision++
     }
 
@@ -866,95 +890,65 @@ internal class ChatSession(
     suspend fun confirmPeerRecovery(compared: SignalKeys.RecoveryPreview) =
         commitPeerRecovery(compared)
 
-    fun localRoutineConfig(): LocalRoutineConfig {
-        val observed = revision
-        val store =
-            sessionVault
-                ?: return LocalRoutineConfig(
-                    schedule = LocalRoutineStore.defaultSchedule(),
-                    revision = 0L,
-                )
-        return LocalRoutineStore.readConfig(store)
+    internal fun applyCachedRoutineConfig(config: LocalRoutineConfig, bump: Boolean = true) {
+        cachedLocalRoutineConfig = config
+        if (bump) revision++
     }
 
-    fun updateLocalRoutineConfig(
-        change:
-            (
-                co.fallsoft.vipi.etiquette.LocalRoutineSchedule
-            ) -> co.fallsoft.vipi.etiquette.LocalRoutineSchedule
-    ) {
-        val store = sessionVault ?: return
-        val current = LocalRoutineStore.readConfig(store)
-        LocalRoutineStore.saveSchedule(store, change(current.schedule))
-        revision++
+    fun localRoutineConfig(): LocalRoutineConfig {
+        val observed = revision
+        return if (sessionVault == null) {
+            LocalRoutineConfig(schedule = LocalRoutineStore.defaultSchedule(), revision = 0L)
+        } else cachedLocalRoutineConfig
     }
+
+    fun updateLocalRoutineConfig(change: (LocalRoutineSchedule) -> LocalRoutineSchedule) {
+        val store = sessionVault ?: return
+        val nowMs = effectiveServerNowMs
+        val saved =
+            LocalRoutineStore.saveSchedule(
+                store,
+                change(cachedLocalRoutineConfig.schedule),
+                nowMs = nowMs,
+            )
+        applyCachedRoutineConfig(saved)
+        if (saved.schedule.serverQuietWindowEnabled) {
+            val window = LocalRoutineEngine.deriveServerQuietWindow(saved.schedule, nowMs)
+            sessionMediaScope.launch {
+                LocalRoutineStore.pushQuietWindowToServer(this@ChatSession, window)
+            }
+        }
+    }
+
+    internal suspend fun saveLocalRoutineScheduleAsync(
+        schedule: LocalRoutineSchedule,
+        globalUrgentKnockEnabled: Boolean? = null,
+    ): Boolean =
+        LocalRoutineStore.saveSessionScheduleAsync(this, schedule, globalUrgentKnockEnabled)
+
+    internal suspend fun setGlobalUrgentKnockEnabledAsync(enabled: Boolean): Boolean =
+        LocalRoutineStore.setSessionGlobalUrgentKnockAsync(this, enabled)
+
+    internal suspend fun reconcileTimezoneTravelAsync(
+        newTz: String = java.time.ZoneId.systemDefault().id
+    ): Boolean = LocalRoutineStore.reconcileSessionTimezoneTravelAsync(this, newTz)
 
     fun peerRoutineHint(peer: UUID): PeerRoutineHint? {
         val observed = revision
-        val store = sessionVault ?: return null
         if (
-            isGuest ||
+            sessionVault == null ||
+                isGuest ||
                 peer in blockedPeers ||
                 peer in peersNeedingRecovery ||
                 isMessageRequest(peer)
         ) {
             return null
         }
-        return LocalRoutineStore.peerRoutineHint(store, peer)
+        return peerRoutineHints[peer]
     }
 
-    suspend fun syncServerQuietWindow(enabled: Boolean): Boolean {
-        val store = sessionVault ?: return false
-        val updated = vaultWork.run {
-            val current = LocalRoutineStore.readConfig(store)
-            LocalRoutineStore.saveSchedule(
-                store,
-                current.schedule.copy(serverQuietWindowEnabled = enabled),
-            )
-        }
-        withContext(Dispatchers.Main.immediate) {
-            if (!isSessionClosed) revision++
-        }
-        val device = eventDevice() ?: return true
-        val quietWindowPayload = buildServerQuietWindowPayload(updated, enabled)
-        return try {
-            sessionRequest("PUT", "/v1/devices/quiet-window", quietWindowPayload, device)
-            true
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (failure: ServiceFailure) {
-            failure.status in setOf(404, 405, 501)
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun buildServerQuietWindowPayload(
-        config: LocalRoutineConfig,
-        enabled: Boolean,
-    ): JSONObject {
-        if (!enabled) return JSONObject().put("enabled", false)
-        val firstQuiet =
-            config.schedule.blocks.firstOrNull {
-                it.kind == co.fallsoft.vipi.etiquette.RoutineWindowKind.DOWNTIME
-            } ?: config.schedule.blocks.firstOrNull()
-        if (firstQuiet == null) return JSONObject().put("enabled", false)
-        val tzOffsetMinutes = runCatching {
-            java.time.ZoneId.of(config.schedule.tz)
-                .rules
-                .getOffset(java.time.Instant.now())
-                .totalSeconds / 60
-        }
-            .getOrDefault(0)
-        val utcStartHour =
-            Math.floorMod(Math.floorDiv(firstQuiet.startMin - tzOffsetMinutes, 60), 24)
-        val utcEndHour = Math.floorMod(Math.floorDiv(firstQuiet.endMin - tzOffsetMinutes, 60), 24)
-        return JSONObject()
-            .put("enabled", true)
-            .put("granularity_minutes", 60)
-            .put("utc_start_hour", utcStartHour)
-            .put("utc_end_hour", utcEndHour)
-    }
+    suspend fun syncServerQuietWindow(enabled: Boolean): Boolean =
+        LocalRoutineStore.syncSessionServerQuietWindow(this, enabled)
 
     internal suspend fun reconcileDueDeferredReleases(postNotifications: Boolean = false): Int {
         val store = sessionVault ?: return 0
@@ -1415,6 +1409,9 @@ internal class ChatSession(
         pendingRequestPeers = emptySet()
         acceptedPeers = emptySet()
         peersNeedingRecovery = emptySet()
+        peerRoutineHints = emptyMap()
+        peerTimezoneHints = emptyMap()
+        pendingQuietWindowResync = false
     }
 
     internal fun ensureSessionOpen() {

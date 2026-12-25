@@ -2,9 +2,14 @@ package co.fallsoft.vipi.crypto
 
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.LocalRoutineStore
 import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.PeerTimezoneStore
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.etiquette.EtiquetteBucket
 import co.fallsoft.vipi.etiquette.EtiquetteMode
+import co.fallsoft.vipi.etiquette.EtiquettePayload
+import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
 import co.fallsoft.vipi.etiquette.PushWakeScheduleMath
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.groups.canonicalLowerUuid
@@ -91,13 +96,14 @@ internal data class RoutedMessage(
                 ),
                 UUID.fromString(value.getString("sender_device_id")),
                 UUID.fromString(value.getString("recipient_device_id")),
+                silent = value.optBoolean("silent", false),
                 acceptedAtMs = MessagingCore.parsePositiveOptionalLong(value, "accepted_at_ms"),
             )
     }
 }
 
 internal class MessagingCore(
-    private val vault: MessageVault,
+    private val vault: VaultStore,
     private val trustRoots: List<ECPublicKey> = VipiTrustRoot.defaultTrustRoots(),
     monoClockMs: () -> Long = SignalKeys.Companion::defaultMonoClockMs,
 ) {
@@ -166,6 +172,7 @@ internal class MessagingCore(
         silent: Boolean = false,
         urgency: String? = null,
         certNow: Long? = null,
+        isGuestAccount: Boolean = false,
     ): RoutedMessage {
         val effectiveCertNow = certNow ?: now
         val envelope =
@@ -179,6 +186,7 @@ internal class MessagingCore(
                 features,
                 device.id,
                 silent = silent,
+                isGuestAccount = isGuestAccount,
             ) { clear ->
                 val target =
                     requireNotNull(vault.get("peer-device", peer.toString())) {
@@ -210,15 +218,11 @@ internal class MessagingCore(
         val saved = requireNotNull(journal.outgoing(id))
         val resolvedUrgency = urgency ?: saved.features.callSignal?.transportUrgency
         val etiquette = saved.features.etiquette
-        val deliverAlertAtMs = etiquette?.deliverAlertAtMs
-        val wakeBucketAtMs =
-            if (etiquette?.mode == EtiquetteMode.DEFER && deliverAlertAtMs != null) {
-                PushWakeScheduleMath.quantizeTo30MinUtcBucket(deliverAlertAtMs, createdAt)
-            } else null
+        val wakeBucketAtMs = resolveDirectWakeBucketAtMs(peer, saved.envelope.createdAt, etiquette)
         val transportSilent =
             saved.silent ||
-                etiquette?.mode == EtiquetteMode.SILENT ||
-                etiquette?.mode == EtiquetteMode.DEFER
+                saved.features.isNonTimelineEvent ||
+                etiquette?.mode == EtiquetteMode.SILENT
         return RoutedMessage(
             envelope,
             device.id,
@@ -229,6 +233,37 @@ internal class MessagingCore(
             urgency = resolvedUrgency,
             wakeBucketAtMs = wakeBucketAtMs,
         )
+    }
+
+    private fun resolveDirectWakeBucketAtMs(
+        peer: UUID,
+        createdAtMs: Long,
+        etiquette: EtiquettePayload?,
+    ): Long? {
+        if (etiquette == null || etiquette.mode != EtiquetteMode.DEFER) return null
+        val deliverAtMs =
+            etiquette.deliverAlertAtMs
+                ?: etiquette.bucket
+                    ?.takeIf { it != EtiquetteBucket.CUSTOM }
+                    ?.let { bucket ->
+                        val (senderTz, peerHint, peerTz) =
+                            vault.transaction {
+                                Triple(
+                                    LocalRoutineStore.readConfigInTransaction(vault).schedule.tz,
+                                    LocalRoutineStore.peerRoutineHintInTransaction(vault, peer),
+                                    PeerTimezoneStore.peerTimezoneInTransaction(vault, peer)?.tz,
+                                )
+                            }
+                        EtiquetteSlotResolver.resolveBucket(
+                                bucket = bucket,
+                                nowMs = createdAtMs,
+                                senderTz = senderTz,
+                                peerRoutineHint = peerHint,
+                                peerTimezoneId = etiquette.targetTz ?: peerTz,
+                            )
+                            .deliverAlertAtMs
+                    }
+        return deliverAtMs?.let { PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, createdAtMs) }
     }
 
     internal data class PreparedSealedReceipt(
@@ -637,6 +672,7 @@ internal class MessagingCore(
             value.envelope,
             now,
             serverAcceptedAtMs = serverAcceptedAtMs,
+            transportSilent = value.silent,
             validateRoute = {
                 vault.get("incoming-route", value.envelope.id.toString())?.let {
                     require(it.contentEquals(sender)) { "Message route changed" }

@@ -1639,4 +1639,22 @@
         <item quantity="one">Ujumbe %1$d mpya</item>
         <item quantity="other">Jumbe %1$d mpya</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Ratiba ya kila siku</string>
+    <string name="etiquette_settings_daily_routine_detail">Ujumbe bado hufika kwa faragha mara moja. Arifa pekee ndizo zinazosubiri dirisha lako lifunguke.</string>
+    <string name="etiquette_settings_pause_tonight">Sitisha ratiba usiku huu</string>
+    <string name="etiquette_settings_pause_detail">Huruhusu arifa zinazoingia kulia mara moja kwa muda bila kubadilisha ratiba yako ya wiki.</string>
+    <string name="etiquette_settings_routine_paused">Ratiba imesitishwa</string>
+    <string name="etiquette_settings_resumes_at">Itaendelea kiotomatiki saa %1$s</string>
+    <string name="etiquette_settings_resume_action">Endelea</string>
+    <string name="etiquette_block_downtime">Muda wa mapumziko</string>
+    <string name="etiquette_block_downtime_sub">Hushikilia arifa hadi asubuhi</string>
+    <string name="etiquette_block_focus">Umakini</string>
+    <string name="etiquette_block_focus_sub">Hushikilia arifa wakati wa umakini siku za kazi</string>
+    <string name="etiquette_block_open_window_sub">Dirisha wazi linalopendekezwa kwa marafiki</string>
+    <string name="etiquette_block_starts">Huanza</string>
+    <string name="etiquette_block_ends">Inaisha</string>
+    <string name="etiquette_block_time_to">hadi</string>
+    <string name="etiquette_time_picker_done">Nimemaliza</string>
+    <string name="etiquette_settings_urgent_knock">Ruhusu arifa za dharura kutoka kwa VIP</string>
+    <string name="etiquette_settings_urgent_knock_detail">Imezimwa kwa chaguo-msingi. Huruhusu watu uliowatia alama ya VIP kupiga wakati wa saa tulivu kwa muda wa kusubiri.</string>
 </resources>

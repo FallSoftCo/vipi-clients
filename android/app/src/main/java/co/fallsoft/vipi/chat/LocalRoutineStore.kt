@@ -15,8 +15,12 @@ import co.fallsoft.vipi.etiquette.TimezoneTravelResult
 import co.fallsoft.vipi.etiquette.VipiTownVibe
 import co.fallsoft.vipi.etiquette.VipiTownZone
 import co.fallsoft.vipi.etiquette.WeekdayMask
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -47,6 +51,7 @@ internal data class ContactEtiquettePolicyRecord(
 internal object LocalRoutineStore {
     const val KIND_LOCAL = "local"
     const val ID_SCHEDULE = "routine-local"
+    const val ID_SELF_GUEST = "is-guest-account"
     const val KIND_PEER = "peer-routine-hint"
     const val KIND_SENT = "sent-routine-hint"
     const val KIND_CONTACT_POLICY = "etiquette-contact-policy"
@@ -162,6 +167,33 @@ internal object LocalRoutineStore {
     fun isServerQuietWindowEnabled(vault: VaultStore): Boolean =
         readConfig(vault).schedule.serverQuietWindowEnabled
 
+    fun isGlobalUrgentKnockEnabled(vault: VaultStore): Boolean =
+        readConfig(vault).globalUrgentKnockEnabled
+
+    fun setGlobalUrgentKnockEnabled(
+        vault: VaultStore,
+        enabled: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+        currentZoneId: String = ZoneId.systemDefault().id,
+    ): LocalRoutineConfig = vault.transaction {
+        val current = readConfigInTransaction(vault, currentZoneId)
+        val updated = current.copy(globalUrgentKnockEnabled = enabled)
+        writeConfigInTransaction(vault, updated)
+        purgeExpiredTombstonesInTransaction(vault, nowMs)
+        updated
+    }
+
+    fun isSelfGuestInTransaction(vault: VaultStore): Boolean =
+        vault.get(KIND_LOCAL, ID_SELF_GUEST)?.let { it.isNotEmpty() && it[0] != 0.toByte() } == true
+
+    fun setSelfGuestInTransaction(vault: VaultStore, isGuest: Boolean) {
+        if (isGuest) {
+            vault.put(KIND_LOCAL, ID_SELF_GUEST, byteArrayOf(1))
+        } else {
+            vault.remove(KIND_LOCAL, ID_SELF_GUEST)
+        }
+    }
+
     fun setServerQuietWindowEnabled(
         vault: VaultStore,
         enabled: Boolean,
@@ -219,6 +251,110 @@ internal object LocalRoutineStore {
         return JSONObject().put("enabled", window.enabled).put("blocks_utc", arr)
     }
 
+    suspend fun pushQuietWindowToServer(
+        session: ChatSession,
+        window: ServerQuietWindow,
+    ): Boolean {
+        if (session.isGuest) return true
+        val device = session.eventDevice() ?: return true
+        val payload = buildServerQuietWindowPayload(window)
+        return try {
+            session.sessionRequest("PUT", "/v1/devices/quiet-window", payload, device)
+            true
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: ServiceFailure) {
+            failure.status in setOf(404, 405, 501)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun saveSessionScheduleAsync(
+        session: ChatSession,
+        schedule: LocalRoutineSchedule,
+        globalUrgentKnockEnabled: Boolean? = null,
+    ): Boolean {
+        val store = session.sessionVault ?: return false
+        val nowMs = session.effectiveServerNowMs
+        val saved =
+            session.vaultWork.run {
+                saveSchedule(store, schedule, globalUrgentKnockEnabled, nowMs)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.isSessionClosed && session.sessionVault === store) {
+                session.applyCachedRoutineConfig(saved)
+            }
+        }
+        return if (saved.schedule.serverQuietWindowEnabled) {
+            pushQuietWindowToServer(
+                session,
+                LocalRoutineEngine.deriveServerQuietWindow(saved.schedule, nowMs),
+            )
+        } else {
+            true
+        }
+    }
+
+    suspend fun setSessionGlobalUrgentKnockAsync(
+        session: ChatSession,
+        enabled: Boolean,
+    ): Boolean {
+        val store = session.sessionVault ?: return false
+        val nowMs = session.effectiveServerNowMs
+        val saved =
+            session.vaultWork.run { setGlobalUrgentKnockEnabled(store, enabled, nowMs = nowMs) }
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.isSessionClosed && session.sessionVault === store) {
+                session.applyCachedRoutineConfig(saved)
+            }
+        }
+        return true
+    }
+
+    suspend fun reconcileSessionTimezoneTravelAsync(
+        session: ChatSession,
+        newTz: String = ZoneId.systemDefault().id,
+    ): Boolean {
+        if (session.isSessionClosed) return false
+        val store = session.sessionVault ?: return false
+        val nowMs = session.effectiveServerNowMs
+        val (travel, config) =
+            session.vaultWork.run {
+                applyTimezoneTravel(store, newTz = newTz, nowMs = nowMs) to readConfig(store, newTz)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.isSessionClosed && session.sessionVault === store) {
+                session.applyCachedRoutineConfig(config, bump = travel.tzChanged)
+            }
+        }
+        val shouldSync =
+            (travel.tzChanged || session.pendingQuietWindowResync) &&
+                travel.updatedSchedule.serverQuietWindowEnabled
+        if (shouldSync) {
+            val ok = pushQuietWindowToServer(session, travel.serverQuietWindow)
+            if (ok) session.pendingQuietWindowResync = false
+            return ok
+        }
+        return travel.tzChanged
+    }
+
+    suspend fun syncSessionServerQuietWindow(
+        session: ChatSession,
+        enabled: Boolean,
+    ): Boolean {
+        val store = session.sessionVault ?: return false
+        val nowMs = session.effectiveServerNowMs
+        val (saved, window) =
+            session.vaultWork.run { setServerQuietWindowEnabled(store, enabled, nowMs = nowMs) }
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.isSessionClosed && session.sessionVault === store) {
+                session.applyCachedRoutineConfig(saved)
+            }
+        }
+        return pushQuietWindowToServer(session, window)
+    }
+
     fun contactPolicyInTransaction(vault: VaultStore, peer: UUID): ContactEtiquettePolicyRecord {
         val bytes =
             vault.get(KIND_CONTACT_POLICY, peer.toString()) ?: return ContactEtiquettePolicyRecord()
@@ -261,15 +397,18 @@ internal object LocalRoutineStore {
         vault: VaultStore,
         peer: UUID,
         isGuestPeer: Boolean = false,
+        isSelfGuest: Boolean = false,
     ): EtiquetteTrustContext {
         if (peer == vault.account) {
             return EtiquetteTrustContext(isTrusted = false)
         }
+        val selfGuest = isSelfGuest || isSelfGuestInTransaction(vault)
         val blocked = vault.get("blocked", peer.toString()) != null
         val recovery = vault.get("peer-recovery-needed", peer.toString()) != null
         val trusted = !blocked && !recovery && MessageRequests.isTrustedInTransaction(vault, peer)
         val guestContact =
-            isGuestPeer ||
+            selfGuest ||
+                isGuestPeer ||
                 vault
                     .get("contact", peer.toString())
                     ?.let { runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull() }
@@ -293,8 +432,8 @@ internal object LocalRoutineStore {
         maxPayloadBytes: Int = MAX_WIRED_PAYLOAD_BYTES,
         isSelfGuest: Boolean = false,
     ) {
-        if (isSelfGuest || peer == vault.account) return
-        val trust = trustContextInTransaction(vault, peer)
+        if (isSelfGuest || isSelfGuestInTransaction(vault) || peer == vault.account) return
+        val trust = trustContextInTransaction(vault, peer, isSelfGuest = isSelfGuest)
         if (!trust.canShareOrAcceptProfileHints) return
         val device = peerDevice?.takeIf { it.isNotBlank() } ?: return
         val config = ensureRevisionInTransaction(vault, currentZoneId, nowMs)
@@ -374,8 +513,8 @@ internal object LocalRoutineStore {
         nowMs: Long = System.currentTimeMillis(),
         isSelfGuest: Boolean = false,
     ) {
-        if (isSelfGuest || peer == vault.account) return
-        val trust = trustContextInTransaction(vault, peer)
+        if (isSelfGuest || isSelfGuestInTransaction(vault) || peer == vault.account) return
+        val trust = trustContextInTransaction(vault, peer, isSelfGuest = isSelfGuest)
         if (!trust.canShareOrAcceptProfileHints) return
         val jsonStr =
             when (raw) {
@@ -402,6 +541,19 @@ internal object LocalRoutineStore {
         val trust = trustContextInTransaction(vault, peer)
         if (!trust.canShareOrAcceptProfileHints) return null
         return readPeerRecordInTransaction(vault, peer)?.hint?.takeIf { it.enabled }
+    }
+
+    fun allPeerRoutineHintsInTransaction(vault: VaultStore): Map<UUID, PeerRoutineHint> {
+        if (isSelfGuestInTransaction(vault)) return emptyMap()
+        val out = LinkedHashMap<UUID, PeerRoutineHint>()
+        for (rawKey in vault.ids(KIND_PEER)) {
+            if (!rawKey.startsWith("direct:")) continue
+            val peer =
+                runCatching { UUID.fromString(rawKey.removePrefix("direct:")) }.getOrNull()
+                    ?: continue
+            peerRoutineHintInTransaction(vault, peer)?.let { out[peer] = it }
+        }
+        return out
     }
 
     fun purgeExpiredTombstonesInTransaction(

@@ -428,7 +428,7 @@ private suspend fun executePushSessionSync(
                 protocolVerified = active.checkInboxProtocol()
             }
             active.synchronize(backgroundPush = true)
-            active.reconcileDueDeferredReleases(postNotifications = true)
+            active.reconcileDueDeferredReleases(postNotifications = false)
             active.syncDeferredAlertsFromVault()
             if (!active.storageFaultLatch.canScheduleAutoRetry()) {
                 BackgroundSyncOutcome.STORAGE_FAULT

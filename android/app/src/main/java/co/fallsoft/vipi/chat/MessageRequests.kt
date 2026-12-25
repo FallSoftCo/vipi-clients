@@ -870,6 +870,12 @@ internal object MessageRequests {
             chat.sessionTranslations.forgetConversation(ref, deleted.removedTexts)
             MessageReminderWorker.cancelConversation(chat.appContext, ref)
             CallMeReminderWorker.cancelPeer(chat.appContext, peer)
+            co.fallsoft.vipi.notifications.DeferredAlertScheduler.cancelForConversation(
+                chat.appContext,
+                peer,
+                isGroup = false,
+                accountUserId = chat.userID,
+            )
             PushDelivery.clearPeer(chat.appContext, chat.userID, peer)
             chat.sessionActivity?.composer(peer, false)
         }
@@ -1040,6 +1046,12 @@ internal object MessageRequests {
                         ConversationRef.Direct(peer),
                     )
                     CallMeReminderWorker.cancelPeer(chat.appContext, peer)
+                    co.fallsoft.vipi.notifications.DeferredAlertScheduler.cancelForConversation(
+                        chat.appContext,
+                        peer,
+                        isGroup = false,
+                        accountUserId = chat.userID,
+                    )
                 }
                 markGroupsRotationRequiredForBlockedPeers(chat, peers)
                 chat.blockedPeers = chat.blockedPeers + peers
@@ -1170,6 +1182,12 @@ private fun ChatSession.finishDeleteConversationOnMain(
     sessionTranslations.forgetConversation(ConversationRef.Direct(peer), deleted.removedTexts)
     MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
     CallMeReminderWorker.cancelPeer(appContext, peer)
+    co.fallsoft.vipi.notifications.DeferredAlertScheduler.cancelForConversation(
+        appContext,
+        peer,
+        isGroup = false,
+        accountUserId = userID,
+    )
     PushDelivery.clearPeer(appContext, userID, peer)
     sessionActivity?.composer(peer, false)
     if (!keepContact) contacts = contacts - peer

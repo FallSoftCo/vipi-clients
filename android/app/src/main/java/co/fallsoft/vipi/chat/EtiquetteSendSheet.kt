@@ -99,7 +99,7 @@ internal sealed interface EtiquetteSendSelection {
     }
 
     data class Deferred(val payload: EtiquettePayload) : EtiquetteSendSelection {
-        override val isSilent: Boolean = true
+        override val isSilent: Boolean = false
         override val etiquettePayload: EtiquettePayload = payload
     }
 }
