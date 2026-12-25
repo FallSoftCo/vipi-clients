@@ -1,0 +1,2658 @@
+{
+  "schema_version": 1,
+  "constants": {
+    "schema_version": 1,
+    "max_url_utf8_bytes": 2048,
+    "max_extracted_links_per_message": 16,
+    "max_youtube_start_sec": 86400,
+    "youtube_watch_videos_max_ids": 50,
+    "spotify_playlist_max_window": 100,
+    "spotify_default_playlist_name": "Vipi Radio",
+    "spotify_refresh_token_max_age_ms": 15552000000,
+    "spotify_transient_ttl_ms": 3600000,
+    "cross_provider_duration_tolerance_ms": 3000,
+    "live_radio_min_ttl_ms": 15000,
+    "live_radio_default_ttl_ms": 90000,
+    "live_radio_max_ttl_ms": 180000,
+    "watch_together_drift_seek_threshold_ms": 1750,
+    "watch_together_min_viewport_width_px": 200,
+    "watch_together_min_viewport_height_px": 200,
+    "watch_together_max_consecutive_error_skips": 3,
+    "spotify_allowed_non_streaming_scopes": [
+      "playlist-modify-private",
+      "playlist-read-private",
+      "user-read-currently-playing"
+    ],
+    "spotify_forbidden_streaming_scopes": [
+      "app-remote-control",
+      "streaming",
+      "user-modify-playback-state",
+      "user-read-playback-state"
+    ],
+    "history_backup_stripped_vault_kinds": [
+      "live-radio-presence",
+      "media-music-queue",
+      "media-playback-cursor",
+      "media-youtube-queue",
+      "spotify-pkce-token",
+      "spotify-transient-meta",
+      "watch-together-anchor"
+    ]
+  },
+  "url_extraction_cases": [
+    {
+      "id": "url-01-spotify-clean-track",
+      "input": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "4uLU6hMCjMI75M1A2tKUQC",
+      "canonical_url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-02-spotify-strips-si-utm-nd-fragment",
+      "input": "https://open.spotify.com/track/1301WleyT98MSxVHPZCA6M?si=9f8e7d6c&utm_source=copy-link&utm_medium=share&nd=1#0:45",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "1301WleyT98MSxVHPZCA6M",
+      "canonical_url": "https://open.spotify.com/track/1301WleyT98MSxVHPZCA6M",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-03-spotify-native-uri",
+      "input": "spotify:track:4iV5W9uYEdYUVa79Axb7Rh",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "4iV5W9uYEdYUVa79Axb7Rh",
+      "canonical_url": "https://open.spotify.com/track/4iV5W9uYEdYUVa79Axb7Rh",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-04-spotify-intl-es-path",
+      "input": "https://open.spotify.com/intl-es/track/6rqhFgbbKwnb9MLmUQDhG6?si=es123&nd=1",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "6rqhFgbbKwnb9MLmUQDhG6",
+      "canonical_url": "https://open.spotify.com/track/6rqhFgbbKwnb9MLmUQDhG6",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-05-spotify-intl-pt-br-path",
+      "input": "https://open.spotify.com/intl-pt-br/track/7GhIk7Il098yCjg4BQjzvb?utm_campaign=whatsapp&si=br999",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "7GhIk7Il098yCjg4BQjzvb",
+      "canonical_url": "https://open.spotify.com/track/7GhIk7Il098yCjg4BQjzvb",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-06-spotify-play-subdomain-port-443",
+      "input": "https://play.spotify.com:443/track/0VjIjW4GlUZAMYd2vXMi3b?si=port443",
+      "accepted": true,
+      "provider": "spotify",
+      "queue_kind": "music_queue",
+      "provider_track_id": "0VjIjW4GlUZAMYd2vXMi3b",
+      "canonical_url": "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-07-apple-music-album-with-song-i-param",
+      "input": "https://music.apple.com/us/album/random-access-memories/617154241?i=617154366&ls=1&app=music&at=1000l4K&ct=vipi",
+      "accepted": true,
+      "provider": "apple_music",
+      "queue_kind": "music_queue",
+      "provider_track_id": "617154366",
+      "canonical_url": "https://music.apple.com/us/album/random-access-memories/617154241?i=617154366",
+      "storefront": "us",
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-08-apple-music-jp-song-direct",
+      "input": "https://music.apple.com/JP/song/first-love/1440857781?ls=1&app=itunes&at=aff123",
+      "accepted": true,
+      "provider": "apple_music",
+      "queue_kind": "music_queue",
+      "provider_track_id": "1440857781",
+      "canonical_url": "https://music.apple.com/jp/song/first-love/1440857781",
+      "storefront": "jp",
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-09-apple-music-geo-subdomain",
+      "input": "https://geo.music.apple.com/gb/album/in-rainbows/1109714933?i=1109715244&itsct=music_box_link&itscg=30200",
+      "accepted": true,
+      "provider": "apple_music",
+      "queue_kind": "music_queue",
+      "provider_track_id": "1109715244",
+      "canonical_url": "https://music.apple.com/gb/album/in-rainbows/1109714933?i=1109715244",
+      "storefront": "gb",
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-10-apple-music-song-without-slug",
+      "input": "https://music.apple.com/de/song/1544494232?utm_source=share&ls=1",
+      "accepted": true,
+      "provider": "apple_music",
+      "queue_kind": "music_queue",
+      "provider_track_id": "1544494232",
+      "canonical_url": "https://music.apple.com/de/song/1544494232",
+      "storefront": "de",
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-11-youtube-watch-strips-si-feature-pp",
+      "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc123XYZ&feature=shared&pp=ygUJCgZ2aXBp",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "dQw4w9WgXcQ",
+      "canonical_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-12-youtu-be-shortlink-with-numeric-t",
+      "input": "https://youtu.be/dQw4w9WgXcQ?si=track99&t=90",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "dQw4w9WgXcQ",
+      "canonical_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s",
+      "storefront": null,
+      "start_timestamp_sec": 90,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-13-youtube-shorts-path",
+      "input": "https://www.youtube.com/shorts/aqz-KE-bpKQ?feature=share&si=sh12",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "aqz-KE-bpKQ",
+      "canonical_url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-14-m-youtube-with-1m30s-timestamp",
+      "input": "https://m.youtube.com/watch?v=9bZkp7q19f0&t=1m30s&pp=mob",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "9bZkp7q19f0",
+      "canonical_url": "https://www.youtube.com/watch?v=9bZkp7q19f0&t=90s",
+      "storefront": null,
+      "start_timestamp_sec": 90,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-15-music-youtube-strictly-youtube-queue",
+      "input": "https://music.youtube.com/watch?v=kJQP7kiw5Fk&si=ytm987&feature=share",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "kJQP7kiw5Fk",
+      "canonical_url": "https://www.youtube.com/watch?v=kJQP7kiw5Fk",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-16-bare-youtube-with-1h2m3s-timestamp",
+      "input": "https://youtube.com/watch?v=3JZ_D3ELwOQ&t=1h2m3s",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "3JZ_D3ELwOQ",
+      "canonical_url": "https://www.youtube.com/watch?v=3JZ_D3ELwOQ&t=3723s",
+      "storefront": null,
+      "start_timestamp_sec": 3723,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-17-youtube-zero-timestamp-dropped",
+      "input": "https://www.youtube.com/watch?v=OPf0YbXqDm0&t=0s&si=zero",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "OPf0YbXqDm0",
+      "canonical_url": "https://www.youtube.com/watch?v=OPf0YbXqDm0",
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-18-youtube-id-with-hyphen-and-underscore",
+      "input": "https://youtu.be/_-A0z9_Z-1a?start=12",
+      "accepted": true,
+      "provider": "youtube",
+      "queue_kind": "youtube_queue",
+      "provider_track_id": "_-A0z9_Z-1a",
+      "canonical_url": "https://www.youtube.com/watch?v=_-A0z9_Z-1a&t=12s",
+      "storefront": null,
+      "start_timestamp_sec": 12,
+      "rejection_reason": null
+    },
+    {
+      "id": "url-19-reject-javascript-scheme",
+      "input": "javascript:alert(document.cookie)",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "unsafe_scheme"
+    },
+    {
+      "id": "url-20-reject-file-scheme",
+      "input": "file:///etc/passwd",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "unsafe_scheme"
+    },
+    {
+      "id": "url-21-reject-data-uri",
+      "input": "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "unsafe_scheme"
+    },
+    {
+      "id": "url-22-reject-plaintext-http",
+      "input": "http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "non_https_scheme"
+    },
+    {
+      "id": "url-23-reject-lookalike-evil-youtube",
+      "input": "https://evil-youtube.com/watch?v=dQw4w9WgXcQ",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "untrusted_host"
+    },
+    {
+      "id": "url-24-reject-lookalike-spotify-evil-tld",
+      "input": "https://spotify.com.evil.tld/track/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "untrusted_host"
+    },
+    {
+      "id": "url-25-reject-lookalike-open-spotify-subdomain-hijack",
+      "input": "https://open.spotify.com.evil.tld/track/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "untrusted_host"
+    },
+    {
+      "id": "url-26-reject-lookalike-apple-music-suffix",
+      "input": "https://notmusic.apple.com/us/song/first-love/1440857781",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "untrusted_host"
+    },
+    {
+      "id": "url-27-reject-userinfo-credentials-ssrf",
+      "input": "https://open.spotify.com@evil.example/track/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "embedded_credentials"
+    },
+    {
+      "id": "url-28-reject-non-443-port",
+      "input": "https://www.youtube.com:8443/watch?v=dQw4w9WgXcQ",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "disallowed_port"
+    },
+    {
+      "id": "url-29-reject-loopback-ip-ssrf",
+      "input": "https://127.0.0.1/watch?v=dQw4w9WgXcQ",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "untrusted_host"
+    },
+    {
+      "id": "url-30-reject-spotify-album-non-track",
+      "input": "https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "unsupported_resource_kind"
+    },
+    {
+      "id": "url-31-reject-spotify-malformed-track-id",
+      "input": "https://open.spotify.com/track/SHORT_ID_123",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "invalid_track_id"
+    },
+    {
+      "id": "url-32-reject-spotify-local-file-uri",
+      "input": "spotify:local:Radiohead:In+Rainbows:15+Step:237",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "unsupported_resource_kind"
+    },
+    {
+      "id": "url-33-reject-apple-music-album-without-song-i",
+      "input": "https://music.apple.com/us/album/random-access-memories/617154241",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "missing_song_id"
+    },
+    {
+      "id": "url-34-reject-youtube-invalid-video-id-length",
+      "input": "https://www.youtube.com/watch?v=short123",
+      "accepted": false,
+      "provider": null,
+      "queue_kind": null,
+      "provider_track_id": null,
+      "canonical_url": null,
+      "storefront": null,
+      "start_timestamp_sec": null,
+      "rejection_reason": "invalid_video_id"
+    }
+  ],
+  "thread_queue_and_lifecycle_cases": [
+    {
+      "id": "queue-01-strict-separation-and-deterministic-item-ids",
+      "kind": "build_queues",
+      "thread_id": "thread-alpha",
+      "messages": [
+        {
+          "message_id": "msg-200",
+          "created_at_ms": 2000,
+          "sender_user_id": "user-bob",
+          "body_text": "Check https://music.youtube.com/watch?v=kJQP7kiw5Fk and https://music.apple.com/us/song/get-lucky/617154366",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-100",
+          "created_at_ms": 1000,
+          "sender_user_id": "user-alice",
+          "body_text": "Start with spotify:track:4uLU6hMCjMI75M1A2tKUQC then (https://youtu.be/dQw4w9WgXcQ?t=30).",
+          "is_deleted": false
+        }
+      ],
+      "expected_music_item_ids": [
+        "msg-100:0",
+        "msg-200:1"
+      ],
+      "expected_music_providers": [
+        "spotify",
+        "apple_music"
+      ],
+      "expected_youtube_item_ids": [
+        "msg-100:1",
+        "msg-200:0"
+      ],
+      "expected_youtube_video_ids": [
+        "dQw4w9WgXcQ",
+        "kJQP7kiw5Fk"
+      ]
+    },
+    {
+      "id": "queue-02-same-timestamp-message-id-tiebreak-and-dedupe",
+      "kind": "build_queues",
+      "thread_id": "thread-tie",
+      "messages": [
+        {
+          "message_id": "msg-b",
+          "created_at_ms": 5000,
+          "sender_user_id": "user-2",
+          "body_text": "https://open.spotify.com/track/1301WleyT98MSxVHPZCA6M",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-a",
+          "created_at_ms": 5000,
+          "sender_user_id": "user-1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-a",
+          "created_at_ms": 5000,
+          "sender_user_id": "user-1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": false
+        }
+      ],
+      "expected_music_item_ids": [
+        "msg-a:0",
+        "msg-b:0"
+      ],
+      "expected_music_providers": [
+        "spotify",
+        "spotify"
+      ],
+      "expected_youtube_item_ids": [],
+      "expected_youtube_video_ids": []
+    },
+    {
+      "id": "queue-03-play-from-here-valid-music-cursor",
+      "kind": "play_from_here",
+      "thread_id": "thread-cursor",
+      "queue_kind": "music_queue",
+      "target_item_id": "msg-2:0",
+      "start_position_ms": 14500,
+      "now_ms": 99000,
+      "messages": [
+        {
+          "message_id": "msg-1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u2",
+          "body_text": "https://music.apple.com/us/song/first-love/1440857781",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-3",
+          "created_at_ms": 3000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/1301WleyT98MSxVHPZCA6M",
+          "is_deleted": false
+        }
+      ],
+      "expected_accepted": true,
+      "expected_cursor": {
+        "item_id": "msg-2:0",
+        "position_ms": 14500,
+        "updated_at_ms": 99000
+      },
+      "expected_slice_item_ids": [
+        "msg-2:0",
+        "msg-3:0"
+      ]
+    },
+    {
+      "id": "queue-04-reject-cross-queue-youtube-id-in-music-queue",
+      "kind": "play_from_here",
+      "thread_id": "thread-cross-reject",
+      "queue_kind": "music_queue",
+      "target_item_id": "msg-yt:0",
+      "start_position_ms": 0,
+      "now_ms": 99000,
+      "messages": [
+        {
+          "message_id": "msg-sp",
+          "created_at_ms": 1000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-yt",
+          "created_at_ms": 2000,
+          "sender_user_id": "u2",
+          "body_text": "https://youtu.be/dQw4w9WgXcQ",
+          "is_deleted": false
+        }
+      ],
+      "expected_accepted": false,
+      "expected_cursor": null,
+      "expected_slice_item_ids": []
+    },
+    {
+      "id": "queue-05-deleted-cursor-message-advances-to-next-item",
+      "kind": "cursor_reconcile_on_delete",
+      "thread_id": "thread-del",
+      "existing_music_cursor": {
+        "item_id": "msg-2:0",
+        "position_ms": 52000,
+        "updated_at_ms": 80000
+      },
+      "messages": [
+        {
+          "message_id": "msg-1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": false
+        },
+        {
+          "message_id": "msg-2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u2",
+          "body_text": "https://open.spotify.com/track/6rqhFgbbKwnb9MLmUQDhG6",
+          "is_deleted": true
+        },
+        {
+          "message_id": "msg-3",
+          "created_at_ms": 3000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/1301WleyT98MSxVHPZCA6M",
+          "is_deleted": false
+        }
+      ],
+      "expected_reconciled_cursor": {
+        "item_id": "msg-3:0",
+        "position_ms": 0,
+        "updated_at_ms": 80000
+      }
+    },
+    {
+      "id": "queue-06-deleted-all-messages-clears-cursor",
+      "kind": "cursor_reconcile_on_delete",
+      "thread_id": "thread-del-all",
+      "existing_music_cursor": {
+        "item_id": "msg-1:0",
+        "position_ms": 12000,
+        "updated_at_ms": 80000
+      },
+      "messages": [
+        {
+          "message_id": "msg-1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u1",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "is_deleted": true
+        }
+      ],
+      "expected_reconciled_cursor": null
+    },
+    {
+      "id": "queue-07-history-backup-scrubs-spotify-metadata-and-artwork",
+      "kind": "backup_scrub_spotify",
+      "provider_url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "e2ee_metadata": {
+        "isrc": "GBARL9300135",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "duration_ms": 213573
+      },
+      "transient_spotify": {
+        "spotify_track_id": "4uLU6hMCjMI75M1A2tKUQC",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "artwork_url": "https://i.scdn.co/image/ab67616d0000b2735755e164993798e0c9ef7d7a",
+        "fetched_at_ms": 100000
+      },
+      "expected_backup_e2ee_metadata_present": false,
+      "expected_backup_transient_present": false
+    },
+    {
+      "id": "queue-08-history-backup-preserves-apple-e2ee-metadata-without-spotify-cache",
+      "kind": "backup_scrub_spotify",
+      "provider_url": "https://music.apple.com/jp/song/first-love/1440857781",
+      "e2ee_metadata": {
+        "isrc": "jp-to0-99-00123",
+        "title": "First Love",
+        "artist": "Hikaru Utada",
+        "duration_ms": 257000
+      },
+      "transient_spotify": null,
+      "expected_backup_e2ee_metadata_present": true,
+      "expected_backup_normalized_isrc": "JPTO09900123",
+      "expected_backup_transient_present": false
+    },
+    {
+      "id": "queue-09-transient-spotify-cache-ttl-expiry",
+      "kind": "transient_ttl",
+      "fetched_at_ms": 1000000,
+      "check_alive_at_ms": 4599999,
+      "check_expired_at_ms": 4600000,
+      "expected_alive": true,
+      "expected_expired": true
+    },
+    {
+      "id": "queue-10-atomic-account-deletion-erasure",
+      "kind": "account_deletion",
+      "initial_music_provider": "spotify",
+      "initial_thread_count": 3,
+      "initial_has_refresh_token": true,
+      "initial_playlist_id": "37i9dQZF1DXcBWIGoYBM5M",
+      "expected_erased_provider": "none",
+      "expected_is_completely_erased": true
+    }
+  ],
+  "youtube_watch_videos_cases": [
+    {
+      "id": "yt-01-slice-from-cursor",
+      "kind": "plan_queue",
+      "video_ids": [
+        "dQw4w9WgXcQ",
+        "9bZkp7q19f0",
+        "kJQP7kiw5Fk",
+        "3JZ_D3ELwOQ"
+      ],
+      "cursor_index": 1,
+      "expected_start_video_id": "9bZkp7q19f0",
+      "expected_slice_count": 3,
+      "expected_watch_videos_url": "https://www.youtube.com/watch_videos?video_ids=9bZkp7q19f0,kJQP7kiw5Fk,3JZ_D3ELwOQ",
+      "expected_fallback_url": "https://www.youtube.com/watch?v=9bZkp7q19f0",
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-02-caps-at-50-video-ids",
+      "kind": "plan_queue",
+      "video_ids": [
+        "vid_0000000",
+        "vid_0000001",
+        "vid_0000002",
+        "vid_0000003",
+        "vid_0000004",
+        "vid_0000005",
+        "vid_0000006",
+        "vid_0000007",
+        "vid_0000008",
+        "vid_0000009",
+        "vid_0000010",
+        "vid_0000011",
+        "vid_0000012",
+        "vid_0000013",
+        "vid_0000014",
+        "vid_0000015",
+        "vid_0000016",
+        "vid_0000017",
+        "vid_0000018",
+        "vid_0000019",
+        "vid_0000020",
+        "vid_0000021",
+        "vid_0000022",
+        "vid_0000023",
+        "vid_0000024",
+        "vid_0000025",
+        "vid_0000026",
+        "vid_0000027",
+        "vid_0000028",
+        "vid_0000029",
+        "vid_0000030",
+        "vid_0000031",
+        "vid_0000032",
+        "vid_0000033",
+        "vid_0000034",
+        "vid_0000035",
+        "vid_0000036",
+        "vid_0000037",
+        "vid_0000038",
+        "vid_0000039",
+        "vid_0000040",
+        "vid_0000041",
+        "vid_0000042",
+        "vid_0000043",
+        "vid_0000044",
+        "vid_0000045",
+        "vid_0000046",
+        "vid_0000047",
+        "vid_0000048",
+        "vid_0000049",
+        "vid_0000050",
+        "vid_0000051",
+        "vid_0000052",
+        "vid_0000053",
+        "vid_0000054",
+        "vid_0000055",
+        "vid_0000056",
+        "vid_0000057",
+        "vid_0000058",
+        "vid_0000059",
+        "vid_0000060",
+        "vid_0000061",
+        "vid_0000062",
+        "vid_0000063",
+        "vid_0000064"
+      ],
+      "cursor_index": 5,
+      "expected_start_video_id": "vid_0000005",
+      "expected_slice_count": 50,
+      "expected_last_video_id": "vid_0000054",
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-03-missing-cursor-starts-at-zero",
+      "kind": "plan_queue",
+      "video_ids": [
+        "aqz-KE-bpKQ",
+        "OPf0YbXqDm0"
+      ],
+      "cursor_index": null,
+      "expected_start_video_id": "aqz-KE-bpKQ",
+      "expected_slice_count": 2,
+      "expected_watch_videos_url": "https://www.youtube.com/watch_videos?video_ids=aqz-KE-bpKQ,OPf0YbXqDm0",
+      "expected_fallback_url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-04-single-video-queue",
+      "kind": "plan_queue",
+      "video_ids": [
+        "dQw4w9WgXcQ"
+      ],
+      "cursor_index": 0,
+      "expected_start_video_id": "dQw4w9WgXcQ",
+      "expected_slice_count": 1,
+      "expected_watch_videos_url": "https://www.youtube.com/watch_videos?video_ids=dQw4w9WgXcQ",
+      "expected_fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-05-valid-303-tlgg-redirect",
+      "kind": "resolve_redirect",
+      "status_code": 303,
+      "location_header": "https://www.youtube.com/watch?v=9bZkp7q19f0&list=TLGGp9x8Z7w6V5u4",
+      "expected_first_video_id": "9bZkp7q19f0",
+      "fallback_url": "https://www.youtube.com/watch?v=9bZkp7q19f0",
+      "expected_launch_url": "https://www.youtube.com/watch?v=9bZkp7q19f0&list=TLGGp9x8Z7w6V5u4",
+      "expected_tlgg_id": "TLGGp9x8Z7w6V5u4",
+      "expected_used_fallback": false,
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-06-valid-302-m-youtube-tlgg-strips-extra-params",
+      "kind": "resolve_redirect",
+      "status_code": 302,
+      "location_header": "https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=TLGGabc_123-XYZ9&feature=youtu.be",
+      "expected_first_video_id": "dQw4w9WgXcQ",
+      "fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_launch_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=TLGGabc_123-XYZ9",
+      "expected_tlgg_id": "TLGGabc_123-XYZ9",
+      "expected_used_fallback": false,
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-07-reject-non-tlgg-playlist-prefix-falls-back",
+      "kind": "resolve_redirect",
+      "status_code": 303,
+      "location_header": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1234567890ABCDEF",
+      "expected_first_video_id": "dQw4w9WgXcQ",
+      "fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_launch_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_tlgg_id": null,
+      "expected_used_fallback": true,
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-08-reject-open-redirect-evil-domain-falls-back",
+      "kind": "resolve_redirect",
+      "status_code": 303,
+      "location_header": "https://evil-youtube.com/watch?v=dQw4w9WgXcQ&list=TLGGp9x8Z7w6V5u4",
+      "expected_first_video_id": "dQw4w9WgXcQ",
+      "fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_launch_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_tlgg_id": null,
+      "expected_used_fallback": true,
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-09-reject-mismatched-first-video-id-falls-back",
+      "kind": "resolve_redirect",
+      "status_code": 303,
+      "location_header": "https://www.youtube.com/watch?v=3JZ_D3ELwOQ&list=TLGGp9x8Z7w6V5u4",
+      "expected_first_video_id": "dQw4w9WgXcQ",
+      "fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_launch_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_tlgg_id": null,
+      "expected_used_fallback": true,
+      "expected_cacheable": false
+    },
+    {
+      "id": "yt-10-http-429-or-network-null-falls-back",
+      "kind": "resolve_redirect",
+      "status_code": 429,
+      "location_header": null,
+      "expected_first_video_id": "dQw4w9WgXcQ",
+      "fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s",
+      "expected_launch_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s",
+      "expected_tlgg_id": null,
+      "expected_used_fallback": true,
+      "expected_cacheable": false
+    }
+  ],
+  "apple_music_planner_cases": [
+    {
+      "id": "am-01-ios-cross-storefront-enables-find-equivalents",
+      "platform": "ios",
+      "user_storefront": "us",
+      "item_storefronts": [
+        "jp",
+        "us"
+      ],
+      "song_ids": [
+        "1440857781",
+        "617154366"
+      ],
+      "thread_id": "thread-1",
+      "active_playing_thread_id": null,
+      "current_entry_item_id": null,
+      "expected_supported": true,
+      "expected_needs_find_equivalents": true,
+      "expected_should_append_tail": false
+    },
+    {
+      "id": "am-02-ios-same-storefront-no-foreign-equivalence-needed",
+      "platform": "ios",
+      "user_storefront": "us",
+      "item_storefronts": [
+        "us",
+        "us"
+      ],
+      "song_ids": [
+        "617154366",
+        "1544494232"
+      ],
+      "thread_id": "thread-1",
+      "active_playing_thread_id": null,
+      "current_entry_item_id": null,
+      "expected_supported": true,
+      "expected_needs_find_equivalents": false,
+      "expected_should_append_tail": false
+    },
+    {
+      "id": "am-03-ios-live-tail-append-when-thread-owns-current-entry",
+      "platform": "ios",
+      "user_storefront": "us",
+      "item_storefronts": [
+        "us"
+      ],
+      "song_ids": [
+        "617154366"
+      ],
+      "thread_id": "thread-active",
+      "active_playing_thread_id": "thread-active",
+      "current_entry_item_id": "msg-1:0",
+      "expected_supported": true,
+      "expected_needs_find_equivalents": false,
+      "expected_should_append_tail": true
+    },
+    {
+      "id": "am-04-ios-suppress-tail-append-when-other-thread-playing",
+      "platform": "ios",
+      "user_storefront": "us",
+      "item_storefronts": [
+        "us"
+      ],
+      "song_ids": [
+        "617154366"
+      ],
+      "thread_id": "thread-a",
+      "active_playing_thread_id": "thread-b",
+      "current_entry_item_id": "msg-1:0",
+      "expected_supported": true,
+      "expected_needs_find_equivalents": false,
+      "expected_should_append_tail": false
+    },
+    {
+      "id": "am-05-android-skips-stale-apple-musickit-sdk",
+      "platform": "android",
+      "user_storefront": "us",
+      "item_storefronts": [
+        "us"
+      ],
+      "song_ids": [
+        "617154366"
+      ],
+      "thread_id": "thread-1",
+      "active_playing_thread_id": "thread-1",
+      "current_entry_item_id": "msg-1:0",
+      "expected_supported": false,
+      "expected_needs_find_equivalents": false,
+      "expected_should_append_tail": false
+    }
+  ],
+  "spotify_non_streaming_sda_cases": [
+    {
+      "id": "sp-01-create-reusable-vipi-radio-playlist-and-deeplink",
+      "kind": "handoff_plan",
+      "has_refresh_token": true,
+      "token_issued_at_ms": 1000000,
+      "now_ms": 2000000,
+      "last_oauth_error": null,
+      "existing_playlist_id": null,
+      "track_ids": [
+        "4uLU6hMCjMI75M1A2tKUQC",
+        "1301WleyT98MSxVHPZCA6M",
+        "6rqhFgbbKwnb9MLmUQDhG6"
+      ],
+      "expected_session_state": "active",
+      "expected_reconnect_prompt": false,
+      "expected_uri_count": 3,
+      "expected_steps": [
+        {
+          "method": "POST",
+          "path": "/v1/me/playlists"
+        },
+        {
+          "method": "PUT",
+          "path": "/v1/playlists/{new_playlist_id}/items"
+        }
+      ],
+      "expected_deep_link": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?context=spotify:playlist:{new_playlist_id}",
+      "expected_uses_remote_playback_wake": false
+    },
+    {
+      "id": "sp-02-reuse-existing-playlist-and-cap-at-100-items",
+      "kind": "handoff_plan",
+      "has_refresh_token": true,
+      "token_issued_at_ms": 1000000,
+      "now_ms": 15552999999,
+      "last_oauth_error": null,
+      "existing_playlist_id": "37i9dQZF1DXcBWIGoYBM5M",
+      "track_ids": [
+        "0000000000000000000001",
+        "0000000000000000000002",
+        "0000000000000000000003",
+        "0000000000000000000004",
+        "0000000000000000000005",
+        "0000000000000000000006",
+        "0000000000000000000007",
+        "0000000000000000000008",
+        "0000000000000000000009",
+        "0000000000000000000010",
+        "0000000000000000000011",
+        "0000000000000000000012",
+        "0000000000000000000013",
+        "0000000000000000000014",
+        "0000000000000000000015",
+        "0000000000000000000016",
+        "0000000000000000000017",
+        "0000000000000000000018",
+        "0000000000000000000019",
+        "0000000000000000000020",
+        "0000000000000000000021",
+        "0000000000000000000022",
+        "0000000000000000000023",
+        "0000000000000000000024",
+        "0000000000000000000025",
+        "0000000000000000000026",
+        "0000000000000000000027",
+        "0000000000000000000028",
+        "0000000000000000000029",
+        "0000000000000000000030",
+        "0000000000000000000031",
+        "0000000000000000000032",
+        "0000000000000000000033",
+        "0000000000000000000034",
+        "0000000000000000000035",
+        "0000000000000000000036",
+        "0000000000000000000037",
+        "0000000000000000000038",
+        "0000000000000000000039",
+        "0000000000000000000040",
+        "0000000000000000000041",
+        "0000000000000000000042",
+        "0000000000000000000043",
+        "0000000000000000000044",
+        "0000000000000000000045",
+        "0000000000000000000046",
+        "0000000000000000000047",
+        "0000000000000000000048",
+        "0000000000000000000049",
+        "0000000000000000000050",
+        "0000000000000000000051",
+        "0000000000000000000052",
+        "0000000000000000000053",
+        "0000000000000000000054",
+        "0000000000000000000055",
+        "0000000000000000000056",
+        "0000000000000000000057",
+        "0000000000000000000058",
+        "0000000000000000000059",
+        "0000000000000000000060",
+        "0000000000000000000061",
+        "0000000000000000000062",
+        "0000000000000000000063",
+        "0000000000000000000064",
+        "0000000000000000000065",
+        "0000000000000000000066",
+        "0000000000000000000067",
+        "0000000000000000000068",
+        "0000000000000000000069",
+        "0000000000000000000070",
+        "0000000000000000000071",
+        "0000000000000000000072",
+        "0000000000000000000073",
+        "0000000000000000000074",
+        "0000000000000000000075",
+        "0000000000000000000076",
+        "0000000000000000000077",
+        "0000000000000000000078",
+        "0000000000000000000079",
+        "0000000000000000000080",
+        "0000000000000000000081",
+        "0000000000000000000082",
+        "0000000000000000000083",
+        "0000000000000000000084",
+        "0000000000000000000085",
+        "0000000000000000000086",
+        "0000000000000000000087",
+        "0000000000000000000088",
+        "0000000000000000000089",
+        "0000000000000000000090",
+        "0000000000000000000091",
+        "0000000000000000000092",
+        "0000000000000000000093",
+        "0000000000000000000094",
+        "0000000000000000000095",
+        "0000000000000000000096",
+        "0000000000000000000097",
+        "0000000000000000000098",
+        "0000000000000000000099",
+        "0000000000000000000100",
+        "0000000000000000000101",
+        "0000000000000000000102",
+        "0000000000000000000103",
+        "0000000000000000000104",
+        "0000000000000000000105",
+        "0000000000000000000106",
+        "0000000000000000000107",
+        "0000000000000000000108",
+        "0000000000000000000109",
+        "0000000000000000000110",
+        "0000000000000000000111",
+        "0000000000000000000112",
+        "0000000000000000000113",
+        "0000000000000000000114",
+        "0000000000000000000115",
+        "0000000000000000000116",
+        "0000000000000000000117",
+        "0000000000000000000118",
+        "0000000000000000000119",
+        "0000000000000000000120",
+        "0000000000000000000121",
+        "0000000000000000000122",
+        "0000000000000000000123",
+        "0000000000000000000124",
+        "0000000000000000000125",
+        "0000000000000000000126",
+        "0000000000000000000127",
+        "0000000000000000000128",
+        "0000000000000000000129",
+        "0000000000000000000130"
+      ],
+      "expected_session_state": "active",
+      "expected_reconnect_prompt": false,
+      "expected_uri_count": 100,
+      "expected_steps": [
+        {
+          "method": "PUT",
+          "path": "/v1/playlists/37i9dQZF1DXcBWIGoYBM5M/items"
+        }
+      ],
+      "expected_deep_link": "https://open.spotify.com/track/0000000000000000000001?context=spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
+      "expected_uses_remote_playback_wake": false
+    },
+    {
+      "id": "sp-03-six-month-refresh-token-ceiling-triggers-inline-reconnect",
+      "kind": "handoff_plan",
+      "has_refresh_token": true,
+      "token_issued_at_ms": 1000000,
+      "now_ms": 15553000000,
+      "last_oauth_error": null,
+      "existing_playlist_id": "37i9dQZF1DXcBWIGoYBM5M",
+      "track_ids": [
+        "4uLU6hMCjMI75M1A2tKUQC"
+      ],
+      "expected_session_state": "reconnect_required",
+      "expected_reconnect_prompt": true,
+      "expected_uri_count": 0,
+      "expected_steps": [],
+      "expected_deep_link": null,
+      "expected_uses_remote_playback_wake": false
+    },
+    {
+      "id": "sp-04-invalid-grant-oauth-error-triggers-inline-reconnect",
+      "kind": "handoff_plan",
+      "has_refresh_token": true,
+      "token_issued_at_ms": 1000000,
+      "now_ms": 5000000,
+      "last_oauth_error": "invalid_grant",
+      "existing_playlist_id": "37i9dQZF1DXcBWIGoYBM5M",
+      "track_ids": [
+        "4uLU6hMCjMI75M1A2tKUQC"
+      ],
+      "expected_session_state": "reconnect_required",
+      "expected_reconnect_prompt": true,
+      "expected_uri_count": 0,
+      "expected_steps": [],
+      "expected_deep_link": null,
+      "expected_uses_remote_playback_wake": false
+    },
+    {
+      "id": "sp-05-not-connected-falls-back-to-single-track-link",
+      "kind": "handoff_plan",
+      "has_refresh_token": false,
+      "token_issued_at_ms": null,
+      "now_ms": 5000000,
+      "last_oauth_error": null,
+      "existing_playlist_id": null,
+      "track_ids": [
+        "4uLU6hMCjMI75M1A2tKUQC",
+        "1301WleyT98MSxVHPZCA6M"
+      ],
+      "expected_session_state": "not_connected",
+      "expected_reconnect_prompt": false,
+      "expected_uri_count": 0,
+      "expected_steps": [],
+      "expected_deep_link": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "expected_uses_remote_playback_wake": false
+    },
+    {
+      "id": "sp-06-forbid-me-player-play-remote-wake",
+      "kind": "endpoint_guard",
+      "method": "PUT",
+      "path": "/v1/me/player/play",
+      "expected_allowed": false
+    },
+    {
+      "id": "sp-07-forbid-me-player-queue-remote-wake",
+      "kind": "endpoint_guard",
+      "method": "POST",
+      "path": "/v1/me/player/queue?uri=spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "expected_allowed": false
+    },
+    {
+      "id": "sp-08-forbid-me-player-connect-transfer",
+      "kind": "endpoint_guard",
+      "method": "PUT",
+      "path": "/v1/me/player",
+      "expected_allowed": false
+    },
+    {
+      "id": "sp-09-allow-readonly-currently-playing-for-live-radio",
+      "kind": "endpoint_guard",
+      "method": "GET",
+      "path": "/v1/me/player/currently-playing",
+      "expected_allowed": true
+    },
+    {
+      "id": "sp-10-allow-playlist-items-replace",
+      "kind": "endpoint_guard",
+      "method": "PUT",
+      "path": "/v1/playlists/37i9dQZF1DXcBWIGoYBM5M/items",
+      "expected_allowed": true
+    },
+    {
+      "id": "sp-11-reject-streaming-and-app-remote-scopes",
+      "kind": "scope_guard",
+      "scopes": [
+        "playlist-modify-private",
+        "streaming"
+      ],
+      "expected_allowed": false
+    },
+    {
+      "id": "sp-12-accept-clean-non-streaming-sda-scopes",
+      "kind": "scope_guard",
+      "scopes": [
+        "playlist-read-private",
+        "playlist-modify-private",
+        "user-read-currently-playing"
+      ],
+      "expected_allowed": true
+    }
+  ],
+  "cross_provider_resolution_cases": [
+    {
+      "id": "xprov-01-zero-network-calls-on-message-receipt",
+      "kind": "lazy_plan",
+      "trigger": "on_message_receipt",
+      "receiver_provider": "spotify",
+      "link_url": "https://music.apple.com/us/song/get-lucky/617154366",
+      "e2ee_metadata": {
+        "isrc": "USQX91300108",
+        "title": "Get Lucky",
+        "artist": "Daft Punk",
+        "duration_ms": 248413
+      },
+      "cached_target_id": null,
+      "expected_strategy": "no_network_on_receipt",
+      "expected_max_network_calls": 0,
+      "expected_hydrate_source": false,
+      "expected_isrc_query": null
+    },
+    {
+      "id": "xprov-02-receiver-none-opens-original-link-with-zero-calls",
+      "kind": "lazy_plan",
+      "trigger": "on_user_tap",
+      "receiver_provider": "none",
+      "link_url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "e2ee_metadata": {
+        "isrc": "GBARL9300135"
+      },
+      "cached_target_id": null,
+      "expected_strategy": "open_original_link",
+      "expected_max_network_calls": 0,
+      "expected_hydrate_source": false,
+      "expected_isrc_query": null
+    },
+    {
+      "id": "xprov-03-youtube-never-enters-music-catalog-resolution",
+      "kind": "lazy_plan",
+      "trigger": "on_user_tap",
+      "receiver_provider": "spotify",
+      "link_url": "https://music.youtube.com/watch?v=kJQP7kiw5Fk",
+      "e2ee_metadata": null,
+      "cached_target_id": null,
+      "expected_strategy": "youtube_separate_queue",
+      "expected_max_network_calls": 0,
+      "expected_hydrate_source": false,
+      "expected_isrc_query": null
+    },
+    {
+      "id": "xprov-04-same-provider-direct-zero-cross-lookup",
+      "kind": "lazy_plan",
+      "trigger": "on_user_tap",
+      "receiver_provider": "spotify",
+      "link_url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "e2ee_metadata": {
+        "isrc": "GBARL9300135"
+      },
+      "cached_target_id": null,
+      "expected_strategy": "same_provider_direct",
+      "expected_max_network_calls": 0,
+      "expected_hydrate_source": false,
+      "expected_isrc_query": null
+    },
+    {
+      "id": "xprov-05-on-tap-cross-provider-with-isrc",
+      "kind": "lazy_plan",
+      "trigger": "on_user_tap",
+      "receiver_provider": "spotify",
+      "link_url": "https://music.apple.com/us/song/get-lucky/617154366",
+      "e2ee_metadata": {
+        "isrc": "us-qx9-13-00108",
+        "title": "Get Lucky",
+        "artist": "Daft Punk",
+        "duration_ms": 248413
+      },
+      "cached_target_id": null,
+      "expected_strategy": "isrc_with_fuzzy_fallback",
+      "expected_max_network_calls": 2,
+      "expected_hydrate_source": false,
+      "expected_isrc_query": "USQX91300108"
+    },
+    {
+      "id": "xprov-06-on-tap-sender-none-hydrates-via-keyless-lookup",
+      "kind": "lazy_plan",
+      "trigger": "on_user_tap",
+      "receiver_provider": "apple_music",
+      "link_url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "e2ee_metadata": null,
+      "cached_target_id": null,
+      "expected_strategy": "hydrate_source_then_resolve",
+      "expected_max_network_calls": 2,
+      "expected_hydrate_source": true,
+      "expected_isrc_query": null
+    },
+    {
+      "id": "xprov-07-exact-normalized-isrc-wins-over-localized-title",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "1440857781",
+        "isrc": "jp-to0-99-00123",
+        "title": "ファーストラヴ",
+        "artist": "宇多田ヒカル",
+        "duration_ms": 257100
+      },
+      "candidates": [
+        {
+          "track_id": "7GhIk7Il098yCjg4BQjzvb",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada",
+          "duration_ms": 257220
+        }
+      ],
+      "expected_matched_id": "7GhIk7Il098yCjg4BQjzvb",
+      "expected_method": "exact_isrc"
+    },
+    {
+      "id": "xprov-08-duplicate-isrc-picks-closest-duration",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-1",
+        "isrc": "USQX91300108",
+        "title": "Get Lucky",
+        "artist": "Daft Punk",
+        "duration_ms": 248400
+      },
+      "candidates": [
+        {
+          "track_id": "cand-far",
+          "isrc": "USQX91300108",
+          "title": "Get Lucky (Album Cut)",
+          "artist": "Daft Punk",
+          "duration_ms": 251000
+        },
+        {
+          "track_id": "cand-near",
+          "isrc": "USQX91300108",
+          "title": "Get Lucky",
+          "artist": "Daft Punk",
+          "duration_ms": 248450
+        }
+      ],
+      "expected_matched_id": "cand-near",
+      "expected_method": "exact_isrc"
+    },
+    {
+      "id": "xprov-09-unicode-nfkc-and-diacritic-fold-match",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-nfkc",
+        "isrc": null,
+        "title": "Ｄéｊà　Ｖｕ (2014 Remaster)",
+        "artist": "Beyoncé & JAY-Z",
+        "duration_ms": 240000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-deja",
+          "isrc": null,
+          "title": "Deja Vu",
+          "artist": "Beyonce feat. Jay Z",
+          "duration_ms": 241200
+        }
+      ],
+      "expected_matched_id": "cand-deja",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-10-feat-and-ft-moved-between-title-and-artist",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-feat",
+        "isrc": null,
+        "title": "Get Lucky (feat. Pharrell Williams & Nile Rodgers)",
+        "artist": "Daft Punk",
+        "duration_ms": 248413
+      },
+      "candidates": [
+        {
+          "track_id": "cand-feat",
+          "isrc": null,
+          "title": "Get Lucky",
+          "artist": "Daft Punk, Pharrell Williams & Nile Rodgers",
+          "duration_ms": 249100
+        }
+      ],
+      "expected_matched_id": "cand-feat",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-11-duration-tolerance-exact-3000ms-boundary-accepted",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-3000",
+        "isrc": null,
+        "title": "Midnight City",
+        "artist": "M83",
+        "duration_ms": 243000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-3000",
+          "isrc": null,
+          "title": "Midnight City",
+          "artist": "M83",
+          "duration_ms": 246000
+        }
+      ],
+      "expected_matched_id": "cand-3000",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-12-duration-tolerance-3001ms-rejected",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-3001",
+        "isrc": null,
+        "title": "Midnight City",
+        "artist": "M83",
+        "duration_ms": 243000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-3001",
+          "isrc": null,
+          "title": "Midnight City",
+          "artist": "M83",
+          "duration_ms": 246001
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-13-reject-live-mismatch-while-preserving-base-title-live-forever",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-oasis",
+        "isrc": null,
+        "title": "Live Forever",
+        "artist": "Oasis",
+        "duration_ms": 276000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-oasis-live-knebworth",
+          "isrc": null,
+          "title": "Live Forever (Live at Knebworth)",
+          "artist": "Oasis",
+          "duration_ms": 277000
+        },
+        {
+          "track_id": "cand-oasis-remaster",
+          "isrc": null,
+          "title": "Live Forever - Remastered",
+          "artist": "Oasis",
+          "duration_ms": 276800
+        }
+      ],
+      "expected_matched_id": "cand-oasis-remaster",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-14-accept-live-when-both-source-and-candidate-are-live",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-live-both",
+        "isrc": null,
+        "title": "Hotel California (Live)",
+        "artist": "Eagles",
+        "duration_ms": 432000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-studio",
+          "isrc": null,
+          "title": "Hotel California",
+          "artist": "Eagles",
+          "duration_ms": 431000
+        },
+        {
+          "track_id": "cand-live-mtv",
+          "isrc": null,
+          "title": "Hotel California - Live on MTV, 1994",
+          "artist": "Eagles",
+          "duration_ms": 433200
+        }
+      ],
+      "expected_matched_id": "cand-live-mtv",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-15-reject-karaoke-mismatch",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-queen",
+        "isrc": null,
+        "title": "Bohemian Rhapsody",
+        "artist": "Queen",
+        "duration_ms": 354000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-karaoke",
+          "isrc": null,
+          "title": "Bohemian Rhapsody (Karaoke Version)",
+          "artist": "Queen",
+          "duration_ms": 354500
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-16-reject-remix-mismatch",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-lana",
+        "isrc": null,
+        "title": "Summertime Sadness",
+        "artist": "Lana Del Rey",
+        "duration_ms": 265000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-remix",
+          "isrc": null,
+          "title": "Summertime Sadness (Cedric Gervais Remix)",
+          "artist": "Lana Del Rey",
+          "duration_ms": 264200
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-17-reject-sped-up-mismatch-and-match-when-both-sped-up",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-sped",
+        "isrc": null,
+        "title": "Cupid (Sped Up Version)",
+        "artist": "FIFTY FIFTY",
+        "duration_ms": 148000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-normal",
+          "isrc": null,
+          "title": "Cupid",
+          "artist": "FIFTY FIFTY",
+          "duration_ms": 149000
+        },
+        {
+          "track_id": "cand-sped",
+          "isrc": null,
+          "title": "Cupid - Sped-Up",
+          "artist": "FIFTY FIFTY",
+          "duration_ms": 148500
+        }
+      ],
+      "expected_matched_id": "cand-sped",
+      "expected_method": "fuzzy_metadata"
+    },
+    {
+      "id": "xprov-18-reject-slowed-reverb-mismatch",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-dark",
+        "isrc": null,
+        "title": "After Dark",
+        "artist": "Mr.Kitty",
+        "duration_ms": 259000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-slowed",
+          "isrc": null,
+          "title": "After Dark (Slowed + Reverb)",
+          "artist": "Mr.Kitty",
+          "duration_ms": 260000
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-19-reject-cover-mismatch",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-bush",
+        "isrc": null,
+        "title": "Running Up That Hill",
+        "artist": "Kate Bush",
+        "duration_ms": 298000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-cover",
+          "isrc": null,
+          "title": "Running Up That Hill (Acoustic Cover)",
+          "artist": "Kate Bush",
+          "duration_ms": 297500
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-20-reject-instrumental-mismatch",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-wknd",
+        "isrc": null,
+        "title": "Blinding Lights",
+        "artist": "The Weeknd",
+        "duration_ms": 200000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-inst",
+          "isrc": null,
+          "title": "Blinding Lights - Instrumental",
+          "artist": "The Weeknd",
+          "duration_ms": 200100
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-21-reject-different-artist-same-song-title-and-duration",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-adele",
+        "isrc": null,
+        "title": "Hello",
+        "artist": "Adele",
+        "duration_ms": 295000
+      },
+      "candidates": [
+        {
+          "track_id": "cand-richie",
+          "isrc": null,
+          "title": "Hello",
+          "artist": "Lionel Richie",
+          "duration_ms": 294500
+        }
+      ],
+      "expected_matched_id": null,
+      "expected_method": null
+    },
+    {
+      "id": "xprov-22-oembed-source-without-duration-matches-clean-studio-only",
+      "kind": "match_candidates",
+      "source": {
+        "track_id": "src-oembed",
+        "isrc": null,
+        "title": " Sigur Rós ",
+        "artist": "Jónsi",
+        "duration_ms": null
+      },
+      "candidates": [
+        {
+          "track_id": "cand-oembed-live",
+          "isrc": null,
+          "title": "Sigur Ros (Live)",
+          "artist": "Jonsi",
+          "duration_ms": 210000
+        },
+        {
+          "track_id": "cand-oembed-studio",
+          "isrc": null,
+          "title": "Sigur Ros",
+          "artist": "Jonsi",
+          "duration_ms": 208000
+        }
+      ],
+      "expected_matched_id": "cand-oembed-studio",
+      "expected_method": "fuzzy_metadata"
+    }
+  ],
+  "live_radio_presence_cases": [
+    {
+      "id": "radio-01-three-active-listeners-calm-pill-and-bubble-avatars",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-alex": {
+          "is_trusted": true,
+          "is_blocked": false
+        },
+        "u-maya": {
+          "is_trusted": true,
+          "is_blocked": false
+        },
+        "u-leo": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 145000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-maya",
+          "display_name": "Maya",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m2:0",
+          "track_title": "First Love",
+          "emitted_at_ms": 140000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-leo",
+          "display_name": "Leo",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 130000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [
+        "u-alex",
+        "u-maya",
+        "u-leo"
+      ],
+      "expected_pill_text": "3 listening · Alex is on Midnight City",
+      "expected_avatars_by_item": {
+        "m1:0": [
+          "u-alex",
+          "u-leo"
+        ],
+        "m2:0": [
+          "u-maya"
+        ]
+      },
+      "expected_tune_in_default_item_id": "m1:0",
+      "expected_tune_in_position_ms": 0
+    },
+    {
+      "id": "radio-02-ttl-expiry-boundary-excludes-expired-beacon",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 190000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-alex": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 100000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [],
+      "expected_pill_text": null,
+      "expected_avatars_by_item": {},
+      "expected_tune_in_default_item_id": null,
+      "expected_tune_in_position_ms": null
+    },
+    {
+      "id": "radio-03-excludes-blocked-untrusted-and-self-duplication",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-self": {
+          "is_trusted": true,
+          "is_blocked": false
+        },
+        "u-blocked": {
+          "is_trusted": true,
+          "is_blocked": true
+        },
+        "u-request": {
+          "is_trusted": false,
+          "is_blocked": false
+        },
+        "u-friend": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-self",
+          "display_name": "Me",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 149000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-blocked",
+          "display_name": "Blocked",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 148000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-request",
+          "display_name": "Stranger",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 147000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-friend",
+          "display_name": "Maya",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m2:0",
+          "track_title": "First Love",
+          "emitted_at_ms": 146000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [
+        "u-friend"
+      ],
+      "expected_pill_text": "1 listening · Maya is on First Love",
+      "expected_avatars_by_item": {
+        "m2:0": [
+          "u-friend"
+        ]
+      },
+      "expected_tune_in_default_item_id": "m2:0",
+      "expected_tune_in_position_ms": 0
+    },
+    {
+      "id": "radio-04-deduplicates-multiple-heartbeats-from-same-peer",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-alex": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 120000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m2:0",
+          "track_title": "First Love",
+          "emitted_at_ms": 145000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [
+        "u-alex"
+      ],
+      "expected_pill_text": "1 listening · Alex is on First Love",
+      "expected_avatars_by_item": {
+        "m2:0": [
+          "u-alex"
+        ]
+      },
+      "expected_tune_in_default_item_id": "m2:0",
+      "expected_tune_in_position_ms": 0
+    },
+    {
+      "id": "radio-05-stop-tombstone-removes-listener-immediately",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-alex": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 130000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": false,
+          "in_thread_radio": false,
+          "queue_item_id": null,
+          "track_title": null,
+          "emitted_at_ms": 140000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [],
+      "expected_pill_text": null,
+      "expected_avatars_by_item": {},
+      "expected_tune_in_default_item_id": null,
+      "expected_tune_in_position_ms": null
+    },
+    {
+      "id": "radio-06-isrc-matching-attaches-avatar-across-providers",
+      "kind": "reduce_presence",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-maya": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-maya",
+          "display_name": "Maya",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": null,
+          "provider": "spotify",
+          "provider_track_id": "7GhIk7Il098yCjg4BQjzvb",
+          "isrc": "jp-to0-99-00123",
+          "track_title": null,
+          "emitted_at_ms": 144000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_active_user_ids": [
+        "u-maya"
+      ],
+      "expected_pill_text": "1 listening · Maya is on First Love",
+      "expected_avatars_by_item": {
+        "m2:0": [
+          "u-maya"
+        ]
+      },
+      "expected_tune_in_default_item_id": "m2:0",
+      "expected_tune_in_position_ms": 0
+    },
+    {
+      "id": "radio-07-tune-in-specific-peer-zero-clock-sync",
+      "kind": "tune_in_specific",
+      "thread_id": "t-radio",
+      "self_user_id": "u-self",
+      "now_ms": 150000,
+      "preferred_user_id": "u-maya",
+      "queue_messages": [
+        {
+          "message_id": "m1",
+          "created_at_ms": 1000,
+          "sender_user_id": "u-alex",
+          "body_text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "isrc": "GBARL9300135",
+          "title": "Midnight City",
+          "artist": "M83"
+        },
+        {
+          "message_id": "m2",
+          "created_at_ms": 2000,
+          "sender_user_id": "u-maya",
+          "body_text": "https://music.apple.com/jp/song/first-love/1440857781",
+          "isrc": "JPTO09900123",
+          "title": "First Love",
+          "artist": "Hikaru Utada"
+        }
+      ],
+      "trust": {
+        "u-alex": {
+          "is_trusted": true,
+          "is_blocked": false
+        },
+        "u-maya": {
+          "is_trusted": true,
+          "is_blocked": false
+        }
+      },
+      "beacons": [
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-alex",
+          "display_name": "Alex",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m1:0",
+          "track_title": "Midnight City",
+          "emitted_at_ms": 148000,
+          "ttl_ms": 90000
+        },
+        {
+          "thread_id": "t-radio",
+          "user_id": "u-maya",
+          "display_name": "Maya",
+          "is_listening": true,
+          "in_thread_radio": true,
+          "queue_item_id": "m2:0",
+          "track_title": "First Love",
+          "emitted_at_ms": 142000,
+          "ttl_ms": 90000
+        }
+      ],
+      "expected_target_item_id": "m2:0",
+      "expected_cursor_position_ms": 0
+    },
+    {
+      "id": "radio-08-wire-codec-roundtrip-and-ttl-clamping",
+      "kind": "beacon_wire_codec",
+      "raw_json": "{\"version\": 1, \"thread_id\": \"t-radio\", \"user_id\": \"u-alex\", \"display_name\": \"Alex\", \"is_listening\": true, \"in_thread_radio\": true, \"queue_item_id\": \"m1:0\", \"provider\": \"spotify\", \"provider_track_id\": \"4uLU6hMCjMI75M1A2tKUQC\", \"isrc\": \"gb-arl-93-00135\", \"track_title\": \"Midnight City\", \"artist_name\": \"M83\", \"emitted_at_ms\": 145000, \"ttl_ms\": 999999}",
+      "expected_valid": true,
+      "expected_clamped_ttl_ms": 180000,
+      "expected_normalized_isrc": "GBARL9300135"
+    },
+    {
+      "id": "radio-09-wire-codec-rejects-youtube-in-music-radio-beacon",
+      "kind": "beacon_wire_codec",
+      "raw_json": "{\"version\": 1, \"thread_id\": \"t-radio\", \"user_id\": \"u-alex\", \"display_name\": \"Alex\", \"is_listening\": true, \"in_thread_radio\": true, \"provider\": \"youtube\", \"provider_track_id\": \"dQw4w9WgXcQ\", \"emitted_at_ms\": 145000, \"ttl_ms\": 90000}",
+      "expected_valid": false,
+      "expected_clamped_ttl_ms": null,
+      "expected_normalized_isrc": null
+    }
+  ],
+  "watch_together_sync_cases": [
+    {
+      "id": "wt-01-expected-position-playing-1x-with-ntp-offset",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "queue_item_id": "yt-1:0",
+        "playing": true,
+        "anchor_position_ms": 10000,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 3,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1005000,
+      "ntp_offset_ms": 250,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 15200,
+      "local_is_playing": true,
+      "video_duration_ms": 212000,
+      "expected_position_ms": 15250,
+      "expected_action": "no_op",
+      "expected_seek_to_ms": null,
+      "expected_should_play": true
+    },
+    {
+      "id": "wt-02-expected-position-playing-1-5x-rate",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "queue_item_id": "yt-1:0",
+        "playing": true,
+        "anchor_position_ms": 20000,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 4,
+        "playback_rate": 1.5,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1004000,
+      "ntp_offset_ms": 0,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 25000,
+      "local_is_playing": true,
+      "video_duration_ms": 212000,
+      "expected_position_ms": 26000,
+      "expected_action": "no_op",
+      "expected_seek_to_ms": null,
+      "expected_should_play": true
+    },
+    {
+      "id": "wt-03-paused-anchor-holds-position-and-syncs-pause-state",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "queue_item_id": "yt-1:0",
+        "playing": false,
+        "anchor_position_ms": 42500,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 5,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1090000,
+      "ntp_offset_ms": 0,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 43000,
+      "local_is_playing": true,
+      "video_duration_ms": 212000,
+      "expected_position_ms": 42500,
+      "expected_action": "sync_play_state",
+      "expected_seek_to_ms": null,
+      "expected_should_play": false
+    },
+    {
+      "id": "wt-04-deadband-1750ms-exact-boundary-does-not-seek",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "queue_item_id": "yt-1:0",
+        "playing": true,
+        "anchor_position_ms": 30000,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 5,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1010000,
+      "ntp_offset_ms": 0,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 41750,
+      "local_is_playing": true,
+      "video_duration_ms": 212000,
+      "expected_position_ms": 40000,
+      "expected_action": "no_op",
+      "expected_seek_to_ms": null,
+      "expected_should_play": true
+    },
+    {
+      "id": "wt-05-drift-1751ms-exceeds-threshold-and-seeks",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "queue_item_id": "yt-1:0",
+        "playing": true,
+        "anchor_position_ms": 30000,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 5,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1010000,
+      "ntp_offset_ms": 0,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 38249,
+      "local_is_playing": true,
+      "video_duration_ms": 212000,
+      "expected_position_ms": 40000,
+      "expected_action": "seek_and_sync",
+      "expected_seek_to_ms": 40000,
+      "expected_should_play": true
+    },
+    {
+      "id": "wt-06-different-video-id-triggers-load-video",
+      "kind": "drift_eval",
+      "anchor": {
+        "session_id": "sess-1",
+        "video_id": "9bZkp7q19f0",
+        "queue_item_id": "yt-2:0",
+        "playing": true,
+        "anchor_position_ms": 5000,
+        "anchor_server_epoch_ms": 1000000,
+        "revision": 6,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "local_clock_ms": 1002000,
+      "ntp_offset_ms": 0,
+      "local_video_id": "dQw4w9WgXcQ",
+      "local_position_ms": 80000,
+      "local_is_playing": true,
+      "video_duration_ms": 250000,
+      "expected_position_ms": 7000,
+      "expected_action": "load_video",
+      "expected_seek_to_ms": 7000,
+      "expected_should_play": true
+    },
+    {
+      "id": "wt-07-lww-higher-revision-peer-beats-lower-revision-host",
+      "kind": "lww_conflict",
+      "host_user_id": "u-host",
+      "current": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": true,
+        "anchor_position_ms": 10000,
+        "anchor_server_epoch_ms": 1005000,
+        "revision": 5,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "incoming": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": false,
+        "anchor_position_ms": 14000,
+        "anchor_server_epoch_ms": 1004000,
+        "revision": 6,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-peer"
+      },
+      "expected_winner_actor": "u-peer",
+      "expected_winner_revision": 6,
+      "expected_winner_playing": false
+    },
+    {
+      "id": "wt-08-lww-equal-revision-higher-server-epoch-wins",
+      "kind": "lww_conflict",
+      "host_user_id": "u-host",
+      "current": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": true,
+        "anchor_position_ms": 10000,
+        "anchor_server_epoch_ms": 1005000,
+        "revision": 7,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "incoming": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": false,
+        "anchor_position_ms": 12000,
+        "anchor_server_epoch_ms": 1005500,
+        "revision": 7,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-peer"
+      },
+      "expected_winner_actor": "u-peer",
+      "expected_winner_revision": 7,
+      "expected_winner_playing": false
+    },
+    {
+      "id": "wt-09-lww-equal-revision-and-epoch-host-wins-tiebreak",
+      "kind": "lww_conflict",
+      "host_user_id": "u-host",
+      "current": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": false,
+        "anchor_position_ms": 12000,
+        "anchor_server_epoch_ms": 1005000,
+        "revision": 7,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-peer-z"
+      },
+      "incoming": {
+        "session_id": "sess-1",
+        "video_id": "dQw4w9WgXcQ",
+        "playing": true,
+        "anchor_position_ms": 15000,
+        "anchor_server_epoch_ms": 1005000,
+        "revision": 7,
+        "playback_rate": 1.0,
+        "actor_user_id": "u-host"
+      },
+      "expected_winner_actor": "u-host",
+      "expected_winner_revision": 7,
+      "expected_winner_playing": true
+    },
+    {
+      "id": "wt-10-iframe-error-101-advances-to-next-queue-video",
+      "kind": "iframe_error",
+      "error_code": 101,
+      "has_https_origin": true,
+      "consecutive_errors": 0,
+      "synced_now_ms": 2000000,
+      "actor_user_id": "u-host",
+      "queue_video_ids": [
+        "dQw4w9WgXcQ",
+        "9bZkp7q19f0",
+        "kJQP7kiw5Fk"
+      ],
+      "current_index": 0,
+      "expected_action": "advance_queue",
+      "expected_next_video_id": "9bZkp7q19f0",
+      "expected_next_playing": true,
+      "expected_fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "id": "wt-11-iframe-error-150-at-end-of-queue-pauses-and-opens-native",
+      "kind": "iframe_error",
+      "error_code": 150,
+      "has_https_origin": true,
+      "consecutive_errors": 0,
+      "synced_now_ms": 2000000,
+      "actor_user_id": "u-host",
+      "queue_video_ids": [
+        "dQw4w9WgXcQ",
+        "9bZkp7q19f0"
+      ],
+      "current_index": 1,
+      "expected_action": "queue_exhausted_open_native",
+      "expected_next_video_id": "9bZkp7q19f0",
+      "expected_next_playing": false,
+      "expected_fallback_url": "https://www.youtube.com/watch?v=9bZkp7q19f0"
+    },
+    {
+      "id": "wt-12-iframe-error-153-without-https-origin-halts-queue-drain",
+      "kind": "iframe_error",
+      "error_code": 153,
+      "has_https_origin": false,
+      "consecutive_errors": 0,
+      "synced_now_ms": 2000000,
+      "actor_user_id": "u-host",
+      "queue_video_ids": [
+        "dQw4w9WgXcQ",
+        "9bZkp7q19f0"
+      ],
+      "current_index": 0,
+      "expected_action": "blocked_missing_https_origin",
+      "expected_next_video_id": "dQw4w9WgXcQ",
+      "expected_next_playing": false,
+      "expected_fallback_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "id": "wt-13-webview-policy-enforces-200x200-https-origin-and-onpause-mute",
+      "kind": "webview_policy",
+      "valid_setup": {
+        "base_url": "https://player.vipi.app/watch-together",
+        "width_px": 360,
+        "height_px": 202,
+        "has_overlay": false,
+        "plays_inline": true
+      },
+      "invalid_file_origin_setup": {
+        "base_url": "file:///android_asset/youtube.html",
+        "width_px": 360,
+        "height_px": 202,
+        "has_overlay": false,
+        "plays_inline": true
+      },
+      "invalid_small_box_setup": {
+        "base_url": "https://player.vipi.app/watch-together",
+        "width_px": 199,
+        "height_px": 200,
+        "has_overlay": false,
+        "plays_inline": true
+      },
+      "expected_valid_setup": true,
+      "expected_file_origin_setup": false,
+      "expected_small_box_setup": false,
+      "expected_pause_when_host_paused": true,
+      "expected_pause_when_host_resumed": false
+    },
+    {
+      "id": "wt-14-timestamped-comments-sorting-and-seek-clamping",
+      "kind": "comments",
+      "active_video_id": "dQw4w9WgXcQ",
+      "video_duration_ms": 212000,
+      "comments": [
+        {
+          "comment_id": "c-late",
+          "video_id": "dQw4w9WgXcQ",
+          "author_user_id": "u-2",
+          "at_ms": 300000,
+          "text": "Way past outro!",
+          "created_at_ms": 5000
+        },
+        {
+          "comment_id": "c-other-vid",
+          "video_id": "9bZkp7q19f0",
+          "author_user_id": "u-1",
+          "at_ms": 1000,
+          "text": "Wrong video",
+          "created_at_ms": 1000
+        },
+        {
+          "comment_id": "c-early-b",
+          "video_id": "dQw4w9WgXcQ",
+          "author_user_id": "u-2",
+          "at_ms": 43000,
+          "text": "Chorus hits!",
+          "created_at_ms": 3000
+        },
+        {
+          "comment_id": "c-early-a",
+          "video_id": "dQw4w9WgXcQ",
+          "author_user_id": "u-1",
+          "at_ms": 43000,
+          "text": "Synth intro!",
+          "created_at_ms": 2000
+        }
+      ],
+      "expected_sorted_comment_ids": [
+        "c-early-a",
+        "c-early-b",
+        "c-late"
+      ],
+      "expected_clamped_seeks_ms": [
+        43000,
+        43000,
+        212000
+      ],
+      "expected_other_video_seek_ms": null
+    }
+  ]
+}

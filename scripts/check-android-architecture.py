@@ -41,6 +41,7 @@ PURE_CORE_ONLY_PACKAGES = frozenset(
         "etiquette",
         "horizon",
         "mebot",
+        "mediaradio",
         "mirror",
         "pronunciation",
         "quota",
