@@ -195,7 +195,8 @@ final class MirrorV3FullBodyTests: XCTestCase {
         XCTAssertTrue(bearFit.valid)
         XCTAssertEqual(bearFit.appliedSpeciesFitSlots["headwear"], "grizzly_bear")
 
-        // Per-species zOffset override must shift compiled effectiveZ (beanie_knit: fox +3 -> 153, frog +4 -> 154).
+        // Per-species zOffset override must shift compiled effectiveZ
+        // (beanie_knit: +4 -> 154, bucket_hat: +3 -> 153 vs base 150).
         let foxBeanie = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
@@ -205,17 +206,17 @@ final class MirrorV3FullBodyTests: XCTestCase {
             catalog: cat,
             framing: .fullBody
         )
-        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 153)
-        let frogBeanie = MirrorLayerGraph.compileScene(
+        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+        let foxBucket = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
-                speciesId: "tree_frog",
-                parts: ["headwear": "beanie_knit"]
+                speciesId: "red_fox",
+                parts: ["headwear": "bucket_hat"]
             ),
             catalog: cat,
             framing: .fullBody
         )
-        XCTAssertEqual(frogBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+        XCTAssertEqual(foxBucket.layers.first { $0.slot == "headwear" }?.effectiveZ, 153)
 
         // Pre-baked pose anti-ghosting: wave_hi MUST suppress static arm_r trench sleeve sub-layers!
         let waveScene = MirrorLayerGraph.compileScene(
@@ -381,6 +382,40 @@ final class MirrorV3FullBodyTests: XCTestCase {
         for (fk, exp) in famCounts {
             let fam = try XCTUnwrap(MirrorSpeciesFamily.fromWireName(fk))
             XCTAssertEqual(cat.species.values.filter { $0.family == fam }.count, exp, fk)
+        }
+    }
+
+    func testPerAngleGlassesFitsResolveAcrossAllTurnaroundAnglesAndHideOnBack() throws {
+        let cat = MirrorV3CatalogCodec.corePackV3
+        for (sid, gid) in [("red_fox", "cat_eye_glasses"), ("t_rex", "glasses_round")] {
+            let id = MirrorIdentityDescriptor(
+                revision: 1, speciesId: sid, parts: ["glasses": gid])
+            let front = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .front)
+            let qRight = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .threeQuarterRight)
+            let qLeft = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .threeQuarterLeft)
+            let profile = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .profileRight)
+            let back = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .back)
+            XCTAssertTrue(front.valid && qRight.valid && qLeft.valid && profile.valid && back.valid)
+            let fCmds = try XCTUnwrap(front.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let qCmds = try XCTUnwrap(qRight.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let lCmds = try XCTUnwrap(qLeft.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let pCmds = try XCTUnwrap(profile.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            XCTAssertNotEqual(fCmds, qCmds, "\(sid)/\(gid) 3/4 R must use angle-specific fit")
+            XCTAssertEqual(qCmds, lCmds, "\(sid)/\(gid) 3/4 L must mirror 3/4 R fit")
+            XCTAssertTrue(qLeft.mirrorHorizontal)
+            XCTAssertLessThan(pCmds.count, fCmds.count, "\(sid)/\(gid) profile single-lens fit")
+            XCTAssertFalse(
+                back.layers.contains { $0.slot == "glasses" },
+                "\(sid)/\(gid) back must hide glasses")
         }
     }
 }

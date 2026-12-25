@@ -100,6 +100,7 @@ object MirrorLayerGraph {
                 identity.fallbacks,
                 effectiveCatalog,
                 species.speciesId,
+                angleSel.resolvedAngle,
             )
         if (selection.hardError != null) {
             return failedScene(
@@ -269,6 +270,7 @@ object MirrorLayerGraph {
         fallbacks: Map<String, String>,
         catalog: MirrorCatalog,
         speciesId: String,
+        resolvedAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): SlotPartSelection {
         val equipped = ArrayList<ResolvedPartEntry>()
         val parsedByPart = LinkedHashMap<String, List<List<MirrorPathCommand>>>()
@@ -303,7 +305,8 @@ object MirrorLayerGraph {
                     "slot_mismatch_for_part",
                 )
             }
-            val fit = candidate.speciesFits[speciesId]
+            val angleFitKey = "$speciesId@${resolvedAngle.wireName}"
+            val fit = candidate.speciesFits[angleFitKey] ?: candidate.speciesFits[speciesId]
             if (fit != null) {
                 appliedFits[slot] = speciesId
                 if (fit.hidden) continue

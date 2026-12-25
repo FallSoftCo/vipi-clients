@@ -13,7 +13,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     (
         "M1_disable_species_fit_lookup",
         "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
-        "val fit = candidate.speciesFits[speciesId]",
+        "val fit = candidate.speciesFits[angleFitKey] ?: candidate.speciesFits[speciesId]",
         "val fit: MirrorSpeciesFit? = null",
     ),
     (
@@ -129,6 +129,12 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
         'URBAN("urban"),',
         'URBAN("urban_wrong"),',
+    ),
+    (
+        "M21_ignore_view_angle_species_fit",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "val fit = candidate.speciesFits[angleFitKey] ?: candidate.speciesFits[speciesId]",
+        "val fit = candidate.speciesFits[speciesId]",
     ),
 ]
 

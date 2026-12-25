@@ -75,7 +75,8 @@ public enum MirrorLayerGraph: Sendable {
       mergedSlots: mergedSlots,
       fallbacks: identity.fallbacks,
       catalog: effectiveCatalog,
-      speciesId: species.speciesId
+      speciesId: species.speciesId,
+      resolvedAngle: angleSel.resolvedAngle
     )
     if let hardErr = selection.hardError {
       return failedScene(
@@ -240,7 +241,8 @@ public enum MirrorLayerGraph: Sendable {
     mergedSlots: [String: String],
     fallbacks: [String: String],
     catalog: MirrorCatalog,
-    speciesId: String
+    speciesId: String,
+    resolvedAngle: MirrorViewAngle = .front
   ) -> SlotPartSelection {
     var equipped: [ResolvedPartEntry] = []
     var parsedByPart: [String: [[MirrorPathCommand]]] = [:]
@@ -275,7 +277,8 @@ public enum MirrorLayerGraph: Sendable {
           hardError: "slot_mismatch_for_part"
         )
       }
-      let fit = resolvedPart.speciesFits[speciesId]
+      let angleFitKey = "\(speciesId)@\(resolvedAngle.rawValue)"
+      let fit = resolvedPart.speciesFits[angleFitKey] ?? resolvedPart.speciesFits[speciesId]
       if let fit {
         appliedFits[slot] = speciesId
         if fit.hidden { continue }

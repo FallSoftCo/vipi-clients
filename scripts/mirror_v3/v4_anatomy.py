@@ -163,19 +163,29 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=cups, fill="#F3D6CC", opacity=0.90),
         ]
     if sid == "raccoon":
-        tp = [Prim(d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z", fill=s.fur_primary)]
-        for ox, oy in ((-44, -20), (-52, -38), (-54, -56)):
-            tp.append(Prim(d=tilted_ellipse_d(cx + ox, hy + oy, 11.5, 4.4, -24), fill="#3B3540"))
+        tp = [
+            Prim(
+                d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z",
+                grad=lin_grad(cx - 72, hy - 70, cx - 16, hy, "#A8A4AA", s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+        ]
+        for ox, oy, rx_r in ((-44, -20, 11.8), (-52, -38, 11.4), (-51, -55, 9.4)):
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox, hy + oy, rx_r, 4.8, -24), fill="#3B3540"))
+        tp.append(Prim(d=tilted_ellipse_d(cx - 47, hy - 62, 6.8, 4.4, -14), fill="#3B3540"))
         return tp
     if sid == "pangolin":
         tp = [
-            Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 64, hy + 2, cx - 78, hy + 28, cx - 64, hy + 42)} {cubic(cx - 46, hy + 28, cx - 34, hy + 18, cx - 16, hy + 10)} Z", fill=s.fur_primary),
+            Prim(
+                d=f"{move(cx - 22, hy - 4)} {cubic(cx - 64, hy + 2, cx - 78, hy + 28, cx - 64, hy + 42)} {cubic(cx - 46, hy + 28, cx - 34, hy + 18, cx - 16, hy + 10)} Z",
+                grad=lin_grad(cx - 76, hy - 4, cx - 16, hy + 42, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.22)),
+            ),
         ]
-        if angle in ("three_quarter_right", "profile_right"):
-            # Layered overlapping scalloped armored scales down back & tail!
-            for ox, oy in ((-34, hy + 4), (-44, hy + 12), (-52, hy + 22), (-58, hy + 32)):
-                tp.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.8, 5.0, -30), fill=shift_hex(s.fur_primary, -0.18)))
-                tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.5, oy + 1.2, 6.8, 3.6, -30), fill=shift_hex(s.fur_primary, 0.12), opacity=0.72))
+        # Layered overlapping beveled keratin scales down tail across side & rear views
+        scale_pts = ((-34, hy + 4), (-44, hy + 12), (-52, hy + 22), (-58, hy + 32))
+        for ox, oy in scale_pts:
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.8, 5.0, -30), fill=shift_hex(s.fur_primary, -0.20)))
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.2, oy + 0.8, 6.8, 3.4, -30), fill=shift_hex(s.fur_primary, 0.16), opacity=0.78))
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox + 0.6, oy - 1.2, 5.0, 1.4, -30), fill=shift_hex(s.fur_primary, 0.34), opacity=0.45))
         return tp
     if sid == "axolotl":
         # Luminous translucent ruffled axolotl tail fin bordering soft rose tail core!
@@ -189,8 +199,37 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
                 grad=lin_grad(cx - 66, hy - 4, cx - 16, hy + 28, "#F2B0BA", s.inner_ear, "#C86B7B"),
             ),
         ]
+    if sid == "alpaca":
+        # Fluffy rounded woolly alpaca tail puff!
+        return [
+            Prim(d=ellipse_d(cx - 32, hy + 2, 14.0, 17.5), fill="#DDD0BA", opacity=0.80),
+            Prim(d=ellipse_d(cx - 31, hy, 12.6, 16.0), grad=rad_grad(cx - 34, hy - 5, 18.0, (0.0, "#FCF9F2", 0.98), (1.0, "#E4D8C3", 0.96))),
+        ]
+    if sid == "highland_cow":
+        return [
+            Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 48, hy + 4, cx - 56, hy + 28, cx - 48, hy + 44)} {cubic(cx - 42, hy + 30, cx - 34, hy + 14, cx - 18, hy + 6)} Z", grad=lin_grad(cx - 54, hy - 4, cx - 18, hy + 44, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20))),
+            Prim(d=ellipse_d(cx - 49, hy + 43, 6.2, 9.5), grad=rad_grad(cx - 51, hy + 40, 10.0, (0.0, shift_hex(s.fur_primary, 0.12), 0.96), (1.0, shift_hex(s.fur_primary, -0.26), 0.98))),
+        ]
+    if sid == "kingfisher":
+        # Neat tapered kingfisher cobalt-and-rust tail wedge!
+        return [
+            Prim(
+                d=f"{move(cx - 18, hy - 6)} {line(cx - 58, hy + 4)} {line(cx - 50, hy + 16)} {line(cx - 18, hy + 6)} Z",
+                grad=lin_grad(cx - 58, hy + 4, cx - 18, hy + 6, "#4BA1AF", "#2A6572", "#1D4650"),
+            ),
+            Prim(d=f"{move(cx - 24, hy + 2)} {line(cx - 50, hy + 11)} {line(cx - 48, hy + 15)} {line(cx - 20, hy + 6)} Z", fill="#D67C46", opacity=0.82),
+        ]
     if sid == "flamingo":
-        return [Prim(d=ellipse_d(cx - 22, hy - 4, 16, 12), fill=shift_hex(s.fur_primary, 0.14))]
+        return [
+            Prim(
+                d=f"{move(cx - 18, hy - 14)} {cubic(cx - 48, hy - 12, cx - 64, hy + 2, cx - 54, hy + 14)} {cubic(cx - 44, hy + 22, cx - 28, hy + 14, cx - 16, hy + 2)} Z",
+                grad=lin_grad(cx - 60, hy - 14, cx - 16, hy + 18, shift_hex(s.fur_primary, 0.20), s.fur_primary, shift_hex(s.fur_primary, -0.22)),
+            ),
+            Prim(
+                d=f"{move(cx - 32, hy - 4)} {cubic(cx - 50, hy - 2, cx - 60, hy + 6, cx - 52, hy + 12)} {cubic(cx - 42, hy + 14, cx - 32, hy + 8, cx - 26, hy + 2)} Z",
+                fill=shift_hex(s.fur_primary, 0.26), opacity=0.72,
+            ),
+        ]
     return []
 
 

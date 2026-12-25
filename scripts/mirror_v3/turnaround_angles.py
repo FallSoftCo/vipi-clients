@@ -452,20 +452,11 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_secondary))
     add("nose_muzzle", "nose_muzzle", n_prims, z=110)
 
-    # 3/4 RIGHT Glasses (near lens larger + receding temple arm left; far lens foreshortened!)
+    # 3/4 RIGHT Glasses (0-stroke EVENODD foreshortened lenses dead-center on exact 3/4 eyes!)
     if s.default_glasses:
-        g_col = "#C8A05E" if sid in ("raven", "tuxedo_cat") else "#4A3238"
-        r_near, r_far = (11.2, 10.0) if sid == "tree_frog" else (12.2, 10.2)
-        temple_end_x = near_ex - r_near - 8.0 if sid == "tree_frog" else cx - rx * 0.88
-        temple_end_y = ey + 2.0 if sid == "tree_frog" else ey - 4.0
-        add("glasses", "glasses", [
-            Prim(d=ellipse_d(near_ex, ey, r_near, r_near), fill="#FFFBF2", opacity=0.14),
-            Prim(d=ellipse_d(far_ex, ey, r_far, r_far * 1.04), fill="#FFFBF2", opacity=0.14),
-            Prim(d=ellipse_d(near_ex, ey, r_near, r_near), stroke=g_col, sw=2.0),
-            Prim(d=ellipse_d(far_ex, ey, r_far, r_far * 1.04), stroke=g_col, sw=2.0),
-            Prim(d=f"{move(near_ex + r_near, ey - 1)} {quad(cx + 10, ey - 5, far_ex - r_far, ey - 1)}", stroke=g_col, sw=2.0),
-            Prim(d=f"{move(near_ex - r_near, ey - 1)} {line(temple_end_x, temple_end_y)}", stroke=g_col, sw=1.9),
-        ], z=130)
+        from .wardrobe.glasses_angles import build_round_3q_prims
+
+        add("glasses", "glasses", build_round_3q_prims(s, near_ex, far_ex, ey), z=130)
 
     # 3/4 RIGHT Headwear shifted to match turned skull!
     if s.default_headwear == "beret_guava":
@@ -789,12 +780,9 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         add("nose_muzzle", "nose_muzzle", np_prims, z=110)
 
     if s.default_glasses:
-        g_col = "#C8A05E" if sid in ("raven", "tuxedo_cat") else "#4A3238"
-        add("glasses", "glasses", [
-            Prim(d=ellipse_d(144, ey, 11.5, 11.5), fill="#FFFBF2", opacity=0.14),
-            Prim(d=ellipse_d(144, ey, 11.5, 11.5), stroke=g_col, sw=2.0),
-            Prim(d=f"{move(132.5, ey - 1)} {line(110, ey - 4)}", stroke=g_col, sw=1.9),
-        ], z=130)
+        from .wardrobe.glasses_angles import build_round_profile_prims
+
+        add("glasses", "glasses", build_round_profile_prims(s, 144.0, ey), z=130)
     if s.default_headwear == "beret_guava":
         by = s.head_top_y + 8.0
         add("headwear", "headwear", [
