@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 15630.4,
-    "canonical_json_sha256": "582969b7bf09ceddf13d74e38d0c126b6370d108248dd02f2e70714073768cd3",
-    "gzip_bytes": 125043,
+    "avg_bytes_per_scene_gz": 15142.8,
+    "canonical_json_sha256": "bf83c2e3f1b00dc98168959429706912b767ca54a9a277fbccfc4b262545355a",
+    "gzip_bytes": 136285,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 788939,
-    "scene_count": 8
+    "raw_json_bytes": 874564,
+    "scene_count": 9
   },
   "scenes": [
     {
@@ -138,6 +138,21 @@
       },
       "name": "Stowe",
       "total_primitives": 641
+    },
+    {
+      "id": "pt/lisbon/alfama",
+      "layer_counts": {
+        "far_horizon": 28,
+        "ground_surface": 106,
+        "lit_night": 132,
+        "mid_architecture": 692,
+        "mid_landmark": 20,
+        "mid_water": 7,
+        "near_street": 68,
+        "sky_haze": 13
+      },
+      "name": "Alfama",
+      "total_primitives": 1066
     }
   ]
 }

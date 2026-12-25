@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render009Alfama() {
+        renderNamed(
+            id = "pt/lisbon/alfama",
+            outName = "biome_009_alfama_master_proof.png",
+            title = "009 · Portugal · Lisbon · Alfama",
+            friendsSpec =
+                "corgi:0.22:44:62:true,tuxedo_cat:0.66:42:60:true,barn_owl:0.86:42:60:false",
+            cropsSpec =
+                "gh:920:30:660:520:Crop A · Pantheon & Tram 28,twi:20:140:660:520:Crop B · Azulejo & Laundry,gh:1480:140:680:520:Crop C · Balconies & Festoons,twi:740:300:860:440:Crop D · Calçada & Tram Rails",
+        )
+    }
+
+    @Test
     fun render008Stowe() {
         renderNamed(
             id = "us/vermont/stowe",
