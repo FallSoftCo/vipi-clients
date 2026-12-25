@@ -1,0 +1,1292 @@
+{
+  "schema_version": 1,
+  "description": "Canonical cross-platform golden vectors for Phase 5 Multilingual-Aware Autocorrect, Spatial Layout Scoring, Single-Backspace Undo Suppression, Context-Gated OS Keyboard Fallback, and Script-Aware Backspace Deletion.",
+  "seed_lexicon_counts": {
+    "en": 148,
+    "es": 87,
+    "fr": 78,
+    "de": 65,
+    "ja": 35,
+    "ar": 31,
+    "hi": 36,
+    "ko": 14,
+    "ru": 12,
+    "el": 10,
+    "he": 10,
+    "slang": 36
+  },
+  "bilingual_preservation_vectors": [
+    {
+      "name": "en_es_preserves_hola_in_english_sentence",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Hey"],
+      "input_token": "hola",
+      "expected_committed": "hola",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_es_preserves_gracias_never_gracious",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Many", "thanks"],
+      "input_token": "gracias",
+      "expected_committed": "gracias",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_es_preserves_pero_never_per",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["I", "want", "lunch"],
+      "input_token": "pero",
+      "expected_committed": "pero",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_es_preserves_amigo_in_bilingual_clause",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["See", "you", "soon"],
+      "input_token": "amigo",
+      "expected_committed": "amigo",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_es_preserves_single_letter_y_conjunction",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": ["pan"],
+      "input_token": "y",
+      "expected_committed": "y",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "LITERAL_PROTECTED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "en_es_preserves_jajaja_spanish_laugh",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["That", "is", "hilarious"],
+      "input_token": "jajaja",
+      "expected_committed": "jajaja",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "SLANG_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_fr_preserves_demain_never_domain",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Let", "us", "meet"],
+      "input_token": "demain",
+      "expected_committed": "demain",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_fr_preserves_merci_never_mercy",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Great", "coffee"],
+      "input_token": "merci",
+      "expected_committed": "merci",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_fr_preserves_avec_never_aver",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Coming"],
+      "input_token": "avec",
+      "expected_committed": "avec",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_fr_preserves_boulangerie_in_english_clause",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Going", "to", "the"],
+      "input_token": "boulangerie",
+      "expected_committed": "boulangerie",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_de_preserves_morgen_never_morgan",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["See", "you"],
+      "input_token": "morgen",
+      "expected_committed": "morgen",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_de_preserves_nicht_never_night",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Definitely"],
+      "input_token": "nicht",
+      "expected_committed": "nicht",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_de_preserves_bitte_never_bitten",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["One", "coffee"],
+      "input_token": "bitte",
+      "expected_committed": "bitte",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_ja_preserves_arigato_never_arrogant",
+      "known_language": "en",
+      "target_language": "ja",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["So", "helpful"],
+      "input_token": "arigato",
+      "expected_committed": "arigato",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_ja_preserves_ashita_never_ashtray",
+      "known_language": "en",
+      "target_language": "ja",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Let", "us", "get", "ramen"],
+      "input_token": "ashita",
+      "expected_committed": "ashita",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "ja"
+    },
+    {
+      "name": "en_ja_preserves_kawaii_never_hawaii",
+      "known_language": "en",
+      "target_language": "ja",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["So"],
+      "input_token": "kawaii",
+      "expected_committed": "kawaii",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_ar_preserves_bokra_never_okra",
+      "known_language": "en",
+      "target_language": "ar",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["See", "you"],
+      "input_token": "bokra",
+      "expected_committed": "bokra",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_ar_preserves_arabizi_7abibi_with_digit",
+      "known_language": "en",
+      "target_language": "ar",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Welcome"],
+      "input_token": "7abibi",
+      "expected_committed": "7abibi",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_hi_preserves_bhai_never_chai",
+      "known_language": "en",
+      "target_language": "hi",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Thanks"],
+      "input_token": "bhai",
+      "expected_committed": "bhai",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "en_hi_preserves_theek_never_cheek",
+      "known_language": "en",
+      "target_language": "hi",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["All", "good"],
+      "input_token": "theek",
+      "expected_committed": "theek",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "ROMANIZED_TARGET_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "mid_sentence_capitalized_proper_noun_sora_never_sore",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Please", "invite"],
+      "input_token": "Sora",
+      "expected_committed": "Sora",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "LITERAL_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "personal_vault_proper_noun_maya_at_sentence_start_never_may",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "personal_lexicon": ["maya"],
+      "input_token": "Maya",
+      "expected_committed": "Maya",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "PERSONAL_LEXICON_MATCH",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "foreign_typo_gracais_in_english_sentence_fixes_to_spanish_gracias",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Many", "thanks"],
+      "input_token": "gracais",
+      "expected_committed": "gracias",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "romanized_japanese_typo_arigatpu_fixes_to_arigatou",
+      "known_language": "en",
+      "target_language": "ja",
+      "keyboard_mode": "practice_romanized",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "arigatpu",
+      "expected_committed": "arigatou",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "ja"
+    },
+    {
+      "name": "camelcase_brand_vipitown_preserved_verbatim",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "VipiTown",
+      "expected_committed": "VipiTown",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "LITERAL_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "allcaps_acronym_otp_preserved_verbatim",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "OTP",
+      "expected_committed": "OTP",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "LITERAL_PROTECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "non_latin_arabic_script_token_preserved_verbatim",
+      "known_language": "en",
+      "target_language": "ar",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Hello"],
+      "input_token": "مرحبا",
+      "expected_committed": "مرحبا",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "LITERAL_PROTECTED",
+      "expected_effective_language": "en"
+    }
+  ],
+  "diacritic_restoration_vectors": [
+    {
+      "name": "cafe_restores_to_cafe_accent_when_spanish_active",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": ["Vamos", "al"],
+      "input_token": "cafe",
+      "expected_committed": "café",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "cafe_titlecase_restores_when_french_active",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": [],
+      "input_token": "Cafe",
+      "expected_committed": "Café",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "cafe_never_clobbers_english_when_english_active",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Meet", "at", "the"],
+      "input_token": "cafe",
+      "expected_committed": "cafe",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "EXACT_PRIMARY_WORD",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "cafe_never_clobbers_english_even_when_opened_on_french_keyboard_with_english_inertia",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["Meet", "me", "at", "the"],
+      "input_token": "cafe",
+      "expected_committed": "cafe",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "EXACT_PRIMARY_WORD",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "cafe_restores_on_english_keyboard_after_mid_sentence_spanish_switch",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["I", "am", "leaving", "vamos", "al"],
+      "input_token": "cafe",
+      "expected_committed": "café",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "manana_restores_to_manana_tilde_when_spanish_active",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": ["Nos", "vemos"],
+      "input_token": "manana",
+      "expected_committed": "mañana",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "manana_restores_after_mid_sentence_hasta_switch_on_english_keyboard",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["See", "you", "hasta"],
+      "input_token": "manana",
+      "expected_committed": "mañana",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "manana_in_pure_english_mode_stays_manana_never_banana_and_suggests_tilde",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["See", "you"],
+      "input_token": "manana",
+      "expected_committed": "manana",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "FOREIGN_LEXICON_PROTECTED",
+      "expected_effective_language": "en",
+      "expected_top_suggestion": "mañana"
+    },
+    {
+      "name": "uber_restores_to_umlaut_when_german_active",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["Wir", "sprechen"],
+      "input_token": "uber",
+      "expected_committed": "über",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "de"
+    },
+    {
+      "name": "uber_never_clobbers_english_when_english_active",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["I", "took", "an"],
+      "input_token": "uber",
+      "expected_committed": "uber",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "EXACT_PRIMARY_WORD",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "uber_never_clobbers_english_even_when_opened_on_german_keyboard_with_english_inertia",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["I", "took", "an"],
+      "input_token": "uber",
+      "expected_committed": "uber",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "EXACT_PRIMARY_WORD",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "francais_cedilla_restores_when_french_active",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": [],
+      "input_token": "francais",
+      "expected_committed": "français",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "deja_dual_accents_restore_when_french_active",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": [],
+      "input_token": "deja",
+      "expected_committed": "déjà",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "mussen_umlaut_restores_when_german_active",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["Wir"],
+      "input_token": "mussen",
+      "expected_committed": "müssen",
+      "expected_action": "DIACRITIC_RESTORATION",
+      "expected_reason": "DIACRITIC_RESTORED",
+      "expected_effective_language": "de"
+    },
+    {
+      "name": "spanish_minimal_pair_ano_never_blind_clobbers_to_ano_tilde",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "ano",
+      "expected_committed": "ano",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "AMBIGUOUS_DIACRITIC_MINIMAL_PAIR",
+      "expected_effective_language": "es",
+      "expected_top_suggestion": "año"
+    },
+    {
+      "name": "spanish_minimal_pair_papa_never_blind_clobbers_to_papa_accent",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": ["la"],
+      "input_token": "papa",
+      "expected_committed": "papa",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "AMBIGUOUS_DIACRITIC_MINIMAL_PAIR",
+      "expected_effective_language": "es",
+      "expected_top_suggestion": "papá"
+    },
+    {
+      "name": "german_minimal_pair_schon_never_blind_clobbers_to_schon_umlaut",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["Das", "ist"],
+      "input_token": "schon",
+      "expected_committed": "schon",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "AMBIGUOUS_DIACRITIC_MINIMAL_PAIR",
+      "expected_effective_language": "de",
+      "expected_top_suggestion": "schön"
+    },
+    {
+      "name": "french_minimal_pair_ou_never_blind_clobbers_to_ou_grave",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["café"],
+      "input_token": "ou",
+      "expected_committed": "ou",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "AMBIGUOUS_DIACRITIC_MINIMAL_PAIR",
+      "expected_effective_language": "fr",
+      "expected_top_suggestion": "où"
+    }
+  ],
+  "spatial_layout_vectors": [
+    {
+      "name": "qwerty_en_transposition_teh_to_the",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "teh",
+      "expected_committed": "the",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "qwerty_en_titlecase_transposition_Teh_to_The",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "Teh",
+      "expected_committed": "The",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "qwerty_en_neighbor_moening_to_morning",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Good"],
+      "input_token": "moening",
+      "expected_committed": "morning",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "qwerty_en_neighbor_hellp_to_hello",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": [],
+      "input_token": "hellp",
+      "expected_committed": "hello",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "qwerty_znd_maps_to_and_via_z_a_adjacency",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["you"],
+      "input_token": "znd",
+      "expected_committed": "and",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "en"
+    },
+    {
+      "name": "qwertz_znd_maps_to_und_via_z_u_top_row_adjacency",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["du"],
+      "input_token": "znd",
+      "expected_committed": "und",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "de"
+    },
+    {
+      "name": "qwertz_jetut_maps_to_jetzt_via_u_z_adjacency",
+      "known_language": "en",
+      "target_language": "de",
+      "keyboard_mode": "practice_native",
+      "layout": "qwertz",
+      "preceding_tokens": ["Bis"],
+      "input_token": "jetut",
+      "expected_committed": "jetzt",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "de"
+    },
+    {
+      "name": "azerty_zvec_maps_to_avec_via_z_a_top_row_adjacency",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["Viens"],
+      "input_token": "zvec",
+      "expected_committed": "avec",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "azerty_qvec_maps_to_avec_via_q_a_vertical_adjacency",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["Viens"],
+      "input_token": "qvec",
+      "expected_committed": "avec",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "azerty_mzis_disambiguates_to_mais_not_mois",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": [],
+      "input_token": "mzis",
+      "expected_committed": "mais",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "azerty_mkis_disambiguates_to_mois_not_mais",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["ce"],
+      "input_token": "mkis",
+      "expected_committed": "mois",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "azerty_mivre_maps_to_livre_via_m_l_home_row_adjacency",
+      "known_language": "en",
+      "target_language": "fr",
+      "keyboard_mode": "practice_native",
+      "layout": "azerty",
+      "preceding_tokens": ["le"],
+      "input_token": "mivre",
+      "expected_committed": "livre",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "fr"
+    },
+    {
+      "name": "spanish_transposition_plus_diacritic_manaan_to_manana_tilde",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "preceding_tokens": ["Hasta"],
+      "input_token": "manaan",
+      "expected_committed": "mañana",
+      "expected_action": "AUTOCORRECT",
+      "expected_reason": "SPATIAL_TYPO_CORRECTED",
+      "expected_effective_language": "es"
+    },
+    {
+      "name": "unknown_short_loanword_koto_never_hallucinates_distant_english_word",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "preceding_tokens": ["Playing"],
+      "input_token": "koto",
+      "expected_committed": "koto",
+      "expected_action": "NO_CHANGE",
+      "expected_reason": "NO_CONFIDENT_CANDIDATE",
+      "expected_effective_language": "en"
+    }
+  ],
+  "undo_session_transcripts": [
+    {
+      "name": "single_backspace_reverts_diacritic_and_suppresses_recommit_for_session",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "manana",
+          "delimiter": " ",
+          "expected_buffer": "mañana ",
+          "expected_action": "DIACRITIC_RESTORATION",
+          "expected_reason": "DIACRITIC_RESTORED"
+        },
+        {
+          "op": "backspace",
+          "expected_buffer": "manana",
+          "expected_reverted": true,
+          "expected_reverted_token": "manana"
+        },
+        {
+          "op": "commit_delimiter",
+          "delimiter": " ",
+          "expected_buffer": "manana ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "USER_OVERRIDE_SUPPRESSED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "vamos",
+          "delimiter": " ",
+          "expected_buffer": "manana vamos ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "EXACT_PRIMARY_WORD"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "manana",
+          "delimiter": "!",
+          "expected_buffer": "manana vamos manana!",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "USER_OVERRIDE_SUPPRESSED"
+        }
+      ]
+    },
+    {
+      "name": "single_backspace_reverts_spatial_typo_and_remembers_override_without_breaking_other_typos",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "teh",
+          "delimiter": " ",
+          "expected_buffer": "the ",
+          "expected_action": "AUTOCORRECT",
+          "expected_reason": "SPATIAL_TYPO_CORRECTED"
+        },
+        {
+          "op": "backspace",
+          "expected_buffer": "teh",
+          "expected_reverted": true,
+          "expected_reverted_token": "teh"
+        },
+        {
+          "op": "commit_delimiter",
+          "delimiter": " ",
+          "expected_buffer": "teh ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "USER_OVERRIDE_SUPPRESSED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "moening",
+          "delimiter": " ",
+          "expected_buffer": "teh morning ",
+          "expected_action": "AUTOCORRECT",
+          "expected_reason": "SPATIAL_TYPO_CORRECTED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "Teh",
+          "delimiter": " ",
+          "expected_buffer": "teh morning Teh ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "USER_OVERRIDE_SUPPRESSED"
+        }
+      ]
+    },
+    {
+      "name": "backspace_after_unmodified_word_only_deletes_trailing_space",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "hola",
+          "delimiter": " ",
+          "expected_buffer": "hola ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "FOREIGN_LEXICON_PROTECTED"
+        },
+        {
+          "op": "backspace",
+          "expected_buffer": "hola",
+          "expected_reverted": false
+        }
+      ]
+    },
+    {
+      "name": "subsequent_word_commit_clears_stale_undo_target",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "teh",
+          "delimiter": " ",
+          "expected_buffer": "the ",
+          "expected_action": "AUTOCORRECT",
+          "expected_reason": "SPATIAL_TYPO_CORRECTED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "cat",
+          "delimiter": " ",
+          "expected_buffer": "the cat ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "EXACT_PRIMARY_WORD"
+        },
+        {
+          "op": "backspace",
+          "expected_buffer": "the cat",
+          "expected_reverted": false
+        }
+      ]
+    },
+    {
+      "name": "session_reset_clears_ephemeral_suppression",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "practice_native",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "manana",
+          "delimiter": " ",
+          "expected_buffer": "mañana ",
+          "expected_action": "DIACRITIC_RESTORATION",
+          "expected_reason": "DIACRITIC_RESTORED"
+        },
+        {
+          "op": "backspace",
+          "expected_buffer": "manana",
+          "expected_reverted": true,
+          "expected_reverted_token": "manana"
+        },
+        {
+          "op": "reset_session",
+          "expected_buffer": ""
+        },
+        {
+          "op": "type_and_commit",
+          "text": "manana",
+          "delimiter": " ",
+          "expected_buffer": "mañana ",
+          "expected_action": "DIACRITIC_RESTORATION",
+          "expected_reason": "DIACRITIC_RESTORED"
+        }
+      ]
+    },
+    {
+      "name": "sentence_boundary_punctuation_resets_target_inertia_and_empty_delimiter_commits_cleanly",
+      "known_language": "en",
+      "target_language": "es",
+      "keyboard_mode": "known",
+      "layout": "qwerty",
+      "steps": [
+        {
+          "op": "type_and_commit",
+          "text": "Hola",
+          "delimiter": " ",
+          "expected_buffer": "Hola ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "FOREIGN_LEXICON_PROTECTED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "manana",
+          "delimiter": ".",
+          "expected_buffer": "Hola mañana.",
+          "expected_action": "DIACRITIC_RESTORATION",
+          "expected_reason": "DIACRITIC_RESTORED"
+        },
+        {
+          "op": "commit_delimiter",
+          "delimiter": " ",
+          "expected_buffer": "Hola mañana. ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "LITERAL_PROTECTED"
+        },
+        {
+          "op": "type_and_commit",
+          "text": "cafe",
+          "delimiter": " ",
+          "expected_buffer": "Hola mañana. cafe ",
+          "expected_action": "NO_CHANGE",
+          "expected_reason": "EXACT_PRIMARY_WORD"
+        }
+      ]
+    }
+  ],
+  "os_fallback_vectors": [
+    {
+      "name": "password_field_forces_os_keyboard",
+      "semantic_type": "password",
+      "is_secure_text_entry": true,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "SECURE_ENTRY",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "unmasked_password_field_still_forces_os_keyboard",
+      "semantic_type": "new_password",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "correct-horse",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "PASSWORD_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "one_time_code_otp_forces_os_keyboard",
+      "semantic_type": "one_time_code",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": true,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "482",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "OTP_AUTOFILL",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "passkey_credential_autofill_hint_forces_os_keyboard",
+      "semantic_type": "authentication",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": true,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "AUTH_AUTOFILL",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "email_field_forces_os_keyboard",
+      "semantic_type": "email_address",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "maya@fallsoft.co",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "EMAIL_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "url_field_forces_os_keyboard",
+      "semantic_type": "url",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "fr",
+      "draft_before_cursor": "https://",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "URL_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "username_field_forces_os_keyboard",
+      "semantic_type": "username",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "de",
+      "draft_before_cursor": "@maya",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "USERNAME_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "omnibar_at_username_lookup_switches_to_os_keyboard",
+      "semantic_type": "search_omnibar",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "@maya_99",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "USERNAME_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "omnibar_https_url_switches_to_os_keyboard",
+      "semantic_type": "search_omnibar",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "https://vipi.app",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "URL_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "omnibar_email_lookup_switches_to_os_keyboard",
+      "semantic_type": "search_omnibar",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "alex@example.org",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "EMAIL_FIELD",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "unsupported_burmese_script_falls_back_to_os_keyboard",
+      "semantic_type": "chat_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "my",
+      "draft_before_cursor": "",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_reason": "UNSUPPORTED_SCRIPT",
+      "expected_suppress_token_autocorrect": false
+    },
+    {
+      "name": "hardware_magic_keyboard_uses_passthrough_in_chat_composer",
+      "semantic_type": "chat_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": true,
+      "active_language": "ja",
+      "draft_before_cursor": "こんにちは",
+      "expected_route": "HARDWARE_PASSTHROUGH",
+      "expected_reason": "HARDWARE_KEYBOARD",
+      "expected_suppress_token_autocorrect": false
+    },
+    {
+      "name": "chat_composer_uses_vipi_builtin_keyboard",
+      "semantic_type": "chat_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "Nos vemos ",
+      "expected_route": "VIPI_BUILTIN_KEYBOARD",
+      "expected_reason": "NONE",
+      "expected_suppress_token_autocorrect": false
+    },
+    {
+      "name": "me_composer_uses_vipi_builtin_keyboard_for_korean",
+      "semantic_type": "me_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "ko",
+      "draft_before_cursor": "오늘 ",
+      "expected_route": "VIPI_BUILTIN_KEYBOARD",
+      "expected_reason": "NONE",
+      "expected_suppress_token_autocorrect": false
+    },
+    {
+      "name": "chat_composer_inline_at_mention_keeps_vipi_keyboard_and_suppresses_token_autocorrect",
+      "semantic_type": "chat_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "Ask @may",
+      "expected_route": "VIPI_BUILTIN_KEYBOARD",
+      "expected_reason": "NONE",
+      "expected_suppress_token_autocorrect": true
+    },
+    {
+      "name": "chat_composer_inline_url_keeps_vipi_keyboard_and_suppresses_token_autocorrect",
+      "semantic_type": "chat_composer",
+      "is_secure_text_entry": false,
+      "has_autofill_credential_hint": false,
+      "has_hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "Read https://fallsoft.co/teh",
+      "expected_route": "VIPI_BUILTIN_KEYBOARD",
+      "expected_reason": "NONE",
+      "expected_suppress_token_autocorrect": true
+    }
+  ],
+  "script_backspace_vectors": [
+    {
+      "name": "arabic_kasra_peels_harakat_preserving_base_consonant",
+      "input": "بِ",
+      "composing_hangul": false,
+      "expected_after_backspace": "ب"
+    },
+    {
+      "name": "arabic_shadda_plus_fatha_peels_outer_fatha_first",
+      "input": "\u0645\u0651\u064e",
+      "composing_hangul": false,
+      "expected_after_backspace": "\u0645\u0651"
+    },
+    {
+      "name": "hebrew_qamats_peels_niqqud_preserving_shin",
+      "input": "שָ",
+      "composing_hangul": false,
+      "expected_after_backspace": "ש"
+    },
+    {
+      "name": "devanagari_matra_peels_dependent_vowel_preserving_ka",
+      "input": "कि",
+      "composing_hangul": false,
+      "expected_after_backspace": "क"
+    },
+    {
+      "name": "thai_tone_mark_peels_mai_ek_preserving_base_and_vowel",
+      "input": "ที่",
+      "composing_hangul": false,
+      "expected_after_backspace": "ที"
+    },
+    {
+      "name": "latin_nfc_precomposed_accent_deletes_whole_letter",
+      "input": "café",
+      "composing_hangul": false,
+      "expected_after_backspace": "caf"
+    },
+    {
+      "name": "latin_nfd_decomposed_accent_deletes_whole_letter",
+      "input": "cafe\u0301",
+      "composing_hangul": false,
+      "expected_after_backspace": "caf"
+    },
+    {
+      "name": "hangul_composing_syllable_steps_back_final_jongseong_jamo",
+      "input": "한",
+      "composing_hangul": true,
+      "expected_after_backspace": "하"
+    },
+    {
+      "name": "hangul_committed_syllable_deletes_whole_block",
+      "input": "한",
+      "composing_hangul": false,
+      "expected_after_backspace": ""
+    },
+    {
+      "name": "zwj_skin_tone_technologist_emoji_deletes_entire_cluster",
+      "input": "Hi 👩🏽‍💻",
+      "composing_hangul": false,
+      "expected_after_backspace": "Hi "
+    },
+    {
+      "name": "regional_indicator_flag_emoji_deletes_both_scalars",
+      "input": "Go 🇯🇵",
+      "composing_hangul": false,
+      "expected_after_backspace": "Go "
+    },
+    {
+      "name": "crlf_newline_deletes_both_cr_and_lf_together",
+      "input": "hi\r\n",
+      "composing_hangul": false,
+      "expected_after_backspace": "hi"
+    },
+    {
+      "name": "empty_string_backspace_is_safe_noop",
+      "input": "",
+      "composing_hangul": false,
+      "expected_after_backspace": ""
+    }
+  ]
+}
