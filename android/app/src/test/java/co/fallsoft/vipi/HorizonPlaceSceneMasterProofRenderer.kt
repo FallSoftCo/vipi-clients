@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render015Gastown() {
+        renderNamed(
+            id = "ca/vancouver/gastown",
+            outName = "biome_015_gastown_master_proof.png",
+            title = "015 · Canada · Vancouver · Gastown",
+            friendsSpec =
+                "tuxedo_cat:0.22:18:60:true,red_fox:0.44:18:62:true,barn_owl:0.82:18:62:false",
+            cropsSpec =
+                "gh:940:40:580:500:Crop A · Gastown Steam Clock,twi:20:140:640:520:Crop B · Water St. Brick & Awnings,gh:1300:60:640:500:Crop C · Maple & Triple Lamps,twi:740:300:880:440:Crop D · Rain-Kissed Cobbles",
+        )
+    }
+
+    @Test
     fun render014Vancouver() {
         renderNamed(
             id = "ca/vancouver",

@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 13138.1,
-    "canonical_json_sha256": "034cf7a121eac71abc39da557eec134770bbf6c99e4a3da2c5bfe2ca2b7d669c",
-    "gzip_bytes": 183933,
+    "avg_bytes_per_scene_gz": 12881.6,
+    "canonical_json_sha256": "e69fa3d6c1b5a88fe9858d627089c8078df90d5453b3f6bdc0c5abed74337adc",
+    "gzip_bytes": 193224,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1218860,
-    "scene_count": 14
+    "raw_json_bytes": 1299566,
+    "scene_count": 15
   },
   "scenes": [
     {
@@ -228,6 +228,21 @@
       },
       "name": "Vancouver",
       "total_primitives": 604
+    },
+    {
+      "id": "ca/vancouver/gastown",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 172,
+        "lit_night": 155,
+        "mid_architecture": 580,
+        "mid_landmark": 67,
+        "mid_water": 0,
+        "near_street": 28,
+        "sky_haze": 9
+      },
+      "name": "Gastown",
+      "total_primitives": 1012
     }
   ]
 }
