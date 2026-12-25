@@ -552,10 +552,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
         prims.append(Prim(d=tilted_ellipse_d(hx - 14, hy - 26, 7.5, 4.5, -35), fill=s.fur_secondary, opacity=0.88))
 
     elif sid == "cottontail_rabbit":
+        # Plush scalloped cotton-puff bunny tail with soft cream shading!
         prims.append(Prim(
-            d=ellipse_d(hx - 4, hy + 2, 13.5, 13.0),
-            grad=rad_grad(hx - 8, hy - 2, 15.0, (0.0, "#FFFFFF", 1.0), (1.0, "#EDE0D4", 1.0)),
-            stroke=INK_LIGHT, sw=2.1,
+            d=f"{move(hx - 16, hy + 3)} {cubic(hx - 20, hy - 11, hx - 5, hy - 18, hx + 4, hy - 10)} {cubic(hx + 13, hy - 10, hx + 14, hy + 6, hx + 6, hy + 13)} {cubic(hx, hy + 18, hx - 14, hy + 15, hx - 16, hy + 3)} Z",
+            grad=rad_grad(hx - 6, hy - 3, 17.0, (0.0, "#FFFFFF", 1.0), (0.72, "#F6EFE6", 1.0), (1.0, "#E2D5C8", 1.0)),
         ))
 
     elif sid == "corgi":
