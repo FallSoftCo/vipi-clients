@@ -48,9 +48,41 @@ extension GroupsSession {
             recordPreferencesWrite(groupID, updated)
             if var current = snapshot(groupID) {
                 current.push_level = resolved.rawValue
+                if reply.etiquette_mode != nil || reply.burst_hold_seconds != nil {
+                    current.etiquette_mode = reply.etiquette_mode
+                    current.burst_hold_seconds = reply.burst_hold_seconds
+                }
                 try put(current)
             } else {
                 revision += 1
+            }
+            return true
+        } ?? false
+    }
+
+    @discardableResult
+    func setGroupEtiquette(_ groupID: UUID, preference: GroupEtiquettePreference) async -> Bool {
+        await perform {
+            let normalized = preference.normalized()
+            let reply = try await api.setGroupEtiquette(groupID: groupID, etiquette: normalized)
+            let resolvedPref =
+                (reply.etiquette_mode != nil) ? reply.resolvedEtiquettePreference : normalized
+            if var current = snapshot(groupID) {
+                current.push_level = reply.push_level
+                current.etiquette_mode =
+                    resolvedPref.mode == .default ? nil : resolvedPref.mode.rawValue
+                current.burst_hold_seconds = resolvedPref.effectiveBurstHoldSeconds
+                try put(current)
+            } else {
+                revision += 1
+            }
+            if resolvedPref.mode == .silent {
+                let convKey = EtiquetteHoldStore.groupConversationKey(groupID)
+                try store.vault.transaction {
+                    _ = try EtiquetteHoldStore.clearConversationInTransaction(
+                        store.vault, conversationKey: convKey)
+                }
+                DeferredAlertScheduler.cancelForGroup(account: account, groupID: groupID)
             }
             return true
         } ?? false

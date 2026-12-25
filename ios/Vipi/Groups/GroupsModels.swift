@@ -116,6 +116,8 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
     var max_members: Int? = nil
     var my_role: GroupRole? = nil
     var join_requests: [GroupJoinRequest]? = nil
+    var etiquette_mode: String? = nil
+    var burst_hold_seconds: Int? = nil
 
     init(
         id: UUID, title: String, epoch: Int, state: String, members: [GroupMember],
@@ -123,7 +125,8 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
         invite_link: GroupInviteLinkSummary? = nil, protocol_version: Int? = nil,
         broadcast_seq: Int? = nil, last_acked_seq: Int? = nil, joined_seq: Int? = nil,
         push_level: String? = nil, member_count: Int? = nil, max_members: Int? = nil,
-        my_role: GroupRole? = nil, join_requests: [GroupJoinRequest]? = nil
+        my_role: GroupRole? = nil, join_requests: [GroupJoinRequest]? = nil,
+        etiquette_mode: String? = nil, burst_hold_seconds: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -142,12 +145,14 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
         self.max_members = max_members
         self.my_role = my_role
         self.join_requests = join_requests
+        self.etiquette_mode = etiquette_mode
+        self.burst_hold_seconds = burst_hold_seconds
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, epoch, state, members, invitations, encrypted_title, invite_link,
             protocol_version, broadcast_seq, last_acked_seq, joined_seq, push_level,
-            member_count, max_members, my_role, join_requests
+            member_count, max_members, my_role, join_requests, etiquette_mode, burst_hold_seconds
     }
 
     init(from decoder: Decoder) throws {
@@ -169,6 +174,8 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
         max_members = try c.decodeIfPresent(Int.self, forKey: .max_members)
         my_role = try c.decodeIfPresent(GroupRole.self, forKey: .my_role)
         join_requests = try c.decodeIfPresent([GroupJoinRequest].self, forKey: .join_requests)
+        etiquette_mode = try c.decodeIfPresent(String.self, forKey: .etiquette_mode)
+        burst_hold_seconds = try c.decodeIfPresent(Int.self, forKey: .burst_hold_seconds)
     }
 
     var effectiveProtocolVersion: Int { protocol_version ?? GroupProtocolNegotiation.protocolV1 }
@@ -184,6 +191,9 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
     }
     var resolvedPushLevel: GroupPushLevel {
         push_level.flatMap(GroupPushLevel.init(rawValue:)) ?? largeRoomBehavior.defaultPushLevel
+    }
+    var resolvedEtiquettePreference: GroupEtiquettePreference {
+        GroupEtiquettePreference.fromWire(modeRaw: etiquette_mode, burstHoldSeconds: burst_hold_seconds)
     }
 
     func role(for user: UUID) -> GroupRole? {

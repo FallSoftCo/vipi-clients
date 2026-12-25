@@ -337,12 +337,15 @@ enum HeGrammarRules {
     ]
 
     static func stripNiqqud(_ text: String) -> String {
-        V2GrammarPackHelper.replaceAll(text, regex: niqqudRegex, with: "")
+        let cleaned = V2GrammarPackHelper.replaceAll(text, regex: niqqudRegex, with: "")
             .replacingOccurrences(of: "״", with: "\"")
             .replacingOccurrences(of: "׳", with: "'")
-            .replacingOccurrences(of: "\u{200F}", with: "")
-            .replacingOccurrences(of: "\u{200E}", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(cleaned.unicodeScalars.count)
+        for sc in cleaned.unicodeScalars where sc != "\u{200F}" && sc != "\u{200E}" {
+            out.append(sc)
+        }
+        return String(out).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func fixFinalHe(_ text: String) -> String {

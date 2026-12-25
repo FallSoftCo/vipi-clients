@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
+import co.fallsoft.vipi.etiquette.WireDeliveryMode
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -28,10 +31,17 @@ internal sealed class GroupDetailDeltaResult {
         val lastAckedSeq: Long,
         val pushLevel: GroupPushLevel,
         val memberCount: Int,
+        val etiquetteMode: GroupEtiquettePreferenceMode = GroupEtiquettePreferenceMode.DEFAULT,
+        val burstHoldSeconds: Int? = null,
     ) : GroupDetailDeltaResult()
 
     data class Full(val snapshot: GroupSnapshot) : GroupDetailDeltaResult()
 }
+
+internal data class GroupPushLevelResult(
+    val pushLevel: GroupPushLevel,
+    val etiquette: GroupEtiquettePreference = GroupEtiquettePreference.DEFAULT,
+)
 
 internal sealed class GroupInviteLinkJoinResult {
     data class Joined(val snapshot: GroupSnapshot) : GroupInviteLinkJoinResult()
@@ -58,6 +68,11 @@ internal data class BroadcastSendRequest(
     val silent: Boolean = false,
     val createdAtMs: Long? = null,
     val wakeBucketAtMs: Long? = null,
+    val deliveryMode: WireDeliveryMode? = null,
+    val burstHoldSeconds: Int? = null,
+    val memberWakeBucketsMs: Map<UUID, Long> = emptyMap(),
+    val memberDeliveryModes: Map<UUID, WireDeliveryMode> = emptyMap(),
+    val memberBurstHoldSeconds: Map<UUID, Int> = emptyMap(),
 ) {
     fun toJson(): JSONObject {
         require(kind in setOf("message", "control"))
@@ -86,8 +101,34 @@ internal data class BroadcastSendRequest(
             .put("silent", silent)
             .also { obj ->
                 createdAtMs?.let { obj.put("created_at", Instant.ofEpochMilli(it).toString()) }
+                deliveryMode?.let { obj.put("delivery_mode", it.wireName) }
                 wakeBucketAtMs?.let {
                     obj.put("wake_bucket_at", Instant.ofEpochMilli(it).toString())
+                }
+                burstHoldSeconds?.let { obj.put("burst_hold_seconds", it) }
+                if (memberWakeBucketsMs.isNotEmpty()) {
+                    val wakes = JSONObject()
+                    for ((uid, wakeMs) in memberWakeBucketsMs) {
+                        wakes.put(
+                            uid.toString().lowercase(Locale.ROOT),
+                            Instant.ofEpochMilli(wakeMs).toString(),
+                        )
+                    }
+                    obj.put("member_wake_buckets", wakes)
+                }
+                if (memberDeliveryModes.isNotEmpty()) {
+                    val modes = JSONObject()
+                    for ((uid, mode) in memberDeliveryModes) {
+                        modes.put(uid.toString().lowercase(Locale.ROOT), mode.wireName)
+                    }
+                    obj.put("member_delivery_modes", modes)
+                }
+                if (memberBurstHoldSeconds.isNotEmpty()) {
+                    val holds = JSONObject()
+                    for ((uid, holdSec) in memberBurstHoldSeconds) {
+                        holds.put(uid.toString().lowercase(Locale.ROOT), holdSec)
+                    }
+                    obj.put("member_burst_hold_seconds", holds)
                 }
             }
     }
@@ -295,6 +336,15 @@ internal class GroupsV2Api(
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(GroupPushLevel::fromWire)
                     ?: GroupsV2Policy.behaviorFor(count).defaultPushLevel
+            val rawBurstHold =
+                if (response.has("burst_hold_seconds") && !response.isNull("burst_hold_seconds")) {
+                    response.optInt("burst_hold_seconds", 0).takeIf { it > 0 }
+                } else null
+            val etiquettePref =
+                GroupEtiquettePreference.fromWire(
+                    response.optNonNullString("etiquette_mode"),
+                    rawBurstHold,
+                )
             return GroupDetailDeltaResult.Unchanged(
                 id = response.uuid("id"),
                 epoch = response.getInt("epoch"),
@@ -303,6 +353,8 @@ internal class GroupsV2Api(
                 lastAckedSeq = response.optLong("last_acked_seq", 0L),
                 pushLevel = push,
                 memberCount = count,
+                etiquetteMode = etiquettePref.mode,
+                burstHoldSeconds = etiquettePref.effectiveBurstHoldSeconds,
             )
         }
         return GroupDetailDeltaResult.Full(GroupSnapshot.parse(response))
@@ -377,15 +429,50 @@ internal class GroupsV2Api(
         return BroadcastAckResult.parse(response)
     }
 
-    suspend fun setPushLevel(groupId: UUID, level: GroupPushLevel): GroupPushLevel {
+    suspend fun setPushLevel(groupId: UUID, level: GroupPushLevel): GroupPushLevel =
+        setGroupEtiquette(groupId = groupId, pushLevel = level, etiquette = null).pushLevel
+
+    suspend fun setGroupEtiquette(
+        groupId: UUID,
+        pushLevel: GroupPushLevel? = null,
+        etiquette: GroupEtiquettePreference? = null,
+    ): GroupPushLevelResult {
+        require(pushLevel != null || etiquette != null) {
+            "At least one of pushLevel or etiquette must be provided"
+        }
+        val body = JSONObject()
+        pushLevel?.let { body.put("push_level", it.wire) }
+        etiquette?.normalized()?.let { pref ->
+            body.put("etiquette_mode", pref.mode.wireName)
+            if (pref.mode == GroupEtiquettePreferenceMode.HOLD_BURST) {
+                pref.effectiveBurstHoldSeconds?.let { body.put("burst_hold_seconds", it) }
+            }
+        }
         val response =
             transport.request(
                 "PUT",
                 "/v1/groups/$groupId/push-level",
-                JSONObject().put("push_level", level.wire),
+                body,
                 device,
             )
-        return GroupPushLevel.fromWire(response.getString("push_level")) ?: level
+        val resolvedPush =
+            response.optNonNullString("push_level")?.let(GroupPushLevel::fromWire)
+                ?: pushLevel
+                ?: GroupPushLevel.ALL
+        val rawHold =
+            if (response.has("burst_hold_seconds") && !response.isNull("burst_hold_seconds")) {
+                response.optInt("burst_hold_seconds", 0).takeIf { it > 0 }
+            } else null
+        val resolvedEtiquette =
+            if (response.has("etiquette_mode") && !response.isNull("etiquette_mode")) {
+                GroupEtiquettePreference.fromWire(
+                    response.optNonNullString("etiquette_mode"),
+                    rawHold,
+                )
+            } else {
+                etiquette?.normalized() ?: GroupEtiquettePreference.DEFAULT
+            }
+        return GroupPushLevelResult(pushLevel = resolvedPush, etiquette = resolvedEtiquette)
     }
 
     suspend fun sendSkdmBatch(

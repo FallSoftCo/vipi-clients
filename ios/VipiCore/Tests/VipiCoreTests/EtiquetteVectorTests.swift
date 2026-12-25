@@ -117,6 +117,8 @@ final class EtiquetteVectorTests: XCTestCase {
         XCTAssertEqual(Self.int64Value(c["push_wake_bucket_ms"]), PushWakeScheduleMath.wakeBucketMs)
         XCTAssertEqual(Self.int64Value(c["max_routine_hint_windows"]), Int64(PeerRoutineHint.maxWindows))
         XCTAssertEqual(Self.int64Value(c["urgent_knock_cooldown_ms"]), EtiquettePolicy.urgentKnockCooldownMs)
+        XCTAssertEqual(Self.int64Value(c["burst_hold_min_sec"]), Int64(EtiquettePayload.minBurstHoldSec))
+        XCTAssertEqual(Self.int64Value(c["burst_hold_max_sec"]), Int64(EtiquettePayload.maxBurstHoldSec))
         XCTAssertEqual(
             Self.int64Value(c["required_chat_features_version_for_visible_message"]),
             Int64(EtiquettePayload.requiredChatFeaturesVersionValue)

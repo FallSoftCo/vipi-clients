@@ -208,7 +208,8 @@ enum GroupsV2BroadcastCodec: Sendable {
         try store.saveMessageInTransaction(message)
         try recordHeldGroupMessageIfNeededInTransaction(
             existed: existed, groupID: group.id, messageID: message.id,
-            heldUntilMs: etiquetteOutcome.heldUntilMs, vault: store.vault, nowMs: nowMs)
+            heldUntilMs: etiquetteOutcome.heldUntilMs, isBurstHold: etiquetteOutcome.isBurstHold,
+            vault: store.vault, nowMs: nowMs)
         if let reaction = message.features?.reaction {
             let target = try store.messageInTransaction(group.id, id: reaction.message_id)
             let known =
@@ -279,7 +280,7 @@ enum GroupsV2BroadcastCodec: Sendable {
         store: GroupsStore,
         isNonTimeline: Bool,
         nowMs: Int64
-    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool) {
+    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool, isBurstHold: Bool) {
         let decoded = payload.etiquetteJSON.map {
             EtiquettePayload.decodeWire(
                 json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
@@ -292,12 +293,12 @@ enum GroupsV2BroadcastCodec: Sendable {
             : (parsed?.mode == .silent)
         guard !isNonTimeline, item.sender_id != store.vault.account else {
             let nonTimelineSilent = isNonTimeline || (parsed != nil ? parsed?.mode == .silent : fallbackTransportSilent)
-            return (parsed, nil, nonTimelineSilent)
+            return (parsed, nil, nonTimelineSilent, false)
         }
         let resolution = try EtiquetteHoldStore.resolveIncomingGroupV2InTransaction(
             store.vault, groupID: groupID, sender: item.sender_id, etiquette: parsed,
             transportSilent: fallbackTransportSilent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
-        return (parsed, resolution.heldReleaseAtMs, resolution.isSilent)
+        return (parsed, resolution.heldReleaseAtMs, resolution.isSilent, resolution.isBurstHold)
     }
 
     private static func recordHeldGroupMessageIfNeededInTransaction(
@@ -305,12 +306,13 @@ enum GroupsV2BroadcastCodec: Sendable {
         groupID: UUID,
         messageID: UUID,
         heldUntilMs: Int64?,
+        isBurstHold: Bool,
         vault: MessageVault,
         nowMs: Int64
     ) throws {
         guard !existed, let releaseAt = heldUntilMs else { return }
         _ = try EtiquetteHoldStore.recordHeldInTransaction(
             vault, scope: .group, targetID: groupID,
-            messageID: messageID, releaseAtMs: releaseAt, nowMs: nowMs)
+            messageID: messageID, releaseAtMs: releaseAt, nowMs: nowMs, isBurstHold: isBurstHold)
     }
 }

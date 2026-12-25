@@ -256,6 +256,13 @@ internal fun PeerQuietHoursWhisperPill(
                             is24Hour,
                         ),
                     )
+                armedSelection is EtiquetteSendSelection.HoldBurst ->
+                    stringResource(
+                        R.string.etiquette_whisper_armed_hold_burst,
+                        co.fallsoft.vipi.etiquette.HoldBurstCoalescer.clampHoldSeconds(
+                            armedSelection.holdSeconds
+                        ),
+                    )
                 armedSelection is EtiquetteSendSelection.SilentNow ->
                     stringResource(R.string.send_quietly_armed)
                 whisper.reason == "peer_routine_downtime" ->

@@ -208,8 +208,14 @@ extension ArabicGrammarEngine {
         let clitics = [p.prc3, p.prc2, p.prc1, p.prc0, enc0].filter { $0 != "0" }.count
         base -= Double(clitics) * 0.35
         base += cliticPenalty(p: p, pos: pos, vox: vox, bw: bw, hasVoc: !tok.userDiacSkeleton.isEmpty)
+        let diacScalars = Array(wordDiac.unicodeScalars)
+        let endsWithFathatan =
+            diacScalars.last == "\u{064B}"
+            || (diacScalars.count >= 2
+                && diacScalars[diacScalars.count - 2] == "\u{064B}"
+                && diacScalars.last == "\u{0627}")
         if tok.cleanUnfolded.hasSuffix("ا") && ["noun", "adj", "adv"].contains(pos) && cas == "a" && stt == "i"
-            && (wordDiac.hasSuffix("\u{064B}") || wordDiac.hasSuffix("\u{064B}ا"))
+            && endsWithFathatan
         {
             base += 1.4
         }
@@ -251,7 +257,7 @@ extension ArabicGrammarEngine {
             guard pos == wantPos, lemmaNorm == ArabicGrammarNormalizer.normAr(wantLem) else { continue }
             if userUnfolded.hasPrefix("إ"), let firstScalar, firstScalar != "إ", firstScalar != "ٱ" { continue }
             if userUnfolded.hasPrefix("أ"), let firstScalar, firstScalar != "أ", firstScalar != "ٱ" { continue }
-            if wantLem.contains("\u{0670}") && !wordDiac.contains("لَٰكِ") { continue }
+            if wantLem.unicodeScalars.contains("\u{0670}") && !wordDiac.contains("لَٰكِ") { continue }
             return bonus
         }
         return 0

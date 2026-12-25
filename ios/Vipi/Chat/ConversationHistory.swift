@@ -179,7 +179,7 @@ final class ConversationHistory: @unchecked Sendable {
     static func record(
         _ vault: MessageVault, kind: String, id: UUID, peer: UUID, createdAt: Int64,
         unread: Bool = false, serverAcceptedAtMs: Int64? = nil, silent: Bool = false,
-        heldReleaseAtMs: Int64? = nil, nowMs: Int64? = nil
+        heldReleaseAtMs: Int64? = nil, nowMs: Int64? = nil, isBurstHold: Bool = false
     ) throws {
         let key = index(peer: peer, createdAt: createdAt, id: id), peerKey = peer.uuidString.lowercased()
         if kind == "incoming" {
@@ -205,7 +205,7 @@ final class ConversationHistory: @unchecked Sendable {
             if let releaseAt = heldReleaseAtMs, releaseAt > effectiveNow {
                 _ = try EtiquetteHoldStore.recordHeldInTransaction(
                     vault, scope: .direct, targetID: peer, messageID: id,
-                    releaseAtMs: releaseAt, nowMs: effectiveNow)
+                    releaseAtMs: releaseAt, nowMs: effectiveNow, isBurstHold: isBurstHold)
             } else {
                 summary.unread += 1
                 var prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)

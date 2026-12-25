@@ -9,6 +9,7 @@ import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.etiquette.PushWakeNotificationMetadata
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -47,15 +48,12 @@ class VipiMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         if (!shouldHandlePushData(message.data)) return
         val urgency = message.data["urgency"]
+        val wakeMeta = PushWakeNotificationMetadata.parse(message.data)
         val isSkdmSync = message.data["kind"] == "skdm_sync" || urgency == "skdm_sync"
-        val isWakeV1 =
-            message.data["kind"] in setOf("wake-v1", "deferred_wake") ||
-                message.data["wake_version"] == "wake-v1" ||
-                urgency in setOf("wake-v1", "deferred_wake")
         val effectiveUrgency =
             when {
                 isSkdmSync -> "skdm_sync"
-                isWakeV1 -> "wake-v1"
+                wakeMeta.isWakeV1 -> "wake-v1"
                 else -> urgency
             }
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -137,9 +135,10 @@ class VipiMessagingService : FirebaseMessagingService() {
             if (isUrgentPush(urgency)) FAST_PATH_TIMEOUT_MS else NORMAL_FAST_PATH_TIMEOUT_MS
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
-            if (data["kind"] in setOf("skdm_sync", "wake-v1", "deferred_wake")) return true
-            if (data["wake_version"] == "wake-v1") return true
-            if (data["kind"] != "inbox_changed") return false
+            if (data["kind"] == "skdm_sync") return true
+            val wakeMeta = PushWakeNotificationMetadata.parse(data)
+            if (wakeMeta.isWakeV1) return true
+            if (!wakeMeta.isInboxChanged) return false
             val urgency = data["urgency"]
             return urgency == null || urgency in ALLOWED_URGENCIES
         }

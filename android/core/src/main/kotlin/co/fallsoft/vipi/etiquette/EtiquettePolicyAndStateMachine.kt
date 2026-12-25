@@ -72,6 +72,12 @@ data class EtiquettePolicyInput(
     val senderDeliverAtMs: Long? = null,
     val isRepeatedBurst: Boolean = false,
     val allowCustomSound: Boolean = true,
+    val senderBurstHoldSec: Int? = null,
+    val existingBurstStartedAtMs: Long? = null,
+    val existingBurstFireAtMs: Long? = null,
+    val existingBurstCapAtMs: Long? = null,
+    val receiverEtiquetteMode: GroupEtiquettePreferenceMode = GroupEtiquettePreferenceMode.DEFAULT,
+    val receiverBurstHoldSec: Int? = null,
 )
 
 /** Authoritative decision returned by [EtiquettePolicy.resolve]. */
@@ -130,9 +136,14 @@ object EtiquettePolicy {
         if (input.contactOverride == ContactEtiquetteOverride.QUIET) {
             return quietDecision(EtiquetteDecisionAction.SILENT, "contact_override_quiet")
         }
+        if (input.receiverEtiquetteMode == GroupEtiquettePreferenceMode.SILENT) {
+            return quietDecision(EtiquetteDecisionAction.SILENT, "receiver_etiquette_silent")
+        }
 
         val senderTaggedHold =
-            input.senderMode == EtiquetteMode.SILENT || input.senderMode == EtiquetteMode.DEFER
+            input.senderMode == EtiquetteMode.SILENT ||
+                input.senderMode == EtiquetteMode.DEFER ||
+                input.senderMode == EtiquetteMode.HOLD_BURST
         val resolvedSound =
             when {
                 input.isRepeatedBurst -> EtiquetteSoundDecision.NONE
@@ -170,6 +181,12 @@ object EtiquettePolicy {
                 clampedSenderDefer > input.nowMs
         ) {
             return resolveOpenReceiverSenderDefer(input, clampedSenderDefer)
+        }
+        if (
+            input.senderMode == EtiquetteMode.HOLD_BURST ||
+                input.receiverEtiquetteMode == GroupEtiquettePreferenceMode.HOLD_BURST
+        ) {
+            return resolveHoldBurstDecision(input, isVipSenderOverride = false)
         }
         return EtiquettePolicyDecision(
             action = EtiquetteDecisionAction.NORMAL,
@@ -244,10 +261,15 @@ object EtiquettePolicy {
                 routineHoldEndNow
             }
         val reason =
-            if (input.senderMode == EtiquetteMode.DEFER) {
-                "sender_defer_extended_by_receiver_routine"
-            } else {
-                "receiver_routine_hold"
+            when (input.senderMode) {
+                EtiquetteMode.DEFER -> "sender_defer_extended_by_receiver_routine"
+                EtiquetteMode.HOLD_BURST -> "hold_burst_extended_by_receiver_routine"
+                else ->
+                    if (input.receiverEtiquetteMode == GroupEtiquettePreferenceMode.HOLD_BURST) {
+                        "hold_burst_extended_by_receiver_routine"
+                    } else {
+                        "receiver_routine_hold"
+                    }
             }
         return EtiquettePolicyDecision(
             action = EtiquetteDecisionAction.DEFER,
@@ -318,6 +340,9 @@ object EtiquettePolicy {
                 senderSeesHoldStatus = true,
             )
         }
+        if (input.senderMode == EtiquetteMode.HOLD_BURST) {
+            return resolveHoldBurstDecision(input, isVipSenderOverride = true)
+        }
         if (input.senderMode == EtiquetteMode.URGENT_KNOCK) {
             val granted =
                 isUrgentKnockEligible(
@@ -380,6 +405,63 @@ object EtiquettePolicy {
             isUrgentKnock = false,
             recordUrgentKnockAtMs = null,
             senderSeesHoldStatus = false,
+        )
+    }
+
+    private fun resolveHoldBurstDecision(
+        input: EtiquettePolicyInput,
+        isVipSenderOverride: Boolean,
+    ): EtiquettePolicyDecision {
+        val sHold =
+            if (input.senderMode == EtiquetteMode.HOLD_BURST) {
+                HoldBurstCoalescer.clampHoldSeconds(input.senderBurstHoldSec)
+            } else 0
+        val rHold =
+            if (input.receiverEtiquetteMode == GroupEtiquettePreferenceMode.HOLD_BURST) {
+                HoldBurstCoalescer.clampHoldSeconds(input.receiverBurstHoldSec)
+            } else 0
+        val effectiveHoldSec =
+            HoldBurstCoalescer.clampHoldSeconds(max(sHold, rHold).takeIf { it > 0 })
+        val existingWindow =
+            if (
+                input.existingBurstStartedAtMs != null &&
+                    input.existingBurstFireAtMs != null &&
+                    input.existingBurstCapAtMs != null
+            ) {
+                HoldBurstWindowState(
+                    burstStartedAtMs = input.existingBurstStartedAtMs,
+                    burstCapAtMs = input.existingBurstCapAtMs,
+                    fireAtMs = input.existingBurstFireAtMs,
+                    holdSeconds = effectiveHoldSec,
+                    messageIds = emptyList(),
+                )
+            } else {
+                null
+            }
+        val step =
+            HoldBurstCoalescer.scheduleOrCoalesce(
+                existing = existingWindow,
+                messageId = "policy-eval",
+                nowMs = input.nowMs,
+                requestedHoldSec = effectiveHoldSec,
+                receiverSchedule = if (isVipSenderOverride) null else input.receiverSchedule,
+            )
+        val reason =
+            when {
+                isVipSenderOverride -> "vip_sender_hold_burst"
+                step.overriddenByQuietWindow -> "hold_burst_extended_by_receiver_routine"
+                input.senderMode == EtiquetteMode.HOLD_BURST -> "sender_hold_burst"
+                else -> "receiver_hold_burst"
+            }
+        return EtiquettePolicyDecision(
+            action = EtiquetteDecisionAction.DEFER,
+            reason = reason,
+            deliverAlertAtMs = step.releaseAtMs,
+            sound = EtiquetteSoundDecision.NONE,
+            interruption = EtiquetteInterruptionLevel.PASSIVE,
+            isUrgentKnock = false,
+            recordUrgentKnockAtMs = null,
+            senderSeesHoldStatus = input.senderMode == EtiquetteMode.HOLD_BURST,
         )
     }
 

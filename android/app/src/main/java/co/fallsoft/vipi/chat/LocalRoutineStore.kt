@@ -3,6 +3,8 @@ package co.fallsoft.vipi.chat
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
 import co.fallsoft.vipi.etiquette.EtiquetteTrustContext
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
 import co.fallsoft.vipi.etiquette.LocalRoutineBlock
 import co.fallsoft.vipi.etiquette.LocalRoutineEngine
 import co.fallsoft.vipi.etiquette.LocalRoutineException
@@ -40,6 +42,7 @@ internal data class LocalRoutineConfig(
     val schedule: LocalRoutineSchedule,
     val revision: Long,
     val globalUrgentKnockEnabled: Boolean = false,
+    val deviceEtiquette: GroupEtiquettePreference = GroupEtiquettePreference.DEFAULT,
 )
 
 internal data class ContactEtiquettePolicyRecord(
@@ -141,6 +144,7 @@ internal object LocalRoutineStore {
                 revision = nextRev,
                 globalUrgentKnockEnabled =
                     globalUrgentKnockEnabled ?: existing.globalUrgentKnockEnabled,
+                deviceEtiquette = existing.deviceEtiquette,
             )
         writeConfigInTransaction(vault, updated)
         purgeExpiredTombstonesInTransaction(vault, nowMs)
@@ -239,7 +243,25 @@ internal object LocalRoutineStore {
         travel
     }
 
-    fun buildServerQuietWindowPayload(window: ServerQuietWindow): JSONObject {
+    fun setDeviceEtiquettePreference(
+        vault: VaultStore,
+        preference: GroupEtiquettePreference,
+        nowMs: Long = System.currentTimeMillis(),
+        currentZoneId: String = ZoneId.systemDefault().id,
+    ): Pair<LocalRoutineConfig, ServerQuietWindow> = vault.transaction {
+        val current = readConfigInTransaction(vault, currentZoneId)
+        val normalized = preference.normalized()
+        val updated = current.copy(deviceEtiquette = normalized)
+        writeConfigInTransaction(vault, updated)
+        purgeExpiredTombstonesInTransaction(vault, nowMs)
+        updated to LocalRoutineEngine.deriveServerQuietWindow(updated.schedule, nowMs)
+    }
+
+    fun buildServerQuietWindowPayload(
+        window: ServerQuietWindow,
+        deviceEtiquette: GroupEtiquettePreference = GroupEtiquettePreference.DEFAULT,
+        includeDefaultEtiquette: Boolean = false,
+    ): JSONObject {
         val arr = JSONArray()
         for (block in window.blocksUtc) {
             arr.put(
@@ -248,16 +270,36 @@ internal object LocalRoutineStore {
                     .put("end_utc_min", block.endUtcMin)
             )
         }
-        return JSONObject().put("enabled", window.enabled).put("blocks_utc", arr)
+        val normalized = deviceEtiquette.normalized()
+        return JSONObject().put("enabled", window.enabled).put("blocks_utc", arr).also { body ->
+            if (
+                includeDefaultEtiquette || normalized.mode != GroupEtiquettePreferenceMode.DEFAULT
+            ) {
+                body.put("etiquette_mode", normalized.mode.wireName)
+                if (normalized.mode == GroupEtiquettePreferenceMode.HOLD_BURST) {
+                    normalized.effectiveBurstHoldSeconds?.let {
+                        body.put("burst_hold_seconds", it)
+                    }
+                }
+            }
+        }
     }
 
     suspend fun pushQuietWindowToServer(
         session: ChatSession,
         window: ServerQuietWindow,
+        deviceEtiquette: GroupEtiquettePreference? = null,
+        includeDefaultEtiquette: Boolean = false,
     ): Boolean {
         if (session.isGuest) return true
         val device = session.eventDevice() ?: return true
-        val payload = buildServerQuietWindowPayload(window)
+        val resolvedEtiquette = deviceEtiquette ?: session.localRoutineConfig().deviceEtiquette
+        val payload =
+            buildServerQuietWindowPayload(
+                window = window,
+                deviceEtiquette = resolvedEtiquette,
+                includeDefaultEtiquette = includeDefaultEtiquette,
+            )
         return try {
             session.sessionRequest("PUT", "/v1/devices/quiet-window", payload, device)
             true
@@ -268,6 +310,27 @@ internal object LocalRoutineStore {
         } catch (_: Exception) {
             false
         }
+    }
+
+    suspend fun syncSessionDeviceEtiquette(
+        session: ChatSession,
+        preference: GroupEtiquettePreference,
+    ): Boolean {
+        val store = session.sessionVault ?: return false
+        val nowMs = session.effectiveServerNowMs
+        val (saved, window) =
+            session.vaultWork.run { setDeviceEtiquettePreference(store, preference, nowMs = nowMs) }
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.isSessionClosed && session.sessionVault === store) {
+                session.applyCachedRoutineConfig(saved)
+            }
+        }
+        return pushQuietWindowToServer(
+            session = session,
+            window = window,
+            deviceEtiquette = saved.deviceEtiquette,
+            includeDefaultEtiquette = true,
+        )
     }
 
     suspend fun saveSessionScheduleAsync(
@@ -703,7 +766,11 @@ internal object LocalRoutineStore {
                 .put("share_routine_hint", config.schedule.shareRoutineHint)
                 .put("server_quiet_window_enabled", config.schedule.serverQuietWindowEnabled)
                 .put("global_urgent_knock_enabled", config.globalUrgentKnockEnabled)
+                .put("device_etiquette_mode", config.deviceEtiquette.mode.wireName)
                 .put("blocks", blocksArr)
+        config.deviceEtiquette.effectiveBurstHoldSeconds?.let {
+            obj.put("device_burst_hold_seconds", it)
+        }
         config.schedule.exception?.let { exc ->
             obj.put(
                 "exception",
@@ -753,6 +820,15 @@ internal object LocalRoutineStore {
                     LocalRoutineException(eKind, eZone, eVibe, exp)
                 } else null
             }
+        val rawDeviceHold =
+            if (obj.has("device_burst_hold_seconds") && !obj.isNull("device_burst_hold_seconds")) {
+                obj.optInt("device_burst_hold_seconds", 0).takeIf { it > 0 }
+            } else null
+        val deviceEtiquette =
+            GroupEtiquettePreference.fromWire(
+                obj.optString("device_etiquette_mode", "default"),
+                rawDeviceHold,
+            )
         return LocalRoutineConfig(
             schedule =
                 LocalRoutineSchedule(
@@ -764,6 +840,7 @@ internal object LocalRoutineStore {
                 ),
             revision = obj.optLong("revision", 0L),
             globalUrgentKnockEnabled = obj.optBoolean("global_urgent_knock_enabled", false),
+            deviceEtiquette = deviceEtiquette,
         )
     }
 }

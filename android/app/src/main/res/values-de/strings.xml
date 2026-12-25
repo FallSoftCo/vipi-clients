@@ -1908,4 +1908,15 @@
     <string name="horizon_parcel_next_card">Nächste Karte</string>
     <string name="horizon_parcel_done_action">Fertig</string>
     <string name="horizon_parcel_archived_note">Still in „Ich“ und im Atlas archiviert</string>
+    <string name="group_etiquette_title">Hinweis-Rhythmus</string>
+    <string name="group_etiquette_mode_default">Standard</string>
+    <string name="group_etiquette_mode_next_open">Nächstes Zeitfenster</string>
+    <string name="group_etiquette_mode_hold_burst">Schnelle Antworten bündeln</string>
+    <string name="group_etiquette_mode_silent">Lautlos</string>
+    <string name="group_etiquette_burst_window_label">Warten vor Hinweis</string>
+    <string name="group_etiquette_burst_seconds">%1$d s</string>
+    <string name="etiquette_row_hold_burst">Schnelle Nachrichten bündeln</string>
+    <string name="etiquette_row_hold_burst_sub">Wartet 90 Sekunden und sendet einen ruhigen Hinweis</string>
+    <string name="etiquette_status_hold_burst">Gebündelt (%1$d s)</string>
+    <string name="etiquette_whisper_armed_hold_burst">Hinweise werden gebündelt (%1$d s)</string>
 </resources>

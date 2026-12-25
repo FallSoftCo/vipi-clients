@@ -1908,4 +1908,15 @@
     <string name="horizon_parcel_next_card">Kadi inayofuata</string>
     <string name="horizon_parcel_done_action">Tayari</string>
     <string name="horizon_parcel_archived_note">Imehifadhiwa kimya katika Mimi na Atlasi</string>
+    <string name="group_etiquette_title">Mpangilio wa arifa</string>
+    <string name="group_etiquette_mode_default">Chaguomsingi</string>
+    <string name="group_etiquette_mode_next_open">Muda ujao wazi</string>
+    <string name="group_etiquette_mode_hold_burst">Unganisha majibu ya haraka</string>
+    <string name="group_etiquette_mode_silent">Kimya</string>
+    <string name="group_etiquette_burst_window_label">Subiri kabla ya kuarifu</string>
+    <string name="group_etiquette_burst_seconds">sek %1$d</string>
+    <string name="etiquette_row_hold_burst">Unganisha ujumbe wa haraka</string>
+    <string name="etiquette_row_hold_burst_sub">Husubiri sekunde 90 na kutuma arifa moja tulivu</string>
+    <string name="etiquette_status_hold_burst">Imeunganishwa (sek %1$d)</string>
+    <string name="etiquette_whisper_armed_hold_burst">Itaunganisha arifa (sek %1$d)</string>
 </resources>

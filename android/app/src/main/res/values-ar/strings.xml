@@ -1976,4 +1976,15 @@
     <string name="horizon_parcel_next_card">البطاقة التالية</string>
     <string name="horizon_parcel_done_action">تم</string>
     <string name="horizon_parcel_archived_note">تمت الأرشفة بهدوء في «أنا» والأطلس</string>
+    <string name="group_etiquette_title">وتيرة التنبيهات</string>
+    <string name="group_etiquette_mode_default">افتراضي</string>
+    <string name="group_etiquette_mode_next_open">الوقت المتاح التالي</string>
+    <string name="group_etiquette_mode_hold_burst">تجميع الردود السريعة</string>
+    <string name="group_etiquette_mode_silent">صامت</string>
+    <string name="group_etiquette_burst_window_label">الانتظار قبل التنبيه</string>
+    <string name="group_etiquette_burst_seconds">%1$d ث</string>
+    <string name="etiquette_row_hold_burst">تجميع الرسائل المتتالية</string>
+    <string name="etiquette_row_hold_burst_sub">ينتظر 90 ثانية ويرسل تنبيهًا واحدًا هادئًا</string>
+    <string name="etiquette_status_hold_burst">مجمّع (%1$d ث)</string>
+    <string name="etiquette_whisper_armed_hold_burst">سيتم تجميع التنبيهات (%1$d ث)</string>
 </resources>

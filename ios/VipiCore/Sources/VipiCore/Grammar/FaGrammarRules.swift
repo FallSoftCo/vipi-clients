@@ -395,8 +395,13 @@ enum FaGrammarRules {
     }
 
     static func foldFa(_ text: String) -> String {
-        let n = normFa(text).replacingOccurrences(of: zwnj, with: "").replacingOccurrences(of: "ء", with: "")
-        return V2GrammarPackHelper.collapseWhitespace(n)
+        let normed = normFa(text)
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(normed.unicodeScalars.count)
+        for sc in normed.unicodeScalars where sc != "\u{200C}" && sc != "ء" {
+            out.append(sc)
+        }
+        return V2GrammarPackHelper.collapseWhitespace(String(out))
     }
 
     static func humanFaFeats(_ feats: String) -> (features: [String: String], cards: [String], label: String) {

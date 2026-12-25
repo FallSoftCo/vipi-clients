@@ -7,6 +7,8 @@ import co.fallsoft.vipi.chat.isMediaOnlyPlaceholder
 import co.fallsoft.vipi.chat.isPhotoOnlyPlaceholder
 import co.fallsoft.vipi.chat.isVideoOnlyPlaceholder
 import co.fallsoft.vipi.chat.isVoiceOnlyPlaceholder
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
 import java.util.UUID
@@ -272,7 +274,14 @@ internal data class GroupSnapshot(
     val myRole: GroupRole? = null,
     val joinRequests: List<GroupJoinRequest> = emptyList(),
     val isCompactSummary: Boolean = false,
+    val etiquetteMode: GroupEtiquettePreferenceMode = GroupEtiquettePreferenceMode.DEFAULT,
+    val burstHoldSeconds: Int? = null,
 ) {
+    val etiquettePreference: GroupEtiquettePreference
+        get() =
+            GroupEtiquettePreference(mode = etiquetteMode, burstHoldSeconds = burstHoldSeconds)
+                .normalized()
+
     val isV2: Boolean
         get() = protocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2
 
@@ -301,7 +310,9 @@ internal data class GroupSnapshot(
             maxMembers == other.maxMembers &&
             myRole == other.myRole &&
             joinRequests == other.joinRequests &&
-            isCompactSummary == other.isCompactSummary
+            isCompactSummary == other.isCompactSummary &&
+            etiquetteMode == other.etiquetteMode &&
+            burstHoldSeconds == other.burstHoldSeconds
 
     override fun hashCode(): Int {
         var result = id.hashCode()
@@ -322,6 +333,8 @@ internal data class GroupSnapshot(
         result = 31 * result + (myRole?.hashCode() ?: 0)
         result = 31 * result + joinRequests.hashCode()
         result = 31 * result + isCompactSummary.hashCode()
+        result = 31 * result + etiquetteMode.hashCode()
+        result = 31 * result + (burstHoldSeconds ?: 0)
         return result
     }
 
@@ -376,6 +389,14 @@ internal data class GroupSnapshot(
                 }
                 if (isCompactSummary) {
                     obj.put("compact_summary", true)
+                }
+                if (etiquetteMode != GroupEtiquettePreferenceMode.DEFAULT) {
+                    obj.put("etiquette_mode", etiquetteMode.wireName)
+                    if (etiquetteMode == GroupEtiquettePreferenceMode.HOLD_BURST) {
+                        etiquettePreference.effectiveBurstHoldSeconds?.let {
+                            obj.put("burst_hold_seconds", it)
+                        }
+                    }
                 }
             }
             .also { obj ->
@@ -461,6 +482,15 @@ internal data class GroupSnapshot(
             val myRole =
                 o.optNonNullString("my_role")?.takeIf { it.isNotEmpty() }?.let(GroupRole::parse)
             val compact = !hasMembers || o.optBoolean("compact_summary", false)
+            val rawBurstHold =
+                if (o.has("burst_hold_seconds") && !o.isNull("burst_hold_seconds")) {
+                    o.optInt("burst_hold_seconds", 0).takeIf { it > 0 }
+                } else null
+            val etiquettePref =
+                GroupEtiquettePreference.fromWire(
+                    o.optNonNullString("etiquette_mode"),
+                    rawBurstHold,
+                )
             val value =
                 GroupSnapshot(
                     id = o.uuid("id"),
@@ -484,6 +514,8 @@ internal data class GroupSnapshot(
                     myRole = myRole,
                     joinRequests = joinRequests,
                     isCompactSummary = compact,
+                    etiquetteMode = etiquettePref.mode,
+                    burstHoldSeconds = etiquettePref.effectiveBurstHoldSeconds,
                 )
             value.validate()
             return value

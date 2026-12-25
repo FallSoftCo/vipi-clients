@@ -13,6 +13,8 @@ import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.DraftPersistenceDebouncer
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreference
+import co.fallsoft.vipi.etiquette.GroupEtiquettePreferenceMode
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
@@ -1140,6 +1142,21 @@ internal class GroupsSession(
             val updatedPrefs = withContext(ioDispatcher) { store.preferences(group.id) }
             put(updated)
             applyListPreferenceSnapshot(group.id, updatedPrefs)
+            true
+        } ?: false
+
+    suspend fun setGroupEtiquette(
+        group: GroupSnapshot,
+        etiquette: GroupEtiquettePreference,
+    ): Boolean =
+        perform {
+            val updated = v2.setGroupEtiquette(group, etiquette).also(::put)
+            if (updated.etiquetteMode == GroupEtiquettePreferenceMode.SILENT) {
+                withContext(ioDispatcher) {
+                    EtiquetteHoldStore.cancelConversation(store.vault, group.id, isGroup = true)
+                }
+                appContext?.let { DeferredAlertScheduler.cancelForConversation(it, group.id, true) }
+            }
             true
         } ?: false
 

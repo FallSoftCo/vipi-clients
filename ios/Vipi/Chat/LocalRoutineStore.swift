@@ -30,6 +30,7 @@ enum LocalRoutineStore {
     private static let localMaxRevisionID = "routine-hint-max-rev"
     private static let privacyKind = "privacy"
     private static let globalUrgentKnockID = "etiquette-urgent-knock"
+    private static let deviceEtiquetteID = "etiquette-device-preference"
 
     private struct LocalSnapshot: Codable, Equatable {
         let revision: Int64
@@ -167,6 +168,33 @@ enum LocalRoutineStore {
     static func setGlobalUrgentKnockEnabled(in vault: MessageVault, enabled: Bool) throws {
         try vault.transaction {
             try vault.put(privacyKind, globalUrgentKnockID, Data([enabled ? 1 : 0]))
+        }
+    }
+
+    static func deviceEtiquettePreferenceInTransaction(_ vault: MessageVault) throws -> GroupEtiquettePreference {
+        guard let bytes = try vault.get(privacyKind, deviceEtiquetteID),
+            let decoded = try? decoder.decode(GroupEtiquettePreference.self, from: bytes)
+        else {
+            return .default
+        }
+        return decoded.normalized()
+    }
+
+    static func deviceEtiquettePreference(in vault: MessageVault?) -> GroupEtiquettePreference {
+        guard let vault else { return .default }
+        return (try? vault.readTransaction { try deviceEtiquettePreferenceInTransaction(vault) }) ?? .default
+    }
+
+    static func saveDeviceEtiquettePreference(
+        in vault: MessageVault, preference: GroupEtiquettePreference
+    ) throws {
+        let normalized = preference.normalized()
+        try vault.transaction {
+            if normalized.mode == .default {
+                try vault.remove(privacyKind, deviceEtiquetteID)
+            } else {
+                try vault.put(privacyKind, deviceEtiquetteID, encoder.encode(normalized))
+            }
         }
     }
 
@@ -506,7 +534,29 @@ extension ChatSession {
         }
     }
 
-    func syncServerQuietWindow(schedule: LocalRoutineSchedule) async throws {
+    func deviceEtiquettePreference() -> GroupEtiquettePreference {
+        _ = revision
+        return LocalRoutineStore.deviceEtiquettePreference(in: vault)
+    }
+
+    func syncDeviceEtiquettePreference(_ preference: GroupEtiquettePreference) async throws {
+        guard let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let normalized = preference.normalized()
+        try LocalRoutineStore.saveDeviceEtiquettePreference(in: vault, preference: normalized)
+        revision += 1
+        let schedule = LocalRoutineStore.loadSchedule(in: vault)
+        try await syncServerQuietWindow(
+            schedule: schedule,
+            deviceEtiquette: normalized,
+            includeDefaultEtiquette: true
+        )
+    }
+
+    func syncServerQuietWindow(
+        schedule: LocalRoutineSchedule,
+        deviceEtiquette: GroupEtiquettePreference? = nil,
+        includeDefaultEtiquette: Bool = false
+    ) async throws {
         guard ready, !closed, !needsReauthentication, !isGuestAccount, let core else {
             throw ServiceFailure(status: 0, code: "device_not_ready")
         }
@@ -514,7 +564,14 @@ extension ChatSession {
         let blocks = window.blocksUtc.map {
             ["start_utc_min": $0.startUtcMin, "end_utc_min": $0.endUtcMin]
         }
-        let payload: [String: Any] = ["enabled": window.enabled, "blocks_utc": blocks]
+        let resolvedPref = (deviceEtiquette ?? LocalRoutineStore.deviceEtiquettePreference(in: vault)).normalized()
+        var payload: [String: Any] = ["enabled": window.enabled, "blocks_utc": blocks]
+        if includeDefaultEtiquette || resolvedPref.mode != .default {
+            payload["etiquette_mode"] = resolvedPref.mode.rawValue
+            if resolvedPref.mode == .holdBurst, let holdSec = resolvedPref.effectiveBurstHoldSeconds {
+                payload["burst_hold_seconds"] = holdSec
+            }
+        }
         let _: NoContentResponse = try await request(
             "PUT", "/v1/devices/quiet-window", body: body(payload), device: core.device)
     }

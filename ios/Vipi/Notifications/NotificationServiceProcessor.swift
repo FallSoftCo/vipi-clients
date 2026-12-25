@@ -184,9 +184,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
-        let rawKind = request.content.userInfo["kind"] as? String
-        let isInbox = rawKind == "inbox_changed"
-        let isWakeV1 = DeferredAlertScheduler.isWakeV1Push(request.content.userInfo)
+        let wakeMeta = DeferredAlertScheduler.wakePushMetadata(request.content.userInfo)
+        let isInbox = wakeMeta.isInboxChanged
+        let isWakeV1 = wakeMeta.isWakeV1
         let isCallUrgency = (request.content.userInfo["urgency"] as? String) == "call"
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
@@ -199,14 +199,19 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         if isWakeV1, validTicket == nil {
             // `wake-v1` server push wake without preview ticket: deliver privacy-safe generic copy
             // without opening `MessageVault` while suspended (`KB-IOS-I16.3` / `0xdead10cc`).
+            let burstCount = wakeMeta.burstCount ?? 1
+            let reason = wakeMeta.isHoldBurstWake ? "wake_v1_burst_no_vault" : "wake_v1_no_vault"
             if let display = request.content.mutableCopy() as? UNMutableNotificationContent {
                 display.title = String(localized: "Vipi")
-                display.body = String(localized: "You have a new message.")
+                display.body =
+                    burstCount >= 2
+                    ? String(localized: "\(burstCount) new messages")
+                    : String(localized: "You have a new message.")
                 display.categoryIdentifier = ""
-                logFinish(outcome: .wakeFallback, reason: "wake_v1_no_vault", decrypted: false, repeated: false)
+                logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
                 contentHandler(display)
             } else {
-                logFinish(outcome: .wakeFallback, reason: "wake_v1_no_vault", decrypted: false, repeated: false)
+                logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
                 contentHandler(request.content)
             }
             return

@@ -443,6 +443,7 @@ final class MessageJournal {
         let isSilent: Bool
         let suppressUnread: Bool
         let heldReleaseAtMs: Int64?
+        let isBurstHold: Bool
     }
 
     private func resolveIncomingEtiquetteInTransaction(
@@ -481,7 +482,8 @@ final class MessageJournal {
             etiquette: validEtiquette,
             isSilent: resolution.isSilent,
             suppressUnread: resolution.suppressUnread,
-            heldReleaseAtMs: resolution.heldReleaseAtMs
+            heldReleaseAtMs: resolution.heldReleaseAtMs,
+            isBurstHold: resolution.isBurstHold
         )
     }
 
@@ -752,7 +754,8 @@ final class MessageJournal {
             try ConversationHistory.record(
                 vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
                 unread: true, serverAcceptedAtMs: validAcceptedAtMs, silent: resolvedEtiquette.suppressUnread,
-                heldReleaseAtMs: resolvedEtiquette.heldReleaseAtMs, nowMs: now)
+                heldReleaseAtMs: resolvedEtiquette.heldReleaseAtMs, nowMs: now,
+                isBurstHold: resolvedEtiquette.isBurstHold)
             try ChatMediaDrawerStore.indexDirectMessageInTransaction(
                 vault, peer: envelope.sender, messageID: envelope.id, text: payload.text,
                 createdAt: envelope.createdAt, outgoing: false,
