@@ -197,25 +197,74 @@ def _university_hall() -> dict[str, Any]:
 
 def _town_hall() -> dict[str, Any]:
     b = BuildingCanvas("town_hall", "Town Hall", "civic", ["suburban", "urban"], "global", "office")
-    # Classical dome lantern + gentle fluttering pennant
-    b.dome(96, 56, 24, 20, "#6E9286", ribs=True)
-    b.rect(94.8, 22, 2.4, 16, "#8C7864")
-    b.poly([(97.2, 23), (114, 27), (97.2, 32)], "#C85C4E")
-    b.rect(68, 56, 56, 10, lit("#E6D8C2"), rx=1.5)
-    # Honey-sandstone civic facade + triangular pediment
-    b.two_plane_wall(28, 82, 114, 28, GROUND_Y - 82, "#DFC69E", texture="stone", seed=45)
-    b.rect(24, 78, 122, 6, lit("#EFE2CA"), rx=1.2)
-    b.poly([(46, 82), (96, 60), (146, 82)], lit("#EDE0C8"))
-    # Fluted portico columns
-    for cx in (54, 72, 90, 108, 126):
-        b.rect(cx, 84, 7.0, 68, grad=lin_grad(cx, 84, cx + 7, 84, "#FAF2E2", "#C6AE88"))
-    b.rect(42, 152, 106, 20, "#CBB492")
-    for st in range(3):
-        b.rect(48 + st * 4, 158 + st * 4, 94 - st * 8, 4.5, lit("#E4D4BA"))
-    b.arch(84, 118, 24, 34, "#5E4234")
-    b.ellipse(96, 116, 18, 20, grad=rad_grad(96, 116, 20, "#FFE598", "#F09C3A", 0.56, 0.0), is_lit=True)
-    for wx in (36, 134):
-        b.cutout_window(wx, 100, 10, 22, arched=True)
+    # Ribbed verdigris-copper classical dome on colonnaded drum arcade
+    b.rect(68, 54, 52, 16, "#DFD2BA")
+    for dx in (73, 81, 89, 97, 105, 113):
+        b.arch(dx, 56.6, 4.4, 9.6, "#3C464E")
+        b.arch(dx + 0.6, 57.4, 3.2, 8.2, "#FFE6A0", a=0.72, is_lit=True)
+    b.rect(66, 52, 56, 3.0, "#EFE2CA", rx=0.6)
+    b.dome(94, 52.0, 23.0, 20.0, "#5E8B80", ribs=True)
+    # Lantern cupola, finial mast & fluttering crimson civic pennant
+    b.rect(89.5, 29.0, 9.0, 4.8, "#EFE2CA", rx=0.5)
+    b.dome(94, 29.0, 5.2, 3.8, "#4E786E", ribs=False)
+    b.rect(93.0, 14.0, 2.0, 12.0, "#C9A252")
+    b.path("M95.0,15.0Q103.5,12.5,112.0,18.2Q103.5,21.0,95.0,22.4Z", "#C84E42")
+    # Warm honey-sandstone neoclassical civic facade + shaded return wall
+    b.two_plane_wall(28, 82, 114, 28, GROUND_Y - 82, "#DFC69E", texture="stone", plinth=False, seed=45)
+    b.cornice_dentils(24, 79, 148, 5.0, "#EFE2CA", hi="#FFF9EE", shadow_col="#2C201E", step=6.5, side_split_x=142)
+    b.eaves_shadow(28, 84, 142, 6)
+    # Deeply recessed dark portico shadow niche behind columns (glow strictly in side bays!)
+    b.rect(52, 86, 84, 66, "#5C473C")
+    for gx in (58.0, 111.0):
+        b.rect(gx, 88.0, 14.0, 62.0, grad=lin_grad(gx, 88, gx, 150, "#D48E48", "#FFE6A2", 0.22, 0.56), is_lit=True)
+    # Deep recessed arched double oak civic doors centered cleanly between inner columns
+    b.arch(81, 114, 26, 38, "#3B2822")
+    b.rect(83, 125, 22, 27, "#5C3A2B")
+    b.rect(93.4, 125, 1.2, 27, "#2E1C16")
+    b.arch(83.6, 116.4, 20.8, 9.0, grad=lin_grad(83, 116, 83, 125, "#FFF2C0", "#E89B42"), a=0.88, is_lit=True)
+    for is_l in (False, True):
+        b.beam(94, 125.0, 85, 119.5, 0.9, "#EFE2CA", is_lit=is_l)
+        b.beam(94, 125.0, 94, 116.6, 0.9, "#EFE2CA", is_lit=is_l)
+        b.beam(94, 125.0, 103, 119.5, 0.9, "#EFE2CA", is_lit=is_l)
+        b.rect(82, 124.8, 24, 1.8, "#3B2822", is_lit=is_l)
+    # 4 tapered fluted Ionic portico columns (symmetric around center doorway x=94!)
+    for cx in (54.0, 76.0, 108.0, 130.0):
+        b.poly([(cx - 3.6, 152.0), (cx + 3.6, 152.0), (cx + 2.9, 86.0), (cx - 2.9, 86.0)],
+               grad=lin_grad(cx - 3.6, 86, cx + 3.6, 152, "#FAF2E2", "#C4AC88"))
+        b.rect(cx - 1.0, 88, 0.8, 62, "#8F7A60", a=0.28)
+        b.rect(cx - 4.6, 84.0, 9.2, 2.4, "#FAF2E4", rx=0.4)
+        b.rect(cx - 4.4, 150.0, 8.8, 2.4, "#DFCEB4", rx=0.4)
+    # Sculpted classical triangular pediment with recessed tympanum & gilded civic wreath
+    b.poly([(43, 84), (94, 59), (145, 84)], grad=lin_grad(43, 59, 145, 84, "#FAF2E4", "#CBB898"))
+    b.poly([(52, 82), (94, 63), (136, 82)], "#9E8970")
+    b.ellipse(94, 75.0, 4.6, 4.6, "#D9B258")
+    b.ellipse(94, 75.0, 2.6, 2.6, "#8F7A60")
+    # Flanking arched wing windows & shaded side return arched window
+    for wx in (34, 130):
+        if wx == 34:
+            b.cutout_window(wx, 102, 12, 26, arched=True, lintel_col="#EFE2CA", sill_col="#EFE2CA")
+        else:
+            b.arch(151, 102, 11, 24, "#2B2226", a=0.52)
+            b.arch(152, 103.2, 9, 21.6, "#344656")
+            b.arch(152.8, 104.0, 7.4, 20.0, "#F4CE82", a=0.60, is_lit=True)
+            for is_l in (False, True):
+                b.rect(152, 113.6, 9, 1.0, "#CFC0A8", is_lit=is_l)
+            b.rect(150.2, 124.2, 12.6, 1.8, "#CFC0A8", rx=0.4)
+    # Broad marble civic grand staircase & flanking stone cheek pedestals
+    b.rect(28, 152, 114, 20, "#C4AE8E")
+    b.rect(142, 152, 28, 20, "#9E8A72")
+    for st in range(4):
+        sy = 152.0 + st * 5.0
+        b.rect(48.0 - st * 3.0, sy, 92.0 + st * 6.0, 4.2, "#EFE4D0" if st % 2 == 0 else "#DFD0B8", rx=0.4)
+        b.rect(48.0 - st * 3.0, sy, 92.0 + st * 6.0, 1.0, "#FFF9EE", a=0.65)
+    # Pair of bronze globe civic entrance lamp pedestals flanking grand stairs
+    for lx in (44, 144):
+        b.rect(lx - 3.6, 156, 7.2, 16, "#BFA98A", rx=0.5)
+        b.rect(lx - 4.2, 154.5, 8.4, 2.2, "#E4D4BA", rx=0.4)
+        b.rect(lx - 1.0, 148.5, 2.0, 6.2, "#2C262A")
+        b.glow_halo(lx, 145.6, 14, "#FFE6A4", "#E88E38", 0.50)
+        b.ellipse(lx, 145.6, 3.4, 3.4, "#FFF2C8")
+        b.ellipse(lx, 145.6, 3.4, 3.4, "#FFF7D8", a=0.90, is_lit=True)
     return b.to_dict()
 
 
