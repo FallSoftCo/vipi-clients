@@ -37,6 +37,7 @@ FILES = (
     "qa/protocol/etiquette-vectors-v1.json",
     "qa/protocol/groups-v2-vectors-v1.json",
     "qa/protocol/immersion-quota-vectors-v1.json",
+    "qa/protocol/mirror-avatar-vectors-v1.json",
     "qa/protocol/multilang-immersion-vectors-v1.json",
     "qa/protocol/phonemizer-vectors-v1.json",
     "qa/protocol/pronunciation-vectors-v1.json",

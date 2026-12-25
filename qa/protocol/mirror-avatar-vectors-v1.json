@@ -1,0 +1,2801 @@
+{
+  "animation_rig_cases": [
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": -2.5,
+      "expected_phase_offsets": {
+        "idle_alive": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        -2.5
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "idle_no_seed_breath_midpoint",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 2000
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_blink_line"
+      },
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        -1.9031232058949286
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "idle_no_seed_blink_active_at_2650ms",
+      "phase_seed": null,
+      "probe_bone_id": "ear_left",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 2650
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": -5,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        0.9961946980917455,
+        -0.08715574274765817,
+        0.08715574274765817,
+        0.9961946980917455,
+        -6.107047791583804,
+        5.925101731500021
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "idle_no_seed_ear_twitch_spring_at_1550ms",
+      "phase_seed": null,
+      "probe_bone_id": "ear_left",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1550
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 5.418828150443467,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 1310
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        0.9955309856143238,
+        0.09443546305161478,
+        -0.09443546305161478,
+        0.9955309856143238,
+        18.74950521303818,
+        -10.55352269974469
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "idle_phase_seed_maya_desynchronized",
+      "phase_seed": "peer-maya",
+      "probe_bone_id": "tail",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1000
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 2.634440148274712,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 1788
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        0.9989431219021659,
+        0.04596345509591803,
+        -0.04596345509591803,
+        0.9989431219021659,
+        9.018370586000163,
+        -5.866067375297007
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "idle_phase_seed_alex_desynchronized",
+      "phase_seed": "peer-alex",
+      "probe_bone_id": "tail",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1000
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "morning_coffee",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": -8,
+      "expected_phase_offsets": {
+        "morning_coffee": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc",
+        "mouth": "mouth_sip_smile",
+        "prop_hand": "matcha_cup"
+      },
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        -8
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "morning_coffee_step_hold_at_1200ms",
+      "phase_seed": null,
+      "probe_bone_id": "prop_right",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1200
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "listening_vinyl",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": -0.5069682383912806,
+      "expected_local_tx": 0,
+      "expected_local_ty": 2.8766319385259718,
+      "expected_phase_offsets": {
+        "listening_vinyl": 978
+      },
+      "expected_slot_overrides": {
+        "prop_hand": "headphones"
+      },
+      "expected_world_matrix": [
+        0.9999608543589721,
+        -0.008848149505660735,
+        0.008848149505660735,
+        0.9999608543589721,
+        -1.1098561956616795,
+        4.0141274260200674
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "listening_vinyl_groove_at_900ms",
+      "phase_seed": "peer-sam",
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 900
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "alone_time_sleepy",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": -5,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "alone_time_sleepy": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_sleepy_closed",
+        "mouth": "mouth_calm_rest",
+        "prop_hand": "crescent_moon"
+      },
+      "expected_world_matrix": [
+        0.9961946980917455,
+        -0.08889885760261133,
+        0.08715574274765817,
+        1.0161185920535805,
+        -10.494544941948359,
+        8.18811117438311
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "alone_time_sleepy_drowsy_at_2400ms",
+      "phase_seed": null,
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 2400
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "walkie_talk",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": -0.3750000000000002,
+      "expected_phase_offsets": {
+        "walkie_talk": 0
+      },
+      "expected_slot_overrides": {
+        "mouth": "mouth_talk_open"
+      },
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        -0.375
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "walkie_talk_open_viseme_at_300ms",
+      "phase_seed": null,
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 300
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "morning_coffee",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "walkie_talk",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "tickle_bounce",
+          "hold_end": false,
+          "start_ms": 100,
+          "weight": 0.75
+        }
+      ],
+      "expected_local_rot": -1.2958200244743003,
+      "expected_local_tx": 0,
+      "expected_local_ty": -0.8802361332501978,
+      "expected_phase_offsets": {
+        "idle_alive": 1310,
+        "morning_coffee": 0,
+        "tickle_bounce": 0,
+        "walkie_talk": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc",
+        "mouth": "mouth_talk_open",
+        "prop_hand": "matcha_cup"
+      },
+      "expected_world_matrix": [
+        0.9997442618015611,
+        -0.022614397954660866,
+        0.022614397954660866,
+        0.9997442618015611,
+        -2.816679652887085,
+        -7.678908191223215
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "three_layer_blend_idle_plus_coffee_plus_walkie_plus_tickle",
+      "phase_seed": "peer-maya",
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 260
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "tickle_bounce",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "tickle_bounce": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "one_shot_tickle_expired_at_600ms_contributes_zero",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 600
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "tickle_bounce",
+          "hold_end": false,
+          "start_ms": 500,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "tickle_bounce": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "one_shot_before_start_time_contributes_zero",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 200
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "ping_pong_test",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0,
+      "expected_local_tx": 15,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "ping_pong_test": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        15,
+        0
+      ],
+      "extra_ping_pong_clip": true,
+      "name": "ping_pong_playback_reverses_after_duration",
+      "phase_seed": null,
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1250
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "morning_coffee",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "tickle_bounce",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 3.5,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 0,
+        "morning_coffee": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc",
+        "mouth": "mouth_sip_smile",
+        "prop_hand": "matcha_cup"
+      },
+      "expected_world_matrix": [
+        0.9981347984218669,
+        0.06104853953485687,
+        -0.06104853953485687,
+        0.9981347984218669,
+        7.930861783393,
+        -7.5791976616169165
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "reduce_motion_true_locks_morning_coffee_to_hero_t0",
+      "phase_seed": "peer-maya",
+      "probe_bone_id": "head",
+      "reduce_motion": true,
+      "species_id": "red_fox",
+      "time_ms": 160
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "idle_alive",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "morning_coffee",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        },
+        {
+          "clip_id": "tickle_bounce",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 3.5,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "idle_alive": 0,
+        "morning_coffee": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc",
+        "mouth": "mouth_sip_smile",
+        "prop_hand": "matcha_cup"
+      },
+      "expected_world_matrix": [
+        0.9981347984218669,
+        0.06104853953485687,
+        -0.06104853953485687,
+        0.9981347984218669,
+        7.930861783393,
+        -7.5791976616169165
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "reduce_motion_true_zero_oscillation_at_t2999",
+      "phase_seed": "peer-maya",
+      "probe_bone_id": "head",
+      "reduce_motion": true,
+      "species_id": "red_fox",
+      "time_ms": 2999
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "wave_hello",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 0.5
+        }
+      ],
+      "expected_local_rot": -12,
+      "expected_local_tx": 0,
+      "expected_local_ty": 0,
+      "expected_phase_offsets": {
+        "wave_hello": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc"
+      },
+      "expected_world_matrix": [
+        0.9781476007338057,
+        -0.20791169081775931,
+        0.20791169081775931,
+        0.9781476007338057,
+        -32.08960774393396,
+        38.68777673116898
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "partial_weight_0_5_pose_blend",
+      "phase_seed": null,
+      "probe_bone_id": "arm_right",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 400
+    }
+  ],
+  "bone_kinematics_cases": [
+    {
+      "active_clips": [],
+      "custom_bones": [],
+      "custom_clip": null,
+      "expected_depth": 4,
+      "expected_error": null,
+      "expected_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "expected_transformed_point": [
+        180,
+        160
+      ],
+      "expected_valid": true,
+      "expected_world_opacity": 1,
+      "name": "rest_pose_identity_matrices",
+      "probe_point": [
+        180,
+        160
+      ],
+      "target_bone_id": "prop_right",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "wave_hello",
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "custom_bones": [],
+      "custom_clip": null,
+      "expected_depth": 4,
+      "expected_error": null,
+      "expected_matrix": [
+        0.9135454576426009,
+        -0.40673664307580015,
+        0.40673664307580015,
+        0.9135454576426009,
+        -55.43433949299458,
+        83.20193732220707
+      ],
+      "expected_transformed_point": [
+        165.9469729132856,
+        137.88570563852716
+      ],
+      "expected_valid": true,
+      "expected_world_opacity": 1,
+      "name": "wave_hello_arm_right_propagates_to_prop_right",
+      "probe_point": [
+        180,
+        140
+      ],
+      "target_bone_id": "prop_right",
+      "time_ms": 400
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "wave_hello",
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "custom_bones": [
+        {
+          "boneId": "beret_tassel",
+          "parentBoneId": "headwear",
+          "pivot": [
+            138,
+            38
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_depth": 5,
+      "expected_error": null,
+      "expected_matrix": [
+        0.9961946980917455,
+        0.08715574274765817,
+        -0.08715574274765817,
+        0.9961946980917455,
+        11.4687022304615,
+        -10.676467031260174
+      ],
+      "expected_transformed_point": [
+        149.965054106069,
+        35.57026817402664
+      ],
+      "expected_valid": true,
+      "expected_world_opacity": 1,
+      "name": "custom_child_bone_beret_tassel_inherits_head_tilt",
+      "probe_point": [
+        142,
+        34
+      ],
+      "target_bone_id": "beret_tassel",
+      "time_ms": 400
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "wave_hello",
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "custom_bones": [
+        {
+          "boneId": "b5",
+          "parentBoneId": "headwear",
+          "pivot": [
+            128,
+            60
+          ]
+        },
+        {
+          "boneId": "b6",
+          "parentBoneId": "b5",
+          "pivot": [
+            128,
+            56
+          ]
+        },
+        {
+          "boneId": "b7",
+          "parentBoneId": "b6",
+          "pivot": [
+            128,
+            52
+          ]
+        },
+        {
+          "boneId": "b8",
+          "parentBoneId": "b7",
+          "pivot": [
+            128,
+            48
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_depth": 8,
+      "expected_error": null,
+      "expected_matrix": [
+        0.9961946980917455,
+        0.08715574274765817,
+        -0.08715574274765817,
+        0.9961946980917455,
+        11.4687022304615,
+        -10.676467031260174
+      ],
+      "expected_transformed_point": [
+        135.14677090530796,
+        44.312034756476876
+      ],
+      "expected_valid": true,
+      "expected_world_opacity": 1,
+      "name": "max_bone_depth_8_accepted",
+      "probe_point": [
+        128,
+        44
+      ],
+      "target_bone_id": "b8",
+      "time_ms": 400
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "spring_test",
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "custom_bones": [],
+      "custom_clip": {
+        "boneId": "head",
+        "clipId": "spring_test",
+        "durationMs": 1000,
+        "keyframes": [
+          {
+            "e": "linear",
+            "t": 0,
+            "v": 0
+          },
+          {
+            "e": "springSoft",
+            "t": 1000,
+            "v": 10
+          }
+        ],
+        "property": "rotationDeg"
+      },
+      "expected_depth": 3,
+      "expected_error": null,
+      "expected_matrix": [
+        0.9819350101014752,
+        0.1892184873024189,
+        -0.1892184873024189,
+        0.9819350101014752,
+        26.15384810711595,
+        -21.943777647495494
+      ],
+      "expected_transformed_point": [
+        137.46092436512095,
+        76.90324949492624
+      ],
+      "expected_valid": true,
+      "expected_world_opacity": 1,
+      "name": "spring_soft_easing_overshoot_at_midpoint",
+      "probe_point": [
+        128,
+        76
+      ],
+      "target_bone_id": "head",
+      "time_ms": 400
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "b5",
+          "parentBoneId": "headwear",
+          "pivot": [
+            128,
+            60
+          ]
+        },
+        {
+          "boneId": "b6",
+          "parentBoneId": "b5",
+          "pivot": [
+            128,
+            56
+          ]
+        },
+        {
+          "boneId": "b7",
+          "parentBoneId": "b6",
+          "pivot": [
+            128,
+            52
+          ]
+        },
+        {
+          "boneId": "b8",
+          "parentBoneId": "b7",
+          "pivot": [
+            128,
+            48
+          ]
+        },
+        {
+          "boneId": "b9",
+          "parentBoneId": "b8",
+          "pivot": [
+            128,
+            44
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "bone_depth_exceeded",
+      "expected_valid": false,
+      "name": "reject_bone_depth_9_exceeded",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "self_loop",
+          "parentBoneId": "self_loop",
+          "pivot": [
+            128,
+            128
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "bone_cycle_detected",
+      "expected_valid": false,
+      "name": "reject_self_parent_cycle",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "cycle_a",
+          "parentBoneId": "cycle_b",
+          "pivot": [
+            100,
+            100
+          ]
+        },
+        {
+          "boneId": "cycle_b",
+          "parentBoneId": "cycle_a",
+          "pivot": [
+            120,
+            120
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "bone_cycle_detected",
+      "expected_valid": false,
+      "name": "reject_two_node_cycle",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "tri_a",
+          "parentBoneId": "tri_c",
+          "pivot": [
+            100,
+            100
+          ]
+        },
+        {
+          "boneId": "tri_b",
+          "parentBoneId": "tri_a",
+          "pivot": [
+            110,
+            110
+          ]
+        },
+        {
+          "boneId": "tri_c",
+          "parentBoneId": "tri_b",
+          "pivot": [
+            120,
+            120
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "bone_cycle_detected",
+      "expected_valid": false,
+      "name": "reject_three_node_cycle",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "orphan_bone",
+          "parentBoneId": "nonexistent_parent",
+          "pivot": [
+            128,
+            128
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "unknown_parent_bone",
+      "expected_valid": false,
+      "name": "reject_unknown_parent_bone",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "head",
+          "parentBoneId": "torso",
+          "pivot": [
+            128,
+            126
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "duplicate_bone_id",
+      "expected_valid": false,
+      "name": "reject_duplicate_bone_id",
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "custom_bones": [
+        {
+          "boneId": "far_bone",
+          "parentBoneId": "head",
+          "pivot": [
+            950,
+            128
+          ]
+        }
+      ],
+      "custom_clip": null,
+      "expected_error": "bone_pivot_out_of_bounds",
+      "expected_valid": false,
+      "name": "reject_out_of_bounds_bone_pivot",
+      "time_ms": 0
+    }
+  ],
+  "compact_wire_cases": [
+    {
+      "expected_canonical_json": "{\"c\":{\"a1\":\"#873852\",\"a2\":\"#F6DB8D\",\"bg\":\"slot:0\",\"fp\":\"#D96B43\"},\"fb\":{\"hw\":\"beret\"},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_round_wire\",\"hw\":\"beret\",\"ob\":\"sweater\",\"ph\":\"matcha_cup\"},\"rev\":1797319800412,\"s\":\"peer-maya\",\"sp\":\"red_fox\",\"v\":1}",
+      "expected_error": null,
+      "expected_max_bytes": 260,
+      "expected_valid": true,
+      "kind": "identity_roundtrip",
+      "name": "compact_identity_under_260_bytes_roundtrip",
+      "raw_json": "{\"c\":{\"a1\":\"#873852\",\"a2\":\"#F6DB8D\",\"bg\":\"slot:0\",\"fp\":\"#D96B43\"},\"fb\":{\"hw\":\"beret\"},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_round_wire\",\"hw\":\"beret\",\"ob\":\"sweater\",\"ph\":\"matcha_cup\"},\"rev\":1797319800412,\"s\":\"peer-maya\",\"sp\":\"red_fox\",\"v\":1}"
+    },
+    {
+      "expected_canonical_json": "{\"c\":{\"bg\":\"slot:2\",\"wing_shimmer\":\"#FFE5A6\"},\"m\":\"avatar\",\"p\":{\"hw\":\"turban\",\"shoulder_pet\":\"vp1:finch\"},\"rev\":42,\"sp\":\"barn_owl\",\"v\":1}",
+      "expected_error": null,
+      "expected_max_bytes": 260,
+      "expected_valid": true,
+      "kind": "identity_roundtrip",
+      "name": "open_custom_slot_and_tint_identity_roundtrip",
+      "raw_json": "{\"c\":{\"bg\":\"slot:2\",\"wing_shimmer\":\"#FFE5A6\"},\"m\":\"avatar\",\"p\":{\"hw\":\"turban\",\"shoulder_pet\":\"vp1:finch\"},\"rev\":42,\"sp\":\"barn_owl\",\"v\":1}"
+    },
+    {
+      "expected_error": "unsupported_version",
+      "expected_valid": false,
+      "kind": "identity_roundtrip",
+      "name": "reject_identity_unsupported_version_2",
+      "raw_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":10,\"sp\":\"red_fox\",\"v\":2}"
+    },
+    {
+      "current_revision": null,
+      "expected_update_accepted": true,
+      "expected_update_reason": "accepted_initial_identity",
+      "incoming_revision": 100,
+      "kind": "identity_revision",
+      "name": "identity_revision_initial_accepted"
+    },
+    {
+      "current_revision": 100,
+      "expected_update_accepted": true,
+      "expected_update_reason": "accepted_newer_revision",
+      "incoming_revision": 105,
+      "kind": "identity_revision",
+      "name": "identity_revision_monotone_newer_accepted"
+    },
+    {
+      "current_revision": 100,
+      "expected_update_accepted": false,
+      "expected_update_reason": "stale_revision",
+      "incoming_revision": 99,
+      "kind": "identity_revision",
+      "name": "identity_revision_stale_rejected"
+    },
+    {
+      "current_revision": 100,
+      "expected_update_accepted": false,
+      "expected_update_reason": "duplicate_revision",
+      "incoming_revision": 100,
+      "kind": "identity_revision",
+      "name": "identity_revision_duplicate_rejected"
+    },
+    {
+      "expected_canonical_json": "{\"c\":\"wave_hello\"}",
+      "expected_error": null,
+      "expected_max_bytes": 40,
+      "expected_valid": true,
+      "kind": "rig_delta",
+      "name": "rig_delta_18_byte_minimal_pose_trigger",
+      "raw_json": "{\"c\":\"wave_hello\"}"
+    },
+    {
+      "expected_canonical_json": "{\"c\":\"walkie_talk\",\"l\":2,\"w\":0.85}",
+      "expected_error": null,
+      "expected_max_bytes": 40,
+      "expected_valid": true,
+      "kind": "rig_delta",
+      "name": "rig_delta_34_byte_weighted_overlay_trigger",
+      "raw_json": "{\"c\":\"walkie_talk\",\"l\":2,\"w\":0.85}"
+    },
+    {
+      "expected_error": "weight_out_of_bounds",
+      "expected_valid": false,
+      "kind": "rig_delta",
+      "name": "reject_rig_delta_weight_above_1",
+      "raw_json": "{\"c\":\"wave_hello\",\"w\":1.5}"
+    }
+  ],
+  "constants": {
+    "canonical_slot_z": {
+      "aura_back": 15,
+      "bg_shape": 10,
+      "ears_back": 65,
+      "ears_front": 75,
+      "eyebrows": 100,
+      "eyes": 90,
+      "fx_overlay": 170,
+      "glasses": 130,
+      "hair_back": 30,
+      "hair_front": 140,
+      "head": 60,
+      "headwear": 150,
+      "markings": 80,
+      "mouth": 120,
+      "nose_muzzle": 110,
+      "outfit_base": 50,
+      "outfit_outer": 55,
+      "prop_hand": 160,
+      "tail": 25,
+      "torso": 40,
+      "wings": 28
+    },
+    "canonical_tint_roles": [
+      "fur_primary",
+      "fur_secondary",
+      "inner_ear",
+      "eye",
+      "accent_primary",
+      "accent_secondary",
+      "line_ink",
+      "bg"
+    ],
+    "local_only_vault_keys": [
+      "mirror-active-identity-v1",
+      "mirror-custom-parts-index-v1",
+      "mirror-equipped-packs-v1",
+      "mirror-gift-receipts-v1",
+      "mirror-peer-avatar-cache-v1"
+    ],
+    "local_only_vault_kinds": [
+      "mirror-identity",
+      "mirror-peer-identities",
+      "mirror-custom-parts",
+      "mirror-gift-inbox",
+      "mirror-pack-catalog"
+    ],
+    "max_bone_depth": 8,
+    "max_commands_per_part": 512,
+    "max_coordinate": 768,
+    "max_pack_bytes": 262144,
+    "max_part_bytes": 16384,
+    "max_parts_per_pack": 24,
+    "max_paths_per_part": 32,
+    "max_starter_pack_gzip_bytes": 40960,
+    "min_coordinate": -512,
+    "outer_mask_radius": 120,
+    "pack_file_extension": ".vipiavatarpack",
+    "pack_format_id": "vipi-avatar-pack-v1",
+    "pack_mime_type": "application/x-vipi-avatar-pack",
+    "pack_uti": "co.fallsoft.vipi.avatarpack",
+    "safe_portrait_radius": 104,
+    "schema_version": 1,
+    "viewbox_size": 256
+  },
+  "hygiene_cases": [
+    {
+      "expected_active_identity_nil": true,
+      "expected_remaining_pack_ids": [],
+      "expected_remaining_peer_ids": [],
+      "expected_wiped_keys": [
+        "mirror-active-identity-v1",
+        "mirror-custom-parts-index-v1",
+        "mirror-equipped-packs-v1",
+        "mirror-gift-receipts-v1",
+        "mirror-peer-avatar-cache-v1"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-custom-parts",
+        "mirror-gift-inbox",
+        "mirror-identity",
+        "mirror-pack-catalog",
+        "mirror-peer-identities"
+      ],
+      "name": "account_deletion_wipes_all_local_mirror_vault_state",
+      "peer_id": null,
+      "trigger": "account_deletion"
+    },
+    {
+      "expected_active_identity_nil": true,
+      "expected_remaining_pack_ids": [],
+      "expected_remaining_peer_ids": [],
+      "expected_wiped_keys": [
+        "mirror-active-identity-v1",
+        "mirror-custom-parts-index-v1",
+        "mirror-equipped-packs-v1",
+        "mirror-gift-receipts-v1",
+        "mirror-peer-avatar-cache-v1"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-custom-parts",
+        "mirror-gift-inbox",
+        "mirror-identity",
+        "mirror-pack-catalog",
+        "mirror-peer-identities"
+      ],
+      "name": "sign_out_wipes_all_local_mirror_vault_state",
+      "peer_id": null,
+      "trigger": "sign_out"
+    },
+    {
+      "expected_active_identity_nil": true,
+      "expected_remaining_pack_ids": [],
+      "expected_remaining_peer_ids": [],
+      "expected_wiped_keys": [
+        "mirror-active-identity-v1",
+        "mirror-custom-parts-index-v1",
+        "mirror-equipped-packs-v1",
+        "mirror-gift-receipts-v1",
+        "mirror-peer-avatar-cache-v1"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-custom-parts",
+        "mirror-gift-inbox",
+        "mirror-identity",
+        "mirror-pack-catalog",
+        "mirror-peer-identities"
+      ],
+      "name": "device_replacement_wipes_all_local_mirror_vault_state",
+      "peer_id": null,
+      "trigger": "device_replacement"
+    },
+    {
+      "expected_active_identity_nil": false,
+      "expected_remaining_pack_ids": [
+        "vpack1:community",
+        "vpack1:sam_gift"
+      ],
+      "expected_remaining_peer_ids": [
+        "peer-sam"
+      ],
+      "expected_wiped_keys": [
+        "peer:peer-maya"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-peer-identities",
+        "mirror-gift-inbox"
+      ],
+      "name": "peer_block_purges_maya_avatar_and_gift_packs_only",
+      "peer_id": "peer-maya",
+      "trigger": "peer_blocked_or_removed"
+    },
+    {
+      "expected_active_identity_nil": false,
+      "expected_remaining_pack_ids": [
+        "vpack1:community",
+        "vpack1:maya_gift"
+      ],
+      "expected_remaining_peer_ids": [
+        "peer-maya"
+      ],
+      "expected_wiped_keys": [
+        "peer:peer-sam"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-peer-identities",
+        "mirror-gift-inbox"
+      ],
+      "name": "peer_block_purges_sam_avatar_and_gift_packs_only",
+      "peer_id": "peer-sam",
+      "trigger": "peer_blocked_or_removed"
+    },
+    {
+      "expected_active_identity_nil": false,
+      "expected_remaining_pack_ids": [
+        "vpack1:community",
+        "vpack1:maya_gift",
+        "vpack1:sam_gift"
+      ],
+      "expected_remaining_peer_ids": [
+        "peer-maya",
+        "peer-sam"
+      ],
+      "expected_wiped_keys": [
+        "peer:peer-unknown"
+      ],
+      "expected_wiped_kinds": [
+        "mirror-peer-identities",
+        "mirror-gift-inbox"
+      ],
+      "name": "peer_block_unknown_peer_preserves_existing_state",
+      "peer_id": "peer-unknown",
+      "trigger": "peer_blocked_or_removed"
+    }
+  ],
+  "layer_graph_cases": [
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_fox_brush",
+        "torso_cozy_base",
+        "sweater",
+        "head_red_fox",
+        "ears_red_fox",
+        "markings_fox_cheeks",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_fox_snout",
+        "mouth_warm_smile",
+        "hair_crown_tuft"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#D96B43",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"red_fox\",\"v\":1}",
+      "name": "red_fox_default_light",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "dark",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "tuck_collar"
+      ],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_bear_pom",
+        "torso_cozy_base",
+        "hoodie",
+        "head_moon_bear",
+        "ears_moon_bear",
+        "markings_bear_crescent",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_bear_round",
+        "mouth_warm_smile"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_back",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        65,
+        80,
+        90,
+        100,
+        110,
+        120
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#4F3E52",
+        "head": "#4A3A47",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"moon_bear\",\"v\":1}",
+      "name": "moon_bear_default_dark",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "increased_contrast_light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_cat_curl",
+        "torso_cozy_base",
+        "sweater",
+        "head_calico_cat",
+        "ears_calico_cat",
+        "markings_calico_patches",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_cat_whiskers",
+        "mouth_warm_smile",
+        "hair_crown_tuft"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#F3C3C3",
+        "head": "#FFF5EA",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"calico_cat\",\"v\":1}",
+      "name": "calico_cat_high_contrast_light",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "increased_contrast_dark",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "wings_owl_folded",
+        "torso_cozy_base",
+        "kimono_collar",
+        "head_barn_owl",
+        "ears_owl_tufts",
+        "markings_owl_heart_disc",
+        "eyes_chill_round",
+        "brows_curious_tilt",
+        "muzzle_owl_beak",
+        "mouth_calm_rest"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "wings",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth"
+      ],
+      "expected_layer_zs": [
+        10,
+        28,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#434832",
+        "head": "#C69C72",
+        "outfit_base": "#64334E"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"barn_owl\",\"v\":1}",
+      "name": "barn_owl_wings_kimono_dark",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair"
+      ],
+      "expected_clipped_slots": {
+        "hair_front": [
+          "crop_top_hair"
+        ]
+      },
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_rabbit_puff",
+        "torso_cozy_base",
+        "sweater",
+        "head_lop_rabbit",
+        "ears_lop_rabbit",
+        "markings_rabbit_blush",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_rabbit_nose",
+        "mouth_warm_smile",
+        "glasses_round_wire",
+        "hair_crown_tuft",
+        "beret"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "glasses",
+        "hair_front",
+        "headwear"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#F3C3C3",
+        "head": "#EAD7C7",
+        "headwear": "#873852",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_round_wire\",\"hw\":\"beret\"},\"rev\":2,\"sp\":\"lop_rabbit\",\"v\":1}",
+      "name": "lop_rabbit_with_beret_crops_hair",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair",
+        "tuck_collar"
+      ],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_shiba_donut",
+        "torso_cozy_base",
+        "hoodie",
+        "head_shiba_inu",
+        "ears_shiba_inu",
+        "markings_shiba_urajiro",
+        "eyes_happy_arc",
+        "brows_shiba_dots",
+        "muzzle_shiba_snout",
+        "mouth_warm_smile",
+        "sunhat",
+        "lantern"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "headwear",
+        "prop_hand"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        150,
+        160
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#DF9A57",
+        "headwear": "#F6DB8D",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"hw\":\"sunhat\",\"ph\":\"lantern\"},\"rev\":2,\"sp\":\"shiba_inu\",\"v\":1}",
+      "name": "shiba_inu_with_sunhat_and_lantern",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair",
+        "tuck_collar"
+      ],
+      "expected_clipped_slots": {
+        "hair_front": [
+          "crop_top_hair"
+        ]
+      },
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_fox_brush",
+        "torso_cozy_base",
+        "sweater",
+        "head_red_fox",
+        "ears_red_fox",
+        "markings_fox_cheeks",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_fox_snout",
+        "mouth_warm_smile",
+        "hair_crown_tuft",
+        "hijab"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front",
+        "headwear"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140,
+        150
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#D96B43",
+        "headwear": "#873852",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"hw\":\"hijab\"},\"rev\":3,\"sp\":\"red_fox\",\"v\":1}",
+      "name": "red_fox_with_hijab_activates_two_masks",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "dark",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair"
+      ],
+      "expected_clipped_slots": {
+        "hair_front": [
+          "crop_top_hair"
+        ]
+      },
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_cat_curl",
+        "torso_cozy_base",
+        "sweater",
+        "head_calico_cat",
+        "ears_calico_cat",
+        "markings_calico_patches",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_cat_whiskers",
+        "mouth_warm_smile",
+        "glasses_sun_shades",
+        "hair_crown_tuft",
+        "beanie"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "glasses",
+        "hair_front",
+        "headwear"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#5E3C45",
+        "head": "#FFF5EA",
+        "headwear": "#873852",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_sun_shades\",\"hw\":\"beanie\"},\"rev\":3,\"sp\":\"calico_cat\",\"v\":1}",
+      "name": "calico_cat_with_beanie_and_shades",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair",
+        "tuck_collar"
+      ],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_bear_pom",
+        "torso_cozy_base",
+        "hoodie",
+        "head_moon_bear",
+        "ears_moon_bear",
+        "markings_bear_crescent",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_bear_round",
+        "mouth_warm_smile",
+        "turban"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_back",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "headwear"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        65,
+        80,
+        90,
+        100,
+        110,
+        120,
+        150
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#E4D4E6",
+        "head": "#4A3A47",
+        "headwear": "#64334E",
+        "outfit_base": "#64334E"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{\"a1\":\"#64334E\",\"bg\":\"#E4D4E6\"},\"m\":\"hybrid\",\"p\":{\"hw\":\"turban\"},\"rev\":4,\"sp\":\"moon_bear\",\"v\":1}",
+      "name": "moon_bear_with_turban_custom_tints",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"customBones\":[{\"boneId\":\"shoulder_perch\",\"parentBoneId\":\"torso\",\"pivot\":[172,156]}],\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"community_pack\",\"packId\":\"vpack1:ec59eccc81a5f32f0104eef51c8d17f0c766a48a825573a497503f3b3b867fbd\",\"parts\":[{\"anchorPoint\":[172,152],\"baseZIndex\":158,\"boneId\":\"shoulder_perch\",\"clipMaskIds\":[],\"name\":\"Little Finch Shoulder Pet\",\"partId\":\"vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6\",\"paths\":[{\"d\":\"M 164 156 C 164 144 180 144 180 156 Z\",\"fillRole\":\"bird_body\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":2.4}],\"slot\":\"shoulder_pet\",\"tintRoles\":{\"bird_body\":\"accent_secondary\",\"ink\":\"line_ink\"},\"zOffset\":0},{\"anchorPoint\":[128,128],\"baseZIndex\":53,\"boneId\":\"torso\",\"clipMaskIds\":[],\"name\":\"Cozy Knit Scarf\",\"partId\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"paths\":[{\"d\":\"M 98 160 Q 128 174 158 160 L 154 176 Q 128 184 102 176 Z\",\"fillRole\":\"accent_secondary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"line_ink\",\"strokeWidth\":2.6}],\"slot\":\"scarf_front\",\"tintRoles\":{},\"zOffset\":1},{\"anchorPoint\":[128,128],\"baseZIndex\":175,\"boneId\":\"head\",\"clipMaskIds\":[],\"name\":\"Starlight Halo FX\",\"partId\":\"vp1:636a73c044cc50957b0c55c739b3e96d9f0caa12b8e242100b7ad5565b154722\",\"paths\":[{\"d\":\"M 96 40 Q 128 32 160 40\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"accent_secondary\",\"strokeWidth\":2.8}],\"slot\":\"halo_fx\",\"tintRoles\":{},\"zOffset\":-2}],\"schemaVersion\":1,\"title\":\"Autumn Companion Pack\"}",
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_fox_brush",
+        "torso_cozy_base",
+        "sweater",
+        "vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780",
+        "head_red_fox",
+        "ears_red_fox",
+        "markings_fox_cheeks",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_fox_snout",
+        "mouth_warm_smile",
+        "hair_crown_tuft",
+        "vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6",
+        "vp1:636a73c044cc50957b0c55c739b3e96d9f0caa12b8e242100b7ad5565b154722"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "scarf_front",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front",
+        "shoulder_pet",
+        "halo_fx"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        54,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140,
+        158,
+        173
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#D96B43",
+        "outfit_base": "#873852",
+        "shoulder_pet": "#F6DB8D"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"halo_fx\":\"vp1:636a73c044cc50957b0c55c739b3e96d9f0caa12b8e242100b7ad5565b154722\",\"scarf_front\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"shoulder_pet\":\"vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6\"},\"rev\":5,\"sp\":\"red_fox\",\"v\":1}",
+      "name": "dynamic_custom_slots_shoulder_pet_scarf_halo",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [
+        "floating_book",
+        "quantum_cape"
+      ],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_fox_brush",
+        "torso_cozy_base",
+        "sweater",
+        "head_red_fox",
+        "ears_red_fox",
+        "markings_fox_cheeks",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_fox_snout",
+        "mouth_warm_smile",
+        "hair_crown_tuft"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#D96B43",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"floating_book\":\"vp1:missing_future_book\",\"quantum_cape\":\"vp1:missing_future_cape\"},\"rev\":6,\"sp\":\"red_fox\",\"v\":1}",
+      "name": "unknown_future_slots_degrade_gracefully",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [
+        "crop_top_hair"
+      ],
+      "expected_clipped_slots": {
+        "hair_front": [
+          "crop_top_hair"
+        ]
+      },
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {
+        "headwear": "beret"
+      },
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_rabbit_puff",
+        "torso_cozy_base",
+        "sweater",
+        "head_lop_rabbit",
+        "ears_lop_rabbit",
+        "markings_rabbit_blush",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_rabbit_nose",
+        "mouth_warm_smile",
+        "hair_crown_tuft",
+        "beret"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front",
+        "headwear"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140,
+        150
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#F3C3C3",
+        "head": "#EAD7C7",
+        "headwear": "#873852",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"fb\":{\"hw\":\"beret\"},\"m\":\"hybrid\",\"p\":{\"hw\":\"vp1:unreceived_custom_beret\"},\"rev\":7,\"sp\":\"lop_rabbit\",\"v\":1}",
+      "name": "missing_custom_part_uses_declared_fallback",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "torso_cozy_base",
+        "sweater",
+        "head_red_fox",
+        "ears_red_fox",
+        "eyes_warm_almond",
+        "brows_soft_arc",
+        "muzzle_fox_snout",
+        "mouth_warm_smile",
+        "hair_crown_tuft"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front"
+      ],
+      "expected_layer_zs": [
+        10,
+        40,
+        50,
+        60,
+        75,
+        90,
+        100,
+        110,
+        120,
+        140
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#FAD2AF",
+        "head": "#D96B43",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"mk\":\"none\",\"tl\":\"none\"},\"rev\":8,\"sp\":\"red_fox\",\"v\":1}",
+      "name": "sentinel_none_removes_optional_tail_and_markings",
+      "reduce_motion": false,
+      "time_ms": 0
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "morning_coffee",
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "appearance": "light",
+      "custom_parts_pack_json": null,
+      "expected_active_clip_masks": [],
+      "expected_clipped_slots": {},
+      "expected_degraded_slots": [],
+      "expected_error": null,
+      "expected_fallback_slots": {},
+      "expected_layer_part_ids": [
+        "bg_guava_disc",
+        "tail_cat_curl",
+        "torso_cozy_base",
+        "sweater",
+        "head_calico_cat",
+        "ears_calico_cat",
+        "markings_calico_patches",
+        "eyes_happy_arc",
+        "brows_soft_arc",
+        "muzzle_cat_whiskers",
+        "mouth_sip_smile",
+        "hair_crown_tuft",
+        "matcha_cup"
+      ],
+      "expected_layer_slots": [
+        "bg_shape",
+        "tail",
+        "torso",
+        "outfit_base",
+        "head",
+        "ears_front",
+        "markings",
+        "eyes",
+        "eyebrows",
+        "nose_muzzle",
+        "mouth",
+        "hair_front",
+        "prop_hand"
+      ],
+      "expected_layer_zs": [
+        10,
+        25,
+        40,
+        50,
+        60,
+        75,
+        80,
+        90,
+        100,
+        110,
+        120,
+        140,
+        160
+      ],
+      "expected_sample_fills": {
+        "bg_shape": "#F3C3C3",
+        "head": "#FFF5EA",
+        "outfit_base": "#873852"
+      },
+      "expected_valid": true,
+      "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":9,\"sp\":\"calico_cat\",\"v\":1}",
+      "name": "morning_coffee_pose_equips_matcha_cup_and_sip_expression",
+      "reduce_motion": false,
+      "time_ms": 800
+    }
+  ],
+  "pack_envelope_cases": [
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": null,
+      "expected_kind": "single_part_gift",
+      "expected_pack_id": "vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857",
+      "expected_part_count": 1,
+      "expected_valid": true,
+      "is_trusted_sender": true,
+      "name": "valid_single_part_gift_mayas_beret",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"Maya's Autumn Beret\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": null,
+      "expected_kind": "full_avatar_gift",
+      "expected_pack_id": "vpack1:b0d9d243f2a913a724556a1461dad9f7a6e84260f8ef96dbcbc6ced5282deac9",
+      "expected_part_count": 2,
+      "expected_valid": true,
+      "is_trusted_sender": true,
+      "name": "valid_full_avatar_gift_alex_shiba",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"customBones\":[{\"boneId\":\"shoulder_perch\",\"parentBoneId\":\"torso\",\"pivot\":[172,156]}],\"customClips\":[{\"blendMode\":\"additive\",\"boneTracks\":[{\"boneId\":\"shoulder_perch\",\"keyframes\":[{\"easing\":\"linear\",\"timeMs\":0,\"value\":0},{\"easing\":\"easeInOutSine\",\"timeMs\":500,\"value\":-3},{\"easing\":\"easeInOutSine\",\"timeMs\":1000,\"value\":0}],\"property\":\"ty\"}],\"clipId\":\"pet_chirp\",\"durationMs\":1000,\"layer\":2,\"playbackMode\":\"loop\",\"priority\":0,\"slotOverrides\":[],\"staticHeroMs\":0,\"suppressWhenReducedMotion\":false,\"usePhaseOffset\":false}],\"format\":\"vipi-avatar-pack-v1\",\"giftedIdentity\":{\"c\":{\"a1\":\"#873852\",\"bg\":\"slot:0\"},\"fb\":{\"hw\":\"beret\"},\"m\":\"hybrid\",\"p\":{\"hw\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"shoulder_pet\":\"vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6\"},\"rev\":101,\"s\":\"friend-alex\",\"sp\":\"shiba_inu\",\"v\":1},\"kind\":\"full_avatar_gift\",\"packId\":\"vpack1:b0d9d243f2a913a724556a1461dad9f7a6e84260f8ef96dbcbc6ced5282deac9\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0},{\"anchorPoint\":[172,152],\"baseZIndex\":158,\"boneId\":\"shoulder_perch\",\"clipMaskIds\":[],\"name\":\"Little Finch Shoulder Pet\",\"partId\":\"vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6\",\"paths\":[{\"d\":\"M 164 156 C 164 144 180 144 180 156 Z\",\"fillRole\":\"bird_body\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":2.4}],\"slot\":\"shoulder_pet\",\"tintRoles\":{\"bird_body\":\"accent_secondary\",\"ink\":\"line_ink\"},\"zOffset\":0}],\"previewClipId\":\"morning_coffee\",\"schemaVersion\":1,\"title\":\"Alex's Matcha Shiba\"}"
+    },
+    {
+      "expected_deduplicated_ids": [
+        "vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780"
+      ],
+      "expected_error": null,
+      "expected_kind": "community_pack",
+      "expected_pack_id": "vpack1:9770e3b1232c87dbf79164ec362a676951ed249bd2b956fbadfb6b52bc828a44",
+      "expected_part_count": 1,
+      "expected_valid": true,
+      "is_trusted_sender": true,
+      "name": "valid_community_pack_deduplicates_parts",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"community_pack\",\"packId\":\"vpack1:9770e3b1232c87dbf79164ec362a676951ed249bd2b956fbadfb6b52bc828a44\",\"parts\":[{\"anchorPoint\":[128,128],\"baseZIndex\":53,\"boneId\":\"torso\",\"clipMaskIds\":[],\"name\":\"Cozy Knit Scarf\",\"partId\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"paths\":[{\"d\":\"M 98 160 Q 128 174 158 160 L 154 176 Q 128 184 102 176 Z\",\"fillRole\":\"accent_secondary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"line_ink\",\"strokeWidth\":2.6}],\"slot\":\"scarf_front\",\"tintRoles\":{},\"zOffset\":1},{\"anchorPoint\":[128,128],\"baseZIndex\":53,\"boneId\":\"torso\",\"clipMaskIds\":[],\"name\":\"Cozy Knit Scarf\",\"partId\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"paths\":[{\"d\":\"M 98 160 Q 128 174 158 160 L 154 176 Q 128 184 102 176 Z\",\"fillRole\":\"accent_secondary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"line_ink\",\"strokeWidth\":2.6}],\"slot\":\"scarf_front\",\"tintRoles\":{},\"zOffset\":1}],\"schemaVersion\":1,\"title\":\"Deduplicated Scarf Pack\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "untrusted_sender",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": false,
+      "name": "reject_untrusted_sender_gift",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"Maya's Autumn Beret\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "part_sha256_mismatch",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_tampered_part_path_sha256",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 75 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"Maya's Autumn Beret\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "pack_sha256_mismatch",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_tampered_pack_title_sha256",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"Tampered Pack Envelope Title\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "forbidden_url_or_reference",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_embedded_https_url",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"https://evil.example/beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"https://evil.example/beret\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "forbidden_markup_or_control_char",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_embedded_script_tag",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"<script>steal()</script>\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"<script>steal()</script>\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "custom_part_requires_vp1_sha256_id",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_non_vp1_content_addressed_part_id",
+      "pack_json": "{\"authorLabel\":\"Maya\",\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:a82e1244c1e7a2446ece68fd87f180cf7c2fc3567c4e32b89bae5c36e634f857\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"custom_beret_plain\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"previewClipId\":\"wave_hello\",\"schemaVersion\":1,\"title\":\"Maya's Autumn Beret\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "bone_cycle_detected",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_cyclic_custom_bone_in_pack",
+      "pack_json": "{\"createdAtMs\":1798000000000,\"customBones\":[{\"boneId\":\"cyc_1\",\"parentBoneId\":\"cyc_2\",\"pivot\":[100,100]},{\"boneId\":\"cyc_2\",\"parentBoneId\":\"cyc_1\",\"pivot\":[110,110]}],\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"community_pack\",\"packId\":\"vpack1:0000000000000000000000000000000000000000000000000000000000000000\",\"parts\":[{\"anchorPoint\":[128,128],\"baseZIndex\":53,\"boneId\":\"torso\",\"clipMaskIds\":[],\"name\":\"Cozy Knit Scarf\",\"partId\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"paths\":[{\"d\":\"M 98 160 Q 128 174 158 160 L 154 176 Q 128 184 102 176 Z\",\"fillRole\":\"accent_secondary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"line_ink\",\"strokeWidth\":2.6}],\"slot\":\"scarf_front\",\"tintRoles\":{},\"zOffset\":1}],\"schemaVersion\":1,\"title\":\"Cyclic Bone Pack\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "single_part_gift_requires_exactly_one_part",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_single_part_gift_with_zero_parts",
+      "pack_json": "{\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"single_part_gift\",\"packId\":\"vpack1:0000000000000000000000000000000000000000000000000000000000000000\",\"parts\":[],\"schemaVersion\":1,\"title\":\"Empty Single Gift\"}"
+    },
+    {
+      "expected_deduplicated_ids": [],
+      "expected_error": "full_avatar_gift_requires_identity",
+      "expected_kind": null,
+      "expected_pack_id": null,
+      "expected_part_count": 0,
+      "expected_valid": false,
+      "is_trusted_sender": true,
+      "name": "reject_full_avatar_gift_without_identity",
+      "pack_json": "{\"createdAtMs\":1798000000000,\"format\":\"vipi-avatar-pack-v1\",\"kind\":\"full_avatar_gift\",\"packId\":\"vpack1:0000000000000000000000000000000000000000000000000000000000000000\",\"parts\":[{\"anchorPoint\":[128,66],\"boneId\":\"headwear\",\"clipMaskIds\":[\"crop_top_hair\"],\"fallbackPartId\":\"beret\",\"name\":\"Maya's Autumn Beret\",\"partId\":\"vp1:afc008147dd4afbd32bc0057a45f87da63d4042e8bfdb73b129a76ba61588f1c\",\"paths\":[{\"d\":\"M 74 82 C 76 50 112 40 152 44 C 182 48 190 66 182 82 Q 128 72 74 82 Z\",\"fillRole\":\"primary\",\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"ink\",\"strokeWidth\":3},{\"d\":\"M 128 43 Q 133 34 140 36\",\"fillRole\":null,\"fillRule\":\"nonzero\",\"lineCap\":\"round\",\"opacity\":1,\"strokeRole\":\"trim\",\"strokeWidth\":2.8}],\"slot\":\"headwear\",\"tintRoles\":{\"ink\":\"line_ink\",\"primary\":\"accent_primary\",\"trim\":\"accent_secondary\"},\"zOffset\":0}],\"schemaVersion\":1,\"title\":\"Missing Identity Full Gift\"}"
+    }
+  ],
+  "path_sandbox_cases": [
+    {
+      "d": "M 64 78 C 68 38 112 24 148 28 Q 128 66 64 78 L 64 80 Z",
+      "expected_command_count": 5,
+      "expected_commands": [
+        {
+          "args": [
+            64,
+            78
+          ],
+          "op": "M"
+        },
+        {
+          "args": [
+            68,
+            38,
+            112,
+            24,
+            148,
+            28
+          ],
+          "op": "C"
+        },
+        {
+          "args": [
+            128,
+            66,
+            64,
+            78
+          ],
+          "op": "Q"
+        },
+        {
+          "args": [
+            64,
+            80
+          ],
+          "op": "L"
+        },
+        {
+          "args": [],
+          "op": "Z"
+        }
+      ],
+      "expected_error": null,
+      "expected_valid": true,
+      "max_commands": 512,
+      "name": "valid_abs_mlcqz_beret"
+    },
+    {
+      "d": "m 100 100 l 20 -10 q 10 10 20 0 c 5 5 10 5 15 0 z",
+      "expected_command_count": 5,
+      "expected_commands": [
+        {
+          "args": [
+            100,
+            100
+          ],
+          "op": "M"
+        },
+        {
+          "args": [
+            120,
+            90
+          ],
+          "op": "L"
+        },
+        {
+          "args": [
+            130,
+            100,
+            140,
+            90
+          ],
+          "op": "Q"
+        },
+        {
+          "args": [
+            145,
+            95,
+            150,
+            95,
+            155,
+            90
+          ],
+          "op": "C"
+        },
+        {
+          "args": [],
+          "op": "Z"
+        }
+      ],
+      "expected_error": null,
+      "expected_valid": true,
+      "max_commands": 512,
+      "name": "valid_relative_commands"
+    },
+    {
+      "d": "M 40 50 60 70 80 90 Z",
+      "expected_command_count": 4,
+      "expected_commands": [
+        {
+          "args": [
+            40,
+            50
+          ],
+          "op": "M"
+        },
+        {
+          "args": [
+            60,
+            70
+          ],
+          "op": "L"
+        },
+        {
+          "args": [
+            80,
+            90
+          ],
+          "op": "L"
+        },
+        {
+          "args": [],
+          "op": "Z"
+        }
+      ],
+      "expected_error": null,
+      "expected_valid": true,
+      "max_commands": 512,
+      "name": "valid_implicit_moveto_lineto_repeat"
+    },
+    {
+      "d": "M -512 -512 L 768 768 Z",
+      "expected_command_count": 3,
+      "expected_commands": [
+        {
+          "args": [
+            -512,
+            -512
+          ],
+          "op": "M"
+        },
+        {
+          "args": [
+            768,
+            768
+          ],
+          "op": "L"
+        },
+        {
+          "args": [],
+          "op": "Z"
+        }
+      ],
+      "expected_error": null,
+      "expected_valid": true,
+      "max_commands": 512,
+      "name": "valid_boundary_coordinates"
+    },
+    {
+      "d": "M 1.28e2 6.4e1 L 1.5e2 8.0e1",
+      "expected_command_count": 2,
+      "expected_commands": [
+        {
+          "args": [
+            128,
+            64
+          ],
+          "op": "M"
+        },
+        {
+          "args": [
+            150,
+            80
+          ],
+          "op": "L"
+        }
+      ],
+      "expected_error": null,
+      "expected_valid": true,
+      "max_commands": 512,
+      "name": "valid_scientific_notation_in_bounds"
+    },
+    {
+      "d": "M 10 10 <script>alert(1)</script>",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_markup_or_control_char",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_script_injection"
+    },
+    {
+      "d": "<svg onload=evil()><path d='M0 0'/></svg>",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_markup_or_control_char",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_svg_onload_markup"
+    },
+    {
+      "d": "M 10 10 https://evil.example/payload",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_url_or_reference",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_https_url_in_path"
+    },
+    {
+      "d": "M 10 10 url(#ext)",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_url_or_reference",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_css_url_reference"
+    },
+    {
+      "d": "M 50 50 A 25 25 0 0 1 100 100",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_path_command",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_forbidden_arc_command"
+    },
+    {
+      "d": "M 50 50 S 70 80 90 100",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_path_command",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_forbidden_smooth_cubic_s"
+    },
+    {
+      "d": "M 50 50 H 120",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "forbidden_path_command",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_forbidden_horiz_h"
+    },
+    {
+      "d": "M -512.5 0 L 10 10",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "invalid_moveto_args",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_below_min_coordinate"
+    },
+    {
+      "d": "M 0 768.25 L 10 10",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "invalid_moveto_args",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_above_max_coordinate"
+    },
+    {
+      "d": "M 600 600 l 200 0",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "coordinate_out_of_bounds",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_relative_drift_out_of_bounds"
+    },
+    {
+      "d": "L 40 40 L 80 80 Z",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "path_must_start_with_moveto",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_missing_initial_moveto"
+    },
+    {
+      "d": "M 0 0 L 1 1 L 2 2 L 3 3 Z",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "command_count_exceeded",
+      "expected_valid": false,
+      "max_commands": 4,
+      "name": "reject_command_budget_exceeded"
+    },
+    {
+      "d": "   \n\t  ",
+      "expected_command_count": 0,
+      "expected_commands": [],
+      "expected_error": "empty_path",
+      "expected_valid": false,
+      "max_commands": 512,
+      "name": "reject_empty_whitespace_path"
+    }
+  ],
+  "schema": "vipi-mirror-avatar-vectors-v1",
+  "starter_catalog_audit": {
+    "bone_count": 17,
+    "canonical_json_sha256": "99897554612fd24b0b0f0cf0bae24dde4469ba425a2b447d8b62a538a1875303",
+    "clip_count": 7,
+    "max_gzip_bytes": 40960,
+    "part_count": 61,
+    "required_clip_ids": [
+      "alone_time_sleepy",
+      "idle_alive",
+      "listening_vinyl",
+      "morning_coffee",
+      "tickle_bounce",
+      "walkie_talk",
+      "wave_hello"
+    ],
+    "required_headwear_ids": [
+      "beanie",
+      "beret",
+      "hijab",
+      "sunhat",
+      "turban"
+    ],
+    "required_outfit_ids": [
+      "hoodie",
+      "kimono_collar",
+      "sweater"
+    ],
+    "required_prop_ids": [
+      "crescent_moon",
+      "headphones",
+      "lantern",
+      "matcha_cup"
+    ],
+    "species_ids": [
+      "barn_owl",
+      "calico_cat",
+      "lop_rabbit",
+      "moon_bear",
+      "red_fox",
+      "shiba_inu"
+    ]
+  },
+  "surface_mode_cases": [
+    {
+      "expected_presentation": "profile_photo",
+      "has_identity": false,
+      "has_profile_photo": true,
+      "mode": "hybrid",
+      "name": "null_identity_with_photo",
+      "surface": "chat_list"
+    },
+    {
+      "expected_presentation": "monogram_fallback",
+      "has_identity": false,
+      "has_profile_photo": false,
+      "mode": "hybrid",
+      "name": "null_identity_no_photo",
+      "surface": "chat_list"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "avatar",
+      "name": "avatar_mode_chat_list_with_photo",
+      "surface": "chat_list"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "avatar",
+      "name": "avatar_mode_call_header",
+      "surface": "call_header"
+    },
+    {
+      "expected_presentation": "profile_photo",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "photo",
+      "name": "photo_mode_vipitown_with_photo",
+      "surface": "vipitown"
+    },
+    {
+      "expected_presentation": "monogram_fallback",
+      "has_identity": true,
+      "has_profile_photo": false,
+      "mode": "photo",
+      "name": "photo_mode_vipitown_without_photo",
+      "surface": "vipitown"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "photo",
+      "name": "photo_mode_mirror_studio_always_previews_vector",
+      "surface": "mirror_studio"
+    },
+    {
+      "expected_presentation": "profile_photo",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "hybrid",
+      "name": "hybrid_chat_list_prefers_real_photo",
+      "surface": "chat_list"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": false,
+      "mode": "hybrid",
+      "name": "hybrid_chat_list_without_photo_falls_back_to_vector",
+      "surface": "chat_list"
+    },
+    {
+      "expected_presentation": "profile_photo",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "hybrid",
+      "name": "hybrid_call_header_prefers_real_photo",
+      "surface": "call_header"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "hybrid",
+      "name": "hybrid_horizon_uses_vector_avatar",
+      "surface": "horizon"
+    },
+    {
+      "expected_presentation": "vector_avatar",
+      "has_identity": true,
+      "has_profile_photo": true,
+      "mode": "hybrid",
+      "name": "hybrid_vipitown_uses_vector_avatar",
+      "surface": "vipitown"
+    }
+  ],
+  "total_vector_count": 100,
+  "version": 1
+}
