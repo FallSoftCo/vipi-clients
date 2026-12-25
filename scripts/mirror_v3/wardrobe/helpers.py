@@ -2,10 +2,58 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+import re
+
 from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tapered_limb_d
-from ..schema import CREAM_HI, Prim, lin_grad, shift_hex
+from ..schema import CREAM_HI, GradientSpec, PartDef, Prim, lin_grad, shift_hex
 from ..species_registry import SPECIES_LIST, SpeciesSpec
 from ..species_v4_extra import NEW_V4_SPECIES
+
+_NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_CMD_WS_RE = re.compile(r"\s*([MLQCZmlqcz])\s*")
+_WS_RE = re.compile(r"\s+")
+
+
+def _fmt_tenth(match: re.Match[str]) -> str:
+    s = f"{float(match.group(0)):.1f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+def compact_d(d: str) -> str:
+    """Round SVG path coords to 0.1px (stripping .0 tails) and trim whitespace around command letters."""
+    rounded = _NUM_RE.sub(_fmt_tenth, d)
+    collapsed = _WS_RE.sub(" ", rounded).strip()
+    return _CMD_WS_RE.sub(r"\1", collapsed)
+
+
+def _round_tenth(v: float) -> float:
+    r = round(v, 1)
+    return 0.0 if r == 0.0 else r
+
+
+def compact_prim(prim: Prim) -> Prim:
+    """Compact path data and round gradient coordinates to 0.1px precision."""
+    grad: GradientSpec | None = prim.grad
+    if grad is not None:
+        grad = replace(
+            grad,
+            x0=_round_tenth(grad.x0),
+            y0=_round_tenth(grad.y0),
+            x1=_round_tenth(grad.x1),
+            y1=_round_tenth(grad.y1),
+            radius=_round_tenth(grad.radius),
+        )
+    return replace(prim, d=compact_d(prim.d), grad=grad)
+
+
+def compact_part(part: PartDef) -> PartDef:
+    """Apply lossless 0.1px path/gradient compaction across a wardrobe PartDef and all species_fits."""
+    fits = {
+        sid: replace(fit, paths=[compact_prim(p) for p in fit.paths]) if fit.paths is not None else fit
+        for sid, fit in part.species_fits.items()
+    }
+    return replace(part, paths=[compact_prim(p) for p in part.paths], species_fits=fits)
 
 ALL_SPECIES: list[SpeciesSpec] = list(SPECIES_LIST) + list(NEW_V4_SPECIES)
 V4_IDS: frozenset[str] = frozenset(s.species_id for s in NEW_V4_SPECIES)

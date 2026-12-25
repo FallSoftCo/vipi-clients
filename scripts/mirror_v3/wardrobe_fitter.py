@@ -9,6 +9,7 @@ with 0 wireframe strokes and 36/36 species fits.
 from __future__ import annotations
 
 from .schema import PartDef
+from .wardrobe.helpers import compact_part
 from .wardrobe.wave5_v3_defaults import build_wave5_overrides
 from .wardrobe.wave5b_v3_garments import build_wave5b_overrides
 
@@ -29,4 +30,4 @@ _PART_ORDER: tuple[str, ...] = (
 def build_all_wardrobe_parts() -> list[PartDef]:
     """Return all 10 core default wardrobe items in canonical z-order."""
     registry = {**build_wave5_overrides(), **build_wave5b_overrides()}
-    return [registry[pid] for pid in _PART_ORDER]
+    return [compact_part(registry[pid]) for pid in _PART_ORDER]
