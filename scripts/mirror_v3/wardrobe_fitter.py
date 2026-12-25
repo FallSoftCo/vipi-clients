@@ -6,6 +6,7 @@ from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tapere
 from .pose_frames import draw_shoe_front
 from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, rad_grad, soft_shadow
 from .species_registry import SPECIES_LIST, SpeciesSpec
+from .wardrobe.wave5_v3_defaults import build_wave5_overrides
 
 
 def _fit_beanie(s: SpeciesSpec) -> SpeciesFit:
@@ -504,7 +505,11 @@ def build_all_wardrobe_parts() -> list[PartDef]:
         ("open_book", "Hardcover Book", "prop_hand", "torso", (128, 210), _fit_open_book, []),
     ]
     parts: list[PartDef] = []
+    overrides = build_wave5_overrides()
     for pid, name, slot, bone, anchor, fitter, masks in specs:
+        if pid in overrides:
+            parts.append(overrides[pid])
+            continue
         fits = {s.species_id: fitter(s) for s in SPECIES_LIST}
         default_paths = fits["red_fox"].paths or []
         parts.append(PartDef(

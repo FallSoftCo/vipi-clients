@@ -65,7 +65,15 @@ WAVE4_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
     ("28", "canvas_tote", "Canvas Tote", {"prop_hand": "canvas_tote", "scarf": None, "headwear": None, "glasses": None}),
 ]
 
-ALL_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = WAVE1_OUTFITS + WAVE2_OUTFITS + WAVE3_OUTFITS + WAVE4_OUTFITS
+WAVE5A_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
+    ("29", "glasses_round", "Round Brass Glasses", {"glasses": "glasses_round", "headwear": None, "prop_hand": None}),
+    ("30", "beanie_knit", "Knit Cuffed Beanie", {"headwear": "beanie_knit", "glasses": None, "prop_hand": None}),
+    ("31", "beret_guava", "Guava Wool Beret", {"headwear": "beret_guava", "glasses": None, "prop_hand": None}),
+    ("32", "scarf_knit", "Ribbed Knit Scarf", {"scarf": "scarf_knit", "headwear": None, "glasses": None, "prop_hand": None}),
+    ("33", "sneakers_canvas", "Canvas Sneakers", {"shoes": "sneakers_canvas", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+]
+
+ALL_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = WAVE1_OUTFITS + WAVE2_OUTFITS + WAVE3_OUTFITS + WAVE4_OUTFITS + WAVE5A_OUTFITS
 
 ARCHETYPES: list[tuple[str, str]] = [
     ("red_fox", "Red Fox (Woodland)"),
@@ -97,6 +105,7 @@ _SLOT_ZOOM_BOX: dict[str, tuple[float, float, float, float]] = {
     "shoes": (76, 274, 180, 330),
     "headwear": (60, 20, 196, 122),
     "glasses": (68, 74, 188, 166),
+    "scarf": (64, 128, 192, 240),
     "prop_hand": (82, 108, 224, 274),
 }
 _PART_ZOOM_BOX: dict[str, tuple[float, float, float, float]] = {
@@ -346,13 +355,14 @@ def main() -> None:
     parser.add_argument("--wave2", action="store_true", help="Render Wave 2 master proof sheet")
     parser.add_argument("--wave3", action="store_true", help="Render Wave 3 master proof sheet")
     parser.add_argument("--wave4", action="store_true", help="Render Wave 4 master proof sheet")
+    parser.add_argument("--wave5a", action="store_true", help="Render Wave 5A master proof sheet")
     parser.add_argument("--check", action="store_true", help="Run telemetry gate across specified wave or all")
-    parser.add_argument("--wave", choices=["1", "2", "3", "4", "all"], default="all", help="Wave selection for --check")
+    parser.add_argument("--wave", choices=["1", "2", "3", "4", "5a", "all"], default="all", help="Wave selection for --check")
     args = parser.parse_args()
 
     catalog = build_catalog_dict()
     if args.check:
-        wmap = {"1": WAVE1_OUTFITS, "2": WAVE2_OUTFITS, "3": WAVE3_OUTFITS, "4": WAVE4_OUTFITS, "all": ALL_OUTFITS}
+        wmap = {"1": WAVE1_OUTFITS, "2": WAVE2_OUTFITS, "3": WAVE3_OUTFITS, "4": WAVE4_OUTFITS, "5a": WAVE5A_OUTFITS, "all": ALL_OUTFITS}
         sel = wmap[args.wave]
         res = check_wardrobe_telemetry(catalog, [o[1] for o in sel])
         for r in res["parts"]:
@@ -387,6 +397,12 @@ def main() -> None:
         out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave4_proof.png")
         p = render_wave_master_sheet(catalog, WAVE4_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 4 Master Proof (#22–#28 Headwear, Eyewear & Props)", out)
         print(f"Rendered Wave 4 master sheet: {p}")
+        return
+
+    if args.wave5a:
+        out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave5a_proof.png")
+        p = render_wave_master_sheet(catalog, WAVE5A_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 5A Master Proof (#29–#33 Legacy v3 Defaults)", out)
+        print(f"Rendered Wave 5A master sheet: {p}")
         return
 
     if args.outfit:
