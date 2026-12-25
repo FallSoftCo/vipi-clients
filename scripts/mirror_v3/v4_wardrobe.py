@@ -21,12 +21,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- RURAL (Wave 2 #08..#14) ---
     parts.extend(build_wave2_rural())
-    parts.append(PartDef("rubber_wellies", "Rubber Wellies", "shoes", "hips", (128, 306), [
-        Prim(d=rounded_rect_d(101, 286, 24, 26, 7), fill="#4D7A6C"),
-        Prim(d=rounded_rect_d(131, 286, 24, 26, 7), fill="#4D7A6C"),
-        *draw_shoe_front(113, 318, 13.5, 11.5, "#3E6659", sole_col="#DFAE62"),
-        *draw_shoe_front(143, 318, 13.5, 11.5, "#3E6659", sole_col="#DFAE62"),
-    ], base_z=39, biome="rural"))
     parts.append(PartDef("hiking_boots", "Hiking Boots", "shoes", "hips", (128, 306), [
         *draw_shoe_front(113, 318, 14.5, 15.0, "#7C4E38", sole_col="#3E2735", foxing_col="#DFAE62"),
         *draw_shoe_front(143, 318, 14.5, 15.0, "#7C4E38", sole_col="#3E2735", foxing_col="#DFAE62"),

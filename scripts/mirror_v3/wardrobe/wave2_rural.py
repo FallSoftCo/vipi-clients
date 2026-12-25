@@ -379,6 +379,56 @@ def fit_straw_sunhat(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def wellie_boot_front(cx: float, sole_y: float, rx: float, bone_id: str, dim: bool = False) -> list[Prim]:
+    """Lineless v6.1 glossy molded rubber Wellington rain boot (0 strokes!)."""
+    hi, mid, lo, dk = ("#538576", "#376256", "#23433A", "#1A322B") if dim else ("#649A8A", "#427365", "#2B5146", "#1D3830")
+    sole_hi, sole_lo = ("#C99A44", "#8A621E") if dim else ("#EAC06A", "#B8842E")
+    lug_col = "#362518" if dim else "#483222"
+    sw = rx * 0.84
+    top_y, y_mid, y_out = sole_y - 35.0, sole_y - 7.5, sole_y - 3.6
+    # Tapered molded shaft + glossy outer sheen + dark rim collar
+    shaft_d = (
+        f"{move(cx - sw - 0.5, top_y)} {quad(cx, top_y + 2.2, cx + sw + 0.5, top_y)} "
+        f"{cubic(cx + sw + 0.2, top_y + 12.0, cx + sw - 0.6, y_mid - 4.0, cx + rx, y_mid)} "
+        f"{line(cx - rx, y_mid)} "
+        f"{cubic(cx - sw + 0.6, y_mid - 4.0, cx - sw - 0.2, top_y + 12.0, cx - sw - 0.5, top_y)} Z"
+    )
+    toe_d = f"{move(cx - rx - 0.4, y_mid + 0.6)} {cubic(cx - rx - 0.6, y_mid - 9.0, cx + rx + 0.6, y_mid - 9.0, cx + rx + 0.4, y_mid + 0.6)} Z"
+    gloss_d = (
+        f"{move(cx - sw * 0.56, top_y + 5.0)} {cubic(cx - sw * 0.52, top_y + 14.0, cx - rx * 0.56, y_mid - 6.0, cx - rx * 0.62, y_mid - 2.0)} "
+        f"{line(cx - rx * 0.28, y_mid - 2.0)} {cubic(cx - rx * 0.24, y_mid - 6.0, cx - sw * 0.22, top_y + 14.0, cx - sw * 0.24, top_y + 5.0)} Z"
+    )
+    toe_hi = ellipse_d(cx - rx * 0.28, y_mid - 4.2, rx * 0.30, 1.9)
+    out_d = f"{move(cx - rx - 1.0, y_out)} {line(cx + rx + 1.0, y_out)} {cubic(cx + rx + 1.2, sole_y - 0.4, cx + rx - 1.0, sole_y + 0.6, cx + rx - 3.0, sole_y + 0.6)} {line(cx - rx + 3.0, sole_y + 0.6)} {cubic(cx - rx + 1.0, sole_y + 0.6, cx - rx - 1.2, sole_y - 0.4, cx - rx - 1.0, y_out)} Z"
+    return [
+        Prim(d=out_d, fill=lug_col, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - rx - 0.8, y_mid - 1.2, (rx + 0.8) * 2, 5.2, 2.2), grad=lin_grad(cx - rx, y_mid, cx + rx, sole_y, sole_hi, sole_lo), bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - sw - 1.2, top_y - 2.4, 3.8, 5.0, 1.6), fill=dk, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx + sw - 2.6, top_y - 2.4, 3.8, 5.0, 1.6), fill=dk, bone_id=bone_id),
+        Prim(d=shaft_d, grad=lin_grad(cx - sw, top_y, cx + sw, y_mid, hi, mid, lo), bone_id=bone_id),
+        Prim(d=toe_d, grad=lin_grad(cx - rx, y_mid - 8, cx + rx, y_mid, hi, mid, lo), bone_id=bone_id),
+        Prim(d=gloss_d, fill=CREAM_HI, opacity=0.28, bone_id=bone_id),
+        Prim(d=toe_hi, fill=CREAM_HI, opacity=0.32, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - sw - 1.2, top_y - 0.8, (sw + 1.2) * 2, 4.4, 2.2), fill=dk, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - 4.2, top_y + 6.4, 8.4, 4.4, 1.3), fill=CREAM_HI, opacity=0.82, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - 2.8, top_y + 7.5, 5.6, 2.2, 0.7), fill="#C9674E", bone_id=bone_id),
+    ]
+
+
+def fit_rubber_wellies(s: SpeciesSpec) -> SpeciesFit:
+    """#13 Rubber Wellies — glossy molded hunter-green rain boots with ochre lugged soles (0 strokes!)."""
+    if s.species_id in ("emperor_penguin", "tree_frog"):
+        return SpeciesFit(hidden=True)
+    cx = 128.0
+    dx = s.leg_dx + (0.5 if s.species_id in V4_IDS else 1.5)
+    rx = max(13.8, min(16.6, s.foot_rx * 0.94))
+    if s.species_id in ("atlantic_puffin", "flamingo", "kingfisher", "octopus"):
+        rx = max(14.8, rx)
+    b_l = "leg_l" if s.species_id in V4_IDS else "foot_l"
+    b_r = "leg_r" if s.species_id in V4_IDS else "foot_r"
+    return SpeciesFit(paths=[*wellie_boot_front(cx - dx, 318.0, rx, b_l, dim=True), *wellie_boot_front(cx + dx, 318.0, rx, b_r, dim=False)])
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
@@ -386,6 +436,7 @@ def build_wave2_rural() -> list[PartDef]:
         ("denim_overalls", "Denim Overalls", "outfit_base", "torso", (128, 210), 50, fit_denim_overalls),
         ("plaid_flannel", "Plaid Flannel", "outfit_base", "torso", (128, 200), 50, fit_plaid_flannel),
         ("straw_sunhat", "Straw Sunhat", "headwear", "headwear", (128, 72), 150, fit_straw_sunhat),
+        ("rubber_wellies", "Rubber Wellies", "shoes", "foot_l", (128, 306), 39, fit_rubber_wellies),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:
