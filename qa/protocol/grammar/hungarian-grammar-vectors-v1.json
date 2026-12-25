@@ -1,0 +1,867 @@
+{
+  "schema": "vipi-hungarian-grammar-vectors-v1",
+  "language": "hu",
+  "vectors": [
+    {
+      "name": "hu_cases_3way_assimilation",
+      "input": "Budapesten élek, és reggel busszal megyek munkába a barátommal.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "second_person_object_lak"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Budapesten",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "Budapest",
+          "pos": "propn",
+          "short_gloss": "Budapest",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "élek",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "él",
+          "pos": "verb",
+          "short_gloss": "live",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "és",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "és",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "reggel",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "reggel",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "busszal",
+          "start_utf16": 27,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "busz",
+          "pos": "noun",
+          "short_gloss": "bus",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "megyek",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "megy",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "munkába",
+          "start_utf16": 42,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "munka",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "barátommal",
+          "start_utf16": 52,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "barát",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "hu_possessive_stack_dative_have",
+      "input": "Péternek van egy új autója, és a barátaim a házamban várnak rám.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "dative_possession"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Péternek",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "Péter",
+          "pos": "noun",
+          "short_gloss": "Péter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "van",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "van",
+          "pos": "verb",
+          "short_gloss": "is / exists / has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "egy",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "egy",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "új",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "új",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "autója",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "autó",
+          "pos": "noun",
+          "short_gloss": "auto",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "és",
+          "start_utf16": 28,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "és",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 31,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "barátaim",
+          "start_utf16": 33,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "barát",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 42,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "házamban",
+          "start_utf16": 44,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "ház",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "várnak",
+          "start_utf16": 53,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "vár",
+          "pos": "verb",
+          "short_gloss": "wait for someone or so",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rám",
+          "start_utf16": 60,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "én",
+          "pos": "pron",
+          "short_gloss": "onto/for me",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "hu_def_vs_indef_conj_lak",
+      "input": "Olvasok egy könyvet, olvasom az üzenetet, és már nagyon várlak!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "definite_conjugation",
+        "second_person_object_lak"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Olvasok",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "olvas",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "egy",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "egy",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "könyvet",
+          "start_utf16": 12,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "könyv",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "olvasom",
+          "start_utf16": 21,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "olvas",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "az",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "az",
+          "pos": "det",
+          "short_gloss": "the / that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "üzenetet",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "üzenet",
+          "pos": "noun",
+          "short_gloss": "message",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 40,
+          "end_utf16": 41
+        },
+        {
+          "kind": "word",
+          "raw": "és",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "és",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "már",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "már",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nagyon",
+          "start_utf16": 49,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "nagyon",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "várlak",
+          "start_utf16": 56,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "vár",
+          "pos": "verb",
+          "short_gloss": "wait for someone or so",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "hu_separable_coverb_inversion",
+      "input": "Megírtam a levelet, de ő még nem jött meg az állomáshoz.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "separable_coverb"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Megírtam",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "megír",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "levelet",
+          "start_utf16": 11,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "levél",
+          "pos": "noun",
+          "short_gloss": "leaf",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "de",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "de",
+          "pos": "conj",
+          "short_gloss": "but / how…!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ő",
+          "start_utf16": 23,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "ő",
+          "pos": "pron",
+          "short_gloss": "he / she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "még",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "még",
+          "pos": "adv",
+          "short_gloss": "still / yet",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nem",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "nem",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jött",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "jön",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "meg",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "meg",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "az",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "az",
+          "pos": "det",
+          "short_gloss": "the / that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "állomáshoz",
+          "start_utf16": 45,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "állomás",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    },
+    {
+      "name": "hu_cond_potential_infinitive",
+      "input": "Szeretnék kérni egy kávét, mert most mennem kell a gyümölcsért.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Szeretnék",
+          "start_utf16": 0,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "szeret",
+          "pos": "verb",
+          "short_gloss": "love",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kérni",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "kér",
+          "pos": "verb",
+          "short_gloss": "ask",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "egy",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "egy",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kávét",
+          "start_utf16": 20,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "kávé",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "mert",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "mert",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "most",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "most",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mennem",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "megy",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kell",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "kell",
+          "pos": "verb",
+          "short_gloss": "must / is needed",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 49,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gyümölcsért",
+          "start_utf16": 51,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "gyümölcs",
+          "pos": "noun",
+          "short_gloss": "fruit",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "hu_colloquial_chat_slang_url",
+      "input": "Szia, mi újság? Hát amúgy tök jó, persze oké köszi na! https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "hu:phr:mi_ujsag",
+        "hu:phr:tok_jo"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Szia",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "szia",
+          "pos": "intj",
+          "short_gloss": "hi! / bye! (1p)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 4,
+          "end_utf16": 5
+        },
+        {
+          "kind": "word",
+          "raw": "mi",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "mi",
+          "pos": "pron",
+          "short_gloss": "we / what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "újság",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "újság",
+          "pos": "noun",
+          "short_gloss": "newness",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "Hát",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "hát",
+          "pos": "intj",
+          "short_gloss": "well… / why!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amúgy",
+          "start_utf16": 20,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "amúgy",
+          "pos": "adv",
+          "short_gloss": "by the way / anyway",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tök",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "tök",
+          "pos": "adv",
+          "short_gloss": "totally / super (slang)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jó",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "jó",
+          "pos": "adj",
+          "short_gloss": "good  -ra",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "persze",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "persze",
+          "pos": "adv",
+          "short_gloss": "of course!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "oké",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "oké",
+          "pos": "intj",
+          "short_gloss": "okay!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "köszi",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "köszi",
+          "pos": "intj",
+          "short_gloss": "thanks! (casual)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "intj",
+          "short_gloss": "well then! / hey!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 53,
+          "end_utf16": 54
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 55,
+          "end_utf16": 76
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 77,
+          "end_utf16": 79
+        }
+      ]
+    }
+  ]
+}

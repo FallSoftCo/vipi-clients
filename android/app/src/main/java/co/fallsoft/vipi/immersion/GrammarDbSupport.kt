@@ -177,10 +177,16 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
         inflCache.getOrPut("n$limit:$surf") {
             val sql =
                 when {
+                    limit >= 25 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 25"
+                    limit >= 20 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 20"
                     limit >= 18 ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
                     limit >= 16 ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                    limit >= 14 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 14"
                     else ->
                         "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
                 }

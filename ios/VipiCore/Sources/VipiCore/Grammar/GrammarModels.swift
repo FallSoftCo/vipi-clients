@@ -4,6 +4,7 @@ import Foundation
 
 public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
     case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el, cs, ro, ca, da, nb
+    case sk, hr, sr, bg, sl, `is`, sq, fi, hu, et, lt, lv, sw
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
@@ -31,8 +32,23 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         switch self {
         case .ar:
             "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
-        case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi, .nl, .pl, .uk, .sv, .el, .cs, .ro, .ca, .da, .nb:
+        case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi, .nl, .pl, .uk, .sv, .el, .cs, .ro, .ca, .da, .nb,
+            .bg, .fi, .hu, .et, .lt, .lv:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
+        case .sk:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Slovak-SNK (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .hr:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Croatian-SET (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .sr:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Serbian-SET (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .sl:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Slovenian-SSJ (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .`is`:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Icelandic-Modern (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .sq:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Albanian-STAF (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .sw:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0)"
         case .he:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Vipi Hebrew Reading Lexicon (CC BY 4.0 / CC BY-SA 4.0 / MIT)"
         case .fa:
@@ -74,6 +90,19 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .ca: "catalan-grammar-v1.sqlite"
         case .da: "danish-grammar-v1.sqlite"
         case .nb: "norwegian-grammar-v1.sqlite"
+        case .sk: "slovak-grammar-v1.sqlite"
+        case .hr: "croatian-grammar-v1.sqlite"
+        case .sr: "serbian-grammar-v1.sqlite"
+        case .bg: "bulgarian-grammar-v1.sqlite"
+        case .sl: "slovenian-grammar-v1.sqlite"
+        case .`is`: "icelandic-grammar-v1.sqlite"
+        case .sq: "albanian-grammar-v1.sqlite"
+        case .fi: "finnish-grammar-v1.sqlite"
+        case .hu: "hungarian-grammar-v1.sqlite"
+        case .et: "estonian-grammar-v1.sqlite"
+        case .lt: "lithuanian-grammar-v1.sqlite"
+        case .lv: "latvian-grammar-v1.sqlite"
+        case .sw: "swahili-grammar-v1.sqlite"
         }
     }
 }

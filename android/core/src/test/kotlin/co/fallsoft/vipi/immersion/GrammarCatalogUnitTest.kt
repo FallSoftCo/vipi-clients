@@ -32,7 +32,7 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(26, catalog.packs.size)
+        assertEquals(39, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         assertEquals(catalog.specFor("nb"), catalog.specFor("no"))
         assertEquals(catalog.specFor("nb"), catalog.specFor("nb-NO"))
@@ -250,6 +250,66 @@ class GrammarCatalogUnitTest {
         assertEquals(
             "nl",
             GrammarLanguageDetection.detectForMessage("Ik bel je morgen op.", "nl-NL", "en"),
+        )
+        assertEquals(
+            "sr",
+            GrammarLanguageDetection.detectForMessage(
+                "Хоћу да идем кући и љубав.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "bg",
+            GrammarLanguageDetection.detectForMessage(
+                "Градът е красив и книгата е на масата.",
+                "bg-BG",
+                "en",
+            ),
+        )
+        assertEquals(
+            "is",
+            GrammarLanguageDetection.detectForMessage("Mér finnst þetta flott.", null, "en"),
+        )
+        assertEquals(
+            "hu",
+            GrammarLanguageDetection.detectForMessage("Örülök, hogy ő itt van.", null, "en"),
+        )
+        assertEquals(
+            "lt",
+            GrammarLanguageDetection.detectForMessage("Važiuoju į darbą rytoj.", null, "en"),
+        )
+        assertEquals(
+            "lv",
+            GrammarLanguageDetection.detectForMessage("Es dzīvoju Rīgā.", null, "en"),
+        )
+        assertEquals(
+            "sk",
+            GrammarLanguageDetection.detectForMessage("Dobrý deň, ľúbim ťa.", null, "en"),
+        )
+        assertEquals(
+            "hr",
+            GrammarLanguageDetection.detectForMessage("Idemo u Đakovo sutra.", null, "en"),
+        )
+        assertEquals(
+            "fi",
+            GrammarLanguageDetection.detectForMessage("Asun Helsingissä talossa.", "fi-FI", "en"),
+        )
+        assertEquals(
+            "et",
+            GrammarLanguageDetection.detectForMessage("Elan Tallinnas sõbraga.", "et-EE", "en"),
+        )
+        assertEquals(
+            "sl",
+            GrammarLanguageDetection.detectForMessage("Midva sva dobra prijatelja.", "sl-SI", "en"),
+        )
+        assertEquals(
+            "sq",
+            GrammarLanguageDetection.detectForMessage("Libri i mikut është këtu.", "sq-AL", "en"),
+        )
+        assertEquals(
+            "sw",
+            GrammarLanguageDetection.detectForMessage("Ninakupenda sana rafiki.", "sw-KE", "en"),
         )
     }
 

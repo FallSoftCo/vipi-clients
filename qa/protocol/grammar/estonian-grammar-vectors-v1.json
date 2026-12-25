@@ -1,0 +1,895 @@
+{
+  "schema": "vipi-estonian-grammar-vectors-v1",
+  "language": "et",
+  "vectors": [
+    {
+      "name": "et_14cases_gradation_short_ill",
+      "input": "Elan Tallinnas, käisin poes ja lähen hommikul rongiga kooli hea sõbraga.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Elan",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "elama",
+          "pos": "verb",
+          "short_gloss": "live",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Tallinnas",
+          "start_utf16": 5,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "Tallinn",
+          "pos": "propn",
+          "short_gloss": "Tallinn",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "käisin",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "käima",
+          "pos": "verb",
+          "short_gloss": "walk",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "poes",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "pood",
+          "pos": "noun",
+          "short_gloss": "shop",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ja",
+          "start_utf16": 28,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lähen",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "minema",
+          "pos": "verb",
+          "short_gloss": "I go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hommikul",
+          "start_utf16": 37,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "hommik",
+          "pos": "noun",
+          "short_gloss": "morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rongiga",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "rong",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kooli",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "kool",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hea",
+          "start_utf16": 60,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "hea",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "/ˈheɑ̯/"
+        },
+        {
+          "kind": "word",
+          "raw": "sõbraga",
+          "start_utf16": 64,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "sõber",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "et_partitive_numbers_adessive_have",
+      "input": "Mul on täna kolm uut raamatut ja ma joon kuuma kohvi.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "adessive_possession"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mul",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "on me / I have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "on",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "olema",
+          "pos": "aux",
+          "short_gloss": "is / are / has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "täna",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "täna",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kolm",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "kolm",
+          "pos": "num",
+          "short_gloss": "three",
+          "reading": "/ˈkolm/"
+        },
+        {
+          "kind": "word",
+          "raw": "uut",
+          "start_utf16": 17,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "uus",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "raamatut",
+          "start_utf16": 21,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "raamat",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ja",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ma",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "I (short)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "joon",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "joon",
+          "pos": "noun",
+          "short_gloss": "line",
+          "reading": "/jˈoːn/"
+        },
+        {
+          "kind": "word",
+          "raw": "kuuma",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "kuum",
+          "pos": "adj",
+          "short_gloss": "hot",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kohvi",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "kohv",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 52,
+          "end_utf16": 53
+        }
+      ]
+    },
+    {
+      "name": "et_neg_ei_connegative_pole",
+      "input": "Ma ei tea veel, nad ei tulnud eile ja mul pole täna kiiret.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "et:phr:ei_tea"
+      ],
+      "constructions": [
+        "negation_ei",
+        "negation_ei",
+        "adessive_possession",
+        "negation_ei"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ma",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "I (short)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ei",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "ei",
+          "pos": "aux",
+          "short_gloss": "not (invariable)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tea",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "teadma",
+          "pos": "verb",
+          "short_gloss": "know (conneg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "veel",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "veel",
+          "pos": "adv",
+          "short_gloss": "still / yet / more",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "nad",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "nemad",
+          "pos": "pron",
+          "short_gloss": "they (short)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ei",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ei",
+          "pos": "aux",
+          "short_gloss": "not (invariable)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tulnud",
+          "start_utf16": 23,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "tulema",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eile",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "eile",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ja",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mul",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "on me / I have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pole",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "olema",
+          "pos": "aux",
+          "short_gloss": "is not / aren’t (= ei ole)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "täna",
+          "start_utf16": 47,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "täna",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kiiret",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "kiire",
+          "pos": "adj",
+          "short_gloss": "fast",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "et_ma_vs_da_infinitive_clitic",
+      "input": "Minagi tahan koju minna, aga buss tulebki ja ma pean veel töötama.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Minagi",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "I (emphatic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tahan",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "tahtma",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "koju",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "kodu",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "minna",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "minema",
+          "pos": "verb",
+          "short_gloss": "to go (-da inf.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "aga",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "aga",
+          "pos": "conj",
+          "short_gloss": "but / whereas",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "buss",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "buss",
+          "pos": "noun",
+          "short_gloss": "bus",
+          "reading": "/ˈb̥usʲː/"
+        },
+        {
+          "kind": "word",
+          "raw": "tulebki",
+          "start_utf16": 34,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "tulema",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ja",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ma",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "mina",
+          "pos": "pron",
+          "short_gloss": "I (short)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pean",
+          "start_utf16": 48,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "pidama",
+          "pos": "aux",
+          "short_gloss": "I must",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "veel",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "veel",
+          "pos": "adv",
+          "short_gloss": "still / yet / more",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "töötama",
+          "start_utf16": 58,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "töötama",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 65,
+          "end_utf16": 66
+        }
+      ]
+    },
+    {
+      "name": "et_quotative_cond_compound",
+      "input": "Kas sa saaksid aidata? Ta olevat juba raudteejaamas kohal.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "quotative_mood"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kas",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "kas",
+          "pos": "adv",
+          "short_gloss": "Q? / whether",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sa",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "sina",
+          "pos": "pron",
+          "short_gloss": "you (short 2sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "saaksid",
+          "start_utf16": 7,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "saama",
+          "pos": "verb",
+          "short_gloss": "get",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aidata",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "aitama",
+          "pos": "verb",
+          "short_gloss": "assist",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "Ta",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "tema",
+          "pos": "pron",
+          "short_gloss": "he / she (short)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "olevat",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "olema",
+          "pos": "aux",
+          "short_gloss": "reportedly is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "juba",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "juba",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "raudteejaamas",
+          "start_utf16": 38,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "raudteejaam",
+          "pos": "noun",
+          "short_gloss": "railway depot",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kohal",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "koht",
+          "pos": "noun",
+          "short_gloss": "place",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    },
+    {
+      "name": "et_spoken_chat_slang_url",
+      "input": "Tere, kuidas läheb? Noh kuule, muidu päris lahe, okei aitäh! https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "et:phr:kuidas_laheb"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tere",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "tere",
+          "pos": "intj",
+          "short_gloss": "hello / hi",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 4,
+          "end_utf16": 5
+        },
+        {
+          "kind": "word",
+          "raw": "kuidas",
+          "start_utf16": 6,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "kuidas",
+          "pos": "adv",
+          "short_gloss": "how",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "läheb",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "minema",
+          "pos": "verb",
+          "short_gloss": "goes",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "Noh",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "noh",
+          "pos": "intj",
+          "short_gloss": "well… / alright",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kuule",
+          "start_utf16": 24,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "kuulma",
+          "pos": "intj",
+          "short_gloss": "hey / listen!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 29,
+          "end_utf16": 30
+        },
+        {
+          "kind": "word",
+          "raw": "muidu",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "muidu",
+          "pos": "adv",
+          "short_gloss": "by the way / otherwise",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "päris",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "päris",
+          "pos": "adv",
+          "short_gloss": "quite / pretty",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lahe",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "lahe",
+          "pos": "adj",
+          "short_gloss": "cool / awesome",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 47,
+          "end_utf16": 48
+        },
+        {
+          "kind": "word",
+          "raw": "okei",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "okei",
+          "pos": "intj",
+          "short_gloss": "okay",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aitäh",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "aitäh",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 59,
+          "end_utf16": 60
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 61,
+          "end_utf16": 82
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 83,
+          "end_utf16": 85
+        }
+      ]
+    }
+  ]
+}

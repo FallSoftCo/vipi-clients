@@ -199,6 +199,16 @@ final class V2GrammarPackHelper {
         return store.queryLex(sql, bindings: [norm], cacheKey: "\(lang):\(closedFreqCap):\(useColloquialOrder):\(norm)")
     }
 
+    func queryLexWave5(_ norm: String) -> [GrammarLexRow] {
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY freq_rank ASC, rowid ASC
+            LIMIT 10
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "w5:\(lang):\(norm)")
+    }
+
     func queryInflByFreq(_ norm: String, limit: Int = 18) -> [GrammarInflRow] {
         guard hasWordFreqTable else { return queryInfl(norm, limit: limit) }
         let effLimit = limit >= 18 ? 18 : 16

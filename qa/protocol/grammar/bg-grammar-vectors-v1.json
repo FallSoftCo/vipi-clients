@@ -1,0 +1,799 @@
+{
+  "schema": "vipi-bg-grammar-vectors-v1",
+  "language": "bg",
+  "vectors": [
+    {
+      "name": "bg_postposed_def_full_short",
+      "input": "Градът е красив, приятелят дойде в града и новата книга е на масата.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "postposed_definite_bg",
+        "postposed_definite_bg",
+        "postposed_definite_bg",
+        "postposed_definite_bg",
+        "analytic_na_bg",
+        "postposed_definite_bg"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Градът",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "град",
+          "pos": "noun",
+          "short_gloss": "town",
+          "reading": "gradat"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "съм",
+          "pos": "aux",
+          "short_gloss": "is / aux 3sg",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "красив",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "красив",
+          "pos": "adj",
+          "short_gloss": "beautiful",
+          "reading": "krasív"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "приятелят",
+          "start_utf16": 17,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "приятел",
+          "pos": "noun",
+          "short_gloss": "male friend",
+          "reading": "priyatelyat"
+        },
+        {
+          "kind": "word",
+          "raw": "дойде",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "дойда",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "doyde"
+        },
+        {
+          "kind": "word",
+          "raw": "в",
+          "start_utf16": 33,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "в",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": "v"
+        },
+        {
+          "kind": "word",
+          "raw": "града",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "град",
+          "pos": "noun",
+          "short_gloss": "town",
+          "reading": "grada"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 41,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "новата",
+          "start_utf16": 43,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "нов",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "novata"
+        },
+        {
+          "kind": "word",
+          "raw": "книга",
+          "start_utf16": 50,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kníga"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 56,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "съм",
+          "pos": "aux",
+          "short_gloss": "is / aux 3sg",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "на",
+          "start_utf16": 58,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "на",
+          "pos": "prep",
+          "short_gloss": "of / to / on / at",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "масата",
+          "start_utf16": 61,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "маса",
+          "pos": "noun",
+          "short_gloss": "table",
+          "reading": "masata"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 67,
+          "end_utf16": 68
+        }
+      ]
+    },
+    {
+      "name": "bg_evidential_renarrated",
+      "input": "Той дошъл вчера и казал, че всичко е наред.",
+      "register_status": "standard",
+      "phrases": [
+        "bg:phr:vsichko_e_nared"
+      ],
+      "constructions": [
+        "renarrated_evidential_bg",
+        "renarrated_evidential_bg"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Той",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "той",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": "toy"
+        },
+        {
+          "kind": "word",
+          "raw": "дошъл",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "дойда",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "doshal"
+        },
+        {
+          "kind": "word",
+          "raw": "вчера",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "вчера",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "vchera"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 16,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "казал",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "кажа",
+          "pos": "verb",
+          "short_gloss": "say",
+          "reading": "kazal"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "че",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "че",
+          "pos": "conj_sub",
+          "short_gloss": "that (factual)",
+          "reading": "che"
+        },
+        {
+          "kind": "word",
+          "raw": "всичко",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "всичко",
+          "pos": "pron",
+          "short_gloss": "everything",
+          "reading": "vsichko"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 35,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "съм",
+          "pos": "aux",
+          "short_gloss": "is / aux 3sg",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "наред",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "наред",
+          "pos": "adv",
+          "short_gloss": "in order / fine",
+          "reading": "nared"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 42,
+          "end_utf16": 43
+        }
+      ]
+    },
+    {
+      "name": "bg_da_future_nyama_da",
+      "input": "Искам да отида в София; утре ще дойда навреме и няма да закъснея.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "da_construction_bg",
+        "future_shte_bg",
+        "neg_future_nyama_da"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Искам",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "искам",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": "ískam"
+        },
+        {
+          "kind": "word",
+          "raw": "да",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "aux",
+          "short_gloss": "to (subjunctive) / yes",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "отида",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "отида",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "otída"
+        },
+        {
+          "kind": "word",
+          "raw": "в",
+          "start_utf16": 15,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "в",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": "v"
+        },
+        {
+          "kind": "word",
+          "raw": "София",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "София",
+          "pos": "propn",
+          "short_gloss": "Sofia",
+          "reading": "Sófija"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "утре",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "утре",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "utre"
+        },
+        {
+          "kind": "word",
+          "raw": "ще",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ще",
+          "pos": "aux",
+          "short_gloss": "will (future)",
+          "reading": "shte"
+        },
+        {
+          "kind": "word",
+          "raw": "дойда",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "дойда",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "dójda"
+        },
+        {
+          "kind": "word",
+          "raw": "навреме",
+          "start_utf16": 38,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "навреме",
+          "pos": "adv",
+          "short_gloss": "on time",
+          "reading": "navreme"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 46,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "няма",
+          "start_utf16": 48,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "нямам",
+          "pos": "verb",
+          "short_gloss": "there isn’t / won’t",
+          "reading": "nyama"
+        },
+        {
+          "kind": "word",
+          "raw": "да",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "aux",
+          "short_gloss": "to (subjunctive) / yes",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "закъснея",
+          "start_utf16": 56,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "закъснея",
+          "pos": "verb",
+          "short_gloss": "be late (pfv. 1sg)",
+          "reading": "zakasneya"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "bg_clitic_doubling_na",
+      "input": "Него го видях вчера, а книгата на приятеля я дадох на Мария.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "clitic_doubling_bg",
+        "postposed_definite_bg",
+        "analytic_na_bg",
+        "postposed_definite_bg",
+        "clitic_doubling_bg",
+        "analytic_na_bg"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Него",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "той",
+          "pos": "pron",
+          "short_gloss": "him (full obj.)",
+          "reading": "nego"
+        },
+        {
+          "kind": "word",
+          "raw": "го",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "той",
+          "pos": "pron",
+          "short_gloss": "him / it (acc. clitic)",
+          "reading": "go"
+        },
+        {
+          "kind": "word",
+          "raw": "видях",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "видя",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "vidyah"
+        },
+        {
+          "kind": "word",
+          "raw": "вчера",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "вчера",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "vchera"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "а",
+          "start_utf16": 21,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "а",
+          "pos": "conj",
+          "short_gloss": "and / whereas",
+          "reading": "a"
+        },
+        {
+          "kind": "word",
+          "raw": "книгата",
+          "start_utf16": 23,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "knigata"
+        },
+        {
+          "kind": "word",
+          "raw": "на",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "на",
+          "pos": "prep",
+          "short_gloss": "of / to / on / at",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "приятеля",
+          "start_utf16": 34,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "приятел",
+          "pos": "noun",
+          "short_gloss": "male friend",
+          "reading": "priyatelya"
+        },
+        {
+          "kind": "word",
+          "raw": "я",
+          "start_utf16": 43,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "тя",
+          "pos": "pron",
+          "short_gloss": "her (acc. clitic)",
+          "reading": "ya"
+        },
+        {
+          "kind": "word",
+          "raw": "дадох",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "дам",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": "dadoh"
+        },
+        {
+          "kind": "word",
+          "raw": "на",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "на",
+          "pos": "prep",
+          "short_gloss": "of / to / on / at",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "Мария",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "Мария",
+          "pos": "propn",
+          "short_gloss": "Мария",
+          "reading": "mariya"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "bg_colloquial_chat_url",
+      "input": "Здрасти, приятелю! Мерси много, супер, няма проблем, ама айде чао https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "bg:phr:nyama_problem"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Здрасти",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "здрасти",
+          "pos": "intj",
+          "short_gloss": "hi / hey!",
+          "reading": "zdrasti"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "приятелю",
+          "start_utf16": 9,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "приятел",
+          "pos": "noun",
+          "short_gloss": "male friend",
+          "reading": "priyatelyu"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "Мерси",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "мерси",
+          "pos": "intj",
+          "short_gloss": "thanks!",
+          "reading": "mersi"
+        },
+        {
+          "kind": "word",
+          "raw": "много",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "много",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": "mnogo"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "супер",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "супер",
+          "pos": "adj",
+          "short_gloss": "great",
+          "reading": "súper"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "няма",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "нямам",
+          "pos": "verb",
+          "short_gloss": "there isn’t / won’t",
+          "reading": "nyama"
+        },
+        {
+          "kind": "word",
+          "raw": "проблем",
+          "start_utf16": 44,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "проблем",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": "problém"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 51,
+          "end_utf16": 52
+        },
+        {
+          "kind": "word",
+          "raw": "ама",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ама",
+          "pos": "conj",
+          "short_gloss": "but (colloq.)",
+          "reading": "ama"
+        },
+        {
+          "kind": "word",
+          "raw": "айде",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "хайде",
+          "pos": "intj",
+          "short_gloss": "хайде",
+          "reading": "ayde"
+        },
+        {
+          "kind": "word",
+          "raw": "чао",
+          "start_utf16": 62,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "чао",
+          "pos": "intj",
+          "short_gloss": "bye",
+          "reading": "čáo"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 66,
+          "end_utf16": 87
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 88,
+          "end_utf16": 92
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 93,
+          "end_utf16": 95
+        }
+      ]
+    }
+  ]
+}

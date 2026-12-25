@@ -1,0 +1,889 @@
+{
+  "schema": "vipi-lithuanian-grammar-vectors-v1",
+  "language": "lt",
+  "vectors": [
+    {
+      "name": "lt_7cases_vocative_instrumental",
+      "input": "Sveikas, mielas drauge, gyvenu Vilniuje ir važiuoju į darbą autobusu su draugu.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Sveikas",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "sveikas",
+          "pos": "adj",
+          "short_gloss": "healthy",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "mielas",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "mielas",
+          "pos": "adj",
+          "short_gloss": "nice",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "drauge",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "draugas",
+          "pos": "noun",
+          "short_gloss": "male friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "gyvenu",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "gyventi",
+          "pos": "verb",
+          "short_gloss": "live",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Vilniuje",
+          "start_utf16": 31,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "Vilnius",
+          "pos": "propn",
+          "short_gloss": "Vilnius",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ir",
+          "start_utf16": 40,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "važiuoju",
+          "start_utf16": 43,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "važiuoti",
+          "pos": "verb",
+          "short_gloss": "go by vehicle",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "į",
+          "start_utf16": 52,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "į",
+          "pos": "prep",
+          "short_gloss": "into / to (+ acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "darbą",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "darbas",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "autobusu",
+          "start_utf16": 60,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "autobusas",
+          "pos": "noun",
+          "short_gloss": "bus",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "su",
+          "start_utf16": 69,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "su",
+          "pos": "prep",
+          "short_gloss": "with (+ ins.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "draugu",
+          "start_utf16": 72,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "draugas",
+          "pos": "noun",
+          "short_gloss": "male friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 78,
+          "end_utf16": 79
+        }
+      ]
+    },
+    {
+      "name": "lt_prefix_neg_genitive_of_negation",
+      "input": "Šiandien neturiu laiko, nežinau atsakymo ir čia nebėra vietų.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "prefix_negation_genitive",
+        "prefix_negation_genitive",
+        "prefix_negation_genitive"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Šiandien",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "šiandien",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "neturiu",
+          "start_utf16": 9,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "turėti",
+          "pos": "verb",
+          "short_gloss": "not have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "laiko",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "laikyti",
+          "pos": "verb",
+          "short_gloss": "hold",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "nežinau",
+          "start_utf16": 24,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "žinoti",
+          "pos": "verb",
+          "short_gloss": "not know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "atsakymo",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "atsakymas",
+          "pos": "noun",
+          "short_gloss": "answer",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ir",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "čia",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "čia",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nebėra",
+          "start_utf16": 48,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "būti",
+          "pos": "aux",
+          "short_gloss": "there is no longer (+ gen.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vietų",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "vieta",
+          "pos": "noun",
+          "short_gloss": "place",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "lt_mobile_reflexive_tail_vs_infix",
+      "input": "Labai džiaugiuosi, nes rytoj anksti atsikelsiu ir susitiksime centre; nesijaudink!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "mobile_reflexive_si",
+        "mobile_reflexive_si",
+        "mobile_reflexive_si",
+        "prefix_negation_genitive",
+        "mobile_reflexive_si"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Labai",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "labai",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "džiaugiuosi",
+          "start_utf16": 6,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "džiaugtis",
+          "pos": "verb",
+          "short_gloss": "rejoice",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "nes",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "nes",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rytoj",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "rytoj",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "anksti",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "anksti",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "atsikelsiu",
+          "start_utf16": 36,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "atsikelti",
+          "pos": "verb",
+          "short_gloss": "raise",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ir",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "susitiksime",
+          "start_utf16": 50,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "susitikti",
+          "pos": "verb",
+          "short_gloss": "meet up",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "centre",
+          "start_utf16": 62,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "centras",
+          "pos": "noun",
+          "short_gloss": "center",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 68,
+          "end_utf16": 69
+        },
+        {
+          "kind": "word",
+          "raw": "nesijaudink",
+          "start_utf16": 70,
+          "end_utf16": 81,
+          "resolved": true,
+          "lemma": "jaudinti",
+          "pos": "verb",
+          "short_gloss": "not excite",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 81,
+          "end_utf16": 82
+        }
+      ]
+    },
+    {
+      "name": "lt_participles_frequentative_past",
+      "input": "Eidamas namo prisiminiau, kad anksčiau dažnai eidavau į šią kavinę.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "mobile_reflexive_si"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Eidamas",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "eiti",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "namo",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "namo",
+          "pos": "adv",
+          "short_gloss": "home",
+          "reading": "/nɐˈmoː/"
+        },
+        {
+          "kind": "word",
+          "raw": "prisiminiau",
+          "start_utf16": 13,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "prisiminti",
+          "pos": "verb",
+          "short_gloss": "remind",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "kad",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "kad",
+          "pos": "conj_sub",
+          "short_gloss": "that / so that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "anksčiau",
+          "start_utf16": 30,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "anksti",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dažnai",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "dažnai",
+          "pos": "adv",
+          "short_gloss": "often",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eidavau",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "eiti",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "į",
+          "start_utf16": 54,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "į",
+          "pos": "prep",
+          "short_gloss": "into / to (+ acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "šią",
+          "start_utf16": 56,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "šis",
+          "pos": "pron",
+          "short_gloss": "this",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kavinę",
+          "start_utf16": 60,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "kavinė",
+          "pos": "noun",
+          "short_gloss": "café",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 66,
+          "end_utf16": 67
+        }
+      ]
+    },
+    {
+      "name": "lt_conditional_dative_experiencer",
+      "input": "Man labai patinka ši daina ir norėčiau puodelio karštos kavos be cukraus.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Man",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "aš",
+          "pos": "pron",
+          "short_gloss": "to me (dat.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "labai",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "labai",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "patinka",
+          "start_utf16": 10,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "patikti",
+          "pos": "verb",
+          "short_gloss": "appeal",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ši",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "šis",
+          "pos": "det",
+          "short_gloss": "this (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "daina",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "daina",
+          "pos": "noun",
+          "short_gloss": "song",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ir",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "norėčiau",
+          "start_utf16": 30,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "norėti",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "puodelio",
+          "start_utf16": 39,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "puodelis",
+          "pos": "noun",
+          "short_gloss": "cup",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "karštos",
+          "start_utf16": 48,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "karštas",
+          "pos": "adj",
+          "short_gloss": "hot",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kavos",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "kava",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "be",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "prep",
+          "short_gloss": "without (+ gen.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cukraus",
+          "start_utf16": 65,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "cukrus",
+          "pos": "noun",
+          "short_gloss": "sugar",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 72,
+          "end_utf16": 73
+        }
+      ]
+    },
+    {
+      "name": "lt_spoken_chat_slang_url",
+      "input": "Labas, kaip sekasi? Nu šiaip tikrai super, aišku gerai, labai ačiū! https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "lt:phr:kaip_sekasi",
+        "lt:phr:labai_aciu"
+      ],
+      "constructions": [
+        "mobile_reflexive_si"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Labas",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "labas",
+          "pos": "intj",
+          "short_gloss": "hi! / good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "kaip",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "kaip",
+          "pos": "conj_sub",
+          "short_gloss": "how / like / as",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sekasi",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "sektis",
+          "pos": "verb",
+          "short_gloss": "observe",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "Nu",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "nu",
+          "pos": "intj",
+          "short_gloss": "well… (colloquial)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "šiaip",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "šiaip",
+          "pos": "adv",
+          "short_gloss": "by the way / otherwise",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tikrai",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "tikrai",
+          "pos": "adv",
+          "short_gloss": "really / truly",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "super",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "super",
+          "pos": "intj",
+          "short_gloss": "super! / awesome!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "aišku",
+          "start_utf16": 43,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "aiškus",
+          "pos": "adj",
+          "short_gloss": "clear / got it! (neuter)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gerai",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "gerai",
+          "pos": "adv",
+          "short_gloss": "well / okay!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 54,
+          "end_utf16": 55
+        },
+        {
+          "kind": "word",
+          "raw": "labai",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "labai",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ačiū",
+          "start_utf16": 62,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "ačiū",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 66,
+          "end_utf16": 67
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 68,
+          "end_utf16": 89
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 90,
+          "end_utf16": 92
+        }
+      ]
+    }
+  ]
+}

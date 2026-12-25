@@ -1,0 +1,790 @@
+{
+  "schema": "vipi-sl-grammar-vectors-v1",
+  "language": "sl",
+  "vectors": [
+    {
+      "name": "sl_flagship_dual_number",
+      "input": "Midva sva dobra prijatelja, imava dva psa in delava skupaj.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "dual_number_sl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Midva",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "jaz",
+          "pos": "pron",
+          "short_gloss": "we two (m./mixed DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sva",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "we-two are (1du DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dobra",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "dober",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prijatelja",
+          "start_utf16": 16,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "prijatelj",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "imava",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "imeti",
+          "pos": "verb",
+          "short_gloss": "we-two have (DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dva",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "dva",
+          "pos": "num",
+          "short_gloss": "two (m. DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "psa",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "pes",
+          "pos": "noun",
+          "short_gloss": "dog",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "in",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "in",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "delava",
+          "start_utf16": 45,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "delati",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "skupaj",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "skupaj",
+          "pos": "adv",
+          "short_gloss": "together",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "sl_supine_motion_neg_gen",
+      "input": "Zdaj grem spat, jutri pa pridem delat zgodaj ker nimam časa.",
+      "register_status": "standard",
+      "phrases": [
+        "sl:phr:grem_spat"
+      ],
+      "constructions": [
+        "supine_motion_sl",
+        "supine_motion_sl",
+        "genitive_of_negation_sl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Zdaj",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "zdaj",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "grem",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "iti",
+          "pos": "verb",
+          "short_gloss": "I go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "spat",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "spati",
+          "pos": "verb",
+          "short_gloss": "to sleep (supine)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "jutri",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "jutri",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pa",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "pa",
+          "pos": "conj",
+          "short_gloss": "and / whereas (pivot)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pridem",
+          "start_utf16": 25,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "priti",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "delat",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "delati",
+          "pos": "verb",
+          "short_gloss": "to do (supine)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zgodaj",
+          "start_utf16": 38,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "zgodaj",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ker",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ker",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nimam",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "imeti",
+          "pos": "verb",
+          "short_gloss": "I don’t have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "časa",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "čas",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "sl_clitic_order_future_bom",
+      "input": "Včeraj sem mu ga poslal; jutri bova prišla v Ljubljano z vlakom.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "dual_number_sl",
+        "clitic_cluster_sl",
+        "future_bom_l_sl",
+        "prep_case_gov",
+        "prep_case_gov"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Včeraj",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "včeraj",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sem",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "am / past aux",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mu",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "to him / it (dat.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ga",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "him / it (acc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "poslal",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "poslati",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "jutri",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "jutri",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bova",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "we-two will (1du DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prišla",
+          "start_utf16": 36,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "priti",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "v",
+          "start_utf16": 43,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "v",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Ljubljano",
+          "start_utf16": 45,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "Ljubljana",
+          "pos": "propn",
+          "short_gloss": "Ljubljana",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "z",
+          "start_utf16": 55,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "z",
+          "pos": "prep",
+          "short_gloss": "with (voiced)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vlakom",
+          "start_utf16": 57,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "vlak",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "sl_six_cases_s_z_voicing",
+      "input": "Potujem z vlakom s prijateljem in govorimo o delu v mestu.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "prep_case_gov",
+        "prep_case_gov",
+        "prep_case_gov",
+        "prep_case_gov"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Potujem",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "potovati",
+          "pos": "verb",
+          "short_gloss": "potovati",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "z",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "z",
+          "pos": "prep",
+          "short_gloss": "with (voiced)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vlakom",
+          "start_utf16": 10,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "vlak",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "s",
+          "start_utf16": 17,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "z",
+          "pos": "prep",
+          "short_gloss": "with (voiceless)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prijateljem",
+          "start_utf16": 19,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "prijatelj",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "in",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "in",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "govorimo",
+          "start_utf16": 34,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "govoriti",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 43,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "prep",
+          "short_gloss": "about",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "delu",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "del",
+          "pos": "noun",
+          "short_gloss": "part",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "v",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "v",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mestu",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "mesto",
+          "pos": "noun",
+          "short_gloss": "place",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    },
+    {
+      "name": "sl_colloquial_chat_url",
+      "input": "Živjo! Hvala, ful kul, ni panike, se vidiva, a greva na kavo? https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sl:phr:ni_panike",
+        "sl:phr:se_vidiva",
+        "sl:phr:a_greva"
+      ],
+      "constructions": [
+        "dual_number_sl",
+        "genitive_of_negation_sl",
+        "prep_case_gov"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Živjo",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "živjo",
+          "pos": "intj",
+          "short_gloss": "hi / bye!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "Hvala",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "hvala",
+          "pos": "intj",
+          "short_gloss": "thank you",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "ful",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "ful",
+          "pos": "adv",
+          "short_gloss": "ful",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kul",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "kul",
+          "pos": "adj",
+          "short_gloss": "kul",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "ni",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "is not / there isn’t",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "panike",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "panika",
+          "pos": "noun",
+          "short_gloss": "panika",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "pron",
+          "short_gloss": "self / each other",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vidiva",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "videti",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 45,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ali",
+          "pos": "part",
+          "short_gloss": "yes-no Q (spoken) / but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "greva",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "iti",
+          "pos": "verb",
+          "short_gloss": "we-two go (DUAL)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "prep",
+          "short_gloss": "on / to / at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kavo",
+          "start_utf16": 56,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "kava",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 60,
+          "end_utf16": 61
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 62,
+          "end_utf16": 83
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 84,
+          "end_utf16": 88
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 89,
+          "end_utf16": 91
+        }
+      ]
+    }
+  ]
+}

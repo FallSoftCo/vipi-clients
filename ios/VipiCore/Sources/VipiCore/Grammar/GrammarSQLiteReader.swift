@@ -437,10 +437,16 @@ final class GrammarV2PackStore {
         return inflCache.getOrLoad(key) {
             let sql: String
             if byNorm {
-                if limit >= 18 {
+                if limit >= 25 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 25"
+                } else if limit >= 20 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 20"
+                } else if limit >= 18 {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
                 } else if limit >= 16 {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                } else if limit >= 14 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 14"
                 } else {
                     sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
                 }
