@@ -129,12 +129,16 @@ internal fun InboxHeaderWithSearch(
     onSearchQueryChange: (String) -> Unit,
     searchOpen: Boolean = false,
     onSearchOpenChange: ((Boolean) -> Unit)? = null,
+    suppressTopSearchButton: Boolean = false,
 ) {
     var localSearchOpen by
         rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
     val effectiveOpen = if (onSearchOpenChange != null) searchOpen else localSearchOpen
     val setOpen: (Boolean) -> Unit = onSearchOpenChange ?: { localSearchOpen = it }
-    val showSearchToggle = canCompose && (hasRows || searchQuery.isNotEmpty() || effectiveOpen)
+    val showSearchToggle =
+        !suppressTopSearchButton &&
+            canCompose &&
+            (hasRows || searchQuery.isNotEmpty() || effectiveOpen)
     ChatsHeader(model, showSearchButton = showSearchToggle) {
         if (effectiveOpen) onSearchQueryChange("")
         setOpen(!effectiveOpen)

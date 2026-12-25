@@ -66,6 +66,7 @@ enum class HorizonAtlasDestination(
     ME("me", R.string.me_space_title),
     MIRROR("mirror", R.string.me_space_step_mirror),
     ALONE_TIME("alone_time", R.string.me_space_step_alone_time),
+    BROADCASTS("broadcasts", R.string.broadcasts_floor_title),
     APP_THEMES("app_themes", R.string.me_space_themes_title),
     GRAMMAR("grammar", R.string.atlas_dest_grammar),
     CUSTOM_SOUNDS("custom_sounds", R.string.me_directory_sounds),

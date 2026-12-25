@@ -46,6 +46,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var pendingDeveloperChat = false
     var pendingShare: StagedShareManifest?
     let shareCoordinator = ShareHostCoordinator()
+    let spatialShell: SpatialShellCoordinator
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -161,6 +162,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         ShareInboxStore.wipeAll()
         ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
+        spatialShell.resetForSignOutOrErasure(defaults: defaults)
         ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
         Task { await GrammarEngine.shared.closeAll() }
     }
@@ -315,8 +317,15 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         guestMode = defaults.bool(forKey: "guestMode")
         pendingNotificationPreviews = defaults.object(forKey: "pendingNotificationPreviews") as? Bool
         onboarding = OnboardingStep(rawValue: defaults.string(forKey: "onboardingStep") ?? "") ?? .welcome
-        knownLanguage = defaults.string(forKey: "knownLanguage") ?? "en"
-        targetLanguage = defaults.string(forKey: "targetLanguage") ?? "es"
+        let initialKnown = defaults.string(forKey: "knownLanguage") ?? "en"
+        let initialTarget = defaults.string(forKey: "targetLanguage") ?? "es"
+        knownLanguage = initialKnown
+        targetLanguage = initialTarget
+        spatialShell = SpatialShellCoordinator.makeDefault(
+            defaults: defaults,
+            knownLanguage: initialKnown,
+            targetLanguage: initialTarget
+        )
         immersionMode = ImmersionMode(rawValue: defaults.string(forKey: "immersionMode") ?? "") ?? .incremental
         animateConversationBackground =
             defaults.object(forKey: "animateConversationBackground") == nil

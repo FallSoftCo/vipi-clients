@@ -48,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -492,6 +494,13 @@ private fun rememberInboxRowSets(
     )
 }
 
+internal data class ChatsInboxSpatialHooks(
+    val active: Boolean = false,
+    val nestedScrollConnection: NestedScrollConnection? = null,
+    val topHorizonSlot: (@Composable () -> Unit)? = null,
+    val bottomOmnibarSlot: (@Composable () -> Unit)? = null,
+)
+
 @Composable
 internal fun ChatsInbox(
     model: VipiModel,
@@ -499,6 +508,7 @@ internal fun ChatsInbox(
     waterClock: WaterClock,
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
+    spatialHooks: ChatsInboxSpatialHooks = ChatsInboxSpatialHooks(),
 ) {
     val chat = model.chat
     val context = LocalContext.current
@@ -668,15 +678,16 @@ internal fun ChatsInbox(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHost) },
             bottomBar = {
-                InboxMainBulkBarSlot(
-                    mgmt = mgmt,
-                    chat = chat,
-                    groups = groups,
-                    isGuest = isGuest,
-                    activeSelected = activeSelected,
-                    directPrefs = directPrefs,
-                    groupPrefs = groupPrefs,
-                    snackbarHost = snackbarHost,
+                InboxScaffoldBottomBarSlot(
+                    mgmt,
+                    chat,
+                    groups,
+                    isGuest,
+                    activeSelected,
+                    directPrefs,
+                    groupPrefs,
+                    snackbarHost,
+                    spatialHooks,
                 )
             },
             floatingActionButtonPosition = FabPosition.End,
@@ -694,7 +705,9 @@ internal fun ChatsInbox(
             },
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
+                Column(
+                    Modifier.widthIn(max = 680.dp).fillMaxSize().withSpatialScroll(spatialHooks)
+                ) {
                     var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
                     InboxHeaderWithSearch(
                         model,
@@ -705,7 +718,9 @@ internal fun ChatsInbox(
                         onSearchQueryChange,
                         searchOpen = searchOpen,
                         onSearchOpenChange = { searchOpen = it },
+                        suppressTopSearchButton = spatialHooks.active,
                     )
+                    InboxSpatialHorizonSlot(spatialHooks, searchActive, mgmt.selectMode)
                     if (canCompose)
                         InboxCalmPromptsSlot(model, chat, showingFeedbackSurvey, motionEnabled) {
                             showingFeedbackSurvey = it
@@ -794,33 +809,20 @@ internal fun ChatsInbox(
                                     chat != null
                             ) {
                                 val rowCtx =
-                                    InboxRowBindingContext(
+                                    buildInboxRowBindingContext(
                                         model,
                                         chat,
                                         groups,
                                         isGuest,
-                                        false,
                                         acceptedPeerSet,
                                         activeGroupIds,
                                         streaks,
                                         groupStreaks,
-                                        mgmt.revealedKey,
-                                        { mgmt.revealedKey = it },
-                                        mgmt.selectMode,
-                                        mgmt.selectedKeys,
-                                        {
-                                            VipiHaptics.selectionTick(view)
-                                            mgmt.toggleSelection(it)
-                                        },
-                                        {
-                                            VipiHaptics.actionReject(view)
-                                            scope.launch {
-                                                snackbarHost.showSnackbar(pinLimitMessage)
-                                            }
-                                        },
-                                        { mgmt.pendingDelete = listOf(it) },
-                                        { mgmt.pendingLeave = it },
-                                    )
+                                        mgmt,
+                                        view,
+                                    ) {
+                                        scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
+                                    }
                                 inboxManagedRowsSection(
                                     rowCtx,
                                     visibleRows,
@@ -910,6 +912,89 @@ internal fun ChatsInbox(
         }
     InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
     InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+}
+
+private fun buildInboxRowBindingContext(
+    model: VipiModel,
+    chat: ChatSession,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    isGuest: Boolean,
+    acceptedPeerSet: Set<UUID>,
+    activeGroupIds: Set<UUID>,
+    streaks: Map<UUID, Int>,
+    groupStreaks: Map<UUID, Int>,
+    mgmt: InboxManagementUiState,
+    view: android.view.View,
+    onPinLimit: () -> Unit,
+): InboxRowBindingContext =
+    InboxRowBindingContext(
+        model,
+        chat,
+        groups,
+        isGuest,
+        false,
+        acceptedPeerSet,
+        activeGroupIds,
+        streaks,
+        groupStreaks,
+        mgmt.revealedKey,
+        { mgmt.revealedKey = it },
+        mgmt.selectMode,
+        mgmt.selectedKeys,
+        {
+            VipiHaptics.selectionTick(view)
+            mgmt.toggleSelection(it)
+        },
+        {
+            VipiHaptics.actionReject(view)
+            onPinLimit()
+        },
+        { mgmt.pendingDelete = listOf(it) },
+        { mgmt.pendingLeave = it },
+    )
+
+private fun Modifier.withSpatialScroll(hooks: ChatsInboxSpatialHooks): Modifier {
+    val conn = hooks.nestedScrollConnection
+    return if (hooks.active && conn != null) nestedScroll(conn) else this
+}
+
+@Composable
+private fun InboxSpatialHorizonSlot(
+    hooks: ChatsInboxSpatialHooks,
+    searchActive: Boolean,
+    selectMode: Boolean,
+) {
+    if (hooks.active && !searchActive && !selectMode) {
+        hooks.topHorizonSlot?.invoke()
+    }
+}
+
+@Composable
+private fun InboxScaffoldBottomBarSlot(
+    mgmt: InboxManagementUiState,
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    isGuest: Boolean,
+    activeSelected: List<InboxEntry>,
+    directPrefs: Map<UUID, ChatListPrefs>,
+    groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    snackbarHost: SnackbarHostState,
+    spatialHooks: ChatsInboxSpatialHooks,
+) {
+    if (mgmt.selectMode) {
+        InboxMainBulkBarSlot(
+            mgmt = mgmt,
+            chat = chat,
+            groups = groups,
+            isGuest = isGuest,
+            activeSelected = activeSelected,
+            directPrefs = directPrefs,
+            groupPrefs = groupPrefs,
+            snackbarHost = snackbarHost,
+        )
+    } else if (spatialHooks.active) {
+        spatialHooks.bottomOmnibarSlot?.invoke()
+    }
 }
 
 @Composable

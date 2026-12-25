@@ -1,0 +1,574 @@
+package co.fallsoft.vipi.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.ChatsInbox
+import co.fallsoft.vipi.chat.ChatsInboxSpatialHooks
+import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
+import co.fallsoft.vipi.horizon.HorizonParcelActions
+import co.fallsoft.vipi.horizon.HorizonParcelUnwrapSlot
+import co.fallsoft.vipi.horizon.HorizonPeerPresence
+import co.fallsoft.vipi.horizon.HorizonPresenceZone
+import co.fallsoft.vipi.horizon.LivingHorizonActions
+import co.fallsoft.vipi.horizon.LivingHorizonCanvas
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
+import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.WaterClock
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPalette
+import java.time.LocalTime
+import java.util.UUID
+import kotlin.math.roundToInt
+
+/** Live Root Spatial Shell (`-1 ↔ 0 ↔ +0.5 ↔ +1`) wrapping Vipi's authenticated home inbox. */
+@Composable
+internal fun SpatialShellRoot(
+    model: VipiModel,
+    coordinator: SpatialShellCoordinator,
+    listState: LazyListState,
+    waterClock: WaterClock,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+) {
+    val chat = model.chat
+    val userId = model.authentication.userID
+    val isGuest = model.authentication.isGuest || chat?.isGuest == true
+    val reduceMotion = !rememberVipiMotionEnabled()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val view = LocalView.current
+    var activeModalSheet by remember { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
+
+    LaunchedEffect(userId, isGuest) { coordinator.syncAuthTier(userId, isGuest) }
+    LaunchedEffect(searchQuery) { coordinator.updateSearchQuery(searchQuery) }
+
+    LaunchedEffect(coordinator.pendingAuxiliaryDestination) {
+        val pending = coordinator.consumePendingAuxiliaryDestination() ?: return@LaunchedEffect
+        when (pending) {
+            SpatialAuxiliaryDestination.GRAMMAR -> model.navigate(Screen.LANGUAGE_DOWNLOAD)
+            SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
+            SpatialAuxiliaryDestination.ETIQUETTE ->
+                if (chat?.streakVault != null) activeModalSheet = pending
+                else model.navigate(Screen.SETTINGS)
+            SpatialAuxiliaryDestination.SHARE_TARGET ->
+                if (isGuest) model.showGuestClaimSheet = true else model.navigate(Screen.NEW_CHAT)
+            SpatialAuxiliaryDestination.BACKUP -> model.navigate(Screen.BACKUP)
+            SpatialAuxiliaryDestination.SETTINGS -> model.navigate(Screen.SETTINGS)
+            SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
+                if (userId == null) model.navigate(Screen.ACCOUNT)
+                else model.showGuestClaimSheet = true
+            SpatialAuxiliaryDestination.WAYFINDER -> activeModalSheet = pending
+        }
+    }
+
+    LaunchedEffect(coordinator.pendingOpenPeerId, chat) {
+        val rawPeer = coordinator.consumePendingOpenPeerId() ?: return@LaunchedEffect
+        resolveSpatialPeerUuid(rawPeer, chat)?.let { resolved ->
+            onSearchQueryChange("")
+            model.openConversation(resolved)
+        }
+    }
+
+    LaunchedEffect(listState, reduceMotion) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex * 96 +
+                (listState.firstVisibleItemScrollOffset / 3).coerceAtLeast(0)
+        }
+            .collect { coordinator.onRiverScroll(it, reduceMotion = reduceMotion) }
+    }
+
+    BackHandler(
+        enabled =
+            coordinator.currentFloor != SpatialFloor.ZERO_CHATS || coordinator.omnibar.isAtlasOpen
+    ) {
+        coordinator.handleBackPress()
+    }
+
+    if (userId == null) {
+        ChatsInbox(model, listState, waterClock, searchQuery, onSearchQueryChange)
+        return
+    }
+
+    val horizonUiState = rememberLiveHorizonUiState(coordinator, chat)
+    val openPeerFromSpatial: (UUID) -> Unit = { peerUuid ->
+        coordinator.returnToChatsForNavigation()
+        model.openConversation(peerUuid)
+    }
+    val horizonActions =
+        rememberLiveHorizonActions(
+            coordinator = coordinator,
+            chat = chat,
+            reduceMotion = reduceMotion,
+            onOpenPeer = openPeerFromSpatial,
+            onHaptic = { VipiHaptics.selectionTick(view) },
+        )
+
+    when (coordinator.currentFloor) {
+        SpatialFloor.ZERO_CHATS ->
+            SpatialFloorZeroChatsContent(
+                model = model,
+                coordinator = coordinator,
+                listState = listState,
+                waterClock = waterClock,
+                searchQuery = searchQuery,
+                onSearchQueryChange = onSearchQueryChange,
+                horizonUiState = horizonUiState,
+                horizonActions = horizonActions,
+                reduceMotion = reduceMotion,
+            )
+        SpatialFloor.PLUS_0_5_HORIZON ->
+            SpatialFloorHorizonFullStage(coordinator, horizonUiState, horizonActions, reduceMotion)
+        SpatialFloor.PLUS_1_BROADCASTS ->
+            SpatialFloor1BroadcastsStage(coordinator, chat, reduceMotion, openPeerFromSpatial)
+        SpatialFloor.MINUS_1_ME ->
+            SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+    }
+
+    SpatialAuxiliarySheetHost(
+        destination = activeModalSheet,
+        chat = chat,
+        wayfinderQuery = coordinator.pendingWayfinderQuery,
+        onDismiss = { activeModalSheet = null },
+    )
+}
+
+@Composable
+private fun SpatialFloorZeroChatsContent(
+    model: VipiModel,
+    coordinator: SpatialShellCoordinator,
+    listState: LazyListState,
+    waterClock: WaterClock,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    horizonUiState: LivingHorizonUiState,
+    horizonActions: LivingHorizonActions,
+    reduceMotion: Boolean,
+) {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
+    val nestedConnection =
+        remember(coordinator, listState, density, reduceMotion) {
+            createFloorZeroNestedScrollConnection(
+                coordinator = coordinator,
+                listState = listState,
+                pxToPt = { px -> with(density) { px.toDp().value.roundToInt() } },
+                reduceMotion = reduceMotion,
+                onHapticTick = { VipiHaptics.selectionTick(view) },
+            )
+        }
+    val sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
+
+    ChatsInbox(
+        model = model,
+        listState = listState,
+        waterClock = waterClock,
+        searchQuery = searchQuery,
+        onSearchQueryChange = onSearchQueryChange,
+        spatialHooks =
+            ChatsInboxSpatialHooks(
+                active = true,
+                nestedScrollConnection = nestedConnection,
+                topHorizonSlot = {
+                    val restingState =
+                        horizonUiState.copy(
+                            expandFraction = coordinator.horizonExpandFraction,
+                            compactedRiver =
+                                compactLandscape ||
+                                    coordinator.horizonSnapshot.riverScrollOffsetPt >= 72,
+                        )
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .testTag("spatial-floor0-horizon-band")
+                                .pointerInput(coordinator, reduceMotion) {
+                                    var pullPx = 0f
+                                    detectVerticalDragGestures(
+                                        onDragStart = { pullPx = 0f },
+                                        onVerticalDrag = { change, dragAmount ->
+                                            pullPx += dragAmount
+                                            if (pullPx > 0f) {
+                                                change.consume()
+                                                coordinator.onTopPullChanged(
+                                                    pullPx.toDp().value.roundToInt(),
+                                                    true,
+                                                    0,
+                                                )
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            val pt = pullPx.toDp().value.roundToInt()
+                                            if (
+                                                coordinator.onVerticalPullRelease(
+                                                    pt,
+                                                    pt * 3,
+                                                    true,
+                                                    0,
+                                                    reduceMotion = reduceMotion,
+                                                )
+                                            ) {
+                                                VipiHaptics.selectionTick(view)
+                                            }
+                                            pullPx = 0f
+                                        },
+                                        onDragCancel = {
+                                            coordinator.onVerticalPullRelease(
+                                                0,
+                                                0,
+                                                true,
+                                                0,
+                                                reduceMotion = reduceMotion,
+                                            )
+                                            pullPx = 0f
+                                        },
+                                    )
+                                }
+                    ) {
+                        LivingHorizonCanvas(state = restingState, actions = horizonActions)
+                        HorizonParcelUnwrapSlot(
+                            session = coordinator.parcelSession,
+                            actions = horizonActions.parcelActions,
+                        )
+                    }
+                },
+                bottomOmnibarSlot = {
+                    UniversalOmnibarAndAtlas(
+                        controller = coordinator.omnibar,
+                        theme = coordinator.meStore.activeTheme,
+                        sanctuaryActive = sanctuaryActive,
+                        callbacks =
+                            UniversalOmnibarCallbacks(
+                                onJumpToMe = { coordinator.jumpToMe() },
+                                onSearchQueryChanged = { next ->
+                                    coordinator.updateSearchQuery(next)
+                                    onSearchQueryChange(next)
+                                },
+                                onOpenPeerChat = { coordinator.openOmnibarPeerChat(it) },
+                                onExecuteInMe = { coordinator.executeOmnibarCommandInMe(it) },
+                                onSaveNoteToMe = { coordinator.saveOmnibarNoteToMe(it) },
+                                onOpenWayfinder = { coordinator.openOmnibarWayfinder(it) },
+                                onSelectAtlasDestination = {
+                                    coordinator.routeAtlasDestination(it)
+                                },
+                            ),
+                        modifier = Modifier.testTag("spatial-floor0-omnibar"),
+                    )
+                },
+            ),
+    )
+}
+
+private fun createFloorZeroNestedScrollConnection(
+    coordinator: SpatialShellCoordinator,
+    listState: LazyListState,
+    pxToPt: (Float) -> Int,
+    reduceMotion: Boolean,
+    onHapticTick: () -> Unit,
+): NestedScrollConnection =
+    object : NestedScrollConnection {
+        private var activeTopPullPx = 0f
+        private var activeBottomPullPx = 0f
+        private var startedAtTop = false
+
+        private fun isAtListTop(): Boolean =
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (
+                source == NestedScrollSource.UserInput && activeTopPullPx > 0f && available.y < 0f
+            ) {
+                val consumed = maxOf(available.y, -activeTopPullPx)
+                activeTopPullPx = (activeTopPullPx + consumed).coerceAtLeast(0f)
+                coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true, 0)
+                return Offset(0f, consumed)
+            }
+            return Offset.Zero
+        }
+
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource,
+        ): Offset {
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (available.y > 0f && isAtListTop()) {
+                startedAtTop = true
+                activeTopPullPx += available.y
+                coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true, 0)
+                return Offset(0f, available.y)
+            }
+            if (available.y < 0f && !listState.canScrollForward) {
+                activeBottomPullPx += -available.y
+                return Offset(0f, available.y)
+            }
+            return Offset.Zero
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            if (activeTopPullPx > 0f) {
+                val ticked =
+                    coordinator.onVerticalPullRelease(
+                        pullDistancePt = pxToPt(activeTopPullPx),
+                        flingVelocityPtPerSec = pxToPt(available.y),
+                        gestureStartedAtTop = startedAtTop,
+                        riverScrollOffsetPt = 0,
+                        reduceMotion = reduceMotion,
+                    )
+                if (ticked) onHapticTick()
+                activeTopPullPx = 0f
+                startedAtTop = false
+                return available
+            }
+            if (activeBottomPullPx > 0f) {
+                val ticked =
+                    coordinator.onBottomUpPullReleaseToMe(
+                        pullUpDistancePt = pxToPt(activeBottomPullPx),
+                        flingVelocityPtPerSec = pxToPt(available.y),
+                        reduceMotion = reduceMotion,
+                    )
+                if (ticked) onHapticTick()
+                activeBottomPullPx = 0f
+                return available
+            }
+            return Velocity.Zero
+        }
+    }
+
+@Composable
+private fun SpatialFloorHorizonFullStage(
+    coordinator: SpatialShellCoordinator,
+    horizonUiState: LivingHorizonUiState,
+    horizonActions: LivingHorizonActions,
+    reduceMotion: Boolean,
+) {
+    val palette = vipiPalette()
+    val view = LocalView.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp.toFloat().coerceAtLeast(420f)
+    var dragPx by remember { mutableFloatStateOf(0f) }
+
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(palette.canvas)
+                .testTag("spatial-floor-horizon-stage")
+                .pointerInput(coordinator, reduceMotion) {
+                    detectVerticalDragGestures(
+                        onDragStart = { dragPx = 0f },
+                        onVerticalDrag = { change, amount ->
+                            change.consume()
+                            dragPx += amount
+                            coordinator.onTopPullChanged(dragPx.toDp().value.roundToInt(), true, 0)
+                        },
+                        onDragEnd = {
+                            val pt = dragPx.toDp().value.roundToInt()
+                            if (
+                                coordinator.onVerticalPullRelease(
+                                    pt,
+                                    pt * 3,
+                                    true,
+                                    0,
+                                    reduceMotion = reduceMotion,
+                                )
+                            ) {
+                                VipiHaptics.selectionTick(view)
+                            }
+                            dragPx = 0f
+                        },
+                    )
+                }
+    ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (coordinator.authTier == SpatialAuthTier.FULL_ACCOUNT) {
+                    OutlinedButton(
+                        onClick = {
+                            VipiHaptics.selectionTick(view)
+                            coordinator.openBroadcasts()
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.broadcasts_floor_title),
+                            color = palette.ink,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(1.dp))
+                }
+                TextButton(
+                    onClick = {
+                        VipiHaptics.selectionTick(view)
+                        coordinator.jumpToChats()
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.nav_chats),
+                        color = palette.ink,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            LivingHorizonCanvas(
+                state =
+                    horizonUiState.copy(
+                        expandFraction = coordinator.horizonExpandFraction.coerceIn(0.35f, 1f),
+                        fullFillHeightDp = (screenHeightDp - 96f).coerceAtLeast(360f),
+                    ),
+                actions = horizonActions,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            HorizonParcelUnwrapSlot(
+                session = coordinator.parcelSession,
+                actions = horizonActions.parcelActions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberLiveHorizonUiState(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+): LivingHorizonUiState {
+    val now = LocalTime.now()
+    val peers =
+        remember(chat?.threads, chat?.contacts, chat?.blockedPeers, chat?.pendingRequestPeers) {
+            val session = chat ?: return@remember emptyList()
+            val zones =
+                listOf(
+                    HorizonPresenceZone.CAFE,
+                    HorizonPresenceZone.PARK,
+                    HorizonPresenceZone.HOME,
+                    HorizonPresenceZone.STUDY,
+                    HorizonPresenceZone.WORK,
+                )
+            session.threads
+                .filter {
+                    it.peer !in session.blockedPeers && it.peer !in session.pendingRequestPeers
+                }
+                .take(8)
+                .mapIndexed { idx, thread ->
+                    val profile = session.contacts[thread.peer]
+                    val name =
+                        profile?.displayName?.ifBlank { profile.username }
+                            ?: thread.peer.toString().take(6)
+                    HorizonPeerPresence(
+                        peerId = thread.peer.toString(),
+                        displayName = name,
+                        zone = zones[idx % zones.size],
+                        avatarSlot = idx % 4,
+                    )
+                }
+        }
+    val deck =
+        remember(coordinator.broadcastsStore.localState) {
+            coordinator.broadcastsStore.currentDeck()
+        }
+    val broadcastBubbles =
+        remember(deck.horizonPreview.topSenderOrbs) {
+            deck.horizonPreview.topSenderOrbs.mapIndexed { idx, orb ->
+                HorizonBroadcastBubbleItem(
+                    orb.senderId,
+                    orb.displayName,
+                    idx % 4,
+                    orb.hasUnseen,
+                )
+            }
+        }
+    return LivingHorizonUiState(
+        expandFraction = coordinator.horizonExpandFraction,
+        localMinuteOfDay = now.hour * 60 + now.minute,
+        aloneTimeActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+        activeRitualWindow = deck.activeRitualWindow.isActive,
+        peers = peers,
+        broadcastItems = broadcastBubbles,
+        parcelSession = coordinator.parcelSession,
+    )
+}
+
+@Composable
+private fun rememberLiveHorizonActions(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    reduceMotion: Boolean,
+    onOpenPeer: (UUID) -> Unit,
+    onHaptic: () -> Unit,
+): LivingHorizonActions =
+    remember(coordinator, chat, reduceMotion) {
+        LivingHorizonActions(
+            onPeerOrbTapped = { peerId -> resolveSpatialPeerUuid(peerId, chat)?.let(onOpenPeer) },
+            onBroadcastClusterTapped = {
+                onHaptic()
+                coordinator.openBroadcasts()
+            },
+            onWayfinderShimmerTapped = { coordinator.openOmnibarWayfinder("") },
+            onToggleHorizonStage = {
+                onHaptic()
+                if (coordinator.currentFloor == SpatialFloor.PLUS_0_5_HORIZON)
+                    coordinator.jumpToChats()
+                else coordinator.unfoldToHorizon()
+            },
+            parcelActions =
+                HorizonParcelActions(
+                    onUnwrap = { coordinator.unwrapParcel(reduceMotion) },
+                    onSelectCard = { coordinator.selectParcelCard(it) },
+                    onTryCard = { coordinator.tryParcelCard(it) },
+                    onDismissPermanently = { coordinator.dismissParcelPermanently() },
+                    onCompletePermanently = { coordinator.completeParcelPermanently() },
+                    onAcknowledgeArchiveNote = { coordinator.acknowledgeParcelArchiveNote() },
+                ),
+        )
+    }

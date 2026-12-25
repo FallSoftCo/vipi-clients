@@ -481,13 +481,14 @@ class FloorMinus1StoresAndUiUnitTest {
                 HorizonAtlasDestination.ME to "Me",
                 HorizonAtlasDestination.MIRROR to "Mirror",
                 HorizonAtlasDestination.ALONE_TIME to "Alone Time",
+                HorizonAtlasDestination.BROADCASTS to "Broadcasts",
                 HorizonAtlasDestination.APP_THEMES to "App Themes",
                 HorizonAtlasDestination.GRAMMAR to "Grammar",
                 HorizonAtlasDestination.CUSTOM_SOUNDS to "Custom Sounds",
                 HorizonAtlasDestination.ETIQUETTE to "Etiquette",
                 HorizonAtlasDestination.SHARE_TARGET to "Share Target",
             )
-        assertEquals(8, controller.filterDestinations(labels).size)
+        assertEquals(9, controller.filterDestinations(labels).size)
         controller.updateAtlasFilter("alone")
         assertEquals(
             listOf(HorizonAtlasDestination.ALONE_TIME),

@@ -254,7 +254,7 @@ final class FloorMinus1HardwareTests: XCTestCase {
 
         model.tapOpenAtlas()
         XCTAssertTrue(model.isAtlasOpen)
-        XCTAssertEqual(model.filteredDestinations().count, 8)
+        XCTAssertEqual(model.filteredDestinations().count, 9)
 
         model.updateAtlasFilter("mirror")
         XCTAssertEqual(model.filteredDestinations(), [.mirror])

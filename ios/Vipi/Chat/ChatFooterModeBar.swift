@@ -189,6 +189,14 @@ struct ConversationInlinePlansView: View {
                     title: String(localized: "Find time"), symbol: "calendar.badge.clock", id: "plans-quick-time",
                     action: onFindTime
                 )
+                quickActionPill(
+                    title: String(localized: "Wayfind"), symbol: "location.north.line", id: "plans-quick-wayfind",
+                    action: onPlanTrip
+                )
+                quickActionPill(
+                    title: String(localized: "Party Games"), symbol: "dice", id: "plans-quick-party-play",
+                    action: onFindTime
+                )
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 2)
@@ -384,34 +392,37 @@ extension FriendConversationView {
             }
         } mediaPage: {
             if let vault = chat.vault {
-                ChatMediaDrawerView(
-                    vault: vault,
-                    ref: .direct(peer),
-                    isTrusted: canOpenMediaDrawer,
-                    isGroup: false,
-                    senderName: { entry in
-                        entry.outgoing ? String(localized: "You") : chat.name(peer)
-                    },
-                    canOpenAttachment: chat.canViewPhoto(peer: peer),
-                    loadPhoto: { manifest in
-                        try await chat.viewPhoto(manifest, peer: peer)
-                    },
-                    openMedia: { manifest in
-                        ui.speech.stop()
-                        return try await chat.openMedia(manifest, peer: peer)
-                    },
-                    collabContext: directCollabContext,
-                    onJumpToMessage: { messageID, timestampMs in
-                        withVipiAnimation(
-                            VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                        ) {
-                            ui.footerMode = .chat
-                        }
-                        jumpToDrawerMessage(id: messageID, timestampMs: timestampMs)
-                    },
-                    showsCloseButton: false,
-                    setsNavigationTitle: false
-                )
+                VStack(spacing: 0) {
+                    ConversationMediaRadioCapsulesHeader()
+                    ChatMediaDrawerView(
+                        vault: vault,
+                        ref: .direct(peer),
+                        isTrusted: canOpenMediaDrawer,
+                        isGroup: false,
+                        senderName: { entry in
+                            entry.outgoing ? String(localized: "You") : chat.name(peer)
+                        },
+                        canOpenAttachment: chat.canViewPhoto(peer: peer),
+                        loadPhoto: { manifest in
+                            try await chat.viewPhoto(manifest, peer: peer)
+                        },
+                        openMedia: { manifest in
+                            ui.speech.stop()
+                            return try await chat.openMedia(manifest, peer: peer)
+                        },
+                        collabContext: directCollabContext,
+                        onJumpToMessage: { messageID, timestampMs in
+                            withVipiAnimation(
+                                VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                            ) {
+                                ui.footerMode = .chat
+                            }
+                            jumpToDrawerMessage(id: messageID, timestampMs: timestampMs)
+                        },
+                        showsCloseButton: false,
+                        setsNavigationTitle: false
+                    )
+                }
             }
         }
     }
@@ -497,37 +508,60 @@ extension GroupConversationView {
                 }
             )
         } mediaPage: {
-            ChatMediaDrawerView(
-                vault: groups.store.vault,
-                ref: .group(groupID),
-                isTrusted: true,
-                isGroup: true,
-                blockedSenders: chat.blockedPeers,
-                senderName: { entry in
-                    if entry.outgoing { return String(localized: "You") }
-                    guard let senderID = entry.senderID else { return String(localized: "Group member") }
-                    return authorName(senderID)
-                },
-                canOpenAttachment: chat.canOpenGroupMedia(groupID: groupID),
-                loadPhoto: { manifest in
-                    try await chat.viewGroupPhoto(manifest, groupID: groupID)
-                },
-                openMedia: { manifest in
-                    ui.speech.stop()
-                    return try await chat.openGroupMedia(manifest, groupID: groupID)
-                },
-                collabContext: groupCollabContext,
-                onJumpToMessage: { messageID, _ in
-                    withVipiAnimation(
-                        VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                    ) {
-                        ui.footerMode = .chat
-                    }
-                    jumpToGroupMessage(messageID, source: .mediaDrawer)
-                },
-                showsCloseButton: false,
-                setsNavigationTitle: false
-            )
+            VStack(spacing: 0) {
+                ConversationMediaRadioCapsulesHeader()
+                ChatMediaDrawerView(
+                    vault: groups.store.vault,
+                    ref: .group(groupID),
+                    isTrusted: true,
+                    isGroup: true,
+                    blockedSenders: chat.blockedPeers,
+                    senderName: { entry in
+                        if entry.outgoing { return String(localized: "You") }
+                        guard let senderID = entry.senderID else { return String(localized: "Group member") }
+                        return authorName(senderID)
+                    },
+                    canOpenAttachment: chat.canOpenGroupMedia(groupID: groupID),
+                    loadPhoto: { manifest in
+                        try await chat.viewGroupPhoto(manifest, groupID: groupID)
+                    },
+                    openMedia: { manifest in
+                        ui.speech.stop()
+                        return try await chat.openGroupMedia(manifest, groupID: groupID)
+                    },
+                    collabContext: groupCollabContext,
+                    onJumpToMessage: { messageID, _ in
+                        withVipiAnimation(
+                            VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.footerMode = .chat
+                        }
+                        jumpToGroupMessage(messageID, source: .mediaDrawer)
+                    },
+                    showsCloseButton: false,
+                    setsNavigationTitle: false
+                )
+            }
         }
+    }
+}
+
+private struct ConversationMediaRadioCapsulesHeader: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Music Queue")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(VipiDesign.secondary)
+            Text("·")
+                .font(.caption)
+                .foregroundStyle(VipiDesign.secondary)
+            Text("Time Capsules")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(VipiDesign.secondary)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
     }
 }

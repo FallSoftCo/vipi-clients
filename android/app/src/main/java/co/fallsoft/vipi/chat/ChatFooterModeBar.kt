@@ -461,6 +461,24 @@ internal fun ChatInlinePlansPane(
                         )
                     }
                 }
+                item(key = "quick-wayfind") {
+                    AssistChip(
+                        onClick = { plans.showCreateTrip = true },
+                        label = { Text(stringResource(R.string.floor0_plans_wayfind_cta)) },
+                        colors = chipColors,
+                        border = border,
+                        modifier = Modifier.testTag("plans-quick-wayfind"),
+                    )
+                }
+                item(key = "quick-party-play") {
+                    AssistChip(
+                        onClick = { plans.showCreateAvailability = true },
+                        label = { Text(stringResource(R.string.floor0_plans_play_title)) },
+                        colors = chipColors,
+                        border = border,
+                        modifier = Modifier.testTag("plans-quick-party-play"),
+                    )
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -494,21 +512,47 @@ internal fun ChatInlineMediaPane(
         Box(modifier.fillMaxSize().testTag("chat-inline-media-pane"))
         return
     }
-    ChatMediaDrawerBody(
-        vault = vault,
-        ref = ref,
-        isGroup = isGroup,
-        revision = revision,
-        blockedSenders = blockedSenders,
-        photoRepository = photoRepository,
-        translation = translation,
-        author = author,
-        openPhoto = openPhoto,
-        includePlansChip = false,
-        onJumpToMessage = onJumpToMessage,
-        onSavedChanged = onSavedChanged,
-        modifier = modifier.fillMaxSize().padding(top = 8.dp).testTag("chat-inline-media-pane"),
-    )
+    val palette = vipiPalette()
+    Column(
+        modifier = modifier.fillMaxSize().padding(top = 8.dp).testTag("chat-inline-media-pane")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.floor0_media_music_queue_title),
+                color = palette.secondary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = "·",
+                color = palette.secondary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = stringResource(R.string.floor0_media_youtube_queue_title),
+                color = palette.secondary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        ChatMediaDrawerBody(
+            vault = vault,
+            ref = ref,
+            isGroup = isGroup,
+            revision = revision,
+            blockedSenders = blockedSenders,
+            photoRepository = photoRepository,
+            translation = translation,
+            author = author,
+            openPhoto = openPhoto,
+            includePlansChip = false,
+            onJumpToMessage = onJumpToMessage,
+            onSavedChanged = onSavedChanged,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
