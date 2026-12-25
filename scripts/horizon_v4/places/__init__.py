@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
 
 PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_williamsburg,
     build_midtown,
+    build_park_slope,
 ]

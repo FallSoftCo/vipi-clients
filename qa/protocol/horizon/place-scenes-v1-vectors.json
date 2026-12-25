@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 19533.5,
-    "canonical_json_sha256": "78a5d3019548d62c6571238339a912249415c59159d6f74de89ec627efd07050",
-    "gzip_bytes": 39067,
+    "avg_bytes_per_scene_gz": 18921.0,
+    "canonical_json_sha256": "cad4ce0e93a9f70bdd3af71f86b4946d8f4dca5743707114f83f130e3b558c27",
+    "gzip_bytes": 56763,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 245065,
-    "scene_count": 2
+    "raw_json_bytes": 354454,
+    "scene_count": 3
   },
   "scenes": [
     {
@@ -48,6 +48,21 @@
       },
       "name": "Midtown",
       "total_primitives": 1320
+    },
+    {
+      "id": "us/nyc/brooklyn/park_slope",
+      "layer_counts": {
+        "far_horizon": 44,
+        "ground_surface": 138,
+        "lit_night": 144,
+        "mid_architecture": 708,
+        "mid_landmark": 54,
+        "mid_water": 5,
+        "near_street": 180,
+        "sky_haze": 22
+      },
+      "name": "Park Slope",
+      "total_primitives": 1295
     }
   ]
 }
