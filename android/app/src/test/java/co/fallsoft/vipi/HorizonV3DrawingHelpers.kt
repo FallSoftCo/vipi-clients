@@ -1222,28 +1222,33 @@ internal object HorizonV3ScenePainter {
         g.draw(Line2D.Double(cx + w * 0.06, fy - h * 0.22, fFx, fFy - shoeH * 0.4))
         g.fill(Ellipse2D.Double(fFx - shoeW * 0.26, fFy - shoeH, shoeW, shoeH))
 
+        val torsoW = w * 0.56
         val torso =
-            RoundRectangle2D.Double(
-                cx - w * 0.30,
-                fy - h * 0.57,
-                w * 0.60,
-                h * 0.40,
-                w * 0.28,
-                w * 0.28,
+            Path2D.Double().apply {
+                moveTo(cx - torsoW * 0.38, fy - h * 0.57)
+                lineTo(cx + torsoW * 0.38, fy - h * 0.57)
+                lineTo(cx + torsoW * 0.54, fy - h * 0.18)
+                lineTo(cx - torsoW * 0.54, fy - h * 0.18)
+                closePath()
+            }
+        // Monument Valley × Ghibli directional gradient coat (sunlit left → cool plum-shaded right)
+        g.paint =
+            LinearGradientPaint(
+                (cx - torsoW * 0.5).toFloat(),
+                (fy - h * 0.57).toFloat(),
+                (cx + torsoW * 0.5).toFloat(),
+                (fy - h * 0.18).toFloat(),
+                floatArrayOf(0f, 0.58f, 1f),
+                arrayOf(
+                    mix(sweater, Color(0xFFFFF6E8.toInt()), 0.22f),
+                    sweater,
+                    mix(sweater, Color(0xFF47364E.toInt()), 0.28f),
+                ),
             )
-        g.color = sweater
         g.fill(torso)
-        g.color = alpha(mix(sweater, Color.BLACK, 0.20f), 0.32f)
-        g.fill(
-            RoundRectangle2D.Double(
-                cx - w * 0.30,
-                fy - h * 0.57,
-                w * 0.22,
-                h * 0.40,
-                w * 0.20,
-                w * 0.20,
-            )
-        )
+        // Subtle coat button placket
+        g.color = alpha(inkCol, 0.30f)
+        g.fillRect((cx + torsoW * 0.06).toInt(), (fy - h * 0.48).toInt(), 2, (h * 0.28).toInt())
 
         g.color = scarf
         g.fill(
@@ -1296,20 +1301,36 @@ internal object HorizonV3ScenePainter {
                 }
             )
         }
-        val head = Ellipse2D.Double(cx - hr, hy - hr * 0.88, hr * 2.0, hr * 1.76)
-        g.color = fur
+        val head = Ellipse2D.Double(cx - hr * 0.92, hy - hr * 0.88, hr * 1.84, hr * 1.66)
+        g.paint =
+            LinearGradientPaint(
+                (cx - hr * 0.92).toFloat(),
+                (hy - hr * 0.88).toFloat(),
+                (cx + hr * 0.92).toFloat(),
+                (hy + hr * 0.78).toFloat(),
+                floatArrayOf(0f, 0.62f, 1f),
+                arrayOf(
+                    mix(fur, Color(0xFFFFF8EC.toInt()), 0.16f),
+                    fur,
+                    mix(fur, Color(0xFF4D3A52.toInt()), 0.24f),
+                ),
+            )
         g.fill(head)
-        g.color = alpha(Color(0xFFFFF8EC.toInt()), 0.22f)
-        g.fill(Ellipse2D.Double(cx - hr * 0.42, hy - hr * 0.78, hr * 1.05, hr * 0.52))
         g.color = Color(0xFFFFF5E8.toInt())
-        g.fill(Ellipse2D.Double(cx - hr * 0.34, hy - hr * 0.04, hr * 0.98, hr * 0.64))
-        g.color = alpha(Color(0xFFEB9086.toInt()), 0.55f)
-        g.fill(Ellipse2D.Double(cx - hr * 0.44, hy + hr * 0.12, hr * 0.30, hr * 0.20))
+        g.fill(Ellipse2D.Double(cx - hr * 0.28, hy - hr * 0.02, hr * 0.90, hr * 0.56))
+        g.color = alpha(Color(0xFFEB9086.toInt()), 0.42f)
+        g.fill(Ellipse2D.Double(cx - hr * 0.38, hy + hr * 0.14, hr * 0.26, hr * 0.16))
+        // Calm editorial small vertical oval eyes (NOT big sticker dots!)
         g.color = inkCol
-        val eyeR = (h * 0.025).coerceAtLeast(1.2)
-        g.fill(Ellipse2D.Double(cx - hr * 0.04 - eyeR, hy - hr * 0.12 - eyeR, eyeR * 2, eyeR * 2))
-        g.fill(Ellipse2D.Double(cx + hr * 0.36 - eyeR, hy - hr * 0.12 - eyeR, eyeR * 2, eyeR * 2))
-        g.fill(Ellipse2D.Double(cx + hr * 0.20, hy + hr * 0.08, eyeR * 1.1, eyeR * 0.85))
+        val eyeW = (h * 0.022).coerceAtLeast(1.1)
+        val eyeH = (h * 0.036).coerceAtLeast(1.8)
+        g.fill(
+            Ellipse2D.Double(cx - hr * 0.02 - eyeW * 0.5, hy - hr * 0.14 - eyeH * 0.5, eyeW, eyeH)
+        )
+        g.fill(
+            Ellipse2D.Double(cx + hr * 0.36 - eyeW * 0.5, hy - hr * 0.14 - eyeH * 0.5, eyeW, eyeH)
+        )
+        g.fill(Ellipse2D.Double(cx + hr * 0.20, hy + hr * 0.08, eyeW * 1.1, eyeW * 0.8))
 
         if (h >= 28.0) {
             when (prop) {
@@ -1359,8 +1380,27 @@ internal object HorizonV3ScenePainter {
                             arrayOf(alpha(pal.windowGlow, 0.85f), alpha(pal.windowGlow, 0f)),
                         )
                     g.fill(Ellipse2D.Double(lx - r, ly - r, r * 2.0, r * 2.0))
+                    g.color = Color(0xFF3E2C2E.toInt())
+                    g.fillRect(
+                        (lx - w * 0.07).toInt(),
+                        (ly - h * 0.065).toInt(),
+                        (w * 0.14).toInt().coerceAtLeast(3),
+                        2,
+                    )
                     g.color = Color(0xFFFFEBA8.toInt())
-                    g.fill(Ellipse2D.Double(lx - w * 0.08, ly - h * 0.05, w * 0.16, h * 0.11))
+                    g.fillRect(
+                        (lx - w * 0.055).toInt(),
+                        (ly - h * 0.045).toInt(),
+                        (w * 0.11).toInt().coerceAtLeast(2),
+                        (h * 0.095).toInt().coerceAtLeast(3),
+                    )
+                    g.color = Color(0xFF3E2C2E.toInt())
+                    g.fillRect(
+                        (lx - w * 0.07).toInt(),
+                        (ly + h * 0.048).toInt(),
+                        (w * 0.14).toInt().coerceAtLeast(3),
+                        2,
+                    )
                 }
                 "music" -> {
                     // Drawn vector eighth note (zero font tofu risk!)
