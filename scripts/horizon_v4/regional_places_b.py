@@ -621,24 +621,114 @@ def _istanbul_wooden_yali() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _brass_lantern(b: BuildingCanvas, cx: float, top_y: float, r: float = 4.0) -> None:
+    """Crisp pierced-brass Moroccan diamond lantern (redrawn on Blue Hour so never a soft blob!)."""
+    cy = top_y + 10.0
+    b.glow_halo(cx, cy, r * 3.8, "#FFE6A0", "#D97E3E", 0.56)
+    for is_l in (False, True):
+        b.rect(cx - 0.5, top_y, 1.0, 5.4, "#2C1D1A", is_lit=is_l)
+        b.poly([(cx - r * 0.72, cy - r * 0.35), (cx, cy - r * 1.15), (cx + r * 0.72, cy - r * 0.35)], "#C89B48" if not is_l else "#523522", is_lit=is_l)
+        b.poly([(cx - r * 0.72, cy - r * 0.35), (cx + r * 0.72, cy - r * 0.35), (cx + r * 0.52, cy + r * 0.58), (cx - r * 0.52, cy + r * 0.58)],
+               "#FFEEA8" if is_l else "#E8B85C", a=0.92, is_lit=is_l)
+        b.poly([(cx - r * 0.52, cy + r * 0.58), (cx + r * 0.52, cy + r * 0.58), (cx, cy + r * 1.18)], "#C89B48" if not is_l else "#523522", is_lit=is_l)
+        # Fine brass silhouette ribs kept razor-sharp at Blue Hour
+        b.rect(cx - 0.4, cy - r * 0.35, 0.8, r * 0.94, "#4A2E1E", a=0.72, is_lit=is_l)
+        b.rect(cx - r * 0.65, cy - r * 0.38, r * 1.30, 0.8, "#4A2E1E", a=0.80, is_lit=is_l)
+
+
 def _marrakech_souk_arch() -> dict[str, Any]:
     b = BuildingCanvas("marrakech_souk_arch", "Souk Arcade", "regional", ["urban"], "MA", "market_bazaar")
-    b.two_plane_wall(28, 56, 110, 34, GROUND_Y - 56, "#DFBA92", texture="plaster", seed=38)
-    b.rect(26, 48, 146, 10, lit("#C89A6C"), rx=1.5)
-    b.eaves_shadow(28, 58, 142, 7)
-    # Twin scalloped arcade arches glowing with woven Berber rugs & brass lanterns
-    for ax in (40, 90):
-        b.arch(ax, 92, 38, 80, "#462E36")
-        b.arch(ax + 4, 96, 30, 76, grad=lin_grad(ax, 96, ax, 172, "#7C4C38", "#3E262E"))
-        b.ellipse(ax + 19, 124, 16, 20, grad=rad_grad(ax + 19, 124, 22, "#FFE6A0", "#D97E3E", 0.56, 0.0), is_lit=True)
-        # Layered woven Berber tapestry strips with geometric diamond accents
-        b.rect(ax + 7, 124, 10, 32, "#C84E44", rx=1.0)
-        b.poly([(ax + 12, 130), (ax + 15.5, 136), (ax + 12, 142), (ax + 8.5, 136)], "#F2C86E", a=0.82)
-        b.rect(ax + 20, 128, 10, 30, "#3B6C8A", rx=1.0)
-        b.poly([(ax + 25, 135), (ax + 28, 141), (ax + 25, 147), (ax + 22, 141)], "#F2E2C4", a=0.80)
-        # Tiny brass hanging lantern
-        b.ellipse(ax + 19, 108, 3.6, 5.2, "#FFEEA8", is_lit=True)
-    b.cutout_window(146, 86, 16, 22, arched=True)
+    # Lush courtyard date-palm fronds peeking behind upper-left roof terrace
+    b.foliage(48, 42, 16, 11, "#2E5438", "#4B7E4A", "#86B06A", seed=39)
+    # Warm rose-ochre tadelakt plaster facade + shaded terracotta return wall
+    b.two_plane_wall(26, 56, 112, 34, GROUND_Y - 56, "#DC9F7A", texture="plaster", plinth=False, seed=38)
+    # Lower carved limestone dado plinth
+    b.rect(25, 162, 113, 10, "#C49E82")
+    b.rect(138, 162, 34, 10, shade("#A68268", 0.32))
+    # Stepped Moroccan crenellated merlons w/ emerald-glazed qarmoud tile caps
+    for mx in range(28, 134, 16):
+        b.rect(mx, 44, 10.6, 10, "#D89872", rx=0.6)
+        b.poly([(mx - 1.2, 44.4), (mx + 5.3, 39.2), (mx + 11.8, 44.4)], "#2A7A68")
+    # Shaded parapet side return cap
+    b.rect(138, 49, 34, 8, shade("#B87E5C", 0.28))
+    b.rect(138, 47.4, 34, 2.4, "#205E50")
+    # Exposed dark cedar arar beam ends projecting under eaves
+    b.rect(24, 54, 114, 4.4, "#8E5A3C")
+    for vx in range(30, 134, 12):
+        b.rect(vx, 58.6, 3.2, 3.0, "#462A1E", rx=0.4)
+    # Vivid turquoise-cobalt-gold zellige mosaic frieze strictly inside front wall
+    b.rect(27, 63.4, 110, 8.6, "#F4EDE0")
+    for zx in range(33, 132, 9):
+        b.poly([(zx, 64.6), (zx + 3.6, 67.7), (zx, 70.8), (zx - 3.6, 67.7)], "#267C7E" if (zx // 9) % 2 == 0 else "#C85A3C")
+        b.ellipse(zx, 67.7, 1.2, 1.2, "#F2C456")
+    b.eaves_shadow(26, 58, 146, 5)
+    # Twin deep recessed Moorish keyhole/horseshoe arches with carved cream alfiz borders
+    for idx, ax in enumerate((35, 86)):
+        # Outer rectangular carved cream stucco alfiz frame
+        b.rect(ax - 3.0, 80, 44, 92, "#EFE6D6", rx=0.8)
+        b.rect(ax - 1.2, 82, 40.4, 90, "#C98D68", rx=0.6)
+        # Decorative turquoise sebka diamonds in upper spandrel corners
+        for sx in (ax + 4.0, ax + 34.0):
+            b.poly([(sx, 84.4), (sx + 2.6, 87.0), (sx, 89.6), (sx - 2.6, 87.0)], "#28767A")
+        # Dark recessed vaulted souk alcove
+        b.arch(ax + 1.0, 88, 36, 84, "#3A2226")
+        b.arch(ax + 4.0, 91, 30, 81, grad=lin_grad(ax, 91, ax, 172, "#744230", "#321C22"))
+        # Warm golden interior wash glow in Blue Hour
+        b.ellipse(ax + 19, 128, 15, 22, grad=rad_grad(ax + 19, 128, 24, "#FFE6A0", "#D97E3E", 0.48, 0.0), is_lit=True)
+        if idx == 0:
+            # Left alcove: wooden dowel rod & hanging handwoven Berber kilim rugs w/ fringe!
+            b.rect(ax + 4.4, 116.2, 29.0, 2.2, "#462A1E", rx=0.6)
+            b.rect(ax + 6.4, 118, 11.4, 34, "#B8423A", rx=0.8)
+            b.rect(ax + 6.4, 121.6, 11.4, 1.4, "#F2C662")
+            b.poly([(ax + 12.1, 127), (ax + 16.0, 134), (ax + 12.1, 141), (ax + 8.2, 134)], "#F4DFBA")
+            b.poly([(ax + 12.1, 130.5), (ax + 14.0, 134), (ax + 12.1, 137.5), (ax + 10.2, 134)], "#2A5A78")
+            for fx in (7.4, 10.0, 12.6, 15.2):
+                b.rect(ax + fx, 152, 1.0, 3.2, "#EFE2CA")
+            b.rect(ax + 19.6, 122, 11.4, 30, "#2F6082", rx=0.8)
+            b.poly([(ax + 25.3, 129), (ax + 28.8, 135), (ax + 25.3, 141), (ax + 21.8, 135)], "#F2C662")
+            b.poly([(ax + 25.3, 132.2), (ax + 27.0, 135), (ax + 25.3, 137.8), (ax + 23.6, 135)], "#D25842")
+            for fx in (20.6, 23.2, 25.8, 28.4):
+                b.rect(ax + fx, 152, 1.0, 3.0, "#EFE2CA")
+        else:
+            # Right alcove: cedar bazaar counter w/ spice cones & grounded brass berrad teapot
+            b.rect(ax + 4.4, 142, 29.2, 30, "#6E422C")
+            b.rect(ax + 3.4, 140.4, 31.2, 2.8, "#945E40", rx=0.6)
+            # Colorful saffron, paprika & turmeric spice mounds in terracotta bowls
+            for sx, sc in ((ax + 9.6, "#E8A630"), (ax + 18.8, "#C63D2F"), (ax + 27.8, "#D46E2A")):
+                b.poly([(sx - 3.6, 140.4), (sx, 132.6), (sx + 3.6, 140.4)], sc)
+                b.rect(sx - 3.8, 139.2, 7.6, 2.0, "#A8563C", rx=0.5)
+            # Back wooden display shelf holding gleaming Moroccan brass berrad teapot
+            b.rect(ax + 8.6, 127.6, 20.8, 2.0, "#4E2E20", rx=0.4)
+            b.ellipse(ax + 19.0, 124.2, 3.8, 3.4, "#D9AE54")
+            b.poly([(ax + 16.4, 121.6), (ax + 19.0, 118.4), (ax + 21.6, 121.6)], "#E6BF6A")
+            b.beam(ax + 22.4, 124.6, ax + 25.4, 121.0, 1.0, "#C89A44")
+            b.ellipse(ax + 14.8, 124.0, 1.6, 2.2, "#C89A44")
+        # Crisp pierced-brass Moroccan hanging lantern inside each arch (redrawn on Blue Hour!)
+        _brass_lantern(b, ax + 19.0, 91.2, r=3.8)
+        # Stepped interior stone sill
+        b.rect(ax + 1.0, 169.4, 36, 2.6, "#D8BEA2", rx=0.5)
+    # Shaded right return wall: upper arched cobalt-painted mashrabiya window & lower vent arch
+    b.arch(145, 84, 18, 26, "#2E4A5C")
+    b.arch(146.8, 86, 14.4, 24, "#3A5A6E")
+    b.arch(147.6, 87.2, 12.8, 21.6, grad=lin_grad(147, 87, 147, 108, "#F8D284", "#C87836"), a=0.72, is_lit=True)
+    for is_l in (False, True):
+        for gx in (150.6, 154.0, 157.4):
+            b.rect(gx, 87.4, 0.9, 21.4, "#264050", a=0.86, is_lit=is_l)
+        for gy in (93, 99, 104):
+            b.rect(147.4, gy, 13.2, 0.9, "#264050", a=0.86, is_lit=is_l)
+    b.rect(143.6, 109.4, 20.8, 2.2, "#C49C80", rx=0.5)
+    b.arch(149, 126, 10, 16, "#2C1E22", a=0.75)
+    # Sidewalk bazaar props: woven straw basket (left) & glazed turquoise amphora (right)
+    b.poly([(18, GROUND_Y), (28, GROUND_Y), (30, 158), (16, 158)], "#C69A5A")
+    b.rect(15.4, 156.6, 15.2, 2.2, "#DFBA78", rx=0.6)
+    for by in (161, 165, 169):
+        b.rect(17.2, by, 11.6, 0.8, "#946A36", a=0.45)
+    # Glazed emerald-turquoise Moroccan amphora urn with gouache sheen
+    b.ellipse(154, 161.5, 6.2, 9.6, grad=lin_grad(148, 152, 160, 171, "#3A948A", "#1C5652"))
+    b.ellipse(151.6, 158.6, 1.5, 4.4, "#88DCD2", a=0.40)
+    b.rect(151.6, 148.6, 4.8, 5.0, "#2A7A72")
+    b.rect(150.6, 147.4, 6.8, 1.8, "#56B0A4", rx=0.6)
+    b.rect(150, 170.0, 8.0, 2.0, "#2A1E22", a=0.35)
     return b.to_dict()
 
 
