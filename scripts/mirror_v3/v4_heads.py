@@ -375,38 +375,50 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 14, 108, 6.8, 0.90, blush=(cx + 5, 122, 6.2)))
 
     elif sid == "ankylosaurus":
-        # BROAD LOW WEDGE ARMORED SKULL with triangular squamosal & quadratojugal cheek horns!
+        # BROAD LOW WEDGE ARMORED SKULL with shaded ivory cheek horns & beveled osteoderm plates!
+        plate_lo = shift_hex(s.fur_primary, -0.22)
+        plate_hi = shift_hex(s.fur_primary, 0.22)
+        horn_g = lin_grad(cx - 56, 76, cx + 56, 148, "#F8F1E2", "#DFCCA8", "#BC9F76")
         if is_f or is_b:
             for side in (-1, 1):
-                back.append(Prim(d=f"{move(cx + side * 34, 86)} {line(cx + side * 56, 76)} {line(cx + side * 42, 104)} Z", fill="#EADDC4"))
-                back.append(Prim(d=f"{move(cx + side * 36, 126)} {line(cx + side * 58, 138)} {line(cx + side * 38, 146)} Z", fill="#EADDC4"))
+                back.append(Prim(d=f"{move(cx + side * 34, 86)} {line(cx + side * 56, 76)} {line(cx + side * 42, 104)} Z", grad=horn_g))
+                back.append(Prim(d=f"{move(cx + side * 36, 126)} {line(cx + side * 58, 138)} {line(cx + side * 38, 146)} Z", grad=horn_g))
             head.append(Prim(d=f"{move(cx, 78)} {cubic(cx + 38, 78, cx + 48, 96, cx + 46, 126)} {cubic(cx + 42, 150, cx + 22, 160, cx, 160)} {cubic(cx - 22, 160, cx - 42, 150, cx - 46, 126)} {cubic(cx - 48, 96, cx - 38, 78, cx, 78)} Z", grad=_head_grad(s, cx - 46, 78, cx + 46, 160)))
-            for ox, oy in ((-18, 92), (0, 88), (18, 92), (-10, 102), (10, 102)):
-                mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.2, 4.6, 0), fill=shift_hex(s.fur_primary, -0.20), opacity=0.80))
+            plates_fb = (
+                ((-18, 92, 8.2, 4.6), (0, 88, 8.8, 4.8), (18, 92, 8.2, 4.6), (-10, 102, 7.2, 4.0), (10, 102, 7.2, 4.0))
+                if is_f else
+                ((-18, 92, 8.4, 4.8), (0, 88, 9.0, 4.8), (18, 92, 8.4, 4.8), (-14, 110, 7.8, 4.4), (14, 110, 7.8, 4.4), (0, 118, 8.2, 4.4), (-16, 132, 7.4, 4.2), (16, 132, 7.4, 4.2))
+            )
+            for ox, oy, rx_o, ry_o in plates_fb:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_o, ry_o), fill=plate_lo, opacity=0.78))
+                mark.append(Prim(d=ellipse_d(cx + ox - 0.8, oy - 0.8, rx_o * 0.62, ry_o * 0.56), fill=plate_hi, opacity=0.45))
+            if is_b:
+                mark.append(Prim(d=f"{move(cx - 30, 153)} {quad(cx, 161, cx + 30, 153)} {line(cx + 26, 158)} {quad(cx, 164, cx - 26, 158)} Z", fill="#352233", opacity=0.18))
             if is_f:
-                eyes.extend(_eye(cx - 21, 118, 6.4))
-                eyes.extend(_eye(cx + 21, 118, 6.4))
-                muzzle.append(Prim(d=f"{move(cx - 14, 134)} {quad(cx, 128, cx + 14, 134)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 134)} Z", fill=s.fur_secondary))
+                eyes.extend(_eye(cx - 21, 118, 6.4, blush=(cx - 28, 132, 6.8)))
+                eyes.extend(_eye(cx + 21, 118, 6.4, blush=(cx + 28, 132, 6.8)))
+                muzzle.append(Prim(d=f"{move(cx - 14, 134)} {quad(cx, 128, cx + 14, 134)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 134)} Z", grad=lin_grad(cx - 14, 130, cx + 14, 160, shift_hex(s.fur_secondary, 0.08), s.fur_secondary, shift_hex(s.fur_secondary, -0.14))))
                 muzzle.append(Prim(d=ellipse_d(cx - 5, 136, 2.4, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 5, 136, 2.4, 1.8), fill=s.nose_color))
         else:
             ext = 52.0 if is_p else 42.0
-            # Rear armored triangular squamosal & cheek horns!
-            back.append(Prim(d=f"{move(cx - 18, 88)} {line(cx - 46, 80)} {line(cx - 24, 108)} Z", fill="#EADDC4"))
-            back.append(Prim(d=f"{move(cx - 16, 128)} {line(cx - 44, 142)} {line(cx - 18, 150)} Z", fill="#EADDC4"))
+            # Rear armored triangular squamosal & cheek horns with ivory shading!
+            back.append(Prim(d=f"{move(cx - 18, 88)} {line(cx - 46, 80)} {line(cx - 24, 108)} Z", grad=lin_grad(cx - 46, 80, cx - 18, 106, "#F8F1E2", "#C9B08A")))
+            back.append(Prim(d=f"{move(cx - 16, 128)} {line(cx - 44, 142)} {line(cx - 18, 150)} Z", grad=lin_grad(cx - 44, 142, cx - 16, 138, "#F8F1E2", "#C9B08A")))
             head.append(Prim(
                 d=f"{move(cx - 22, 86)} {quad(cx + 12, 82, cx + 32, 98)} {cubic(cx + ext, 108, cx + ext + 4, 124, cx + ext - 2, 142)} {cubic(cx + 30, 156, cx - 12, 158, cx - 28, 144)} {cubic(cx - 38, 128, cx - 36, 98, cx - 22, 86)} Z",
                 grad=_head_grad(s, cx - 34, 84, cx + ext, 156),
             ))
             for ox, oy in ((-14, 96), (4, 94), (20, 102)):
-                mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.6, 4.4, 10), fill=shift_hex(s.fur_primary, -0.20), opacity=0.80))
+                mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.6, 4.4, 10), fill=plate_lo, opacity=0.78))
+                mark.append(Prim(d=tilted_ellipse_d(cx + ox - 0.8, oy - 0.8, 5.2, 2.5, 10), fill=plate_hi, opacity=0.45))
             muzzle.append(Prim(d=f"{move(cx + ext - 14, 126)} {quad(cx + ext + 3, 126, cx + ext - 4, 146)} {line(cx + ext - 20, 148)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 8, 126, 2.8, 2.0), fill=s.nose_color))
             if is_3q:
-                eyes.extend(_eye(cx - 2, 118, 6.2))
+                eyes.extend(_eye(cx - 2, 118, 6.2, blush=(cx - 10, 131, 6.4)))
                 eyes.extend(_eye(cx + 22, 118, 5.8, 0.72))
             else:
-                eyes.extend(_eye(cx + 12, 118, 6.2, 0.90))
+                eyes.extend(_eye(cx + 12, 118, 6.2, 0.90, blush=(cx + 3, 131, 6.2)))
 
     elif sid == "parasaurolophus":
         # UNBROKEN S-CURVE: long hollow curved musical crest -> flat sloping brow -> flared hadrosaur duck-bill!

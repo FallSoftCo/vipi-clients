@@ -88,14 +88,24 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
         ]
         return plates + tail
     if sid == "ankylosaurus":
+        pl_lo = shift_hex(s.fur_primary, -0.22)
+        pl_hi = shift_hex(s.fur_primary, 0.20)
         if angle == "back":
-            return [
-                Prim(d=ellipse_d(cx, 208, 42, 42), grad=lin_grad(cx - 42, 166, cx + 42, 250, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.22))),
-                *[Prim(d=rounded_rect_d(cx - 30, py, 60, 8, 4), fill=shift_hex(s.fur_primary, -0.20)) for py in (180, 198, 216, 232)],
+            back_p = [
+                Prim(d=ellipse_d(cx, 208, 42, 42), grad=lin_grad(cx - 42, 166, cx + 42, 250, shift_hex(s.fur_primary, 0.16), s.fur_primary, pl_lo)),
             ]
+            for py in (180, 198, 216, 232):
+                back_p.append(Prim(d=rounded_rect_d(cx - 30, py, 60, 8, 4), fill=pl_lo))
+                for ox_r in (-18, 0, 18):
+                    back_p.append(Prim(d=ellipse_d(cx + ox_r, py + 3.2, 4.4, 2.2), fill=pl_hi, opacity=0.45))
+            return back_p
         return [
-            Prim(d=f"{move(cx - 26, hy - 6)} {cubic(cx - 58, hy - 4, cx - 72, hy + 10, cx - 68, hy + 18)} {cubic(cx - 54, hy + 16, cx - 36, hy + 14, cx - 22, hy + 6)} Z", fill=s.fur_primary),
-            Prim(d=ellipse_d(cx - 70, hy + 14, 10.5, 8.5), fill=shift_hex(s.fur_primary, -0.18)),
+            Prim(
+                d=f"{move(cx - 26, hy - 6)} {cubic(cx - 58, hy - 4, cx - 72, hy + 10, cx - 68, hy + 18)} {cubic(cx - 54, hy + 16, cx - 36, hy + 14, cx - 22, hy + 6)} Z",
+                grad=lin_grad(cx - 72, hy - 6, cx - 22, hy + 18, shift_hex(s.fur_primary, 0.16), s.fur_primary, pl_lo),
+            ),
+            *[Prim(d=ellipse_d(cx + ox_t, hy + oy_t, 4.2, 2.6), fill=pl_lo, opacity=0.72) for ox_t, oy_t in ((-38, 1), (-50, 5), (-60, 9))],
+            Prim(d=ellipse_d(cx - 70, hy + 14, 11.0, 8.8), grad=rad_grad(cx - 72, hy + 11, 12.5, (0.0, pl_hi, 0.96), (1.0, pl_lo, 0.98))),
         ]
     if sid == "triceratops":
         return [
