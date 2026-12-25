@@ -413,6 +413,110 @@ def _fit_turtleneck_blazer(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def _v4_grounded_foot_prims(s: SpeciesSpec) -> list[Prim]:
+    """Zero-stroke grounded feet/shoes under trousers for v4 species (since v4 `bottoms` owns feet!)."""
+    cx = 128.0
+    sid = s.species_id
+    out: list[Prim] = []
+    if sid == "octopus":
+        for side in (-1, 1):
+            lx = cx + side * 16.0
+            out.append(Prim(d=f"{move(lx - 10, 292)} {cubic(lx - 12, 304, lx - 10, 314, lx, 317)} {cubic(lx + 10, 314, lx + 12, 304, lx + 10, 292)} Z", fill=s.fur_primary, bone_id="leg_l" if side < 0 else "leg_r"))
+            out.append(Prim(d=ellipse_d(lx, 314, 12.2, 5.2), fill="#E8B8AC", bone_id="leg_l" if side < 0 else "leg_r"))
+        return out
+    if sid in ("atlantic_puffin", "flamingo", "kingfisher"):
+        pcol = s.paw_color or "#D97E44"
+        for side in (-1, 1):
+            lx = cx + side * s.leg_dx
+            bid = "leg_l" if side < 0 else "leg_r"
+            out.append(Prim(d=rounded_rect_d(lx - 4.5, 302, 9.0, 11.5, 3.5), fill=shift_hex(pcol, -0.10), bone_id=bid))
+            out.append(Prim(d=ellipse_d(lx, 314.0, 13.5, 5.8), fill=pcol, bone_id=bid))
+        return out
+    # Clean zero-stroke minimalist sneaker grounded at y=318 matching species accent!
+    sc = s.accent_primary
+    for side in (-1, 1):
+        lx = cx + side * (s.leg_dx + 0.8)
+        bid = "leg_l" if side < 0 else "leg_r"
+        rx, h = 13.8, 12.6
+        out.append(Prim(d=f"{move(lx - rx, 314)} {cubic(lx - rx - 0.5, 318 - h * 0.72, lx - rx * 0.65, 318 - h, lx, 318 - h)} {cubic(lx + rx * 0.65, 318 - h, lx + rx + 0.5, 318 - h * 0.72, lx + rx, 314)} Z", grad=lin_grad(lx - rx, 318 - h, lx + rx, 314, shift_hex(sc, 0.20), sc, shift_hex(sc, -0.20)), bone_id=bid))
+        out.append(Prim(d=f"{move(lx - rx * 0.78, 313.8)} {cubic(lx - rx * 0.65, 309.0, lx + rx * 0.65, 309.0, lx + rx * 0.78, 313.8)} Z", fill=CREAM_HI, bone_id=bid))
+        out.append(Prim(d=rounded_rect_d(lx - rx - 0.6, 313.6, (rx + 0.6) * 2, 4.8, 2.2), fill=CREAM_HI, bone_id=bid))
+        out.append(Prim(d=rounded_rect_d(lx - rx + 1.0, 315.4, (rx - 1.0) * 2, 1.3, 0.6), fill="#8C4A58", opacity=0.72, bone_id=bid))
+    return out
+
+
+def _fit_wide_trousers(s: SpeciesSpec) -> SpeciesFit:
+    """#04 Wide Trousers — pleated wide-leg charcoal wool trousers with belt, pressed creases & cuffs."""
+    if s.species_id in ("emperor_penguin", "tree_frog"):
+        return SpeciesFit(hidden=True)
+    cx = 128.0
+    hip_w = s.hip_hw - 0.5
+    wy = s.waist_y - 2.0
+    crotch_y = s.crotch_y + 4.0
+    hem_y = 296.0 if s.species_id == "octopus" else (306.5 if s.species_id in _V4_IDS else s.ankle_y + 4.0)
+
+    wool_hi, wool_mid, wool_lo = "#555368", "#3F3D50", "#2B2938"
+    wool_dk = "#1F1D29"
+    crease_hi = "#706D86"
+    belt_col, buckle_col = "#6E4332", "#E3BA6F"
+
+    pelvis_d = rounded_rect_d(cx - hip_w, wy, hip_w * 2, max(24.0, crotch_y - wy + 6.0), 7.5)
+    belt_d = rounded_rect_d(cx - hip_w - 0.5, wy, (hip_w + 0.5) * 2, 7.5, 2.8)
+    loops_d = " ".join(rounded_rect_d(cx + ox - 1.5, wy - 0.6, 3.0, 8.8, 1.0) for ox in (-hip_w * 0.55, hip_w * 0.55))
+    buckle_d = rounded_rect_d(cx - 5.2, wy + 0.4, 10.4, 6.8, 1.6)
+    buckle_in = rounded_rect_d(cx - 3.0, wy + 2.0, 6.0, 3.6, 0.9)
+    fly_d = rounded_rect_d(cx - 1.1, wy + 8.0, 2.2, max(10.0, crotch_y - wy - 4.0), 1.0)
+
+    prims: list[Prim] = []
+    if s.species_id in _V4_IDS:
+        prims.extend(_v4_grounded_foot_prims(s))
+    prims.extend([
+        Prim(d=pelvis_d, grad=lin_grad(cx - hip_w, wy, cx + hip_w, crotch_y + 6, wool_hi, wool_mid, wool_lo), bone_id="hips"),
+        Prim(d=belt_d, fill=belt_col, bone_id="hips"),
+        Prim(d=loops_d, fill="#4E2E22", bone_id="hips"),
+        Prim(d=buckle_d, fill=buckle_col, bone_id="hips"),
+        Prim(d=buckle_in, fill=belt_col, bone_id="hips"),
+        Prim(d=fly_d, fill=wool_dk, opacity=0.55, bone_id="hips"),
+    ])
+    top_y = s.leg_top_y - 4.0
+    hw_t = max(12.2, min(16.8, s.leg_dx - 0.2)) if s.species_id in _V4_IDS else min(s.leg_dx - 0.6, s.leg_w_top + 3.2)
+    hw_b = hw_t + 1.1
+    for side, bid in ((-1, "leg_l"), (1, "leg_r")):
+        lx = cx + side * (s.leg_dx + 0.8)
+        flare = side * 1.8
+        leg_d = (
+            f"{move(lx - hw_t, top_y)} {line(lx + hw_t, top_y)} "
+            f"{cubic(lx + hw_t + 1.2 + flare * 0.4, (top_y + hem_y) * 0.48, lx + hw_b + flare, hem_y - 16.0, lx + hw_b - 0.8 + flare, hem_y)} "
+            f"{quad(lx + flare, hem_y + 2.8, lx - hw_b + 0.8 + flare, hem_y)} "
+            f"{cubic(lx - hw_b + flare, hem_y - 16.0, lx - hw_t - 1.2 + flare * 0.4, (top_y + hem_y) * 0.48, lx - hw_t, top_y)} Z"
+        )
+        # Soft vertical pressed front crease highlight (lineless!)
+        cr_x = lx + flare * 0.45 - 1.5
+        crease_d = (
+            f"{move(cr_x - 2.6, top_y + 6.0)} {line(cr_x + 2.4, top_y + 6.0)} "
+            f"{line(cr_x + 1.8 + flare * 0.4, hem_y - 9.0)} {line(cr_x - 2.0 + flare * 0.4, hem_y - 9.0)} Z"
+        )
+        # Deep inseam inner-shadow strip separating legs cleanly
+        in_x = lx - side * (hw_t - 1.6)
+        inseam_d = (
+            f"{move(in_x - side * 2.2, top_y + 4.0)} {line(in_x + side * 2.2, top_y + 4.0)} "
+            f"{line(in_x + side * 1.6 + flare, hem_y - 7.0)} {line(in_x - side * 2.0 + flare, hem_y - 7.0)} Z"
+        )
+        # Turned-up tailored trouser cuff + underside shadow lip
+        cx_b = lx + flare
+        cuff_sh = rounded_rect_d(cx_b - hw_b - 0.2, hem_y - 9.5, (hw_b + 0.2) * 2, 3.0, 1.2)
+        cuff_d = rounded_rect_d(cx_b - hw_b - 0.6, hem_y - 7.2, (hw_b + 0.6) * 2, 7.6, 2.2)
+        g_hi = shift_hex(wool_hi, -0.05) if side < 0 else wool_hi
+        prims.extend([
+            Prim(d=leg_d, grad=lin_grad(lx - hw_b, top_y, lx + hw_b, hem_y, g_hi, wool_mid, wool_lo), bone_id=bid),
+            Prim(d=crease_d, fill=crease_hi, opacity=0.18, bone_id=bid),
+            Prim(d=inseam_d, fill=wool_dk, opacity=0.38, bone_id=bid),
+            Prim(d=cuff_sh, fill=wool_dk, opacity=0.48, bone_id=bid),
+            Prim(d=cuff_d, grad=lin_grad(cx_b - hw_b, hem_y - 7, cx_b + hw_b, hem_y, wool_mid, wool_dk), bone_id=bid),
+        ])
+    return SpeciesFit(paths=prims)
+
+
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
@@ -476,10 +580,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.append(PartDef("cropped_bomber", "Cropped Bomber", "outfit_outer", "torso", (128, 196), bomber_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=bomber_fits))
     blazer_fits = {s.species_id: _fit_turtleneck_blazer(s) for s in ALL_SPECIES}
     parts.append(PartDef("turtleneck_blazer", "Turtleneck & Blazer", "outfit_outer", "torso", (128, 205), blazer_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=blazer_fits))
-    parts.append(PartDef("wide_trousers", "Wide Trousers", "bottoms", "hips", (128, 274), [
-        Prim(d=rounded_rect_d(100, 240, 27, 68, 7), fill="#3E3C4C"),
-        Prim(d=rounded_rect_d(129, 240, 27, 68, 7), fill="#3E3C4C"),
-    ], base_z=38, biome="urban"))
+    trousers_fits = {s.species_id: _fit_wide_trousers(s) for s in ALL_SPECIES}
+    parts.append(PartDef("wide_trousers", "Wide Trousers", "bottoms", "hips", (128, 274), trousers_fits["red_fox"].paths or [], base_z=38, biome="urban", species_fits=trousers_fits))
     parts.append(PartDef("chunky_sneakers", "Chunky Sneakers", "shoes", "hips", (128, 308), [
         *draw_shoe_front(113, 318, 15.5, 14.5, "#EAE2D3", sole_col="#3E2735", foxing_col="#C9674E"),
         *draw_shoe_front(143, 318, 15.5, 14.5, "#EAE2D3", sole_col="#3E2735", foxing_col="#C9674E"),
