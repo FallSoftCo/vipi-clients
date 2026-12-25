@@ -400,4 +400,49 @@ class MirrorV3FullBodyCoreTest {
             }
         }
     }
+
+    @Test
+    fun v4FamilyTaxonomyAndBiomeOutfitsCompileAcrossAll36Species() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        assertEquals(36, cat.species.size)
+        for (raw in vectors.arr("v4_species_family_checks")) {
+            val c = raw as CollabJsonValue.Obj
+            val sid = c.str("species_id")
+            val expFam = requireNotNull(MirrorSpeciesFamily.fromWireName(c.str("expected_family")))
+            val sp = requireNotNull(cat.species[sid]) { "Missing species $sid" }
+            assertEquals("family $sid", expFam, sp.family)
+            for (angle in
+                listOf(
+                    MirrorViewAngle.FRONT,
+                    MirrorViewAngle.THREE_QUARTER_RIGHT,
+                    MirrorViewAngle.BACK,
+                )) {
+                val sc =
+                    MirrorLayerGraph.compileScene(
+                        identity = MirrorIdentityDescriptor(revision = 1L, speciesId = sid),
+                        catalog = cat,
+                        framing = MirrorFraming.FULL_BODY,
+                        viewAngle = angle,
+                    )
+                assertTrue("compile $sid@$angle: ${sc.errorReason}", sc.valid)
+            }
+        }
+        for (raw in vectors.arr("v4_biome_part_checks")) {
+            val c = raw as CollabJsonValue.Obj
+            val pid = c.str("part_id")
+            val expBiome = requireNotNull(MirrorOutfitBiome.fromWireName(c.str("expected_biome")))
+            val part = requireNotNull(cat.parts[pid]) { "Missing part $pid" }
+            assertEquals("biome $pid", expBiome, part.biome)
+        }
+        // Check family totals match golden fixture
+        val famCounts = vectors.obj("family_counts")
+        for ((fk, fv) in famCounts.entries) {
+            val fam = requireNotNull(MirrorSpeciesFamily.fromWireName(fk))
+            assertEquals(
+                "count $fk",
+                fv.asLongOrNull()!!.toInt(),
+                cat.species.values.count { it.family == fam },
+            )
+        }
+    }
 }

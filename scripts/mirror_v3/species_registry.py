@@ -87,6 +87,8 @@ class SpeciesSpec:
     has_whiskers: bool = False
     portrait_cy: float = 118.0
     portrait_size: float = 190.0
+    family: str = "woodland"
+    biome: str = "universal"
     extras: dict[str, float | str | bool] = field(default_factory=dict)
 
     @property

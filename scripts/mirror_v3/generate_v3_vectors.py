@@ -154,8 +154,33 @@ def main() -> None:
             "full_body_viewbox": catalog["fullBodyViewBox"],
             "canonical_json_sha256": sha,
             "gzip_bytes": gz_len,
-            "max_gzip_bytes": 262144,
+            "max_gzip_bytes": 491520,
         },
+        "family_counts": {
+            fam: sum(1 for sp in catalog["species"].values() if sp.get("family") == fam)
+            for fam in sorted({sp.get("family", "woodland") for sp in catalog["species"].values()})
+        },
+        "v4_biome_part_checks": [
+            {"part_id": "fisherman_cable_knit", "expected_biome": "rural"},
+            {"part_id": "denim_overalls", "expected_biome": "rural"},
+            {"part_id": "cozy_cardigan", "expected_biome": "suburban"},
+            {"part_id": "tailored_overcoat", "expected_biome": "urban"},
+            {"part_id": "cropped_bomber", "expected_biome": "urban"},
+            {"part_id": "hijab", "expected_biome": "universal"},
+        ],
+        "v4_species_family_checks": [
+            {"species_id": "octopus", "expected_family": "sea_creature"},
+            {"species_id": "narwhal", "expected_family": "sea_creature"},
+            {"species_id": "axolotl", "expected_family": "sea_creature"},
+            {"species_id": "sea_turtle", "expected_family": "sea_creature"},
+            {"species_id": "t_rex", "expected_family": "dinosaur"},
+            {"species_id": "triceratops", "expected_family": "dinosaur"},
+            {"species_id": "stegosaurus", "expected_family": "dinosaur"},
+            {"species_id": "parasaurolophus", "expected_family": "dinosaur"},
+            {"species_id": "highland_cow", "expected_family": "woodland"},
+            {"species_id": "kingfisher", "expected_family": "bird"},
+            {"species_id": "pangolin", "expected_family": "wild_exotic"},
+        ],
         "animation_cases": anim_cases,
         "species_fit_cases": fit_cases,
         "view_angle_cases": view_angle_cases,
@@ -163,7 +188,7 @@ def main() -> None:
             "calm_warm", "joyful_smile", "laughing_crinkle", "curious_tilt", "sleepy_cozy",
             "focused_reading", "surprised_oh", "shy_blush", "determined", "playful_wink",
         ],
-        "total_vector_count": len(anim_cases) + len(fit_cases) + len(view_angle_cases) + 10 + 1,
+        "total_vector_count": len(anim_cases) + len(fit_cases) + len(view_angle_cases) + 10 + 17 + 1,
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

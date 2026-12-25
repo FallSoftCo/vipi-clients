@@ -257,6 +257,7 @@ class PartDef:
     clip_mask_ids: list[str] = field(default_factory=list)
     tint_roles: dict[str, str] = field(default_factory=dict)
     species_compat: list[str] = field(default_factory=list)
+    biome: str = "universal"
     species_fits: dict[str, SpeciesFit] = field(default_factory=dict)
 
     def to_obj(self) -> dict[str, Any]:
@@ -278,6 +279,8 @@ class PartDef:
             m["baseZIndex"] = int(self.base_z)
         if self.species_compat:
             m["speciesCompatibility"] = sorted(self.species_compat)
+        if self.biome != "universal":
+            m["biome"] = self.biome
         if self.species_fits:
             m["speciesFits"] = {
                 sid: fit.to_obj() for sid, fit in sorted(self.species_fits.items())

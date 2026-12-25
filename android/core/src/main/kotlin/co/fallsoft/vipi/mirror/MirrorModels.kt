@@ -26,9 +26,9 @@ object MirrorPolicy {
     const val OPTICAL_CENTER_Y: Double = 128.0
     const val SAFE_PORTRAIT_RADIUS: Double = 104.0
     const val OUTER_MASK_RADIUS: Double = 120.0
-    const val MAX_STARTER_V3_GZIP_BYTES: Int = 262_144
+    const val MAX_STARTER_V3_GZIP_BYTES: Int = 491_520
     const val CORE_PACK_V3_SHA256: String =
-        "2363d84ac91836331654c6cb01ef1ddd45eafe40212fcd66ce2577c65750614c"
+        "e3011577b12259d77cc8941fb7f86149987752b66ab708f5e8bed43b746bf6c1"
 
     const val MIN_COORDINATE: Double = -512.0
     const val MAX_COORDINATE: Double = 768.0
@@ -483,6 +483,39 @@ enum class MirrorExpression(val wireName: String) {
     }
 }
 
+/** Structured species family taxonomy for scaling Mirror to hundreds of classes (v4.0). */
+enum class MirrorSpeciesFamily(val wireName: String) {
+    WOODLAND("woodland"),
+    COMPANION("companion"),
+    BIRD("bird"),
+    AMPHIBIAN("amphibian"),
+    SEA_CREATURE("sea_creature"),
+    DINOSAUR("dinosaur"),
+    WILD_EXOTIC("wild_exotic");
+
+    companion object {
+        fun fromWireName(raw: String): MirrorSpeciesFamily? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
+/**
+ * Biome affinity tag matching VipiTown streetscapes (`rural`, `suburban`, `urban`, `universal`).
+ */
+enum class MirrorOutfitBiome(val wireName: String) {
+    RURAL("rural"),
+    SUBURBAN("suburban"),
+    URBAN("urban"),
+    UNIVERSAL("universal");
+
+    companion object {
+        fun fromWireName(raw: String): MirrorOutfitBiome? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
 data class MirrorPortraitCrop(
     val centerX: Double = 128.0,
     val centerY: Double = 116.0,
@@ -535,6 +568,7 @@ data class MirrorPartDefinition(
     val fallbackPartId: String? = null,
     val paths: List<MirrorVectorPrimitive>,
     val speciesFits: Map<String, MirrorSpeciesFit> = emptyMap(),
+    val biome: MirrorOutfitBiome = MirrorOutfitBiome.UNIVERSAL,
 ) {
     fun resolvedBaseZ(): Int = baseZIndex ?: MirrorPolicy.resolveSlotZ(slot)
 
@@ -809,6 +843,8 @@ data class MirrorSpeciesProfile(
     val portraitCrop: MirrorPortraitCrop? = null,
     val bonePivots: Map<String, MirrorPoint> = emptyMap(),
     val defaultPartsByAngle: Map<String, Map<String, String>> = emptyMap(),
+    val family: MirrorSpeciesFamily = MirrorSpeciesFamily.WOODLAND,
+    val biome: MirrorOutfitBiome = MirrorOutfitBiome.UNIVERSAL,
 )
 
 data class MirrorCatalog(

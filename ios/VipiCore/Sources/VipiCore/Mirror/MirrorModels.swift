@@ -17,9 +17,9 @@ public enum MirrorPolicy: Sendable {
     public static let opticalCenterY: Double = 128.0
     public static let safePortraitRadius: Double = 104.0
     public static let outerMaskRadius: Double = 120.0
-    public static let maxStarterV3GzipBytes: Int = 262_144
+    public static let maxStarterV3GzipBytes: Int = 491_520
     public static let corePackV3Sha256: String =
-        "2363d84ac91836331654c6cb01ef1ddd45eafe40212fcd66ce2577c65750614c"
+        "e3011577b12259d77cc8941fb7f86149987752b66ab708f5e8bed43b746bf6c1"
 
     public static let minCoordinate: Double = -512.0
     public static let maxCoordinate: Double = 768.0
@@ -496,6 +496,33 @@ public enum MirrorExpression: String, Codable, Sendable, CaseIterable {
     }
 }
 
+/// Structured species family taxonomy for scaling Mirror to hundreds of classes (v4.0).
+public enum MirrorSpeciesFamily: String, Codable, Sendable, CaseIterable {
+    case woodland
+    case companion
+    case bird
+    case amphibian
+    case seaCreature = "sea_creature"
+    case dinosaur
+    case wildExotic = "wild_exotic"
+
+    public static func fromWireName(_ raw: String) -> MirrorSpeciesFamily? {
+        Self(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+}
+
+/// Biome affinity tag matching VipiTown streetscapes (`rural`, `suburban`, `urban`, `universal`).
+public enum MirrorOutfitBiome: String, Codable, Sendable, CaseIterable {
+    case rural
+    case suburban
+    case urban
+    case universal
+
+    public static func fromWireName(_ raw: String) -> MirrorOutfitBiome? {
+        Self(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+}
+
 public struct MirrorPortraitCrop: Equatable, Sendable {
     public let centerX: Double
     public let centerY: Double
@@ -608,6 +635,7 @@ public struct MirrorPartDefinition: Equatable, Sendable {
     public let fallbackPartId: String?
     public let paths: [MirrorVectorPrimitive]
     public let speciesFits: [String: MirrorSpeciesFit]
+    public let biome: MirrorOutfitBiome
 
     public init(
         partId: String,
@@ -622,7 +650,8 @@ public struct MirrorPartDefinition: Equatable, Sendable {
         tintRoles: [String: String] = [:],
         fallbackPartId: String? = nil,
         paths: [MirrorVectorPrimitive],
-        speciesFits: [String: MirrorSpeciesFit] = [:]
+        speciesFits: [String: MirrorSpeciesFit] = [:],
+        biome: MirrorOutfitBiome = .universal
     ) {
         self.partId = partId
         self.name = name
@@ -637,6 +666,7 @@ public struct MirrorPartDefinition: Equatable, Sendable {
         self.fallbackPartId = fallbackPartId
         self.paths = paths
         self.speciesFits = speciesFits
+        self.biome = biome
     }
 
     public var resolvedBaseZ: Int {
@@ -1160,6 +1190,8 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
     public let portraitCrop: MirrorPortraitCrop?
     public let bonePivots: [String: MirrorPoint]
     public let defaultPartsByAngle: [String: [String: String]]
+    public let family: MirrorSpeciesFamily
+    public let biome: MirrorOutfitBiome
 
     public init(
         speciesId: String,
@@ -1170,7 +1202,9 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
         fullBody: Bool = false,
         portraitCrop: MirrorPortraitCrop? = nil,
         bonePivots: [String: MirrorPoint] = [:],
-        defaultPartsByAngle: [String: [String: String]] = [:]
+        defaultPartsByAngle: [String: [String: String]] = [:],
+        family: MirrorSpeciesFamily = .woodland,
+        biome: MirrorOutfitBiome = .universal
     ) {
         self.speciesId = speciesId
         self.displayName = displayName
@@ -1181,6 +1215,8 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
         self.portraitCrop = portraitCrop
         self.bonePivots = bonePivots
         self.defaultPartsByAngle = defaultPartsByAngle
+        self.family = family
+        self.biome = biome
     }
 }
 

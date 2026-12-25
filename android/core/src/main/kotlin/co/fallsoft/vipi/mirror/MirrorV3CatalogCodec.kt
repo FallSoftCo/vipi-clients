@@ -37,8 +37,9 @@ object MirrorV3CatalogCodec {
             return null
         }
         val root =
-            (CollabJsonValue.parse(rawJson, maxChars = 4_194_304) as? CollabJsonValue.Obj)?.entries
-                ?: return null
+            (CollabJsonValue.parse(rawJson, maxChars = 4_194_304, maxArrayItems = 8_192)
+                    as? CollabJsonValue.Obj)
+                ?.entries ?: return null
         if (root["format"]?.asStringOrNull() != "vipi-mirror-core-pack-v3") return null
         val skeleton = decodeSkeleton(root["skeleton"]) ?: return null
         val clipMasks = decodeClipMasks(root["clipMasks"]) ?: return null
@@ -118,6 +119,12 @@ object MirrorV3CatalogCodec {
             (m["defaultPartsByAngle"] as? CollabJsonValue.Obj)?.entries?.forEach { (ang, rawMap) ->
                 decodeStrMap(rawMap)?.let { byAngle[ang] = it }
             }
+            val family =
+                m["family"]?.asStringOrNull()?.let(MirrorSpeciesFamily::fromWireName)
+                    ?: MirrorSpeciesFamily.WOODLAND
+            val biome =
+                m["biome"]?.asStringOrNull()?.let(MirrorOutfitBiome::fromWireName)
+                    ?: MirrorOutfitBiome.UNIVERSAL
             out[sid] =
                 MirrorSpeciesProfile(
                     speciesId = sid,
@@ -129,6 +136,8 @@ object MirrorV3CatalogCodec {
                     portraitCrop = crop,
                     bonePivots = pivots,
                     defaultPartsByAngle = byAngle,
+                    family = family,
+                    biome = biome,
                 )
         }
         return out
@@ -156,6 +165,9 @@ object MirrorV3CatalogCodec {
                     decodePrim(it) ?: return null
                 } ?: return null
             val fits = decodeSpeciesFits(m["speciesFits"]) ?: return null
+            val biome =
+                m["biome"]?.asStringOrNull()?.let(MirrorOutfitBiome::fromWireName)
+                    ?: MirrorOutfitBiome.UNIVERSAL
             out[partId] =
                 MirrorPartDefinition(
                     partId = partId,
@@ -169,6 +181,7 @@ object MirrorV3CatalogCodec {
                     tintRoles = tintRoles,
                     paths = paths,
                     speciesFits = fits,
+                    biome = biome,
                 )
         }
         return out

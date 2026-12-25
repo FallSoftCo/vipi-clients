@@ -314,4 +314,38 @@ final class MirrorV3FullBodyTests: XCTestCase {
             }
         }
     }
+
+    func testV4FamilyTaxonomyAndBiomeOutfitsCompileAcrossAll36Species() throws {
+        let vectors = try loadVectors()
+        let cat = MirrorV3CatalogCodec.corePackV3
+        XCTAssertEqual(cat.species.count, 36)
+        for c in try XCTUnwrap(vectors["v4_species_family_checks"] as? [[String: Any]]) {
+            let sid = try XCTUnwrap(c["species_id"] as? String)
+            let expFam = try XCTUnwrap(
+                MirrorSpeciesFamily.fromWireName(try XCTUnwrap(c["expected_family"] as? String)))
+            let sp = try XCTUnwrap(cat.species[sid], "Missing species \(sid)")
+            XCTAssertEqual(sp.family, expFam, sid)
+            for angle: MirrorViewAngle in [.front, .threeQuarterRight, .back] {
+                let sc = MirrorLayerGraph.compileScene(
+                    identity: MirrorIdentityDescriptor(revision: 1, speciesId: sid),
+                    catalog: cat,
+                    framing: .fullBody,
+                    viewAngle: angle
+                )
+                XCTAssertTrue(sc.valid, "\(sid)@\(angle): \(sc.errorReason ?? "")")
+            }
+        }
+        for c in try XCTUnwrap(vectors["v4_biome_part_checks"] as? [[String: Any]]) {
+            let pid = try XCTUnwrap(c["part_id"] as? String)
+            let expBiome = try XCTUnwrap(
+                MirrorOutfitBiome.fromWireName(try XCTUnwrap(c["expected_biome"] as? String)))
+            let part = try XCTUnwrap(cat.parts[pid], "Missing part \(pid)")
+            XCTAssertEqual(part.biome, expBiome, pid)
+        }
+        let famCounts = try XCTUnwrap(vectors["family_counts"] as? [String: Int])
+        for (fk, exp) in famCounts {
+            let fam = try XCTUnwrap(MirrorSpeciesFamily.fromWireName(fk))
+            XCTAssertEqual(cat.species.values.filter { $0.family == fam }.count, exp, fk)
+        }
+    }
 }
