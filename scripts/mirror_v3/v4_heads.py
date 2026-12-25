@@ -421,34 +421,42 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 12, 118, 6.2, 0.90, blush=(cx + 3, 131, 6.2)))
 
     elif sid == "parasaurolophus":
-        # UNBROKEN S-CURVE: long hollow curved musical crest -> flat sloping brow -> flared hadrosaur duck-bill!
+        # UNBROKEN S-CURVE: swept-back tubular musical crest with terracotta racing stripe -> flared hadrosaur duck-bill!
+        crest_lo = shift_hex(s.fur_primary, -0.22)
+        hi_col = shift_hex(s.fur_primary, 0.22)
         if is_f or is_b:
-            back.append(Prim(d=f"{move(cx - 10, 86)} {cubic(cx - 16, 36, cx + 16, 36, cx + 10, 86)} Z", grad=lin_grad(cx - 12, 36, cx + 12, 86, s.accent_secondary, s.fur_primary, shift_hex(s.fur_primary, -0.18))))
+            back.append(Prim(d=f"{move(cx - 10, 86)} {cubic(cx - 14, 42, cx + 14, 42, cx + 10, 86)} Z", grad=lin_grad(cx - 12, 42, cx + 12, 86, s.accent_secondary, s.fur_primary, crest_lo)))
+            back.append(Prim(d=f"{move(cx - 3.6, 82)} {cubic(cx - 4.5, 52, cx + 4.5, 52, cx + 3.6, 82)} Z", fill=s.accent_primary, opacity=0.90))
             head.append(Prim(d=f"{move(cx, 72)} {cubic(cx + 30, 72, cx + 38, 102, cx + 34, 130)} {cubic(cx + 32, 146, cx + 20, 158, cx, 158)} {cubic(cx - 20, 158, cx - 32, 146, cx - 34, 130)} {cubic(cx - 38, 102, cx - 30, 72, cx, 72)} Z", grad=_head_grad(s, cx - 36, 72, cx + 36, 158)))
+            mark.append(Prim(d=ellipse_d(cx - 8, 86, 15.0, 6.4), fill=hi_col, opacity=0.28))
+            if is_b:
+                mark.append(Prim(d=f"{move(cx - 4.2, 74)} {cubic(cx - 4.8, 104, cx - 4.0, 134, cx - 3.2, 150)} {line(cx + 3.2, 150)} {cubic(cx + 4.0, 134, cx + 4.8, 104, cx + 4.2, 74)} Z", fill=s.accent_primary, opacity=0.78))
+                mark.append(Prim(d=f"{move(cx - 24, 152)} {quad(cx, 160, cx + 24, 152)} {line(cx + 21, 157)} {quad(cx, 163, cx - 21, 157)} Z", fill="#352233", opacity=0.18))
             if is_f:
-                eyes.extend(_eye(cx - 18, 110, 6.6))
-                eyes.extend(_eye(cx + 18, 110, 6.6))
-                muzzle.append(Prim(d=f"{move(cx - 16, 130)} {quad(cx, 124, cx + 16, 130)} {cubic(cx + 22, 146, cx + 14, 158, cx, 158)} {cubic(cx - 14, 158, cx - 22, 146, cx - 16, 130)} Z", fill=s.fur_secondary))
+                eyes.extend(_eye(cx - 18, 110, 6.6, blush=(cx - 25, 124, 6.8)))
+                eyes.extend(_eye(cx + 18, 110, 6.6, blush=(cx + 25, 124, 6.8)))
+                muzzle.append(Prim(d=f"{move(cx - 16, 130)} {quad(cx, 124, cx + 16, 130)} {cubic(cx + 22, 146, cx + 14, 158, cx, 158)} {cubic(cx - 14, 158, cx - 22, 146, cx - 16, 130)} Z", grad=lin_grad(cx - 16, 126, cx + 16, 158, shift_hex(s.fur_secondary, 0.06), s.fur_secondary, shift_hex(s.fur_secondary, -0.12))))
                 muzzle.append(Prim(d=ellipse_d(cx - 6, 134, 2.4, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 6, 134, 2.4, 1.8), fill=s.nose_color))
         else:
             ext = 58.0 if is_p else 46.0
             sh = -4.0 if is_3q else -8.0
-            # Sleek sculpted backward-hooked hollow musical crest (reads 100% Parasaurolophus, 0% rabbit ear!)
+            # Sleek horizontal-swept hollow trumpet crest (continuous brow-to-crest arc, ZERO rabbit-ear angle!)
             head.append(Prim(
-                d=f"{move(cx + ext - 2, 126)} {cubic(cx + ext + 6, 136, cx + ext, 148, cx + ext - 12, 148)} {cubic(cx + 28, 152, cx + 8, 158, cx - 14, 156)} {cubic(cx - 30, 150, cx - 32, 114, cx - 16 + sh, 92)} {cubic(cx - 46 + sh, 74, cx - 72 + sh, 74, cx - 76 + sh, 60)} {cubic(cx - 78 + sh, 46, cx - 44 + sh, 46, cx + 6, 76)} {cubic(cx + 24, 88, cx + 40, 112, cx + ext - 2, 126)} Z",
-                grad=_head_grad(s, cx - 74, 48, cx + ext, 156),
+                d=f"{move(cx + ext - 2, 126)} {cubic(cx + ext + 6, 136, cx + ext, 148, cx + ext - 12, 148)} {cubic(cx + 28, 152, cx + 8, 158, cx - 14, 156)} {cubic(cx - 30, 150, cx - 32, 114, cx - 18 + sh, 96)} {cubic(cx - 46 + sh, 90, cx - 72 + sh, 92, cx - 78 + sh, 79)} {cubic(cx - 82 + sh, 66, cx - 44 + sh, 60, cx + 6, 78)} {cubic(cx + 24, 88, cx + 40, 112, cx + ext - 2, 126)} Z",
+                grad=_head_grad(s, cx - 78, 62, cx + ext, 156),
             ))
-            # Ochre crest resonance stripe running smoothly along the hooked hollow crest!
-            mark.append(Prim(d=f"{move(cx - 66 + sh, 57)} {cubic(cx - 42 + sh, 54, cx - 16, 66, cx + 6, 84)}", stroke=s.accent_secondary, sw=4.6, opacity=0.84))
+            # Bold terracotta racing stripe + sunlit ochre upper ridge running along the tubular crest!
+            mark.append(Prim(d=f"{move(cx - 72 + sh, 76)} {cubic(cx - 44 + sh, 69, cx - 14, 73, cx + 10, 88)} {cubic(cx - 12, 80, cx - 42 + sh, 79, cx - 69 + sh, 84)} Z", fill=s.accent_primary, opacity=0.92))
+            mark.append(Prim(d=f"{move(cx - 66 + sh, 71)} {cubic(cx - 40 + sh, 65, cx - 16, 68, cx + 4, 80)} {cubic(cx - 16, 72, cx - 40 + sh, 70, cx - 65 + sh, 74)} Z", fill=s.accent_secondary, opacity=0.72))
             # Flared cream duck-bill!
             muzzle.append(Prim(d=f"{move(cx + 22, 126)} {quad(cx + ext + 2, 124, cx + ext - 2, 142)} {cubic(cx + 38, 152, cx + 18, 152, cx + 22, 126)} Z", fill=s.fur_secondary, opacity=0.92))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 128, 3.0, 2.0), fill=s.nose_color))
             if is_3q:
-                eyes.extend(_eye(cx - 1, 108, 6.6))
+                eyes.extend(_eye(cx - 1, 108, 6.6, blush=(cx - 9, 122, 6.6)))
                 eyes.extend(_eye(cx + 22, 108, 6.1, 0.72))
             else:
-                eyes.extend(_eye(cx + 14, 108, 6.6, 0.90))
+                eyes.extend(_eye(cx + 14, 108, 6.6, 0.90, blush=(cx + 5, 122, 6.2)))
 
     elif sid == "narwhal":
         # Rounded protruding cetacean MELON forehead + Arctic mottled spots + helical ivory tusk!
