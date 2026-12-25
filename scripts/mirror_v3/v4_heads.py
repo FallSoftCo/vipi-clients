@@ -334,17 +334,27 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 10, 114, 6.2, 0.90))
 
     elif sid == "brachiosaurus":
-        # Graceful sauropod head with sculpted domed nasal crest (balanced — never tall/peanut-like!)
+        # Graceful sauropod head with sculpted domed nasal crest, sunlit dappling & delicate slit nostrils!
+        hi_col = shift_hex(s.fur_primary, 0.22)
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 62)} {cubic(cx + 26, 62, cx + 34, 80, cx + 38, 100)} {cubic(cx + 42, 122, cx + 38, 146, cx + 24, 152)} {line(cx - 24, 152)} {cubic(cx - 38, 146, cx - 42, 122, cx - 38, 100)} {cubic(cx - 34, 80, cx - 26, 62, cx, 62)} Z", grad=_head_grad(s, cx - 38, 62, cx + 38, 152)))
-            for ox, oy, rx, ry in ((-15, 78, 4.8, 3.6), (14, 74, 5.2, 4.0), (20, 92, 4.2, 3.2), (-20, 96, 3.8, 3.0)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.70))
+            mark.append(Prim(d=ellipse_d(cx - 8, 76, 16.0, 7.2), fill=hi_col, opacity=0.34))
+            dapples = (
+                ((-17, 78, 5.0, 3.6), (14, 74, 5.4, 4.0), (22, 92, 4.2, 3.2), (-21, 96, 4.0, 3.0))
+                if is_f else
+                ((-16, 80, 5.8, 4.0), (14, 76, 5.6, 4.0), (-4, 100, 6.2, 4.4), (18, 114, 4.8, 3.6), (-18, 124, 4.6, 3.4), (4, 134, 5.0, 3.4))
+            )
+            for ox, oy, rx, ry in dapples:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.66))
+            if is_b:
+                mark.append(Prim(d=f"{move(cx - 24, 146)} {quad(cx, 154, cx + 24, 146)} {line(cx + 21, 152)} {quad(cx, 157, cx - 21, 152)} Z", fill="#352233", opacity=0.18))
             if is_f:
-                eyes.extend(_eye(cx - 18, 110, 6.8))
-                eyes.extend(_eye(cx + 18, 110, 6.8))
+                eyes.extend(_eye(cx - 18, 110, 6.8, blush=(cx - 26, 124, 6.8)))
+                eyes.extend(_eye(cx + 18, 110, 6.8, blush=(cx + 26, 124, 6.8)))
                 muzzle.append(Prim(d=ellipse_d(cx, 136, 17, 10.5), fill=s.fur_secondary))
-                muzzle.append(Prim(d=ellipse_d(cx - 5.0, 98, 2.5, 2.0), fill=s.nose_color))
-                muzzle.append(Prim(d=ellipse_d(cx + 5.0, 98, 2.5, 2.0), fill=s.nose_color))
+                # Delicate high-dome nostrils (subtle opacity so they never compete with expression brows)
+                muzzle.append(Prim(d=tilted_ellipse_d(cx - 4.4, 90.0, 2.2, 1.4, -22), fill=s.nose_color, opacity=0.55))
+                muzzle.append(Prim(d=tilted_ellipse_d(cx + 4.4, 90.0, 2.2, 1.4, 22), fill=s.nose_color, opacity=0.55))
         else:
             ext = 56.0 if is_p else 44.0
             # Balanced smooth domed Brachiosaurus nasal hump flowing gracefully into broad muzzle!
@@ -352,16 +362,17 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 d=f"{move(cx - 16, 150)} {cubic(cx - 32, 130, cx - 30, 80, cx - 4, 66)} {cubic(cx + 16, 56, cx + 30, 74, cx + 30, 98)} {cubic(cx + 42, 106, cx + ext + 4, 110, cx + ext + 2, 130)} {cubic(cx + ext - 2, 146, cx + 24, 154, cx - 16, 150)} Z",
                 grad=_head_grad(s, cx - 28, 60, cx + ext, 152),
             ))
-            # Nostril perched cleanly on the front slope of the nasal dome!
-            mark.append(Prim(d=ellipse_d(cx + 26, 86, 3.6, 2.5), fill=s.nose_color))
-            for ox, oy, rx, ry in ((-14, 84, 4.6, 3.6), (-8, 104, 5.2, 4.0), (-18, 120, 3.8, 3.0)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.70))
-            muzzle.append(Prim(d=f"{move(cx + 18, 128)} {quad(cx + ext, 126, cx + ext - 2, 138)} {cubic(cx + 36, 149, cx + 16, 149, cx + 18, 128)} Z", fill=s.fur_secondary, opacity=0.90))
+            mark.append(Prim(d=tilted_ellipse_d(cx - 2, 74, 15.0, 6.0, -18), fill=hi_col, opacity=0.34))
+            # Delicate slit nostril perched cleanly on the front slope of the nasal dome!
+            mark.append(Prim(d=tilted_ellipse_d(cx + 25.5, 86.5, 3.6, 1.6, 30), fill=s.nose_color, opacity=0.86))
+            for ox, oy, rx, ry in ((-14, 84, 4.8, 3.6), (-8, 104, 5.4, 4.0), (-18, 122, 4.0, 3.2), (6, 82, 3.6, 2.8)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.66))
+            muzzle.append(Prim(d=f"{move(cx + 16, 130)} {cubic(cx + 30, 126, cx + ext - 4, 126, cx + ext, 136)} {cubic(cx + ext - 2, 148, cx + 22, 151, cx + 12, 142)} {quad(cx + 12, 134, cx + 16, 130)} Z", fill=s.fur_secondary, opacity=0.90))
             if is_3q:
-                eyes.extend(_eye(cx - 1, 108, 6.8))
+                eyes.extend(_eye(cx - 1, 108, 6.8, blush=(cx - 10, 122, 6.6)))
                 eyes.extend(_eye(cx + 22, 108, 6.2, 0.72))
             else:
-                eyes.extend(_eye(cx + 14, 108, 6.8, 0.90))
+                eyes.extend(_eye(cx + 14, 108, 6.8, 0.90, blush=(cx + 5, 122, 6.2)))
 
     elif sid == "ankylosaurus":
         # BROAD LOW WEDGE ARMORED SKULL with triangular squamosal & quadratojugal cheek horns!

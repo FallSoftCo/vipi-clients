@@ -115,7 +115,13 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             *[Prim(d=tilted_ellipse_d(cx + ox, hy + oy, rx_t, 3.8, ang_t), fill=stripe_c, opacity=0.52) for ox, oy, rx_t, ang_t in ((-42, -5, 6.2, -32), (-56, 3, 5.4, -44), (-68, 15, 4.4, -56))],
         ]
     if sid == "brachiosaurus":
-        return [Prim(d=f"{move(cx - 24, hy - 8)} {cubic(cx - 64, hy + 4, cx - 82, hy + 28, cx - 76, hy + 38)} {cubic(cx - 56, hy + 24, cx - 34, hy + 14, cx - 18, hy + 8)} Z", fill=s.fur_primary)]
+        return [
+            Prim(
+                d=f"{move(cx - 24, hy - 8)} {cubic(cx - 64, hy + 4, cx - 82, hy + 28, cx - 76, hy + 38)} {cubic(cx - 56, hy + 24, cx - 34, hy + 14, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 80, hy - 8, cx - 18, hy + 38, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            *[Prim(d=ellipse_d(cx + ox, hy + oy, rx_b, ry_b), fill="#C97852", opacity=0.66) for ox, oy, rx_b, ry_b in ((-40, 3, 4.4, 3.2), (-54, 14, 4.0, 2.8), (-66, 26, 3.4, 2.4))],
+        ]
     if sid == "blue_whale" or sid == "narwhal":
         return [
             Prim(d=f"{move(cx - 24, hy - 4)} {cubic(cx - 54, hy - 2, cx - 66, hy - 22, cx - 74, hy - 20)} {cubic(cx - 64, hy - 4, cx - 58, hy + 10, cx - 44, hy + 12)} Z", grad=lin_grad(cx - 74, hy - 20, cx - 24, hy + 12, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18))),
