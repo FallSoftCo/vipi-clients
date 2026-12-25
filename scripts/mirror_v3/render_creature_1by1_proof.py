@@ -111,7 +111,7 @@ def main() -> None:
         h = sum(r.height + 16 for r in rows) + 84
         sheet = Image.new("RGBA", (w, h), "#F2EBE0")
         draw = ImageDraw.Draw(sheet)
-        draw.text((20, 20), "Mirror v6.1 — Continuous 1-by-1 Creature Master-Craft · Wave 1 (#01–#06)", font=load_font(28, bold=True), fill="#3E2735")
+        draw.text((20, 22), "Mirror — 1-by-1 Creature Refinement · Wave 1 (#01–#06)", font=load_font(23, bold=True), fill="#3E2735")
         draw.text((20, 54), "0 Facial Strokes · Two-Plane Jaws & Split Beaks · 5 Angles + Walk + 4× Head/Expression Audit", font=load_font(15), fill="#6A565A")
         y = 82
         for r in rows:

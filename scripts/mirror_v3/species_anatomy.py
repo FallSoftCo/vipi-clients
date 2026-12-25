@@ -583,7 +583,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
             fill=tail_col, stroke=INK_LIGHT, sw=2.1,
         ))
     elif sid == "grizzly_bear":
-        prims.append(Prim(d=ellipse_d(hx - 2, hy + 2, 10.0, 9.5), fill=s.fur_primary, stroke=INK_LIGHT, sw=2.1))
+        prims.append(Prim(
+            d=ellipse_d(hx - 2, hy + 2, 10.5, 10.0),
+            grad=rad_grad(hx - 5, hy - 1, 12.0, (0.0, "fur_primary:+0.16", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0)),
+        ))
     else:
         return None
 
