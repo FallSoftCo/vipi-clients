@@ -1,0 +1,96 @@
+{
+  "format": "vipi-horizon-buildings-pack-v1-vectors",
+  "pack_audit": {
+    "biome_counts": {
+      "rural": 16,
+      "suburban": 19,
+      "urban": 24
+    },
+    "building_count": 36,
+    "building_ids": [
+      "artisan_pottery_studio",
+      "bicycle_workshop",
+      "big_ben_clock_spire",
+      "brooklyn_brownstone_stoop",
+      "colosseum_arches",
+      "community_dojo",
+      "corner_bodega",
+      "corner_bookshop",
+      "cozy_cinema",
+      "eiffel_lattice_tower",
+      "flower_florist",
+      "golden_gate_arch",
+      "greenhouse_conservatory",
+      "istanbul_wooden_yali",
+      "kyoto_machiya_teahouse",
+      "lisbon_azulejo_townhouse",
+      "london_mews_house",
+      "machu_picchu_terrace",
+      "marina_skyline_sail",
+      "marrakech_souk_arch",
+      "moroccan_courtyard_riad",
+      "mount_fuji_pagoda",
+      "neighborhood_bakery",
+      "night_diner",
+      "nordic_fjord_boathouse",
+      "oaxaca_terracotta_courtyard",
+      "parthenon_acropolis",
+      "rooftop_observatory",
+      "sagrada_spires",
+      "santorini_cycladic_dome",
+      "seoul_hanok_pavilion",
+      "swiss_alpine_chalet",
+      "sydney_sail_opera",
+      "taj_marble_dome",
+      "vermilion_torii_gate",
+      "vinyl_record_store"
+    ],
+    "canonical_json_sha256": "7d3387c295728ab30df0c4b280f9df27df35aaeffdb3820b5fb8ef1184250952",
+    "category_counts": {
+      "common": 12,
+      "landmark": 12,
+      "regional": 12
+    },
+    "gzip_bytes": 30204,
+    "max_gzip_bytes": 112640,
+    "min_avg_bytes_per_building_gz": 839.0,
+    "raw_json_bytes": 181783
+  },
+  "timezone_vectors": [
+    {
+      "city": "San Francisco",
+      "expectedLocalMinute": 1120,
+      "expectedNightGlow": 0.5417,
+      "offsetMinutes": -420,
+      "utcMinutes": 100
+    },
+    {
+      "city": "New York",
+      "expectedLocalMinute": 1300,
+      "expectedNightGlow": 1.0,
+      "offsetMinutes": -240,
+      "utcMinutes": 100
+    },
+    {
+      "city": "London",
+      "expectedLocalMinute": 100,
+      "expectedNightGlow": 1.0,
+      "offsetMinutes": 0,
+      "utcMinutes": 100
+    },
+    {
+      "city": "Tokyo",
+      "expectedLocalMinute": 640,
+      "expectedNightGlow": 0.0,
+      "offsetMinutes": 540,
+      "utcMinutes": 100
+    },
+    {
+      "city": "Sydney",
+      "expectedLocalMinute": 700,
+      "expectedNightGlow": 0.0,
+      "offsetMinutes": 600,
+      "utcMinutes": 100
+    }
+  ]
+}
