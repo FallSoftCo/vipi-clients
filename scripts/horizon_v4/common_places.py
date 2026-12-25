@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, shade
+from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, scallop_path, shade
 
 
 def build_common_places() -> list[dict[str, Any]]:
@@ -362,29 +362,115 @@ def _vinyl_record_store() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _palm_fronds(b: BuildingCanvas, cx: float, by: float, scale: float, col: str, is_lit: bool = False) -> None:
+    """Graceful arching botanical palm fronds (zero circle blobs!)."""
+    s = scale
+    b.rect(cx - 1.1 * s, by - 22 * s, 2.2 * s, 22 * s, "#4B3A2C" if not is_lit else "#2E2622", is_lit=is_lit)
+    fronds = ((-18, -28, -8, -32), (-14, -18, -6, -24), (18, -28, 8, -32), (14, -18, 6, -24), (0, -34, 2, -26))
+    for ex, ey, qx, qy in fronds:
+        d = (
+            f"M{cx:.1f},{by - 20 * s:.1f}"
+            f"Q{cx + qx * s:.1f},{by + qy * s:.1f},{cx + ex * s:.1f},{by + ey * s:.1f}"
+            f"Q{cx + qx * s * 0.7:.1f},{by + qy * s + 4.5 * s:.1f},{cx:.1f},{by - 17 * s:.1f}Z"
+        )
+        b.path(d, col, is_lit=is_lit)
+
+
+def _greenhouse_dome_rib(b: BuildingCanvas, cx: float, base_y: float, rx_top: float, rx_bot: float, y_top: float, fill: str, is_lit: bool = False) -> None:
+    """Curved meridian cast-iron rib tracing the real elliptical dome silhouette."""
+    t_mid = 0.45
+    mx_l = cx + (rx_top + (rx_bot - rx_top) * 0.76)
+    my = y_top + (base_y - y_top) * t_mid
+    w = 1.9
+    d = (
+        f"M{cx + rx_top - w * 0.4:.1f},{y_top:.1f}"
+        f"Q{mx_l - w * 0.5:.1f},{my:.1f},{cx + rx_bot - w * 0.5:.1f},{base_y:.1f}"
+        f"L{cx + rx_bot + w * 0.5:.1f},{base_y:.1f}"
+        f"Q{mx_l + w * 0.5:.1f},{my:.1f},{cx + rx_top + w * 0.4:.1f},{y_top:.1f}Z"
+    )
+    b.path(d, fill, a=0.92, is_lit=is_lit)
+
+
+def _greenhouse_win_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.30, y + 3.0, 4.4, "#283E3A", is_lit=is_lit)
+    pc = "#9E5640" if not is_lit else "#5C362C"
+    b.poly([(x + w * 0.5 - 3.6, y + h - 0.5), (x + w * 0.5 + 3.6, y + h - 0.5), (x + w * 0.5 + 4.4, y + h - 7.5), (x + w * 0.5 - 4.4, y + h - 7.5)], pc, is_lit=is_lit)
+    fc = "#4E7E58" if not is_lit else "#284434"
+    b.path(scallop_path(x + w * 0.5, y + h - 11.2, 13, 9.5, lobes=4, seed=int(x), flat_bottom=True), fc, is_lit=is_lit)
+
+
 def _greenhouse_conservatory() -> dict[str, Any]:
     b = BuildingCanvas("greenhouse_conservatory", "Greenhouse", "common", ["rural", "suburban"], "global", "park")
-    # Arched verdigris glass conservatory
-    b.dome(100, 104, 58, 56, "#6EA69E", ribs=False)
-    b.path("M42,104C42,72,68,48,100,48C132,48,158,72,158,104Z", grad=lin_grad(42, 48, 158, 104, "#BFE2DC", "#689B94"))
-    b.path("M42,104C42,72,68,48,100,48C132,48,158,72,158,104Z", grad=lin_grad(42, 48, 158, 104, "#FFF0B8", "#D9A858"), a=0.58, is_lit=True)
-    # Lush potted palms visible behind glass
-    b.foliage(74, 108, 22, 20, "#3A5F46", "#5D8C62", "#9EC48A")
-    b.foliage(126, 112, 20, 18, "#355844", "#56845C", "#94BA84")
-    b.foliage(100, 96, 18, 22, "#42684C", "#689668", "#A8CC90")
-    # Diagonal glass sheen + thin verdigris structural ribs
-    b.poly([(64, 58), (82, 54), (56, 104), (44, 104)], "#FFFFFF", a=0.28)
-    for rx in (68, 100, 132):
-        b.rect(rx - 1.5, 52 if rx == 100 else 64, 3.0, 100 - (52 if rx == 100 else 64), "#46706A")
-    b.two_plane_wall(42, 104, 86, 30, GROUND_Y - 104, "#E2D5C2", texture="stone", seed=3)
-    b.cutout_window(50, 114, 28, 36, arched=True, day_tint="#A8D4CC")
-    b.cutout_window(102, 114, 20, 36, arched=True, day_tint="#A8D4CC")
-    b.arch(78, 118, 22, 54, "#46706A")
-    b.cutout_window(82, 124, 14, 24, arched=True, mullions=False, day_tint="#B8DDD6")
-    # Terracotta pots outside
-    for px in (34, 162):
-        b.poly([(px - 5, GROUND_Y), (px + 5, GROUND_Y), (px + 7, 158), (px - 7, 158)], "#BE6B52")
-        b.foliage(px, 152, 10, 9, "#46684C", "#6C9464", "#A4C48A")
+    # Victorian stepped cupola lantern crown & antique brass finial
+    b.rect(86, 38, 28, 12, "#B8DCD6", rx=1.2)
+    b.rect(87, 39, 26, 10, "#FFEFA8", a=0.72, rx=1.0, is_lit=True)
+    for lx in (93, 100, 107):
+        b.rect(lx - 0.8, 38, 1.6, 12, "#385E58")
+        b.rect(lx - 0.8, 38, 1.6, 12, "#2D4A46", is_lit=True)
+    b.poly([(82, 39), (100, 29), (100, 39)], "#5C9088")
+    b.poly([(100, 29), (118, 39), (100, 39)], "#3C645E")
+    b.rect(99.0, 21, 2.0, 9.0, "#D4AE5E")
+    b.ellipse(100, 20.2, 2.0, 2.0, "#EBD084")
+    # Curved glass conservatory dome shell (soft sea-glass day / magical lantern night)
+    dome_d = "M40,104C40,68,66,47,100,47C134,47,160,68,160,104Z"
+    b.path(dome_d, grad=lin_grad(42, 47, 158, 104, "#CBE6E0", "#5C8E88"))
+    b.path(dome_d, grad=rad_grad(100, 86, 62, "#FFF2BE", "#D89444", 0.78, 0.42), is_lit=True)
+    b.glow_halo(100, 78, 56, "#FFE6A2", "#D89844", 0.28)
+    # Lush botanical palms & fern mounds visible BEHIND curved glass in BOTH day & night!
+    for is_l in (False, True):
+        pal_c = "#2B4A38" if is_l else "#487454"
+        pal_hi = "#3D6248" if is_l else "#6A9868"
+        b.foliage(68, 96, 18, 14, "#243D30" if is_l else "#355840", pal_c, pal_hi, seed=41)
+        b.foliage(132, 97, 16, 13, "#22382C" if is_l else "#31523C", pal_c, pal_hi, seed=44)
+        _palm_fronds(b, 94, 104, 1.12, "#233C2E" if is_l else "#3A6446", is_lit=is_l)
+        _palm_fronds(b, 72, 105, 0.78, "#2A4636" if is_l else "#4A7856", is_lit=is_l)
+        _palm_fronds(b, 121, 105, 0.80, "#2A4636" if is_l else "#4A7856", is_lit=is_l)
+    # Diagonal pearlescent glass sheen sweeps (tucked cleanly inside dome curve!)
+    b.poly([(72, 54), (82, 52), (56, 103), (45, 103)], "#FFFFFF", a=0.25)
+    b.poly([(114, 52), (121, 54), (108, 103), (102, 103)], "#FFFFFF", a=0.14)
+    # True curved meridian cast-iron ribs & horizontal purlin rings (both day & night!)
+    for is_l in (False, True):
+        rc = "#2E4E48" if is_l else "#3C645E"
+        for rt, rb in ((-12, -46), (-6, -24), (0, 0), (6, 24), (12, 46)):
+            _greenhouse_dome_rib(b, 100, 104, rt, rb, 48.0, rc, is_lit=is_l)
+        # Curved horizontal transom purlin bars
+        b.path("M52,73Q100,68,148,73L149,75.2Q100,70.2,51,75.2Z", rc, a=0.82, is_lit=is_l)
+        b.path("M42,88Q100,84,158,88L158.6,90.2Q100,86.2,41.4,90.2Z", rc, a=0.78, is_lit=is_l)
+    # Subtle wrought-iron base cresting along dome ring
+    b.rect(40, 101.5, 120, 2.5, "#32544E")
+    # Warm limestone masonry base with shaded return wall & verdigris cornice dentils
+    b.two_plane_wall(36, 104, 92, 34, GROUND_Y - 104, "#E4D7C4", texture="stone", seed=3)
+    b.cornice_dentils(33, 101, 132, 6.2, "#46706A", "#86B4AC", "#2A1E24", step=6.5, side_split_x=128)
+    # Flanking arched botanical windows with interior potted ferns & crisp verdigris mullions
+    b.cutout_window(45, 114, 24, 38, arched=True, day_tint="#527874", lintel_col="#46706A",
+                    sill_col="#DFD2BE", frame_col="#2E4E4A", interior=_greenhouse_win_interior)
+    b.cutout_window(102, 114, 20, 38, arched=True, day_tint="#527874", lintel_col="#46706A",
+                    sill_col="#DFD2BE", frame_col="#2E4E4A", interior=_greenhouse_win_interior)
+    # Grand arched verdigris double conservatory door with glowing glass & fanlight
+    b.arch(72.5, 114.5, 25.0, 57.5, "#2F4E4A")
+    b.arch(74.5, 116.5, 21.0, 55.5, "#46706A")
+    b.arch(76.5, 119.5, 17.0, 34.0, grad=lin_grad(76, 119, 76, 153, "#78AAA4", "#4D7C78"))
+    b.arch(76.5, 119.5, 17.0, 34.0, grad=lin_grad(76, 119, 76, 153, "#FFF2C0", "#E49A42"), a=0.90, is_lit=True)
+    for is_l in (False, True):
+        b.rect(84.3, 119.5, 1.4, 34.0, "#2E4E4A", is_lit=is_l)
+        b.rect(76.5, 134.0, 17.0, 1.3, "#2E4E4A", is_lit=is_l)
+    b.rect(78, 155.5, 14, 9.5, "#345652", rx=0.8)
+    b.ellipse(88.2, 149.0, 1.2, 1.2, "#E4BE66")
+    b.rect(70, 168.5, 30, 3.5, "#D8CBB6", rx=0.6)
+    # Shaded right facade arched conservatory window
+    b.cutout_window(136, 116, 19, 34, arched=True, day_tint="#446866", lintel_col="#345652",
+                    sill_col="#B8AA98", frame_col="#26423E", interior=_greenhouse_win_interior)
+    # Flanking sculpted terracotta urns & copper watering can beside left urn
+    b.potted_plant(28, GROUND_Y, pot_w=12.0, pot_h=12.5, pot_col="#BA664A",
+                   deep_col="#355840", mid_col="#5B8A58", lit_col="#9EC482", blossom="#F4B2A4", seed=46)
+    b.potted_plant(168, GROUND_Y, pot_w=12.0, pot_h=12.5, pot_col="#B05E44",
+                   deep_col="#31523C", mid_col="#537E52", lit_col="#92B87A", seed=49)
+    # Tiny copper watering can with curved handle
+    b.ellipse(13.2, 167.8, 2.2, 2.8, "#9E6230")
+    b.ellipse(13.6, 167.8, 1.1, 1.7, "#3E2E28", a=0.65)
+    b.rect(14, 164.5, 7.0, 7.5, "#C88248", rx=1.2)
+    b.beam(20.5, 169.5, 25.5, 164.0, 1.4, "#B87238")
+    b.ellipse(17.5, 164.5, 3.4, 2.2, "#382824", a=0.28)
     return b.to_dict()
 
 
