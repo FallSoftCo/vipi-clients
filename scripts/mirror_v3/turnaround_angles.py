@@ -18,10 +18,11 @@ from .turnaround_species_details import (
     build_3q_eyes_override,
     build_back_tail_parts,
     build_profile_eyes_override,
+    build_profile_nose_override,
     build_profile_tail_parts,
 )
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -768,10 +769,14 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_secondary),
         ], z=110)
     else:
-        np_prims = [
-            Prim(d=ellipse_d(166, s.nose_y, 5.5, 4.5), fill=s.nose_color),
-            Prim(d=ellipse_d(164.5, s.nose_y - 1.3, 1.8, 1.1), fill=CREAM_HI, opacity=0.72),
-        ]
+        nose_ov = build_profile_nose_override(s, s.nose_y)
+        if nose_ov is not None:
+            np_prims = list(nose_ov)
+        else:
+            np_prims = [
+                Prim(d=ellipse_d(166, s.nose_y, 5.5, 4.5), fill=s.nose_color),
+                Prim(d=ellipse_d(164.5, s.nose_y - 1.3, 1.8, 1.1), fill=CREAM_HI, opacity=0.72),
+            ]
         if s.has_whiskers:
             for wy, dy in ((s.nose_y + 4.0, -1.6), (s.nose_y + 8.5, 1.4)):
                 np_prims.append(Prim(d=f"{move(152, wy - 0.8)} {quad(138, wy + dy * 0.4 - 0.5, 124, wy + dy)} {quad(138, wy + dy * 0.4 + 0.7, 152, wy + 0.8)} Z", fill=INK_LIGHT, opacity=0.42))
@@ -909,6 +914,13 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             elif s.ear_style == "bear_round":
                 # Symmetric plush round rear bear ears with sunlit upper rim!
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.30, w * 0.62, h * 0.62), grad=lin_grad(bx - w, by - h, bx + w, by + 4, "fur_primary:+0.14", "fur_primary:-0.14"))]
+            elif s.ear_style == "koala_fuzzy":
+                # Plush round rear koala ears with subtle fluffy white inner-rim peek!
+                r = w * 0.62
+                ep = [
+                    Prim(d=ellipse_d(bx, by - h * 0.30, r, r), grad=lin_grad(bx - r, by - h, bx + r, by + 4, "fur_primary:+0.16", "fur_primary:-0.14")),
+                    Prim(d=ellipse_d(bx - side * r * 0.44, by - h * 0.14, r * 0.36, r * 0.30), fill="#F7F1E8", opacity=0.72),
+                ]
             elif s.ear_style == "panda_round":
                 # Signature fuzzy white ear rim on back of round Red Panda & Tanuki ears!
                 r = w * 0.60

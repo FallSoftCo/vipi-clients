@@ -24,6 +24,10 @@ def add_3q_head_details(s: SpeciesSpec, cx: float, ht: float, h_prims: list[Prim
             d=f"{move(cx + 8, s.nose_y - 10)} {cubic(cx + 28, s.nose_y - 8, cx + s.head_rx_cheek * 0.86, s.head_y_cheek + 4, cx + 12, s.chin_y - 1)} {cubic(cx - 18, s.chin_y - 1, cx - s.head_rx_cheek * 0.78, s.head_y_cheek + 4, cx + 8, s.nose_y - 10)} Z",
             fill="#F4F2EE", opacity=0.90,
         ))
+    elif sid == "koala":
+        # Soft sunlit forehead sheen & subtle chin warmth on velvet eucalyptus fur!
+        h_prims.append(Prim(d=ellipse_d(cx - 2, ht + 16, 22.0, 9.0), fill="fur_primary:+0.20", opacity=0.28))
+        h_prims.append(Prim(d=ellipse_d(cx + 12, s.chin_y - 3.5, 16.0, 3.2), fill="#333738", opacity=0.14))
 
 
 def build_3q_eyes_override(s: SpeciesSpec, near_ex: float, far_ex: float, ey: float) -> list[Prim] | None:
@@ -64,6 +68,10 @@ def add_profile_head_details(s: SpeciesSpec, ht: float, hp: list[Prim]) -> None:
         for ox, oy, rx_r, ry_r in ((108, 92, 4.0, 2.8), (126, 82, 3.8, 2.6), (144, 90, 3.4, 2.4), (104, 122, 3.8, 2.8)):
             hp.append(Prim(d=ellipse_d(ox, oy, rx_r, ry_r), fill="#5A555E", opacity=0.62))
         hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#E5989B", 0.36), (1.0, "#F2C0C0", 0.0))))
+    elif sid == "koala":
+        hp.append(Prim(d=ellipse_d(118, ht + 18, 22.0, 9.0), fill="fur_primary:+0.20", opacity=0.28))
+        hp.append(Prim(d=ellipse_d(131, s.eye_y + 15.5, 8.8, 5.2), grad=rad_grad(131, s.eye_y + 15.5, 9.6, (0.0, "#E08D8A", 0.36), (1.0, "#E8B0AD", 0.0))))
+        hp.append(Prim(d=ellipse_d(146, s.chin_y - 3.2, 14.5, 3.0), fill="#333738", opacity=0.14))
 
 
 def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
@@ -75,6 +83,17 @@ def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
             Prim(d=ellipse_d(144, ey, er, er * 1.02), grad=rad_grad(144, ey - 1.0, er, (0.0, "#A0D4E2", 1.0), (0.64, "#5A96A8", 1.0), (1.0, "#2F5666", 1.0))),
             Prim(d=ellipse_d(145, ey, er * 0.44, er * 0.72), fill="#241822"),
             Prim(d=ellipse_d(141.8, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.90),
+        ]
+    return None
+
+
+def build_profile_nose_override(s: SpeciesSpec, ny: float) -> list[Prim] | None:
+    """Return bespoke side-profile RIGHT nose/beak primitives (without mouth) for Wave 3 species."""
+    sid = s.species_id
+    if sid == "koala":
+        return [
+            Prim(d=ellipse_d(164.0, ny + 1.0, 10.6, 13.0), grad=lin_grad(154, ny - 12, 174, ny + 14, "#544E52", "#3E383C", "#2A2528")),
+            Prim(d=ellipse_d(161.2, ny - 4.2, 3.4, 2.2), fill="#A6A0A8", opacity=0.58),
         ]
     return None
 
@@ -91,6 +110,9 @@ def add_back_head_details(s: SpeciesSpec, cx: float, bh_prims: list[Prim]) -> No
         ):
             bh_prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx_r, ry_r, ang), fill="#5A555E", opacity=0.52))
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.58, 5.0), fill="#504A54", opacity=0.14))
+    elif sid == "koala":
+        bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 19, s.head_rx_cheek * 0.44, 10.5), fill="fur_primary:+0.20", opacity=0.28))
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.60, 5.2), fill="#333738", opacity=0.16))
 
 
 def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
