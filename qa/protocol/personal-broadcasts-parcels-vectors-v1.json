@@ -1,0 +1,1364 @@
+{
+  "schema_version": 1,
+  "feature": "personal_circle_broadcasts_rituals_and_parcels_v1",
+  "backend_parity_commit": "723bb874",
+  "total_vector_count": 100,
+  "constants": {
+    "schema_version": 1,
+    "distribution_hash_domain_prefix_hex": "766970692d62726f6164636173742d646973742d763100",
+    "min_ttl_seconds": 60,
+    "max_ttl_seconds": 86400,
+    "min_ciphertext_bytes": 32,
+    "max_ciphertext_bytes": 65536,
+    "min_sealed_header_bytes": 32,
+    "max_sealed_header_bytes": 2048,
+    "min_circle_slot": 0,
+    "max_circle_slot": 63,
+    "max_recipients": 128,
+    "max_fetch_limit": 100,
+    "max_ack_batch": 100,
+    "max_status_note_graphemes": 60,
+    "max_voice_postcard_duration_ms": 60000,
+    "max_voice_waveform_samples": 96,
+    "max_dm_reply_stub_bytes": 8192,
+    "morning_start_min": 300,
+    "morning_end_min": 690,
+    "goodnight_start_min": 1200,
+    "goodnight_end_min": 120,
+    "cross_tz_min_delta_seconds": 7200,
+    "cross_tz_max_age_ms": 21600000,
+    "horizon_top_orb_limit": 3,
+    "max_parcel_cards": 3,
+    "max_parcel_card_seconds": 60,
+    "max_parcel_total_seconds": 60,
+    "ritual_milestones": [
+      10,
+      30,
+      100,
+      365
+    ],
+    "local_vault_kinds": [
+      "broadcast-circle-key",
+      "broadcast-payload",
+      "broadcast-widget-snapshot",
+      "parcel-unwrap-state",
+      "ritual-keepsake"
+    ]
+  },
+  "distribution_hash_cases": [
+    {
+      "name": "dist_close_friends_with_slot",
+      "distribution_id": "close-friends-9f31a2",
+      "circle_slot": 0,
+      "expected_hash": "add6152f489f27cfe45bd2391ff926380689c2d97ff5c24c81fd71bfd6641deb"
+    },
+    {
+      "name": "dist_family_circle_no_slot",
+      "distribution_id": "family.circle:v1_2026-12",
+      "circle_slot": null,
+      "expected_hash": "c6b02f5a66d3f2a25245647da15328c474aadcb2cfe2917ab2d3cb1009b977d7"
+    },
+    {
+      "name": "dist_uuid_canonical",
+      "distribution_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "circle_slot": 12,
+      "expected_hash": "e4e83983d18abf158fbd0353f5e974e6a7014962062fd781d353e84330b71b6d"
+    },
+    {
+      "name": "dist_max_128_chars",
+      "distribution_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "circle_slot": 63,
+      "expected_hash": "d47eb6a62c3043d4540792864ab2ef499818d1cd31c9cc56d6be48855398fc3c"
+    },
+    {
+      "name": "dist_min_1_char",
+      "distribution_id": "a",
+      "circle_slot": null,
+      "expected_hash": "7cae39309402003aad808a6aee34785c4d41bf6152f561caa9ee30d95e210c64"
+    },
+    {
+      "name": "dist_literal_slot_zero_never_collides_with_slot_0",
+      "distribution_id": "slot:0",
+      "circle_slot": null,
+      "expected_hash": "cf8e9addd8df4b3044c775cabcef74fdb582e496ac196af00c09e6b22b7af4eb"
+    },
+    {
+      "name": "dist_literal_default_never_collides_with_default",
+      "distribution_id": "default",
+      "circle_slot": null,
+      "expected_hash": "3e29a542278f52c87d22f3aca8fc93a60b251701272f91c2d760dc552565bc0e"
+    },
+    {
+      "name": "slot_only_0",
+      "distribution_id": null,
+      "circle_slot": 0,
+      "expected_hash": "28f489ab13e661f22e0d492d24cde702eceae5ffe86dfa8d79634ba4d029c467"
+    },
+    {
+      "name": "slot_only_1",
+      "distribution_id": null,
+      "circle_slot": 1,
+      "expected_hash": "16d014d28faf4f9b6040736f1e364e4a472de6f5383fbd3e046e6e55163740e1"
+    },
+    {
+      "name": "slot_only_31",
+      "distribution_id": null,
+      "circle_slot": 31,
+      "expected_hash": "7c16b6c53cdbdfd18eb4b57edca173594225477e9dbc4671702436edd52104f0"
+    },
+    {
+      "name": "slot_only_63",
+      "distribution_id": null,
+      "circle_slot": 63,
+      "expected_hash": "10be3677e9cdbb55f24fd79670df928f5455fe139279567c5d369c6704306d70"
+    },
+    {
+      "name": "default_when_both_null",
+      "distribution_id": null,
+      "circle_slot": null,
+      "expected_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    }
+  ],
+  "wire_contract_cases": [
+    {
+      "name": "send_valid_full_with_dedup_and_device_alias",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"circle_slot\":3,\"distribution_id\":\"close_friends_v1\",\"kind\":\"circle_moment\",\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\",\"sealed_header\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\"},{\"device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\",\"sealed_header\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\"},{\"device_id\":\"c1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\",\"sealed_header\":null}],\"silent\":true,\"ttl_seconds\":86400}",
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 2,
+      "expected_distribution_hash": "92c16bd4ddeccb460892a9d2156fd3d742fa1edcd47cd67e93ea7f364632b23f"
+    },
+    {
+      "name": "send_ttl_clamped_low_1_to_60",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"id\":\"11111111-2222-4333-8444-555555555555\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":true,\"ttl_seconds\":1}",
+      "valid": true,
+      "expected_ttl_seconds": 60,
+      "expected_recipient_count": 1,
+      "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    },
+    {
+      "name": "send_ttl_clamped_high_172800_to_86400",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"circle_slot\":63,\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":true,\"ttl_seconds\":172800}",
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 1,
+      "expected_distribution_hash": "10be3677e9cdbb55f24fd79670df928f5455fe139279567c5d369c6704306d70"
+    },
+    {
+      "name": "send_rejects_ttl_zero",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":true,\"ttl_seconds\":0}",
+      "valid": false,
+      "expected_error": "invalid_broadcast_ttl"
+    },
+    {
+      "name": "send_rejects_silent_false",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":false,\"ttl_seconds\":3600}",
+      "valid": false,
+      "expected_error": "broadcast_must_be_silent"
+    },
+    {
+      "name": "send_rejects_non_strict_bool_silent_int_1",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":1}",
+      "valid": false,
+      "expected_error": "invalid_silent_flag"
+    },
+    {
+      "name": "send_rejects_ciphertext_31_bytes_under_min",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 31,
+      "synthetic_recipient_count": 1,
+      "valid": false,
+      "expected_error": "invalid_ciphertext_size"
+    },
+    {
+      "name": "send_accepts_ciphertext_exact_32_bytes_min",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 32,
+      "synthetic_recipient_count": 1,
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 1,
+      "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    },
+    {
+      "name": "send_accepts_ciphertext_exact_65536_bytes_max",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 65536,
+      "synthetic_recipient_count": 1,
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 1,
+      "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    },
+    {
+      "name": "send_rejects_ciphertext_65537_bytes_over_max",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 65537,
+      "synthetic_recipient_count": 1,
+      "valid": false,
+      "expected_error": "broadcast_payload_too_large"
+    },
+    {
+      "name": "send_rejects_sealed_header_31_bytes",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 48,
+      "synthetic_sealed_header_bytes": 31,
+      "synthetic_recipient_count": 1,
+      "valid": false,
+      "expected_error": "invalid_sealed_header_size"
+    },
+    {
+      "name": "send_accepts_sealed_header_exact_2048_bytes",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 48,
+      "synthetic_sealed_header_bytes": 2048,
+      "synthetic_recipient_count": 1,
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 1,
+      "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    },
+    {
+      "name": "send_rejects_sealed_header_2049_bytes",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 48,
+      "synthetic_sealed_header_bytes": 2049,
+      "synthetic_recipient_count": 1,
+      "valid": false,
+      "expected_error": "invalid_sealed_header_size"
+    },
+    {
+      "name": "send_rejects_circle_slot_64_out_of_range",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"circle_slot\":64,\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":true}",
+      "valid": false,
+      "expected_error": "invalid_circle_slot"
+    },
+    {
+      "name": "send_rejects_uppercase_kind_slug",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"kind\":\"CircleMoment\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"silent\":true}",
+      "valid": false,
+      "expected_error": "invalid_broadcast_kind"
+    },
+    {
+      "name": "send_rejects_self_target_recipient_id",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"}],\"silent\":true}",
+      "valid": false,
+      "expected_error": "self_broadcast_not_allowed"
+    },
+    {
+      "name": "send_accepts_exact_128_distinct_recipients",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 48,
+      "synthetic_recipient_count": 128,
+      "valid": true,
+      "expected_ttl_seconds": 86400,
+      "expected_recipient_count": 128,
+      "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
+    },
+    {
+      "name": "send_rejects_129_distinct_recipients",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "synthetic_ciphertext_bytes": 48,
+      "synthetic_recipient_count": 129,
+      "valid": false,
+      "expected_error": "too_many_recipients"
+    },
+    {
+      "name": "send_rejects_forbidden_sender_id_on_wire",
+      "op": "send_request",
+      "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"recipients\":[{\"recipient_device_id\":\"b1111111-1111-4111-8111-111111111111\",\"recipient_id\":\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"}],\"sender_id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"silent\":true}",
+      "valid": false,
+      "expected_error": "forbidden_sender_metadata"
+    },
+    {
+      "name": "fetch_valid_page_and_reject_sender_leak",
+      "op": "fetch_response",
+      "raw_json": "{\"broadcasts\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"circle_slot\":2,\"created_at\":\"2026-12-25T08:00:00+00:00\",\"distribution_hash\":\"a5a2bd78b7de1429a461f257fd434791766cfd98095e86e5f55d06c7654190f6\",\"expires_at\":\"2026-12-26T08:00:00+00:00\",\"kind\":\"moment\",\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"sealed_header\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"silent\":true}],\"has_more\":true,\"next_cursor\":\"cursor_hmac_token_v1\"}",
+      "valid": true,
+      "expected_item_count": 1,
+      "expected_has_more": true
+    },
+    {
+      "name": "fetch_rejects_item_leaking_sender_device_id",
+      "op": "fetch_response",
+      "raw_json": "{\"broadcasts\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"ciphertext\":\"ByZFZIOiweD/Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcjnBiVEY4KhwN/+HTxbepm4\",\"circle_slot\":2,\"created_at\":\"2026-12-25T08:00:00+00:00\",\"distribution_hash\":\"a5a2bd78b7de1429a461f257fd434791766cfd98095e86e5f55d06c7654190f6\",\"expires_at\":\"2026-12-26T08:00:00+00:00\",\"kind\":\"moment\",\"media_blob_id\":null,\"sealed_header\":null,\"sender_device_id\":\"dddddddd-dddd-4ddd-8ddd-dddddddddddd\",\"silent\":true}],\"has_more\":false,\"next_cursor\":null}",
+      "valid": false,
+      "expected_error": "forbidden_sender_metadata"
+    },
+    {
+      "name": "ack_deduplicates_and_enforces_100_batch_cap",
+      "op": "ack_request",
+      "raw_json": "{\"ids\":[\"11111111-2222-4333-8444-555555555555\",\"22222222-3333-4444-8555-666666666666\",\"11111111-2222-4333-8444-555555555555\"]}",
+      "valid": true,
+      "expected_ack_count": 2
+    },
+    {
+      "name": "ack_rejects_101_ids_over_max_batch",
+      "op": "ack_request",
+      "synthetic_ack_count": 101,
+      "valid": false,
+      "expected_error": "invalid_ack_batch"
+    },
+    {
+      "name": "ack_rejects_ambiguous_single_and_plural",
+      "op": "ack_request",
+      "raw_json": "{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_ids\":[\"22222222-3333-4444-8555-666666666666\"]}",
+      "valid": false,
+      "expected_error": "ambiguous_broadcast_ids"
+    }
+  ],
+  "inner_payload_cases": [
+    {
+      "name": "inner_circle_moment_valid_24h",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"caption\":\"Morning espresso on the balcony ☕️\",\"height_px\":1920,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"bc71b97d86263c050dee06764f506f77ef683db7cd3268709c0949cdddac135c\",\"mime_type\":\"image/webp\",\"thumbnail_ref\":\"moment_thumb_01.webp\",\"type\":\"circle_moment\",\"width_px\":1440},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "circle_moment"
+    },
+    {
+      "name": "inner_circle_moment_rejects_over_24h_expiry",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"caption\":null,\"height_px\":1080,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"bc71b97d86263c050dee06764f506f77ef683db7cd3268709c0949cdddac135c\",\"mime_type\":\"image/jpeg\",\"thumbnail_ref\":null,\"type\":\"circle_moment\",\"width_px\":1080},\"expires_at_ms\":1766740800001,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "invalid_inner_expiry"
+    },
+    {
+      "name": "inner_circle_moment_rejects_traversal_thumbnail_ref",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"caption\":\"Photo\",\"height_px\":1080,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"bc71b97d86263c050dee06764f506f77ef683db7cd3268709c0949cdddac135c\",\"mime_type\":\"image/jpeg\",\"thumbnail_ref\":\"../MessageVault.sqlite\",\"type\":\"circle_moment\",\"width_px\":1080},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "invalid_thumbnail_ref"
+    },
+    {
+      "name": "inner_circle_moment_rejects_svg_or_html_mime",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"caption\":null,\"height_px\":512,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"bc71b97d86263c050dee06764f506f77ef683db7cd3268709c0949cdddac135c\",\"mime_type\":\"image/svg+xml\",\"thumbnail_ref\":null,\"type\":\"circle_moment\",\"width_px\":512},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "invalid_moment_mime"
+    },
+    {
+      "name": "inner_voice_postcard_valid_exact_60s",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"duration_ms\":60000,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"75d5662ee797e5d7e9db75a49223871d3c1def633f88e46281621204f409971b\",\"mime_type\":\"audio/ogg\",\"transcript_hint\":\"Rain on the tin roof in Kyoto\",\"type\":\"voice_postcard\",\"waveform_samples\":[0,15,42,88,100,63,20,5]},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "voice_postcard"
+    },
+    {
+      "name": "inner_voice_postcard_rejects_60001ms_over_60s",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"duration_ms\":60001,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"75d5662ee797e5d7e9db75a49223871d3c1def633f88e46281621204f409971b\",\"mime_type\":\"audio/mp4\",\"transcript_hint\":null,\"type\":\"voice_postcard\",\"waveform_samples\":[10,40,70]},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "voice_postcard_duration_exceeded"
+    },
+    {
+      "name": "inner_voice_postcard_rejects_out_of_range_waveform_sample",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"duration_ms\":12000,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"75d5662ee797e5d7e9db75a49223871d3c1def633f88e46281621204f409971b\",\"mime_type\":\"audio/ogg\",\"transcript_hint\":null,\"type\":\"voice_postcard\",\"waveform_samples\":[10,101,50]},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "invalid_waveform_samples"
+    },
+    {
+      "name": "inner_voice_postcard_rejects_empty_waveform",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"duration_ms\":12000,\"media_blob_id\":\"99999999-aaaa-4bbb-8ccc-dddddddddddd\",\"media_sha256\":\"75d5662ee797e5d7e9db75a49223871d3c1def633f88e46281621204f409971b\",\"mime_type\":\"audio/ogg\",\"transcript_hint\":null,\"type\":\"voice_postcard\",\"waveform_samples\":[]},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "invalid_waveform_samples"
+    },
+    {
+      "name": "inner_status_note_accepts_exact_60_ascii_graphemes",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"mood_emoji\":\"🍵\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"type\":\"status_note\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "status_note",
+      "expected_grapheme_count": 60
+    },
+    {
+      "name": "inner_status_note_rejects_61_ascii_graphemes_and_truncates_to_60",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"mood_emoji\":null,\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaz\",\"type\":\"status_note\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "status_note_too_long",
+      "raw_for_truncate": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaz",
+      "expected_truncated": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "inner_status_note_accepts_exact_60_zwj_flag_combining_graphemes",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"mood_emoji\":\"👨🏽‍👩🏻‍👧🏽‍👦🏻\",\"text\":\"👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵éééééééééééééééééééé\",\"type\":\"status_note\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "status_note",
+      "expected_grapheme_count": 60
+    },
+    {
+      "name": "inner_status_note_rejects_61_zwj_graphemes_and_truncates_cleanly",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"mood_emoji\":null,\"text\":\"👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵éééééééééééééééééééé👨🏽‍👩🏻‍👧🏽‍👦🏻\",\"type\":\"status_note\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "status_note_too_long",
+      "raw_for_truncate": "👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵éééééééééééééééééééé👨🏽‍👩🏻‍👧🏽‍👦🏻",
+      "expected_truncated": "👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻👨🏽‍👩🏻‍👧🏽‍👦🏻🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵🇯🇵éééééééééééééééééééé"
+    },
+    {
+      "name": "inner_status_note_rejects_empty_or_controls_only",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"mood_emoji\":null,\"text\":\"   ‮\\u0007\\n\\t  \",\"type\":\"status_note\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "empty_status_note"
+    },
+    {
+      "name": "inner_greeting_ritual_morning_with_pose_and_scene",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"in_reply_to_broadcast_id\":null,\"mirror_pose_id\":\"morning_coffee\",\"note\":\"First crisp autumn morning!\",\"ritual_kind\":\"morning\",\"scene_id\":\"steaming_matcha\",\"type\":\"greeting_ritual\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "greeting_ritual",
+      "expected_scene_id": "steaming_matcha"
+    },
+    {
+      "name": "inner_greeting_ritual_unknown_future_scene_degrades_to_default",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"in_reply_to_broadcast_id\":\"22222222-3333-4444-8555-666666666666\",\"mirror_pose_id\":\"sleepy_moon\",\"note\":\"Sweet dreams\",\"ritual_kind\":\"good_night\",\"scene_id\":\"aurora_borealis_v99\",\"type\":\"greeting_ritual\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "greeting_ritual",
+      "expected_scene_id": "starry_window"
+    },
+    {
+      "name": "inner_greeting_ritual_rejects_url_in_note",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"in_reply_to_broadcast_id\":null,\"mirror_pose_id\":null,\"note\":\"Check https://spam.example\",\"ritual_kind\":\"morning\",\"scene_id\":\"sunrise_bloom\",\"type\":\"greeting_ritual\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "ritual_note_url_forbidden"
+    },
+    {
+      "name": "inner_sunday_digest_calm_recap_never_pushes",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"friend_display_names\":[\"Maya\",\"Mom\",\"Sam\"],\"highlights_count\":7,\"summary_line\":\"7 quiet moments shared across your circle this week.\",\"triggers_push_alert\":false,\"type\":\"sunday_digest\",\"week_start_iso_date\":\"2026-12-20\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": true,
+      "expected_type": "sunday_digest"
+    },
+    {
+      "name": "inner_sunday_digest_rejects_push_alert_true",
+      "raw_json": "{\"audience_subset_id\":\"close_friends\",\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"content\":{\"friend_display_names\":[\"Maya\"],\"highlights_count\":3,\"summary_line\":\"3 moments\",\"triggers_push_alert\":true,\"type\":\"sunday_digest\",\"week_start_iso_date\":\"2026-12-20\"},\"expires_at_ms\":1766740800000,\"key_epoch\":2,\"sent_at_ms\":1766654400000,\"version\":1}",
+      "valid": false,
+      "expected_error": "sunday_digest_push_forbidden"
+    }
+  ],
+  "ritual_window_and_deck_cases": [
+    {
+      "name": "window_04_59_dissolved_late_night",
+      "kind": "minute_window",
+      "minute_of_day": 299,
+      "expected_window": "dissolved"
+    },
+    {
+      "name": "window_05_00_morning_opens",
+      "kind": "minute_window",
+      "minute_of_day": 300,
+      "expected_window": "morning"
+    },
+    {
+      "name": "window_08_30_morning_active",
+      "kind": "minute_window",
+      "minute_of_day": 510,
+      "expected_window": "morning"
+    },
+    {
+      "name": "window_11_29_morning_last_minute",
+      "kind": "minute_window",
+      "minute_of_day": 689,
+      "expected_window": "morning"
+    },
+    {
+      "name": "window_11_30_midday_dissolves_cleanly",
+      "kind": "minute_window",
+      "minute_of_day": 690,
+      "expected_window": "dissolved"
+    },
+    {
+      "name": "window_15_45_midday_dissolved",
+      "kind": "minute_window",
+      "minute_of_day": 945,
+      "expected_window": "dissolved"
+    },
+    {
+      "name": "window_19_59_evening_pre_window_dissolved",
+      "kind": "minute_window",
+      "minute_of_day": 1199,
+      "expected_window": "dissolved"
+    },
+    {
+      "name": "window_20_00_goodnight_opens",
+      "kind": "minute_window",
+      "minute_of_day": 1200,
+      "expected_window": "goodnight"
+    },
+    {
+      "name": "window_23_59_goodnight_pre_midnight",
+      "kind": "minute_window",
+      "minute_of_day": 1439,
+      "expected_window": "goodnight"
+    },
+    {
+      "name": "window_00_00_goodnight_midnight_wrap",
+      "kind": "minute_window",
+      "minute_of_day": 0,
+      "expected_window": "goodnight"
+    },
+    {
+      "name": "window_01_59_goodnight_last_minute",
+      "kind": "minute_window",
+      "minute_of_day": 119,
+      "expected_window": "goodnight"
+    },
+    {
+      "name": "window_02_00_late_night_dissolves_cleanly",
+      "kind": "minute_window",
+      "minute_of_day": 120,
+      "expected_window": "dissolved"
+    },
+    {
+      "name": "deck_morning_groups_rituals_bridges_tokyo_drops_expired_and_blocked_top3_orbs",
+      "kind": "deck_build",
+      "now_ms": 1798205400000,
+      "local_zone_id": "America/New_York",
+      "self_user_id": "user_self",
+      "blocked_peer_ids": [
+        "peer_blocked"
+      ],
+      "peer_timezones": {
+        "peer_maya_tokyo": "Asia/Tokyo",
+        "peer_sam_nyc": "America/New_York"
+      },
+      "records": [
+        {
+          "sender_id": "peer_mom",
+          "sender_name": "Mom",
+          "avatar_ref": "orb_mom",
+          "is_seen": true,
+          "broadcast_id": "11111111-2222-4333-8444-555555555555",
+          "sent_at_ms": 1798201800000,
+          "expires_at_ms": 1798255400000,
+          "type": "greeting_ritual",
+          "ritual_kind": "morning",
+          "scene_id": "sunrise_bloom",
+          "mirror_pose_id": "morning_coffee",
+          "note": "Morning sweetheart!"
+        },
+        {
+          "sender_id": "peer_maya_tokyo",
+          "sender_name": "Maya",
+          "avatar_ref": "orb_maya",
+          "is_seen": false,
+          "broadcast_id": "22222222-3333-4444-8555-666666666666",
+          "sent_at_ms": 1798203600000,
+          "expires_at_ms": 1798265400000,
+          "type": "greeting_ritual",
+          "ritual_kind": "goodnight",
+          "scene_id": "paper_lanterns",
+          "mirror_pose_id": "sleepy_moon",
+          "note": "Heading to sleep in Tokyo"
+        },
+        {
+          "sender_id": "peer_sam_nyc",
+          "sender_name": "Sam",
+          "avatar_ref": "orb_sam",
+          "is_seen": true,
+          "broadcast_id": "33333333-4444-4555-8666-777777777777",
+          "sent_at_ms": 1798165800000,
+          "expires_at_ms": 1798245400000,
+          "type": "greeting_ritual",
+          "ritual_kind": "goodnight",
+          "scene_id": "starry_window",
+          "mirror_pose_id": null,
+          "note": "Last night local goodnight"
+        },
+        {
+          "sender_id": "peer_sam_nyc",
+          "sender_name": "Sam",
+          "avatar_ref": "orb_sam",
+          "is_seen": false,
+          "broadcast_id": "44444444-5555-4666-8777-888888888888",
+          "sent_at_ms": 1798204200000,
+          "expires_at_ms": 1798275400000,
+          "type": "circle_moment",
+          "caption": "Fresh snow in Central Park"
+        },
+        {
+          "sender_id": "peer_leo",
+          "sender_name": "Leo",
+          "avatar_ref": "orb_leo",
+          "is_seen": false,
+          "broadcast_id": "55555555-6666-4777-8888-999999999999",
+          "sent_at_ms": 1798204800000,
+          "expires_at_ms": 1798275400000,
+          "type": "voice_postcard",
+          "duration_ms": 18000
+        },
+        {
+          "sender_id": "peer_nina",
+          "sender_name": "Nina",
+          "avatar_ref": "orb_nina",
+          "is_seen": false,
+          "broadcast_id": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+          "sent_at_ms": 1798205100000,
+          "expires_at_ms": 1798275400000,
+          "type": "status_note",
+          "text": "Making cinnamon rolls 🥐"
+        },
+        {
+          "sender_id": "peer_blocked",
+          "sender_name": "Blocked",
+          "avatar_ref": null,
+          "is_seen": false,
+          "broadcast_id": "88888888-9999-4aaa-8bbb-cccccccccccc",
+          "sent_at_ms": 1798205300000,
+          "expires_at_ms": 1798275400000,
+          "type": "status_note",
+          "text": "Should never appear"
+        },
+        {
+          "sender_id": "peer_expired",
+          "sender_name": "Expired",
+          "avatar_ref": null,
+          "is_seen": false,
+          "broadcast_id": "77777777-8888-4999-8aaa-bbbbbbbbbbbb",
+          "sent_at_ms": 1798125400000,
+          "expires_at_ms": 1798205400000,
+          "type": "status_note",
+          "text": "Expired at exact nowMs boundary"
+        }
+      ],
+      "expected_active_window": "morning",
+      "expected_card_ids": [
+        "00_ritual_cluster_morning",
+        "44444444-5555-4666-8777-888888888888",
+        "55555555-6666-4777-8888-999999999999",
+        "66666666-7777-4888-8999-aaaaaaaaaaaa"
+      ],
+      "expected_ritual_cluster_total": 2,
+      "expected_ritual_abroad_count": 1,
+      "expected_horizon_count": 4,
+      "expected_horizon_raw_count": 5,
+      "expected_freshness_band": "fresh",
+      "expected_top_orb_senders": [
+        "peer_nina",
+        "peer_leo",
+        "peer_sam_nyc"
+      ]
+    },
+    {
+      "name": "deck_midday_14_30_dissolves_all_rituals_keeps_moments_and_notes",
+      "kind": "deck_build",
+      "now_ms": 1798227000000,
+      "local_zone_id": "America/New_York",
+      "self_user_id": "user_self",
+      "blocked_peer_ids": [],
+      "peer_timezones": {
+        "peer_maya_tokyo": "Asia/Tokyo"
+      },
+      "records": [
+        {
+          "sender_id": "peer_mom",
+          "sender_name": "Mom",
+          "avatar_ref": "orb_mom",
+          "is_seen": false,
+          "broadcast_id": "11111111-2222-4333-8444-555555555555",
+          "sent_at_ms": 1798212600000,
+          "expires_at_ms": 1798267000000,
+          "type": "greeting_ritual",
+          "ritual_kind": "morning",
+          "scene_id": "sunrise_bloom",
+          "mirror_pose_id": "morning_coffee",
+          "note": "Morning!"
+        },
+        {
+          "sender_id": "peer_maya_tokyo",
+          "sender_name": "Maya",
+          "avatar_ref": "orb_maya",
+          "is_seen": false,
+          "broadcast_id": "22222222-3333-4444-8555-666666666666",
+          "sent_at_ms": 1798225200000,
+          "expires_at_ms": 1798287000000,
+          "type": "greeting_ritual",
+          "ritual_kind": "morning",
+          "scene_id": "steaming_matcha",
+          "mirror_pose_id": "morning_coffee",
+          "note": "Tokyo early morning"
+        },
+        {
+          "sender_id": "peer_sam_nyc",
+          "sender_name": "Sam",
+          "avatar_ref": "orb_sam",
+          "is_seen": true,
+          "broadcast_id": "44444444-5555-4666-8777-888888888888",
+          "sent_at_ms": 1798216200000,
+          "expires_at_ms": 1798267000000,
+          "type": "circle_moment",
+          "caption": "Afternoon coffee"
+        }
+      ],
+      "expected_active_window": "dissolved",
+      "expected_card_ids": [
+        "44444444-5555-4666-8777-888888888888"
+      ],
+      "expected_ritual_cluster_total": 0,
+      "expected_ritual_abroad_count": 0,
+      "expected_horizon_count": 1,
+      "expected_horizon_raw_count": 1,
+      "expected_freshness_band": "warm",
+      "expected_top_orb_senders": [
+        "peer_sam_nyc"
+      ]
+    }
+  ],
+  "dm_reply_stub_cases": [
+    {
+      "name": "dm_stub_valid_circle_moment_reply",
+      "sender_id": "peer_maya",
+      "self_user_id": "user_self",
+      "broadcast_type": "circle_moment",
+      "preview_input": "Sunset over Shibuya",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "Love those colors!",
+      "valid": true,
+      "expected_max_bytes": 8192
+    },
+    {
+      "name": "dm_stub_valid_voice_postcard_reply",
+      "sender_id": "peer_leo",
+      "self_user_id": "user_self",
+      "broadcast_type": "voice_postcard",
+      "preview_input": "Guitar sketch",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "That chord progression is gorgeous",
+      "valid": true,
+      "expected_max_bytes": 8192
+    },
+    {
+      "name": "dm_stub_accepts_exact_8192_utf8_byte_boundary",
+      "sender_id": "peer_maya",
+      "self_user_id": "user_self",
+      "broadcast_type": "status_note",
+      "preview_input": "Morning tea",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "valid": true,
+      "expected_exact_bytes": 8192
+    },
+    {
+      "name": "dm_stub_rejects_8193_utf8_bytes_over_8kb_cap",
+      "sender_id": "peer_maya",
+      "self_user_id": "user_self",
+      "broadcast_type": "status_note",
+      "preview_input": "Morning tea",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "valid": false,
+      "expected_error": "dm_reply_stub_too_large"
+    },
+    {
+      "name": "dm_stub_rejects_self_reply",
+      "sender_id": "user_self",
+      "self_user_id": "user_self",
+      "broadcast_type": "status_note",
+      "preview_input": "My note",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "Replying to myself",
+      "valid": false,
+      "expected_error": "self_reply_not_allowed"
+    },
+    {
+      "name": "dm_stub_rejects_expired_broadcast",
+      "sender_id": "peer_maya",
+      "self_user_id": "user_self",
+      "broadcast_type": "status_note",
+      "preview_input": "Yesterday note",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766740800000,
+      "reply_text": "Too late",
+      "valid": false,
+      "expected_error": "broadcast_expired"
+    },
+    {
+      "name": "dm_stub_rejects_sunday_digest_reply",
+      "sender_id": "peer_maya",
+      "self_user_id": "user_self",
+      "broadcast_type": "sunday_digest",
+      "preview_input": "Weekly recap",
+      "sent_at_ms": 1766654400000,
+      "expires_at_ms": 1766740800000,
+      "now_ms": 1766658000000,
+      "reply_text": "Reply to digest",
+      "valid": false,
+      "expected_error": "digest_not_replyable"
+    },
+    {
+      "name": "dm_stub_decode_rejects_public_comment_thread_kind",
+      "decode_only_raw_json": "{\"allows_public_comments\":false,\"broadcast_expires_at_ms\":1766740800000,\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_sent_at_ms\":1766654400000,\"broadcast_type\":\"status_note\",\"created_at_ms\":1766658000000,\"media_blob_id\":null,\"preview_snippet\":\"Morning tea\",\"recipient_peer_id\":\"peer_maya\",\"reply_text\":\"Hello\",\"target_thread_kind\":\"public_feed\",\"thumbnail_base64\":null,\"version\":1}",
+      "valid": false,
+      "expected_error": "public_broadcast_comments_forbidden"
+    }
+  ],
+  "widget_snapshot_cases": [
+    {
+      "name": "widget_decode_valid_zero_vault_key_snapshot",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_type\":\"circle_moment\",\"caption_preview\":\"Cherry blossoms\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":\"thumb_maya_1.webp\",\"sender_display_name\":\"Maya\",\"sent_at_ms\":1766659995000}],\"next_expiry_at_ms\":1766660010000,\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": true,
+      "expected_item_count": 1,
+      "expected_next_expiry_ms": 1766660010000
+    },
+    {
+      "name": "widget_decode_drops_expired_items_automatically",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_type\":\"circle_moment\",\"caption_preview\":\"Cherry blossoms\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":\"thumb_maya_1.webp\",\"sender_display_name\":\"Maya\",\"sent_at_ms\":1766659995000}],\"next_expiry_at_ms\":1766660010000,\"version\":1}",
+      "now_ms": 1766660010000,
+      "valid": true,
+      "expected_item_count": 0,
+      "expected_next_expiry_ms": null
+    },
+    {
+      "name": "widget_rejects_vault_key_field_leak",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[],\"next_expiry_at_ms\":null,\"vault_key\":\"deadbeef\",\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "widget_secret_material_forbidden"
+    },
+    {
+      "name": "widget_rejects_sender_key_field_leak",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[],\"next_expiry_at_ms\":null,\"sender_key\":\"secret_chain_key\",\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "widget_secret_material_forbidden"
+    },
+    {
+      "name": "widget_rejects_contains_vault_key_material_true",
+      "raw_json": "{\"contains_vault_key_material\":true,\"generated_at_ms\":1766660000000,\"items\":[],\"next_expiry_at_ms\":null,\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "widget_secret_material_forbidden"
+    },
+    {
+      "name": "widget_rejects_item_sender_id_leak",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_type\":\"circle_moment\",\"caption_preview\":null,\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Maya\",\"sender_id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"sent_at_ms\":1766659999000}],\"next_expiry_at_ms\":1766660010000,\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "widget_secret_material_forbidden"
+    },
+    {
+      "name": "widget_rejects_path_traversal_thumbnail_file",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[{\"broadcast_id\":\"11111111-2222-4333-8444-555555555555\",\"broadcast_type\":\"circle_moment\",\"caption_preview\":null,\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":\"../../keys/signal.db\",\"sender_display_name\":\"Maya\",\"sent_at_ms\":1766659999000}],\"next_expiry_at_ms\":1766660010000,\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "invalid_thumbnail_ref"
+    },
+    {
+      "name": "widget_rejects_over_8_max_items",
+      "raw_json": "{\"contains_vault_key_material\":false,\"generated_at_ms\":1766660000000,\"items\":[{\"broadcast_id\":\"00000000-0000-4000-8000-000000000000\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 0\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000001\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 1\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000002\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 2\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000003\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 3\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000004\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 4\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000005\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 5\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000006\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 6\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000007\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 7\",\"sent_at_ms\":1766659999000},{\"broadcast_id\":\"00000000-0000-4000-8000-000000000008\",\"broadcast_type\":\"status_note\",\"caption_preview\":\"Hi\",\"expires_at_ms\":1766660010000,\"sanitized_thumbnail_file\":null,\"sender_display_name\":\"Friend 8\",\"sent_at_ms\":1766659999000}],\"next_expiry_at_ms\":1766660010000,\"version\":1}",
+      "now_ms": 1766660000000,
+      "valid": false,
+      "expected_error": "too_many_widget_items"
+    }
+  ],
+  "parcel_unwrap_cases": [
+    {
+      "name": "parcel_valid_3_cards_60s_mounts_when_active_and_undismissed",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1 · Expressive Voice, Video & Cutouts",
+      "subtitle": "3 quick things to try · 60 sec",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804024860000,
+      "actions": [],
+      "expected_should_mount": true,
+      "expected_permanently_vanished": false,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_before_unlock_does_not_mount",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804024799999,
+      "actions": [],
+      "expected_should_mount": false,
+      "expected_permanently_vanished": false,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_one_tap_dismiss_vanishes_permanently",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804028400000,
+      "actions": [
+        "dismiss"
+      ],
+      "expected_should_mount": false,
+      "expected_permanently_vanished": true,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_partial_completion_2_of_3_still_mounts",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804024920000,
+      "actions": [
+        "unwrap",
+        "complete:walkie-ptt-demo",
+        "complete:video-circle-demo"
+      ],
+      "expected_should_mount": true,
+      "expected_permanently_vanished": false,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_completing_all_3_cards_vanishes_permanently",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804024980000,
+      "actions": [
+        "unwrap",
+        "complete:walkie-ptt-demo",
+        "complete:video-circle-demo",
+        "complete:cutout-sticker-demo"
+      ],
+      "expected_should_mount": false,
+      "expected_permanently_vanished": true,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_day1_new_install_after_unlock_auto_archives_no_backlog_ambush",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1804024810000,
+      "now_ms": 1804024860000,
+      "actions": [],
+      "expected_should_mount": false,
+      "expected_permanently_vanished": true,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_urgent_call_interruption_temporarily_defers_without_vanishing",
+      "parcel_id": "parcel-001-voice-video-cutouts",
+      "sequence": 1,
+      "title": "Parcel #1",
+      "subtitle": "3 quick things to try",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        }
+      ],
+      "valid_definition": true,
+      "installed_at_ms": 1803938400000,
+      "now_ms": 1804024860000,
+      "has_urgent_interruption": true,
+      "actions": [],
+      "expected_should_mount": false,
+      "expected_permanently_vanished": false,
+      "expected_os_badge_delta": 0,
+      "expected_emits_telemetry": false,
+      "expected_archived_in_atlas": true
+    },
+    {
+      "name": "parcel_rejects_empty_0_cards",
+      "parcel_id": "parcel-002-empty",
+      "sequence": 2,
+      "title": "Empty Parcel",
+      "subtitle": "Invalid",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [],
+      "valid_definition": false,
+      "expected_error": "parcel_cards_empty"
+    },
+    {
+      "name": "parcel_rejects_4_cards_over_3_card_cap",
+      "parcel_id": "parcel-002-bloated",
+      "sequence": 2,
+      "title": "Too Many Cards",
+      "subtitle": "Invalid",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "walkie-ptt-demo",
+          "feature_slug": "walkie_ptt",
+          "title": "Inline Walkie PTT",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "video-circle-demo",
+          "feature_slug": "video_circle",
+          "title": "15s Video Circle",
+          "sandbox_kind": "camera_loop",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "cutout-sticker-demo",
+          "feature_slug": "cutout_stickers",
+          "title": "Peel a Cutout Sticker",
+          "sandbox_kind": "bundled_photo_lift",
+          "estimated_seconds": 20
+        },
+        {
+          "card_id": "fourth-card",
+          "feature_slug": "fourth_feat",
+          "title": "4th Card",
+          "sandbox_kind": "demo_four",
+          "estimated_seconds": 15
+        }
+      ],
+      "valid_definition": false,
+      "expected_error": "parcel_too_many_cards"
+    },
+    {
+      "name": "parcel_rejects_single_card_over_60_seconds",
+      "parcel_id": "parcel-003-long-card",
+      "sequence": 3,
+      "title": "Long Card",
+      "subtitle": "Invalid",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "long-card",
+          "feature_slug": "walkie_ptt",
+          "title": "61s Card",
+          "sandbox_kind": "ptt_squelch",
+          "estimated_seconds": 61
+        }
+      ],
+      "valid_definition": false,
+      "expected_error": "invalid_parcel_card_duration"
+    },
+    {
+      "name": "parcel_rejects_total_estimated_seconds_over_60",
+      "parcel_id": "parcel-004-over-budget",
+      "sequence": 4,
+      "title": "75s Total",
+      "subtitle": "Invalid",
+      "unlock_at_ms": 1804024800000,
+      "active_until_ms": 1805234400000,
+      "cards": [
+        {
+          "card_id": "card-one",
+          "feature_slug": "feat_a",
+          "title": "Card 1",
+          "sandbox_kind": "demo_a",
+          "estimated_seconds": 35
+        },
+        {
+          "card_id": "card-two",
+          "feature_slug": "feat_b",
+          "title": "Card 2",
+          "sandbox_kind": "demo_b",
+          "estimated_seconds": 40
+        }
+      ],
+      "valid_definition": false,
+      "expected_error": "parcel_total_duration_exceeded"
+    },
+    {
+      "name": "parcel_first_friday_calendar_2027_jan_1_and_may_7",
+      "first_friday_checks": [
+        {
+          "year": 2027,
+          "month": 1,
+          "expected_day": 1
+        },
+        {
+          "year": 2027,
+          "month": 2,
+          "expected_day": 5
+        },
+        {
+          "year": 2027,
+          "month": 3,
+          "expected_day": 5
+        },
+        {
+          "year": 2027,
+          "month": 5,
+          "expected_day": 7
+        }
+      ],
+      "valid_definition": true
+    }
+  ],
+  "hygiene_erasure_cases": [
+    {
+      "name": "wipe_peer_removes_all_peer_artifacts_and_rotates_circle_key_epoch",
+      "op": "wipe_peer",
+      "target_peer_id": "peer_maya",
+      "surviving_peer_id": "peer_sam",
+      "initial_circle_epoch": 3,
+      "expected_rotated_circle_epoch": 4,
+      "expected_target_residue": false,
+      "expected_surviving_residue": true,
+      "expected_widget_remaining_count": 1
+    },
+    {
+      "name": "wipe_peer_not_in_circle_slot_leaves_unrelated_slot_epoch_unchanged",
+      "op": "wipe_peer_non_member_slot",
+      "target_peer_id": "peer_stranger",
+      "surviving_peer_id": "peer_sam",
+      "initial_circle_epoch": 5,
+      "expected_rotated_circle_epoch": 5,
+      "expected_target_residue": false,
+      "expected_surviving_residue": true
+    },
+    {
+      "name": "wipe_for_account_deletion_clears_100_percent_of_broadcast_ritual_widget_and_parcel_state",
+      "op": "wipe_account_deletion",
+      "expected_completely_empty": true
+    },
+    {
+      "name": "purge_expired_evicts_expired_payloads_stubs_and_widget_items_at_cutoff",
+      "op": "purge_expired",
+      "expected_remaining_payloads": 1,
+      "expected_remaining_stubs": 1,
+      "expected_remaining_widget_items": 1
+    }
+  ]
+}
