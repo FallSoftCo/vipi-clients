@@ -191,4 +191,31 @@ object HorizonFlattenedWorldPainter {
             }
         }
     }
+
+    /**
+     * Renders an individually hand-crafted multi-layer place scene (`place-scenes-v1.json.gz`),
+     * scaling `lit_night` smoothly by `nightGlow` (`0f` midday -> `1f` night).
+     */
+    fun DrawScope.drawPlaceScene(
+        scene: HorizonPlaceScene,
+        layerOrder: List<String> = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder,
+        nightGlow: Float = 0f,
+        opacity: Float = 1f,
+    ) {
+        val alphaScale = opacity.coerceIn(0f, 1f)
+        if (alphaScale <= 0.005f) return
+        val scaleX = size.width / scene.viewBoxW.coerceAtLeast(1f)
+        val scaleY = size.height / scene.viewBoxH.coerceAtLeast(1f)
+        val glow = nightGlow.coerceIn(0f, 1f)
+        withTransform({ scale(scaleX = scaleX, scaleY = scaleY, pivot = Offset.Zero) }) {
+            for (layer in layerOrder) {
+                val isLit = layer == "lit_night"
+                val la = if (isLit) alphaScale * glow else alphaScale
+                if (la <= 0.005f) continue
+                for (prim in scene.layerPrimitives(layer)) {
+                    drawPackPrimitive(prim, la)
+                }
+            }
+        }
+    }
 }

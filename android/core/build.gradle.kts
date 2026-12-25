@@ -28,6 +28,7 @@ tasks.named<Copy>("processResources") {
             "buildings-pack-v1.json.gz",
             "world-geo-biomes-v1.json.gz",
             "connectors-pack-v1.json.gz",
+            "place-scenes-v1.json.gz",
         )
         into("horizon")
     }
