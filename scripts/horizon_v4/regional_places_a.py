@@ -369,32 +369,81 @@ def _santorini_cycladic_dome() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _alpine_spruce(b: BuildingCanvas, cx: float, by: float, h: float = 42.0) -> None:
+    """Layered Monument Valley x Ghibli alpine spruce tree (zero circle blobs!)."""
+    b.rect(cx - 2.0, by - 9.0, 4.0, 9.0, "#4E3426")
+    tiers = ((0.20, 14.5, 16.0), (0.44, 12.0, 14.5), (0.68, 9.0, 12.5), (0.88, 6.0, 10.0))
+    for frac, hw, th in tiers:
+        ty = by - h * frac
+        b.poly([(cx - hw, ty), (cx, ty - th), (cx + hw, ty)], "#2F4E3E")
+        b.poly([(cx - hw, ty), (cx, ty - th), (cx + hw * 0.10, ty)], "#487458")
+
+
 def _swiss_alpine_chalet() -> dict[str, Any]:
     b = BuildingCanvas("swiss_alpine_chalet", "Alpine Chalet", "regional", ["rural"], "CH", "home")
-    b.two_plane_wall(42, 78, 86, 32, GROUND_Y - 78, "#9C6E44", texture="wood", seed=21)
-    # White plaster ground base
-    b.rect(42, 128, 86, 44, lit("#EDE4D6"))
-    b.rect(128, 128, 32, 44, shade("#D8CDBE"))
-    # Deep overhanging alpine timber gable
-    b.poly([(16, 84), (88, 36), (178, 84), (166, 90), (88, 46), (26, 90)], "#5A443C")
-    b.poly([(42, 78), (88, 44), (128, 78)], lit("#9C6E44"))
-    # Carved wooden balcony with bright red geraniums
-    b.rect(36, 104, 98, 4, "#6E482C")
-    for rx in range(40, 132, 7):
-        b.rect(rx, 108, 3.2, 12, "#7C5234")
-    for fx in (46, 68, 92, 114):
-        b.ellipse(fx, 103, 5.2, 4.0, "#D84C4C")
-        b.ellipse(fx + 5, 103, 4.0, 3.2, "#54824E")
-    b.cutout_window(52, 82, 20, 18, shutters="#4A6E56")
-    b.cutout_window(94, 82, 20, 18, shutters="#4A6E56")
-    b.arch(74, 136, 22, 36, "#5C3A28")
-    # Recessed dark timber woodshed alcove with stacked split logs
-    b.rect(101, 146, 26, 26, "#4A362C", rx=2.0)
-    for ry in (152, 159, 166):
-        for lx in (106, 112, 118, 124):
-            b.ellipse(lx, ry, 2.9, 2.6, "#C49566" if (lx + ry) % 2 == 0 else "#A87B50")
-            b.ellipse(lx - 0.5, ry - 0.5, 1.0, 0.9, "#EAD0AA", a=0.55)
-    b.brass_sconce(68, 136, 3.4)
+    # Robust fieldstone hearth chimney w/ curling pine woodsmoke
+    b.roof_chimney(124, 24, 12.0, 32.0, "#8E847C", with_steam=True)
+    # Warm honey-larch timber upper walls & whitewashed plaster ground floor w/ shaded return wall
+    b.two_plane_wall(40, 74, 90, 34, 52, "#9F7046", texture="wood", plinth=False, seed=21)
+    b.poly([(40, 74), (85, 36), (130, 74)], lit("#9F7046", 0.10))
+    b.two_plane_wall(40, 126, 90, 34, GROUND_Y - 126, "#EFE7DA", texture="plaster", plinth=True, seed=23)
+    # Deep overhanging alpine slate-shingle gable roof (solid right slope — zero notch gap!)
+    b.poly([(85, 29), (180, 82), (168, 88), (128, 74), (85, 40)], "#383034")
+    b.poly([(85, 29), (180, 82), (168, 88), (130, 74)], "#2D262B")
+    for k in (0.34, 0.58, 0.80):
+        lx, rx, ry = 85 + 45 * k, 85 + 95 * k, 32 + 50 * k
+        b.rect(lx, ry, max(2.0, rx - lx - 1), 1.3, "#645658", a=0.38)
+    b.poly([(14, 82), (85, 29), (85, 40), (24, 88)], "#5C4740")
+    b.poly([(14, 82), (85, 29), (85, 32.2), (17, 84.2)], "#8E7466")  # sunlit eaves ridge
+    # Exposed dark timber purlin beam ends under gable overhang
+    for px, py in ((42, 72), (56, 61), (112, 61), (126, 72)):
+        b.rect(px - 2.0, py, 4.0, 4.8, "#4A3022", rx=0.5)
+    # Cute diamond attic gable loft window glowing warmly at night
+    b.poly([(85, 46), (92, 54), (85, 62), (78, 54)], "#4A3022")
+    b.poly([(85, 48.2), (89.8, 54), (85, 59.8), (80.2, 54)], "#FFE89E", is_lit=True)
+    b.poly([(85, 48.2), (89.8, 54), (85, 59.8), (80.2, 54)], "#506478", a=0.72)
+    b.rect(84.4, 48, 1.2, 12, "#3A241A", is_lit=True)
+    b.rect(80.2, 53.4, 9.6, 1.2, "#3A241A", is_lit=True)
+    # Upper story shuttered alpine casement windows w/ glowing pendants
+    for wx in (50, 92):
+        b.cutout_window(wx, 78, 22, 22, shutters="#446C52", day_tint="#445A6E",
+                        lintel_col="#5A3A26", sill_col="#6E482C", frame_col="#3E281E",
+                        interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.2, 3.6, "#3E281E", il))
+    # Cantilevered carved timber balcony on angled brackets casting shadow on plaster
+    b.rect(36, 122, 98, 4.2, "#2E1C22", a=0.28)
+    for bx in (46, 84, 120):
+        b.beam(bx, 122, bx, 130, 3.0, "#5C3A24")
+    b.rect(34, 118, 102, 4.2, "#6E462C", rx=0.6)
+    b.rect(34, 106.5, 102, 2.2, "#7C5234", rx=0.5)
+    for rx in range(38, 134, 7):
+        b.rect(rx, 108.5, 3.4, 9.5, "#5E3B26", rx=0.6)
+    # Lush cascading alpine red geranium boxes lined along balcony rail
+    for gx in (50, 74, 98, 118):
+        b.path(scallop_path(gx, 105.0, 15, 7.5, lobes=4, seed=gx, flat_bottom=True), "#3C6242")
+        for ox, oy in ((-3.5, 104.2), (0.0, 103.0), (3.5, 104.2)):
+            b.ellipse(gx + ox, oy, 2.2, 2.0, "#DC4C4C")
+            b.ellipse(gx + ox - 0.6, oy - 0.6, 0.8, 0.7, "#F89A8E", a=0.72)
+    # Shaded right facade shuttered upper window
+    b.cutout_window(139, 82, 16, 20, shutters="#34523E", day_tint="#384C5E",
+                    lintel_col="#4E3222", sill_col="#5A3A28", frame_col="#34221A",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.0, 3.4, "#34221A", il))
+    # Recessed walnut arched entrance door w/ glowing transom & brass sconce
+    b.panel_door(62, 134, 23, 38, "#603A28", arched=True, transom=True, step_col="#D8CEBE")
+    b.brass_sconce(57.5, 136, 3.2)
+    # Recessed dark timber woodshed alcove w/ stacked split birch/pine firewood logs
+    b.rect(94, 144, 30, 28, "#3E2B24", rx=1.4)
+    b.poly([(92, 144), (126, 144), (124, 141), (94, 141)], "#5C4438")
+    for row_i, ry in enumerate((150, 157, 164.5)):
+        off = 2.0 if row_i % 2 == 1 else 0.0
+        for lx in (99 + off, 105.5 + off, 112 + off, 118.5 + off):
+            if lx < 122:
+                b.ellipse(lx, ry, 3.1, 2.8, "#C69664" if (int(lx) + row_i) % 2 == 0 else "#A8784C")
+                b.ellipse(lx - 0.6, ry - 0.6, 1.1, 1.0, "#EFE0C2", a=0.62)
+    # Ground-floor shaded right window + alpine spruce tree on left
+    b.cutout_window(139, 136, 16, 18, day_tint="#384C5E", lintel_col="#8C7E72",
+                    sill_col="#C2B8AC", frame_col="#362620",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.0, 3.4, "#362620", il))
+    _alpine_spruce(b, 19, GROUND_Y, 46.0)
     return b.to_dict()
 
 
