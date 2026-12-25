@@ -25,11 +25,10 @@ import org.junit.Test
 
 /**
  * Reusable parameterized master proof renderer for ANY Horizon v6.1+ 1-by-1 crafted place scene.
- * Invoke via:
- *   -Dvipi.placeSceneId=us/nyc/manhattan/midtown
- *   -Dvipi.proofOut=/abs/path/biome_002_midtown_master_proof.png
- *   -Dvipi.title="002 · New York City · Manhattan · Midtown"
- *   -Dvipi.friends="red_fox:0.32:44:64:true,shiba_inu:0.62:46:62:false,tuxedo_cat:0.86:42:58:false"
+ * Invoke via: -Dvipi.placeSceneId=us/nyc/manhattan/midtown
+ * -Dvipi.proofOut=/abs/path/biome_002_midtown_master_proof.png -Dvipi.title="002 · New York City ·
+ * Manhattan · Midtown"
+ * -Dvipi.friends="red_fox:0.32:44:64:true,shiba_inu:0.62:46:62:false,tuxedo_cat:0.86:42:58:false"
  */
 class HorizonPlaceSceneMasterProofRenderer {
     private val outputDir =
@@ -42,8 +41,10 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "ma/marrakech/medina/jemaa",
             outName = "biome_005_marrakech_master_proof.png",
             title = "005 · Morocco · Marrakech · Jemaa el-Fnaa",
-            friendsSpec = "fennec_fox:0.20:42:62:true,alpaca:0.78:44:64:false,barn_owl:0.90:40:60:false",
-            cropsSpec = "gh:920:20:560:520:Crop A · Koutoubia Minaret,twi:20:160:660:500:Crop B · Souk & Berber Rugs,gh:840:280:760:460:Crop C · Oasis Pool & Palms,twi:1480:200:760:500:Crop D · Lanterns & Spices",
+            friendsSpec =
+                "fennec_fox:0.20:42:62:true,alpaca:0.78:44:64:false,barn_owl:0.90:40:60:false",
+            cropsSpec =
+                "gh:920:20:560:520:Crop A · Koutoubia Minaret,twi:20:160:660:500:Crop B · Souk & Berber Rugs,gh:840:280:760:460:Crop C · Oasis Pool & Palms,twi:1480:200:760:500:Crop D · Lanterns & Spices",
         )
     }
 
@@ -53,8 +54,10 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "ch/bernese_oberland/lauterbrunnen",
             outName = "biome_004_lauterbrunnen_master_proof.png",
             title = "004 · Switzerland · Bernese Oberland · Lauterbrunnen",
-            friendsSpec = "alpaca:0.28:46:66:true,highland_cow:0.62:48:64:false,snow_leopard:0.86:44:62:false",
-            cropsSpec = "gh:840:30:720:540:Crop A · Staubbach Waterfall,twi:220:160:640:500:Crop B · Church & Chalet,gh:1560:220:760:520:Crop C · Chalets & Spruces,twi:780:360:760:440:Crop D · Stream & Footbridge",
+            friendsSpec =
+                "alpaca:0.28:46:66:true,highland_cow:0.62:48:64:false,snow_leopard:0.86:44:62:false",
+            cropsSpec =
+                "gh:840:30:720:540:Crop A · Staubbach Waterfall,twi:220:160:640:500:Crop B · Church & Chalet,gh:1560:220:760:520:Crop C · Chalets & Spruces,twi:780:360:760:440:Crop D · Stream & Footbridge",
         )
     }
 
@@ -64,8 +67,10 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/nyc/brooklyn/park_slope",
             outName = "biome_003_park_slope_master_proof.png",
             title = "003 · New York City · Brooklyn · Park Slope",
-            friendsSpec = "corgi:0.26:44:62:true,barn_owl:0.56:46:64:false,cottontail_rabbit:0.84:42:58:false",
-            cropsSpec = "gh:1560:40:680:520:Crop A · Grand Army Plaza Arch,twi:20:140:680:520:Crop B · Brownstone Stoops,gh:1340:170:860:540:Crop C · Autumn Trees & Wall,twi:580:250:840:480:Crop D · Leaves & Lamp Pools",
+            friendsSpec =
+                "corgi:0.26:44:62:true,barn_owl:0.56:46:64:false,cottontail_rabbit:0.84:42:58:false",
+            cropsSpec =
+                "gh:1560:40:680:520:Crop A · Grand Army Plaza Arch,twi:20:140:680:520:Crop B · Brownstone Stoops,gh:1340:170:860:540:Crop C · Autumn Trees & Wall,twi:580:250:840:480:Crop D · Leaves & Lamp Pools",
         )
     }
 
@@ -75,8 +80,10 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/nyc/manhattan/midtown",
             outName = "biome_002_midtown_master_proof.png",
             title = "002 · New York City · Manhattan · Midtown",
-            friendsSpec = "red_fox:0.32:44:64:true,shiba_inu:0.57:46:62:false,tuxedo_cat:0.89:12:58:false",
-            cropsSpec = "gh:460:10:660:540:Crop A · Empire & Chrysler,twi:0:110:560:520:Crop B · Broadway Marquee,gh:1340:140:720:540:Crop C · Diner & Glass Tower,twi:1200:340:880:460:Crop D · Subway & Taxi",
+            friendsSpec =
+                "red_fox:0.32:44:64:true,shiba_inu:0.57:46:62:false,tuxedo_cat:0.89:12:58:false",
+            cropsSpec =
+                "gh:460:10:660:540:Crop A · Empire & Chrysler,twi:0:110:560:520:Crop B · Broadway Marquee,gh:1340:140:720:540:Crop C · Diner & Glass Tower,twi:1200:340:880:460:Crop D · Subway & Taxi",
         )
     }
 
@@ -99,8 +106,12 @@ class HorizonPlaceSceneMasterProofRenderer {
         val id = System.getProperty("vipi.placeSceneId") ?: return
         val outName = System.getProperty("vipi.proofOut") ?: return
         val title = System.getProperty("vipi.title") ?: id
-        val friendsSpec = System.getProperty("vipi.friends") ?: "red_fox:0.24:44:64:true,alpaca:0.52:46:66:true,capybara:0.84:42:60:false"
-        val cropsSpec = System.getProperty("vipi.crops") ?: "gh:460:20:760:560:Crop A · Landmarks,twi:0:110:560:520:Crop B · Left Detail,gh:1420:140:780:560:Crop C · Right Detail,twi:920:300:780:490:Crop D · Light Pools"
+        val friendsSpec =
+            System.getProperty("vipi.friends")
+                ?: "red_fox:0.24:44:64:true,alpaca:0.52:46:66:true,capybara:0.84:42:60:false"
+        val cropsSpec =
+            System.getProperty("vipi.crops")
+                ?: "gh:460:20:760:560:Crop A · Landmarks,twi:0:110:560:520:Crop B · Left Detail,gh:1420:140:780:560:Crop C · Right Detail,twi:920:300:780:490:Crop D · Light Pools"
         if (!outputDir.exists()) return
         val scene = pack.byId(id)
         assertNotNull("Missing scene $id in place-scenes-v1.json.gz", scene)
@@ -155,7 +166,13 @@ class HorizonPlaceSceneMasterProofRenderer {
 
         val p2Y = 158.0 + panelH + 48.0
         drawWidePanel(g, scene, 64.0, p2Y, panelW, panelH, isTwilight = true, friendsSpec)
-        drawPanelLabel(g, 64, (p2Y + panelH).toInt() + 26, "Blue Hour · 20:15", "Lit interiors, conical lamp pools, reflections & grounded Mirror friends")
+        drawPanelLabel(
+            g,
+            64,
+            (p2Y + panelH).toInt() + 26,
+            "Blue Hour · 20:15",
+            "Lit interiors, conical lamp pools, reflections & grounded Mirror friends",
+        )
 
         val cropY = p2Y + panelH + 54.0
         val cropW = (panelW - 60.0) / 4.0
@@ -248,7 +265,14 @@ class HorizonPlaceSceneMasterProofRenderer {
             }
             if (isTwilight) {
                 sg.color = Color(0x181434).let { Color(it.red, it.green, it.blue, 28) }
-                sg.fill(Rectangle2D.Double(0.0, 0.0, scene.viewBoxW.toDouble(), scene.viewBoxH.toDouble()))
+                sg.fill(
+                    Rectangle2D.Double(
+                        0.0,
+                        0.0,
+                        scene.viewBoxW.toDouble(),
+                        scene.viewBoxH.toDouble(),
+                    )
+                )
             }
         } finally {
             sg.dispose()
@@ -317,7 +341,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     ) {
         val cg = g.create() as Graphics2D
         cg.clip(RoundRectangle2D.Double(dx, dy, dw, dh, 16.0, 16.0))
-        cg.drawImage(src, dx.toInt(), dy.toInt(), (dx + dw).toInt(), (dy + dh).toInt(), srcX, srcY, srcX + srcW, srcY + srcH, null)
+        cg.drawImage(
+            src,
+            dx.toInt(),
+            dy.toInt(),
+            (dx + dw).toInt(),
+            (dy + dh).toInt(),
+            srcX,
+            srcY,
+            srcX + srcW,
+            srcY + srcH,
+            null,
+        )
         cg.dispose()
         g.color = Color(0x312329)
         g.font = Font("Noto Serif Display", Font.PLAIN, 22)
@@ -344,8 +379,25 @@ class HorizonPlaceSceneMasterProofRenderer {
         }
     }
 
-    private fun fillSky(g: Graphics2D, x: Double, y: Double, w: Double, h: Double, top: Color, mid: Color, bot: Color) {
-        g.paint = LinearGradientPaint(x.toFloat(), y.toFloat(), x.toFloat(), (y + h).toFloat(), floatArrayOf(0f, 0.45f, 1f), arrayOf(top, mid, bot))
+    private fun fillSky(
+        g: Graphics2D,
+        x: Double,
+        y: Double,
+        w: Double,
+        h: Double,
+        top: Color,
+        mid: Color,
+        bot: Color,
+    ) {
+        g.paint =
+            LinearGradientPaint(
+                x.toFloat(),
+                y.toFloat(),
+                x.toFloat(),
+                (y + h).toFloat(),
+                floatArrayOf(0f, 0.45f, 1f),
+                arrayOf(top, mid, bot),
+            )
         g.fill(Rectangle2D.Double(x, y, w, h))
     }
 
@@ -358,9 +410,35 @@ class HorizonPlaceSceneMasterProofRenderer {
         if (paint != null) g.paint = paint else g.color = col!!
         when (p) {
             is HorizonPackPrimitive.Rect ->
-                if (p.rx > 0f) g.fill(RoundRectangle2D.Double(p.x.toDouble(), p.y.toDouble(), p.w.toDouble(), p.h.toDouble(), p.rx * 2.0, p.rx * 2.0))
-                else g.fill(Rectangle2D.Double(p.x.toDouble(), p.y.toDouble(), p.w.toDouble(), p.h.toDouble()))
-            is HorizonPackPrimitive.Ellipse -> g.fill(Ellipse2D.Double((p.cx - p.rx).toDouble(), (p.cy - p.ry).toDouble(), p.rx * 2.0, p.ry * 2.0))
+                if (p.rx > 0f)
+                    g.fill(
+                        RoundRectangle2D.Double(
+                            p.x.toDouble(),
+                            p.y.toDouble(),
+                            p.w.toDouble(),
+                            p.h.toDouble(),
+                            p.rx * 2.0,
+                            p.rx * 2.0,
+                        )
+                    )
+                else
+                    g.fill(
+                        Rectangle2D.Double(
+                            p.x.toDouble(),
+                            p.y.toDouble(),
+                            p.w.toDouble(),
+                            p.h.toDouble(),
+                        )
+                    )
+            is HorizonPackPrimitive.Ellipse ->
+                g.fill(
+                    Ellipse2D.Double(
+                        (p.cx - p.rx).toDouble(),
+                        (p.cy - p.ry).toDouble(),
+                        p.rx * 2.0,
+                        p.ry * 2.0,
+                    )
+                )
             is HorizonPackPrimitive.Path -> g.fill(toPath(p.d))
         }
     }
@@ -369,7 +447,11 @@ class HorizonPlaceSceneMasterProofRenderer {
         if (gr.stops.size < 2) return null
         val sorted = gr.stops.sortedBy { it.offset }
         val fracs = FloatArray(sorted.size) { sorted[it].offset.coerceIn(0f, 1f) }
-        val cols = Array(sorted.size) { hexToColor(sorted[it].hex, (sorted[it].alpha * alphaScale).coerceIn(0f, 1f)) ?: Color(0, 0, 0, 0) }
+        val cols =
+            Array(sorted.size) {
+                hexToColor(sorted[it].hex, (sorted[it].alpha * alphaScale).coerceIn(0f, 1f))
+                    ?: Color(0, 0, 0, 0)
+            }
         return if (gr.isRadial) {
             RadialGradientPaint(gr.x0, gr.y0, gr.radius.coerceAtLeast(0.5f), fracs, cols)
         } else {
@@ -382,26 +464,90 @@ class HorizonPlaceSceneMasterProofRenderer {
         val s = hex.trim().removePrefix("#")
         if (s.length != 6) return null
         val rgb = s.toIntOrNull(16) ?: return null
-        return Color((rgb shr 16) and 0xFF, (rgb shr 8) and 0xFF, rgb and 0xFF, (alpha.coerceIn(0f, 1f) * 255).toInt())
+        return Color(
+            (rgb shr 16) and 0xFF,
+            (rgb shr 8) and 0xFF,
+            rgb and 0xFF,
+            (alpha.coerceIn(0f, 1f) * 255).toInt(),
+        )
     }
 
     private fun toPath(d: String): Path2D.Double {
-        val toks = Regex("[A-Za-z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?").findAll(d).map { it.value }.toList()
+        val toks =
+            Regex("[A-Za-z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?")
+                .findAll(d)
+                .map { it.value }
+                .toList()
         val path = Path2D.Double()
-        var i = 0; var cmd = ' '; var cx = 0.0; var cy = 0.0; var sx = 0.0; var sy = 0.0
+        var i = 0
+        var cmd = ' '
+        var cx = 0.0
+        var cy = 0.0
+        var sx = 0.0
+        var sy = 0.0
         fun next(): Double? = if (i < toks.size) toks[i++].toDoubleOrNull() else null
         while (i < toks.size) {
             val t = toks[i]
-            if (t.length == 1 && t[0].isLetter()) { cmd = t[0]; i++ }
+            if (t.length == 1 && t[0].isLetter()) {
+                cmd = t[0]
+                i++
+            }
             val rel = cmd.isLowerCase()
             when (cmd.uppercaseChar()) {
-                'M' -> { val x = (next() ?: break) + if (rel) cx else 0.0; val y = (next() ?: break) + if (rel) cy else 0.0; path.moveTo(x, y); cx = x; cy = y; sx = x; sy = y; cmd = if (rel) 'l' else 'L' }
-                'L' -> { val x = (next() ?: break) + if (rel) cx else 0.0; val y = (next() ?: break) + if (rel) cy else 0.0; path.lineTo(x, y); cx = x; cy = y }
-                'H' -> { cx = (next() ?: break) + if (rel) cx else 0.0; path.lineTo(cx, cy) }
-                'V' -> { cy = (next() ?: break) + if (rel) cy else 0.0; path.lineTo(cx, cy) }
-                'Q' -> { val ox = if (rel) cx else 0.0; val oy = if (rel) cy else 0.0; val x1 = (next() ?: break) + ox; val y1 = (next() ?: break) + oy; val x = (next() ?: break) + ox; val y = (next() ?: break) + oy; path.quadTo(x1, y1, x, y); cx = x; cy = y }
-                'C' -> { val ox = if (rel) cx else 0.0; val oy = if (rel) cy else 0.0; val x1 = (next() ?: break) + ox; val y1 = (next() ?: break) + oy; val x2 = (next() ?: break) + ox; val y2 = (next() ?: break) + oy; val x = (next() ?: break) + ox; val y = (next() ?: break) + oy; path.curveTo(x1, y1, x2, y2, x, y); cx = x; cy = y }
-                'Z' -> { path.closePath(); cx = sx; cy = sy }
+                'M' -> {
+                    val x = (next() ?: break) + if (rel) cx else 0.0
+                    val y = (next() ?: break) + if (rel) cy else 0.0
+                    path.moveTo(x, y)
+                    cx = x
+                    cy = y
+                    sx = x
+                    sy = y
+                    cmd = if (rel) 'l' else 'L'
+                }
+                'L' -> {
+                    val x = (next() ?: break) + if (rel) cx else 0.0
+                    val y = (next() ?: break) + if (rel) cy else 0.0
+                    path.lineTo(x, y)
+                    cx = x
+                    cy = y
+                }
+                'H' -> {
+                    cx = (next() ?: break) + if (rel) cx else 0.0
+                    path.lineTo(cx, cy)
+                }
+                'V' -> {
+                    cy = (next() ?: break) + if (rel) cy else 0.0
+                    path.lineTo(cx, cy)
+                }
+                'Q' -> {
+                    val ox = if (rel) cx else 0.0
+                    val oy = if (rel) cy else 0.0
+                    val x1 = (next() ?: break) + ox
+                    val y1 = (next() ?: break) + oy
+                    val x = (next() ?: break) + ox
+                    val y = (next() ?: break) + oy
+                    path.quadTo(x1, y1, x, y)
+                    cx = x
+                    cy = y
+                }
+                'C' -> {
+                    val ox = if (rel) cx else 0.0
+                    val oy = if (rel) cy else 0.0
+                    val x1 = (next() ?: break) + ox
+                    val y1 = (next() ?: break) + oy
+                    val x2 = (next() ?: break) + ox
+                    val y2 = (next() ?: break) + oy
+                    val x = (next() ?: break) + ox
+                    val y = (next() ?: break) + oy
+                    path.curveTo(x1, y1, x2, y2, x, y)
+                    cx = x
+                    cy = y
+                }
+                'Z' -> {
+                    path.closePath()
+                    cx = sx
+                    cy = sy
+                }
                 else -> i++
             }
         }
