@@ -1,0 +1,167 @@
+"""Compiles all 18 Mirror v3 Species Classes, fitted wardrobe & clips into core-pack-v3.json."""
+
+from __future__ import annotations
+
+import gzip
+from pathlib import Path
+import sys
+from typing import Any
+
+# Allow running either as module or script
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.mirror_v3.clips import build_all_clips
+from scripts.mirror_v3.eyes_and_faces import build_brows_parts, build_eyes_parts, build_muzzle_and_mouth_parts
+from scripts.mirror_v3.schema import (
+    DEFAULT_CLIP_MASKS,
+    FULL_BODY_SKELETON,
+    VIEWBOX_HEIGHT,
+    VIEWBOX_WIDTH,
+    canonical_json,
+    gzip_size,
+    sha256_hex,
+)
+from scripts.mirror_v3.pose_frames import build_all_pose_parts
+from scripts.mirror_v3.shape_style import apply_shape_first_style
+from scripts.mirror_v3.species_anatomy import build_species_parts
+from scripts.mirror_v3.species_registry import SPECIES_LIST
+from scripts.mirror_v3.turnaround_angles import (
+    FLAGSHIP_TURNAROUND_IDS,
+    build_back_parts,
+    build_profile_right_parts,
+    build_three_quarter_parts,
+)
+from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
+
+
+def build_catalog_dict() -> dict[str, Any]:
+    species_obj: dict[str, Any] = {}
+    all_parts: dict[str, dict[str, Any]] = {}
+
+    for s in SPECIES_LIST:
+        default_parts: dict[str, str] = {
+            "shadow_ground": f"shadow_{s.species_id}",
+            "bg_shape": f"bg_{s.species_id}",
+            "torso": f"torso_{s.species_id}",
+            "leg_l": f"leg_l_{s.species_id}",
+            "leg_r": f"leg_r_{s.species_id}",
+            "foot_l": f"foot_l_{s.species_id}",
+            "foot_r": f"foot_r_{s.species_id}",
+            "arm_l": f"arm_l_{s.species_id}",
+            "arm_r": f"arm_r_{s.species_id}",
+            "head": f"head_{s.species_id}",
+            "eyes": "eyes_default",
+            "eyebrows": "brows_default",
+            "nose_muzzle": "nose_muzzle_default",
+            "mouth": "mouth_default",
+        }
+        sp_parts = build_species_parts(s)
+        for p in sp_parts:
+            all_parts[p.part_id] = p.to_obj()
+            if p.slot in ("tail", "ears_back", "ears_front", "markings", "hand_l", "hand_r"):
+                default_parts[p.slot] = p.part_id
+        if s.default_outfit:
+            default_parts["outfit_base"] = s.default_outfit
+        if s.default_outer:
+            default_parts["outfit_outer"] = s.default_outer
+        if s.default_scarf:
+            default_parts["scarf"] = s.default_scarf
+        if s.default_bottoms:
+            default_parts["bottoms"] = s.default_bottoms
+        if s.default_shoes:
+            default_parts["shoes"] = s.default_shoes
+        if s.default_headwear:
+            default_parts["headwear"] = s.default_headwear
+        if s.default_glasses:
+            default_parts["glasses"] = s.default_glasses
+        if s.default_prop:
+            default_parts["prop_hand"] = s.default_prop
+
+        # Separated multi-perspective angle maps (`three_quarter_right` for ALL 18; `profile_right` + `back` for 4 flagships!)
+        angle_maps: dict[str, dict[str, str]] = {}
+        tq_parts, tq_slots = build_three_quarter_parts(s)
+        for p in tq_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps["three_quarter_right"] = dict(sorted(tq_slots.items()))
+        if s.species_id in FLAGSHIP_TURNAROUND_IDS:
+            pr_parts, pr_slots = build_profile_right_parts(s)
+            for p in pr_parts:
+                all_parts[p.part_id] = p.to_obj()
+            angle_maps["profile_right"] = dict(sorted(pr_slots.items()))
+            bk_parts, bk_slots = build_back_parts(s)
+            for p in bk_parts:
+                all_parts[p.part_id] = p.to_obj()
+            angle_maps["back"] = dict(sorted(bk_slots.items()))
+
+        species_obj[s.species_id] = {
+            "bonePivots": s.bone_pivots(),
+            "defaultParts": dict(sorted(default_parts.items())),
+            "defaultPartsByAngle": angle_maps,
+            "defaultTints": {
+                "accent_primary": s.accent_primary,
+                "accent_secondary": s.accent_secondary,
+                "bg": s.bg_hex,
+                "eye": s.eye_color,
+                "fur_primary": s.fur_primary,
+                "fur_secondary": s.fur_secondary,
+                "inner_ear": s.inner_ear,
+                "line_ink": "#33202E",
+                "outfit_tint": s.outfit_color,
+            },
+            "displayName": s.display_name,
+            "fullBody": True,
+            "portraitCrop": {
+                "centerX": 128.0,
+                "centerY": s.portrait_cy,
+                "size": s.portrait_size,
+            },
+            "speciesClass": s.species_class,
+            "speciesId": s.species_id,
+        }
+
+    for shared_part in (
+        build_eyes_parts()
+        + build_brows_parts()
+        + build_muzzle_and_mouth_parts()
+        + build_all_wardrobe_parts()
+        + build_all_pose_parts()
+    ):
+        all_parts[shared_part.part_id] = shared_part.to_obj()
+
+    clips = sorted(build_all_clips(), key=lambda c: c["clipId"])
+    parts_sorted = [all_parts[k] for k in sorted(all_parts.keys())]
+
+    catalog = {
+        "clipMasks": DEFAULT_CLIP_MASKS,
+        "clips": clips,
+        "format": "vipi-mirror-core-pack-v3",
+        "fullBodyViewBox": [VIEWBOX_WIDTH, VIEWBOX_HEIGHT],
+        "parts": parts_sorted,
+        "schemaVersion": 3,
+        "skeleton": FULL_BODY_SKELETON,
+        "species": dict(sorted(species_obj.items())),
+    }
+    return apply_shape_first_style(catalog)
+
+
+def write_pack() -> tuple[Path, int, int, str]:
+    catalog = build_catalog_dict()
+    text = canonical_json(catalog)
+    digest = sha256_hex(text)
+    raw_bytes = len(text.encode("utf-8"))
+    gz_bytes = gzip_size(text)
+
+    out_dir = ROOT / "data" / "mirror"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_json = out_dir / "core-pack-v3.json"
+    out_gz = out_dir / "core-pack-v3.json.gz"
+    out_json.write_text(text, encoding="utf-8")
+    out_gz.write_bytes(gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0))
+    return out_json, raw_bytes, gz_bytes, digest
+
+
+if __name__ == "__main__":
+    path, raw_b, gz_b, digest = write_pack()
+    print(f"Wrote {path}: species={len(SPECIES_LIST)} raw={raw_b:,} B gz={gz_b:,} B sha256={digest}")

@@ -1,11 +1,6 @@
 import Foundation
 
-/// Compiled starter humanoid-animal catalog (`< 40 KB` gzipped!) with 6 Guava & Ink species
-/// (`red_fox`, `moon_bear`, `calico_cat`, `barn_owl`, `lop_rabbit`, `shiba_inu`), 5 headwear items
-/// (`beret`, `beanie`, `hijab`, `sunhat`, `turban`), 3 outfits (`sweater`, `hoodie`,
-/// `kimono_collar`), 4 hand props (`matcha_cup`, `headphones`, `lantern`, `crescent_moon`), and 7
-/// declarative animation clips (`idle_alive`, `wave_hello`, `morning_coffee`, `listening_vinyl`,
-/// `alone_time_sleepy`, `walkie_talk`, `tickle_bounce`).
+/// Compiled v2 storybook-risograph starter humanoid-animal catalog (`< 40 KB` gzipped).
 public enum MirrorStarterAnimalPack: Sendable {
     public static let defaultSkeleton: [MirrorBoneDefinition] = [
         MirrorBoneDefinition(boneId: "root", parentBoneId: nil, pivot: MirrorPoint(x: 128.0, y: 212.0)),
@@ -83,1059 +78,470 @@ public enum MirrorStarterAnimalPack: Sendable {
         MirrorPackCodec.gzipBytes(exportCanonicalJson()).count
     }
 
-    private static func part(
-        _ id: String,
-        _ name: String,
-        _ slot: String,
-        _ bone: String,
-        ax: Double = 128.0,
-        ay: Double = 128.0,
-        masks: [String] = [],
-        _ paths: MirrorVectorPrimitive...
-    ) -> MirrorPartDefinition {
-        MirrorPartDefinition(
-            partId: id,
-            name: name,
-            slot: slot,
-            boneId: bone,
-            anchorPoint: MirrorPoint(x: ax, y: ay),
-            clipMaskIds: masks,
-            paths: paths
-        )
-    }
-
-    private static func fillStroke(
-        _ d: String,
-        _ fill: String?,
-        stroke: String? = "line_ink",
-        sw: Double = 3.0,
-        rule: MirrorFillRule = .nonzero,
-        opacity: Double = 1.0
-    ) -> MirrorVectorPrimitive {
-        MirrorVectorPrimitive(
-            d: d,
-            fillRole: fill,
-            strokeRole: stroke,
-            strokeWidth: stroke == nil ? 0.0 : sw,
-            fillRule: rule,
-            opacity: opacity
-        )
-    }
-
-    private static func species(
-        _ id: String,
-        _ name: String,
-        _ parts: [String: String],
-        _ fur1: String,
-        _ fur2: String,
-        _ innerEar: String,
-        _ eye: String,
-        _ accent1: String,
-        _ accent2: String,
-        _ bgSlot: String
-    ) -> (String, MirrorSpeciesProfile) {
-        (
-            id,
-            MirrorSpeciesProfile(
-                speciesId: id,
-                displayName: name,
-                defaultParts: parts,
-                defaultTints: [
-                    "fur_primary": fur1,
-                    "fur_secondary": fur2,
-                    "inner_ear": innerEar,
-                    "eye": eye,
-                    "accent_primary": accent1,
-                    "accent_secondary": accent2,
-                    "line_ink": "#352233",
-                    "bg": bgSlot
-                ]
-            )
-        )
-    }
-
     private static func buildSpeciesProfiles() -> [String: MirrorSpeciesProfile] {
-        var out = buildWoodlandSpeciesProfiles()
-        for (k, v) in buildCompanionSpeciesProfiles() { out[k] = v }
-        return out
-    }
-
-    private static func buildWoodlandSpeciesProfiles() -> [String: MirrorSpeciesProfile] {
-        Dictionary(
-            uniqueKeysWithValues: [
-                species(
-                    "red_fox",
-                    "Red Fox",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "tail": "tail_fox_brush",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "sweater",
-                        "head": "head_red_fox",
-                        "ears_front": "ears_red_fox",
-                        "markings": "markings_fox_cheeks",
-                        "eyes": "eyes_warm_almond",
-                        "eyebrows": "brows_soft_arc",
-                        "nose_muzzle": "muzzle_fox_snout",
-                        "mouth": "mouth_warm_smile",
-                        "hair_front": "hair_crown_tuft"
-                    ],
-                    "#D96B43",
-                    "#FFF3E4",
-                    "#F4BAAA",
-                    "#352233",
-                    "#873852",
-                    "#F6DB8D",
-                    "slot:0"
-                ),
-                species(
-                    "moon_bear",
-                    "Moon Bear",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "tail": "tail_bear_pom",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "hoodie",
-                        "head": "head_moon_bear",
-                        "ears_back": "ears_moon_bear",
-                        "markings": "markings_bear_crescent",
-                        "eyes": "eyes_warm_almond",
-                        "eyebrows": "brows_soft_arc",
-                        "nose_muzzle": "muzzle_bear_round",
-                        "mouth": "mouth_warm_smile"
-                    ],
-                    "#4A3A47",
-                    "#F6DB8D",
-                    "#C38779",
-                    "#352233",
-                    "#873852",
-                    "#FFF4E9",
-                    "slot:1"
-                ),
-                species(
-                    "barn_owl",
-                    "Barn Owl",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "wings": "wings_owl_folded",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "kimono_collar",
-                        "head": "head_barn_owl",
-                        "ears_front": "ears_owl_tufts",
-                        "markings": "markings_owl_heart_disc",
-                        "eyes": "eyes_chill_round",
-                        "eyebrows": "brows_curious_tilt",
-                        "nose_muzzle": "muzzle_owl_beak",
-                        "mouth": "mouth_calm_rest"
-                    ],
-                    "#C69C72",
-                    "#FFF8EF",
-                    "#E3D4C9",
-                    "#352233",
-                    "#64334E",
-                    "#F6DB8D",
-                    "slot:2"
-                )
-            ]
-        )
-    }
-
-    private static func buildCompanionSpeciesProfiles() -> [String: MirrorSpeciesProfile] {
-        Dictionary(
-            uniqueKeysWithValues: [
-                species(
-                    "calico_cat",
-                    "Calico Cat",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "tail": "tail_cat_curl",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "sweater",
-                        "head": "head_calico_cat",
-                        "ears_front": "ears_calico_cat",
-                        "markings": "markings_calico_patches",
-                        "eyes": "eyes_warm_almond",
-                        "eyebrows": "brows_soft_arc",
-                        "nose_muzzle": "muzzle_cat_whiskers",
-                        "mouth": "mouth_warm_smile",
-                        "hair_front": "hair_crown_tuft"
-                    ],
-                    "#FFF5EA",
-                    "#D97E54",
-                    "#F4BAAA",
-                    "#41523B",
-                    "#873852",
-                    "#F6DB8D",
-                    "slot:3"
-                ),
-                species(
-                    "lop_rabbit",
-                    "Lop Rabbit",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "tail": "tail_rabbit_puff",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "sweater",
-                        "head": "head_lop_rabbit",
-                        "ears_front": "ears_lop_rabbit",
-                        "markings": "markings_rabbit_blush",
-                        "eyes": "eyes_warm_almond",
-                        "eyebrows": "brows_soft_arc",
-                        "nose_muzzle": "muzzle_rabbit_nose",
-                        "mouth": "mouth_warm_smile",
-                        "hair_front": "hair_crown_tuft"
-                    ],
-                    "#EAD7C7",
-                    "#FFFDF8",
-                    "#F4BAAA",
-                    "#4A3528",
-                    "#873852",
-                    "#F6DB8D",
-                    "slot:3"
-                ),
-                species(
-                    "shiba_inu",
-                    "Shiba Inu",
-                    [
-                        "bg_shape": "bg_guava_disc",
-                        "tail": "tail_shiba_donut",
-                        "torso": "torso_cozy_base",
-                        "outfit_base": "hoodie",
-                        "head": "head_shiba_inu",
-                        "ears_front": "ears_shiba_inu",
-                        "markings": "markings_shiba_urajiro",
-                        "eyes": "eyes_happy_arc",
-                        "eyebrows": "brows_shiba_dots",
-                        "nose_muzzle": "muzzle_shiba_snout",
-                        "mouth": "mouth_warm_smile"
-                    ],
-                    "#DF9A57",
-                    "#FFF7EA",
-                    "#F4BAAA",
-                    "#352233",
-                    "#873852",
-                    "#F6DB8D",
-                    "slot:0"
-                )
-            ]
-        )
+        [
+            "barn_owl": MirrorSpeciesProfile(
+                speciesId: "barn_owl",
+                displayName: "Barn Owl",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_front": "ears_owl_tufts", "eyebrows": "brows_curious_tilt", "eyes": "eyes_chill_round", "head": "head_barn_owl", "markings": "markings_owl_heart_disc", "mouth": "mouth_calm_rest", "nose_muzzle": "muzzle_owl_beak", "outfit_base": "kimono_collar", "torso": "torso_cozy_base", "wings": "wings_owl_folded"],
+                defaultTints: ["accent_primary": "#6A3B54", "accent_secondary": "#ECC978", "bg": "slot:2", "eye": "#38222B", "fur_primary": "#C8A17A", "fur_secondary": "#FFF7EC", "inner_ear": "#E6D3C3", "line_ink": "#3B242D"]
+            ),
+            "calico_cat": MirrorSpeciesProfile(
+                speciesId: "calico_cat",
+                displayName: "Calico Cat",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_front": "ears_calico_cat", "eyebrows": "brows_soft_arc", "eyes": "eyes_warm_almond", "head": "head_calico_cat", "markings": "markings_calico_patches", "mouth": "mouth_cat_w", "nose_muzzle": "muzzle_cat_whiskers", "outfit_base": "sweater", "tail": "tail_cat_curl", "torso": "torso_cozy_base"],
+                defaultTints: ["accent_primary": "#8A455A", "accent_secondary": "#F4D688", "bg": "slot:3", "eye": "#3C4F38", "fur_primary": "#FDF3E7", "fur_secondary": "#DA8052", "inner_ear": "#F1AEA0", "line_ink": "#3B242D"]
+            ),
+            "lop_rabbit": MirrorSpeciesProfile(
+                speciesId: "lop_rabbit",
+                displayName: "Lop Rabbit",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_front": "ears_lop_rabbit", "eyebrows": "brows_soft_arc", "eyes": "eyes_warm_almond", "head": "head_lop_rabbit", "markings": "markings_rabbit_blush", "mouth": "mouth_cat_w", "nose_muzzle": "muzzle_rabbit_nose", "outfit_base": "sweater", "tail": "tail_rabbit_puff", "torso": "torso_cozy_base"],
+                defaultTints: ["accent_primary": "#8A455A", "accent_secondary": "#F4D688", "bg": "slot:3", "eye": "#4B352C", "fur_primary": "#EBD7C7", "fur_secondary": "#FFFDF7", "inner_ear": "#F2B3A6", "line_ink": "#3B242D"]
+            ),
+            "moon_bear": MirrorSpeciesProfile(
+                speciesId: "moon_bear",
+                displayName: "Moon Bear",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_back": "ears_moon_bear", "eyebrows": "brows_soft_arc", "eyes": "eyes_warm_almond", "head": "head_moon_bear", "markings": "markings_bear_crescent", "mouth": "mouth_warm_smile", "nose_muzzle": "muzzle_bear_round", "outfit_base": "hoodie", "tail": "tail_bear_pom", "torso": "torso_cozy_base"],
+                defaultTints: ["accent_primary": "#873852", "accent_secondary": "#FFF4E9", "bg": "slot:1", "eye": "#352128", "fur_primary": "#534149", "fur_secondary": "#F3DB99", "inner_ear": "#C69386", "line_ink": "#3B242D"]
+            ),
+            "red_fox": MirrorSpeciesProfile(
+                speciesId: "red_fox",
+                displayName: "Red Fox",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_front": "ears_red_fox", "eyebrows": "brows_soft_arc", "eyes": "eyes_warm_almond", "hair_front": "hair_crown_tuft", "head": "head_red_fox", "markings": "markings_fox_cheeks", "mouth": "mouth_warm_smile", "nose_muzzle": "muzzle_fox_snout", "outfit_base": "sweater", "tail": "tail_fox_brush", "torso": "torso_cozy_base"],
+                defaultTints: ["accent_primary": "#8A455A", "accent_secondary": "#F4D688", "bg": "slot:0", "eye": "#3A2229", "fur_primary": "#D86E42", "fur_secondary": "#FFF3E2", "inner_ear": "#F2B3A0", "line_ink": "#3B242D"]
+            ),
+            "shiba_inu": MirrorSpeciesProfile(
+                speciesId: "shiba_inu",
+                displayName: "Shiba Inu",
+                defaultParts: ["bg_shape": "bg_guava_disc", "ears_front": "ears_shiba_inu", "eyebrows": "brows_shiba_dots", "eyes": "eyes_happy_arc", "head": "head_shiba_inu", "markings": "markings_shiba_urajiro", "mouth": "mouth_warm_smile", "nose_muzzle": "muzzle_shiba_snout", "outfit_base": "hoodie", "tail": "tail_shiba_donut", "torso": "torso_cozy_base"],
+                defaultTints: ["accent_primary": "#7D4256", "accent_secondary": "#F4D688", "bg": "slot:0", "eye": "#3B242D", "fur_primary": "#DF9B57", "fur_secondary": "#FFF6E8", "inner_ear": "#F2B3A0", "line_ink": "#3B242D"]
+            )
+        ]
     }
 
     private static func buildAllParts() -> [MirrorPartDefinition] {
-        buildBackdropAndTorsoParts()
-            + buildTailAndWingParts()
-            + buildSpeciesHeadParts()
-            + buildWoodlandEarParts()
-            + buildCompanionEarParts()
-            + buildSpeciesMarkingParts()
-            + buildSpeciesMuzzleParts()
-            + buildEyeAndBrowParts()
-            + buildMouthGlassesAndHairParts()
-            + buildOutfitParts()
-            + buildHeadwearParts()
-            + buildHandPropParts()
+        buildPackGroup0() + buildPackGroup1() + buildPackGroup2() + buildPackGroup3() + buildPackGroup4() + buildPackGroup5() + buildPackGroup6()
+            + MirrorStarterSpeciesArt.buildAllSpeciesArtParts()
     }
 
-    private static func buildBackdropAndTorsoParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup0() -> [MirrorPartDefinition] {
         [
-            part(
-                "bg_guava_disc",
-                "Guava Watercolor Disc",
-                "bg_shape",
-                "root",
-                fillStroke(
-                    "M 128 28 C 183.2 28 228 72.8 228 128 C 228 183.2 183.2 228 128 228 C 72.8 228 28 183.2 28 128 C 28 72.8 72.8 28 128 28 Z",
-                    "bg",
-                    sw: 2.0
-                )
+            MirrorPartDefinition(
+                partId: "aura_morning_halo",
+                name: "Morning Halo Ring",
+                slot: "aura_back",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 128.0 38.0 C 175.5 38.0 214.0 76.5 214.0 124.0 C 214.0 171.5 175.5 210.0 128.0 210.0 C 80.5 210.0 42.0 171.5 42.0 124.0 C 42.0 76.5 80.5 38.0 128.0 38.0 Z", strokeRole: "accent_secondary:+0.10", strokeWidth: 1.5, opacity: 0.85, fillGradient: MirrorGradientSpec(kind: .radial, x0: 128, y0: 124, radius: 86, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.35", opacity: 0.4), MirrorGradientStop(offset: 0.75, colorRef: "accent_secondary", opacity: 0.14), MirrorGradientStop(offset: 1, colorRef: "accent_secondary", opacity: 0)]))
+                ]
             ),
-            part(
-                "aura_morning_halo",
-                "Morning Halo Ring",
-                "aura_back",
-                "root",
-                fillStroke(
-                    "M 128 42 C 175.5 42 214 80.5 214 128 C 214 175.5 175.5 214 128 214 C 80.5 214 42 175.5 42 128 C 42 80.5 80.5 42 128 42 Z",
-                    nil,
-                    stroke: "accent_secondary",
-                    sw: 3.0,
-                    opacity: 0.75
-                )
+            MirrorPartDefinition(
+                partId: "beanie",
+                name: "Knit Cuffed Beanie",
+                slot: "headwear",
+                boneId: "headwear",
+                anchorPoint: MirrorPoint(x: 128, y: 68), clipMaskIds: ["crop_top_hair"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 84 82 C 85 52 106 42 128 42 C 150 42 171 52 172 82 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 94, y0: 42, x1: 162, y1: 80, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.26"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: 0, dy: 4.5, blur: 5.5, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 79 88 C 102 76 154 76 177 88 C 179 79 177 72 173 69 C 150 58 106 58 83 69 C 79 72 77 79 79 88 Z", strokeRole: "line_ink", strokeWidth: 2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 80, y0: 62, x1: 176, y1: 88, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.24"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:-0.16")])),
+                    MirrorVectorPrimitive(d: "M 96 67 L 95 79 M 112 63 L 112 76 M 128 62 L 128 75 M 144 63 L 144 76 M 160 67 L 161 79", strokeRole: "line_ink", strokeWidth: 1.25, opacity: 0.42),
+                    MirrorVectorPrimitive(d: "M 128.0 30.4 C 132.9 30.4 136.8 33.8 136.8 38.0 C 136.8 42.2 132.9 45.6 128.0 45.6 C 123.1 45.6 119.2 42.2 119.2 38.0 C 119.2 33.8 123.1 30.4 128.0 30.4 Z", strokeRole: "line_ink", strokeWidth: 2, fillGradient: MirrorGradientSpec(kind: .radial, x0: 125, y0: 35, radius: 10, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.32"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:-0.16")]))
+                ]
             ),
-            part(
-                "torso_cozy_base",
-                "Humanoid Animal Torso",
-                "torso",
-                "torso",
-                ax: 128.0,
-                ay: 184.0,
-                fillStroke(
-                    "M 78 214 C 80 172 98 158 128 158 C 158 158 176 172 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
-                    "fur_primary"
-                )
+            MirrorPartDefinition(
+                partId: "beret",
+                name: "Autumn Guava Beret",
+                slot: "headwear",
+                boneId: "headwear",
+                anchorPoint: MirrorPoint(x: 128, y: 68), clipMaskIds: ["crop_top_hair"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 92 78 C 88 53 116 44 148 49 C 168 53 174 68 164 78 C 142 69 114 69 92 78 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 96, y0: 46, x1: 166, y1: 78, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.32"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: 0, dy: 4.5, blur: 5.5, colorRef: "line_ink", opacity: 0.24)),
+                    MirrorVectorPrimitive(d: "M 98 71 C 118 65 142 65 160 72", strokeRole: "accent_primary:-0.26", strokeWidth: 1.5, opacity: 0.62),
+                    MirrorVectorPrimitive(d: "M 106 54 C 122 49 140 50 152 55", strokeRole: "accent_primary:+0.46", strokeWidth: 1.9, opacity: 0.56),
+                    MirrorVectorPrimitive(d: "M 129 46 Q 134 38 140 40", strokeRole: "line_ink", strokeWidth: 2.4)
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "bg_guava_disc",
+                name: "Guava Watercolor Disc",
+                slot: "bg_shape",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 128.0 28.0 C 183.2 28.0 228.0 72.8 228.0 128.0 C 228.0 183.2 183.2 228.0 128.0 228.0 C 72.8 228.0 28.0 183.2 28.0 128.0 C 28.0 72.8 72.8 28.0 128.0 28.0 Z", strokeRole: "bg:-0.18", strokeWidth: 1.4, fillGradient: MirrorGradientSpec(kind: .radial, x0: 128, y0: 118, radius: 120, stops: [MirrorGradientStop(offset: 0, colorRef: "bg:+0.28"), MirrorGradientStop(offset: 0.65, colorRef: "bg"), MirrorGradientStop(offset: 1, colorRef: "bg:-0.08")])),
+                    MirrorVectorPrimitive(d: "M 84.0 44.0 C 112.7 44.0 136.0 63.7 136.0 88.0 C 136.0 112.3 112.7 132.0 84.0 132.0 C 55.3 132.0 32.0 112.3 32.0 88.0 C 32.0 63.7 55.3 44.0 84.0 44.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 84, y0: 88, radius: 52, stops: [MirrorGradientStop(offset: 0, colorRef: "bg:+0.46", opacity: 0.34), MirrorGradientStop(offset: 1, colorRef: "bg:+0.20", opacity: 0)])),
+                    MirrorVectorPrimitive(d: "M 172.0 58.0 C 197.4 58.0 218.0 75.0 218.0 96.0 C 218.0 117.0 197.4 134.0 172.0 134.0 C 146.6 134.0 126.0 117.0 126.0 96.0 C 126.0 75.0 146.6 58.0 172.0 58.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 172, y0: 96, radius: 46, stops: [MirrorGradientStop(offset: 0, colorRef: "bg:-0.14", opacity: 0.22), MirrorGradientStop(offset: 1, colorRef: "bg:-0.14", opacity: 0)])),
+                    MirrorVectorPrimitive(d: "M 156.0 132.0 C 185.8 132.0 210.0 150.8 210.0 174.0 C 210.0 197.2 185.8 216.0 156.0 216.0 C 126.2 216.0 102.0 197.2 102.0 174.0 C 102.0 150.8 126.2 132.0 156.0 132.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 156, y0: 174, radius: 54, stops: [MirrorGradientStop(offset: 0, colorRef: "bg:-0.18", opacity: 0.24), MirrorGradientStop(offset: 1, colorRef: "bg:-0.18", opacity: 0)])),
+                    MirrorVectorPrimitive(d: "M 86.0 134.0 C 110.3 134.0 130.0 150.1 130.0 170.0 C 130.0 189.9 110.3 206.0 86.0 206.0 C 61.7 206.0 42.0 189.9 42.0 170.0 C 42.0 150.1 61.7 134.0 86.0 134.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 86, y0: 170, radius: 44, stops: [MirrorGradientStop(offset: 0, colorRef: "bg:+0.32", opacity: 0.24), MirrorGradientStop(offset: 1, colorRef: "bg:+0.10", opacity: 0)]))
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "crescent_moon",
+                name: "Sleepy Crescent Moon Charm",
+                slot: "prop_hand",
+                boneId: "prop_left",
+                anchorPoint: MirrorPoint(x: 64, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 64.0 102.0 C 78.4 102.0 90.0 113.6 90.0 128.0 C 90.0 142.4 78.4 154.0 64.0 154.0 C 49.6 154.0 38.0 142.4 38.0 128.0 C 38.0 113.6 49.6 102.0 64.0 102.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 64, y0: 128, radius: 26, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFE9A8", opacity: 0.48), MirrorGradientStop(offset: 1, colorRef: "#FFE9A8", opacity: 0)])),
+                    MirrorVectorPrimitive(d: "M 68 109 C 47 112 43 136 60 146 C 68 150 75 147 79 142 C 64 143 57 126 68 109 Z", strokeRole: "line_ink", strokeWidth: 1.9, fillGradient: MirrorGradientSpec(kind: .linear, x0: 48, y0: 110, x1: 76, y1: 146, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFF9DC"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "#E5B454")]))
+                ]
             )
         ]
     }
 
-    private static func buildTailAndWingParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup1() -> [MirrorPartDefinition] {
         [
-            part(
-                "tail_fox_brush",
-                "Fluffy Fox Brush Tail",
-                "tail",
-                "tail",
-                ax: 96.0,
-                ay: 194.0,
-                fillStroke(
-                    "M 92 198 C 58 196 42 170 50 148 C 60 138 78 150 96 184 Z",
-                    "fur_primary"
-                ),
-                fillStroke(
-                    "M 50 148 C 56 140 68 144 72 156 Q 58 160 50 148 Z",
-                    "fur_secondary",
-                    sw: 2.5
-                )
+            MirrorPartDefinition(
+                partId: "fx_music_notes",
+                name: "Floating Vinyl Notes",
+                slot: "fx_overlay",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 192 78 L 192 104 M 192 78 L 208 72 L 208 98", strokeRole: "accent_primary", strokeWidth: 2.4),
+                    MirrorVectorPrimitive(d: "M 187.5 100.6 C 190.0 100.6 192.0 102.1 192.0 104.0 C 192.0 105.9 190.0 107.4 187.5 107.4 C 185.0 107.4 183.0 105.9 183.0 104.0 C 183.0 102.1 185.0 100.6 187.5 100.6 Z M 203.5 94.6 C 206.0 94.6 208.0 96.1 208.0 98.0 C 208.0 99.9 206.0 101.4 203.5 101.4 C 201.0 101.4 199.0 99.9 199.0 98.0 C 199.0 96.1 201.0 94.6 203.5 94.6 Z", fillRole: "accent_primary")
+                ]
             ),
-            part(
-                "tail_bear_pom",
-                "Moon Bear Round Tail",
-                "tail",
-                "tail",
-                ax: 96.0,
-                ay: 194.0,
-                fillStroke(
-                    "M 82 190 C 68 188 66 170 80 168 C 92 168 94 184 82 190 Z",
-                    "fur_primary"
-                )
+            MirrorPartDefinition(
+                partId: "fx_rain_drops",
+                name: "Gentle Rain Drops",
+                slot: "fx_overlay",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 176 74 L 170 86 M 194 92 L 188 104 M 168 112 L 163 122 M 58 110 L 52 122 M 186 128 L 181 138", strokeRole: "#6A8F9B", strokeWidth: 2.1, opacity: 0.72)
+                ]
             ),
-            part(
-                "tail_cat_curl",
-                "Calico Curved Tail",
-                "tail",
-                "tail",
-                ax: 96.0,
-                ay: 194.0,
-                fillStroke(
-                    "M 88 196 C 58 192 52 156 66 144 C 74 138 82 146 76 158 C 70 170 76 184 92 188 Z",
-                    "fur_secondary"
-                )
+            MirrorPartDefinition(
+                partId: "fx_sleepy_zzz",
+                name: "Sleepy Twilight Zzz",
+                slot: "fx_overlay",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 176 72 L 188 72 L 176 84 L 188 84 M 194 56 L 203 56 L 194 65 L 203 65", strokeRole: "accent_primary", strokeWidth: 2.2, opacity: 0.85)
+                ]
             ),
-            part(
-                "tail_rabbit_puff",
-                "Cotton Puff Tail",
-                "tail",
-                "tail",
-                ax: 96.0,
-                ay: 194.0,
-                fillStroke(
-                    "M 80 192 C 64 190 62 170 78 166 C 92 164 94 186 80 192 Z",
-                    "fur_secondary",
-                    sw: 2.8
-                )
+            MirrorPartDefinition(
+                partId: "fx_sparkles_joy",
+                name: "Storybook Joy Sparkles",
+                slot: "fx_overlay",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 62 76 L 65 84 L 73 87 L 65 90 L 62 98 L 59 90 L 51 87 L 59 84 Z M 196 86 L 198.5 92.5 L 205 95 L 198.5 97.5 L 196 104 L 193.5 97.5 L 187 95 L 193.5 92.5 Z M 184 58 L 186 63 L 191 65 L 186 67 L 184 72 L 182 67 L 177 65 L 182 63 Z", fillRole: "accent_secondary", strokeRole: "line_ink", strokeWidth: 1.3)
+                ]
             ),
-            part(
-                "tail_shiba_donut",
-                "Shiba Curled Donut Tail",
-                "tail",
-                "tail",
-                ax: 96.0,
-                ay: 194.0,
-                fillStroke(
-                    "M 86 190 C 60 186 56 156 76 150 C 92 146 96 168 84 176 Z",
-                    "fur_primary"
-                )
-            ),
-            part(
-                "wings_owl_folded",
-                "Barn Owl Folded Wings",
-                "wings",
-                "wings",
-                ax: 128.0,
-                ay: 168.0,
-                fillStroke(
-                    "M 82 166 C 60 174 58 198 74 211 C 90 222 108 227 128 227 C 148 227 166 222 182 211 C 198 198 196 174 174 166 Z",
-                    "fur_primary"
-                )
+            MirrorPartDefinition(
+                partId: "fx_steam_curls",
+                name: "Warm Steam Wisps",
+                slot: "fx_overlay",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 192 108 Q 198 96 191 86 Q 186 78 193 70 M 204 116 Q 210 104 203 94 Q 198 86 204 78", strokeRole: "#FFFDF8", strokeWidth: 2.3, opacity: 0.88)
+                ]
             )
         ]
     }
 
-    private static func buildSpeciesHeadParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup2() -> [MirrorPartDefinition] {
         [
-            part(
-                "head_red_fox",
-                "Red Fox Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 74 C 166 74 188 102 184 132 C 180 156 154 168 128 168 C 102 168 76 156 72 132 C 68 102 90 74 128 74 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
+            MirrorPartDefinition(
+                partId: "glasses_round_wire",
+                name: "Round Wire Glasses",
+                slot: "glasses",
+                boneId: "glasses",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 103.0 105.6 C 112.1 105.6 119.4 112.9 119.4 122.0 C 119.4 131.1 112.1 138.4 103.0 138.4 C 93.9 138.4 86.6 131.1 86.6 122.0 C 86.6 112.9 93.9 105.6 103.0 105.6 Z", strokeRole: "#4D3028", strokeWidth: 1.9, fillGradient: MirrorGradientSpec(kind: .radial, x0: 97, y0: 115, radius: 20, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFFFFF", opacity: 0.24), MirrorGradientStop(offset: 1, colorRef: "#FFF3E2", opacity: 0.03)]), shadow: MirrorShadowSpec(dx: 0, dy: 1.8, blur: 2.2, colorRef: "line_ink", opacity: 0.14)),
+                    MirrorVectorPrimitive(d: "M 153.0 105.6 C 162.1 105.6 169.4 112.9 169.4 122.0 C 169.4 131.1 162.1 138.4 153.0 138.4 C 143.9 138.4 136.6 131.1 136.6 122.0 C 136.6 112.9 143.9 105.6 153.0 105.6 Z", strokeRole: "#4D3028", strokeWidth: 1.9, fillGradient: MirrorGradientSpec(kind: .radial, x0: 147, y0: 115, radius: 20, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFFFFF", opacity: 0.24), MirrorGradientStop(offset: 1, colorRef: "#FFF3E2", opacity: 0.03)]), shadow: MirrorShadowSpec(dx: 0, dy: 1.8, blur: 2.2, colorRef: "line_ink", opacity: 0.14)),
+                    MirrorVectorPrimitive(d: "M 119.5 121 Q 128 117 136.5 121 M 86.5 119 L 76 115 M 169.5 119 L 180 115", strokeRole: "#4D3028", strokeWidth: 1.9),
+                    MirrorVectorPrimitive(d: "M 92 113 Q 97 109 102 110 M 142 113 Q 147 109 152 110", strokeRole: "#FFFFFF", strokeWidth: 1.3, opacity: 0.58)
+                ]
             ),
-            part(
-                "head_moon_bear",
-                "Moon Bear Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 74 C 168 74 186 98 186 128 C 186 156 162 170 128 170 C 94 170 70 156 70 128 C 70 98 88 74 128 74 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
+            MirrorPartDefinition(
+                partId: "glasses_sun_shades",
+                name: "Guava Sun Shades",
+                slot: "glasses",
+                boneId: "glasses",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 84 117 C 84 111 116 111 118 117 C 120 128 115 138 101 138 C 88 138 84 129 84 117 Z", strokeRole: "accent_secondary", strokeWidth: 1.9, opacity: 0.94, fillGradient: MirrorGradientSpec(kind: .linear, x0: 86, y0: 112, x1: 116, y1: 138, stops: [MirrorGradientStop(offset: 0, colorRef: "line_ink:+0.16"), MirrorGradientStop(offset: 0.55, colorRef: "line_ink"), MirrorGradientStop(offset: 1, colorRef: "line_ink:-0.18")]), shadow: MirrorShadowSpec(dx: 0, dy: 2.5, blur: 3, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 138 117 C 140 111 172 111 172 117 C 172 129 168 138 155 138 C 141 138 136 128 138 117 Z", strokeRole: "accent_secondary", strokeWidth: 1.9, opacity: 0.94, fillGradient: MirrorGradientSpec(kind: .linear, x0: 140, y0: 112, x1: 170, y1: 138, stops: [MirrorGradientStop(offset: 0, colorRef: "line_ink:+0.16"), MirrorGradientStop(offset: 0.55, colorRef: "line_ink"), MirrorGradientStop(offset: 1, colorRef: "line_ink:-0.18")]), shadow: MirrorShadowSpec(dx: 0, dy: 2.5, blur: 3, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 118 119 Q 128 116 138 119", strokeRole: "accent_secondary", strokeWidth: 2),
+                    MirrorVectorPrimitive(d: "M 90 120 L 100 133 M 96 118 L 104 129 M 144 120 L 154 133 M 150 118 L 158 129", strokeRole: "#FFF6E8", strokeWidth: 1.4, opacity: 0.34)
+                ]
             ),
-            part(
-                "head_calico_cat",
-                "Calico Cat Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 76 C 164 76 184 100 182 128 C 180 154 156 166 128 166 C 100 166 76 154 74 128 C 72 100 92 76 128 76 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
+            MirrorPartDefinition(
+                partId: "headphones",
+                name: "Over-Ear Studio Headphones",
+                slot: "prop_hand",
+                boneId: "head",
+                anchorPoint: MirrorPoint(x: 128, y: 118),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 68 118 C 64 62 94 46 128 46 C 162 46 192 62 188 118", strokeRole: "line_ink", strokeWidth: 7.2),
+                    MirrorVectorPrimitive(d: "M 68 118 C 64 62 94 46 128 46 C 162 46 192 62 188 118", strokeRole: "accent_primary:+0.14", strokeWidth: 3.8),
+                    MirrorVectorPrimitive(d: "M 68 106 C 74 106 78 111 78 118 L 78 134 C 78 141 74 146 68 146 C 62 146 58 141 58 134 L 58 118 C 58 111 62 106 68 106 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 58, y0: 106, x1: 78, y1: 146, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.26"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: 2, dy: 3, blur: 4, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 188 106 C 194 106 198 111 198 118 L 198 134 C 198 141 194 146 188 146 C 182 146 178 141 178 134 L 178 118 C 178 111 182 106 188 106 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 178, y0: 106, x1: 198, y1: 146, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.26"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: -2, dy: 3, blur: 4, colorRef: "line_ink", opacity: 0.22))
+                ]
             ),
-            part(
-                "head_barn_owl",
-                "Barn Owl Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 72 C 168 72 186 98 184 130 C 182 156 158 168 128 168 C 98 168 74 156 72 130 C 70 98 88 72 128 72 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
+            MirrorPartDefinition(
+                partId: "hijab",
+                name: "Soft Draped Hijab",
+                slot: "headwear",
+                boneId: "headwear",
+                anchorPoint: MirrorPoint(x: 128, y: 96), clipMaskIds: ["crop_top_hair", "tuck_collar"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 128 46 C 186 46 206 78 197 146 C 191 180 166 194 128 194 C 90 194 65 180 59 146 C 50 78 70 46 128 46 M 128 80 C 98 80 82 102 84 132 C 86 154 104 166 128 166 C 152 166 170 154 172 132 C 174 102 158 80 128 80 Z", strokeRole: "line_ink", strokeWidth: 2.3, fillRule: .evenodd, fillGradient: MirrorGradientSpec(kind: .linear, x0: 72, y0: 48, x1: 188, y1: 192, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.18")]), shadow: MirrorShadowSpec(dx: 0, dy: 3, blur: 4.5, colorRef: "line_ink", opacity: 0.16)),
+                    MirrorVectorPrimitive(d: "M 70 156 Q 128 182 186 156 M 78 168 Q 128 190 178 168", strokeRole: "accent_secondary", strokeWidth: 1.8, opacity: 0.72),
+                    MirrorVectorPrimitive(d: "M 86 64 C 108 52 146 51 168 62", strokeRole: "accent_primary:+0.42", strokeWidth: 2, opacity: 0.45)
+                ]
             ),
-            part(
-                "head_lop_rabbit",
-                "Lop Rabbit Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 78 C 162 78 180 102 180 130 C 180 154 158 168 128 168 C 98 168 76 154 76 130 C 76 102 94 78 128 78 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
-            ),
-            part(
-                "head_shiba_inu",
-                "Shiba Inu Head",
-                "head",
-                "head",
-                ax: 128.0,
-                ay: 126.0,
-                fillStroke(
-                    "M 128 74 C 166 74 186 100 184 130 C 182 156 158 168 128 168 C 98 168 74 156 72 130 C 70 100 90 74 128 74 Z",
-                    "fur_primary",
-                    sw: 3.2
-                )
+            MirrorPartDefinition(
+                partId: "hoodie",
+                name: "Relaxed Drawstring Hoodie",
+                slot: "outfit_base",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 128), clipMaskIds: ["tuck_collar"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 74 209 C 77 170 96 158 128 158 C 160 158 179 170 182 209 C 166 221 147 227 128 227 C 109 227 90 221 74 209 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 96, y0: 158, x1: 166, y1: 224, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.20"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.18")])),
+                    MirrorVectorPrimitive(d: "M 94 164 C 102 178 120 182 128 175 C 136 182 154 178 162 164 C 154 160 102 160 94 164 Z", strokeRole: "line_ink", strokeWidth: 1.8, fillGradient: MirrorGradientSpec(kind: .linear, x0: 98, y0: 160, x1: 158, y1: 180, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.26"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.12")])),
+                    MirrorVectorPrimitive(d: "M 116 174 C 115 184 115 194 116 202 M 140 174 C 141 184 141 194 140 202", strokeRole: "accent_secondary", strokeWidth: 2.4),
+                    MirrorVectorPrimitive(d: "M 116.0 200.4 C 117.3 200.4 118.3 201.6 118.3 203.0 C 118.3 204.4 117.3 205.6 116.0 205.6 C 114.7 205.6 113.7 204.4 113.7 203.0 C 113.7 201.6 114.7 200.4 116.0 200.4 Z M 140.0 200.4 C 141.3 200.4 142.3 201.6 142.3 203.0 C 142.3 204.4 141.3 205.6 140.0 205.6 C 138.7 205.6 137.7 204.4 137.7 203.0 C 137.7 201.6 138.7 200.4 140.0 200.4 Z", fillRole: "accent_secondary", strokeRole: "line_ink", strokeWidth: 1.2),
+                    MirrorVectorPrimitive(d: "M 98 182 Q 100 198 98 214 M 158 182 Q 156 198 158 214", strokeRole: "accent_primary:-0.26", strokeWidth: 1.4, opacity: 0.48)
+                ]
             )
         ]
     }
 
-    private static func buildWoodlandEarParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup3() -> [MirrorPartDefinition] {
         [
-            part(
-                "ears_red_fox",
-                "Red Fox Pointed Ears",
-                "ears_front",
-                "ear_left",
-                ax: 128.0,
-                ay: 74.0,
-                fillStroke(
-                    "M 78 96 L 68 46 L 106 76 Z M 178 96 L 188 46 L 150 76 Z",
-                    "fur_primary",
-                    sw: 3.2
-                ),
-                fillStroke(
-                    "M 82 88 L 75 56 L 99 76 Z M 174 88 L 181 56 L 157 76 Z",
-                    "inner_ear",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "kimono_collar",
+                name: "Layered Kimono Wrap Collar",
+                slot: "outfit_base",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 76 210 C 78 172 96 160 128 160 C 160 160 178 172 180 210 C 165 221 147 227 128 227 C 109 227 91 221 76 210 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 98, y0: 160, x1: 168, y1: 224, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.18"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")])),
+                    MirrorVectorPrimitive(d: "M 102 162 L 136 226 L 146 224 L 114 162 Z", strokeRole: "line_ink", strokeWidth: 1.6, fillGradient: MirrorGradientSpec(kind: .linear, x0: 102, y0: 162, x1: 146, y1: 226, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:-0.12")])),
+                    MirrorVectorPrimitive(d: "M 154 162 L 122 204 L 115 198 L 144 162 Z", strokeRole: "line_ink", strokeWidth: 1.6, fillGradient: MirrorGradientSpec(kind: .linear, x0: 154, y0: 162, x1: 118, y1: 202, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFF7EC"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:+0.15")])),
+                    MirrorVectorPrimitive(d: "M 96 178 Q 92 196 90 214 M 160 178 Q 164 196 166 214", strokeRole: "accent_primary:-0.28", strokeWidth: 1.5, opacity: 0.55)
+                ]
             ),
-            part(
-                "ears_moon_bear",
-                "Moon Bear Rounded Ears",
-                "ears_back",
-                "ear_left",
-                ax: 128.0,
-                ay: 74.0,
-                fillStroke(
-                    "M 72 90 C 62 74 74 56 92 62 C 102 66 104 78 98 88 Z M 184 90 C 194 74 182 56 164 62 C 154 66 152 78 158 88 Z",
-                    "fur_primary",
-                    sw: 3.2
-                ),
-                fillStroke(
-                    "M 78 84 C 72 74 80 64 90 68 C 96 72 96 78 92 84 Z M 178 84 C 184 74 176 64 166 68 C 160 72 160 78 164 84 Z",
-                    "inner_ear",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "lantern",
+                name: "Warm Twilight Paper Lantern",
+                slot: "prop_hand",
+                boneId: "prop_right",
+                anchorPoint: MirrorPoint(x: 186, y: 160),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 186.0 128.0 C 203.7 128.0 218.0 142.3 218.0 160.0 C 218.0 177.7 203.7 192.0 186.0 192.0 C 168.3 192.0 154.0 177.7 154.0 160.0 C 154.0 142.3 168.3 128.0 186.0 128.0 Z", fillGradient: MirrorGradientSpec(kind: .radial, x0: 186, y0: 160, radius: 32, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFE29A", opacity: 0.56), MirrorGradientStop(offset: 0.55, colorRef: "#F9B86B", opacity: 0.22), MirrorGradientStop(offset: 1, colorRef: "#F9B86B", opacity: 0)])),
+                    MirrorVectorPrimitive(d: "M 186 142 C 203 142 205 174 186 178 C 167 174 169 142 186 142 Z", strokeRole: "line_ink", strokeWidth: 2, fillGradient: MirrorGradientSpec(kind: .radial, x0: 182, y0: 156, radius: 20, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFF9E0"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "#D97F43")])),
+                    MirrorVectorPrimitive(d: "M 186 128 L 186 142 M 178 142 L 194 142 M 179 178 L 193 178 M 186 178 L 186 188", strokeRole: "line_ink", strokeWidth: 2.2),
+                    MirrorVectorPrimitive(d: "M 171 154 Q 186 159 201 154 M 171 165 Q 186 170 201 165", strokeRole: "accent_primary", strokeWidth: 1.3, opacity: 0.55)
+                ]
             ),
-            part(
-                "ears_owl_tufts",
-                "Barn Owl Feather Tufts",
-                "ears_front",
-                "ear_left",
-                ax: 128.0,
-                ay: 74.0,
-                fillStroke(
-                    "M 82 82 Q 68 62 76 54 Q 94 60 102 76 Z M 174 82 Q 188 62 180 54 Q 162 60 154 76 Z",
-                    "fur_primary"
-                )
+            MirrorPartDefinition(
+                partId: "matcha_cup",
+                name: "Steaming Ceramic Matcha Cup",
+                slot: "prop_hand",
+                boneId: "prop_right",
+                anchorPoint: MirrorPoint(x: 166, y: 174),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 140 166 L 174 166 C 174 186 168 198 157 198 C 146 198 140 186 140 166 Z", strokeRole: "line_ink", strokeWidth: 2.1, fillGradient: MirrorGradientSpec(kind: .linear, x0: 140, y0: 166, x1: 174, y1: 198, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFF8EE"), MirrorGradientStop(offset: 0.55, colorRef: "#E6D2C0"), MirrorGradientStop(offset: 1, colorRef: "#C9A994")]), shadow: MirrorShadowSpec(dx: 1, dy: 4, blur: 5, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 173 172 C 184 171 184 188 172 188", strokeRole: "line_ink", strokeWidth: 2.5),
+                    MirrorVectorPrimitive(d: "M 142 176 Q 157 181 172 176 L 171 184 Q 157 188 143 184 Z", fillRole: "accent_primary", opacity: 0.84),
+                    MirrorVectorPrimitive(d: "M 157.0 161.8 C 166.1 161.8 173.5 163.7 173.5 166.0 C 173.5 168.3 166.1 170.2 157.0 170.2 C 147.9 170.2 140.5 168.3 140.5 166.0 C 140.5 163.7 147.9 161.8 157.0 161.8 Z", strokeRole: "line_ink", strokeWidth: 1.6, fillGradient: MirrorGradientSpec(kind: .linear, x0: 142, y0: 164, x1: 172, y1: 168, stops: [MirrorGradientStop(offset: 0, colorRef: "#7C9B6B"), MirrorGradientStop(offset: 1, colorRef: "#527046")])),
+                    MirrorVectorPrimitive(d: "M 138.0 173.5 C 142.0 173.5 145.2 176.0 145.2 179.0 C 145.2 182.0 142.0 184.5 138.0 184.5 C 134.0 184.5 130.8 182.0 130.8 179.0 C 130.8 176.0 134.0 173.5 138.0 173.5 Z", strokeRole: "line_ink", strokeWidth: 1.8, fillGradient: MirrorGradientSpec(kind: .radial, x0: 136, y0: 177, radius: 8, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.20"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.14")])),
+                    MirrorVectorPrimitive(d: "M 175.5 176.0 C 178.9 176.0 181.7 178.2 181.7 181.0 C 181.7 183.8 178.9 186.0 175.5 186.0 C 172.1 186.0 169.3 183.8 169.3 181.0 C 169.3 178.2 172.1 176.0 175.5 176.0 Z", strokeRole: "line_ink", strokeWidth: 1.7, fillGradient: MirrorGradientSpec(kind: .radial, x0: 174, y0: 179, radius: 7, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.20"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.14")])),
+                    MirrorVectorPrimitive(d: "M 152 158 Q 147 148 154 139 M 162 158 Q 167 148 160 140", strokeRole: "#FFFDF8", strokeWidth: 2, opacity: 0.78)
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "open_book",
+                name: "Storybook Hardcover",
+                slot: "prop_hand",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 192),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 86 178 Q 108 171 128 178 Q 148 171 170 178 L 166 210 Q 146 204 128 212 Q 110 204 90 210 Z", strokeRole: "line_ink", strokeWidth: 2.1, fillGradient: MirrorGradientSpec(kind: .linear, x0: 86, y0: 174, x1: 170, y1: 210, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.16"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: 0, dy: 4, blur: 5, colorRef: "line_ink", opacity: 0.24)),
+                    MirrorVectorPrimitive(d: "M 91 176 Q 110 170 128 178 L 128 206 Q 110 199 94 205 Z", strokeRole: "line_ink", strokeWidth: 1.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 91, y0: 174, x1: 128, y1: 206, stops: [MirrorGradientStop(offset: 0, colorRef: "#FFFDF8"), MirrorGradientStop(offset: 1, colorRef: "#EFE3D0")])),
+                    MirrorVectorPrimitive(d: "M 128 178 Q 146 170 165 176 L 162 205 Q 146 199 128 206 Z", strokeRole: "line_ink", strokeWidth: 1.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 128, y0: 174, x1: 165, y1: 206, stops: [MirrorGradientStop(offset: 0, colorRef: "#EFE3D0"), MirrorGradientStop(offset: 1, colorRef: "#FFFDF8")])),
+                    MirrorVectorPrimitive(d: "M 98 184 Q 110 180 121 185 M 99 191 Q 110 187 121 192 M 135 185 Q 146 180 158 184 M 135 192 Q 146 187 157 191", strokeRole: "line_ink", strokeWidth: 1.1, opacity: 0.4),
+                    MirrorVectorPrimitive(d: "M 92.0 188.5 C 95.9 188.5 99.0 191.0 99.0 194.0 C 99.0 197.0 95.9 199.5 92.0 199.5 C 88.1 199.5 85.0 197.0 85.0 194.0 C 85.0 191.0 88.1 188.5 92.0 188.5 Z", strokeRole: "line_ink", strokeWidth: 1.7, fillGradient: MirrorGradientSpec(kind: .radial, x0: 90, y0: 192, radius: 8, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.18"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.14")])),
+                    MirrorVectorPrimitive(d: "M 164.0 188.5 C 167.9 188.5 171.0 191.0 171.0 194.0 C 171.0 197.0 167.9 199.5 164.0 199.5 C 160.1 199.5 157.0 197.0 157.0 194.0 C 157.0 191.0 160.1 188.5 164.0 188.5 Z", strokeRole: "line_ink", strokeWidth: 1.7, fillGradient: MirrorGradientSpec(kind: .radial, x0: 162, y0: 192, radius: 8, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.18"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.14")]))
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "ramen_bowl",
+                name: "Steaming Ramen Bowl",
+                slot: "prop_hand",
+                boneId: "prop_right",
+                anchorPoint: MirrorPoint(x: 138, y: 186),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 118 178 L 176 178 C 176 202 165 212 147 212 C 129 212 118 202 118 178 Z", strokeRole: "line_ink", strokeWidth: 2.1, fillGradient: MirrorGradientSpec(kind: .linear, x0: 118, y0: 178, x1: 176, y1: 212, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.20"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.22")]), shadow: MirrorShadowSpec(dx: 0, dy: 4, blur: 5, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 147.0 171.5 C 162.5 171.5 175.0 174.4 175.0 178.0 C 175.0 181.6 162.5 184.5 147.0 184.5 C 131.5 184.5 119.0 181.6 119.0 178.0 C 119.0 174.4 131.5 171.5 147.0 171.5 Z", strokeRole: "line_ink", strokeWidth: 1.8, fillGradient: MirrorGradientSpec(kind: .linear, x0: 122, y0: 174, x1: 172, y1: 182, stops: [MirrorGradientStop(offset: 0, colorRef: "#F9DFA0"), MirrorGradientStop(offset: 1, colorRef: "#D98E45")])),
+                    MirrorVectorPrimitive(d: "M 132 178 Q 140 172 148 178 Q 156 172 164 178", strokeRole: "#FFF4D0", strokeWidth: 2.1),
+                    MirrorVectorPrimitive(d: "M 150 172 L 184 156 M 156 175 L 187 162", strokeRole: "#7A4E36", strokeWidth: 2.1),
+                    MirrorVectorPrimitive(d: "M 140 169 Q 137 162 141 156 M 152 167 Q 155 160 151 154", strokeRole: "#FFFDF8", strokeWidth: 1.9, opacity: 0.72),
+                    MirrorVectorPrimitive(d: "M 119.0 186.5 C 123.0 186.5 126.2 189.0 126.2 192.0 C 126.2 195.0 123.0 197.5 119.0 197.5 C 115.0 197.5 111.8 195.0 111.8 192.0 C 111.8 189.0 115.0 186.5 119.0 186.5 Z", strokeRole: "line_ink", strokeWidth: 1.7, fillGradient: MirrorGradientSpec(kind: .radial, x0: 117, y0: 190, radius: 8, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.20"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.14")]))
+                ]
             )
         ]
     }
 
-    private static func buildCompanionEarParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup4() -> [MirrorPartDefinition] {
         [
-            part(
-                "ears_calico_cat",
-                "Calico Cat Ears",
-                "ears_front",
-                "ear_right",
-                ax: 128.0,
-                ay: 74.0,
-                fillStroke(
-                    "M 78 94 L 74 52 L 108 76 Z M 178 94 L 182 52 L 148 76 Z",
-                    "fur_secondary",
-                    sw: 3.2
-                ),
-                fillStroke(
-                    "M 83 88 L 80 62 L 101 77 Z M 173 88 L 176 62 L 155 77 Z",
-                    "inner_ear",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "scarf_coat",
+                name: "Wool Coat & Knit Scarf",
+                slot: "outfit_base",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 76 210 C 78 172 96 160 128 160 C 160 160 178 172 180 210 C 165 221 147 227 128 227 C 109 227 91 221 76 210 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 98, y0: 160, x1: 166, y1: 226, stops: [MirrorGradientStop(offset: 0, colorRef: "#5E5A5E"), MirrorGradientStop(offset: 1, colorRef: "#3B373D")])),
+                    MirrorVectorPrimitive(d: "M 92 162 C 110 170 146 170 164 162 C 166 178 150 186 128 186 C 106 186 90 178 92 162 Z", strokeRole: "line_ink", strokeWidth: 2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 92, y0: 162, x1: 164, y1: 186, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.20"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.16")]), shadow: MirrorShadowSpec(dx: 0, dy: 3.5, blur: 4.5, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 134 180 L 154 176 L 160 216 L 140 218 Z", strokeRole: "line_ink", strokeWidth: 1.9, fillGradient: MirrorGradientSpec(kind: .linear, x0: 134, y0: 176, x1: 160, y1: 218, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.14"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.18")])),
+                    MirrorVectorPrimitive(d: "M 104 166 L 102 180 M 118 169 L 118 184 M 132 169 L 132 184 M 148 166 L 150 180 M 138 194 L 156 192 M 139 204 L 158 202", strokeRole: "accent_secondary", strokeWidth: 2, opacity: 0.72)
+                ]
             ),
-            part(
-                "ears_lop_rabbit",
-                "Velvet Lop Rabbit Ears",
-                "ears_front",
-                "ear_left",
-                ax: 128.0,
-                ay: 82.0,
-                fillStroke(
-                    "M 84 88 C 62 92 54 134 66 158 C 76 168 88 152 86 118 Z M 172 88 C 194 92 202 134 190 158 C 180 168 168 152 170 118 Z",
-                    "fur_primary",
-                    sw: 3.2
-                ),
-                fillStroke(
-                    "M 78 102 C 66 110 64 138 72 150 C 78 152 82 140 80 116 Z M 178 102 C 190 110 192 138 184 150 C 178 152 174 140 176 116 Z",
-                    "inner_ear",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "sunhat",
+                name: "Woven Brim Sunhat",
+                slot: "headwear",
+                boneId: "headwear",
+                anchorPoint: MirrorPoint(x: 128, y: 68), clipMaskIds: ["crop_top_hair"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 48 84 Q 128 63 208 84 Q 128 100 48 84 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 54, y0: 70, x1: 200, y1: 96, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.26"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:-0.20")]), shadow: MirrorShadowSpec(dx: 0, dy: 5, blur: 6, colorRef: "line_ink", opacity: 0.24)),
+                    MirrorVectorPrimitive(d: "M 86 77 C 88 50 108 44 128 44 C 148 44 168 50 170 77 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 92, y0: 44, x1: 164, y1: 76, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_secondary:+0.30"), MirrorGradientStop(offset: 0.55, colorRef: "accent_secondary"), MirrorGradientStop(offset: 1, colorRef: "accent_secondary:-0.16")])),
+                    MirrorVectorPrimitive(d: "M 86 77 Q 128 69 170 77 L 169 68 Q 128 60 87 68 Z", strokeRole: "line_ink", strokeWidth: 1.8, fillGradient: MirrorGradientSpec(kind: .linear, x0: 86, y0: 64, x1: 170, y1: 76, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.18")])),
+                    MirrorVectorPrimitive(d: "M 72 82 Q 128 73 184 82", strokeRole: "accent_secondary:-0.28", strokeWidth: 1.1, opacity: 0.55)
+                ]
             ),
-            part(
-                "ears_shiba_inu",
-                "Shiba Pricked Ears",
-                "ears_front",
-                "ear_right",
-                ax: 128.0,
-                ay: 74.0,
-                fillStroke(
-                    "M 80 92 L 72 54 L 106 76 Z M 176 92 L 184 54 L 150 76 Z",
-                    "fur_primary",
-                    sw: 3.2
-                ),
-                fillStroke(
-                    "M 84 86 L 78 62 L 100 77 Z M 172 86 L 178 62 L 156 77 Z",
-                    "fur_secondary",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "sweater",
+                name: "Ribbed Cozy Sweater",
+                slot: "outfit_base",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 128),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 76 210 C 78 172 96 160 128 160 C 160 160 178 172 180 210 C 165 221 147 227 128 227 C 109 227 91 221 76 210 Z", strokeRole: "line_ink", strokeWidth: 2.3, fillGradient: MirrorGradientSpec(kind: .linear, x0: 98, y0: 158, x1: 168, y1: 226, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")])),
+                    MirrorVectorPrimitive(d: "M 100 162 Q 128 179 156 162 C 153 175 141 182 128 182 C 115 182 103 175 100 162 Z", strokeRole: "line_ink", strokeWidth: 1.8, fillGradient: MirrorGradientSpec(kind: .linear, x0: 102, y0: 162, x1: 154, y1: 180, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.30"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.06")]), shadow: MirrorShadowSpec(dx: 0, dy: 2.5, blur: 3.5, colorRef: "line_ink", opacity: 0.16)),
+                    MirrorVectorPrimitive(d: "M 96 172 C 92 186 90 202 89 216 M 160 172 C 164 186 166 202 167 216", strokeRole: "line_ink", strokeWidth: 1.6, opacity: 0.42),
+                    MirrorVectorPrimitive(d: "M 104 184 L 103 221 M 116 186 L 116 224 M 128 187 L 128 225 M 140 186 L 140 224 M 152 184 L 153 221", strokeRole: "accent_primary:-0.24", strokeWidth: 1.25, opacity: 0.4),
+                    MirrorVectorPrimitive(d: "M 108 168 L 107 176 M 118 172 L 118 180 M 128 173 L 128 181 M 138 172 L 138 180 M 148 168 L 149 176", strokeRole: "accent_primary:-0.28", strokeWidth: 1.25, opacity: 0.46),
+                    MirrorVectorPrimitive(d: "M 84 205 Q 128 218 172 205", strokeRole: "accent_primary:-0.24", strokeWidth: 1.3, opacity: 0.35)
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "tail_bear_pom",
+                name: "Moon Bear Round Tail",
+                slot: "tail",
+                boneId: "tail",
+                anchorPoint: MirrorPoint(x: 96, y: 194),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 78.0 167.0 C 85.2 167.0 91.0 172.4 91.0 179.0 C 91.0 185.6 85.2 191.0 78.0 191.0 C 70.8 191.0 65.0 185.6 65.0 179.0 C 65.0 172.4 70.8 167.0 78.0 167.0 Z", strokeRole: "line_ink", strokeWidth: 2.3, fillGradient: MirrorGradientSpec(kind: .radial, x0: 74, y0: 174, radius: 15, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.24"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.16")]))
+                ]
+            ),
+            MirrorPartDefinition(
+                partId: "tail_cat_curl",
+                name: "Calico Curved Tail",
+                slot: "tail",
+                boneId: "tail",
+                anchorPoint: MirrorPoint(x: 162, y: 194),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 164 198 C 192 192 204 162 194 139 C 188 128 176 132 180 144 C 186 158 178 180 158 188 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 170, y0: 132, x1: 198, y1: 194, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_secondary:+0.16"), MirrorGradientStop(offset: 0.55, colorRef: "fur_secondary"), MirrorGradientStop(offset: 1, colorRef: "fur_secondary:-0.16")])),
+                    MirrorVectorPrimitive(d: "M 194 139 C 188 128 176 132 180 144 Q 186 146 194 146 Z", fillRole: "line_ink", opacity: 0.85)
+                ]
             )
         ]
     }
 
-    private static func buildSpeciesMarkingParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup5() -> [MirrorPartDefinition] {
         [
-            part(
-                "markings_fox_cheeks",
-                "Fox Cream Cheek Mask",
-                "markings",
-                "head",
-                fillStroke(
-                    "M 74 132 Q 100 122 128 136 Q 156 122 182 132 C 176 156 152 168 128 168 C 104 168 80 156 74 132 Z",
-                    "fur_secondary",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "tail_fox_brush",
+                name: "Fluffy Fox Brush Tail",
+                slot: "tail",
+                boneId: "tail",
+                anchorPoint: MirrorPoint(x: 162, y: 194),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 162 203 C 187 193 212 160 204 121 C 193 111 174 132 162 178 Z", strokeRole: "line_ink", strokeWidth: 2.3, fillGradient: MirrorGradientSpec(kind: .linear, x0: 168, y0: 118, x1: 206, y1: 198, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "fur_primary"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.18")]), shadow: MirrorShadowSpec(dx: 2, dy: 4, blur: 5, colorRef: "line_ink", opacity: 0.16)),
+                    MirrorVectorPrimitive(d: "M 204 121 C 199 113 186 117 181 131 Q 187 129 189 136 Q 195 133 198 140 Q 203 137 205 143 C 207 134 206 126 204 121 Z", strokeRole: "line_ink", strokeWidth: 1.6, fillGradient: MirrorGradientSpec(kind: .linear, x0: 182, y0: 114, x1: 205, y1: 140, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_secondary:+0.24"), MirrorGradientStop(offset: 0.55, colorRef: "fur_secondary"), MirrorGradientStop(offset: 1, colorRef: "fur_secondary:-0.08")]))
+                ]
             ),
-            part(
-                "markings_bear_crescent",
-                "Moon Bear Chest Crescent",
-                "markings",
-                "torso",
-                fillStroke(
-                    "M 106 168 Q 128 186 150 168 Q 128 198 106 168 Z",
-                    "fur_secondary",
-                    sw: 2.0
-                )
+            MirrorPartDefinition(
+                partId: "tail_rabbit_puff",
+                name: "Cotton Puff Tail",
+                slot: "tail",
+                boneId: "tail",
+                anchorPoint: MirrorPoint(x: 162, y: 194),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 168 184 C 166 172 178 164 188 171 C 198 172 199 186 189 192 C 180 198 169 193 168 184 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .radial, x0: 180, y0: 176, radius: 18, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_secondary:+0.20"), MirrorGradientStop(offset: 1, colorRef: "fur_secondary:-0.12")]), shadow: MirrorShadowSpec(dx: 1.5, dy: 3, blur: 4, colorRef: "line_ink", opacity: 0.14))
+                ]
             ),
-            part(
-                "markings_calico_patches",
-                "Calico Forehead & Cheek Patches",
-                "markings",
-                "head",
-                fillStroke(
-                    "M 84 88 C 98 78 114 82 110 98 C 104 108 86 106 84 88 Z",
-                    "fur_secondary",
-                    stroke: nil
-                ),
-                fillStroke(
-                    "M 154 90 C 168 84 178 96 174 110 C 164 114 152 104 154 90 Z",
-                    "line_ink",
-                    stroke: nil,
-                    opacity: 0.82
-                )
+            MirrorPartDefinition(
+                partId: "tail_shiba_donut",
+                name: "Shiba Curled Donut Tail",
+                slot: "tail",
+                boneId: "tail",
+                anchorPoint: MirrorPoint(x: 162, y: 194),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 164 196 C 194 190 206 164 190 148 C 176 136 160 152 170 168 C 176 176 170 184 160 184 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 170, y0: 144, x1: 198, y1: 190, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.22"), MirrorGradientStop(offset: 0.55, colorRef: "fur_primary"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.16")])),
+                    MirrorVectorPrimitive(d: "M 186 154 C 182 146 171 149 169 158 Q 178 156 186 154 Z", fillRole: "fur_secondary")
+                ]
             ),
-            part(
-                "markings_owl_heart_disc",
-                "Barn Owl Heart Facial Disc",
-                "markings",
-                "head",
-                fillStroke(
-                    "M 128 96 C 114 82 82 90 82 122 C 82 148 106 162 128 164 C 150 162 174 148 174 122 C 174 90 142 82 128 96 Z",
-                    "fur_secondary",
-                    sw: 2.2
-                )
+            MirrorPartDefinition(
+                partId: "torso_cozy_base",
+                name: "Humanoid Animal Torso",
+                slot: "torso",
+                boneId: "torso",
+                anchorPoint: MirrorPoint(x: 128, y: 184),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 76 210 C 78 171 98 158 128 158 C 158 158 178 171 180 210 C 165 221 147 227 128 227 C 109 227 91 221 76 210 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 102, y0: 158, x1: 162, y1: 224, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.16"), MirrorGradientStop(offset: 0.55, colorRef: "fur_primary"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.16")]))
+                ]
             ),
-            part(
-                "markings_rabbit_blush",
-                "Soft Guava Cheek Blush",
-                "markings",
-                "head",
-                fillStroke(
-                    "M 88 134 C 96 130 104 134 102 140 C 98 144 88 142 88 134 Z M 154 134 C 162 130 170 134 168 140 C 164 144 154 142 154 134 Z",
-                    "inner_ear",
-                    stroke: nil,
-                    opacity: 0.75
-                )
-            ),
-            part(
-                "markings_shiba_urajiro",
-                "Shiba Cream Urajiro Cheeks",
-                "markings",
-                "head",
-                fillStroke(
-                    "M 76 130 Q 102 120 128 132 Q 154 120 180 130 C 176 154 154 168 128 168 C 102 168 80 154 76 130 Z",
-                    "fur_secondary",
-                    stroke: nil
-                )
+            MirrorPartDefinition(
+                partId: "turban",
+                name: "Pleated Wrapped Turban",
+                slot: "headwear",
+                boneId: "headwear",
+                anchorPoint: MirrorPoint(x: 128, y: 68), clipMaskIds: ["crop_top_hair"],
+                paths: [
+                    MirrorVectorPrimitive(d: "M 76 87 C 72 54 100 42 128 44 C 156 42 184 54 180 87 Q 128 70 76 87 Z", strokeRole: "line_ink", strokeWidth: 2.3, fillGradient: MirrorGradientSpec(kind: .linear, x0: 80, y0: 44, x1: 178, y1: 86, stops: [MirrorGradientStop(offset: 0, colorRef: "accent_primary:+0.24"), MirrorGradientStop(offset: 0.55, colorRef: "accent_primary"), MirrorGradientStop(offset: 1, colorRef: "accent_primary:-0.20")]), shadow: MirrorShadowSpec(dx: 0, dy: 4.5, blur: 5.5, colorRef: "line_ink", opacity: 0.22)),
+                    MirrorVectorPrimitive(d: "M 86 68 Q 128 52 170 68 M 96 56 Q 128 46 160 56 M 120 76 L 136 46", strokeRole: "accent_secondary", strokeWidth: 1.8, opacity: 0.8)
+                ]
             )
         ]
     }
 
-    private static func buildSpeciesMuzzleParts() -> [MirrorPartDefinition] {
+    private static func buildPackGroup6() -> [MirrorPartDefinition] {
         [
-            part(
-                "muzzle_fox_snout",
-                "Fox Button Nose",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke("M 121 130 Q 128 126 135 130 Q 128 138 121 130 Z", "line_ink", stroke: nil)
+            MirrorPartDefinition(
+                partId: "umbrella_rain",
+                name: "Sage Rain Umbrella",
+                slot: "prop_hand",
+                boneId: "root",
+                anchorPoint: MirrorPoint(x: 128, y: 92),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 70 62 C 62 104 60 144 62 168 C 63 175 74 176 75 168", strokeRole: "line_ink", strokeWidth: 2.5),
+                    MirrorVectorPrimitive(d: "M 40 76 C 54 40 108 32 150 56 Q 126 56 112 71 Q 96 58 78 73 Q 58 62 40 76 Z", strokeRole: "line_ink", strokeWidth: 2.2, fillGradient: MirrorGradientSpec(kind: .linear, x0: 48, y0: 38, x1: 144, y1: 74, stops: [MirrorGradientStop(offset: 0, colorRef: "#8BA69A"), MirrorGradientStop(offset: 0.55, colorRef: "#5F7E73"), MirrorGradientStop(offset: 1, colorRef: "#465F57")]), shadow: MirrorShadowSpec(dx: 0, dy: 5, blur: 6, colorRef: "line_ink", opacity: 0.24)),
+                    MirrorVectorPrimitive(d: "M 96 40 Q 95 56 78 73 M 96 40 Q 112 55 112 71 M 96 40 L 99 33", strokeRole: "line_ink", strokeWidth: 1.5, opacity: 0.72)
+                ]
             ),
-            part(
-                "muzzle_bear_round",
-                "Bear Cream Snout",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke(
-                    "M 128 122 C 144 122 150 134 146 146 C 142 154 114 154 110 146 C 106 134 112 122 128 122 Z",
-                    "fur_secondary",
-                    sw: 2.2
-                ),
-                fillStroke("M 121 130 Q 128 126 135 130 Q 128 137 121 130 Z", "line_ink", stroke: nil)
-            ),
-            part(
-                "muzzle_cat_whiskers",
-                "Cat Pink Nose & Whiskers",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke("M 123 130 L 133 130 L 128 136 Z", "inner_ear", sw: 2.0),
-                fillStroke(
-                    "M 68 128 L 88 131 M 68 136 L 88 136 M 188 128 L 168 131 M 188 136 L 168 136",
-                    nil,
-                    sw: 2.2
-                )
-            ),
-            part(
-                "muzzle_owl_beak",
-                "Barn Owl Diamond Beak",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke("M 128 124 L 135 134 L 128 144 L 121 134 Z", "accent_secondary", sw: 2.4)
-            ),
-            part(
-                "muzzle_rabbit_nose",
-                "Rabbit Y-Nose",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke("M 123 130 Q 128 135 133 130 M 128 133 L 128 140", nil, sw: 2.5)
-            ),
-            part(
-                "muzzle_shiba_snout",
-                "Shiba Nose",
-                "nose_muzzle",
-                "nose_muzzle",
-                fillStroke("M 122 129 Q 128 125 134 129 Q 128 137 122 129 Z", "line_ink", stroke: nil)
-            )
-        ]
-    }
-
-    private static func buildEyeAndBrowParts() -> [MirrorPartDefinition] {
-        [
-            part(
-                "eyes_warm_almond",
-                "Warm Almond Eyes",
-                "eyes",
-                "eyes",
-                fillStroke(
-                    "M 102 113 C 107.5 113 111 117.5 111 122 C 111 126.5 107.5 131 102 131 C 96.5 131 93 126.5 93 122 C 93 117.5 96.5 113 102 113 Z M 154 113 C 159.5 113 163 117.5 163 122 C 163 126.5 159.5 131 154 131 C 148.5 131 145 126.5 145 122 C 145 117.5 148.5 113 154 113 Z",
-                    "eye",
-                    stroke: nil
-                ),
-                fillStroke(
-                    "M 104.5 116 C 106.5 116 108 117.5 108 119.5 C 108 121.5 106.5 123 104.5 123 C 102.5 123 101 121.5 101 119.5 C 101 117.5 102.5 116 104.5 116 Z M 156.5 116 C 158.5 116 160 117.5 160 119.5 C 160 121.5 158.5 123 156.5 123 C 154.5 123 153 121.5 153 119.5 C 153 117.5 154.5 116 156.5 116 Z",
-                    "#FFFDF8",
-                    stroke: nil
-                )
-            ),
-            part(
-                "eyes_happy_arc",
-                "Happy Crescent Eyes",
-                "eyes",
-                "eyes",
-                fillStroke("M 94 122 Q 102 112 110 122 M 146 122 Q 154 112 162 122", nil, stroke: "eye", sw: 3.2)
-            ),
-            part(
-                "eyes_sleepy_closed",
-                "Sleepy Closed Eyes",
-                "eyes",
-                "eyes",
-                fillStroke("M 94 120 Q 102 128 110 120 M 146 120 Q 154 128 162 120", nil, stroke: "eye", sw: 3.0)
-            ),
-            part(
-                "eyes_chill_round",
-                "Owl Round Gaze",
-                "eyes",
-                "eyes",
-                fillStroke(
-                    "M 102 112 C 109 112 114 117 114 123 C 114 129 109 134 102 134 C 95 134 90 129 90 123 C 90 117 95 112 102 112 Z M 154 112 C 161 112 166 117 166 123 C 166 129 161 134 154 134 C 147 134 142 129 142 123 C 142 117 147 112 154 112 Z",
-                    "eye",
-                    stroke: nil
-                ),
-                fillStroke(
-                    "M 105 115.5 C 107.2 115.5 109 117.3 109 119.5 C 109 121.7 107.2 123.5 105 123.5 C 102.8 123.5 101 121.7 101 119.5 C 101 117.3 102.8 115.5 105 115.5 Z M 157 115.5 C 159.2 115.5 161 117.3 161 119.5 C 161 121.7 159.2 123.5 157 123.5 C 154.8 123.5 153 121.7 153 119.5 C 153 117.3 154.8 115.5 157 115.5 Z",
-                    "#FFFDF8",
-                    stroke: nil
-                )
-            ),
-            part(
-                "eyes_blink_line",
-                "Soft Blink Frame",
-                "eyes",
-                "eyes",
-                fillStroke("M 94 122 L 110 122 M 146 122 L 162 122", nil, stroke: "eye", sw: 3.0)
-            ),
-            part(
-                "brows_soft_arc",
-                "Soft Relaxed Brows",
-                "eyebrows",
-                "brows",
-                fillStroke("M 94 104 Q 102 100 110 104 M 146 104 Q 154 100 162 104", nil, sw: 2.6)
-            ),
-            part(
-                "brows_curious_tilt",
-                "Curious Raised Brow",
-                "eyebrows",
-                "brows",
-                fillStroke("M 94 105 Q 102 102 110 105 M 146 101 Q 154 96 162 102", nil, sw: 2.8)
-            ),
-            part(
-                "brows_shiba_dots",
-                "Shiba Cream Brow Pips",
-                "eyebrows",
-                "brows",
-                fillStroke(
-                    "M 100 102 C 104 100 108 102 106 106 C 102 108 98 106 100 102 Z M 150 102 C 154 100 158 102 156 106 C 152 108 148 106 150 102 Z",
-                    "fur_secondary",
-                    sw: 1.8
-                )
-            )
-        ]
-    }
-
-    private static func buildMouthGlassesAndHairParts() -> [MirrorPartDefinition] {
-        [
-            part(
-                "mouth_warm_smile",
-                "Warm Editorial Smile",
-                "mouth",
-                "mouth",
-                fillStroke("M 118 144 Q 128 152 138 144", nil, sw: 2.8)
-            ),
-            part(
-                "mouth_sip_smile",
-                "Cozy Matcha Sip",
-                "mouth",
-                "mouth",
-                fillStroke("M 122 145 Q 128 150 134 145", nil, sw: 2.8)
-            ),
-            part(
-                "mouth_calm_rest",
-                "Calm Restful Mouth",
-                "mouth",
-                "mouth",
-                fillStroke("M 123 146 Q 128 148 133 146", nil, sw: 2.4)
-            ),
-            part(
-                "mouth_talk_mid",
-                "Walkie Talk Syllable Mid",
-                "mouth",
-                "mouth",
-                fillStroke("M 120 144 Q 128 142 136 144 Q 128 154 120 144 Z", "accent_primary", sw: 2.4)
-            ),
-            part(
-                "mouth_talk_open",
-                "Walkie Talk Syllable Open",
-                "mouth",
-                "mouth",
-                fillStroke("M 118 142 Q 128 140 138 142 C 138 154 118 154 118 142 Z", "accent_primary", sw: 2.6)
-            ),
-            part(
-                "glasses_round_wire",
-                "Round Wire Glasses",
-                "glasses",
-                "glasses",
-                fillStroke(
-                    "M 102 108 C 110 108 116 114 116 122 C 116 130 110 136 102 136 C 94 136 88 130 88 122 C 88 114 94 108 102 108 Z M 154 108 C 162 108 168 114 168 122 C 168 130 162 136 154 136 C 146 136 140 130 140 122 C 140 114 146 108 154 108 Z M 116 122 L 140 122",
-                    nil,
-                    sw: 2.6
-                )
-            ),
-            part(
-                "glasses_sun_shades",
-                "Guava Sun Shades",
-                "glasses",
-                "glasses",
-                fillStroke(
-                    "M 86 112 L 118 112 L 114 132 L 90 132 Z M 138 112 L 170 112 L 166 132 L 142 132 Z M 118 118 L 138 118",
-                    "line_ink",
-                    stroke: "accent_secondary",
-                    sw: 2.2,
-                    opacity: 0.9
-                )
-            ),
-            part(
-                "hair_crown_tuft",
-                "Fluffy Crown Tuft",
-                "hair_front",
-                "head",
-                fillStroke("M 116 78 Q 124 58 132 72 Q 140 60 142 78 Z", "fur_primary", sw: 2.6)
-            )
-        ]
-    }
-
-    private static func buildOutfitParts() -> [MirrorPartDefinition] {
-        [
-            part(
-                "sweater",
-                "Ribbed Cozy Sweater",
-                "outfit_base",
-                "torso",
-                fillStroke(
-                    "M 78 214 C 80 173 98 160 128 160 C 158 160 176 173 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
-                    "accent_primary"
-                ),
-                fillStroke("M 104 164 Q 128 178 152 164", nil, stroke: "accent_secondary", sw: 3.2)
-            ),
-            part(
-                "hoodie",
-                "Relaxed Drawstring Hoodie",
-                "outfit_base",
-                "torso",
-                masks: ["tuck_collar"],
-                fillStroke(
-                    "M 76 213 C 78 171 96 158 128 158 C 160 158 178 171 180 213 C 164 223 147 228 128 228 C 109 228 92 223 76 213 Z",
-                    "accent_primary"
-                ),
-                fillStroke(
-                    "M 98 163 Q 128 176 158 163 M 116 171 L 116 196 M 140 171 L 140 196",
-                    nil,
-                    stroke: "accent_secondary",
-                    sw: 2.6
-                )
-            ),
-            part(
-                "kimono_collar",
-                "Layered Kimono Wrap Collar",
-                "outfit_base",
-                "torso",
-                fillStroke(
-                    "M 78 214 C 80 173 98 160 128 160 C 158 160 176 173 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
-                    "accent_primary"
-                ),
-                fillStroke("M 104 162 L 138 227 M 152 162 L 121 204", nil, stroke: "accent_secondary", sw: 3.4)
-            )
-        ]
-    }
-
-    private static func buildHeadwearParts() -> [MirrorPartDefinition] {
-        [
-            part(
-                "beret",
-                "Autumn Guava Beret",
-                "headwear",
-                "headwear",
-                ax: 128.0,
-                ay: 68.0,
-                masks: ["crop_top_hair"],
-                fillStroke(
-                    "M 74 82 C 74 52 112 40 154 45 C 182 49 192 67 182 82 Q 128 73 74 82 Z",
-                    "accent_primary"
-                ),
-                fillStroke("M 128 43 Q 132 35 138 37", nil, sw: 3.0)
-            ),
-            part(
-                "beanie",
-                "Knit Cuffed Beanie",
-                "headwear",
-                "headwear",
-                ax: 128.0,
-                ay: 68.0,
-                masks: ["crop_top_hair"],
-                fillStroke("M 80 84 C 82 50 104 40 128 40 C 152 40 174 50 176 84 Z", "accent_primary"),
-                fillStroke(
-                    "M 76 86 Q 128 76 180 86 L 178 74 Q 128 66 78 74 Z",
-                    "accent_secondary",
-                    sw: 2.6
-                )
-            ),
-            part(
-                "hijab",
-                "Soft Draped Hijab",
-                "headwear",
-                "headwear",
-                ax: 128.0,
-                ay: 96.0,
-                masks: ["crop_top_hair", "tuck_collar"],
-                fillStroke(
-                    "M 128 50 C 180 50 198 78 192 142 C 188 176 164 190 128 190 C 92 190 68 176 64 142 C 58 78 76 50 128 50 M 128 78 C 98 78 82 100 84 130 C 86 154 104 166 128 166 C 152 166 170 154 172 130 C 174 100 158 78 128 78 Z",
-                    "accent_primary",
-                    rule: .evenodd
-                ),
-                fillStroke("M 78 158 Q 128 180 178 158", nil, stroke: "accent_secondary", sw: 2.4, opacity: 0.85)
-            ),
-            part(
-                "sunhat",
-                "Woven Brim Sunhat",
-                "headwear",
-                "headwear",
-                ax: 128.0,
-                ay: 68.0,
-                masks: ["crop_top_hair"],
-                fillStroke("M 54 84 Q 128 66 202 84 Q 128 96 54 84 Z", "accent_secondary", sw: 2.8),
-                fillStroke("M 86 78 C 88 50 108 44 128 44 C 148 44 168 50 170 78 Z", "accent_secondary", sw: 2.8),
-                fillStroke(
-                    "M 86 78 Q 128 71 170 78 L 169 70 Q 128 64 87 70 Z",
-                    "accent_primary",
-                    sw: 2.4
-                )
-            ),
-            part(
-                "turban",
-                "Pleated Wrapped Turban",
-                "headwear",
-                "headwear",
-                ax: 128.0,
-                ay: 68.0,
-                masks: ["crop_top_hair"],
-                fillStroke(
-                    "M 76 88 C 72 54 100 42 128 44 C 156 42 184 54 180 88 Q 128 72 76 88 Z",
-                    "accent_primary"
-                ),
-                fillStroke("M 86 70 Q 128 54 170 70 M 96 58 Q 128 48 160 58", nil, stroke: "accent_secondary", sw: 2.2)
-            )
-        ]
-    }
-
-    private static func buildHandPropParts() -> [MirrorPartDefinition] {
-        [
-            part(
-                "matcha_cup",
-                "Steaming Ceramic Matcha Cup",
-                "prop_hand",
-                "prop_right",
-                ax: 180.0,
-                ay: 164.0,
-                fillStroke("M 166 158 L 196 158 L 192 184 Q 181 190 170 184 Z", "accent_secondary", sw: 2.6),
-                fillStroke("M 168 166 L 194 166 L 193 174 L 169 174 Z", "accent_primary", sw: 2.0),
-                fillStroke("M 177 150 Q 174 141 179 133 M 187 150 Q 190 141 185 133", nil, sw: 2.0, opacity: 0.78)
-            ),
-            part(
-                "headphones",
-                "Over-Ear Studio Headphones",
-                "prop_hand",
-                "head",
-                ax: 128.0,
-                ay: 118.0,
-                fillStroke(
-                    "M 68 122 C 64 68 94 48 128 48 C 162 48 192 68 188 122",
-                    nil,
-                    stroke: "accent_primary",
-                    sw: 4.4
-                ),
-                fillStroke(
-                    "M 68 108 C 73 108 76 112 76 118 L 76 132 C 76 138 73 142 68 142 C 63 142 60 138 60 132 L 60 118 C 60 112 63 108 68 108 Z M 188 108 C 193 108 196 112 196 118 L 196 132 C 196 138 193 142 188 142 C 183 142 180 138 180 132 L 180 118 C 180 112 183 108 188 108 Z",
-                    "accent_primary",
-                    sw: 2.6
-                )
-            ),
-            part(
-                "lantern",
-                "Warm Twilight Paper Lantern",
-                "prop_hand",
-                "prop_right",
-                ax: 186.0,
-                ay: 156.0,
-                fillStroke(
-                    "M 186 144 C 202 144 204 174 186 176 C 168 174 170 144 186 144 Z",
-                    "accent_secondary",
-                    sw: 2.6
-                ),
-                fillStroke(
-                    "M 186 131 L 186 144 M 179 144 L 193 144 M 180 176 L 192 176 M 186 176 L 186 186",
-                    "accent_primary",
-                    sw: 2.4
-                ),
-                fillStroke(
-                    "M 173 155 Q 186 159 199 155 M 173 165 Q 186 169 199 165",
-                    nil,
-                    stroke: "accent_primary",
-                    sw: 1.6,
-                    opacity: 0.65
-                )
-            ),
-            part(
-                "crescent_moon",
-                "Sleepy Crescent Moon Charm",
-                "prop_hand",
-                "prop_left",
-                ax: 60.0,
-                ay: 128.0,
-                fillStroke(
-                    "M 64 110 C 46 113 42 135 58 145 C 65 149 72 147 76 143 C 62 143 56 127 64 110 Z",
-                    "accent_secondary",
-                    sw: 2.4
-                )
+            MirrorPartDefinition(
+                partId: "wings_owl_folded",
+                name: "Barn Owl Folded Wings",
+                slot: "wings",
+                boneId: "wings",
+                anchorPoint: MirrorPoint(x: 128, y: 168),
+                paths: [
+                    MirrorVectorPrimitive(d: "M 84 164 C 58 172 56 196 74 210 C 90 222 108 226 128 226 C 148 226 166 222 182 210 C 200 196 198 172 172 164 Z", strokeRole: "line_ink", strokeWidth: 2.4, fillGradient: MirrorGradientSpec(kind: .linear, x0: 84, y0: 164, x1: 174, y1: 224, stops: [MirrorGradientStop(offset: 0, colorRef: "fur_primary:+0.18"), MirrorGradientStop(offset: 0.55, colorRef: "fur_primary"), MirrorGradientStop(offset: 1, colorRef: "fur_primary:-0.18")])),
+                    MirrorVectorPrimitive(d: "M 76 186 Q 82 192 88 186 M 74 198 Q 81 204 88 198 M 168 186 Q 174 192 180 186 M 168 198 Q 175 204 182 198", strokeRole: "fur_primary:-0.28", strokeWidth: 1.6, opacity: 0.72)
+                ]
             )
         ]
     }

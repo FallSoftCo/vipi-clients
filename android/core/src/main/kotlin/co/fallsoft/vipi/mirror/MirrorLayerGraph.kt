@@ -58,47 +58,79 @@ object MirrorLayerGraph {
         customBones: List<MirrorBoneDefinition> = emptyList(),
         timeMs: Long = 0L,
         reduceMotion: Boolean = false,
+        framing: MirrorFraming = MirrorFraming.PORTRAIT,
+        viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): MirrorCompiledScene {
         val species =
             catalog.species[identity.speciesId]
-                ?: return failedScene(identity, appearance, "unknown_species")
+                ?: return failedScene(
+                    identity,
+                    appearance,
+                    "unknown_species",
+                    framing = framing,
+                    viewAngle = viewAngle,
+                )
 
+        val effectiveCatalog = applySpeciesBonePivots(catalog, species)
         val rig =
             MirrorAnimationRig.evaluateRig(
                 identity = identity,
-                catalog = catalog,
+                catalog = effectiveCatalog,
                 customBones = customBones,
                 activeClips = activeClips,
                 timeMs = timeMs,
                 reduceMotion = reduceMotion,
             )
         if (!rig.valid) {
-            return MirrorCompiledScene(
-                valid = false,
-                errorReason = rig.errorReason,
-                speciesId = identity.speciesId,
-                mode = identity.mode,
-                appearance = appearance,
-                layers = emptyList(),
-                activeClipMaskIds = emptyList(),
-                degradedSlots = emptyList(),
-                usedFallbackSlots = emptyMap(),
-                rig = rig,
+            return failedScene(
+                identity,
+                appearance,
+                rig.errorReason ?: "invalid_rig",
+                rig,
+                framing = framing,
+                viewAngle = viewAngle,
             )
         }
 
-        val resolvedSlots = mergeSlotSelections(species, identity, rig.slotPartOverrides)
-        val selection = resolvePartsForSlots(resolvedSlots, identity.fallbacks, catalog)
+        val angleSel = resolveAngleSelection(species, viewAngle)
+        val resolvedSlots = mergeSlotSelections(angleSel.baseSlots, identity, rig.slotPartOverrides)
+        val selection =
+            resolvePartsForSlots(
+                resolvedSlots,
+                identity.fallbacks,
+                effectiveCatalog,
+                species.speciesId,
+            )
         if (selection.hardError != null) {
-            return failedScene(identity, appearance, selection.hardError, rig)
+            return failedScene(
+                identity,
+                appearance,
+                selection.hardError,
+                rig,
+                framing = framing,
+                viewAngle = viewAngle,
+            )
         }
 
         val tintPalette = buildTintPalette(species, identity, appearance)
-        val maskResolution = resolveActiveClipMasks(selection.equipped, catalog.clipMasks)
+        val maskResolution = resolveActiveClipMasks(selection.equipped, effectiveCatalog.clipMasks)
         if (maskResolution.errorReason != null) {
-            return failedScene(identity, appearance, maskResolution.errorReason, rig)
+            return failedScene(
+                identity,
+                appearance,
+                maskResolution.errorReason,
+                rig,
+                framing = framing,
+                viewAngle = viewAngle,
+            )
         }
 
+        val hiddenBones =
+            linkedSetOf("arm_l", "arm_r", "leg_l", "leg_r", "foot_l", "foot_r").filterTo(
+                LinkedHashSet()
+            ) {
+                rig.slotPartOverrides[it] == MirrorPolicy.REMOVED_PART_SENTINEL
+            }
         val compiledLayers =
             buildCompiledLayers(
                 equipped = selection.equipped,
@@ -106,7 +138,9 @@ object MirrorLayerGraph {
                 tintPalette = tintPalette,
                 rig = rig,
                 masksBySlot = maskResolution.masksByTargetSlot,
+                hiddenBones = hiddenBones,
             )
+        val vb = resolveViewBox(effectiveCatalog, species, framing)
 
         return MirrorCompiledScene(
             valid = true,
@@ -119,16 +153,79 @@ object MirrorLayerGraph {
             degradedSlots = selection.degradedSlots,
             usedFallbackSlots = selection.usedFallbackSlots,
             rig = rig,
+            framing = framing,
+            viewBoxWidth = vb.first,
+            viewBoxHeight = vb.second,
+            portraitCrop = species.portraitCrop,
+            appliedSpeciesFitSlots = selection.appliedSpeciesFits,
+            viewAngle = viewAngle,
+            resolvedViewAngle = angleSel.resolvedAngle,
+            mirrorHorizontal = angleSel.mirrorHorizontal,
+            usedAngleFallback = angleSel.usedFallback,
         )
     }
 
-    private fun mergeSlotSelections(
+    private data class AngleSelection(
+        val baseSlots: Map<String, String>,
+        val resolvedAngle: MirrorViewAngle,
+        val mirrorHorizontal: Boolean,
+        val usedFallback: Boolean,
+    )
+
+    private fun resolveAngleSelection(
         species: MirrorSpeciesProfile,
+        viewAngle: MirrorViewAngle,
+    ): AngleSelection {
+        val effAngle = viewAngle.effectiveAngle()
+        val angleParts =
+            if (effAngle == MirrorViewAngle.FRONT) {
+                null
+            } else {
+                species.defaultPartsByAngle[effAngle.wireName]
+            }
+        val usedAngleFallback = effAngle != MirrorViewAngle.FRONT && angleParts == null
+        val resolvedAngle = if (usedAngleFallback) MirrorViewAngle.FRONT else effAngle
+        val mirrorHorizontal = !usedAngleFallback && viewAngle.isMirroredHorizontal
+        val baseSlots = angleParts ?: species.defaultParts
+        return AngleSelection(baseSlots, resolvedAngle, mirrorHorizontal, usedAngleFallback)
+    }
+
+    private fun applySpeciesBonePivots(
+        catalog: MirrorCatalog,
+        species: MirrorSpeciesProfile,
+    ): MirrorCatalog =
+        if (species.bonePivots.isEmpty()) {
+            catalog
+        } else {
+            catalog.copy(
+                skeleton =
+                    catalog.skeleton.map { bone ->
+                        species.bonePivots[bone.boneId]?.let { overridePivot ->
+                            bone.copy(pivot = overridePivot)
+                        } ?: bone
+                    }
+            )
+        }
+
+    private fun resolveViewBox(
+        catalog: MirrorCatalog,
+        species: MirrorSpeciesProfile,
+        framing: MirrorFraming,
+    ): Pair<Double, Double> =
+        if (framing == MirrorFraming.FULL_BODY && species.fullBody) {
+            catalog.fullBodyViewBox
+                ?: (MirrorPolicy.FULL_BODY_VIEWBOX_WIDTH to MirrorPolicy.FULL_BODY_VIEWBOX_HEIGHT)
+        } else {
+            MirrorPolicy.VIEWBOX_SIZE to MirrorPolicy.VIEWBOX_SIZE
+        }
+
+    private fun mergeSlotSelections(
+        baseSlots: Map<String, String>,
         identity: MirrorIdentityDescriptor,
         rigOverrides: Map<String, String>,
     ): Map<String, String> {
         val merged = LinkedHashMap<String, String>()
-        for ((slot, partId) in species.defaultParts) {
+        for ((slot, partId) in baseSlots) {
             merged[slot] = partId
         }
         for ((slot, partId) in identity.parts) {
@@ -148,11 +245,22 @@ object MirrorLayerGraph {
         return merged
     }
 
+    private data class ResolvedPartEntry(
+        val slot: String,
+        val part: MirrorPartDefinition,
+        val activePaths: List<MirrorVectorPrimitive>,
+        val effectiveBoneId: String,
+        val effectiveZ: Int,
+        val effectiveClipMaskIds: List<String>,
+        val fitTransform: MirrorTransform2D?,
+    )
+
     private data class SlotPartSelection(
-        val equipped: List<Pair<String, MirrorPartDefinition>>,
+        val equipped: List<ResolvedPartEntry>,
         val parsedPathsByPartId: Map<String, List<List<MirrorPathCommand>>>,
         val degradedSlots: List<String>,
         val usedFallbackSlots: Map<String, String>,
+        val appliedSpeciesFits: Map<String, String>,
         val hardError: String?,
     )
 
@@ -160,11 +268,13 @@ object MirrorLayerGraph {
         mergedSlots: Map<String, String>,
         fallbacks: Map<String, String>,
         catalog: MirrorCatalog,
+        speciesId: String,
     ): SlotPartSelection {
-        val equipped = ArrayList<Pair<String, MirrorPartDefinition>>()
+        val equipped = ArrayList<ResolvedPartEntry>()
         val parsedByPart = LinkedHashMap<String, List<List<MirrorPathCommand>>>()
         val degraded = ArrayList<String>()
         val usedFallbacks = LinkedHashMap<String, String>()
+        val appliedFits = LinkedHashMap<String, String>()
 
         for ((slot, requestedPartId) in mergedSlots) {
             if (!MirrorPolicy.isValidOpenSlotName(slot)) {
@@ -189,20 +299,71 @@ object MirrorLayerGraph {
                     emptyMap(),
                     emptyList(),
                     emptyMap(),
+                    emptyMap(),
                     "slot_mismatch_for_part",
                 )
             }
-            val sandbox = MirrorPathSandbox.validatePart(candidate)
+            val fit = candidate.speciesFits[speciesId]
+            if (fit != null) {
+                appliedFits[slot] = speciesId
+                if (fit.hidden) continue
+            }
+            val effectivePaths = fit?.paths ?: candidate.paths
+            val effectiveBoneId = fit?.boneId ?: candidate.boneId
+            val effectiveZ = candidate.effectiveZ(fit?.zOffset)
+            val effectiveMasks = fit?.clipMaskIds ?: candidate.clipMaskIds
+            val effectiveCandidate =
+                if (fit != null) {
+                    candidate.copy(
+                        paths = effectivePaths,
+                        boneId = effectiveBoneId,
+                        clipMaskIds = effectiveMasks,
+                    )
+                } else {
+                    candidate
+                }
+            val fitTransform =
+                if (
+                    fit != null &&
+                        (fit.tx != 0.0 ||
+                            fit.ty != 0.0 ||
+                            fit.scaleX != 1.0 ||
+                            fit.scaleY != 1.0 ||
+                            fit.rotationDeg != 0.0)
+                ) {
+                    MirrorTransform2D.aroundPivot(
+                        pivot = candidate.anchorPoint,
+                        dx = fit.tx,
+                        dy = fit.ty,
+                        rotationDeg = fit.rotationDeg,
+                        scaleX = fit.scaleX,
+                        scaleY = fit.scaleY,
+                    )
+                } else {
+                    null
+                }
+            val sandbox = MirrorPathSandbox.validatePart(effectiveCandidate)
             if (!sandbox.valid) {
                 return SlotPartSelection(
                     emptyList(),
                     emptyMap(),
                     emptyList(),
                     emptyMap(),
+                    emptyMap(),
                     sandbox.errorReason ?: "invalid_part",
                 )
             }
-            equipped.add(slot to candidate)
+            equipped.add(
+                ResolvedPartEntry(
+                    slot = slot,
+                    part = effectiveCandidate,
+                    activePaths = effectivePaths,
+                    effectiveBoneId = effectiveBoneId,
+                    effectiveZ = effectiveZ,
+                    effectiveClipMaskIds = effectiveMasks,
+                    fitTransform = fitTransform,
+                )
+            )
             parsedByPart[candidate.partId] = sandbox.parsedPaths
         }
         return SlotPartSelection(
@@ -210,6 +371,7 @@ object MirrorLayerGraph {
             parsedPathsByPartId = parsedByPart,
             degradedSlots = degraded.sorted(),
             usedFallbackSlots = usedFallbacks,
+            appliedSpeciesFits = appliedFits,
             hardError = null,
         )
     }
@@ -221,12 +383,12 @@ object MirrorLayerGraph {
     )
 
     private fun resolveActiveClipMasks(
-        equipped: List<Pair<String, MirrorPartDefinition>>,
+        equipped: List<ResolvedPartEntry>,
         clipMasks: Map<String, MirrorClipMaskDefinition>,
     ): MaskResolution {
         val requestedIds = LinkedHashSet<String>()
-        for ((_, part) in equipped) {
-            for (id in part.clipMaskIds) requestedIds.add(id)
+        for (entry in equipped) {
+            for (id in entry.effectiveClipMaskIds) requestedIds.add(id)
         }
         if (requestedIds.isEmpty()) {
             return MaskResolution(emptyList(), emptyMap(), null)
@@ -303,48 +465,129 @@ object MirrorLayerGraph {
     }
 
     private fun buildCompiledLayers(
-        equipped: List<Pair<String, MirrorPartDefinition>>,
+        equipped: List<ResolvedPartEntry>,
         parsedByPartId: Map<String, List<List<MirrorPathCommand>>>,
         tintPalette: Map<String, String>,
         rig: MirrorRigEvaluationResult,
         masksBySlot: Map<String, List<MirrorResolvedClipMask>>,
+        hiddenBones: Set<String> = emptySet(),
     ): List<MirrorCompiledLayer> {
         val sorted =
             equipped.sortedWith(
-                compareBy<Pair<String, MirrorPartDefinition>> { it.second.effectiveZ() }
-                    .thenBy { it.first }
-                    .thenBy { it.second.partId }
+                compareBy<ResolvedPartEntry> { it.effectiveZ }
+                    .thenBy { it.slot }
+                    .thenBy { it.part.partId }
             )
-        return sorted.map { (slot, part) ->
-            val bone = rig.bones[part.boneId] ?: rig.bones["root"]
-            val worldTransform = bone?.worldTransform ?: MirrorTransform2D.IDENTITY
-            val worldOpacity = bone?.worldOpacity ?: 1.0
+        val layers = ArrayList<MirrorCompiledLayer>(sorted.size)
+        for (entry in sorted) {
+            val part = entry.part
             val parsedPaths = parsedByPartId[part.partId].orEmpty()
-            val resolvedPrimitives =
-                part.paths.mapIndexed { idx, prim ->
-                    MirrorResolvedPrimitive(
-                        commands = parsedPaths[idx],
-                        fillHex = resolvePaintHex(prim.fillRole, part.tintRoles, tintPalette),
-                        strokeHex = resolvePaintHex(prim.strokeRole, part.tintRoles, tintPalette),
-                        strokeWidth = prim.strokeWidth,
-                        fillRule = prim.fillRule,
-                        lineCap = prim.lineCap,
-                        opacity = (prim.opacity * worldOpacity).coerceIn(0.0, 1.0),
+            val slotMasks = masksBySlot[entry.slot].orEmpty()
+            // Group consecutive primitives by effective boneId so sleeves/pant legs/shoes swing
+            // independently!
+            var groupBone = ""
+            var groupPrims = ArrayList<MirrorResolvedPrimitive>()
+
+            fun flushGroup() {
+                if (groupPrims.isEmpty()) return
+                val bone = rig.bones[groupBone] ?: rig.bones["root"]
+                val baseTransform = bone?.worldTransform ?: MirrorTransform2D.IDENTITY
+                val worldTransform =
+                    entry.fitTransform?.let { baseTransform.multiply(it) } ?: baseTransform
+                val worldOpacity = bone?.worldOpacity ?: 1.0
+                layers.add(
+                    MirrorCompiledLayer(
+                        slot = entry.slot,
+                        partId = part.partId,
+                        effectiveZ = entry.effectiveZ,
+                        boneId = groupBone,
+                        anchorPoint = part.anchorPoint,
+                        worldTransform = worldTransform,
+                        worldOpacity = worldOpacity,
+                        appliedClipMasks = slotMasks,
+                        primitives = groupPrims,
                     )
+                )
+            }
+
+            for ((idx, prim) in entry.activePaths.withIndex()) {
+                val primBone = prim.boneId ?: entry.effectiveBoneId
+                if (primBone in hiddenBones) continue
+                val bone = rig.bones[primBone] ?: rig.bones["root"]
+                val worldOpacity = bone?.worldOpacity ?: 1.0
+                if (groupPrims.isNotEmpty() && primBone != groupBone) {
+                    flushGroup()
+                    groupPrims = ArrayList()
                 }
-            MirrorCompiledLayer(
-                slot = slot,
-                partId = part.partId,
-                effectiveZ = part.effectiveZ(),
-                boneId = part.boneId,
-                anchorPoint = part.anchorPoint,
-                worldTransform = worldTransform,
-                worldOpacity = worldOpacity,
-                appliedClipMasks = masksBySlot[slot].orEmpty(),
-                primitives = resolvedPrimitives,
-            )
+                groupBone = primBone
+                groupPrims.add(
+                    resolvePrimitive(
+                        prim,
+                        parsedPaths[idx],
+                        part.tintRoles,
+                        tintPalette,
+                        worldOpacity,
+                    )
+                )
+            }
+            flushGroup()
         }
+        return layers
     }
+
+    private fun resolvePrimitive(
+        prim: MirrorVectorPrimitive,
+        commands: List<MirrorPathCommand>,
+        tintRoles: Map<String, String>,
+        tintPalette: Map<String, String>,
+        worldOpacity: Double,
+    ): MirrorResolvedPrimitive =
+        MirrorResolvedPrimitive(
+            commands = commands,
+            fillHex = resolvePaintHex(prim.fillRole, tintRoles, tintPalette),
+            strokeHex = resolvePaintHex(prim.strokeRole, tintRoles, tintPalette),
+            strokeWidth = prim.strokeWidth,
+            fillRule = prim.fillRule,
+            lineCap = prim.lineCap,
+            opacity = (prim.opacity * worldOpacity).coerceIn(0.0, 1.0),
+            fillGradient =
+                prim.fillGradient?.let { grad ->
+                    MirrorResolvedGradient(
+                        kind = grad.kind,
+                        x0 = grad.x0,
+                        y0 = grad.y0,
+                        x1 = grad.x1,
+                        y1 = grad.y1,
+                        radius = grad.radius,
+                        stops =
+                            grad.stops.map { stop ->
+                                MirrorResolvedGradientStop(
+                                    offset = stop.offset,
+                                    hex =
+                                        resolvePaintHex(stop.colorRef, tintRoles, tintPalette)
+                                            ?: MirrorGuavaPalette.LIGHT_INK,
+                                    opacity =
+                                        (stop.opacity * prim.opacity * worldOpacity).coerceIn(
+                                            0.0,
+                                            1.0,
+                                        ),
+                                )
+                            },
+                    )
+                },
+            shadow =
+                prim.shadow?.let { sh ->
+                    MirrorResolvedShadow(
+                        dx = sh.dx,
+                        dy = sh.dy,
+                        blur = sh.blur,
+                        hex =
+                            resolvePaintHex(sh.colorRef, tintRoles, tintPalette)
+                                ?: MirrorGuavaPalette.LIGHT_INK,
+                        opacity = (sh.opacity * prim.opacity * worldOpacity).coerceIn(0.0, 1.0),
+                    )
+                },
+        )
 
     private fun resolvePaintHex(
         paintRef: String?,
@@ -352,14 +595,34 @@ object MirrorLayerGraph {
         tintPalette: Map<String, String>,
     ): String? {
         if (paintRef == null) return null
-        MirrorGuavaPalette.normalizeHexColor(paintRef)?.let {
-            return it
-        }
-        val mapped = partTintRoles[paintRef] ?: paintRef
-        MirrorGuavaPalette.normalizeHexColor(mapped)?.let {
-            return it
-        }
-        return tintPalette[mapped] ?: MirrorGuavaPalette.LIGHT_INK
+        val (baseRef, shift) = MirrorPathSandbox.splitPaintShift(paintRef)
+        val baseHex =
+            MirrorGuavaPalette.normalizeHexColor(baseRef)
+                ?: run {
+                    val mapped = partTintRoles[baseRef] ?: baseRef
+                    MirrorGuavaPalette.normalizeHexColor(mapped)
+                        ?: tintPalette[mapped]
+                        ?: MirrorGuavaPalette.LIGHT_INK
+                }
+        return if (shift == null) baseHex else shiftPaintTemperature(baseHex, shift)
+    }
+
+    /**
+     * Deterministic watercolor color-temperature shift: positive values warm toward cream paper
+     * (`#FFF7EC`), negative values deepen toward warm plum-espresso ink (`#2E1C26`).
+     */
+    internal fun shiftPaintTemperature(baseHex: String, shift: Double): String {
+        val rgb = baseHex.substring(1).toInt(16)
+        val r = ((rgb shr 16) and 0xFF).toDouble()
+        val g = ((rgb shr 8) and 0xFF).toDouble()
+        val b = (rgb and 0xFF).toDouble()
+        val t = kotlin.math.abs(shift).coerceIn(0.0, 0.85)
+        val (tr, tg, tb) =
+            if (shift >= 0.0) Triple(255.0, 247.0, 236.0) else Triple(46.0, 28.0, 38.0)
+        val nr = kotlin.math.floor(r + (tr - r) * t + 0.5).toInt().coerceIn(0, 255)
+        val ng = kotlin.math.floor(g + (tg - g) * t + 0.5).toInt().coerceIn(0, 255)
+        val nb = kotlin.math.floor(b + (tb - b) * t + 0.5).toInt().coerceIn(0, 255)
+        return String.format(java.util.Locale.ROOT, "#%02X%02X%02X", nr, ng, nb)
     }
 
     private fun failedScene(
@@ -376,6 +639,8 @@ object MirrorLayerGraph {
                 bones = emptyMap(),
                 slotPartOverrides = emptyMap(),
             ),
+        framing: MirrorFraming = MirrorFraming.PORTRAIT,
+        viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): MirrorCompiledScene =
         MirrorCompiledScene(
             valid = false,
@@ -388,5 +653,9 @@ object MirrorLayerGraph {
             degradedSlots = emptyList(),
             usedFallbackSlots = emptyMap(),
             rig = rig,
+            framing = framing,
+            viewAngle = viewAngle,
+            resolvedViewAngle = viewAngle.effectiveAngle(),
+            mirrorHorizontal = viewAngle.isMirroredHorizontal,
         )
 }

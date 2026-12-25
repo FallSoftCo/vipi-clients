@@ -13,7 +13,8 @@ let package = Package(
                 .copy("Resources/thai-reading.tsv.gz"),
                 .copy("Resources/persian-reading.tsv.gz"),
                 .copy("Resources/urdu-reading.tsv.gz"),
-                .copy("Resources/hebrew-reading.tsv.gz")
+                .copy("Resources/hebrew-reading.tsv.gz"),
+                .copy("Resources/core-pack-v3.json.gz")
             ],
             swiftSettings: [.treatAllWarnings(as: .error)]
         ),

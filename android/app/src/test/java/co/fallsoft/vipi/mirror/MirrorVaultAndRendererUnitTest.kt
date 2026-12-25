@@ -407,19 +407,20 @@ class MirrorVaultAndRendererUnitTest {
         val contactImg = ImageIO.read(generated.speciesContactSheet)
         assertEquals(2880, contactImg.width)
         assertEquals(1920, contactImg.height)
-        // Top-left margin is Cream Paper #FAF7F2
-        assertEquals(0xFFFAF7F2.toInt(), contactImg.getRGB(16, 16))
+        // Top-left margin is warm storybook paper #FAF6EF
+        assertEquals(0xFFFAF6EF.toInt(), contactImg.getRGB(16, 16))
 
-        // Verify each of the 6 animal portrait stages contains rich multi-color vector artwork!
+        // Verify each of the 6 animal portrait stages contains rich multi-color shaded vector
+        // artwork!
         val cardW = 840
-        val cardH = 740
+        val cardH = 760
         val gapX = 84
-        val gapY = 64
+        val gapY = 56
         for (idx in 0 until 6) {
             val col = idx % 3
             val row = idx / 3
-            val centerX = 96 + col * (cardW + gapX) + cardW / 2
-            val centerY = 272 + row * (cardH + gapY) + 276
+            val centerX = 96 + col * (cardW + gapX) + 348
+            val centerY = 248 + row * (cardH + gapY) + 276
             val distinctColors = HashSet<Int>()
             for (dy in -140..140 step 14) {
                 for (dx in -140..140 step 14) {
@@ -427,14 +428,15 @@ class MirrorVaultAndRendererUnitTest {
                 }
             }
             assertTrue(
-                "Species card $idx should contain >= 6 distinct vector colors, got ${distinctColors.size}",
-                distinctColors.size >= 6,
+                "Species card $idx should contain >= 16 distinct shaded vector colors, got ${distinctColors.size}",
+                distinctColors.size >= 16,
             )
         }
 
         val stripImg = ImageIO.read(generated.animationRigStrip)
         assertEquals(2880, stripImg.width)
         assertEquals(1920, stripImg.height)
-        assertEquals(0xFFFAF7F2.toInt(), stripImg.getRGB(16, 16))
+        assertEquals(0xFFFAF6EF.toInt(), stripImg.getRGB(16, 16))
+        println("MIRROR_V2_STARTER_GZIP_BYTES=" + MirrorStarterAnimalPack.gzippedByteSize())
     }
 }

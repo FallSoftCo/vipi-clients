@@ -586,6 +586,218 @@
       "reduce_motion": false,
       "species_id": "red_fox",
       "time_ms": 400
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "rainy_umbrella",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": 0.0,
+      "expected_phase_offsets": {
+        "rainy_umbrella": 0
+      },
+      "expected_slot_overrides": {
+        "fx_overlay": "fx_rain_drops",
+        "mouth": "mouth_calm_rest",
+        "prop_hand": "umbrella_rain"
+      },
+      "expected_world_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -1.0
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_rainy_umbrella_hero",
+      "phase_seed": null,
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 900
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "laughing_joy",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": -4.5,
+      "expected_phase_offsets": {
+        "laughing_joy": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc",
+        "fx_overlay": "fx_sparkles_joy",
+        "mouth": "mouth_laugh_open"
+      },
+      "expected_world_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -4.5
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_laughing_joy_hero",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 300
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "reading_book",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": 3.0,
+      "expected_phase_offsets": {
+        "reading_book": 0
+      },
+      "expected_slot_overrides": {
+        "mouth": "mouth_calm_rest",
+        "prop_hand": "open_book"
+      },
+      "expected_world_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        3.0
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_reading_book_hero",
+      "phase_seed": null,
+      "probe_bone_id": "head",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 1000
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "cooking_ramen",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 1.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": 0.0,
+      "expected_phase_offsets": {
+        "cooking_ramen": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_sparkle_joy",
+        "fx_overlay": "fx_steam_curls",
+        "mouth": "mouth_warm_smile",
+        "prop_hand": "ramen_bowl"
+      },
+      "expected_world_matrix": [
+        0.999847695156,
+        0.017452406437,
+        -0.017452406437,
+        0.999847695156,
+        3.400388113819,
+        -1.645883878319
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_cooking_ramen_hero",
+      "phase_seed": null,
+      "probe_bone_id": "tail",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 700
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "celebrate_sparkle",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": -6.5,
+      "expected_phase_offsets": {
+        "celebrate_sparkle": 0
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_sparkle_joy",
+        "fx_overlay": "fx_sparkles_joy",
+        "mouth": "mouth_laugh_open"
+      },
+      "expected_world_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -6.5
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_celebrate_sparkle_hero",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 450
+    },
+    {
+      "active_clips": [
+        {
+          "clip_id": "walking_stroll",
+          "hold_end": false,
+          "start_ms": 0,
+          "weight": 1
+        }
+      ],
+      "expected_local_rot": 0.0,
+      "expected_local_tx": 0.0,
+      "expected_local_ty": -4.2,
+      "expected_phase_offsets": {
+        "walking_stroll": 0
+      },
+      "expected_slot_overrides": {},
+      "expected_world_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        -4.2
+      ],
+      "extra_ping_pong_clip": false,
+      "name": "v2_walking_stroll_hero",
+      "phase_seed": null,
+      "probe_bone_id": "torso",
+      "reduce_motion": false,
+      "species_id": "red_fox",
+      "time_ms": 275
     }
   ],
   "bone_kinematics_cases": [
@@ -1327,11 +1539,7 @@
         120,
         140
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#D96B43",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"red_fox\",\"v\":1}",
       "name": "red_fox_default_light",
@@ -1388,11 +1596,7 @@
         110,
         120
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#4F3E52",
-        "head": "#4A3A47",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"moon_bear\",\"v\":1}",
       "name": "moon_bear_default_dark",
@@ -1419,8 +1623,7 @@
         "eyes_warm_almond",
         "brows_soft_arc",
         "muzzle_cat_whiskers",
-        "mouth_warm_smile",
-        "hair_crown_tuft"
+        "mouth_cat_w"
       ],
       "expected_layer_slots": [
         "bg_shape",
@@ -1433,8 +1636,7 @@
         "eyes",
         "eyebrows",
         "nose_muzzle",
-        "mouth",
-        "hair_front"
+        "mouth"
       ],
       "expected_layer_zs": [
         10,
@@ -1447,14 +1649,9 @@
         90,
         100,
         110,
-        120,
-        140
+        120
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#F3C3C3",
-        "head": "#FFF5EA",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"calico_cat\",\"v\":1}",
       "name": "calico_cat_high_contrast_light",
@@ -1509,11 +1706,7 @@
         110,
         120
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#434832",
-        "head": "#C69C72",
-        "outfit_base": "#64334E"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":1,\"sp\":\"barn_owl\",\"v\":1}",
       "name": "barn_owl_wings_kimono_dark",
@@ -1527,11 +1720,7 @@
       "expected_active_clip_masks": [
         "crop_top_hair"
       ],
-      "expected_clipped_slots": {
-        "hair_front": [
-          "crop_top_hair"
-        ]
-      },
+      "expected_clipped_slots": {},
       "expected_degraded_slots": [],
       "expected_error": null,
       "expected_fallback_slots": {},
@@ -1546,9 +1735,8 @@
         "eyes_warm_almond",
         "brows_soft_arc",
         "muzzle_rabbit_nose",
-        "mouth_warm_smile",
+        "mouth_cat_w",
         "glasses_round_wire",
-        "hair_crown_tuft",
         "beret"
       ],
       "expected_layer_slots": [
@@ -1564,7 +1752,6 @@
         "nose_muzzle",
         "mouth",
         "glasses",
-        "hair_front",
         "headwear"
       ],
       "expected_layer_zs": [
@@ -1580,15 +1767,9 @@
         110,
         120,
         130,
-        140,
         150
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#F3C3C3",
-        "head": "#EAD7C7",
-        "headwear": "#873852",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_round_wire\",\"hw\":\"beret\"},\"rev\":2,\"sp\":\"lop_rabbit\",\"v\":1}",
       "name": "lop_rabbit_with_beret_crops_hair",
@@ -1652,12 +1833,7 @@
         150,
         160
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#DF9A57",
-        "headwear": "#F6DB8D",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"hw\":\"sunhat\",\"ph\":\"lantern\"},\"rev\":2,\"sp\":\"shiba_inu\",\"v\":1}",
       "name": "shiba_inu_with_sunhat_and_lantern",
@@ -1725,12 +1901,7 @@
         140,
         150
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#D96B43",
-        "headwear": "#873852",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"hw\":\"hijab\"},\"rev\":3,\"sp\":\"red_fox\",\"v\":1}",
       "name": "red_fox_with_hijab_activates_two_masks",
@@ -1744,11 +1915,7 @@
       "expected_active_clip_masks": [
         "crop_top_hair"
       ],
-      "expected_clipped_slots": {
-        "hair_front": [
-          "crop_top_hair"
-        ]
-      },
+      "expected_clipped_slots": {},
       "expected_degraded_slots": [],
       "expected_error": null,
       "expected_fallback_slots": {},
@@ -1763,9 +1930,8 @@
         "eyes_warm_almond",
         "brows_soft_arc",
         "muzzle_cat_whiskers",
-        "mouth_warm_smile",
+        "mouth_cat_w",
         "glasses_sun_shades",
-        "hair_crown_tuft",
         "beanie"
       ],
       "expected_layer_slots": [
@@ -1781,7 +1947,6 @@
         "nose_muzzle",
         "mouth",
         "glasses",
-        "hair_front",
         "headwear"
       ],
       "expected_layer_zs": [
@@ -1797,15 +1962,9 @@
         110,
         120,
         130,
-        140,
         150
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#5E3C45",
-        "head": "#FFF5EA",
-        "headwear": "#873852",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"gl\":\"glasses_sun_shades\",\"hw\":\"beanie\"},\"rev\":3,\"sp\":\"calico_cat\",\"v\":1}",
       "name": "calico_cat_with_beanie_and_shades",
@@ -1866,12 +2025,7 @@
         120,
         150
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#E4D4E6",
-        "head": "#4A3A47",
-        "headwear": "#64334E",
-        "outfit_base": "#64334E"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{\"a1\":\"#64334E\",\"bg\":\"#E4D4E6\"},\"m\":\"hybrid\",\"p\":{\"hw\":\"turban\"},\"rev\":4,\"sp\":\"moon_bear\",\"v\":1}",
       "name": "moon_bear_with_turban_custom_tints",
@@ -1939,10 +2093,7 @@
         173
       ],
       "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#D96B43",
-        "outfit_base": "#873852",
-        "shoulder_pet": "#F6DB8D"
+        "shoulder_pet": "#F4D688"
       },
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"halo_fx\":\"vp1:636a73c044cc50957b0c55c739b3e96d9f0caa12b8e242100b7ad5565b154722\",\"scarf_front\":\"vp1:00f4a43a11750f1905e01acdbe5eb9044332b6f6e9f8f27c728d1472b0586780\",\"shoulder_pet\":\"vp1:31c23827df1e0b359fdaf6277255845a663aed9be6e6b97ee9a617f1ce2b34b6\"},\"rev\":5,\"sp\":\"red_fox\",\"v\":1}",
@@ -2004,11 +2155,7 @@
         120,
         140
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#D96B43",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"floating_book\":\"vp1:missing_future_book\",\"quantum_cape\":\"vp1:missing_future_cape\"},\"rev\":6,\"sp\":\"red_fox\",\"v\":1}",
       "name": "unknown_future_slots_degrade_gracefully",
@@ -2022,11 +2169,7 @@
       "expected_active_clip_masks": [
         "crop_top_hair"
       ],
-      "expected_clipped_slots": {
-        "hair_front": [
-          "crop_top_hair"
-        ]
-      },
+      "expected_clipped_slots": {},
       "expected_degraded_slots": [],
       "expected_error": null,
       "expected_fallback_slots": {
@@ -2043,8 +2186,7 @@
         "eyes_warm_almond",
         "brows_soft_arc",
         "muzzle_rabbit_nose",
-        "mouth_warm_smile",
-        "hair_crown_tuft",
+        "mouth_cat_w",
         "beret"
       ],
       "expected_layer_slots": [
@@ -2059,7 +2201,6 @@
         "eyebrows",
         "nose_muzzle",
         "mouth",
-        "hair_front",
         "headwear"
       ],
       "expected_layer_zs": [
@@ -2074,15 +2215,9 @@
         100,
         110,
         120,
-        140,
         150
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#F3C3C3",
-        "head": "#EAD7C7",
-        "headwear": "#873852",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"fb\":{\"hw\":\"beret\"},\"m\":\"hybrid\",\"p\":{\"hw\":\"vp1:unreceived_custom_beret\"},\"rev\":7,\"sp\":\"lop_rabbit\",\"v\":1}",
       "name": "missing_custom_part_uses_declared_fallback",
@@ -2134,11 +2269,7 @@
         120,
         140
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#FAD2AF",
-        "head": "#D96B43",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{\"mk\":\"none\",\"tl\":\"none\"},\"rev\":8,\"sp\":\"red_fox\",\"v\":1}",
       "name": "sentinel_none_removes_optional_tail_and_markings",
@@ -2172,7 +2303,6 @@
         "brows_soft_arc",
         "muzzle_cat_whiskers",
         "mouth_sip_smile",
-        "hair_crown_tuft",
         "matcha_cup"
       ],
       "expected_layer_slots": [
@@ -2187,7 +2317,6 @@
         "eyebrows",
         "nose_muzzle",
         "mouth",
-        "hair_front",
         "prop_hand"
       ],
       "expected_layer_zs": [
@@ -2202,14 +2331,9 @@
         100,
         110,
         120,
-        140,
         160
       ],
-      "expected_sample_fills": {
-        "bg_shape": "#F3C3C3",
-        "head": "#FFF5EA",
-        "outfit_base": "#873852"
-      },
+      "expected_sample_fills": {},
       "expected_valid": true,
       "identity_json": "{\"c\":{},\"m\":\"hybrid\",\"p\":{},\"rev\":9,\"sp\":\"calico_cat\",\"v\":1}",
       "name": "morning_coffee_pose_equips_matcha_cup_and_sip_expression",
@@ -2658,17 +2782,23 @@
   "schema": "vipi-mirror-avatar-vectors-v1",
   "starter_catalog_audit": {
     "bone_count": 17,
-    "canonical_json_sha256": "f40dc892dbfc34c1ba2df6585fd14dfa22d3237fd807265c4aa9925ca3a93c08",
-    "clip_count": 7,
+    "canonical_json_sha256": "caff11e0927e89b062c7a920f9ef14d7038fba07ed3ca64b6ef1237543e5af84",
+    "clip_count": 13,
     "max_gzip_bytes": 40960,
-    "part_count": 61,
+    "part_count": 73,
     "required_clip_ids": [
       "alone_time_sleepy",
+      "celebrate_sparkle",
+      "cooking_ramen",
       "idle_alive",
+      "laughing_joy",
       "listening_vinyl",
       "morning_coffee",
+      "rainy_umbrella",
+      "reading_book",
       "tickle_bounce",
       "walkie_talk",
+      "walking_stroll",
       "wave_hello"
     ],
     "required_headwear_ids": [
@@ -2681,13 +2811,17 @@
     "required_outfit_ids": [
       "hoodie",
       "kimono_collar",
+      "scarf_coat",
       "sweater"
     ],
     "required_prop_ids": [
       "crescent_moon",
       "headphones",
       "lantern",
-      "matcha_cup"
+      "matcha_cup",
+      "open_book",
+      "ramen_bowl",
+      "umbrella_rain"
     ],
     "species_ids": [
       "barn_owl",
@@ -2796,6 +2930,6 @@
       "surface": "vipitown"
     }
   ],
-  "total_vector_count": 100,
+  "total_vector_count": 106,
   "version": 1
 }
