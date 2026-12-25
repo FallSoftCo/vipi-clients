@@ -507,8 +507,11 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
             for side_set in gill_specs:
                 for g in side_set:
                     back.extend(_feathery_gill_stalk(cx + g[0], g[1], cx + g[2], g[3], g[4], g[5]))
-            # Wide gently flattened salamander head!
+            # Wide gently flattened salamander head with luminous sunlit dome sheen!
             head.append(Prim(d=f"{move(cx, 80)} {cubic(cx + 42, 80, cx + 54, 104, cx + 52, 128)} {cubic(cx + 48, 148, cx + 28, 156, cx, 156)} {cubic(cx - 28, 156, cx - 48, 148, cx - 52, 128)} {cubic(cx - 54, 104, cx - 42, 80, cx, 80)} Z", grad=_head_grad(s, cx - 52, 80, cx + 52, 156)))
+            mark.append(Prim(d=ellipse_d(cx - 10, 96, 22.0, 9.0), fill="#FCE6EA", opacity=0.38))
+            if is_b:
+                mark.append(Prim(d=ellipse_d(cx, 149, 26.0, 4.8), fill="#B86B78", opacity=0.20))
             if is_f:
                 eyes.extend(_eye(cx - 24, 118, 6.0, blush=(cx - 32, 132, 7.6)))
                 eyes.extend(_eye(cx + 24, 118, 6.0, blush=(cx + 32, 132, 7.6)))
@@ -524,6 +527,7 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 d=f"{move(cx - 16, 84)} {cubic(cx + 16, 84, cx + 42, 98, cx + ext, 122)} {cubic(cx + ext + 2, 134, cx + ext - 8, 148, cx + 24, 153)} {cubic(cx + 4, 156, cx - 28, 154, cx - 38, 140)} {cubic(cx - 46, 120, cx - 38, 86, cx - 16, 84)} Z",
                 grad=_head_grad(s, cx - 42, 84, cx + ext, 154),
             ))
+            mark.append(Prim(d=tilted_ellipse_d(cx - 8, 97, 20.0, 8.5, -10), fill="#FCE6EA", opacity=0.38))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 116, 6.0, blush=(cx - 12, 130, 7.2)))
                 eyes.extend(_eye(cx + 26, 116, 5.6, 0.72))

@@ -122,7 +122,17 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
                 tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.5, oy + 1.2, 6.8, 3.6, -30), fill=shift_hex(s.fur_primary, 0.12), opacity=0.72))
         return tp
     if sid == "axolotl":
-        return [Prim(d=f"{move(cx - 20, hy - 4)} {cubic(cx - 64, hy + 4, cx - 74, hy + 24, cx - 50, hy + 28)} {cubic(cx - 36, hy + 20, cx - 28, hy + 10, cx - 16, hy + 6)} Z", fill=s.inner_ear)]
+        # Luminous translucent ruffled axolotl tail fin bordering soft rose tail core!
+        return [
+            Prim(
+                d=f"{move(cx - 22, hy - 10)} {cubic(cx - 64, hy - 6, cx - 80, hy + 18, cx - 58, hy + 36)} {cubic(cx - 40, hy + 36, cx - 28, hy + 20, cx - 16, hy + 10)} Z",
+                fill="#F7CFD6", opacity=0.72,
+            ),
+            Prim(
+                d=f"{move(cx - 20, hy - 4)} {cubic(cx - 58, hy + 2, cx - 68, hy + 22, cx - 50, hy + 28)} {cubic(cx - 36, hy + 20, cx - 28, hy + 10, cx - 16, hy + 6)} Z",
+                grad=lin_grad(cx - 66, hy - 4, cx - 16, hy + 28, "#F2B0BA", s.inner_ear, "#C86B7B"),
+            ),
+        ]
     if sid == "flamingo":
         return [Prim(d=ellipse_d(cx - 22, hy - 4, 16, 12), fill=shift_hex(s.fur_primary, 0.14))]
     return []
