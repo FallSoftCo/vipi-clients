@@ -90,9 +90,21 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=f"{move(cx - 62, hy - 12)} {cubic(cx - 74, hy - 32, cx - 84, hy - 26, cx - 72, hy - 10)} {cubic(cx - 84, hy + 4, cx - 70, hy + 10, cx - 58, hy - 6)} Z", fill=shift_hex(s.fur_primary, -0.14)),
         ]
     if sid == "octopus":
+        # Curled S-wave octopus tentacles with pale cream suction cups lining inner curl!
+        cups = " ".join(ellipse_d(px, py, 2.5, 2.2) for px, py in (
+            (cx - 44, 266), (cx - 47, 278), (cx - 42, 289),
+            (cx + 44, 266), (cx + 47, 278), (cx + 42, 289),
+        ))
         return [
-            Prim(d=f"{move(cx - 20, 242)} {cubic(cx - 54, 248, cx - 58, 286, cx - 38, 294)} {cubic(cx - 28, 282, cx - 30, 260, cx - 12, 250)} Z", fill=s.fur_primary),
-            Prim(d=f"{move(cx + 20, 242)} {cubic(cx + 54, 248, cx + 58, 286, cx + 38, 294)} {cubic(cx + 28, 282, cx + 30, 260, cx + 12, 250)} Z", fill=s.fur_primary),
+            Prim(
+                d=f"{move(cx - 20, 240)} {cubic(cx - 56, 246, cx - 64, 280, cx - 48, 298)} {cubic(cx - 38, 306, cx - 28, 296, cx - 34, 286)} {cubic(cx - 40, 276, cx - 32, 260, cx - 14, 250)} Z",
+                grad=lin_grad(cx - 58, 242, cx - 14, 300, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            Prim(
+                d=f"{move(cx + 20, 240)} {cubic(cx + 56, 246, cx + 64, 280, cx + 48, 298)} {cubic(cx + 38, 306, cx + 28, 296, cx + 34, 286)} {cubic(cx + 40, 276, cx + 32, 260, cx + 14, 250)} Z",
+                grad=lin_grad(cx + 14, 242, cx + 58, 300, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            Prim(d=cups, fill="#F3D6CC", opacity=0.90),
         ]
     if sid == "raccoon":
         tp = [Prim(d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z", fill=s.fur_primary)]
@@ -163,7 +175,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                     leg_prims.append(Prim(d=rounded_rect_d(lx - 12, 299, 24, 7.5, 3), fill="#D4DCE2"))
                     leg_prims.extend(draw_shoe_front(lx, 318.0, 14.0, 13.0, shoe_col) if angle == "front" else draw_shoe_back(lx, 318.0, 13.0, 13.0, shoe_col))
                 else:
-                    leg_prims.append(Prim(d=ellipse_d(lx, 313, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
+                    leg_prims.append(Prim(d=ellipse_d(lx, 311.2, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
     else:
         for idx, lx in enumerate((cx - 12.0, cx + 10.0)):
             is_back = idx == 0
@@ -173,7 +185,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 299, 23, 7.5, 3), fill="#C8D2DC"))
                 leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
             else:
-                leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 313.0 if is_back else 315.0, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
+                leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 310.0 if is_back else 311.2, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
     add("bottoms", "hips", leg_prims, z=38)
 
     # Torso & natural S-curve coat/knitwear silhouette!

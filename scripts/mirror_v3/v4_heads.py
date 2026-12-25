@@ -521,11 +521,13 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 16, 116, 6.0, 0.90, blush=(cx + 6, 130, 7.0)))
 
     elif sid == "octopus":
-        # Bulbous teardrop cephalopod MANTLE DOME tilting expressively backward + subtle siphon!
+        # Bulbous teardrop cephalopod MANTLE DOME with painterly coral spots & soft rim sheen!
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 54)} {cubic(cx + 44, 54, cx + 52, 92, cx + 44, 126)} {cubic(cx + 38, 148, cx + 22, 158, cx, 158)} {cubic(cx - 22, 158, cx - 38, 148, cx - 44, 126)} {cubic(cx - 52, 92, cx - 44, 54, cx, 54)} Z", grad=_head_grad(s, cx - 48, 54, cx + 48, 158)))
-            for ox, oy, r in ((-18, 76, 5.8), (16, 72, 6.8), (24, 92, 4.4), (-26, 94, 4.0)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, r, r * 0.84), fill="#E9B8AC", opacity=0.68))
+            mark.append(Prim(d=ellipse_d(cx - 12, 72, 22.0, 9.5), fill=shift_hex(s.fur_primary, 0.24), opacity=0.34))
+            spots = ((-20, 78, 6.2), (18, 72, 7.0), (26, 94, 4.4), (-28, 96, 4.0)) if is_f else ((-18, 86, 6.4), (16, 78, 5.8), (24, 108, 4.8), (-12, 118, 4.2))
+            for ox, oy, r in spots:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, r, r * 0.82), grad=rad_grad(cx + ox - r * 0.2, oy - r * 0.2, r + 1.0, (0.0, "#F5D4CA", 0.82), (0.72, "#E8B0A0", 0.65), (1.0, "#C46B56", 0.0))))
             if is_f:
                 eyes.extend(_eye(cx - 18, 122, 6.8, blush=(cx - 26, 136, 7.4)))
                 eyes.extend(_eye(cx + 18, 122, 6.8, blush=(cx + 26, 136, 7.4)))
@@ -535,10 +537,10 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 d=f"{move(cx - 20, 56)} {cubic(cx + 22, 46, cx + 44, 78, cx + 46, 118)} {cubic(cx + 48, 138, cx + 36, 154, cx + 10, 158)} {cubic(cx - 18, 160, cx - 42, 146, cx - 48, 122)} {cubic(cx - 54, 88, cx - 44, 62, cx - 20, 56)} Z",
                 grad=_head_grad(s, cx - 50, 52, cx + 48, 158),
             ))
-            # Subtle integrated siphon rim shadow tucked seamlessly beneath mantle curve!
             back.append(Prim(d=f"{move(cx - 32, 138)} {cubic(cx - 42, 140, cx - 42, 148, cx - 31, 149)} Z", fill=shift_hex(s.fur_primary, -0.14), opacity=0.78))
-            for ox, oy, r in ((-22, 74, 5.8), (-6, 68, 6.8), (12, 82, 4.6), (-30, 96, 4.2)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, r, r * 0.84), fill="#E9B8AC", opacity=0.68))
+            mark.append(Prim(d=tilted_ellipse_d(cx - 18, 72, 20.0, 9.0, -18), fill=shift_hex(s.fur_primary, 0.24), opacity=0.34))
+            for ox, oy, r in ((-22, 76, 6.0), (-4, 68, 7.0), (14, 84, 4.6), (-32, 98, 4.4)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, r, r * 0.82), grad=rad_grad(cx + ox - r * 0.2, oy - r * 0.2, r + 1.0, (0.0, "#F5D4CA", 0.82), (0.72, "#E8B0A0", 0.65), (1.0, "#C46B56", 0.0))))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 120, 6.8, blush=(cx - 12, 134, 7.0)))
                 eyes.extend(_eye(cx + 24, 120, 6.2, 0.72))
