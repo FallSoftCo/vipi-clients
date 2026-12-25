@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 4,
+  "studio_crafted_count": 5,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -70,6 +70,7 @@
       "parentId": "ma/marrakech/medina",
       "baseBiome": "desert_oasis",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Faceted apricot/plum sand dunes & striated mesas, wind-rippled packed-earth plaza, stone-rimmed turquoise oasis pool reflecting mosque & arched palms, reeds & terracotta amphorae"
     },
     {

@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 18132.8,
-    "canonical_json_sha256": "3733b155d97edc8ca1890e028c2cda3fef4bd432c3e1424d88d163a30abefadd",
-    "gzip_bytes": 72531,
+    "avg_bytes_per_scene_gz": 17510.8,
+    "canonical_json_sha256": "10b58789dc7ac6a8fbfa688ee838ca49fe39452e8971256ba70f0ab81d35fd66",
+    "gzip_bytes": 87554,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 449862,
-    "scene_count": 4
+    "raw_json_bytes": 556473,
+    "scene_count": 5
   },
   "scenes": [
     {
@@ -78,6 +78,21 @@
       },
       "name": "Lauterbrunnen",
       "total_primitives": 1316
+    },
+    {
+      "id": "ma/marrakech/medina/jemaa",
+      "layer_counts": {
+        "far_horizon": 20,
+        "ground_surface": 162,
+        "lit_night": 171,
+        "mid_architecture": 704,
+        "mid_landmark": 94,
+        "mid_water": 1,
+        "near_street": 167,
+        "sky_haze": 15
+      },
+      "name": "Jemaa el-Fnaa",
+      "total_primitives": 1334
     }
   ]
 }

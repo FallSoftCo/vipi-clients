@@ -37,6 +37,17 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render005Marrakech() {
+        renderNamed(
+            id = "ma/marrakech/medina/jemaa",
+            outName = "biome_005_marrakech_master_proof.png",
+            title = "005 · Morocco · Marrakech · Jemaa el-Fnaa",
+            friendsSpec = "fennec_fox:0.20:42:62:true,alpaca:0.78:44:64:false,barn_owl:0.90:40:60:false",
+            cropsSpec = "gh:920:20:560:520:Crop A · Koutoubia Minaret,twi:20:160:660:500:Crop B · Souk & Berber Rugs,gh:840:280:760:460:Crop C · Oasis Pool & Palms,twi:1480:200:760:500:Crop D · Lanterns & Spices",
+        )
+    }
+
+    @Test
     fun render004Lauterbrunnen() {
         renderNamed(
             id = "ch/bernese_oberland/lauterbrunnen",
