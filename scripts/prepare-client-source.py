@@ -36,6 +36,7 @@ FILES = (
     "qa/protocol/arabic-immersion-vectors-v1.json",
     "qa/protocol/custom-sounds-vectors-v1.json",
     "qa/protocol/etiquette-vectors-v1.json",
+    "qa/protocol/floor0-walkie-threadflow-vectors-v1.json",
     "qa/protocol/groups-v2-vectors-v1.json",
     "qa/protocol/immersion-quota-vectors-v1.json",
     "qa/protocol/keyboard-autocorrect-vectors-v1.json",
