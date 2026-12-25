@@ -24,28 +24,122 @@ def build_common_places() -> list[dict[str, Any]]:
     ]
 
 
+def _bakery_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    """Edison pendants, tiered wooden pastry shelves, croissants, boules, cake dome & baguettes."""
+    sil = "#462A22"
+    b.pendant_lamp(x + w * 0.28, y + 1.5, 6.5, sil, is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.72, y + 1.5, 6.5, sil, is_lit=is_lit)
+    # Two display shelves spanning window interior
+    sy1, sy2 = y + h * 0.62, y + h * 0.84
+    b.rect(x + 2.5, sy1, w - 5.0, 2.0, "#6E3E2A", is_lit=is_lit)
+    b.rect(x + 2.5, sy2, w - 5.0, 2.4, "#5A3022", is_lit=is_lit)
+    # Upper shelf: golden cake dome + two flaky croissants
+    b.ellipse(x + w * 0.26, sy1 - 2.6, 5.2, 4.0, "#F6EFE2", a=0.72 if not is_lit else 0.56, is_lit=is_lit)
+    b.rect(x + w * 0.26 - 5.6, sy1 - 1.2, 11.2, 1.4, "#C89852", is_lit=is_lit)
+    b.ellipse(x + w * 0.62, sy1 - 2.0, 4.0, 2.2, "#B86E32", is_lit=is_lit)
+    b.ellipse(x + w * 0.80, sy1 - 1.8, 3.2, 1.9, "#A85E28", is_lit=is_lit)
+    # Lower shelf: warm crusty sourdough boules + woven basket of upright baguettes
+    for bx, br in ((0.20, 3.6), (0.40, 4.2), (0.58, 3.4)):
+        b.ellipse(x + w * bx, sy2 - br * 0.56, br, br * 0.66, "#9E5426" if is_lit else "#BA7038", is_lit=is_lit)
+    b.rect(x + w * 0.72, sy2 - 5.0, 7.6, 5.0, "#7C4E2C", rx=0.8, is_lit=is_lit)
+    for ox in (1.8, 4.0, 5.8):
+        b.beam(x + w * 0.72 + ox, sy2 - 3.0, x + w * 0.72 + ox + 1.2, sy2 - 11.5, 2.1, "#C8843E" if not is_lit else "#8C4E24", is_lit=is_lit)
+
+
+def _bakery_side_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.5, y + 1.5, 5.5, "#3E2622", is_lit=is_lit)
+    b.rect(x + 2.0, y + h * 0.68, w - 4.0, 2.0, "#6E3E2A", is_lit=is_lit)
+    b.rect(x + 4.0, y + h * 0.68 - 5.0, 3.4, 5.0, "#B87838", rx=0.6, is_lit=is_lit)
+    b.ellipse(x + 12.0, y + h * 0.68 - 2.4, 3.2, 2.4, "#A0582C", is_lit=is_lit)
+
+
+def _croissant_glyph(b: BuildingCanvas, cx: float, cy: float, s: float = 1.0, col: str = "#F2C66E", is_lit: bool = False) -> None:
+    """True crescent croissant silhouette with tapered tips (never a donut/bagel!)."""
+    d = (
+        f"M{cx - 6.2 * s:.1f},{cy + 1.8 * s:.1f}"
+        f"Q{cx - 3.5 * s:.1f},{cy - 4.4 * s:.1f},{cx:.1f},{cy - 4.2 * s:.1f}"
+        f"Q{cx + 3.5 * s:.1f},{cy - 4.4 * s:.1f},{cx + 6.2 * s:.1f},{cy + 1.8 * s:.1f}"
+        f"Q{cx + 3.2 * s:.1f},{cy - 0.2 * s:.1f},{cx:.1f},{cy + 0.4 * s:.1f}"
+        f"Q{cx - 3.2 * s:.1f},{cy - 0.2 * s:.1f},{cx - 6.2 * s:.1f},{cy + 1.8 * s:.1f}Z"
+    )
+    b.path(d, col, is_lit=is_lit)
+    b.ellipse(cx, cy - 2.0 * s, 2.1 * s, 1.4 * s, lit(col, 0.24), a=0.72, is_lit=is_lit)
+
+
 def _neighborhood_bakery() -> dict[str, Any]:
     b = BuildingCanvas("neighborhood_bakery", "Bakery", "common", ["suburban", "urban"], "global", "cafe_bakery")
-    b.rect(128, 32, 13, 34, shade("#B86B54"), rx=1.0)
-    b.steam(134.5, 30, 0.9)
-    b.poly([(36, 72), (52, 46), (132, 46), (124, 72)], lit("#9E5442"))
-    b.poly([(124, 72), (132, 46), (156, 46), (168, 72)], shade("#7A3E32"))
-    b.two_plane_wall(40, 72, 86, 38, GROUND_Y - 72, "#F2DFC4", texture="plaster", seed=2)
-    b.eaves_shadow(40, 72, 124, 8)
-    b.rect(48, 78, 70, 14, deep("#5A342A"), rx=2.5)
-    b.rect(52, 82, 62, 2.2, "#E8C67A", a=0.8)
-    b.cutout_window(49, 122, 40, 34, arched=True, flowerbox=True)
-    # Croissants & baguette loaves inside window glow
-    for lx in (56, 67, 78):
-        b.ellipse(lx, 148, 4.5, 2.8, "#C67E3E")
-    b.arch(97, 124, 22, 48, deep("#7A4634"))
-    b.cutout_window(102, 130, 12, 18, arched=True, mullions=False, night_halo=False)
-    b.striped_awning(35, 130, 96, 114, "#C85C46", "#FFF5E4", stripes=6)
-    b.cutout_window(134, 122, 20, 22, arched=True)
-    b.poly([(22, GROUND_Y), (26, 148), (36, 148), (32, GROUND_Y)], deep("#3D4A42"))
-    b.ellipse(29, 156, 3.2, 2.2, "#FFF2D4", a=0.7)
-    b.brass_sconce(122, 124, 3.6)
-    b.foliage(164, 160, 14, 12, blossom="#F5A69E")
+    # Tall brick chimney with flue pot & curling calligraphic steam
+    b.roof_chimney(132, 28, 12.0, 32.0, "#B05A46", with_steam=True)
+    # Steep terracotta mansard/hip roof with subtle shingle courses & ridge cap
+    b.poly([(32, 72), (48, 42), (128, 42), (122, 72)], grad=lin_grad(32, 42, 124, 72, "#B85E48", "#8A4034"))
+    b.tile_roof_courses(48, 126, 42, 32, 122, 72, "#A6503E", rows=3)
+    b.poly([(122, 72), (128, 42), (156, 42), (170, 72)], grad=lin_grad(122, 42, 170, 72, "#7C3B32", "#5A2A28"))
+    b.tile_roof_courses(128, 156, 42, 122, 170, 72, "#6E342E", rows=3)
+    b.rect(47, 40.5, 110, 3.2, shade("#924436"), rx=1.0)
+    b.rect(47, 40.5, 82, 1.4, lit("#C86E56"), rx=0.6)
+    # Sculpted two-plane slate attic dormer window with brass finial knob
+    b.poly([(67, 47), (81, 34), (81, 47)], lit("#5E505B"))
+    b.poly([(81, 34), (96, 47), (81, 47)], shade("#40343E"))
+    b.ellipse(81, 33.4, 1.4, 1.4, "#D9AE56")
+    b.rect(71, 47, 20, 21, lit("#F0D9B8"))
+    b.rect(91, 47, 4, 21, shade("#D4B896"))
+    b.cutout_window(74, 51, 14, 14, arched=False, day_tint="#44566C", frame_col="#3E2A26", sill_col="#DFCEB8",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.5, y + 1.0, 3.8, "#3E2622", il))
+    # Subtle cream limestone facade with shaded return wall & corner quoins
+    b.two_plane_wall(36, 72, 92, 38, GROUND_Y - 72, "#F2DEC0", texture="plaster", seed=2)
+    for qy in range(82, 158, 14):
+        b.rect(36, qy, 5.2, 6.8, lit("#E4CEAE"), a=0.58, rx=0.5)
+        b.rect(122.8, qy, 5.2, 6.8, shade("#E0C8A4"), a=0.38, rx=0.5)
+    # Rusted copper downspout on front/side corner seam
+    b.rect(126.5, 76, 2.4, 92, "#5E5650")
+    b.rect(126.5, 76, 0.9, 92, "#8C8278", a=0.68)
+    # Heavy projecting cornice with rhythmic dentils & cast facade shadow
+    b.cornice_dentils(33, 68, 138, 6.5, "#924838", lit("#DC9476"), "#2E1A22", step=7.0, side_split_x=128)
+    # Vintage sculpted Boulangerie fascia signboard with brass trim & crescent croissant
+    b.rect(42, 77, 82, 15.5, "#2E1B20", a=0.28, rx=2.2)
+    b.rect(41, 76, 82, 15, deep("#5A3228"), rx=2.0)
+    b.rect(43, 78, 78, 11, "#442620", rx=1.4)
+    b.rect(43, 78, 78, 1.1, "#E4B966", a=0.82)
+    b.rect(43, 87.9, 78, 1.1, "#C89848", a=0.72)
+    _croissant_glyph(b, 82, 84.5, 1.0, "#F2C66E", is_lit=False)
+    _croissant_glyph(b, 82, 84.5, 1.0, "#FFE8A2", is_lit=True)
+    for gx, gw in ((49, 8), (59, 11), (94, 10), (106, 8)):
+        b.rect(gx, 82.2, gw, 2.5, "#F4D48A", rx=0.8, a=0.88)
+        b.rect(gx, 82.2, gw, 2.5, "#FFF2C0", rx=0.8, a=0.92, is_lit=True)
+    b.glow_halo(82, 83.5, 22, "#FFE28E", "#E89238", 0.34)
+    # Hero arched bakery bow window (unobstructed glass so pastries & baguettes shine!)
+    b.cutout_window(45, 118, 46, 39, arched=True, flowerbox=False, day_tint="#445468",
+                    lintel_col="#C88E72", sill_col="#E4D4BE", frame_col="#3B2822",
+                    interior=_bakery_window_interior)
+    # Recessed walnut arched entrance door with glowing fanlight
+    b.panel_door(97, 122, 23, 50, "#6E3E2E", arched=True, transom=True, step_col="#DFCEB8")
+    # Scalloped terracotta-and-cream striped cloth awning casting shadow onto glass & door
+    b.striped_awning(31, 134, 94, 112, "#C85642", "#FFF4E4", stripes=7, shadow_depth=7.0)
+    # Twin warm brass coach sconces flanking doorway
+    b.brass_sconce(92.5, 122, 3.2)
+    b.brass_sconce(123.5, 122, 3.2)
+    # Side facade shuttered upper window + pantry window
+    b.cutout_window(140, 82, 16, 18, arched=False, day_tint="#3C4E62", lintel_col="#7C5E52",
+                    sill_col="#C8B4A0", frame_col="#322422", shutters="#9C4E3E")
+    b.cutout_window(136, 122, 22, 24, arched=True, day_tint="#3E4E62", lintel_col="#8C6E5E",
+                    sill_col="#C8B4A0", frame_col="#322422", interior=_bakery_side_interior)
+    # Wrought-iron hanging croissant bracket sign on LEFT wall (balances right chimney!)
+    b.rect(19.5, 81, 16.5, 1.8, "#36282A")
+    b.beam(29.0, 82.0, 35.8, 88.5, 1.4, "#36282A")
+    b.rect(22.0, 82.6, 1.1, 3.0, "#36282A")
+    b.ellipse(22.5, 91.5, 6.2, 6.2, "#462822")
+    b.ellipse(22.5, 91.5, 4.9, 4.9, "#6E3A2A")
+    _croissant_glyph(b, 22.5, 92.6, 0.72, "#F2C66E", is_lit=False)
+    _croissant_glyph(b, 22.5, 92.6, 0.72, "#FFEBA8", is_lit=True)
+    # Street-level chalkboard A-frame menu & terracotta potted blossom tree
+    b.poly([(16, GROUND_Y), (21, 146), (25, 146), (20, GROUND_Y)], "#5A382C")
+    b.poly([(22, 146), (34, 146), (30, GROUND_Y), (18, GROUND_Y)], "#323A36")
+    b.poly([(23.2, 148), (32.2, 148), (28.8, GROUND_Y - 2), (19.8, GROUND_Y - 2)], "#3C4640")
+    _croissant_glyph(b, 26.5, 154.5, 0.56, "#F2C66E", is_lit=False)
+    for cy_l, cw_l in ((159, 8.0), (162.5, 6.4), (166, 7.2)):
+        b.rect(22.5, cy_l, cw_l, 1.1, "#F6ECDC", a=0.72, rx=0.4)
+    b.potted_plant(166, GROUND_Y, pot_w=12.0, pot_h=11.0, pot_col="#BA6248",
+                   deep_col="#3A5B40", mid_col="#628F5A", lit_col="#A0C27E", blossom="#F4A096", seed=12)
     return b.to_dict()
 
 
