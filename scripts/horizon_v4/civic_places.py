@@ -270,25 +270,80 @@ def _town_hall() -> dict[str, Any]:
 
 def _community_hospital() -> dict[str, Any]:
     b = BuildingCanvas("community_hospital", "Hospital", "civic", ["urban", "suburban"], "global", "office")
-    # Calm warm chalk-stone clinic with sage-teal entry canopy
-    b.two_plane_wall(26, 52, 116, 30, GROUND_Y - 52, "#EFEBE2", texture="plaster", seed=47)
-    b.rect(24, 46, 120, 8, "#6E9A98", rx=1.8)
-    b.eaves_shadow(26, 54, 144, 7)
-    # Clean welcoming coral-red emblem medallion
-    b.ellipse(84, 72, 14, 14, "#FFFFFF")
-    b.rect(80.5, 62, 7.0, 20.0, "#D4564E", rx=1.2)
-    b.rect(74, 68.5, 20.0, 7.0, "#D4564E", rx=1.2)
-    # Sunlit atrium glass bays
-    for wy in (92, 118):
-        for wx in (38, 60, 106, 122):
-            b.cutout_window(wx, wy, 14, 18, day_tint="#CBE2E4")
-    # Welcoming sage-teal entry canopy
-    b.rect(58, 138, 52, 7, "#568886", rx=2.5)
-    b.eaves_shadow(58, 145, 52, 6)
-    b.rect(68, 145, 32, 27, "#B8D8D8")
-    b.rect(68, 145, 32, 27, "#FFE8A8", a=0.72, is_lit=True)
-    b.rect(83.2, 145, 1.6, 27, "#4E7876")
-    b.foliage(20, 158, 12, 12, "#426652", "#689270", "#9EC294")
+    # Rooftop glass healing solarium penthouse cleanly seated above sage-teal parapet
+    b.rect(48, 33, 72, 18, "#4E6868", rx=1.2)
+    b.rect(50, 35, 68, 14, grad=lin_grad(50, 35, 50, 49, "#92BEC2", "#5C8E92"))
+    b.rect(50, 35, 68, 14, grad=lin_grad(50, 35, 50, 49, "#FFF2C4", "#EBA248"), a=0.72, is_lit=True)
+    for is_l in (False, True):
+        for mx in (67, 84, 101):
+            b.rect(mx, 35, 1.4, 14, "#3A4E50", is_lit=is_l)
+    b.rect(46, 31, 76, 3.2, "#5E8C8A", rx=0.8)
+    for tx in (36, 130):
+        b.rect(tx - 1.0, 46, 2.0, 6, "#4A362C")
+        b.foliage(tx, 43.5, 7.0, 5.5, "#345A46", "#56865C", "#8EBA80", seed=tx)
+    # Calm warm chalk-limestone facade + shaded side return wall
+    b.two_plane_wall(26, 54, 116, 30, GROUND_Y - 54, "#EFEAE0", texture="plaster", plinth=False, seed=47)
+    # Sage-teal overhanging parapet cornice & warm terracotta architectural stringcourses
+    b.cornice_dentils(23, 50, 150, 5.6, "#5C8C8A", hi="#86B4B0", shadow_col="#2A3236", step=7.0, side_split_x=142)
+    b.eaves_shadow(26, 55.6, 144, 6)
+    b.rect(26, 86, 116, 2.0, "#D8A88C", a=0.65)
+    b.rect(26, 112, 116, 2.0, "#D8A88C", a=0.65)
+    # Stone lower ground-floor plinth course
+    b.rect(25, 162, 117, 10, "#B8B0A4")
+    b.rect(142, 162, 30, 10, "#908A80")
+    b.rect(24, 161, 149, 2.0, "#F2ECE2", a=0.72)
+    # Sculpted coral-red emblem medallion framed in warm brushed-brass bezel
+    b.glow_halo(84, 71, 20, "#FFF0D0", "#D9564E", 0.34)
+    b.ellipse(84, 71, 13.8, 13.8, "#C9A254")
+    b.ellipse(84, 71, 11.8, 11.8, "#FFFFFF")
+    b.rect(80.8, 62.6, 6.4, 16.8, "#D45248", rx=1.0)
+    b.rect(75.6, 67.8, 16.8, 6.4, "#D45248", rx=1.0)
+    # Symmetric serene ward windows with interior drapes & soft amber glow
+    for wy in (92, 117):
+        for wx in (36, 58, 96, 118):
+            b.cutout_window(
+                wx, wy, 15, 17, mullions=False, day_tint="#4C6C76",
+                lintel_col="#DCE4E0", sill_col="#DFE2DC", frame_col="#3E5C5E",
+                interior=lambda c, x, y, w, h, l: [
+                    c.poly([(x + 0.8, y + 0.8), (x + w * 0.28, y + 0.8), (x + w * 0.16, y + h * 0.88), (x + 0.8, y + h * 0.88)], "#688E8C", a=0.58, is_lit=l) if l else None,
+                    c.rect(x + w * 0.5 - 0.5, y + 0.6, 1.0, h - 1.2, "#3C585A", a=0.86, is_lit=l),
+                    c.rect(x + 0.6, y + h * 0.56, w - 1.2, 0.9, "#3C585A", a=0.82, is_lit=l),
+                ],
+            )
+    # Shaded side return wall windows for 3D depth
+    for rwy in (92, 117):
+        b.rect(150, rwy, 13, 17, "#2E3A3E", a=0.52, rx=0.6)
+        b.rect(151, rwy + 1.0, 11, 15, "#3E5660", rx=0.5)
+        b.rect(151.8, rwy + 1.8, 9.4, 13.4, "#F6D48A", a=0.58, is_lit=True)
+        for is_l in (False, True):
+            b.rect(151, rwy + 8.6, 11, 0.9, "#CFD6D2", is_lit=is_l)
+    # Welcoming cantilevered sage-teal entry canopy w/ under-brackets & double sliding doors
+    b.poly([(58, 145.4), (64, 145.4), (64, 152.0)], "#3D5858")
+    b.poly([(110, 145.4), (104, 145.4), (104, 152.0)], "#3D5858")
+    b.rect(56, 139, 56, 6.4, "#528280", rx=1.8)
+    b.rect(56, 139, 56, 1.8, "#82B2AE", a=0.65, rx=0.8)
+    b.eaves_shadow(58, 145.4, 52, 5.5)
+    # Recessed sliding double glass lobby atrium doors (razor-sharp mullions on Blue Hour!)
+    b.rect(64, 145.4, 40, 26.6, "#344E52")
+    b.rect(66, 147.0, 36, 25.0, "#7CA8AE")
+    b.rect(66, 147.0, 36, 25.0, grad=lin_grad(66, 147, 66, 172, "#FFF4C8", "#EBA248"), a=0.86, is_lit=True)
+    for is_l in (False, True):
+        for mx in (75.0, 84.0, 93.0):
+            b.rect(mx - 0.6, 147.0, 1.2, 25.0, "#385456", a=0.88, is_lit=is_l)
+        b.rect(66, 159.0, 36, 1.0, "#385456", a=0.80, is_lit=is_l)
+    # Under-canopy warm downlight halos
+    for lx in (66, 84, 102):
+        b.ellipse(lx, 145.0, 2.2, 1.0, "#FFF4C4", is_lit=True)
+        b.glow_halo(lx, 146.5, 9.0, "#FFE8A8", "#E89638", 0.36)
+    # Grounded stone planter beds with serene greenery & warm bollard path lights
+    for px in (24, 134):
+        b.rect(px - 10, 162, 20, 10, "#9E968C", rx=0.8)
+        b.rect(px - 10.6, 161.2, 21.2, 2.0, "#DED6CA", rx=0.5)
+        b.foliage(px, 158, 10.5, 8.5, "#345C46", "#588A60", "#92BC86", blossom="#F4D8DC", seed=px)
+    for bx in (54, 114):
+        b.rect(bx - 1.4, 161, 2.8, 11, "#3A4E4E", rx=0.5)
+        b.glow_halo(bx, 161.6, 8.0, "#FFE8A4", "#E89238", 0.44)
+        b.rect(bx - 1.0, 161.6, 2.0, 2.2, "#FFF2C0", is_lit=True)
     return b.to_dict()
 
 
