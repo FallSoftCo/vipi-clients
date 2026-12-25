@@ -195,6 +195,12 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
                 grad=lin_grad(cx - 66, hy - 4, cx - 16, hy + 28, "#F2B0BA", s.inner_ear, "#C86B7B"),
             ),
         ]
+    if sid == "alpaca":
+        # Fluffy rounded woolly alpaca tail puff!
+        return [
+            Prim(d=ellipse_d(cx - 32, hy + 2, 14.0, 17.5), fill="#DDD0BA", opacity=0.80),
+            Prim(d=ellipse_d(cx - 31, hy, 12.6, 16.0), grad=rad_grad(cx - 34, hy - 5, 18.0, (0.0, "#FCF9F2", 0.98), (1.0, "#E4D8C3", 0.96))),
+        ]
     if sid == "highland_cow":
         return [
             Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 48, hy + 4, cx - 56, hy + 28, cx - 48, hy + 44)} {cubic(cx - 42, hy + 30, cx - 34, hy + 14, cx - 18, hy + 6)} Z", grad=lin_grad(cx - 54, hy - 4, cx - 18, hy + 44, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20))),

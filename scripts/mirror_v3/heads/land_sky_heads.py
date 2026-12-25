@@ -43,30 +43,38 @@ def add_land_sky_head_layers(
                 fill="#DEAE9F", opacity=0.72,
             ))
         if is_f or is_b:
-            # Narrow slender camelid skull framed by fluffy cheek-ruff
+            # Narrow slender camelid skull framed by shaded layered cloud-wool cheek-ruff & topknot
             head.append(Prim(d=f"{move(cx, 72)} {cubic(cx + 34, 72, cx + 40, 104, cx + 32, 130)} {cubic(cx + 28, 148, cx + 18, 159, cx, 160)} {cubic(cx - 18, 159, cx - 28, 148, cx - 32, 130)} {cubic(cx - 40, 104, cx - 34, 72, cx, 72)} Z", grad=_head_grad(s, cx - 34, 72, cx + 34, 160)))
-            for ox, oy, rx, ry in ((-30, 118, 14, 17), (30, 118, 14, 17), (-22, 74, 18, 14), (0, 66, 22, 16), (22, 74, 18, 14)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#FAF6EE"))
+            puffs = ((-30, 118, 14, 17), (30, 118, 14, 17), (-22, 74, 18, 14), (0, 66, 22, 16), (22, 74, 18, 14))
+            for ox, oy, rx, ry in puffs:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy + 2.4, rx, ry), fill="#DDD0BA", opacity=0.76))
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx * 0.94, ry * 0.92), fill="#FAF6EE"))
+            if is_b:
+                for ox, oy, rx_b, ry_b in ((-12, 108, 10.5, 9.0), (12, 106, 10.5, 9.0), (0, 124, 12.0, 9.5)):
+                    mark.append(Prim(d=ellipse_d(cx + ox, oy + 1.8, rx_b, ry_b), fill="#DDD0BA", opacity=0.62))
+                    mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_b * 0.90, ry_b * 0.88), fill="#FAF6EE", opacity=0.88))
+                mark.append(Prim(d=f"{move(cx - 22, 153)} {quad(cx, 160, cx + 22, 153)} {line(cx + 19, 158)} {quad(cx, 163, cx - 19, 158)} Z", fill="#352233", opacity=0.16))
             if is_f:
                 eyes.extend(_eye(cx - 19, 112, 7.2, blush=(cx - 25, 128, 7.6)))
                 eyes.extend(_eye(cx + 19, 112, 7.2, blush=(cx + 25, 128, 7.6)))
-                # Slender vertical tapered muzzle + iconic Y-cleft camelid upper lip!
-                muzzle.append(Prim(d=f"{move(cx - 13, 122)} {cubic(cx - 17, 136, cx - 13, 154, cx, 156)} {cubic(cx + 13, 154, cx + 17, 136, cx + 13, 122)} {quad(cx, 118, cx - 13, 122)} Z", fill="#F7F1E7"))
+                # Slender vertical tapered muzzle + soft oat shadow + iconic Y-cleft camelid upper lip!
+                muzzle.append(Prim(d=f"{move(cx - 13, 122)} {cubic(cx - 17, 136, cx - 13, 154, cx, 156)} {cubic(cx + 13, 154, cx + 17, 136, cx + 13, 122)} {quad(cx, 118, cx - 13, 122)} Z", grad=lin_grad(cx - 13, 120, cx + 13, 156, "#FCF8F1", "#EFE5D5", "#DED0B8")))
                 muzzle.append(Prim(d=ellipse_d(cx - 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
                 muzzle.append(Prim(d=ellipse_d(cx + 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
         else:
-            # TRUE CAMELID PROFILE: cloud-wool crown -> concave nasal stop -> downward-angled tapered muzzle!
+            # TRUE CAMELID PROFILE: shaded cloud-wool crown -> concave nasal stop -> downward-angled tapered muzzle!
             ext = 56.0 if is_p else 46.0
             head.append(Prim(
                 d=f"{move(cx - 8, 72)} {cubic(cx + 16, 70, cx + 26, 86, cx + 28, 108)} {quad(cx + 38, 116, cx + ext, 128)} {cubic(cx + ext + 6, 136, cx + ext - 2, 150, cx + ext - 14, 151)} {cubic(cx + 30, 152, cx + 18, 159, cx - 4, 160)} {cubic(cx - 28, 159, cx - 34, 128, cx - 30, 96)} {cubic(cx - 28, 76, cx - 20, 72, cx - 8, 72)} Z",
                 grad=_head_grad(s, cx - 30, 72, cx + ext, 160),
             ))
-            # Fluffy cloud-wool crown & cheek ruff
+            # Fluffy cloud-wool crown & cheek ruff with oat shadow planes
             for ox, oy, rx, ry in ((-18, 76, 16, 14), (-2, 66, 20, 15), (14, 72, 15, 13), (-16, 114, 15, 18)):
-                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#FAF6EE"))
+                mark.append(Prim(d=ellipse_d(cx + ox, oy + 2.4, rx, ry), fill="#DDD0BA", opacity=0.76))
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx * 0.94, ry * 0.92), fill="#FAF6EE"))
             # Soft muzzle cream wash, slit nostril & Y-cleft lip at projecting tip!
             tip_x = cx + ext
-            muzzle.append(Prim(d=f"{move(tip_x - 24, 126)} {quad(tip_x - 6, 122, tip_x + 2, 130)} {cubic(tip_x + 4, 139, tip_x - 4, 149, tip_x - 16, 150)} {quad(tip_x - 28, 148, tip_x - 24, 126)} Z", fill="#F7F1E7", opacity=0.92))
+            muzzle.append(Prim(d=f"{move(tip_x - 24, 126)} {quad(tip_x - 6, 122, tip_x + 2, 130)} {cubic(tip_x + 4, 139, tip_x - 4, 149, tip_x - 16, 150)} {quad(tip_x - 28, 148, tip_x - 24, 126)} Z", grad=lin_grad(tip_x - 24, 124, tip_x + 2, 150, "#FCF8F1", "#EFE5D5", "#DDD0B8")))
             muzzle.append(Prim(d=tilted_ellipse_d(tip_x - 5.5, 131, 3.2, 1.6, 22), fill="#7A5A54"))
             if is_3q:
                 eyes.extend(_eye(cx - 1.0, 108, 7.2, blush=(cx - 9, 124, 7.4)))
