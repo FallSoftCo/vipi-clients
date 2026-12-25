@@ -6,6 +6,7 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
     case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el, cs, ro, ca, da, nb
     case sk, hr, sr, bg, sl, `is`, sq, fi, hu, et, lt, lv, sw
     case id, ms, vi, tl, af, az, eu, be, bs, mk, gl, ga, cy
+    case th, bn, ta, te, mr, gu, kn, ml, ka, ug, eo, ht, mt
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
@@ -29,7 +30,7 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         return GrammarLanguage(rawValue: base)
     }
 
-    public var isRTL: Bool { self == .ar || self == .he || self == .fa || self == .ur }
+    public var isRTL: Bool { self == .ar || self == .he || self == .fa || self == .ur || self == .ug }
 
     public var attribution: String {
         switch self {
@@ -38,8 +39,26 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi, .nl, .pl, .uk, .sv, .el, .cs, .ro, .ca, .da, .nb,
             .bg, .fi, .hu, .et, .lt, .lv, .id, .tl, .bs, .mk:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
-        case .ms, .vi, .eu, .gl:
+        case .ms, .vi, .eu, .gl, .eo:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .th:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT) · Vipi Thai RTGS Reading Lexicon (CC0-1.0 / Apache-2.0 / Unicode-3.0)"
+        case .bn, .te:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Tatoeba (CC BY 2.0 FR)"
+        case .ta, .ml:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT) · Tatoeba (CC BY 2.0 FR)"
+        case .mr:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · Tatoeba (CC BY 2.0 FR)"
+        case .gu, .kn:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR)"
+        case .ka:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Georgian-GLC (CC BY-SA 4.0) · FrequencyWords (MIT)"
+        case .ug:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Uyghur-UDT (CC BY-SA 4.0)"
+        case .ht:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UD_Haitian_Creole-Adolphe (CC BY-SA 4.0)"
+        case .mt:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Maltese-MUDT (CC BY-SA 4.0)"
         case .af:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · UD_Afrikaans-AfriBooms (CC BY-SA 4.0) · FrequencyWords (MIT)"
         case .az:
@@ -131,6 +150,19 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .gl: "galician-grammar-v1.sqlite"
         case .ga: "irish-grammar-v1.sqlite"
         case .cy: "welsh-grammar-v1.sqlite"
+        case .th: "thai-grammar-v1.sqlite"
+        case .bn: "bengali-grammar-v1.sqlite"
+        case .ta: "tamil-grammar-v1.sqlite"
+        case .te: "telugu-grammar-v1.sqlite"
+        case .mr: "marathi-grammar-v1.sqlite"
+        case .gu: "gujarati-grammar-v1.sqlite"
+        case .kn: "kannada-grammar-v1.sqlite"
+        case .ml: "malayalam-grammar-v1.sqlite"
+        case .ka: "georgian-grammar-v1.sqlite"
+        case .ug: "uyghur-grammar-v1.sqlite"
+        case .eo: "esperanto-grammar-v1.sqlite"
+        case .ht: "haitian-creole-grammar-v1.sqlite"
+        case .mt: "maltese-grammar-v1.sqlite"
         }
     }
 }

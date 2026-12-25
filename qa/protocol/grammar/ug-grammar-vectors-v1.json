@@ -1,0 +1,749 @@
+{
+  "schema": "vipi-ug-grammar-vectors-v1",
+  "language": "ug",
+  "vectors": [
+    {
+      "name": "ug_vowel_raising_six_cases",
+      "input": "بالىلار مەكتەپتە كىتابلىرىنى ئوقۇدى؛ دوستۇمنىڭ ئۆيى شەھەرنىڭ مەركىزىدە.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "vowel_raising_ug",
+        "vowel_raising_ug"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "بالىلار",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "بالا",
+          "pos": "noun",
+          "short_gloss": "infant",
+          "reading": "balilar"
+        },
+        {
+          "kind": "word",
+          "raw": "مەكتەپتە",
+          "start_utf16": 8,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "مەكتەپ",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": "mektepte"
+        },
+        {
+          "kind": "word",
+          "raw": "كىتابلىرىنى",
+          "start_utf16": 17,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "كىتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitablirini"
+        },
+        {
+          "kind": "word",
+          "raw": "ئوقۇدى",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ئوقۇماق",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "oqudi"
+        },
+        {
+          "kind": "punct",
+          "raw": "؛",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "دوستۇمنىڭ",
+          "start_utf16": 37,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "دوست",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "dostumning"
+        },
+        {
+          "kind": "word",
+          "raw": "ئۆيى",
+          "start_utf16": 47,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ئۆي",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "öyi"
+        },
+        {
+          "kind": "word",
+          "raw": "شەھەرنىڭ",
+          "start_utf16": 52,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "شەھەر",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "sheherning"
+        },
+        {
+          "kind": "word",
+          "raw": "مەركىزىدە",
+          "start_utf16": 61,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "مەركىزى",
+          "pos": "noun",
+          "short_gloss": "center",
+          "reading": "merkizide"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "ug_prog_wat_converb_light_verb",
+      "input": "مەن ھازىر ئۆيدە كىتاب ئوقۇۋاتىمەن؛ بۇ ئىشنى قىلالايمىز، بىللە كۆرۈپ باقايلى.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive_wat_ug",
+        "converb_light_verb_ug"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "مەن",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "مەن",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "men"
+        },
+        {
+          "kind": "word",
+          "raw": "ھازىر",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "ھازىر",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "hazir"
+        },
+        {
+          "kind": "word",
+          "raw": "ئۆيدە",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "ئۆي",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "öyde"
+        },
+        {
+          "kind": "word",
+          "raw": "كىتاب",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "كىتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitab"
+        },
+        {
+          "kind": "word",
+          "raw": "ئوقۇۋاتىمەن",
+          "start_utf16": 22,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "ئوقۇماق",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "oquwatimen"
+        },
+        {
+          "kind": "punct",
+          "raw": "؛",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "بۇ",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "بۇ",
+          "pos": "pron",
+          "short_gloss": "this",
+          "reading": "bu"
+        },
+        {
+          "kind": "word",
+          "raw": "ئىشنى",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "ئىش",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "ishni"
+        },
+        {
+          "kind": "word",
+          "raw": "قىلالايمىز",
+          "start_utf16": 44,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "قىل",
+          "pos": "verb",
+          "short_gloss": "qil",
+          "reading": "qilalaymiz"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 54,
+          "end_utf16": 55
+        },
+        {
+          "kind": "word",
+          "raw": "بىللە",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "بىللە",
+          "pos": "adv",
+          "short_gloss": "together",
+          "reading": "bille"
+        },
+        {
+          "kind": "word",
+          "raw": "كۆرۈپ",
+          "start_utf16": 62,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "كۆرمەك",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "körüp"
+        },
+        {
+          "kind": "word",
+          "raw": "باقايلى",
+          "start_utf16": 68,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "باقماق",
+          "pos": "verb",
+          "short_gloss": "look at",
+          "reading": "baqayli"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "ug_evidential_iken_postpositions",
+      "input": "ئىشتىن كېيىن دوستۇم بىلەن كەلدىم؛ يامغۇر يېغىپتۇ ۋە بۇ كىتاب بەك ياخشى ئىكەن.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ug:phr:bek_yaxshi"
+      ],
+      "constructions": [
+        "vowel_raising_ug",
+        "evidential_mirative_ug",
+        "evidential_mirative_ug"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ئىشتىن",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "ئىش",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "ishtin"
+        },
+        {
+          "kind": "word",
+          "raw": "كېيىن",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "كېيىن",
+          "pos": "prep",
+          "short_gloss": "after (+Abl)",
+          "reading": "këyin"
+        },
+        {
+          "kind": "word",
+          "raw": "دوستۇم",
+          "start_utf16": 13,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "دوست",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "dostum"
+        },
+        {
+          "kind": "word",
+          "raw": "بىلەن",
+          "start_utf16": 20,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "بىلەن",
+          "pos": "prep",
+          "short_gloss": "with · and",
+          "reading": "bilen"
+        },
+        {
+          "kind": "word",
+          "raw": "كەلدىم",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "كەل",
+          "pos": "verb",
+          "short_gloss": "kel",
+          "reading": "keldim"
+        },
+        {
+          "kind": "punct",
+          "raw": "؛",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "يامغۇر",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "يامغۇر",
+          "pos": "noun",
+          "short_gloss": "rain",
+          "reading": "yamghur"
+        },
+        {
+          "kind": "word",
+          "raw": "يېغىپتۇ",
+          "start_utf16": 41,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ياغماق",
+          "pos": "verb",
+          "short_gloss": "rain",
+          "reading": "yëghiptu"
+        },
+        {
+          "kind": "word",
+          "raw": "ۋە",
+          "start_utf16": 49,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ۋە",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "we"
+        },
+        {
+          "kind": "word",
+          "raw": "بۇ",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "بۇ",
+          "pos": "pron",
+          "short_gloss": "this",
+          "reading": "bu"
+        },
+        {
+          "kind": "word",
+          "raw": "كىتاب",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "كىتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitab"
+        },
+        {
+          "kind": "word",
+          "raw": "بەك",
+          "start_utf16": 61,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "بەك",
+          "pos": "adv",
+          "short_gloss": "very / super",
+          "reading": "bek"
+        },
+        {
+          "kind": "word",
+          "raw": "ياخشى",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "ياخشى",
+          "pos": "adj",
+          "short_gloss": "good / well / fine",
+          "reading": "yaxshi"
+        },
+        {
+          "kind": "word",
+          "raw": "ئىكەن",
+          "start_utf16": 71,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "ئىكەن",
+          "pos": "aux",
+          "short_gloss": "turns out to be! (evid.)",
+          "reading": "iken"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    },
+    {
+      "name": "ug_politeness_mu_emes_yoq",
+      "input": "چاي بارمۇ؟ مەنمۇ چاي ئىچىمەن، سىزچۇ؟ بۇ خىزمەت تەس ئەمەس.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "enclitic_mu_ug",
+        "enclitic_mu_ug"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "چاي",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "چاي",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": "chay"
+        },
+        {
+          "kind": "word",
+          "raw": "بارمۇ",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "بار",
+          "pos": "adj",
+          "short_gloss": "is there? (-مۇ Q)",
+          "reading": "barmu"
+        },
+        {
+          "kind": "punct",
+          "raw": "؟",
+          "start_utf16": 9,
+          "end_utf16": 10
+        },
+        {
+          "kind": "word",
+          "raw": "مەنمۇ",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "مەن",
+          "pos": "pron",
+          "short_gloss": "I too / me too (-مۇ)",
+          "reading": "menmu"
+        },
+        {
+          "kind": "word",
+          "raw": "چاي",
+          "start_utf16": 17,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "چاي",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": "chay"
+        },
+        {
+          "kind": "word",
+          "raw": "ئىچىمەن",
+          "start_utf16": 21,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "ئىچمەك",
+          "pos": "verb",
+          "short_gloss": "drink",
+          "reading": "ichimen"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 28,
+          "end_utf16": 29
+        },
+        {
+          "kind": "word",
+          "raw": "سىزچۇ",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "سىز",
+          "pos": "pron",
+          "short_gloss": "and you? (-چۇ!)",
+          "reading": "sizchu"
+        },
+        {
+          "kind": "punct",
+          "raw": "؟",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "بۇ",
+          "start_utf16": 37,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "بۇ",
+          "pos": "pron",
+          "short_gloss": "this",
+          "reading": "bu"
+        },
+        {
+          "kind": "word",
+          "raw": "خىزمەت",
+          "start_utf16": 40,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "خىزمەت",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "xizmet"
+        },
+        {
+          "kind": "word",
+          "raw": "تەس",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "تەس",
+          "pos": "adj",
+          "short_gloss": "arduous",
+          "reading": "tes"
+        },
+        {
+          "kind": "word",
+          "raw": "ئەمەس",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ئەمەس",
+          "pos": "aux",
+          "short_gloss": "is not",
+          "reading": "emes"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "ug_rtl_colloquial_chat_url",
+      "input": "ياخشىمۇسىز! ھەئە، بەك ياخشى، رەھمەت، ھېچقىسى يوق، خەير خوش https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ug:phr:hechqisi_yoq",
+        "ug:phr:yaxshimusiz",
+        "ug:phr:bek_yaxshi",
+        "ug:phr:xeyr_xosh",
+        "ug:phr:rehmet"
+      ],
+      "constructions": [
+        "enclitic_mu_ug"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ياخشىمۇسىز",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "ياخشىمۇسىز",
+          "pos": "intj",
+          "short_gloss": "hello! / how are you? (pol.)",
+          "reading": "yaxshimusiz"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "ھەئە",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "ھەئە",
+          "pos": "intj",
+          "short_gloss": "yes / yeah!",
+          "reading": "he'e"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "بەك",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "بەك",
+          "pos": "adv",
+          "short_gloss": "very / super",
+          "reading": "bek"
+        },
+        {
+          "kind": "word",
+          "raw": "ياخشى",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ياخشى",
+          "pos": "adj",
+          "short_gloss": "good / well / fine",
+          "reading": "yaxshi"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "رەھمەت",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "رەھمەت",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": "rehmet"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "ھېچقىسى",
+          "start_utf16": 37,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "ھېچقىسى",
+          "pos": "pron",
+          "short_gloss": "anything of it",
+          "reading": "hëchqisi"
+        },
+        {
+          "kind": "word",
+          "raw": "يوق",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "يوق",
+          "pos": "adj",
+          "short_gloss": "there is no",
+          "reading": "yoq"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 48,
+          "end_utf16": 49
+        },
+        {
+          "kind": "word",
+          "raw": "خەير",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "خەير",
+          "pos": "intj",
+          "short_gloss": "farewell / blessing",
+          "reading": "xeyr"
+        },
+        {
+          "kind": "word",
+          "raw": "خوش",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "خوش",
+          "pos": "intj",
+          "short_gloss": "bye / well!",
+          "reading": "xosh"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 59,
+          "end_utf16": 80
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 81,
+          "end_utf16": 85
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 86,
+          "end_utf16": 88
+        }
+      ]
+    }
+  ]
+}

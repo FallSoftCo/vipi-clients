@@ -1,0 +1,960 @@
+{
+  "schema": "vipi-gujarati-grammar-vectors-v1",
+  "language": "gu",
+  "vectors": [
+    {
+      "name": "gu_three_genders_o_i_u",
+      "input": "મારો નવો મિત્ર આવ્યો, આ નવી ચોપડી સારી છે અને મારું નવું ઘર મોટું છે.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "મારો",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "my (masc. sg.)",
+          "reading": "māro"
+        },
+        {
+          "kind": "word",
+          "raw": "નવો",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "નવું",
+          "pos": "adj",
+          "short_gloss": "new (m.sg)",
+          "reading": "navo"
+        },
+        {
+          "kind": "word",
+          "raw": "મિત્ર",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "મિત્ર",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "mitra"
+        },
+        {
+          "kind": "word",
+          "raw": "આવ્યો",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "આવવું",
+          "pos": "verb",
+          "short_gloss": "came (m.sg)",
+          "reading": "āvyo"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "આ",
+          "start_utf16": 22,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "આ",
+          "pos": "det",
+          "short_gloss": "this / these",
+          "reading": "ā"
+        },
+        {
+          "kind": "word",
+          "raw": "નવી",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "નવું",
+          "pos": "adj",
+          "short_gloss": "new (f.)",
+          "reading": "navī"
+        },
+        {
+          "kind": "word",
+          "raw": "ચોપડી",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "ચોપડી",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "cŏpṛī"
+        },
+        {
+          "kind": "word",
+          "raw": "સારી",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "સારું",
+          "pos": "adj",
+          "short_gloss": "good (fem.)",
+          "reading": "sārī"
+        },
+        {
+          "kind": "word",
+          "raw": "છે",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": "che"
+        },
+        {
+          "kind": "word",
+          "raw": "અને",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "અને",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ane"
+        },
+        {
+          "kind": "word",
+          "raw": "મારું",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "my (neut. sg.)",
+          "reading": "māruṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "નવું",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "નવું",
+          "pos": "adj",
+          "short_gloss": "new (n.sg)",
+          "reading": "navuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "ઘર",
+          "start_utf16": 57,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "ઘર",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "ghar"
+        },
+        {
+          "kind": "word",
+          "raw": "મોટું",
+          "start_utf16": 60,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "મોટું",
+          "pos": "adj",
+          "short_gloss": "big (n.sg)",
+          "reading": "moṭuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "છે",
+          "start_utf16": 66,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": "che"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "gu_ergative_e_object_agree",
+      "input": "મેં આજે સવારે ગરમ ચા પીધી અને છોકરીએ બધું કામ સમયસર કર્યું.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "ergative_e_agreement",
+        "attached_case_postposition",
+        "ergative_e_agreement"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "મેં",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "I (ergative)",
+          "reading": "meṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "આજે",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "આજે",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "āje"
+        },
+        {
+          "kind": "word",
+          "raw": "સવારે",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "સવારે",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": "savāre"
+        },
+        {
+          "kind": "word",
+          "raw": "ગરમ",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "ગરમ",
+          "pos": "adj",
+          "short_gloss": "hot",
+          "reading": "garam"
+        },
+        {
+          "kind": "word",
+          "raw": "ચા",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "ચા",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": "cā"
+        },
+        {
+          "kind": "word",
+          "raw": "પીધી",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "પીવું",
+          "pos": "verb",
+          "short_gloss": "drank (f.)",
+          "reading": "pīdhī"
+        },
+        {
+          "kind": "word",
+          "raw": "અને",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "અને",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ane"
+        },
+        {
+          "kind": "word",
+          "raw": "છોકરીએ",
+          "start_utf16": 30,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "છોકરી",
+          "pos": "noun",
+          "short_gloss": "girl",
+          "reading": "chokrīe"
+        },
+        {
+          "kind": "word",
+          "raw": "બધું",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "બધું",
+          "pos": "pron",
+          "short_gloss": "everything (n.sg)",
+          "reading": "badhuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "કામ",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "કામ",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kām"
+        },
+        {
+          "kind": "word",
+          "raw": "સમયસર",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "સમયસર",
+          "pos": "adv",
+          "short_gloss": "on time",
+          "reading": "samayasar"
+        },
+        {
+          "kind": "word",
+          "raw": "કર્યું",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "કરવું",
+          "pos": "verb",
+          "short_gloss": "did / made (n.sg)",
+          "reading": "karyuṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "gu_attached_cases_postp",
+      "input": "અમે ટ્રેનથી અમદાવાદમાં આવ્યા અને મારી પાસે તમારા માટે સારી ખબર છે.",
+      "register_status": "polite_tame",
+      "phrases": [],
+      "constructions": [
+        "attached_case_postposition",
+        "attached_case_postposition",
+        "relational_postposition",
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "અમે",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "અમે",
+          "pos": "pron",
+          "short_gloss": "we (exclusive: not you)",
+          "reading": "ame"
+        },
+        {
+          "kind": "word",
+          "raw": "ટ્રેનથી",
+          "start_utf16": 4,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ટ્રેન",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": "ṭrenthī"
+        },
+        {
+          "kind": "word",
+          "raw": "અમદાવાદમાં",
+          "start_utf16": 12,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "અમદાવાદ",
+          "pos": "propn",
+          "short_gloss": "Ahmedabad",
+          "reading": "amdāvādmāṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "આવ્યા",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "આવવું",
+          "pos": "verb",
+          "short_gloss": "came (m.pl/hon)",
+          "reading": "āvyā"
+        },
+        {
+          "kind": "word",
+          "raw": "અને",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "અને",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ane"
+        },
+        {
+          "kind": "word",
+          "raw": "મારી",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "my (fem.)",
+          "reading": "mārī"
+        },
+        {
+          "kind": "word",
+          "raw": "પાસે",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "પાસે",
+          "pos": "prep",
+          "short_gloss": "near / with (have)",
+          "reading": "pāse"
+        },
+        {
+          "kind": "word",
+          "raw": "તમારા",
+          "start_utf16": 43,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "તમે",
+          "pos": "pron",
+          "short_gloss": "your (polite, obl./m.pl)",
+          "reading": "tamārā"
+        },
+        {
+          "kind": "word",
+          "raw": "માટે",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "માટે",
+          "pos": "prep",
+          "short_gloss": "for",
+          "reading": "māṭe"
+        },
+        {
+          "kind": "word",
+          "raw": "સારી",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "સારું",
+          "pos": "adj",
+          "short_gloss": "good (fem.)",
+          "reading": "sārī"
+        },
+        {
+          "kind": "word",
+          "raw": "ખબર",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "ખબર",
+          "pos": "noun",
+          "short_gloss": "news",
+          "reading": "khabar"
+        },
+        {
+          "kind": "word",
+          "raw": "છે",
+          "start_utf16": 63,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": "che"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 65,
+          "end_utf16": 66
+        }
+      ]
+    },
+    {
+      "name": "gu_inclusive_apane_exclusive_ame",
+      "input": "આપણે આવતીકાલે સાથે મળીશું; ચાલો હવે આપણે બહાર જઈએ!",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "આપણે",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "આપણે",
+          "pos": "pron",
+          "short_gloss": "we (inclusive: you & I!)",
+          "reading": "āpṇe"
+        },
+        {
+          "kind": "word",
+          "raw": "આવતીકાલે",
+          "start_utf16": 5,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "આવતીકાલે",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "āvtīkāle"
+        },
+        {
+          "kind": "word",
+          "raw": "સાથે",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "સાથે",
+          "pos": "prep",
+          "short_gloss": "with / together",
+          "reading": "sāthe"
+        },
+        {
+          "kind": "word",
+          "raw": "મળીશું",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "મળવું",
+          "pos": "verb",
+          "short_gloss": "meet",
+          "reading": "maḷīśuṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "ચાલો",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ચાલવું",
+          "pos": "intj",
+          "short_gloss": "let’s go! / alright!",
+          "reading": "cālo"
+        },
+        {
+          "kind": "word",
+          "raw": "હવે",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "હવે",
+          "pos": "adv",
+          "short_gloss": "now / from now on",
+          "reading": "have"
+        },
+        {
+          "kind": "word",
+          "raw": "આપણે",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "આપણે",
+          "pos": "pron",
+          "short_gloss": "we (inclusive: you & I!)",
+          "reading": "āpṇe"
+        },
+        {
+          "kind": "word",
+          "raw": "બહાર",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "બહાર",
+          "pos": "adv",
+          "short_gloss": "outside",
+          "reading": "bahār"
+        },
+        {
+          "kind": "word",
+          "raw": "જઈએ",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "જવું",
+          "pos": "verb",
+          "short_gloss": "let’s go! / go (1pl)",
+          "reading": "jaīe"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 49,
+          "end_utf16": 50
+        }
+      ]
+    },
+    {
+      "name": "gu_aux_chu_nathi_passive_ay",
+      "input": "હું ગુજરાતી શીખું છું, મારી પાસે સમય નથી અને અહીં ગુજરાતી બોલાય છે.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "verb_auxiliary_chain",
+        "morphological_passive_ay",
+        "verb_auxiliary_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "હું",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "huṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "ગુજરાતી",
+          "start_utf16": 4,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ગુજરાતી",
+          "pos": "propn",
+          "short_gloss": "the Gujarati langu",
+          "reading": "gujrātī"
+        },
+        {
+          "kind": "word",
+          "raw": "શીખું",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "શીખવું",
+          "pos": "verb",
+          "short_gloss": "learn",
+          "reading": "śīkhuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "છું",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "chuṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "મારી",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "હું",
+          "pos": "pron",
+          "short_gloss": "my (fem.)",
+          "reading": "mārī"
+        },
+        {
+          "kind": "word",
+          "raw": "પાસે",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "પાસે",
+          "pos": "prep",
+          "short_gloss": "near / with (have)",
+          "reading": "pāse"
+        },
+        {
+          "kind": "word",
+          "raw": "સમય",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "સમય",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "samay"
+        },
+        {
+          "kind": "word",
+          "raw": "નથી",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "નથી",
+          "pos": "aux",
+          "short_gloss": "is/am/are not",
+          "reading": "nathī"
+        },
+        {
+          "kind": "word",
+          "raw": "અને",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "અને",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ane"
+        },
+        {
+          "kind": "word",
+          "raw": "અહીં",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "અહીં",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": "ahīṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "ગુજરાતી",
+          "start_utf16": 50,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "ગુજરાતી",
+          "pos": "propn",
+          "short_gloss": "the Gujarati langu",
+          "reading": "gujrātī"
+        },
+        {
+          "kind": "word",
+          "raw": "બોલાય",
+          "start_utf16": 58,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "બોલવું",
+          "pos": "verb",
+          "short_gloss": "is spoken / can be spoken",
+          "reading": "bolāy"
+        },
+        {
+          "kind": "word",
+          "raw": "છે",
+          "start_utf16": 64,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": "che"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 66,
+          "end_utf16": 67
+        }
+      ]
+    },
+    {
+      "name": "gu_spoken_chat_url",
+      "input": "કેમ છો? હા મજામાં છું ના ખૂબ આભાર કંઈ વાંધો નહીં સારું આવજો https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "gu:phr:kai_vandho_nahi",
+        "gu:phr:majama_chu",
+        "gu:phr:khub_abhar",
+        "gu:phr:kem_cho"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "કેમ",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "કેમ",
+          "pos": "adv",
+          "short_gloss": "how? · why?",
+          "reading": "kem"
+        },
+        {
+          "kind": "word",
+          "raw": "છો",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "are (તમે)",
+          "reading": "cho"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "હા",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "હા",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": "hā"
+        },
+        {
+          "kind": "word",
+          "raw": "મજામાં",
+          "start_utf16": 11,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "મજા",
+          "pos": "adv",
+          "short_gloss": "doing great! (‘in joy’)",
+          "reading": "majāmāṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "છું",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "છે",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "chuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "ના",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "ના",
+          "pos": "prep",
+          "short_gloss": "of / ’s (masc. pl./obl.)",
+          "reading": "nā"
+        },
+        {
+          "kind": "word",
+          "raw": "ખૂબ",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "ખૂબ",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": "khūb"
+        },
+        {
+          "kind": "word",
+          "raw": "આભાર",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "આભાર",
+          "pos": "noun",
+          "short_gloss": "thank you / gratitude",
+          "reading": "ābhār"
+        },
+        {
+          "kind": "word",
+          "raw": "કંઈ",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "કંઈ",
+          "pos": "pron",
+          "short_gloss": "anything / something",
+          "reading": "kaṁī"
+        },
+        {
+          "kind": "word",
+          "raw": "વાંધો",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "વાંધો",
+          "pos": "noun",
+          "short_gloss": "problem / objection (m.)",
+          "reading": "vāṁdho"
+        },
+        {
+          "kind": "word",
+          "raw": "નહીં",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "નહીં",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": "nahīṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "સારું",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "સારું",
+          "pos": "adj",
+          "short_gloss": "good / fine / okay (n.sg)",
+          "reading": "sāruṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "આવજો",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "આવવું",
+          "pos": "verb",
+          "short_gloss": "goodbye! (‘please come again’)",
+          "reading": "āvjo"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 60,
+          "end_utf16": 81
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 82,
+          "end_utf16": 84
+        }
+      ]
+    }
+  ]
+}

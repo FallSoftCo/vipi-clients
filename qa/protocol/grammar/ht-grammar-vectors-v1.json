@@ -1,0 +1,1095 @@
+{
+  "schema": "vipi-ht-grammar-vectors-v1",
+  "language": "ht",
+  "vectors": [
+    {
+      "name": "ht_tma_chains_te_ap_tap_pral_ta",
+      "input": "Yè mwen te ale, lè ou te rele a mwen t ap manje epi nou ta renmen bwè yon bon kafe.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tma_chain_ht",
+        "tma_chain_ht",
+        "postposed_determiner_ht",
+        "tma_chain_ht",
+        "tma_chain_ht"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Yè",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "yè",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mwen",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "mwen",
+          "pos": "pron",
+          "short_gloss": "I / me / my",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "te",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "aux",
+          "short_gloss": "PAST / ANT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ale",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ale",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "lè",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "lè",
+          "pos": "conj_sub",
+          "short_gloss": "when",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ou",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ou",
+          "pos": "pron",
+          "short_gloss": "you / your (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "te",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "aux",
+          "short_gloss": "PAST / ANT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rele",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "rele",
+          "pos": "verb",
+          "short_gloss": "be called",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 30,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (a)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mwen",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "mwen",
+          "pos": "pron",
+          "short_gloss": "I / me / my",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "t",
+          "start_utf16": 37,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "aux",
+          "short_gloss": "PAST / ANT (t)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ap",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "ap",
+          "pos": "aux",
+          "short_gloss": "PROG / FUT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "manje",
+          "start_utf16": 42,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "manje",
+          "pos": "verb",
+          "short_gloss": "eat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "epi",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "epi",
+          "pos": "conj",
+          "short_gloss": "and / then (clauses)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nou",
+          "start_utf16": 52,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "nou",
+          "pos": "pron",
+          "short_gloss": "we / us / our · yo",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ta",
+          "start_utf16": 56,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "ta",
+          "pos": "aux",
+          "short_gloss": "COND (would)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "renmen",
+          "start_utf16": 59,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "renmen",
+          "pos": "verb",
+          "short_gloss": "like",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bwè",
+          "start_utf16": 66,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "bwè",
+          "pos": "verb",
+          "short_gloss": "drink",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yon",
+          "start_utf16": 70,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "yon",
+          "pos": "det",
+          "short_gloss": "a / an (preposed indef.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bon",
+          "start_utf16": 74,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "bon",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kafe",
+          "start_utf16": 78,
+          "end_utf16": 82,
+          "resolved": true,
+          "lemma": "kafe",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 82,
+          "end_utf16": 83
+        }
+      ]
+    },
+    {
+      "name": "ht_postposed_det_allomorphy_yo",
+      "input": "Liv la sou tab la, kafe a cho, machin nan devan kay la epi timoun yo nan lekòl la.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "postposed_determiner_ht",
+        "postposed_determiner_ht",
+        "postposed_determiner_ht",
+        "postposed_determiner_ht",
+        "postposed_determiner_ht",
+        "postposed_determiner_ht",
+        "postposed_determiner_ht"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Liv",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "liv",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (la)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sou",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "sou",
+          "pos": "prep",
+          "short_gloss": "on / about",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tab",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "tab",
+          "pos": "noun",
+          "short_gloss": "table",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (la)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "kafe",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "kafe",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (a)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cho",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "cho",
+          "pos": "adj",
+          "short_gloss": "hot",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 29,
+          "end_utf16": 30
+        },
+        {
+          "kind": "word",
+          "raw": "machin",
+          "start_utf16": 31,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "machin",
+          "pos": "noun",
+          "short_gloss": "car",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nan",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (nasal nan!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "devan",
+          "start_utf16": 42,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "devan",
+          "pos": "prep",
+          "short_gloss": "in front of",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kay",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "kay",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (la)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "epi",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "epi",
+          "pos": "conj",
+          "short_gloss": "and / then (clauses)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "timoun",
+          "start_utf16": 59,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "timoun",
+          "pos": "noun",
+          "short_gloss": "child",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yo",
+          "start_utf16": 66,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "yo",
+          "pos": "det",
+          "short_gloss": "the (plural yo!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nan",
+          "start_utf16": 69,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "nan",
+          "pos": "prep",
+          "short_gloss": "in / at / to / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lekòl",
+          "start_utf16": 73,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "lekòl",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 79,
+          "end_utf16": 81,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (la)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 81,
+          "end_utf16": 82
+        }
+      ]
+    },
+    {
+      "name": "ht_predicate_cleft_final_ye",
+      "input": "Se kouri m ap kouri jodi a; kouman ou ye epi kote ou ye?",
+      "register_status": "standard",
+      "phrases": [
+        "ht:phr:kouman_ou_ye"
+      ],
+      "constructions": [
+        "predicate_cleft_ht",
+        "tma_chain_ht",
+        "postposed_determiner_ht",
+        "clause_final_ye_ht",
+        "clause_final_ye_ht"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Se",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "aux",
+          "short_gloss": "is / it is (copula & cleft)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kouri",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "kouri",
+          "pos": "verb",
+          "short_gloss": "run",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "m",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "mwen",
+          "pos": "pron",
+          "short_gloss": "I / me / my (cliti",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ap",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "ap",
+          "pos": "aux",
+          "short_gloss": "PROG / FUT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kouri",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "kouri",
+          "pos": "verb",
+          "short_gloss": "run",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jodi",
+          "start_utf16": 20,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "jodi",
+          "pos": "adv",
+          "short_gloss": "today (jodi a)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 25,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (a)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "kouman",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "kouman",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ou",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ou",
+          "pos": "pron",
+          "short_gloss": "you / your (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ye",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "ye",
+          "pos": "aux",
+          "short_gloss": "is / are (clause-final copula!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "epi",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "epi",
+          "pos": "conj",
+          "short_gloss": "and / then (clauses)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kote",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "kote",
+          "pos": "adv",
+          "short_gloss": "where?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ou",
+          "start_utf16": 50,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "ou",
+          "pos": "pron",
+          "short_gloss": "you / your (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ye",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "ye",
+          "pos": "aux",
+          "short_gloss": "is / are (clause-final copula!)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    },
+    {
+      "name": "ht_neg_pa_contractions_nan_prep",
+      "input": "Mwen pa konnen; li pa t vini nan maten an men nou p ap reta.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tma_chain_ht",
+        "postposed_determiner_ht",
+        "tma_chain_ht"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mwen",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "mwen",
+          "pos": "pron",
+          "short_gloss": "I / me / my",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pa",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "pa",
+          "pos": "part_neg",
+          "short_gloss": "not / don’t",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "konnen",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "konnen",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "li",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "li",
+          "pos": "pron",
+          "short_gloss": "he / she / it / hi",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pa",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "pa",
+          "pos": "part_neg",
+          "short_gloss": "not / don’t",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "t",
+          "start_utf16": 22,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "aux",
+          "short_gloss": "PAST / ANT (t)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vini",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "vini",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nan",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "nan",
+          "pos": "prep",
+          "short_gloss": "in / at / to / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "maten",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "maten",
+          "pos": "noun",
+          "short_gloss": "morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (an)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "men",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "men",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nou",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "nou",
+          "pos": "pron",
+          "short_gloss": "we / us / our · yo",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "p",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "pa",
+          "pos": "part_neg",
+          "short_gloss": "not (before ap!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ap",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ap",
+          "pos": "aux",
+          "short_gloss": "PROG / FUT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "reta",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "reta",
+          "pos": "noun",
+          "short_gloss": "late / delay",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "ht_colloquial_chat_url",
+      "input": "Sak pase? N ap boule! Wi, byen, mèsi anpil, pa gen pwoblèm, orevwa https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ht:phr:pa_gen_pwoblem",
+        "ht:phr:n_ap_boule",
+        "ht:phr:mesi_anpil",
+        "ht:phr:sak_pase",
+        "ht:phr:orevwa"
+      ],
+      "constructions": [
+        "tma_chain_ht"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Sak",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "sa",
+          "pos": "pron",
+          "short_gloss": "what / that which ",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pase",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "pase",
+          "pos": "prep",
+          "short_gloss": "than (comparison)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "N",
+          "start_utf16": 10,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "nou",
+          "pos": "pron",
+          "short_gloss": "we / you all (clit",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ap",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ap",
+          "pos": "aux",
+          "short_gloss": "PROG / FUT",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "boule",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "boule",
+          "pos": "verb",
+          "short_gloss": "burn",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "Wi",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "wi",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "byen",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "byen",
+          "pos": "adv",
+          "short_gloss": "well / good / fine",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "mèsi",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "mèsi",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "anpil",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "anpil",
+          "pos": "adv",
+          "short_gloss": "very / a lot / many",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 42,
+          "end_utf16": 43
+        },
+        {
+          "kind": "word",
+          "raw": "pa",
+          "start_utf16": 44,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "pa",
+          "pos": "part_neg",
+          "short_gloss": "not / don’t",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gen",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "gen",
+          "pos": "verb",
+          "short_gloss": "have · there is/are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pwoblèm",
+          "start_utf16": 51,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "pwoblèm",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 58,
+          "end_utf16": 59
+        },
+        {
+          "kind": "word",
+          "raw": "orevwa",
+          "start_utf16": 60,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "orevwa",
+          "pos": "intj",
+          "short_gloss": "goodbye!",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 67,
+          "end_utf16": 88
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 89,
+          "end_utf16": 93
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 94,
+          "end_utf16": 96
+        }
+      ]
+    }
+  ]
+}

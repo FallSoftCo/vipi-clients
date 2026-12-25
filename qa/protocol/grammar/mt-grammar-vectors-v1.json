@@ -1,0 +1,1001 @@
+{
+  "schema": "vipi-mt-grammar-vectors-v1",
+  "language": "mt",
+  "vectors": [
+    {
+      "name": "mt_sun_letter_assimilation_prep",
+      "input": "Ix-xemx tiddi fuq id-dar, ir-raġel jaqra il-ktieb u il-bieb tad-dar jinsab fil-belt.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "sun_letter_assimilation_mt",
+        "sun_letter_assimilation_mt",
+        "sun_letter_assimilation_mt",
+        "sun_letter_assimilation_mt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ix-",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (ix-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "xemx",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "xemx",
+          "pos": "noun",
+          "short_gloss": "sun",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tiddi",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "tiddi",
+          "pos": "verb",
+          "short_gloss": "tiddi",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fuq",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "fuq",
+          "pos": "prep",
+          "short_gloss": "on / above",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "id-",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (id-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dar",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "dar",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "ir-",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (ir-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "raġel",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "raġel",
+          "pos": "noun",
+          "short_gloss": "man",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jaqra",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "qara",
+          "pos": "verb",
+          "short_gloss": "he reads (q-r-j)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "il-",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (il-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ktieb",
+          "start_utf16": 44,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "ktieb",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "il-",
+          "start_utf16": 52,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (il-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bieb",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "bieb",
+          "pos": "noun",
+          "short_gloss": "door",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tad-",
+          "start_utf16": 60,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "ta'",
+          "pos": "prep",
+          "short_gloss": "of the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dar",
+          "start_utf16": 64,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "dar",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jinsab",
+          "start_utf16": 68,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "jinsab",
+          "pos": "verb",
+          "short_gloss": "jinsab",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fil-",
+          "start_utf16": 75,
+          "end_utf16": 79,
+          "resolved": true,
+          "lemma": "fi",
+          "pos": "prep",
+          "short_gloss": "in the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "belt",
+          "start_utf16": 79,
+          "end_utf16": 83,
+          "resolved": true,
+          "lemma": "belt",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 83,
+          "end_utf16": 84
+        }
+      ]
+    },
+    {
+      "name": "mt_circumfix_negation_ma_x",
+      "input": "Ma nafx fejn hu, m'iniex ċert u illum m'għandix ħin għax ma mortx ix-xogħol.",
+      "register_status": "standard",
+      "phrases": [
+        "mt:phr:ma_nafx"
+      ],
+      "constructions": [
+        "circumfix_negation_ma_x_mt",
+        "circumfix_negation_ma_x_mt",
+        "circumfix_negation_ma_x_mt",
+        "circumfix_negation_ma_x_mt",
+        "sun_letter_assimilation_mt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ma",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ma",
+          "pos": "part_neg",
+          "short_gloss": "not (ma … -x!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nafx",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "naf",
+          "pos": "verb",
+          "short_gloss": "not I know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fejn",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "fejn",
+          "pos": "adv",
+          "short_gloss": "where?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hu",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "hu",
+          "pos": "pron",
+          "short_gloss": "he / it (m.) / is",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "m'",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "ma",
+          "pos": "part_neg",
+          "short_gloss": "not (m’ … -x!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "iniex",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "jien",
+          "pos": "aux",
+          "short_gloss": "am not (-x)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ċert",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ċert",
+          "pos": "adj",
+          "short_gloss": "ċert",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 30,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "illum",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "illum",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "m'",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "ma",
+          "pos": "part_neg",
+          "short_gloss": "not (m’ … -x!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "għandix",
+          "start_utf16": 40,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "għandi",
+          "pos": "verb",
+          "short_gloss": "don’t have (-x)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ħin",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ħin",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "għax",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "għax",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ma",
+          "start_utf16": 57,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "ma",
+          "pos": "part_neg",
+          "short_gloss": "not (ma … -x!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mortx",
+          "start_utf16": 60,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "mar",
+          "pos": "verb",
+          "short_gloss": "not I/you went (m-",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ix-",
+          "start_utf16": 66,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (ix-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "xogħol",
+          "start_utf16": 69,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "xogħol",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "mt_dual_broken_plurals_roots",
+      "input": "Għaddew jumejn u sentejn; it-tifel kiteb ittra u il-ħbieb qraw kotba ġodda.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "dual_number_mt",
+        "dual_number_mt",
+        "sun_letter_assimilation_mt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Għaddew",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "għaddew",
+          "pos": "verb",
+          "short_gloss": "għaddew",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jumejn",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "jum",
+          "pos": "noun",
+          "short_gloss": "two days (dual)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 15,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sentejn",
+          "start_utf16": 17,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "sena",
+          "pos": "noun",
+          "short_gloss": "two years (dual)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "it-",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (it-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tifel",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "tifel",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kiteb",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "kiteb",
+          "pos": "verb",
+          "short_gloss": "he wrote (k-t-b)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ittra",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ittra",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 47,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "il-",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (il-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ħbieb",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "ħbieb",
+          "pos": "noun",
+          "short_gloss": "friends (broken pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qraw",
+          "start_utf16": 58,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "qara",
+          "pos": "verb",
+          "short_gloss": "they read (q-r-j)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kotba",
+          "start_utf16": 63,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "kotba",
+          "pos": "noun",
+          "short_gloss": "books (broken pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ġodda",
+          "start_utf16": 69,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "ġodda",
+          "pos": "adj",
+          "short_gloss": "ġodda",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 74,
+          "end_utf16": 75
+        }
+      ]
+    },
+    {
+      "name": "mt_enclitic_pronouns_qed_se",
+      "input": "Issa qed naħdem, għada se niġi; il-ħabib qalli kollox meta rajtu miegħek.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive_qed_mt",
+        "future_se_mt",
+        "enclitic_pronoun_mt",
+        "enclitic_pronoun_mt",
+        "enclitic_pronoun_mt"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Issa",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "issa",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qed",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "qed",
+          "pos": "aux",
+          "short_gloss": "progressive (right now!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "naħdem",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "ħadem",
+          "pos": "verb",
+          "short_gloss": "I work (ħ-d-m)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "għada",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "għada",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "aux",
+          "short_gloss": "will (future)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "niġi",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "ġie",
+          "pos": "verb",
+          "short_gloss": "I come",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "il-",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "il-",
+          "pos": "det",
+          "short_gloss": "the (il-)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ħabib",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "ħabib",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qalli",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "qal",
+          "pos": "verb",
+          "short_gloss": "he told me (qal + -li)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kollox",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "kollox",
+          "pos": "pron",
+          "short_gloss": "everything",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "meta",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "meta",
+          "pos": "conj_sub",
+          "short_gloss": "when",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rajtu",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "ra",
+          "pos": "verb",
+          "short_gloss": "I saw him/it (rajt + -u)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "miegħek",
+          "start_utf16": 65,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "ma'",
+          "pos": "prep",
+          "short_gloss": "with you (ma’ + -ek)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 72,
+          "end_utf16": 73
+        }
+      ]
+    },
+    {
+      "name": "mt_colloquial_chat_url",
+      "input": "Bonġu, kif int? Iva, tajjeb, mela grazzi ħafna, ta' xejn, ċaw https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "mt:phr:grazzi_hafna",
+        "mt:phr:kif_int",
+        "mt:phr:ta_xejn",
+        "mt:phr:bongu"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Bonġu",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "bonġu",
+          "pos": "intj",
+          "short_gloss": "good morning / hello!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "kif",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "kif",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "int",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "int",
+          "pos": "pron",
+          "short_gloss": "you (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "Iva",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "iva",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "tajjeb",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "tajjeb",
+          "pos": "adj",
+          "short_gloss": "good / well / fine",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "mela",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "mela",
+          "pos": "intj",
+          "short_gloss": "well then / of course!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "grazzi",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "grazzi",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ħafna",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ħafna",
+          "pos": "adv",
+          "short_gloss": "very / many / a lot",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 46,
+          "end_utf16": 47
+        },
+        {
+          "kind": "word",
+          "raw": "ta'",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ta'",
+          "pos": "prep",
+          "short_gloss": "of",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "xejn",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "xejn",
+          "pos": "pron",
+          "short_gloss": "nothing / anything · welcome!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 56,
+          "end_utf16": 57
+        },
+        {
+          "kind": "word",
+          "raw": "ċaw",
+          "start_utf16": 58,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "ċaw",
+          "pos": "intj",
+          "short_gloss": "bye / hi!",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 62,
+          "end_utf16": 83
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 84,
+          "end_utf16": 88
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 89,
+          "end_utf16": 91
+        }
+      ]
+    }
+  ]
+}

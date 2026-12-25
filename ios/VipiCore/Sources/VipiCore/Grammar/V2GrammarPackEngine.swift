@@ -253,6 +253,73 @@ final class V2GrammarPackHelper {
         return store.queryLex(sql, bindings: [norm], cacheKey: "w6:\(lang):\(closedFreqCap):\(norm)")
     }
 
+    func queryLexThai(_ surf: String) -> [GrammarLexRow] {
+        let usageOrder = hasUsageNotesColumn ? "CASE WHEN usage_notes != '' THEN 0 ELSE 1 END, " : ""
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf = ?
+            ORDER BY
+              \(usageOrder)CASE WHEN pos IN ('part','aux','prep','conj','conj_sub','pron','det','classifier') AND freq_rank <= 2000 THEN 0 ELSE 1 END,
+              freq_rank ASC
+            LIMIT 6
+            """
+        return store.queryLex(sql, bindings: [surf], cacheKey: "th:\(surf)")
+    }
+
+    func queryLexIndic(_ norm: String, closedFreqCap: Int = 1200) -> [GrammarLexRow] {
+        let cap = closedFreqCap >= 1500 ? 1500 : 1200
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY
+              CASE WHEN short_gloss LIKE 'letter %' OR short_gloss LIKE '% letter%' THEN 2 ELSE 0 END,
+              CASE WHEN pos IN ('prep','pron','conj','part','adv','det') AND freq_rank <= \(cap) THEN 0 ELSE 1 END,
+              freq_rank ASC
+            LIMIT 10
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "ind:\(lang):\(cap):\(norm)")
+    }
+
+    func queryLexWave7(_ norm: String, limit: Int = 8, matchTheLetter: Bool = true) -> [GrammarLexRow] {
+        let effLimit = limit >= 10 ? 10 : 8
+        let letterCond =
+            matchTheLetter
+            ? "short_gloss LIKE 'letter %' OR short_gloss LIKE 'The % letter%'"
+            : "short_gloss LIKE 'letter %'"
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY
+              CASE WHEN \(letterCond) THEN 2 ELSE 0 END,
+              freq_rank ASC
+            LIMIT \(effLimit)
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "w7:\(lang):\(effLimit):\(matchTheLetter):\(norm)")
+    }
+
+    func queryLexSimple(_ norm: String, limit: Int = 6) -> [GrammarLexRow] {
+        let effLimit = limit >= 8 ? 8 : 6
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY freq_rank ASC
+            LIMIT \(effLimit)
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "smp:\(lang):\(effLimit):\(norm)")
+    }
+
+    func loadSurfMinFreqRanks() -> [String: Int] {
+        var out: [String: Int] = [:]
+        out.reserveCapacity(4096)
+        store.db.forEachRow("SELECT surf, MIN(freq_rank) FROM lexicon GROUP BY surf") { stmt in
+            let s = GrammarSQLiteConnection.columnText(stmt, 0)
+            if !s.isEmpty {
+                out[s] = GrammarSQLiteConnection.columnInt(stmt, 1)
+            }
+        }
+        return out
+    }
+
     func loadSingleWordKnownRoots(includeInflectionLemmas: Bool = false) -> Set<String> {
         var out = Set<String>()
         out.reserveCapacity(4096)
@@ -571,6 +638,54 @@ final class V2GrammarPackHelper {
 
     static func scalarDropLast(_ text: String, _ k: Int) -> String {
         String(text.unicodeScalars.dropLast(k))
+    }
+
+    static func scalarDropFirst(_ text: String, _ k: Int) -> String {
+        String(text.unicodeScalars.dropFirst(k))
+    }
+
+    static func scalarHasPrefix(_ text: String, _ prefix: String) -> Bool {
+        let ts = text.unicodeScalars
+        let ps = prefix.unicodeScalars
+        guard ts.count >= ps.count else { return false }
+        return ts.prefix(ps.count).elementsEqual(ps)
+    }
+
+    static func scalarStripPrefix(_ text: String, _ prefix: String, minStemScalars: Int = 1) -> String? {
+        let ts = text.unicodeScalars
+        let ps = prefix.unicodeScalars
+        guard ts.count >= ps.count + minStemScalars, ts.prefix(ps.count).elementsEqual(ps) else {
+            return nil
+        }
+        return String(ts.dropFirst(ps.count))
+    }
+
+    static func scalarPrefix(_ text: String, _ k: Int) -> String {
+        String(text.unicodeScalars.prefix(k))
+    }
+
+    static func scalarSuffix(_ text: String, _ k: Int) -> String {
+        String(text.unicodeScalars.suffix(k))
+    }
+
+    static func scalarReplace(_ text: String, of target: String, with replacement: String) -> String {
+        let ts = Array(text.unicodeScalars)
+        let pat = Array(target.unicodeScalars)
+        guard !pat.isEmpty, ts.count >= pat.count else { return text }
+        let rep = Array(replacement.unicodeScalars)
+        var out: [Unicode.Scalar] = []
+        out.reserveCapacity(ts.count)
+        var i = 0
+        while i < ts.count {
+            if i + pat.count <= ts.count && ts[i..<(i + pat.count)].elementsEqual(pat) {
+                out.append(contentsOf: rep)
+                i += pat.count
+            } else {
+                out.append(ts[i])
+                i += 1
+            }
+        }
+        return String(String.UnicodeScalarView(out))
     }
 
     static func containsMatch(_ text: String, regex: NSRegularExpression) -> Bool {

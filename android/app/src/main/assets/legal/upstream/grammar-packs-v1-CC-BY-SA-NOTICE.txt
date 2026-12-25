@@ -1,7 +1,7 @@
 Vipi Offline Grammar Packs v1 — Upstream Data Attributions & Licenses
 ====================================================================
 
-All on-demand Vipi Offline Grammar SQLite packs (af, ar, az, be, bg, bs, ca, cs, cy, da, de, el, en, es, et, eu, fa, fi, fr, ga, gl, he, hi, hr, hu, id, is, it, ja, ko, lt, lv, mk, ms, nb, nl, pl, pt, ro, ru, sk, sl, sq, sr, sv, sw, tl, tr, uk, ur, vi, zh)
+All on-demand Vipi Offline Grammar SQLite packs (af, ar, az, be, bg, bn, bs, ca, cs, cy, da, de, el, en, eo, es, et, eu, fa, fi, fr, ga, gl, gu, he, hi, hr, ht, hu, id, is, it, ja, ka, kn, ko, lt, lv, mk, ml, mr, ms, mt, nb, nl, pl, pt, ro, ru, sk, sl, sq, sr, sv, sw, ta, te, th, tl, tr, ug, uk, ur, vi, zh)
 are strictly separate runtime data files (zero GPL, LGPL, or NC data).
 CC BY-SA runtime data files carry ShareAlike attribution below and inside the
 in-app 2x Grammar pane footer.
@@ -48,6 +48,14 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Bulgarian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Bulgarian/
    - UniMorph Bulgarian (unimorph/bul) (CC BY-SA 3.0) — https://github.com/unimorph/bul
    - HermitDave FrequencyWords 2018 (bg_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## BN — bengali-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR + MIT)
+   SHA-256 (raw):  4dab9835b01b1dd1d473b3b19021d0411783c90e9e0ed8925b7ec68daee3c2ba
+   SHA-256 (gzip): fc1345592087d21c46762b8fa49fc743c2f0b3c032d179fe214f25c0641dac7e
+   - Kaikki.org / English Wiktionary Bengali (CC BY-SA 4.0) — https://kaikki.org/dictionary/Bengali/
+   - UniMorph Bengali (unimorph/ben) (CC BY-SA 3.0) — https://github.com/unimorph/ben
+   - HermitDave FrequencyWords 2018 (bn_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Tatoeba Bengali Sentences (ben_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/ben/
 
 ## BS — bosnian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  6b1e18fbe2f0d19a0b814d5308b833b09451cdf65d511c020185d14a88c4f0b0
@@ -105,6 +113,13 @@ in-app 2x Grammar pane footer.
    - UniMorph English (unimorph/eng) (CC BY-SA 3.0) — https://github.com/unimorph/eng
    - HermitDave FrequencyWords 2018 (en_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## EO — esperanto-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
+   SHA-256 (raw):  89869ef9e468bd2fa5355ef5388042c664c188ffc8d8564de673fe713430b433
+   SHA-256 (gzip): 273ad4fb7af7724a8781231664b86ee579303b7a1e2623d71c31a0e84b331944
+   - Kaikki.org / English Wiktionary Esperanto (CC BY-SA 4.0) — https://kaikki.org/dictionary/Esperanto/
+   - HermitDave FrequencyWords 2018 (eo_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - UD_Esperanto-Prago (held-out benchmark only) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Esperanto-Prago
+
 ## ES — spanish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  e0d9d992bf75a704b847cd8ec0e680c8328cf711498e40fc062029f3a03dc21c
    SHA-256 (gzip): 116aa86b804f7ded64ef24e441b45c6a554e3fba4c34fc8c1a92599b4cf4a378
@@ -160,6 +175,13 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Galician (CC BY-SA 4.0) — https://kaikki.org/dictionary/Galician/
    - HermitDave FrequencyWords 2018 (gl_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## GU — gujarati-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR)
+   SHA-256 (raw):  9234dc8211c75f7ad73619e52a0c3e20955598d8d5ea6d2d564e5490cef54f8e
+   SHA-256 (gzip): 4f9e8bc2bfaa7b7a291c43b0b9ae4f92402b8644193f01e4c3a3e464af4756ed
+   - Kaikki.org / English Wiktionary Gujarati (CC BY-SA 4.0) — https://kaikki.org/dictionary/Gujarati/
+   - UniMorph Gujarati (unimorph/guj) (CC BY-SA 3.0) — https://github.com/unimorph/guj
+   - Tatoeba Gujarati Sentences (guj_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/guj/
+
 ## HE — hebrew-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 4.0 + MIT)
    SHA-256 (raw):  7daf3cecefc607cf12843c00a9659eb4add08bfacad01abe15208f73796e98f0
    SHA-256 (gzip): 254eeb5888a8565aee822ff41853cc61d450cf944892d56742dda6ac90794ac4
@@ -182,6 +204,13 @@ in-app 2x Grammar pane footer.
    - UniMorph Serbo-Croatian (unimorph/hbs) (CC BY-SA 3.0) — https://github.com/unimorph/hbs
    - UD_Croatian-SET train/dev morphological forms (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Croatian-SET
    - HermitDave FrequencyWords 2018 (hr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## HT — haitian-creole-grammar-v1.sqlite (CC BY-SA 4.0)
+   SHA-256 (raw):  fd0d6417f2edcab2cc3891f640ceb74674b3098f4ff180e8359c83335287a88e
+   SHA-256 (gzip): 10ff2071e95ee4edabc5d3dae2c3ef4d1f592b1bc8867f6b4acd561120f344d7
+   - Kaikki.org / English Wiktionary Haitian Creole (CC BY-SA 4.0) — https://kaikki.org/dictionary/Haitian%20Creole/
+   - UD_Haitian_Creole-Adolphe train/dev lexical forms (disjoint from Autogramm benchmark) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Haitian_Creole-Adolphe
+   - UD_Haitian_Creole-Autogramm (held-out benchmark only) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Haitian_Creole-Autogramm
 
 ## HU — hungarian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  b70ff3b1b85ee2cbe9ffa2eeca14c6e495b39695556e1c073f846480c0a929df
@@ -220,6 +249,20 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Japanese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Japanese/
    - HermitDave FrequencyWords 2018 (ja_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## KA — georgian-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
+   SHA-256 (raw):  c5df3ee8a6ddcb90e0bcdb57344809451178b33d3d6f89e1545e0d58e109fc77
+   SHA-256 (gzip): 9163c64a923be5b64a09031602bf9c34330e508cc7e13b4720771d4b505334d4
+   - Kaikki.org / English Wiktionary Georgian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Georgian/
+   - UD_Georgian-GLC train/dev morphological forms (disjoint from held-out test split) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Georgian-GLC
+   - HermitDave FrequencyWords 2018 (ka_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## KN — kannada-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR)
+   SHA-256 (raw):  11b5faf447bf0e4ef4500579f9350285936d2000123160a3aa1e121c6b9b0930
+   SHA-256 (gzip): 24c9777ee43ddfb7e51f8635b7d67edc3ae200e6fb5a560f98912b3bedbc48dd
+   - Kaikki.org / English Wiktionary Kannada (CC BY-SA 4.0) — https://kaikki.org/dictionary/Kannada/
+   - UniMorph Kannada (unimorph/kan) (CC BY-SA 3.0) — https://github.com/unimorph/kan
+   - Tatoeba Kannada Sentences (kan_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/kan/
+
 ## KO — korean-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  c6563ac37c94777173c7216b38004cbf94dffb731f1c1878d76eb045d3797ec9
    SHA-256 (gzip): f3d8f6c2a672e3374f538a2721d50213229f9bee7d5340f18a558bca0142ad15
@@ -248,11 +291,31 @@ in-app 2x Grammar pane footer.
    - UniMorph Macedonian (unimorph/mkd) (CC BY-SA 3.0) — https://github.com/unimorph/mkd
    - HermitDave FrequencyWords 2018 (mk_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## ML — malayalam-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY 2.0 FR + MIT)
+   SHA-256 (raw):  0374754c33d43f4e61aaf24e5340c1b9af2740e7244001e20209f9b80e39eade
+   SHA-256 (gzip): 7524b40b98e24a61c5eaf04230d41aba6bc18114f1f931c57b7e46c0977e6adb
+   - Kaikki.org / English Wiktionary Malayalam (CC BY-SA 4.0) — https://kaikki.org/dictionary/Malayalam/
+   - HermitDave FrequencyWords 2018 (ml_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Tatoeba Malayalam Sentences (mal_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/mal/
+
+## MR — marathi-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY 2.0 FR)
+   SHA-256 (raw):  eb2bf584eca7bb307f9c20a89a21674998a1014ce0386c4f68e5c58a004dc73e
+   SHA-256 (gzip): 448bc0d5844275b64a84ad696cfc848d5323a24f826b98ac003437d611928c5a
+   - Kaikki.org / English Wiktionary Marathi (CC BY-SA 4.0) — https://kaikki.org/dictionary/Marathi/
+   - Tatoeba Marathi Sentences (mar_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/mar/
+
 ## MS — malay-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
    SHA-256 (raw):  e1ae8271718a277dad4c30d01b9da29ec3e199f7919782383695d1f4e4a208ff
    SHA-256 (gzip): f5a7a9b9751dde86e6fc2970b113f8a14ec950dda6dfc686fc9aab3fcfb6efda
    - Kaikki.org / English Wiktionary Malay (CC BY-SA 4.0) — https://kaikki.org/dictionary/Malay/
    - HermitDave FrequencyWords 2018 (ms_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## MT — maltese-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0)
+   SHA-256 (raw):  5e386dcf430055fc28f77e7321c132e3adcdd28a6672ef63bd977f900615a741
+   SHA-256 (gzip): 00f73f0d2c9adc6620e3de7be8472983a1781e78245ebe2c307c7609522b15d5
+   - Kaikki.org / English Wiktionary Maltese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Maltese/
+   - UniMorph Maltese (unimorph/mlt) (CC BY-SA 3.0) — https://github.com/unimorph/mlt
+   - UD_Maltese-MUDT train/dev lexical forms (disjoint from held-out test split) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Maltese-MUDT
 
 ## NB — norwegian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  c3ec19a31cad53623aa60c3ef76356bc97684fb6ff0fc466a999e5af1a5ffec0
@@ -339,6 +402,28 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Swahili (CC BY-SA 4.0) — https://kaikki.org/dictionary/Swahili/
    - UniMorph Swahili Wiktionary Paradigms (unimorph/swc:swc) (CC BY-SA 3.0) — https://github.com/unimorph/swc
 
+## TA — tamil-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY 2.0 FR + MIT)
+   SHA-256 (raw):  7469289202ebb75d9824c4681e0c1827cfc1e6c5ecf293040b5dcb751ea49cbe
+   SHA-256 (gzip): 90f3cab00aec930e3d26a6ccc05685f653725311461f086bba8deb4ebe28279d
+   - Kaikki.org / English Wiktionary Tamil (CC BY-SA 4.0) — https://kaikki.org/dictionary/Tamil/
+   - HermitDave FrequencyWords 2018 (ta_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Tatoeba Tamil Sentences (tam_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/tam/
+
+## TE — telugu-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR + MIT)
+   SHA-256 (raw):  50a2a7b13d16daee9ae3e548891f2618062e85ce7a698ce172508e99498a45ba
+   SHA-256 (gzip): 673580de9019df114877ace1a1fbfc7e3c9c5e4ef2982cfbf9195cc41a2d551d
+   - Kaikki.org / English Wiktionary Telugu (CC BY-SA 4.0) — https://kaikki.org/dictionary/Telugu/
+   - UniMorph Telugu (unimorph/tel) (CC BY-SA 3.0) — https://github.com/unimorph/tel
+   - HermitDave FrequencyWords 2018 (te_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Tatoeba Telugu Sentences (tel_sentences.tsv.bz2) (CC BY 2.0 FR) — https://downloads.tatoeba.org/exports/per_language/tel/
+
+## TH — thai-grammar-v1.sqlite (CC BY-SA 4.0 + CC0-1.0 + Apache-2.0 + Unicode-3.0 + MIT)
+   SHA-256 (raw):  79d147a9e62ebcbe43063ec3923d98e05fa3526f8460b5aab0c26134c92bce7a
+   SHA-256 (gzip): f747ab1dd684e992b2da3b4ead36f86fea41f32a0158afb6f164cd8915a03341
+   - Kaikki.org / English Wiktionary Thai (incl. Royal Institute RTGS) (CC BY-SA 4.0) — https://kaikki.org/dictionary/Thai/
+   - HermitDave FrequencyWords 2018 (th_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Vipi Thai RTGS Reading Lexicon (thai2rom CC0-1.0/Apache-2.0 + PyThaiNLP words_th/tnc_freq CC0-1.0 + ICU Thai BreakIterator Unicode-3.0) (CC0-1.0 + Apache-2.0 + Unicode-3.0) — https://github.com/wannaphong/thai-romanization
+
 ## TL — tagalog-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  12bfb6f8aab061c504a99ccb97922014b9c58635a8abfe6302d45fc0a691151b
    SHA-256 (gzip): 9e96e1b9a2040e22442cac0c9c298db91ee7b8b5e803beea01ee883b069c3136
@@ -352,6 +437,12 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Turkish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Turkish/
    - UniMorph Turkish (unimorph/tur) (CC BY-SA 3.0) — https://github.com/unimorph/tur
    - HermitDave FrequencyWords 2018 (tr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## UG — uyghur-grammar-v1.sqlite (CC BY-SA 4.0)
+   SHA-256 (raw):  b2630412f8c87d6438338b1c67d713a8cecbfd53f4177d3d12d9e1ea3694b04b
+   SHA-256 (gzip): b831337d21d7448549454ce8ed1dcec1121e02ce504021c9ecb998c0dce25f87
+   - Kaikki.org / English Wiktionary Uyghur (CC BY-SA 4.0) — https://kaikki.org/dictionary/Uyghur/
+   - UD_Uyghur-UDT train/dev morphological forms (disjoint from held-out test split) (CC BY-SA 4.0) — https://github.com/UniversalDependencies/UD_Uyghur-UDT
 
 ## UK — ukrainian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  449d9c99d51e79825ad341fe2e7d0307e85e75d3343b74ef8746689ebdde1d89

@@ -1,0 +1,798 @@
+{
+  "schema": "vipi-kannada-grammar-vectors-v1",
+  "language": "kn",
+  "vectors": [
+    {
+      "name": "kn_seven_cases_plurals",
+      "input": "ನಾನು ಹೊಸ ಪುಸ್ತಕವನ್ನು ಓದಿದೆ; ನನ್ನ ಸ್ನೇಹಿತ ಈಗ ಮನೆಯಲ್ಲಿ ಇದ್ದಾನೆ.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "vibhakti_case_chain",
+        "tense_png_verb_chain",
+        "vibhakti_case_chain",
+        "tense_png_verb_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ನಾನು",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "nānu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಹೊಸ",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "ಹೊಸ",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "hosa"
+        },
+        {
+          "kind": "word",
+          "raw": "ಪುಸ್ತಕವನ್ನು",
+          "start_utf16": 9,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "ಪುಸ್ತಕ",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "pustakavannu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಓದಿದೆ",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ಓದು",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "ōdide"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "ನನ್ನ",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "my (gen.)",
+          "reading": "nanna"
+        },
+        {
+          "kind": "word",
+          "raw": "ಸ್ನೇಹಿತ",
+          "start_utf16": 33,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "ಸ್ನೇಹಿತ",
+          "pos": "noun",
+          "short_gloss": "a friend",
+          "reading": "snēhita"
+        },
+        {
+          "kind": "word",
+          "raw": "ಈಗ",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "ಈಗ",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "īga"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮನೆಯಲ್ಲಿ",
+          "start_utf16": 44,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "ಮನೆ",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "maneyalli"
+        },
+        {
+          "kind": "word",
+          "raw": "ಇದ್ದಾನೆ",
+          "start_utf16": 53,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "ಇರು",
+          "pos": "verb",
+          "short_gloss": "is (3sg.m)",
+          "reading": "iddāne"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "kn_tense_png_chains",
+      "input": "ನಾನು ಕನ್ನಡ ಕಲಿಯುತ್ತಿದ್ದೇನೆ, ನಿನ್ನೆ ಮೈಸೂರಿಗೆ ಹೋದೆವು ಮತ್ತು ನಾಳೆ ಬರುತ್ತೇನೆ.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tense_png_verb_chain",
+        "vibhakti_case_chain",
+        "tense_png_verb_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ನಾನು",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "nānu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಕನ್ನಡ",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "ಕನ್ನಡ",
+          "pos": "propn",
+          "short_gloss": "the Kannada langua",
+          "reading": "kannaḍa"
+        },
+        {
+          "kind": "word",
+          "raw": "ಕಲಿಯುತ್ತಿದ್ದೇನೆ",
+          "start_utf16": 11,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ಕಲಿಯು",
+          "pos": "verb",
+          "short_gloss": "learn",
+          "reading": "kaliyuttiddēne"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "ನಿನ್ನೆ",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ನಿನ್ನೆ",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "ninne"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮೈಸೂರಿಗೆ",
+          "start_utf16": 35,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "ಮೈಸೂರು",
+          "pos": "propn",
+          "short_gloss": "Mysore",
+          "reading": "maisūrige"
+        },
+        {
+          "kind": "word",
+          "raw": "ಹೋದೆವು",
+          "start_utf16": 44,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "ಹೋಗು",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "hōdevu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮತ್ತು",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ಮತ್ತು",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "mattu"
+        },
+        {
+          "kind": "word",
+          "raw": "ನಾಳೆ",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "ನಾಳೆ",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "nāḷe"
+        },
+        {
+          "kind": "word",
+          "raw": "ಬರುತ್ತೇನೆ",
+          "start_utf16": 62,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "ಬರು",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "baruttēne"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "kn_politeness_nivu_avaru",
+      "input": "ನೀವು ಹೇಗಿದ್ದೀರಿ? ದಯವಿಟ್ಟು ಒಳಗೆ ಬನ್ನಿ; ಅವರು ನಿನ್ನೆ ಬೆಂಗಳೂರಿನಿಂದ ಬಂದರು.",
+      "register_status": "polite_nivu",
+      "phrases": [
+        "kn:phr:hegiddiri"
+      ],
+      "constructions": [
+        "vibhakti_case_chain",
+        "tense_png_verb_chain",
+        "politeness_nivu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ನೀವು",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ನೀವು",
+          "pos": "pron",
+          "short_gloss": "you (polite / plural)",
+          "reading": "nīvu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಹೇಗಿದ್ದೀರಿ",
+          "start_utf16": 5,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "ಹೇಗಿರು",
+          "pos": "verb",
+          "short_gloss": "how are you? (polite)",
+          "reading": "hēgiddīri"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "ದಯವಿಟ್ಟು",
+          "start_utf16": 17,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "ದಯವಿಟ್ಟು",
+          "pos": "adv",
+          "short_gloss": "please / kindly",
+          "reading": "dayaviṭṭu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಒಳಗೆ",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "ಒಳಗೆ",
+          "pos": "adv",
+          "short_gloss": "inside",
+          "reading": "oḷage"
+        },
+        {
+          "kind": "word",
+          "raw": "ಬನ್ನಿ",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ಬರು",
+          "pos": "verb",
+          "short_gloss": "welcome! / please come",
+          "reading": "banni"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 36,
+          "end_utf16": 37
+        },
+        {
+          "kind": "word",
+          "raw": "ಅವರು",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ಅವರು",
+          "pos": "pron",
+          "short_gloss": "they / he-she (honorific)",
+          "reading": "avaru"
+        },
+        {
+          "kind": "word",
+          "raw": "ನಿನ್ನೆ",
+          "start_utf16": 43,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "ನಿನ್ನೆ",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "ninne"
+        },
+        {
+          "kind": "word",
+          "raw": "ಬೆಂಗಳೂರಿನಿಂದ",
+          "start_utf16": 50,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "ಬೆಂಗಳೂರು",
+          "pos": "propn",
+          "short_gloss": "Bengaluru",
+          "reading": "beṁgaḷūriniṁda"
+        },
+        {
+          "kind": "word",
+          "raw": "ಬಂದರು",
+          "start_utf16": 63,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "ಬರು",
+          "pos": "verb",
+          "short_gloss": "came (3pl/hon)",
+          "reading": "baṁdaru"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "kn_negation_illa_alla_bedi",
+      "input": "ಇದು ನನ್ನ ಪುಸ್ತಕ ಅಲ್ಲ, ನನಗೆ ಗೊತ್ತಿಲ್ಲ; ಚಿಂತೆ ಮಾಡಬೇಡಿ ನಾವು ಹೋಗೋಣ!",
+      "register_status": "standard",
+      "phrases": [
+        "kn:phr:nanage_gottilla",
+        "kn:phr:chinte_madabedi",
+        "kn:phr:navu_hogona"
+      ],
+      "constructions": [
+        "tense_png_verb_chain",
+        "tense_png_verb_chain",
+        "politeness_nivu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ಇದು",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ಇದು",
+          "pos": "pron",
+          "short_gloss": "this / it",
+          "reading": "idu"
+        },
+        {
+          "kind": "word",
+          "raw": "ನನ್ನ",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "my (gen.)",
+          "reading": "nanna"
+        },
+        {
+          "kind": "word",
+          "raw": "ಪುಸ್ತಕ",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "ಪುಸ್ತಕ",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "pustaka"
+        },
+        {
+          "kind": "word",
+          "raw": "ಅಲ್ಲ",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "ಅಲ್ಲ",
+          "pos": "part",
+          "short_gloss": "is NOT (equational neg.)",
+          "reading": "alla"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "ನನಗೆ",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "to me / I have-know",
+          "reading": "nanage"
+        },
+        {
+          "kind": "word",
+          "raw": "ಗೊತ್ತಿಲ್ಲ",
+          "start_utf16": 27,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ಗೊತ್ತು",
+          "pos": "verb",
+          "short_gloss": "don’t know (+ dat)",
+          "reading": "gottilla"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 36,
+          "end_utf16": 37
+        },
+        {
+          "kind": "word",
+          "raw": "ಚಿಂತೆ",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "ಚಿಂತೆ",
+          "pos": "noun",
+          "short_gloss": "worry",
+          "reading": "ciṁte"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮಾಡಬೇಡಿ",
+          "start_utf16": 44,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ಮಾಡು",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": "māḍabēḍi"
+        },
+        {
+          "kind": "word",
+          "raw": "ನಾವು",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ನಾವು",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": "nāvu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಹೋಗೋಣ",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "ಹೋಗು",
+          "pos": "verb",
+          "short_gloss": "let’s go!",
+          "reading": "hōgōṇa"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "kn_bengaluru_spoken_forms",
+      "input": "ನಾನು ಈಗ ಮನೇಲಿ ಇದ್ದೇನೆ, ಕೆಲಸ ಮಾಡ್ತೀನಿ ಆಮೇಲೆ ಬರ್ತೀನಿ ಊಟ ಆಯ್ತಾ?",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "kn:phr:oota_ayta"
+      ],
+      "constructions": [
+        "vibhakti_case_chain",
+        "tense_png_verb_chain",
+        "tense_png_verb_chain",
+        "tense_png_verb_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ನಾನು",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ನಾನು",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "nānu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಈಗ",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ಈಗ",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "īga"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮನೇಲಿ",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "ಮನೆ",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "manēli"
+        },
+        {
+          "kind": "word",
+          "raw": "ಇದ್ದೇನೆ",
+          "start_utf16": 14,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ಇರು",
+          "pos": "verb",
+          "short_gloss": "am (1sg)",
+          "reading": "iddēne"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "ಕೆಲಸ",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ಕೆಲಸ",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kelasa"
+        },
+        {
+          "kind": "word",
+          "raw": "ಮಾಡ್ತೀನಿ",
+          "start_utf16": 28,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ಮಾಡು",
+          "pos": "verb",
+          "short_gloss": "do / will do (spoken 1sg)",
+          "reading": "māḍtīni"
+        },
+        {
+          "kind": "word",
+          "raw": "ಆಮೇಲೆ",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ಆಮೇಲೆ",
+          "pos": "intj",
+          "short_gloss": "ಅದರ ನಂತರ",
+          "reading": "āmēle"
+        },
+        {
+          "kind": "word",
+          "raw": "ಬರ್ತೀನಿ",
+          "start_utf16": 43,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "ಬರು",
+          "pos": "verb",
+          "short_gloss": "come / coming (spoken 1sg)",
+          "reading": "bartīni"
+        },
+        {
+          "kind": "word",
+          "raw": "ಊಟ",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "ಊಟ",
+          "pos": "noun",
+          "short_gloss": "lunch",
+          "reading": "ūṭa"
+        },
+        {
+          "kind": "word",
+          "raw": "ಆಯ್ತಾ",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "ಆಗು",
+          "pos": "verb",
+          "short_gloss": "happened? / had (meal)?",
+          "reading": "āytā"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "kn_spoken_chat_url",
+      "input": "ನಮಸ್ಕಾರ! ಹೌದು ಇಲ್ಲ ಸರಿ ತುಂಬಾ ಧನ್ಯವಾದ ಚೆನ್ನಾಗಿದ್ದೇನೆ ಏನು ಪರವಾಗಿಲ್ಲ https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "tense_png_verb_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ನಮಸ್ಕಾರ",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ನಮಸ್ಕಾರ",
+          "pos": "intj",
+          "short_gloss": "hello / greetings",
+          "reading": "namaskāra"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "ಹೌದು",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "ಹೌದು",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": "haudu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಇಲ್ಲ",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "ಇಲ್ಲ",
+          "pos": "part",
+          "short_gloss": "no / is not / did not",
+          "reading": "illa"
+        },
+        {
+          "kind": "word",
+          "raw": "ಸರಿ",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ಸರಿ",
+          "pos": "intj",
+          "short_gloss": "okay / alright / right",
+          "reading": "sari"
+        },
+        {
+          "kind": "word",
+          "raw": "ತುಂಬಾ",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "ತುಂಬಾ",
+          "pos": "adv",
+          "short_gloss": "very / a lot",
+          "reading": "tuṁbā"
+        },
+        {
+          "kind": "word",
+          "raw": "ಧನ್ಯವಾದ",
+          "start_utf16": 29,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ಧನ್ಯವಾದ",
+          "pos": "noun",
+          "short_gloss": "thank you",
+          "reading": "dhanyavāda"
+        },
+        {
+          "kind": "word",
+          "raw": "ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+          "start_utf16": 37,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ಚೆನ್ನಾಗಿರು",
+          "pos": "verb",
+          "short_gloss": "I’m doing well!",
+          "reading": "cennāgiddēne"
+        },
+        {
+          "kind": "word",
+          "raw": "ಏನು",
+          "start_utf16": 52,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "ಏನು",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "ēnu"
+        },
+        {
+          "kind": "word",
+          "raw": "ಪರವಾಗಿಲ್ಲ",
+          "start_utf16": 56,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "ಪರವಾಗಿಲ್ಲ",
+          "pos": "intj",
+          "short_gloss": "no problem / it’s fine",
+          "reading": "paravāgilla"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 66,
+          "end_utf16": 87
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 88,
+          "end_utf16": 90
+        }
+      ]
+    }
+  ]
+}

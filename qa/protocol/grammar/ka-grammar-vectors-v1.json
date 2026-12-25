@@ -1,0 +1,760 @@
+{
+  "schema": "vipi-ka-grammar-vectors-v1",
+  "language": "ka",
+  "vectors": [
+    {
+      "name": "ka_split_ergative_aorist_vs_pres",
+      "input": "მეგობარმა წერილი დაწერა და გიორგიმ წიგნი წაიკითხა, მე კი დღეს ვმუშაობ.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "split_ergative_agent_ka",
+        "split_ergative_agent_ka"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "მეგობარმა",
+          "start_utf16": 0,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "მეგობარი",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "megobarma"
+        },
+        {
+          "kind": "word",
+          "raw": "წერილი",
+          "start_utf16": 10,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "წერილი",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": "cʼerili"
+        },
+        {
+          "kind": "word",
+          "raw": "დაწერა",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "დაწერს",
+          "pos": "verb",
+          "short_gloss": "s/he wrote (aorist)",
+          "reading": "dacʼera"
+        },
+        {
+          "kind": "word",
+          "raw": "და",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "და",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "გიორგიმ",
+          "start_utf16": 27,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "გიორგი",
+          "pos": "propn",
+          "short_gloss": "a male given name",
+          "reading": "giorgim"
+        },
+        {
+          "kind": "word",
+          "raw": "წიგნი",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "წიგნი",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "cʼigni"
+        },
+        {
+          "kind": "word",
+          "raw": "წაიკითხა",
+          "start_utf16": 41,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "კითხულობს",
+          "pos": "verb",
+          "short_gloss": "s/he read (aorist)",
+          "reading": "cʼaikʼitxa"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 49,
+          "end_utf16": 50
+        },
+        {
+          "kind": "word",
+          "raw": "მე",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "მე",
+          "pos": "pron",
+          "short_gloss": "I / me (Nom/Erg/Dat!)",
+          "reading": "me"
+        },
+        {
+          "kind": "word",
+          "raw": "კი",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "კი",
+          "pos": "part",
+          "short_gloss": "yes! · whereas / as for",
+          "reading": "kʼi"
+        },
+        {
+          "kind": "word",
+          "raw": "დღეს",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "დღეს",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "dġes"
+        },
+        {
+          "kind": "word",
+          "raw": "ვმუშაობ",
+          "start_utf16": 62,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "მუშაობს",
+          "pos": "verb",
+          "short_gloss": "I work",
+          "reading": "vmušaob"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 69,
+          "end_utf16": 70
+        }
+      ]
+    },
+    {
+      "name": "ka_seven_cases_fused_postpositions",
+      "input": "მეგობრის სახლი თბილისშია; დილით სახლიდან მატარებლით მეგობართან მივდივარ.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "fused_postposition_ka",
+        "enclitic_copula_a_ka",
+        "fused_postposition_ka",
+        "fused_postposition_ka"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "მეგობრის",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "მეგობარი",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "megobris"
+        },
+        {
+          "kind": "word",
+          "raw": "სახლი",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "სახლი",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "saxli"
+        },
+        {
+          "kind": "word",
+          "raw": "თბილისშია",
+          "start_utf16": 15,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "თბილისი",
+          "pos": "propn",
+          "short_gloss": "is in Tbilisi",
+          "reading": "tbilisšia"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "დილით",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "დილით",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": "dilit"
+        },
+        {
+          "kind": "word",
+          "raw": "სახლიდან",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "სახლი",
+          "pos": "noun",
+          "short_gloss": "from home",
+          "reading": "saxlidan"
+        },
+        {
+          "kind": "word",
+          "raw": "მატარებლით",
+          "start_utf16": 41,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "მატარებელი",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": "matʼareblit"
+        },
+        {
+          "kind": "word",
+          "raw": "მეგობართან",
+          "start_utf16": 52,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "მეგობარი",
+          "pos": "noun",
+          "short_gloss": "at friend",
+          "reading": "megobartan"
+        },
+        {
+          "kind": "word",
+          "raw": "მივდივარ",
+          "start_utf16": 63,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "მიდის",
+          "pos": "verb",
+          "short_gloss": "I am going (thither)",
+          "reading": "mivdivar"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "ka_dative_inversion_three_negators",
+      "input": "მე მყავს მეგობარი, მაქვს დრო და მიყვარს ყავა; დღეს ვერ მოვალ, მაგრამ ნუ ღელავ.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "dative_inversion_ka",
+        "dative_inversion_ka",
+        "dative_inversion_ka",
+        "three_way_negation_ka",
+        "three_way_negation_ka"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "მე",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "მე",
+          "pos": "pron",
+          "short_gloss": "I / me (Nom/Erg/Dat!)",
+          "reading": "me"
+        },
+        {
+          "kind": "word",
+          "raw": "მყავს",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "ჰყავს",
+          "pos": "verb",
+          "short_gloss": "I have (animate!)",
+          "reading": "mqʼavs"
+        },
+        {
+          "kind": "word",
+          "raw": "მეგობარი",
+          "start_utf16": 9,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "მეგობარი",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "megobari"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "მაქვს",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "აქვს",
+          "pos": "verb",
+          "short_gloss": "I have (inanimate!)",
+          "reading": "makvs"
+        },
+        {
+          "kind": "word",
+          "raw": "დრო",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "დრო",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "dro"
+        },
+        {
+          "kind": "word",
+          "raw": "და",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "და",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "მიყვარს",
+          "start_utf16": 32,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "უყვარს",
+          "pos": "verb",
+          "short_gloss": "I love (dat.-inv.!)",
+          "reading": "miqʼvars"
+        },
+        {
+          "kind": "word",
+          "raw": "ყავა",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "ყავა",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": "qʼava"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 44,
+          "end_utf16": 45
+        },
+        {
+          "kind": "word",
+          "raw": "დღეს",
+          "start_utf16": 46,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "დღეს",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "dġes"
+        },
+        {
+          "kind": "word",
+          "raw": "ვერ",
+          "start_utf16": 51,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ვერ",
+          "pos": "part",
+          "short_gloss": "cannot / unable to!",
+          "reading": "ver"
+        },
+        {
+          "kind": "word",
+          "raw": "მოვალ",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "მოდის",
+          "pos": "verb",
+          "short_gloss": "I will come",
+          "reading": "moval"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 60,
+          "end_utf16": 61
+        },
+        {
+          "kind": "word",
+          "raw": "მაგრამ",
+          "start_utf16": 62,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "მაგრამ",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "magram"
+        },
+        {
+          "kind": "word",
+          "raw": "ნუ",
+          "start_utf16": 69,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "ნუ",
+          "pos": "part",
+          "short_gloss": "don’t! (prohibitive)",
+          "reading": "nu"
+        },
+        {
+          "kind": "word",
+          "raw": "ღელავ",
+          "start_utf16": 72,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "ღელავს",
+          "pos": "verb",
+          "short_gloss": "you worry",
+          "reading": "ġelav"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 77,
+          "end_utf16": 78
+        }
+      ]
+    },
+    {
+      "name": "ka_enclitic_copula_evidential",
+      "input": "თბილისი ძალიან ლამაზი დედაქალაქია და თურმე სტუმარი უკვე მოსულა.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "enclitic_copula_a_ka"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "თბილისი",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "თბილისი",
+          "pos": "propn",
+          "short_gloss": "Tbilisi",
+          "reading": "tbilisi"
+        },
+        {
+          "kind": "word",
+          "raw": "ძალიან",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ძალიან",
+          "pos": "adv",
+          "short_gloss": "very",
+          "reading": "dzalian"
+        },
+        {
+          "kind": "word",
+          "raw": "ლამაზი",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ლამაზი",
+          "pos": "adj",
+          "short_gloss": "beautiful",
+          "reading": "lamazi"
+        },
+        {
+          "kind": "word",
+          "raw": "დედაქალაქია",
+          "start_utf16": 22,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "დედაქალაქი",
+          "pos": "noun",
+          "short_gloss": "is capital",
+          "reading": "dedakalakia"
+        },
+        {
+          "kind": "word",
+          "raw": "და",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "და",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "თურმე",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "თურმე",
+          "pos": "part",
+          "short_gloss": "apparently / turns out!",
+          "reading": "turme"
+        },
+        {
+          "kind": "word",
+          "raw": "სტუმარი",
+          "start_utf16": 43,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "სტუმარი",
+          "pos": "noun",
+          "short_gloss": "guest",
+          "reading": "stʼumari"
+        },
+        {
+          "kind": "word",
+          "raw": "უკვე",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "უკვე",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": "ukʼve"
+        },
+        {
+          "kind": "word",
+          "raw": "მოსულა",
+          "start_utf16": 56,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "მოდის",
+          "pos": "verb",
+          "short_gloss": "has apparently arrived!",
+          "reading": "mosula"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "ka_tbilisi_colloquial_chat_url",
+      "input": "გამარჯობა, მეგობარო! როგორ ხარ? კი, კარგი, დიდი მადლობა, არაფრის, ნახვამდის https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ka:phr:didi_madloba",
+        "ka:phr:gamarjoba",
+        "ka:phr:rogor_xar",
+        "ka:phr:naxvamdis",
+        "ka:phr:madloba",
+        "ka:phr:arapris"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "გამარჯობა",
+          "start_utf16": 0,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "გამარჯობა",
+          "pos": "intj",
+          "short_gloss": "hello!",
+          "reading": "gamarǰoba"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 9,
+          "end_utf16": 10
+        },
+        {
+          "kind": "word",
+          "raw": "მეგობარო",
+          "start_utf16": 11,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "მეგობარი",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "megobaro"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "როგორ",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "როგორ",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": "rogor"
+        },
+        {
+          "kind": "word",
+          "raw": "ხარ",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "არის",
+          "pos": "aux",
+          "short_gloss": "you are (2sg)",
+          "reading": "xar"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "კი",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "კი",
+          "pos": "part",
+          "short_gloss": "yes! · whereas / as for",
+          "reading": "kʼi"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "კარგი",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "კარგი",
+          "pos": "adj",
+          "short_gloss": "nice",
+          "reading": "kʼargi"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "დიდი",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "დიდი",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": "didi"
+        },
+        {
+          "kind": "word",
+          "raw": "მადლობა",
+          "start_utf16": 48,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "მადლობა",
+          "pos": "noun",
+          "short_gloss": "thank you!",
+          "reading": "madloba"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 55,
+          "end_utf16": 56
+        },
+        {
+          "kind": "word",
+          "raw": "არაფრის",
+          "start_utf16": 57,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "არაფერი",
+          "pos": "pron",
+          "short_gloss": "you’re welcome! (gen.)",
+          "reading": "arapris"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 64,
+          "end_utf16": 65
+        },
+        {
+          "kind": "word",
+          "raw": "ნახვამდის",
+          "start_utf16": 66,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "ნახვამდის",
+          "pos": "intj",
+          "short_gloss": "goodbye!",
+          "reading": "naxvamdis"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 76,
+          "end_utf16": 97
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 98,
+          "end_utf16": 102
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 103,
+          "end_utf16": 105
+        }
+      ]
+    }
+  ]
+}

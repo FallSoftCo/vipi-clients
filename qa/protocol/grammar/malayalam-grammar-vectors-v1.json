@@ -1,0 +1,827 @@
+{
+  "schema": "vipi-malayalam-grammar-vectors-v1",
+  "language": "ml",
+  "vectors": [
+    {
+      "name": "ml_zero_png_verb_agreement",
+      "input": "ഞാൻ ഇന്ന് പോകുന്നു, നീ നാളെ പോകും, അവൻ ഇന്നലെ വന്നു, അവളും വരും!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "chillu_consonant",
+        "zero_png_verb_agreement",
+        "zero_png_verb_agreement",
+        "chillu_consonant",
+        "zero_png_verb_agreement",
+        "zero_png_verb_agreement"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ഞാൻ",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ഞാൻ",
+          "pos": "pron",
+          "short_gloss": "I (chillu -ൻ!)",
+          "reading": "ñān"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇന്ന്",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "ഇന്ന്",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "inn"
+        },
+        {
+          "kind": "word",
+          "raw": "പോകുന്നു",
+          "start_utf16": 10,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "പോകുക",
+          "pos": "verb",
+          "short_gloss": "go / is going (0-PNG!)",
+          "reading": "pōkunnu"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "നീ",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "നീ",
+          "pos": "pron",
+          "short_gloss": "you (intimate sg.)",
+          "reading": "nī"
+        },
+        {
+          "kind": "word",
+          "raw": "നാളെ",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "നാളെ",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "nāḷe"
+        },
+        {
+          "kind": "word",
+          "raw": "പോകും",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "പോകുക",
+          "pos": "verb",
+          "short_gloss": "will go (all persons!)",
+          "reading": "pōkuṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "അവൻ",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "അവൻ",
+          "pos": "pron",
+          "short_gloss": "he (that man, chillu -ൻ)",
+          "reading": "avan"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇന്നലെ",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "ഇന്നലെ",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "innale"
+        },
+        {
+          "kind": "word",
+          "raw": "വന്നു",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "വരിക",
+          "pos": "verb",
+          "short_gloss": "came (all persons: 0-PNG!)",
+          "reading": "vannu"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 51,
+          "end_utf16": 52
+        },
+        {
+          "kind": "word",
+          "raw": "അവളും",
+          "start_utf16": 53,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "അവൾ",
+          "pos": "pron",
+          "short_gloss": "she (that woman, chillu -ൾ)",
+          "reading": "avaḷuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "വരും",
+          "start_utf16": 59,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "വരിക",
+          "pos": "verb",
+          "short_gloss": "will come (all persons!)",
+          "reading": "varuṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "ml_seven_cases_gemination_sandhi",
+      "input": "എന്റെ സുഹൃത്ത് ഇപ്പോൾ വീട്ടിൽ ഉണ്ട്; ഞങ്ങളുടെ നാട്ടിൽ വലിയ മരങ്ങൾ ഉണ്ട്.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "chillu_consonant",
+        "chillu_consonant",
+        "agglutinative_case_sandhi",
+        "chillu_consonant",
+        "agglutinative_case_sandhi",
+        "chillu_consonant",
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "എന്റെ",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "ഞാൻ",
+          "pos": "pron",
+          "short_gloss": "my / mine",
+          "reading": "enṟe"
+        },
+        {
+          "kind": "word",
+          "raw": "സുഹൃത്ത്",
+          "start_utf16": 6,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "സുഹൃത്ത്",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "suhr̥ttŭ"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇപ്പോൾ",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ഇപ്പോൾ",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "ippōḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "വീട്ടിൽ",
+          "start_utf16": 22,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "വീട്",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "vīṭṭil"
+        },
+        {
+          "kind": "word",
+          "raw": "ഉണ്ട്",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ഉണ്ട്",
+          "pos": "aux",
+          "short_gloss": "exists / there is / have",
+          "reading": "uṇṭ"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "ഞങ്ങളുടെ",
+          "start_utf16": 37,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "ഞങ്ങൾ",
+          "pos": "pron",
+          "short_gloss": "our (exclusive!)",
+          "reading": "ñaṅṅaḷuṭe"
+        },
+        {
+          "kind": "word",
+          "raw": "നാട്ടിൽ",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "നാട്",
+          "pos": "noun",
+          "short_gloss": "state",
+          "reading": "nāṭṭil"
+        },
+        {
+          "kind": "word",
+          "raw": "വലിയ",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "വലിയ",
+          "pos": "adj",
+          "short_gloss": "big / great",
+          "reading": "valiya"
+        },
+        {
+          "kind": "word",
+          "raw": "മരങ്ങൾ",
+          "start_utf16": 59,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "മരം",
+          "pos": "noun",
+          "short_gloss": "tree",
+          "reading": "maraṅṅaḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "ഉണ്ട്",
+          "start_utf16": 66,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "ഉണ്ട്",
+          "pos": "aux",
+          "short_gloss": "exists / there is / have",
+          "reading": "uṇṭ"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "ml_chillu_letters_coordination",
+      "input": "രാമനും സീതയും കൊച്ചിയിൽ പോയി; അവൻ അവളോട് സത്യം പറഞ്ഞു.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "chillu_consonant",
+        "agglutinative_case_sandhi",
+        "zero_png_verb_agreement",
+        "chillu_consonant",
+        "zero_png_verb_agreement"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "രാമനും",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "രാമൻ",
+          "pos": "propn",
+          "short_gloss": "Rama",
+          "reading": "rāmanuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "സീതയും",
+          "start_utf16": 7,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "സീത",
+          "pos": "propn",
+          "short_gloss": "Sita",
+          "reading": "sītayuṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "കൊച്ചിയിൽ",
+          "start_utf16": 14,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "കൊച്ചി",
+          "pos": "propn",
+          "short_gloss": "Kochi",
+          "reading": "kocciyil"
+        },
+        {
+          "kind": "word",
+          "raw": "പോയി",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "പോകുക",
+          "pos": "verb",
+          "short_gloss": "went (all persons: 0-PNG!)",
+          "reading": "pōyi"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 28,
+          "end_utf16": 29
+        },
+        {
+          "kind": "word",
+          "raw": "അവൻ",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "അവൻ",
+          "pos": "pron",
+          "short_gloss": "he (that man, chillu -ൻ)",
+          "reading": "avan"
+        },
+        {
+          "kind": "word",
+          "raw": "അവളോട്",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "അവൾ",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": "avaḷōṭ"
+        },
+        {
+          "kind": "word",
+          "raw": "സത്യം",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "സത്യം",
+          "pos": "noun",
+          "short_gloss": "truth",
+          "reading": "satyaṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "പറഞ്ഞു",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "പറയുക",
+          "pos": "verb",
+          "short_gloss": "said / told (0-PNG!)",
+          "reading": "paṟaññu"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "ml_copula_aanu_undu_illa_alla",
+      "input": "ഇത് വളരെ നല്ല പുസ്തകമാണ്, ഇത് ശരിയല്ല; എനിക്ക് ഇന്ന് സമയമില്ല.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ഇത്",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ഇത്",
+          "pos": "pron",
+          "short_gloss": "this / it",
+          "reading": "it"
+        },
+        {
+          "kind": "word",
+          "raw": "വളരെ",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "വളരെ",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": "vaḷare"
+        },
+        {
+          "kind": "word",
+          "raw": "നല്ല",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "നല്ല",
+          "pos": "adj",
+          "short_gloss": "good / nice",
+          "reading": "nalla"
+        },
+        {
+          "kind": "word",
+          "raw": "പുസ്തകമാണ്",
+          "start_utf16": 14,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "പുസ്തകം",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "pustakamāṇ"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "ഇത്",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ഇത്",
+          "pos": "pron",
+          "short_gloss": "this / it",
+          "reading": "it"
+        },
+        {
+          "kind": "word",
+          "raw": "ശരിയല്ല",
+          "start_utf16": 30,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ശരി",
+          "pos": "intj",
+          "short_gloss": "okay / alright / right",
+          "reading": "śariyalla"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "എനിക്ക്",
+          "start_utf16": 39,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ഞാൻ",
+          "pos": "pron",
+          "short_gloss": "to me / I have-feel",
+          "reading": "enikk"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇന്ന്",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "ഇന്ന്",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "inn"
+        },
+        {
+          "kind": "word",
+          "raw": "സമയമില്ല",
+          "start_utf16": 53,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "സമയം",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "samayamilla"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 61,
+          "end_utf16": 62
+        }
+      ]
+    },
+    {
+      "name": "ml_honorific_thankal_clusivity",
+      "input": "താങ്കളുടെ പേര് എന്താണ്? ദയവായി ഇരിക്കൂ, നമുക്ക് ഇപ്പോൾ ഒരുമിച്ച് പോകാം.",
+      "register_status": "formal_thankal",
+      "phrases": [
+        "ml:phr:dayavayi_irikku",
+        "ml:phr:peru_enthanu"
+      ],
+      "constructions": [
+        "chillu_consonant",
+        "zero_png_verb_agreement",
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "താങ്കളുടെ",
+          "start_utf16": 0,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "താങ്കൾ",
+          "pos": "pron",
+          "short_gloss": "your (formal hon.)",
+          "reading": "tāṅkaḷuṭe"
+        },
+        {
+          "kind": "word",
+          "raw": "പേര്",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "പേര്",
+          "pos": "noun",
+          "short_gloss": "name",
+          "reading": "pērŭ"
+        },
+        {
+          "kind": "word",
+          "raw": "എന്താണ്",
+          "start_utf16": 15,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "എന്ത്",
+          "pos": "pron",
+          "short_gloss": "what is (it)?",
+          "reading": "entāṇ"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "ദയവായി",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "ദയവായി",
+          "pos": "adv",
+          "short_gloss": "please / kindly",
+          "reading": "dayavāyi"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇരിക്കൂ",
+          "start_utf16": 31,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ഇരിക്കുക",
+          "pos": "verb",
+          "short_gloss": "please sit! (-ഊ)",
+          "reading": "irikkū"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "നമുക്ക്",
+          "start_utf16": 40,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "നമ്മൾ",
+          "pos": "pron",
+          "short_gloss": "to us / let’s! (incl.)",
+          "reading": "namukk"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇപ്പോൾ",
+          "start_utf16": 48,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ഇപ്പോൾ",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "ippōḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "ഒരുമിച്ച്",
+          "start_utf16": 55,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "ഒരുമിച്ച്",
+          "pos": "adv",
+          "short_gloss": "together",
+          "reading": "orumicc"
+        },
+        {
+          "kind": "word",
+          "raw": "പോകാം",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "പോകുക",
+          "pos": "verb",
+          "short_gloss": "let’s go! / can go",
+          "reading": "pōkāṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "ml_spoken_chat_url",
+      "input": "നമസ്കാരം! സുഖമാണോ? അതെ ഇല്ല ശരി വളരെ നന്ദി കുഴപ്പമില്ല എന്താ വിശേഷം https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ml:phr:entha_vishesham",
+        "ml:phr:valare_nandi",
+        "ml:phr:sukhamano"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "നമസ്കാരം",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "നമസ്കാരം",
+          "pos": "intj",
+          "short_gloss": "hello / greetings",
+          "reading": "namaskāraṁ"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "സുഖമാണോ",
+          "start_utf16": 10,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "സുഖം",
+          "pos": "noun",
+          "short_gloss": "how are you? (‘is it well?’)",
+          "reading": "sukhamāṇō"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "അതെ",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "അതെ",
+          "pos": "intj",
+          "short_gloss": "yes / that’s right",
+          "reading": "ate"
+        },
+        {
+          "kind": "word",
+          "raw": "ഇല്ല",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ഇല്ല",
+          "pos": "part",
+          "short_gloss": "no / is not / have not",
+          "reading": "illa"
+        },
+        {
+          "kind": "word",
+          "raw": "ശരി",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ശരി",
+          "pos": "intj",
+          "short_gloss": "okay / alright / right",
+          "reading": "śari"
+        },
+        {
+          "kind": "word",
+          "raw": "വളരെ",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "വളരെ",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": "vaḷare"
+        },
+        {
+          "kind": "word",
+          "raw": "നന്ദി",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "നന്ദി",
+          "pos": "noun",
+          "short_gloss": "thank you",
+          "reading": "nandi"
+        },
+        {
+          "kind": "word",
+          "raw": "കുഴപ്പമില്ല",
+          "start_utf16": 43,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "കുഴപ്പം",
+          "pos": "noun",
+          "short_gloss": "no problem / not bad!",
+          "reading": "kuḻappamilla"
+        },
+        {
+          "kind": "word",
+          "raw": "എന്താ",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "എന്ത്",
+          "pos": "pron",
+          "short_gloss": "what is it? (= എന്താണ്)",
+          "reading": "entā"
+        },
+        {
+          "kind": "word",
+          "raw": "വിശേഷം",
+          "start_utf16": 61,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "വിശേഷം",
+          "pos": "noun",
+          "short_gloss": "specialty",
+          "reading": "viśēṣaṁ"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 68,
+          "end_utf16": 89
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 90,
+          "end_utf16": 92
+        }
+      ]
+    }
+  ]
+}
