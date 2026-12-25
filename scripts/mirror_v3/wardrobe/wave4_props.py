@@ -323,6 +323,84 @@ def fit_boba_tea(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_umbrella(s: SpeciesSpec) -> SpeciesFit:
+    """#27 Walking Umbrella — scalloped forest-green dome canopy & curved varnished J-handle (0 strokes!)."""
+    hx, hy = hand_anchor(s)
+    is_v4 = s.species_id in V4_IDS
+    # Anchor curved J-handle cleanly at paw/wingtip height with breathing room past beaks & ears
+    ux = hx - (0.5 if is_v4 else -3.5)
+    uy = hy - (2.0 if is_v4 else 1.0)
+    # Generous overhead dome canopy keeping brass ferrule comfortably inside canvas
+    rim_y = max(56.0, min(s.head_top_y - 10.0, 92.0))
+    if s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant"):
+        rim_y = max(58.0, s.head_top_y - 13.0)
+    apex_y = max(25.0, rim_y - 31.0)
+    dcx = ux - 18.0  # shelters cleanly above the crown while shaft stays outboard
+    hw = 46.0
+    # Slight graceful lean on wooden shaft from paw straight up to apex ferrule
+    sw = 2.0
+    t_rim = (uy + 4.0 - rim_y) / max(1.0, (uy + 4.0) - (apex_y + 4.0))
+    rx_shaft = ux + (dcx - ux) * t_rim
+    shaft_d = (
+        f"{move(ux - sw, uy + 4.0)} {line(dcx - sw, apex_y + 4.0)} "
+        f"{line(dcx + sw, apex_y + 4.0)} {line(ux + sw, uy + 4.0)} Z"
+    )
+    # Curved varnished walnut J-handle (filled thick crescent ribbon — 0 strokes!)
+    j_outer = (
+        f"{move(ux - 2.3, uy + 3.0)} {line(ux - 2.3, uy + 14.0)} "
+        f"{cubic(ux - 2.3, uy + 24.5, ux + 13.5, uy + 24.5, ux + 13.5, uy + 13.0)} "
+        f"{line(ux + 9.2, uy + 13.0)} "
+        f"{cubic(ux + 9.2, uy + 19.8, ux + 2.1, uy + 19.8, ux + 2.1, uy + 14.0)} "
+        f"{line(ux + 2.1, uy + 3.0)} Z"
+    )
+    # Scalloped 4-gore dome canopy with sunlit top-left plane & deep underside interior shadow
+    sc_h = 5.8
+    xs = [dcx - hw, dcx - hw * 0.5, dcx, dcx + hw * 0.5, dcx + hw]
+    canopy_d = (
+        f"{move(xs[0], rim_y)} "
+        f"{cubic(xs[0] + 3.0, apex_y + 2.0, dcx - 16.0, apex_y, dcx, apex_y)} "
+        f"{cubic(dcx + 16.0, apex_y, xs[4] - 3.0, apex_y + 2.0, xs[4], rim_y)} "
+        f"{quad((xs[3] + xs[4]) * 0.5, rim_y - sc_h, xs[3], rim_y)} "
+        f"{quad((xs[2] + xs[3]) * 0.5, rim_y - sc_h, xs[2], rim_y)} "
+        f"{quad((xs[1] + xs[2]) * 0.5, rim_y - sc_h, xs[1], rim_y)} "
+        f"{quad((xs[0] + xs[1]) * 0.5, rim_y - sc_h, xs[0], rim_y)} Z"
+    )
+    under_d = f"{move(xs[0] + 1.5, rim_y - 0.8)} {quad(dcx, rim_y - 12.5, xs[4] - 1.5, rim_y - 0.8)} {quad(dcx, rim_y - 4.0, xs[0] + 1.5, rim_y - 0.8)} Z"
+    # Interior stretcher ribs converging concentrically onto brass runner collar
+    ry_col = rim_y - 1.5
+    ribs_d = " ".join(
+        f"{move(rx_shaft - 0.6, ry_col)} {line(rx_shaft + 0.6, ry_col)} {line(tx + 0.5, rim_y - 2.0)} {line(tx - 0.5, rim_y - 2.0)} Z"
+        for tx in (xs[1], xs[3])
+    )
+    gore_l = (
+        f"{move(dcx, apex_y)} {cubic(dcx - 11.0, apex_y + 2.0, xs[1] + 2.0, rim_y - 13.0, xs[1], rim_y)} "
+        f"{quad((xs[1] + xs[2]) * 0.5, rim_y - sc_h, xs[2], rim_y)} "
+        f"{cubic(dcx - 1.0, rim_y - 13.0, dcx - 2.0, apex_y + 7.0, dcx, apex_y)} Z"
+    )
+    gore_r = (
+        f"{move(dcx, apex_y)} {cubic(dcx + 2.0, apex_y + 7.0, dcx + 1.0, rim_y - 13.0, xs[2], rim_y)} "
+        f"{quad((xs[2] + xs[3]) * 0.5, rim_y - sc_h, xs[3], rim_y)} "
+        f"{cubic(xs[3] - 2.0, rim_y - 13.0, dcx + 11.0, apex_y + 2.0, dcx, apex_y)} Z"
+    )
+    hi_arc = f"{move(xs[0] + 7.0, rim_y - 10.0)} {cubic(xs[0] + 14.0, apex_y + 7.0, dcx - 12.0, apex_y + 3.5, dcx - 5.0, apex_y + 2.5)} {cubic(dcx - 13.0, apex_y + 6.5, xs[0] + 18.0, apex_y + 10.0, xs[0] + 10.5, rim_y - 10.0)} Z"
+    ferrule_d = f"{move(dcx - 2.4, apex_y + 1.5)} {line(dcx - 0.9, apex_y - 8.5)} {line(dcx + 0.9, apex_y - 8.5)} {line(dcx + 2.4, apex_y + 1.5)} Z"
+    tips_d = " ".join(ellipse_d(tx, rim_y, 1.4, 1.4) for tx in xs)
+    return SpeciesFit(paths=[
+        Prim(d=under_d, fill="#162F26"),
+        Prim(d=ribs_d, fill="#9A8352", opacity=0.55),
+        Prim(d=shaft_d, grad=lin_grad(ux - 2, uy, ux + 2, rim_y, "#8B573A", "#4F2D1D")),
+        Prim(d=j_outer, grad=lin_grad(ux - 3, uy + 4, ux + 14, uy + 23, "#9E6340", "#562F1E")),
+        Prim(d=rounded_rect_d(ux - 2.9, uy + 2.0, 5.8, 2.8, 1.0), fill="#E6C26E"),
+        Prim(d=rounded_rect_d(rx_shaft - 3.0, ry_col - 1.2, 6.0, 2.8, 1.0), fill="#E6C26E"),
+        Prim(d=canopy_d, grad=lin_grad(dcx - hw, apex_y, dcx + hw, rim_y, "#4C8C73", "#2E604E", "#1D4034")),
+        Prim(d=gore_l, fill="#589B80", opacity=0.45),
+        Prim(d=gore_r, fill="#1A3A2E", opacity=0.42),
+        Prim(d=hi_arc, fill="#E8F5EC", opacity=0.30),
+        Prim(d=ferrule_d, grad=lin_grad(dcx - 2, apex_y - 9, dcx + 2, apex_y, "#F6DA86", "#B08230")),
+        Prim(d=tips_d, fill="#E6C26E"),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
@@ -330,6 +408,7 @@ def build_wave4_props() -> list[PartDef]:
         ("acoustic_guitar", "Acoustic Guitar", "prop_hand", "torso", (156, 224), 160, "universal", fit_acoustic_guitar),
         ("film_camera", "Film Camera", "prop_hand", "torso", (132, 210), 160, "urban", fit_film_camera),
         ("boba_tea", "Boba Milk Tea", "prop_hand", "prop_right", (174, 216), 160, "urban", fit_boba_tea),
+        ("umbrella", "Walking Umbrella", "prop_hand", "prop_right", (174, 180), 160, "rural", fit_umbrella),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:

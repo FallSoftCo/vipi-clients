@@ -32,10 +32,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- CULTURAL & PROPS (Wave 4 #22..#28) ---
     parts.extend(build_wave4_props())
-    parts.append(PartDef("umbrella", "Paper Umbrella", "prop_hand", "prop_right", (174, 180), [
-        Prim(d=f"{move(174, 134)} {line(174, 218)}", stroke="#57392E", sw=3.0),
-        Prim(d=f"{move(132, 136)} {cubic(144, 96, 204, 96, 216, 136)} Z", grad=lin_grad(132, 98, 216, 136, "#D9785E", "#B84E3E")),
-    ], base_z=160, biome="rural"))
     parts.append(PartDef("canvas_tote", "Canvas Tote", "prop_hand", "prop_right", (178, 236), [
         Prim(d=f"{move(168, 220)} {cubic(168, 200, 188, 200, 188, 220)}", stroke="#8C7B68", sw=3.0),
         Prim(d=rounded_rect_d(162, 220, 32, 30, 4), fill="#EFE6D6"),
