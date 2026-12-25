@@ -1,0 +1,955 @@
+{
+  "schema_version": 1,
+  "protocol": "vipi-phase2-mebot-and-living-horizon-v1",
+  "constants": {
+    "tau_low_bp": 5500,
+    "tau_direct_bp": 7800,
+    "margin_delta_bp": 900,
+    "max_aliases": 200,
+    "max_frames": 100,
+    "max_typos": 100,
+    "max_undo_steps": 15,
+    "reflection_cooldown_ms": 604800000,
+    "horizon_height_0x_pt": 52,
+    "horizon_height_1x_calm_pt": 76,
+    "horizon_height_1x_live_pt": 116,
+    "horizon_stage_travel_pt": 240,
+    "horizon_snap_detent_bp": 3500,
+    "horizon_fling_velocity_pt_per_sec": 650,
+    "horizon_reduced_motion_fade_ms": 120,
+    "presence_geofence_dwell_ms": 180000
+  },
+  "default_contacts": [
+    { "id": "maya_c", "display_name": "Maya Chen", "handle": "maya_c", "trusted": true },
+    { "id": "maya_l", "display_name": "Maya Lin", "handle": "maya_l", "trusted": true },
+    { "id": "alex", "display_name": "Alex Rivera", "handle": "alex", "trusted": true },
+    { "id": "elena", "display_name": "Elena Vance", "handle": "elena", "trusted": true },
+    { "id": "stranger_req", "display_name": "Pending Guest", "handle": "guest99", "trusted": false }
+  ],
+  "single_turn_nlu_vectors": [
+    {
+      "name": "routine_downtime_12h_explicit",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Sleep 11pm to 7am",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "downtime",
+      "expected_start_min": 1380,
+      "expected_end_min": 420,
+      "expected_days_mask": 127
+    },
+    {
+      "name": "routine_downtime_bare_hours_inferred",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "quiet 11 to 7",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "downtime",
+      "expected_start_min": 1380,
+      "expected_end_min": 420
+    },
+    {
+      "name": "routine_focus_weekdays_shorthand",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Focus wkdays 9 to 5",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "focus",
+      "expected_start_min": 540,
+      "expected_end_min": 1020,
+      "expected_days_mask": 31,
+      "expected_typo_key": "wkdays",
+      "expected_typo_val": "weekdays"
+    },
+    {
+      "name": "routine_lunch_around_single_time",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Lunch around 12:30",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "lunch",
+      "expected_start_min": 750,
+      "expected_end_min": 810
+    },
+    {
+      "name": "noisy_channel_transposition_typo_downtiem",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "downtiem 10pm to 6am",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "downtime",
+      "expected_start_min": 1320,
+      "expected_end_min": 360,
+      "expected_typo_key": "downtiem",
+      "expected_typo_val": "downtime"
+    },
+    {
+      "name": "pause_routine_tonight",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Pause my routine tonight",
+      "expected_intent": "pause_routine",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_duration_min": 480
+    },
+    {
+      "name": "negation_scope_not_quiet_tonight_pauses_instead_of_setting",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "not quiet tonight",
+      "expected_intent": "pause_routine",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_duration_min": 480
+    },
+    {
+      "name": "negation_scope_stop_sharing_quiet_hours",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Stop sharing my quiet hours",
+      "expected_intent": "toggle_routine_sharing",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_enabled": false
+    },
+    {
+      "name": "enable_sharing_quiet_hours_idempotent_when_default_on",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Share my quiet hours",
+      "expected_intent": "toggle_routine_sharing",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_enabled": true
+    },
+    {
+      "name": "reenable_sharing_quiet_hours_mutates_when_opted_out",
+      "known_language": "en",
+      "target_language": "es",
+      "initial_routine_sharing_enabled": false,
+      "input": "Share my quiet hours",
+      "expected_intent": "toggle_routine_sharing",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_enabled": true
+    },
+    {
+      "name": "turn_off_message_previews",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Turn off message previews",
+      "expected_intent": "toggle_message_previews",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_enabled": false
+    },
+    {
+      "name": "dual_locale_spanish_code_switch_silencio",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "silencio 11 to 7",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "downtime",
+      "expected_start_min": 1380,
+      "expected_end_min": 420
+    },
+    {
+      "name": "dual_locale_japanese_code_switch_oyasumi",
+      "known_language": "en",
+      "target_language": "ja",
+      "input": "おやすみ 11pm to 7am",
+      "expected_intent": "set_routine_window",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_window_kind": "downtime",
+      "expected_start_min": 1380,
+      "expected_end_min": 420
+    },
+    {
+      "name": "dual_locale_arabic_my_sound",
+      "known_language": "en",
+      "target_language": "ar",
+      "input": "play صوتي",
+      "expected_intent": "manage_custom_sound",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_sound_action": "play"
+    },
+    {
+      "name": "entity_collision_two_mayas_blocks_mutation",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Mute Maya for 2 hours",
+      "expected_intent": "mute_contact",
+      "expected_state": "awaiting_slot",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_ambiguous_slot": "contact",
+      "expected_ambiguous_contacts": ["maya_c", "maya_l"]
+    },
+    {
+      "name": "exact_handle_disambiguates_maya",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Mute @maya_c for 2 hours",
+      "expected_intent": "mute_contact",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_contact_id": "maya_c",
+      "expected_duration_min": 120
+    },
+    {
+      "name": "unmute_exact_handle",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Unmute @alex",
+      "expected_intent": "mute_contact",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_contact_id": "alex",
+      "expected_enabled": false
+    },
+    {
+      "name": "ambiguous_meridiem_focus_7_to_9_requests_slot",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Focus 7 to 9",
+      "expected_intent": "set_routine_window",
+      "expected_state": "awaiting_slot",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_ambiguous_slot": "time_meridiem",
+      "expected_ambiguous_times": ["07:00-09:00", "19:00-21:00"]
+    },
+    {
+      "name": "margin_gate_bare_sound_triggers_disambiguation",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "sound",
+      "expected_intent": "manage_custom_sound",
+      "expected_state": "awaiting_disambiguation",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_disambiguation_options": ["manage_custom_sound", "mute_contact"]
+    },
+    {
+      "name": "tier_2_sheet_record_custom_sound",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Record my sound",
+      "expected_intent": "manage_custom_sound",
+      "expected_state": "executed",
+      "expected_tier": "tier_2_sheet",
+      "expected_sheet_id": "custom_sound_recorder",
+      "expected_mutated": false
+    },
+    {
+      "name": "destructive_delete_account_hard_auth_gate",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Delete my account",
+      "expected_intent": "open_delete_account_sheet",
+      "expected_state": "idle",
+      "expected_tier": "tier_2_sheet",
+      "expected_sheet_id": "delete_account",
+      "expected_requires_auth": true,
+      "expected_mutated": false
+    },
+    {
+      "name": "switch_practice_language_to_japanese",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Switch practice language to Japanese",
+      "expected_intent": "switch_practice_language",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_language_code": "ja"
+    },
+    {
+      "name": "language_lookup_how_do_i_say",
+      "known_language": "en",
+      "target_language": "ja",
+      "input": "How do I say good morning in Japanese?",
+      "expected_intent": "language_lookup",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_lookup_query": "good morning",
+      "expected_language_code": "ja"
+    },
+    {
+      "name": "checklist_command_with_typo",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "chekclist: milk, eggs, sourdough",
+      "expected_intent": "create_checklist",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_checklist_items": ["milk", "eggs", "sourdough"],
+      "expected_typo_key": "chekclist",
+      "expected_typo_val": "checklist"
+    },
+    {
+      "name": "reminder_command_with_shorthand",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "Remind me tmrw to water the ferns",
+      "expected_intent": "set_reminder",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_reminder_bucket": "tomorrow",
+      "expected_reminder_text": "water the ferns"
+    },
+    {
+      "name": "filter_journal_hashtag",
+      "known_language": "en",
+      "target_language": "ja",
+      "input": "Show #tokyo",
+      "expected_intent": "filter_journal",
+      "expected_state": "executed",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": false,
+      "expected_filter_tag": "#tokyo"
+    },
+    {
+      "name": "narrative_guard_past_tense_sleep_range_never_mutates_routine",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "couldn't sleep 11 to 7 last night, was exhausted",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": []
+    },
+    {
+      "name": "narrative_guard_braindump_extracts_checklist_and_reminder_chips",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "long flight home, exhausted. buy milk, eggs, oat milk tomorrow and ask @maya_c about saturday dinner",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": ["make_checklist", "remind_me"]
+    },
+    {
+      "name": "narrative_guard_pure_reflection_emits_zero_chips_silence",
+      "known_language": "en",
+      "target_language": "ja",
+      "input": "sat by the river watching the rain for twenty minutes, finally feeling calm",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": []
+    },
+    {
+      "name": "narrative_guard_delete_social_accounts_musing_never_opens_delete_sheet",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "thinking about whether to delete my old social accounts and quiet the noise",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": []
+    },
+    {
+      "name": "narrative_guard_contact_mention_offers_open_chat_chip_for_trusted_peer",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "coffee with @alex yesterday was wonderful",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": ["open_chat"]
+    },
+    {
+      "name": "narrative_guard_untrusted_request_peer_never_emits_open_chat_chip",
+      "known_language": "en",
+      "target_language": "es",
+      "input": "weird note from @guest99 yesterday",
+      "expected_intent": "journal_capture",
+      "expected_state": "idle",
+      "expected_tier": "tier_1_inline",
+      "expected_mutated": true,
+      "expected_narrative_captured": true,
+      "expected_cue_chip_kinds": []
+    }
+  ],
+  "multi_turn_adaptation_scenarios": [
+    {
+      "name": "explicit_alias_teach_recall_and_destructive_refusal",
+      "steps": [
+        {
+          "kind": "text",
+          "input": "when I say shh, mean pause my routine tonight",
+          "now_ms": 1000,
+          "expected_intent": "teach_alias",
+          "expected_state": "executed",
+          "expected_enabled": true
+        },
+        {
+          "kind": "text",
+          "input": "shh",
+          "now_ms": 2000,
+          "expected_intent": "pause_routine",
+          "expected_state": "executed",
+          "expected_mutated": true,
+          "expected_undo_depth": 1
+        },
+        {
+          "kind": "text",
+          "input": "when I say vanish, mean delete my account",
+          "now_ms": 3000,
+          "expected_intent": "teach_alias",
+          "expected_state": "idle",
+          "expected_enabled": false
+        },
+        {
+          "kind": "text",
+          "input": "vanish",
+          "now_ms": 4000,
+          "expected_intent": "journal_capture",
+          "expected_state": "idle",
+          "expected_requires_auth": false
+        }
+      ]
+    },
+    {
+      "name": "implicit_disambiguation_one_tap_confirm_and_undo_weight_decay",
+      "steps": [
+        {
+          "kind": "text",
+          "input": "sound",
+          "now_ms": 10000,
+          "expected_intent": "manage_custom_sound",
+          "expected_state": "awaiting_disambiguation"
+        },
+        {
+          "kind": "chip",
+          "chip_intent": "mute_contact",
+          "chip_contact_id": "alex",
+          "chip_duration_min": 60,
+          "now_ms": 11000,
+          "expected_intent": "mute_contact",
+          "expected_state": "executed",
+          "expected_mutated": true,
+          "expected_undo_depth": 1,
+          "expected_alias_count": 1
+        },
+        {
+          "kind": "text",
+          "input": "undo",
+          "now_ms": 12000,
+          "expected_intent": "undo_last",
+          "expected_state": "executed",
+          "expected_mutated": true,
+          "expected_undo_depth": 0,
+          "expected_alias_count": 0
+        }
+      ]
+    },
+    {
+      "name": "slot_generalized_frame_induction_standard_and_reversed_roles",
+      "steps": [
+        {
+          "kind": "text",
+          "input": "when I say 11-7 bed, mean sleep 11pm to 7am",
+          "now_ms": 20000,
+          "expected_intent": "teach_alias",
+          "expected_state": "executed",
+          "expected_frame_count": 1
+        },
+        {
+          "kind": "text",
+          "input": "12-8 bed",
+          "now_ms": 21000,
+          "expected_intent": "set_routine_window",
+          "expected_state": "executed",
+          "expected_start_min": 0,
+          "expected_end_min": 480
+        },
+        {
+          "kind": "text",
+          "input": "when I say until 7am from 11pm hush, mean sleep 11pm to 7am",
+          "now_ms": 22000,
+          "expected_intent": "teach_alias",
+          "expected_state": "executed",
+          "expected_frame_count": 2
+        },
+        {
+          "kind": "text",
+          "input": "until 8am from 1am hush",
+          "now_ms": 23000,
+          "expected_intent": "set_routine_window",
+          "expected_state": "executed",
+          "expected_start_min": 60,
+          "expected_end_min": 480
+        }
+      ]
+    },
+    {
+      "name": "implicit_confirm_ladder_promotion_and_contact_duration_frame",
+      "steps": [
+        {
+          "kind": "text",
+          "input": "sound",
+          "now_ms": 30000,
+          "expected_intent": "manage_custom_sound",
+          "expected_state": "awaiting_disambiguation"
+        },
+        {
+          "kind": "chip",
+          "chip_intent": "pause_routine",
+          "chip_duration_min": 120,
+          "now_ms": 31000,
+          "expected_intent": "pause_routine",
+          "expected_state": "executed",
+          "expected_alias_count": 1
+        },
+        {
+          "kind": "text",
+          "input": "when I say @alex hush 1h, mean mute @alex for 1 hour",
+          "now_ms": 32000,
+          "expected_intent": "teach_alias",
+          "expected_state": "executed",
+          "expected_frame_count": 1
+        },
+        {
+          "kind": "text",
+          "input": "@maya_c hush 3h",
+          "now_ms": 33000,
+          "expected_intent": "mute_contact",
+          "expected_state": "executed",
+          "expected_mutated": true
+        }
+      ]
+    }
+  ],
+  "notable_reflection_vectors": [
+    {
+      "name": "cold_reentry_friday_late_pauses_emits_weekend_split",
+      "is_cold_re_entry": true,
+      "is_in_downtime": false,
+      "is_guest_account": false,
+      "now_ms": 1700000000000,
+      "last_reflection_shown_at_ms": null,
+      "friday_late_pause_count_21d": 3,
+      "late_defer_by_peer": {},
+      "expected_kind": "weekend_routine_split",
+      "expected_intent": "set_routine_window"
+    },
+    {
+      "name": "suppressed_inside_7_day_cooldown",
+      "is_cold_re_entry": true,
+      "is_in_downtime": false,
+      "is_guest_account": false,
+      "now_ms": 1700200000000,
+      "last_reflection_shown_at_ms": 1700000000000,
+      "friday_late_pause_count_21d": 5,
+      "late_defer_by_peer": { "maya_c": 6 },
+      "expected_kind": null,
+      "expected_intent": null
+    },
+    {
+      "name": "suppressed_during_active_downtime_or_mid_session",
+      "is_cold_re_entry": false,
+      "is_in_downtime": true,
+      "is_guest_account": false,
+      "now_ms": 1701000000000,
+      "last_reflection_shown_at_ms": null,
+      "friday_late_pause_count_21d": 4,
+      "late_defer_by_peer": {},
+      "expected_kind": null,
+      "expected_intent": null
+    },
+    {
+      "name": "peer_late_defer_habit_after_cooldown_expires",
+      "is_cold_re_entry": true,
+      "is_in_downtime": false,
+      "is_guest_account": false,
+      "now_ms": 1700700000000,
+      "last_reflection_shown_at_ms": 1700000000000,
+      "friday_late_pause_count_21d": 1,
+      "late_defer_by_peer": { "maya_c": 4, "alex": 2 },
+      "expected_kind": "peer_default_quiet_etiquette",
+      "expected_peer_id": "maya_c",
+      "expected_intent": "set_contact_etiquette"
+    }
+  ],
+  "zero_separation_immersion_vectors": {
+    "required_day1_locales": [
+      "en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh", "ar", "hi", "ru", "tr", "sw"
+    ],
+    "literal_preservation_sample": "Met @maya_c in #tokyo at 11:00 PM – 7:00 AM via https://mambovipi.app/invite.",
+    "expected_protected_literals": [
+      "@maya_c",
+      "#tokyo",
+      "11:00 PM – 7:00 AM",
+      "https://mambovipi.app/invite"
+    ],
+    "chrome_render_cases": [
+      {
+        "key": "downtime_saved",
+        "known_language": "en",
+        "target_language": "ja",
+        "literal_arg": "11:00 PM – 7:00 AM",
+        "expected_immersed": "✓ おやすみ時間を 11:00 PM – 7:00 AM に設定",
+        "expected_held_reveal": "✓ Downtime set to 11:00 PM – 7:00 AM"
+      },
+      {
+        "key": "downtime_saved",
+        "known_language": "en",
+        "target_language": "ar",
+        "literal_arg": "11:00 PM – 7:00 AM",
+        "expected_immersed": "✓ تم ضبط وقت الهدوء على 11:00 PM – 7:00 AM",
+        "expected_held_reveal": "✓ Downtime set to 11:00 PM – 7:00 AM"
+      },
+      {
+        "key": "make_checklist",
+        "known_language": "en",
+        "target_language": "sw",
+        "literal_arg": null,
+        "expected_immersed": "Tengeneza orodha",
+        "expected_held_reveal": "Make checklist"
+      }
+    ]
+  },
+  "living_horizon_vectors": {
+    "scroll_and_detent_cases": [
+      {
+        "name": "cold_launch_empty_day_serene_sky",
+        "around_peers": 0,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "initial",
+        "expected_stage": "1x",
+        "expected_height_pt": 76,
+        "expected_calm_sky": true,
+        "expected_duration_ms": 320,
+        "expected_motion_mode": "spring"
+      },
+      {
+        "name": "cold_launch_live_peers_peeking_sky",
+        "around_peers": 2,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "initial",
+        "expected_stage": "1x",
+        "expected_height_pt": 116,
+        "expected_calm_sky": false,
+        "expected_duration_ms": 320,
+        "expected_motion_mode": "spring"
+      },
+      {
+        "name": "deep_river_scroll_compacts_to_0x_52pt",
+        "around_peers": 2,
+        "active_ritual": true,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "scroll",
+        "scroll_offset_pt": 140,
+        "expected_stage": "0x",
+        "expected_height_pt": 52,
+        "expected_haptic": false
+      },
+      {
+        "name": "pull_below_35_percent_snaps_back_to_1x_without_haptic",
+        "around_peers": 1,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "pull_release",
+        "pull_distance_pt": 80,
+        "fling_velocity_pt_s": 180,
+        "started_at_top": true,
+        "expected_stage": "1x",
+        "expected_height_pt": 116,
+        "expected_haptic": false
+      },
+      {
+        "name": "pull_at_35_percent_detent_snaps_to_2x_with_haptic",
+        "around_peers": 1,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "pull_release",
+        "pull_distance_pt": 84,
+        "fling_velocity_pt_s": 120,
+        "started_at_top": true,
+        "expected_stage": "2x",
+        "expected_height_pt": 356,
+        "expected_haptic": true,
+        "expected_duration_ms": 320,
+        "expected_motion_mode": "spring"
+      },
+      {
+        "name": "fast_fling_above_10_percent_snaps_to_2x",
+        "around_peers": 1,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "pull_release",
+        "pull_distance_pt": 36,
+        "fling_velocity_pt_s": 760,
+        "started_at_top": true,
+        "expected_stage": "2x",
+        "expected_height_pt": 356,
+        "expected_haptic": true
+      },
+      {
+        "name": "momentum_carryover_from_deep_scroll_blocked_from_accidental_2x",
+        "around_peers": 2,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": false,
+        "action": "pull_release",
+        "pull_distance_pt": 110,
+        "fling_velocity_pt_s": 950,
+        "started_at_top": false,
+        "expected_stage": "1x",
+        "expected_height_pt": 116,
+        "expected_haptic": false
+      },
+      {
+        "name": "reduce_motion_uses_120ms_fade_and_suppresses_bounce_haptic",
+        "around_peers": 2,
+        "active_ritual": false,
+        "untried_drops": 0,
+        "commute_delay_min": 0,
+        "reduce_motion": true,
+        "action": "pull_release",
+        "pull_distance_pt": 96,
+        "fling_velocity_pt_s": 200,
+        "started_at_top": true,
+        "expected_stage": "2x",
+        "expected_height_pt": 356,
+        "expected_haptic": false,
+        "expected_duration_ms": 120,
+        "expected_motion_mode": "reduced_fade"
+      }
+    ],
+    "scroll_offset_preservation_scenarios": [
+      {
+        "name": "mid_scroll_40pt_tap_unfold_and_collapse_restores_exact_40pt_at_1x",
+        "initial_scroll_pt": 40,
+        "expected_pre_tap_stage": "1x",
+        "expected_expanded_stage": "2x",
+        "expected_restored_stage": "1x",
+        "expected_restored_scroll_pt": 40
+      },
+      {
+        "name": "deep_scroll_420pt_tap_0x_bar_and_collapse_restores_exact_420pt_at_0x",
+        "initial_scroll_pt": 420,
+        "expected_pre_tap_stage": "0x",
+        "expected_expanded_stage": "2x",
+        "expected_restored_stage": "0x",
+        "expected_restored_scroll_pt": 420
+      }
+    ],
+    "touch_axis_cases": [
+      {
+        "name": "ltr_leading_edge_20pt_yields_to_navigation_pop",
+        "start_x_pt": 14,
+        "viewport_width_pt": 375,
+        "dx_pt": 60,
+        "dy_pt": 5,
+        "settled_offset_pt": 0,
+        "rtl": false,
+        "expected_owner": "system_back_edge"
+      },
+      {
+        "name": "rtl_arabic_trailing_right_edge_20pt_yields_to_navigation_pop",
+        "start_x_pt": 362,
+        "viewport_width_pt": 375,
+        "dx_pt": -60,
+        "dy_pt": 5,
+        "settled_offset_pt": 0,
+        "rtl": true,
+        "expected_owner": "system_back_edge"
+      },
+      {
+        "name": "horizontal_row_swipe_locks_out_vertical_horizon",
+        "start_x_pt": 140,
+        "viewport_width_pt": 375,
+        "dx_pt": -84,
+        "dy_pt": 20,
+        "settled_offset_pt": 0,
+        "rtl": false,
+        "expected_owner": "horizontal_row_swipe"
+      },
+      {
+        "name": "diagonal_vertical_pull_yields_swipe_row_to_horizon_overscroll",
+        "start_x_pt": 160,
+        "viewport_width_pt": 375,
+        "dx_pt": 24,
+        "dy_pt": 38,
+        "settled_offset_pt": 0,
+        "rtl": false,
+        "expected_owner": "vertical_river_or_horizon"
+      }
+    ],
+    "omnibar_routing_cases": [
+      {
+        "name": "atlas_button_opens_capability_atlas",
+        "input": "",
+        "atlas_tapped": true,
+        "expected_route": "open_capability_atlas",
+        "expected_is_e2ee": true
+      },
+      {
+        "name": "wayfinder_prefix_routes_to_non_e2ee_local_service",
+        "input": "wayfind Haneda Terminal 3",
+        "atlas_tapped": false,
+        "expected_route": "route_wayfinder",
+        "expected_is_e2ee": false
+      },
+      {
+        "name": "exact_handle_jumps_to_peer",
+        "input": "@maya_c",
+        "atlas_tapped": false,
+        "expected_route": "filter_or_open_peer",
+        "expected_peer_id": "maya_c",
+        "expected_is_e2ee": true
+      },
+      {
+        "name": "high_confidence_routine_command_routes_to_me_command",
+        "input": "Sleep 11pm to 7am",
+        "atlas_tapped": false,
+        "expected_route": "route_me_command",
+        "expected_me_intent": "set_routine_window",
+        "expected_is_e2ee": true
+      },
+      {
+        "name": "reflective_tagged_note_routes_to_me_journal",
+        "input": "long flight home, exhausted #tokyo",
+        "atlas_tapped": false,
+        "expected_route": "route_me_journal",
+        "expected_me_intent": "journal_capture",
+        "expected_is_e2ee": true
+      },
+      {
+        "name": "short_keyword_searches_people_and_messages_with_save_to_me_chip",
+        "input": "hojicha",
+        "atlas_tapped": false,
+        "expected_route": "search_people_and_messages",
+        "expected_save_chip": true
+      }
+    ],
+    "presence_arbiter_cases": [
+      {
+        "name": "active_manual_ttl_im_around_overrides_sleeping_routine",
+        "now_ms": 1000000,
+        "minute_of_day": 1410,
+        "day_bit": 16,
+        "manual_zone": "cafe",
+        "manual_vibe": "around",
+        "manual_expires_ms": 4600000,
+        "manual_paused_quiet": false,
+        "geofence_zone": null,
+        "geofence_entered_ms": null,
+        "expected_zone": "cafe",
+        "expected_tier": "manual_exception",
+        "expected_emits_broadcast": true,
+        "expected_can_view_peers": true
+      },
+      {
+        "name": "expired_manual_ttl_falls_back_to_settled_geofence",
+        "now_ms": 5000000,
+        "minute_of_day": 600,
+        "day_bit": 2,
+        "manual_zone": "gym",
+        "manual_vibe": "around",
+        "manual_expires_ms": 4600000,
+        "manual_paused_quiet": false,
+        "geofence_zone": "park",
+        "geofence_entered_ms": 4700000,
+        "expected_zone": "park",
+        "expected_tier": "local_geofence",
+        "expected_emits_broadcast": true,
+        "expected_can_view_peers": true
+      },
+      {
+        "name": "unjittered_geofence_under_3_min_dwell_stays_on_default_routine",
+        "now_ms": 5000000,
+        "minute_of_day": 600,
+        "day_bit": 2,
+        "manual_zone": null,
+        "manual_vibe": null,
+        "manual_expires_ms": null,
+        "manual_paused_quiet": false,
+        "geofence_zone": "park",
+        "geofence_entered_ms": 4900000,
+        "expected_zone": "work",
+        "expected_tier": "default_routine",
+        "expected_emits_broadcast": true,
+        "expected_can_view_peers": true
+      },
+      {
+        "name": "pause_vipitown_enforces_symmetric_visibility_anti_lurk",
+        "now_ms": 1000000,
+        "minute_of_day": 800,
+        "day_bit": 4,
+        "manual_zone": "quiet_off_map",
+        "manual_vibe": "quiet",
+        "manual_expires_ms": 9000000,
+        "manual_paused_quiet": true,
+        "geofence_zone": null,
+        "geofence_entered_ms": null,
+        "expected_zone": "quiet_off_map",
+        "expected_tier": "manual_exception",
+        "expected_emits_broadcast": false,
+        "expected_can_view_peers": false
+      }
+    ]
+  }
+}
