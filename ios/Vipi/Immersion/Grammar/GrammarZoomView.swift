@@ -70,6 +70,9 @@ enum GrammarLanguageDetector {
         if let latinHint = detectLatinAccentLanguage(trimmed, preferred: preferred) {
             return latinHint
         }
+        if let preferred, nlRecognizerUnsupportedLatinTargets.contains(preferred) {
+            return nil
+        }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
         let hyps = recognizer.languageHypotheses(withMaximum: 4)
