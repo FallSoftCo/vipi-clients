@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12455.6,
-    "canonical_json_sha256": "c97438bb99ba97828042d1cead26745dcc354c6084a9022d3391498ba70aabc5",
-    "gzip_bytes": 249113,
+    "avg_bytes_per_scene_gz": 11669.3,
+    "canonical_json_sha256": "7d518e19f38e9b957daf9bc60f0cc798b622cded699ae27df499ea5e3acbf134",
+    "gzip_bytes": 291732,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1581713,
-    "scene_count": 20
+    "raw_json_bytes": 1837097,
+    "scene_count": 25
   },
   "scenes": [
     {
@@ -318,6 +318,81 @@
       },
       "name": "Oaxaca",
       "total_primitives": 536
+    },
+    {
+      "id": "mx/oaxaca/jalatlaco",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 496,
+        "lit_night": 41,
+        "mid_architecture": 172,
+        "mid_landmark": 28,
+        "mid_water": 0,
+        "near_street": 36,
+        "sky_haze": 6
+      },
+      "name": "Jalatlaco",
+      "total_primitives": 780
+    },
+    {
+      "id": "us/austin",
+      "layer_counts": {
+        "far_horizon": 58,
+        "ground_surface": 70,
+        "lit_night": 152,
+        "mid_architecture": 0,
+        "mid_landmark": 38,
+        "mid_water": 50,
+        "near_street": 88,
+        "sky_haze": 10
+      },
+      "name": "Austin",
+      "total_primitives": 466
+    },
+    {
+      "id": "us/austin/south_congress",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 28,
+        "lit_night": 63,
+        "mid_architecture": 210,
+        "mid_landmark": 15,
+        "mid_water": 0,
+        "near_street": 63,
+        "sky_haze": 10
+      },
+      "name": "South Congress",
+      "total_primitives": 390
+    },
+    {
+      "id": "us/boston",
+      "layer_counts": {
+        "far_horizon": 41,
+        "ground_surface": 61,
+        "lit_night": 118,
+        "mid_architecture": 0,
+        "mid_landmark": 35,
+        "mid_water": 32,
+        "near_street": 100,
+        "sky_haze": 9
+      },
+      "name": "Boston",
+      "total_primitives": 396
+    },
+    {
+      "id": "us/boston/beacon_hill",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 467,
+        "lit_night": 124,
+        "mid_architecture": 463,
+        "mid_landmark": 3,
+        "mid_water": 0,
+        "near_street": 29,
+        "sky_haze": 8
+      },
+      "name": "Beacon Hill",
+      "total_primitives": 1094
     }
   ]
 }

@@ -36,6 +36,69 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render025BeaconHill() {
+        renderNamed(
+            id = "us/boston/beacon_hill",
+            outName = "biome_025_beacon_hill_master_proof.png",
+            title = "025 · United States · Boston · Beacon Hill",
+            friendsSpec =
+                "red_fox:0.24:18:62:true,tuxedo_cat:0.54:18:60:true,barn_owl:0.84:18:62:false",
+            cropsSpec =
+                "gh:260:120:540:500:Crop A · Federalist Bay Windows,twi:780:100:440:500:Crop B · Copper Gaslamp & Stoop,gh:1140:60:520:460:Crop C · Climbing Ivy & Gold Dome,twi:260:320:960:420:Crop D · Acorn St. River Cobbles",
+        )
+    }
+
+    @Test
+    fun render024Boston() {
+        renderNamed(
+            id = "us/boston",
+            outName = "biome_024_boston_master_proof.png",
+            title = "024 · United States · Boston",
+            friendsSpec = "red_fox:0.24:18:62:true,barn_owl:0.54:18:62:true,corgi:0.82:18:62:false",
+            cropsSpec =
+                "gh:700:40:540:460:Crop A · State House Gold Dome,twi:300:100:600:460:Crop B · Longfellow & Red Line,gh:1280:30:440:460:Crop C · Custom House Tower,twi:1060:280:660:420:Crop D · Crew Scull & Esplanade",
+        )
+    }
+
+    @Test
+    fun render023SouthCongress() {
+        renderNamed(
+            id = "us/austin/south_congress",
+            outName = "biome_023_south_congress_master_proof.png",
+            title = "023 · United States · Austin · South Congress",
+            friendsSpec =
+                "corgi:0.22:18:62:true,red_fox:0.50:18:62:true,fennec_fox:0.84:18:60:false",
+            cropsSpec =
+                "gh:160:60:480:460:Crop A · Retro Cowboy Boot Sign,twi:740:40:440:480:Crop B · Capitol Vista & Oak,twi:1060:120:460:420:Crop C · Airstream Taco Trailer,twi:1260:60:640:500:Crop D · Hotel Marquee & Cacti",
+        )
+    }
+
+    @Test
+    fun render022Austin() {
+        renderNamed(
+            id = "us/austin",
+            outName = "biome_022_austin_master_proof.png",
+            title = "022 · United States · Austin",
+            friendsSpec = "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            cropsSpec =
+                "gh:780:40:640:440:Crop A · Frost Tower & Jenga,twi:460:60:520:460:Crop B · Capitol & Bats,gh:540:260:620:360:Crop C · Congress Bridge & Kayak,twi:120:300:960:420:Crop D · Granite Trail & Bluebonnets",
+        )
+    }
+
+    @Test
+    fun render021Jalatlaco() {
+        renderNamed(
+            id = "mx/oaxaca/jalatlaco",
+            outName = "biome_021_jalatlaco_master_proof.png",
+            title = "021 · Mexico · Oaxaca · Jalatlaco",
+            friendsSpec =
+                "axolotl:0.24:18:62:true,tuxedo_cat:0.52:18:60:true,corgi:0.84:18:62:false",
+            cropsSpec =
+                "gh:260:120:460:460:Crop A · Oaxacan Folk Mural,twi:720:80:480:480:Crop B · San Matías & Farolitos,gh:1220:100:640:500:Crop C · Mustard Café & Bougainvillea,twi:340:300:960:440:Crop D · Piedra Bola Cobbles",
+        )
+    }
+
+    @Test
     fun render020Oaxaca() {
         renderNamed(
             id = "mx/oaxaca",
