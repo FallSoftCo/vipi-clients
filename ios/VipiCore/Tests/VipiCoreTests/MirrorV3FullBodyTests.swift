@@ -384,4 +384,38 @@ final class MirrorV3FullBodyTests: XCTestCase {
             XCTAssertEqual(cat.species.values.filter { $0.family == fam }.count, exp, fk)
         }
     }
+
+    func testPerAngleGlassesFitsResolveAcrossAllTurnaroundAnglesAndHideOnBack() throws {
+        let cat = MirrorV3CatalogCodec.corePackV3
+        for (sid, gid) in [("red_fox", "cat_eye_glasses"), ("t_rex", "glasses_round")] {
+            let id = MirrorIdentityDescriptor(
+                revision: 1, speciesId: sid, parts: ["glasses": gid])
+            let front = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .front)
+            let qRight = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .threeQuarterRight)
+            let qLeft = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .threeQuarterLeft)
+            let profile = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .profileRight)
+            let back = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .back)
+            XCTAssertTrue(front.valid && qRight.valid && qLeft.valid && profile.valid && back.valid)
+            let fCmds = try XCTUnwrap(front.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let qCmds = try XCTUnwrap(qRight.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let lCmds = try XCTUnwrap(qLeft.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            let pCmds = try XCTUnwrap(profile.layers.first { $0.slot == "glasses" }).primitives.map(
+                \.commands)
+            XCTAssertNotEqual(fCmds, qCmds, "\(sid)/\(gid) 3/4 R must use angle-specific fit")
+            XCTAssertEqual(qCmds, lCmds, "\(sid)/\(gid) 3/4 L must mirror 3/4 R fit")
+            XCTAssertTrue(qLeft.mirrorHorizontal)
+            XCTAssertLessThan(pCmds.count, fCmds.count, "\(sid)/\(gid) profile single-lens fit")
+            XCTAssertFalse(
+                back.layers.contains { $0.slot == "glasses" },
+                "\(sid)/\(gid) back must hide glasses")
+        }
+    }
 }

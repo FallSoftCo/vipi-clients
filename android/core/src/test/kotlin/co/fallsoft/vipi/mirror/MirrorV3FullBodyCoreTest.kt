@@ -4,6 +4,7 @@ import co.fallsoft.vipi.chat.CollabJsonValue
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -461,6 +462,89 @@ class MirrorV3FullBodyCoreTest {
                 "count $fk",
                 fv.asLongOrNull()!!.toInt(),
                 cat.species.values.count { it.family == fam },
+            )
+        }
+    }
+
+    @Test
+    fun perAngleGlassesFitsResolveAcrossAllTurnaroundAnglesAndHideOnBack() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        for ((sid, gid) in listOf("red_fox" to "cat_eye_glasses", "t_rex" to "glasses_round")) {
+            val front =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = mapOf("glasses" to gid),
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.FRONT,
+                )
+            val qRight =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = mapOf("glasses" to gid),
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
+                )
+            val qLeft =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = mapOf("glasses" to gid),
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.THREE_QUARTER_LEFT,
+                )
+            val profile =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = mapOf("glasses" to gid),
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.PROFILE_RIGHT,
+                )
+            val back =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = mapOf("glasses" to gid),
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.BACK,
+                )
+            assertTrue(front.valid && qRight.valid && qLeft.valid && profile.valid && back.valid)
+            val fCmds = front.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            val qCmds = qRight.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            val lCmds = qLeft.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            val pCmds = profile.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            assertNotEquals("3/4 R must use angle-specific glasses for $sid/$gid", fCmds, qCmds)
+            assertEquals("3/4 L must mirror 3/4 R glasses fit", qCmds, lCmds)
+            assertTrue("3/4 L must mirror horizontally", qLeft.mirrorHorizontal)
+            assertTrue(
+                "Profile must use single-lens fit ($sid/$gid)",
+                pCmds.size < fCmds.size,
+            )
+            assertTrue(
+                "Back must hide glasses ($sid/$gid)",
+                back.layers.none { it.slot == "glasses" },
             )
         }
     }

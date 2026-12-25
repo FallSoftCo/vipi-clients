@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, rad_grad
 from ..species_registry import SpeciesSpec
+from .glasses_angles import expand_glasses_angle_fits
 from .helpers import ALL_SPECIES, V4_IDS
 
 
@@ -387,6 +388,8 @@ def build_wave5_overrides() -> dict[str, PartDef]:
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
         fits = {s.species_id: fn(s) for s in ALL_SPECIES}
+        if pid == "glasses_round":
+            fits = expand_glasses_angle_fits(pid, fits)
         out[pid] = PartDef(
             part_id=pid,
             name=name,

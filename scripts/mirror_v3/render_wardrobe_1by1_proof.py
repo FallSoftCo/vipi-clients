@@ -161,7 +161,7 @@ def check_wardrobe_telemetry(catalog: dict[str, Any], target_ids: list[str] | No
                 worst_fit = f"{sid}(cmds)"
             stroke_count += ns
 
-        fits_n = len(part.get("speciesFits") or {})
+        fits_n = len({k.split("@", 1)[0] for k in (part.get("speciesFits") or {})})
         rec = {
             "partId": pid,
             "slot": part["slot"],

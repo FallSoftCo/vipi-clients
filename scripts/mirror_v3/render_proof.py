@@ -319,6 +319,7 @@ def render_character(
     mirror_h = view_angle == "three_quarter_left"
     eff_angle = "three_quarter_right" if mirror_h else view_angle
     angle_map = species.get("defaultPartsByAngle", {}).get(eff_angle)
+    resolved_angle = eff_angle if (angle_map is not None or eff_angle == "front") else "front"
 
     world_bones, rig_overrides = eval_rig(catalog, species, clip_id, time_ms)
     slots = dict(angle_map if angle_map is not None else species["defaultParts"])
@@ -379,7 +380,8 @@ def render_character(
         part = parts_by_id.get(pid)
         if not part:
             continue
-        fit = part.get("speciesFits", {}).get(species_id)
+        s_fits = part.get("speciesFits", {})
+        fit = s_fits.get(f"{species_id}@{resolved_angle}") or s_fits.get(species_id)
         if fit and fit.get("hidden"):
             continue
         base_z = part.get("baseZIndex", CANONICAL_SLOT_Z.get(slot, 155))

@@ -7,6 +7,7 @@ import math
 from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
 from ..species_registry import SpeciesSpec
+from .glasses_angles import expand_glasses_angle_fits
 from .helpers import ALL_SPECIES, V4_IDS
 
 
@@ -482,5 +483,7 @@ def build_wave4_props() -> list[PartDef]:
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
         fits = {s.species_id: fn(s) for s in ALL_SPECIES}
+        if pid == "cat_eye_glasses":
+            fits = expand_glasses_angle_fits(pid, fits)
         out.append(PartDef(pid, name, slot, bone, anchor, fits["red_fox"].paths or [], base_z=bz, biome=biome, species_fits=fits))
     return out
