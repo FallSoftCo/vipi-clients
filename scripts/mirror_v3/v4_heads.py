@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 from .geometry import cubic, ellipse_d, line, move, quad, tilted_ellipse_d
+from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
 from .schema import CREAM_HI, INK_LIGHT, Prim, lin_grad, rad_grad, shift_hex
 from .species_registry import SpeciesSpec
 
@@ -98,7 +99,7 @@ def _artichoke_scale_group(coords: list[tuple[float, float, float, float, float]
     ]
 
 
-def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
+def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") -> dict[str, list[Prim]]:
     """Return bespoke zoological prims keyed by slot: ears_back, head, markings, eyes, nose_muzzle."""
     sid = s.species_id
     cx = 128.0
@@ -140,7 +141,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 13, 122)} {cubic(cx - 17, 136, cx - 13, 154, cx, 156)} {cubic(cx + 13, 154, cx + 17, 136, cx + 13, 122)} {quad(cx, 118, cx - 13, 122)} Z", fill="#F7F1E7"))
                 muzzle.append(Prim(d=ellipse_d(cx - 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
                 muzzle.append(Prim(d=ellipse_d(cx + 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
-                muzzle.append(Prim(d=f"{move(cx, 136)} {line(cx, 144)} {move(cx - 8, 148)} {quad(cx - 3, 146, cx, 144)} {quad(cx + 3, 146, cx + 8, 148)}", stroke="#7A5A54", sw=1.8))
         else:
             # TRUE CAMELID PROFILE: cloud-wool crown -> concave nasal stop -> downward-angled tapered muzzle!
             ext = 56.0 if is_p else 46.0
@@ -155,7 +155,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             tip_x = cx + ext
             muzzle.append(Prim(d=f"{move(tip_x - 24, 126)} {quad(tip_x - 6, 122, tip_x + 2, 130)} {cubic(tip_x + 4, 139, tip_x - 4, 149, tip_x - 16, 150)} {quad(tip_x - 28, 148, tip_x - 24, 126)} Z", fill="#F7F1E7", opacity=0.92))
             muzzle.append(Prim(d=tilted_ellipse_d(tip_x - 5.5, 131, 3.2, 1.6, 22), fill="#7A5A54"))
-            muzzle.append(Prim(d=f"{move(tip_x - 2, 138)} {quad(tip_x - 8, 144, tip_x - 18, 143)}", stroke="#7A5A54", sw=1.8))
             if is_3q:
                 eyes.extend(_eye(cx - 1.0, 108, 7.2, blush=(cx - 9, 124, 7.4)))
                 eyes.extend(_eye(cx + 22.0, 108, 6.8, 0.72))
@@ -173,9 +172,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 19, 130)} {quad(cx, 125, cx + 19, 130)} {cubic(cx + 21, 146, cx + 14, 156, cx, 157)} {cubic(cx - 14, 156, cx - 21, 146, cx - 19, 130)} Z", fill=s.fur_secondary, opacity=0.92))
                 muzzle.append(Prim(d=ellipse_d(cx - 8, 122, 2.8, 2.0), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 8, 122, 2.8, 2.0), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 14, 138)} {quad(cx, 145, cx + 14, 138)}", stroke=INK_LIGHT, sw=2.0))
-                for ox in (-8, 8):
-                    muzzle.append(Prim(d=f"{move(cx + ox - 2.2, 140)} {quad(cx + ox, 145.5, cx + ox + 2.2, 140)} Z", fill="#FBF8F0"))
         else:
             ext = 58.0 if is_p else 46.0
             # Back dorsal osteoderm bumps
@@ -189,9 +185,8 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             # Distinct boxy lower mandible + smiling tooth-peek!
             jaw_x = cx + ext - 4
             muzzle.append(Prim(d=f"{move(cx + 8, 134)} {quad(cx + 34, 132, jaw_x, 134)} {cubic(jaw_x + 2, 148, cx + 32, 156, cx + 4, 156)} {quad(cx - 8, 150, cx + 8, 134)} Z", fill=s.fur_secondary))
-            muzzle.append(Prim(d=f"{move(cx + 14, 133)} {quad(cx + 38, 139, jaw_x + 4, 130)}", stroke=INK_LIGHT, sw=2.2))
-            muzzle.append(Prim(d=f"{move(jaw_x - 16, 134)} {line(jaw_x - 12, 142)} {line(jaw_x - 8, 134)} Z", fill="#FBF8F0"))
-            muzzle.append(Prim(d=f"{move(jaw_x - 28, 135)} {line(jaw_x - 25, 141)} {line(jaw_x - 22, 135)} Z", fill="#FBF8F0"))
+            muzzle.append(Prim(d=f"{move(jaw_x - 16, 133)} {line(jaw_x - 12, 140)} {line(jaw_x - 8, 133)} Z", fill="#FBF8F0"))
+            muzzle.append(Prim(d=f"{move(jaw_x - 28, 134)} {line(jaw_x - 25, 139.5)} {line(jaw_x - 22, 134)} Z", fill="#FBF8F0"))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 102, 3.8, 2.4), fill=s.nose_color))
             mark.append(Prim(d=f"{move(cx + 8, 82)} {quad(cx + 22, 76, cx + 34, 86)}", stroke=shift_hex(s.fur_primary, -0.24), sw=3.2))
             if is_3q:
@@ -224,7 +219,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 14, 132)} {quad(cx, 128, cx + 14, 132)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 132)} Z", fill="#EEDCC0"))
                 muzzle.append(Prim(d=ellipse_d(cx - 5, 134, 2.2, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 5, 134, 2.2, 1.8), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 10, 144)} {quad(cx, 150, cx + 10, 144)}", stroke=INK_LIGHT, sw=2.0))
         else:
             ext = 56.0 if is_p else 44.0
             # Sloping ceratopsian snout culminating in hooked parrot beak!
@@ -242,7 +236,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             # Hooked cream ceratopsian parrot beak at tip!
             tx = cx + ext
             muzzle.append(Prim(d=f"{move(tx - 10, 122)} {cubic(tx + 8, 126, tx + 8, 146, tx - 4, 153)} {line(tx - 18, 146)} Z", fill="#EAD6B4"))
-            muzzle.append(Prim(d=f"{move(tx - 14, 140)} {quad(tx - 4, 144, tx + 2, 138)}", stroke=INK_LIGHT, sw=2.0))
             muzzle.append(Prim(d=ellipse_d(tx - 16, 128, 3.0, 2.2), fill=s.nose_color))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 110, 6.8))
@@ -262,7 +255,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 10, 132)} {quad(cx, 126, cx + 10, 132)} {quad(cx + 8, 152, cx, 156)} {quad(cx - 8, 152, cx - 10, 132)} Z", fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx - 4, 134, 2.0, 1.5), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 4, 134, 2.0, 1.5), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 7, 143)} {quad(cx, 148, cx + 7, 143)}", stroke=INK_LIGHT, sw=1.8))
         else:
             # Towering plates stepping dramatically from nape up neck behind tiny tapered head!
             sh = -4.0 if is_3q else -8.0
@@ -276,7 +268,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             ))
             muzzle.append(Prim(d=f"{move(cx + ext - 16, 128)} {quad(cx + ext + 2, 126, cx + ext - 2, 140)} {line(cx + ext - 18, 144)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 8, 126, 2.4, 1.8), fill=s.nose_color))
-            muzzle.append(Prim(d=f"{move(cx + 14, 137)} {quad(cx + 30, 141, cx + ext - 4, 135)}", stroke=INK_LIGHT, sw=1.8))
             if is_3q:
                 eyes.extend(_eye(cx - 1, 114, 6.2))
                 eyes.extend(_eye(cx + 18, 114, 5.8, 0.72))
@@ -295,7 +286,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=ellipse_d(cx, 136, 17, 10.5), fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx - 5.0, 98, 2.5, 2.0), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 5.0, 98, 2.5, 2.0), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 10, 136)} {quad(cx, 142, cx + 10, 136)}", stroke=INK_LIGHT, sw=1.9))
         else:
             ext = 56.0 if is_p else 44.0
             # Balanced smooth domed Brachiosaurus nasal hump flowing gracefully into broad muzzle!
@@ -308,7 +298,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             for ox, oy, rx, ry in ((-14, 84, 4.6, 3.6), (-8, 104, 5.2, 4.0), (-18, 120, 3.8, 3.0)):
                 mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.70))
             muzzle.append(Prim(d=f"{move(cx + 18, 128)} {quad(cx + ext, 126, cx + ext - 2, 138)} {cubic(cx + 36, 149, cx + 16, 149, cx + 18, 128)} Z", fill=s.fur_secondary, opacity=0.90))
-            muzzle.append(Prim(d=f"{move(cx + 18, 132)} {quad(cx + 38, 138, cx + ext - 2, 130)}", stroke=INK_LIGHT, sw=2.0))
             if is_3q:
                 eyes.extend(_eye(cx - 1, 108, 6.8))
                 eyes.extend(_eye(cx + 22, 108, 6.2, 0.72))
@@ -330,7 +319,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 14, 134)} {quad(cx, 128, cx + 14, 134)} {quad(cx + 12, 156, cx, 160)} {quad(cx - 12, 156, cx - 14, 134)} Z", fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx - 5, 136, 2.4, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 5, 136, 2.4, 1.8), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 9, 146)} {quad(cx, 150, cx + 9, 146)}", stroke=INK_LIGHT, sw=1.9))
         else:
             ext = 52.0 if is_p else 42.0
             # Rear armored triangular squamosal & cheek horns!
@@ -344,7 +332,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.6, 4.4, 10), fill=shift_hex(s.fur_primary, -0.20), opacity=0.80))
             muzzle.append(Prim(d=f"{move(cx + ext - 14, 126)} {quad(cx + ext + 3, 126, cx + ext - 4, 146)} {line(cx + ext - 20, 148)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 8, 126, 2.8, 2.0), fill=s.nose_color))
-            muzzle.append(Prim(d=f"{move(cx + 18, 140)} {quad(cx + 34, 144, cx + ext - 4, 138)}", stroke=INK_LIGHT, sw=1.9))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 118, 6.2))
                 eyes.extend(_eye(cx + 22, 118, 5.8, 0.72))
@@ -362,7 +349,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 16, 130)} {quad(cx, 124, cx + 16, 130)} {cubic(cx + 22, 146, cx + 14, 158, cx, 158)} {cubic(cx - 14, 158, cx - 22, 146, cx - 16, 130)} Z", fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx - 6, 134, 2.4, 1.8), fill=s.nose_color))
                 muzzle.append(Prim(d=ellipse_d(cx + 6, 134, 2.4, 1.8), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 12, 144)} {quad(cx, 150, cx + 12, 144)}", stroke=INK_LIGHT, sw=1.9))
         else:
             ext = 58.0 if is_p else 46.0
             sh = -4.0 if is_3q else -8.0
@@ -376,7 +362,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             # Flared cream duck-bill!
             muzzle.append(Prim(d=f"{move(cx + 22, 126)} {quad(cx + ext + 2, 124, cx + ext - 2, 142)} {cubic(cx + 38, 152, cx + 18, 152, cx + 22, 126)} Z", fill=s.fur_secondary, opacity=0.92))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 128, 3.0, 2.0), fill=s.nose_color))
-            muzzle.append(Prim(d=f"{move(cx + 18, 138)} {quad(cx + 42, 142, cx + ext - 2, 136)}", stroke=INK_LIGHT, sw=2.0))
             if is_3q:
                 eyes.extend(_eye(cx - 1, 108, 6.6))
                 eyes.extend(_eye(cx + 22, 108, 6.1, 0.72))
@@ -391,7 +376,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             if is_f:
                 eyes.extend(_eye(cx - 22, 118, 6.8, blush=(cx - 29, 132, 7.6)))
                 eyes.extend(_eye(cx + 22, 118, 6.8, blush=(cx + 29, 132, 7.6)))
-                muzzle.append(Prim(d=f"{move(cx - 14, 138)} {quad(cx, 146, cx + 14, 138)}", stroke=INK_LIGHT, sw=2.1))
         else:
             tx = cx + (46.0 if is_p else 38.0)
             # Helically grooved ivory tusk emerging cleanly from the rounded melon brow!
@@ -402,7 +386,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 grad=_head_grad(s, cx - 36, 66, cx + 50, 160),
             ))
             muzzle.append(Prim(d=f"{move(cx - 6, 143)} {quad(cx + 18, 138, cx + 40, 139)} {cubic(cx + 35, 152, cx + 12, 160, cx - 14, 156)} Z", fill=s.fur_secondary, opacity=0.88))
-            muzzle.append(Prim(d=f"{move(cx + 8, 136)} {quad(cx + 27, 144, cx + 42, 136)}", stroke=INK_LIGHT, sw=2.1))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 116, 6.6, blush=(cx - 10, 130, 7.2)))
                 eyes.extend(_eye(cx + 26, 116, 6.1, 0.72))
@@ -416,7 +399,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             if is_f:
                 eyes.extend(_eye(cx - 26, 114, 6.2))
                 eyes.extend(_eye(cx + 26, 114, 6.2))
-                muzzle.append(Prim(d=f"{move(cx - 22, 134)} {quad(cx, 141, cx + 22, 134)}", stroke=INK_LIGHT, sw=2.1))
                 # Gentle curved cream throat patch with delicate HORIZONTAL ventral pleats BELOW the smile!
                 muzzle.append(Prim(d=f"{move(cx - 32, 144)} {quad(cx, 148, cx + 32, 144)} {cubic(cx + 28, 158, cx + 14, 162, cx, 162)} {cubic(cx - 14, 162, cx - 28, 158, cx - 32, 144)} Z", fill=s.fur_secondary, opacity=0.92))
                 for py, hw in ((149.5, 22), (154.0, 17), (158.0, 11)):
@@ -433,7 +415,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             muzzle.append(Prim(d=f"{move(cx - 24, 134)} {quad(cx + 16, 132, j_end, 134)} {cubic(j_end - 8, 150, cx + 14, 159, cx - 20, 155)} {cubic(cx - 32, 150, cx - 32, 138, cx - 24, 134)} Z", fill=s.fur_secondary, opacity=0.95))
             for py in (140.0, 145.5, 150.5):
                 muzzle.append(Prim(d=f"{move(cx - 18, py)} {quad(cx + 14, py + 2.5, j_end - 14, py - 0.5)}", stroke="#8CA0B2", sw=1.35, opacity=0.60))
-            muzzle.append(Prim(d=f"{move(cx - 8, 130)} {quad(cx + 22, 141, cx + ext - 2, 131)}", stroke=INK_LIGHT, sw=2.1))
             if is_3q:
                 eyes.extend(_eye(cx - 4, 116, 5.8))
                 eyes.extend(_eye(cx + 22, 116, 5.4, 0.72))
@@ -476,7 +457,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             if is_f:
                 eyes.extend(_eye(cx - 19, 114, 6.6))
                 eyes.extend(_eye(cx + 19, 114, 6.6))
-                muzzle.append(Prim(d=f"{move(cx - 12, 136)} {quad(cx, 144, cx + 12, 136)}", stroke=INK_LIGHT, sw=2.0))
         else:
             ext = 52.0 if is_p else 42.0
             head.append(Prim(
@@ -488,7 +468,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#9E8B4A", opacity=0.45))
             # Friendly gently hooked chelonian beak!
             muzzle.append(Prim(d=f"{move(cx + 22, 136)} {quad(cx + ext - 6, 135, cx + ext, 139)} {quad(cx + 32, 150, cx + 20, 145)} Z", fill=s.fur_secondary, opacity=0.88))
-            muzzle.append(Prim(d=f"{move(cx + 18, 134)} {quad(cx + 38, 141, cx + ext + 1, 135)}", stroke=INK_LIGHT, sw=2.0))
             muzzle.append(Prim(d=ellipse_d(cx + ext - 10, 123, 2.5, 1.8), fill=s.nose_color))
             if is_3q:
                 eyes.extend(_eye(cx - 1, 112, 6.6))
@@ -511,7 +490,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             if is_f:
                 eyes.extend(_eye(cx - 24, 118, 6.0, blush=(cx - 32, 132, 7.6)))
                 eyes.extend(_eye(cx + 24, 118, 6.0, blush=(cx + 32, 132, 7.6)))
-                muzzle.append(Prim(d=f"{move(cx - 18, 138)} {quad(cx, 148, cx + 18, 138)}", stroke=INK_LIGHT, sw=2.0))
         else:
             for g in gill_specs[0]:
                 back.extend(_feathery_gill_stalk(cx + g[0] - (6 if is_p else 2), g[1], cx + g[2] - (4 if is_p else 0), g[3], -1, 1.0))
@@ -524,7 +502,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 d=f"{move(cx - 16, 84)} {cubic(cx + 16, 84, cx + 42, 98, cx + ext, 122)} {cubic(cx + ext + 2, 134, cx + ext - 8, 148, cx + 24, 153)} {cubic(cx + 4, 156, cx - 28, 154, cx - 38, 140)} {cubic(cx - 46, 120, cx - 38, 86, cx - 16, 84)} Z",
                 grad=_head_grad(s, cx - 42, 84, cx + ext, 154),
             ))
-            muzzle.append(Prim(d=f"{move(cx + 12, 137)} {quad(cx + 32, 146, cx + ext - 2, 133)}", stroke=INK_LIGHT, sw=2.0))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 116, 6.0, blush=(cx - 12, 130, 7.2)))
                 eyes.extend(_eye(cx + 26, 116, 5.6, 0.72))
@@ -540,7 +517,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             if is_f:
                 eyes.extend(_eye(cx - 18, 122, 6.8, blush=(cx - 26, 136, 7.4)))
                 eyes.extend(_eye(cx + 18, 122, 6.8, blush=(cx + 26, 136, 7.4)))
-                muzzle.append(Prim(d=f"{move(cx - 8, 138)} {quad(cx, 145, cx + 8, 138)}", stroke=INK_LIGHT, sw=1.9))
         else:
             # Tilted bulbous mantle dome leaning expressively backward with subtle siphon curve!
             head.append(Prim(
@@ -633,7 +609,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 muzzle.append(Prim(d=f"{move(cx - 22, 132)} {quad(cx, 128, cx + 22, 132)} {cubic(cx + 24, 148, cx + 18, 158, cx, 158)} {cubic(cx - 18, 158, cx - 24, 148, cx - 22, 132)} Z", fill="#CA988B"))
                 muzzle.append(Prim(d=tilted_ellipse_d(cx - 9, 138, 3.6, 2.2, -16), fill="#6B443E"))
                 muzzle.append(Prim(d=tilted_ellipse_d(cx + 9, 138, 3.6, 2.2, 16), fill="#6B443E"))
-                muzzle.append(Prim(d=f"{move(cx - 12, 150)} {quad(cx, 154, cx + 12, 150)}", stroke="#6B443E", sw=1.9))
         else:
             ext = 56.0 if is_p else 44.0
             # Broad flat rectangular bovine snout!
@@ -646,7 +621,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             tx = cx + ext
             muzzle.append(Prim(d=f"{move(tx - 18, 122)} {quad(tx + 2, 118, tx + 3, 138)} {cubic(tx + 2, 150, tx - 10, 154, tx - 22, 150)} Z", fill="#CA988B"))
             muzzle.append(Prim(d=tilted_ellipse_d(tx - 5, 132, 3.6, 2.2, 14), fill="#6B443E"))
-            muzzle.append(Prim(d=f"{move(tx - 18, 144)} {quad(tx - 8, 148, tx - 1, 143)}", stroke="#6B443E", sw=1.9))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 116, 5.8))
                 eyes.extend(_eye(cx + 22, 116, 5.4, 0.72))
@@ -671,7 +645,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 eyes.extend(_eye(cx + 20, 114, 6.4))
                 muzzle.append(Prim(d=f"{move(cx - 14, 130)} {quad(cx, 122, cx + 14, 130)} {quad(cx + 10, 148, cx, 152)} {quad(cx - 10, 148, cx - 14, 130)} Z", fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx, 128, 5.2, 3.8), fill=s.nose_color))
-                muzzle.append(Prim(d=f"{move(cx - 7, 140)} {quad(cx, 145, cx + 7, 140)}", stroke=INK_LIGHT, sw=1.9))
         else:
             ext = 56.0 if is_p else 44.0
             # Sharp pointed triangular procyonid snout + furry back cheek tuft!
@@ -691,8 +664,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             tx = cx + ext
             muzzle.append(Prim(d=f"{move(tx - 24, 130)} {cubic(tx - 16, 122, tx - 6, 120, tx + 2, 126)} {quad(tx - 6, 144, tx - 24, 146)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(tx - 1, 126, 5.0, 3.8), fill=s.nose_color))
-            muzzle.append(Prim(d=f"{move(tx - 20, 138)} {quad(tx - 12, 142, tx - 6, 137)}", stroke=INK_LIGHT, sw=1.9))
-
     elif sid == "pangolin":
         # Long narrow DOWNWARD-TAPERED conical snout + thick layered artichoke scales!
         if is_f or is_b:
@@ -704,7 +675,6 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
                 eyes.extend(_eye(cx - 17, 114, 5.8))
                 eyes.extend(_eye(cx + 17, 114, 5.8))
                 muzzle.append(Prim(d=ellipse_d(cx, 136, 6.2, 4.4), fill="#3E2735"))
-                muzzle.append(Prim(d=f"{move(cx - 6, 144)} {quad(cx, 148, cx + 6, 144)}", stroke=INK_LIGHT, sw=1.8))
         else:
             ext = 60.0 if is_p else 48.0
             # Layered artichoke scales running down back of head & nape (compound paths)!
@@ -718,12 +688,15 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str) -> dict[str, list[Prim]]:
             mark.extend(_artichoke_scale_group([(cx + ox, oy, 7.6, 4.8, -12.0) for ox, oy in ((-10, 82), (4, 80), (16, 88), (-4, 92), (10, 96))], s.fur_primary))
             tx = cx + ext
             muzzle.append(Prim(d=ellipse_d(tx - 1, 138, 5.2, 3.6), fill="#3E2735"))
-            muzzle.append(Prim(d=f"{move(tx - 16, 144)} {quad(tx - 8, 148, tx - 2, 143)}", stroke=INK_LIGHT, sw=1.8))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 114, 5.6))
                 eyes.extend(_eye(cx + 22, 114, 5.2, 0.72))
             else:
                 eyes.extend(_eye(cx + 14, 114, 5.6, 0.90))
+
+    # Single-source-of-truth JawAnchor mouth / beak commissure split!
+    if not is_b:
+        muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle))
 
     return {
         "ears_back": back,

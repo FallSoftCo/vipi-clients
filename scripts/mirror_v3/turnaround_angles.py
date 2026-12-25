@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
+from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
 from .pose_frames import draw_shoe_3q_right, draw_shoe_back
 from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shift_hex, soft_shadow
 from .shape_style import _dim_paint as _tint
@@ -341,7 +342,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     e_prims.append(Prim(d=ellipse_d(near_ex - 10, bl_y, 9.5, 5.8), grad=rad_grad(near_ex - 10, bl_y, 10, (0.0, "#EA8A7B", 0.50), (1.0, "#F5B8AA", 0.0))))
     add("eyes", "eyes", e_prims, z=90)
 
-    # Projecting 3/4 RIGHT Nose / Muzzle / Beak!
+    # Projecting 3/4 RIGHT Nose / Muzzle / Beak + JawAnchor-driven mouth!
     ny = s.nose_y
     n_prims: list[Prim] = []
     if s.is_bird:
@@ -352,22 +353,24 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         else:
             bk_col = "#E5B263" if sid == "barn_owl" else "#4C556A"
             n_prims.append(Prim(d=f"{move(cx + 22, ny - 6)} {cubic(cx + 38, ny - 2, cx + 42, ny + 4, cx + 32, ny + 12)} {quad(cx + 20, ny + 10, cx + 22, ny - 6)} Z", fill=bk_col))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
     elif sid == "capybara":
         n_prims.append(Prim(d=rounded_rect_d(cx + 8, ny - 14, 38, 36, 15), fill="#8E6240", shadow=soft_shadow(0, 2, 2, 0.14)))
         n_prims.append(Prim(d=ellipse_d(cx + 34, ny - 3, 3.0, 2.2), fill=INK_LIGHT))
-        n_prims.append(Prim(d=f"{move(cx + 26, ny + 12)} {quad(cx + 32, ny + 16, cx + 38, ny + 11)}", stroke=INK_LIGHT, sw=1.8))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
     elif sid == "koala":
         n_prims.append(Prim(d=ellipse_d(cx + 22, ny + 1, 10.5, 13.0), fill="#3E383C"))
         n_prims.append(Prim(d=ellipse_d(cx + 19, ny - 4, 3.4, 2.2), fill="#9A949C", opacity=0.55))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
     elif sid == "tree_frog":
-        n_prims.append(Prim(d=f"{move(cx + 6, s.mouth_y - 1)} {quad(cx + 24, s.mouth_y + 9, cx + 38, s.mouth_y - 3)}", stroke=INK_LIGHT, sw=2.1))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
     else:
         n_prims.append(Prim(d=ellipse_d(cx + 18, ny + 5, 16, 10), fill=s.fur_secondary))
         n_prims.append(Prim(d=ellipse_d(cx + 26, ny, 6.2, 4.6), fill=s.nose_color))
         if s.has_whiskers:
             for wy in (ny + 3, ny + 7):
                 n_prims.append(Prim(d=f"{move(cx + 6, wy)} {line(cx - 12, wy - 2)}", stroke=INK_LIGHT, sw=1.2, opacity=0.55))
-        n_prims.append(Prim(d=f"{move(cx + 24, ny + 5)} {quad(cx + 20, ny + 12, cx + 13, ny + 9)}", stroke=INK_LIGHT, sw=1.8))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
     add("nose_muzzle", "nose_muzzle", n_prims, z=110)
 
     # 3/4 RIGHT Glasses (near lens larger + receding temple arm left; far lens foreshortened!)
@@ -508,10 +511,16 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
     ], z=90)
     if s.is_bird:
-        add("nose_muzzle", "nose_muzzle", [Prim(d=f"{move(160, s.nose_y - 5)} {cubic(178, s.nose_y, 178, s.nose_y + 6, 160, s.nose_y + 10)} Z", fill="#E5B263")], z=110)
+        add("nose_muzzle", "nose_muzzle", [
+            Prim(d=f"{move(160, s.nose_y - 5)} {cubic(178, s.nose_y, 178, s.nose_y + 6, 160, s.nose_y + 10)} Z", fill="#E5B263"),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right"),
+        ], z=110)
     else:
         nx = 174 if sid == "capybara" else 166
-        add("nose_muzzle", "nose_muzzle", [Prim(d=ellipse_d(nx, s.nose_y, 5.5, 4.5), fill=s.nose_color)], z=110)
+        add("nose_muzzle", "nose_muzzle", [
+            Prim(d=ellipse_d(nx, s.nose_y, 5.5, 4.5), fill=s.nose_color),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right"),
+        ], z=110)
 
     if s.default_glasses:
         add("glasses", "glasses", [

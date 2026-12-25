@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from scripts.mirror_v3.clips import build_all_clips
 from scripts.mirror_v3.expressions import build_expression_parts
 from scripts.mirror_v3.eyes_and_faces import build_brows_parts, build_eyes_parts, build_muzzle_and_mouth_parts
+from scripts.mirror_v3.jaw_anchors import validate_jaw_anchors
 from scripts.mirror_v3.schema import (
     DEFAULT_CLIP_MASKS,
     FULL_BODY_SKELETON,
@@ -41,6 +42,7 @@ from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 
 
 def build_catalog_dict() -> dict[str, Any]:
+    validate_jaw_anchors()
     species_obj: dict[str, Any] = {}
     all_parts: dict[str, dict[str, Any]] = {}
 
