@@ -151,29 +151,145 @@ def _oaxaca_terracotta_courtyard() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _brownstone_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool, style: str = "parlor") -> None:
+    if is_lit:
+        b.pendant_lamp(x + w * 0.5, y + 0.8, h * 0.24, "#322220", is_lit=True)
+        # Sheer drawn curtains framing inner amber warmth
+        b.poly([(x + 0.8, y + 0.8), (x + w * 0.28, y + 0.8), (x + w * 0.14, y + h * 0.90), (x + 0.8, y + h * 0.90)], "#6B4C48", a=0.58, is_lit=True)
+        b.poly([(x + w - 0.8, y + 0.8), (x + w * 0.72, y + 0.8), (x + w * 0.86, y + h * 0.90), (x + w - 0.8, y + h * 0.90)], "#6B4C48", a=0.58, is_lit=True)
+        if style == "library":
+            b.rect(x + w * 0.22, y + h * 0.72, w * 0.56, h * 0.24, "#4A2E26", a=0.72, is_lit=True)
+            b.rect(x + w * 0.24, y + h * 0.64, w * 0.14, h * 0.10, "#9E463C", a=0.80, is_lit=True)
+            b.rect(x + w * 0.42, y + h * 0.62, w * 0.14, h * 0.12, "#3B6278", a=0.80, is_lit=True)
+            b.rect(x + w * 0.60, y + h * 0.65, w * 0.14, h * 0.09, "#C88E46", a=0.80, is_lit=True)
+    # Double-hung sash meeting rail (horizontal center bar heavier than vertical)
+    b.rect(x + 0.6, y + h * 0.48, w - 1.2, 1.5, "#342426", a=0.92, is_lit=is_lit)
+
+
 def _brooklyn_brownstone_stoop() -> dict[str, Any]:
     b = BuildingCanvas("brooklyn_brownstone_stoop", "Brownstone", "regional", ["urban"], "US", "home")
-    b.two_plane_wall(36, 48, 96, 32, GROUND_Y - 48, "#8C6252", texture="stone", seed=26)
-    # Ornate overhanging cornice
-    b.rect(30, 42, 138, 9, deep("#6E4A3E"), rx=2.0)
-    b.eaves_shadow(34, 51, 130, 8)
-    # Stacked bay windows
-    for wy in (62, 100):
-        b.cutout_window(46, wy, 20, 26)
-        b.cutout_window(74, wy, 20, 26)
-        b.cutout_window(102, wy, 20, 26)
-    # Carved stoop steps rising to parlor door
-    for st in range(5):
-        sw = 34
-        sx = 86
-        sy = 140 + st * 6.5
-        b.rect(sx, sy, sw, 6.5, lit("#8C6252") if st % 2 == 0 else shade("#8C6252"))
-    b.rect(86, 132, 34, 3.0, "#2C2832")
-    b.arch(90, 136, 20, 34, "#3A2C2A")
-    # Basement iron gate windows
-    b.cutout_window(46, 142, 24, 20, mullions=False)
-    b.brass_sconce(84, 134, 3.4)
-    b.foliage(30, 158, 12, 12, "#3E5E46", "#648C60", "#9ABA82")
+    # Brick rooftop chimney with terracotta pots peeking over cornice
+    b.roof_chimney(124, 28, 12, 18, "#8A4C40", with_steam=True)
+    # Warm chocolate-sandstone brownstone facade + shaded return wall
+    b.two_plane_wall(36, 46, 98, 32, GROUND_Y - 46, "#8D5F4E", texture="stone", plinth=False, seed=26)
+    # Subtle horizontal rusticated ashlar joint lines across front & shaded return wall
+    for ay in range(56, 136, 12):
+        b.rect(36, ay, 98, 0.9, "#54362C", a=0.22)
+        b.rect(134, ay, 32, 0.9, "#2E1C22", a=0.20)
+    # Recessed narrow side return windows for 3D brownstone depth
+    for rwy in (62, 100):
+        b.rect(144, rwy - 1.4, 12, 24.4, "#2D1C22", a=0.48, rx=0.8)
+        b.rect(145, rwy, 10, 21.5, grad=lin_grad(145, rwy, 145, rwy + 21.5, "#2C3A4C", "#445466"), rx=0.6)
+        b.rect(145.8, rwy + 0.8, 8.4, 19.9, grad=lin_grad(145.8, rwy, 145.8, rwy + 20, "#F5CC82", "#C47836"), a=0.62, rx=0.4, is_lit=True)
+        for is_l in (False, True):
+            b.rect(145, rwy + 10.2, 10, 1.3, "#2A1B20", a=0.90, is_lit=is_l)
+        b.rect(143.6, rwy + 21.2, 12.8, 2.2, "#7C5448", rx=0.5)
+        b.rect(143.6, rwy - 2.6, 12.8, 2.4, "#744D42", rx=0.5)
+    # Rusticated darker English basement base course
+    b.rect(36, 136, 98, 36, "#6B463A")
+    b.rect(134, 136, 32, 36, deep("#5E3C32", 0.34))
+    for by in (145, 154, 163):
+        b.rect(36, by, 98, 1.0, "#3D2620", a=0.32)
+    # Heavy projecting water-table molding separating parlor & basement
+    b.rect(34, 134, 134, 3.0, lit("#A67560", 0.16), rx=0.6)
+    b.rect(34, 137, 100, 2.2, "#2A181E", a=0.28)
+    # Ornate projecting Italianate walnut cornice w/ carved modillion brackets & dentils
+    b.cornice_dentils(32, 38, 138, 9.0, "#4E342C", hi="#845E4E", shadow_col="#26171E", step=6.0, side_split_x=134)
+    for mx in (37, 57, 77, 97, 117, 130):
+        b.poly([(mx, 47), (mx + 5.0, 47), (mx + 3.8, 55.5), (mx + 1.2, 55.5)], "#432B24")
+        b.rect(mx + 0.8, 47.4, 1.4, 6.2, "#7C584A", a=0.45)
+    b.eaves_shadow(36, 47, 130, 8)
+    # Third-floor bedroom sash windows w/ carved brownstone hood lintels & sills
+    for idx, wx in enumerate((45, 73, 101)):
+        style = "library" if idx == 1 else "parlor"
+        b.cutout_window(
+            wx, 60, 20, 26, mullions=False, day_tint="#3E5466",
+            lintel_col="#A87660", sill_col="#AE7D68", frame_col="#342224",
+            interior=lambda c, x, y, w, h, l, st=style: _brownstone_interior(c, x, y, w, h, l, st),
+        )
+        # Subtle carved pediment keystone over lintel
+        b.poly([(wx - 2.6, 56.4), (wx + 10.0, 52.8), (wx + 22.6, 56.4)], lit("#9E6D58", 0.14))
+        b.rect(wx + 8.4, 53.6, 3.2, 3.0, lit("#B2846E", 0.20))
+    # Parlor-floor tall windows (left two full height; right bay transitions to portico entry)
+    for idx, wx in enumerate((45, 73)):
+        b.cutout_window(
+            wx, 97, 20, 31, mullions=False, day_tint="#42586A",
+            lintel_col="#A87660", sill_col="#AE7D68", frame_col="#342224",
+            interior=lambda c, x, y, w, h, l: _brownstone_interior(c, x, y, w, h, l, "library"),
+        )
+        b.poly([(wx - 2.6, 93.4), (wx + 10.0, 89.6), (wx + 22.6, 93.4)], lit("#9E6D58", 0.14))
+        b.rect(wx + 8.4, 90.6, 3.2, 3.0, lit("#B2846E", 0.20))
+    # Recessed parlor entrance portico & double mahogany doors
+    b.rect(97, 92, 30, 42, "#5B3B32", rx=0.8)
+    b.rect(96, 89.5, 32, 3.4, lit("#AD7D68", 0.16), rx=0.6)
+    b.rect(100.5, 96, 23, 38, "#2A1B1C")
+    # Warm leaded rectangular transom window (cleanly clipped above door rail)
+    b.rect(102, 97.5, 20, 7.2, grad=lin_grad(102, 97.5, 102, 104.7, "#486074", "#6C8496"))
+    b.rect(102, 97.5, 20, 7.2, grad=lin_grad(102, 97.5, 102, 104.7, "#FFF4C2", "#EA9B42"), a=0.92, is_lit=True)
+    for is_l in (False, True):
+        b.rect(108.5, 97.5, 1.0, 7.2, "#321E1C", is_lit=is_l)
+        b.rect(115.0, 97.5, 1.0, 7.2, "#321E1C", is_lit=is_l)
+        b.rect(101, 104.7, 22, 1.8, "#5A382E", is_lit=is_l)
+    # Double mahogany parlor doors w/ brass knobs & house number
+    for dx in (102.2, 112.6):
+        b.rect(dx, 106.5, 9.2, 27.5, "#4E2A24")
+        b.rect(dx + 1.4, 109.0, 6.4, 10.5, "#3A1E1A", rx=0.5)
+        b.rect(dx + 1.4, 121.8, 6.4, 9.5, "#3A1E1A", rx=0.5)
+    b.ellipse(110.2, 119.5, 1.1, 1.1, "#E6BF64")
+    b.ellipse(113.8, 119.5, 1.1, 1.1, "#E6BF64")
+    # Basement English-garden window with iron bars (under left bay)
+    b.cutout_window(
+        46, 144, 24, 19, mullions=False, day_tint="#344656",
+        lintel_col="#8E6250", sill_col="#9E7260", frame_col="#2A1E20",
+        interior=lambda c, x, y, w, h, l: [
+            c.rect(x + w * fx - 0.45, y + 0.5, 0.9, h - 1.0, "#261E24", a=0.88, is_lit=l)
+            for fx in (0.25, 0.50, 0.75)
+        ],
+    )
+    # Small under-stoop basement iron door alcove
+    b.arch(76, 144, 14, 28, "#2C1E22")
+    b.rect(78, 148, 10, 24, "#3A292A")
+    # Wrought-iron front areaway garden fence with spear finials & gate post
+    b.rect(40, 160, 52, 1.8, "#242028")
+    b.rect(40, 167, 52, 1.6, "#242028")
+    for fx in range(42, 92, 6):
+        b.rect(fx, 155, 1.3, 17, "#242028")
+        b.poly([(fx - 0.6, 155.4), (fx + 0.65, 151.6), (fx + 1.9, 155.4)], "#242028")
+    b.rect(73.2, 152, 2.2, 20, "#1D1920")
+    # Iconic raised brownstone stoop descending forward-right with stepped perspective treads
+    b.poly([(94, 134), (130, 134), (144, 172), (104, 172)], "#6F493E")
+    for st in range(6):
+        sy = 134 + st * 6.3
+        sx = 96 + st * 1.4
+        sw = 32
+        b.rect(sx, sy, sw, 2.4, lit("#AE7D68", 0.16), rx=0.4)
+        b.rect(sx + 0.6, sy + 2.4, sw - 0.6, 3.9, shade("#7C5344", 0.22 if st % 2 else 0.10))
+    # Flanking stepped sandstone stoop cheek walls / balustrades
+    b.poly([(92, 131), (98, 131), (104, 166), (94, 166)], lit("#9E6E58", 0.08))
+    b.poly([(127, 131), (133, 131), (145, 166), (136, 166)], shade("#7A5244", 0.22))
+    # Diagonal wrought-iron stoop handrails meeting newel pedestals cleanly
+    b.beam(94, 127, 97.5, 155, 1.8, "#221E26")
+    b.beam(130, 127, 139.0, 155, 1.8, "#221E26")
+    for k in range(5):
+        t = k / 4.0
+        b.rect(94 + t * 3.5, 127 + t * 28.0, 1.0, 8.0, "#221E26")
+        b.rect(130 + t * 9.0, 127 + t * 28.0, 1.0, 8.0, "#221E26")
+    # Carved stoop newel posts crowned with glowing cast-iron globe gaslamps!
+    for nx in (97.5, 139.0):
+        b.rect(nx - 4.0, 156, 8.0, 16, "#885C4C", rx=0.6)
+        b.rect(nx - 4.8, 154.5, 9.6, 2.4, lit("#B2846E", 0.16), rx=0.5)
+        b.rect(nx - 1.2, 148.5, 2.4, 6.2, "#242028")
+        b.glow_halo(nx, 145.6, 15, "#FFE6A4", "#E88E38", 0.52)
+        b.ellipse(nx, 145.6, 3.6, 3.6, "#FFF2C8")
+        b.ellipse(nx, 145.6, 3.6, 3.6, "#FFF7D8", a=0.92, is_lit=True)
+        b.ellipse(nx, 149.2, 2.2, 0.9, "#242028")
+    # Brass portico wall sconce beside door
+    b.brass_sconce(98.5, 112, 3.0)
+    # Rooted street tree-pit hydrangea shrub with wooden stem & granite curb
+    b.rect(26.5, 159, 3.2, 10, "#4E362C")
+    b.rect(17, 168.0, 22, 4.0, "#6E5850", rx=0.6)
+    b.rect(17, 168.0, 22, 1.1, "#9E887C", a=0.55)
+    b.foliage(28, 154, 14, 13, "#31523A", "#527C52", "#88AE74", blossom="#DCE6F8", seed=26)
     return b.to_dict()
 
 
