@@ -38,7 +38,7 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun esLex(norm: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf_norm = ?
                ORDER BY CASE WHEN short_gloss LIKE 'The name of%' THEN 2 ELSE 0 END,
                  CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= 500 THEN 0 ELSE 1 END,
@@ -397,9 +397,11 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
             fd,
             if (infl.pos == "verb") esParadigm(infl.lemma) else emptyMap(),
             emptyList(),
-            base?.etymo.orEmpty(),
+            base?.preferredNote.orEmpty(),
             cl,
             support.collectConcepts(infl.pos, cl, ex),
+            wiktUsageNotes = base?.usageNotes.orEmpty(),
+            wiktEtymology = base?.etymo.orEmpty(),
         )
     }
 
@@ -461,9 +463,11 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
             fd,
             if (lex.pos == "verb") esParadigm(lemOut) else emptyMap(),
             emptyList(),
-            lex.etymo,
+            lex.preferredNote,
             cl,
             support.collectConcepts(lex.pos, cl, ex),
+            wiktUsageNotes = lex.usageNotes,
+            wiktEtymology = lex.etymo,
             registerTag = lex.register,
             wiktExample = lex.example,
         )

@@ -841,5 +841,27 @@ class ImmersionQuotaVectorsCoreTest {
                 )
                 .errorReason,
         )
+
+        // Defense-in-depth: explicit backend revocation MUST defeat even an unexpired verified JWS.
+        val revokedOverJws =
+            ImmersionQuotaCore.resolveEntitlement(
+                EntitlementEvaluationContext(
+                    backendTier = SubscriptionEntitlementTier.FREE,
+                    isBackendReachable = false,
+                    backendExplicitlyRevoked = true,
+                    offlineSignedJws =
+                        OfflineSignedJwsEntitlement(
+                            signatureVerified = true,
+                            productId = ImmersionQuotaPolicy.ANNUAL_PRODUCT_ID,
+                            accountMatchesCurrentUser = true,
+                            expiresAtMs = 999_999_999L,
+                            revokedAtMs = null,
+                        ),
+                ),
+                effectiveNowMs = 10_000L,
+            )
+        assertFalse(revokedOverJws.hasUnlimitedImmersion)
+        assertEquals("free_tier", revokedOverJws.resolvedSource)
+        assertEquals("entitlement_revoked", revokedOverJws.reason)
     }
 }

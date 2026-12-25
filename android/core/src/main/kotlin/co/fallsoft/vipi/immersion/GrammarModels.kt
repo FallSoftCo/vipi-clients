@@ -6,8 +6,8 @@ import java.util.Locale
  * Pure JVM immutable data models, strict CDN catalog parser, URL validator, and bounded LRU cache
  * for Vipi offline grammar explanations (`0× → 1× → 2×`).
  *
- * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 8
- * flagship languages (`ar, es, de, ru, tr, ja, ko, zh`). Zero Android/third-party imports.
+ * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 10
+ * flagship languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`). Zero Android/third-party imports.
  */
 data class GrammarUpstream(
     val name: String,
@@ -55,7 +55,7 @@ data class GrammarCatalog(
         const val CDN_BASE_URL = "https://voices.mambovipi.app/"
         const val DEFAULT_CACHE_CAPACITY = 1_024
         val FLAGSHIP_LANGUAGES: List<String> =
-            listOf("ar", "es", "de", "ru", "tr", "ja", "ko", "zh")
+            listOf("ar", "es", "fr", "pt", "de", "ru", "tr", "ja", "ko", "zh")
 
         private val LANG_CODE_REGEX = Regex("^[a-z]{2,8}$")
         private val RUNTIME_FILE_REGEX = Regex("^[a-z0-9][a-z0-9._-]{0,120}\\.sqlite$")
@@ -243,7 +243,7 @@ class GrammarBoundedCache<K : Any, V>(
 }
 
 /**
- * Heuristic language chooser for opening Grammar from chat messages across the 8 flagship packs.
+ * Heuristic language chooser for opening Grammar from chat messages across the 10 flagship packs.
  */
 object GrammarLanguageDetection {
     private val SUPPORTED_SET = GrammarCatalog.FLAGSHIP_LANGUAGES.toSet()
@@ -255,39 +255,57 @@ object GrammarLanguageDetection {
     ): String {
         val pref = preferredLanguage?.let(::canonicalLanguageTag)?.takeIf { it in SUPPORTED_SET }
         val fall = fallbackLanguage?.let(::canonicalLanguageTag)?.takeIf { it in SUPPORTED_SET }
-        var hasArabic = false
+        detectNonLatinScript(text, pref)?.let {
+            return it
+        }
+        if (pref != null) return pref
+        return detectLatinAccentHint(text) ?: fall ?: "es"
+    }
+
+    private fun detectNonLatinScript(text: String, pref: String?): String? {
         var hasHangul = false
         var hasKana = false
         var hasHan = false
         var hasCyrillic = false
-        var hasTurkishSpec = false
-        var hasGermanSpec = false
-        var hasSpanishSpec = false
         for (ch in text) {
             val code = ch.code
             when {
-                code in 0x0600..0x06FF || code in 0x0750..0x077F -> hasArabic = true
+                code in 0x0600..0x06FF || code in 0x0750..0x077F -> return "ar"
                 code in 0xAC00..0xD7A3 || code in 0x3130..0x318F -> hasHangul = true
                 code in 0x3040..0x30FF -> hasKana = true
                 code in 0x4E00..0x9FFF -> hasHan = true
                 code in 0x0400..0x04FF -> hasCyrillic = true
-                ch in "ğĞşŞıİ" -> hasTurkishSpec = true
-                ch in "ßäÄ" -> hasGermanSpec = true
-                ch in "¿¡ñÑ" -> hasSpanishSpec = true
             }
         }
         return when {
-            hasArabic -> "ar"
             hasHangul -> "ko"
             hasKana -> "ja"
             hasHan -> if (pref == "ja") "ja" else "zh"
             hasCyrillic -> "ru"
-            pref != null -> pref
-            hasTurkishSpec -> "tr"
-            hasGermanSpec -> "de"
-            hasSpanishSpec -> "es"
-            fall != null -> fall
-            else -> "es"
+            else -> null
+        }
+    }
+
+    private fun detectLatinAccentHint(text: String): String? {
+        var hasGerman = false
+        var hasSpanish = false
+        var hasPortuguese = false
+        var hasFrench = false
+        for (ch in text) {
+            when {
+                ch in "ğĞşŞıİ" -> return "tr"
+                ch in "ßäÄ" -> hasGerman = true
+                ch in "¿¡ñÑ" -> hasSpanish = true
+                ch in "ãÃõÕ" -> hasPortuguese = true
+                ch in "œŒæÆ" -> hasFrench = true
+            }
+        }
+        return when {
+            hasGerman -> "de"
+            hasSpanish -> "es"
+            hasPortuguese -> "pt"
+            hasFrench -> "fr"
+            else -> null
         }
     }
 }

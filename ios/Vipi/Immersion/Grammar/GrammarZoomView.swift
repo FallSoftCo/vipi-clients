@@ -17,19 +17,55 @@ struct GrammarSheetTarget: Identifiable, Equatable {
 }
 
 /// Language-aware resolver ensuring chat actions and `ShareTranslateGrammarSheet` detect which
-/// of the 8 offline grammar packs (`ar, de, es, ja, ko, ru, tr, zh`) matches the text or its
-/// translated practice output instead of failing silently when `targetLanguage` is unsupported (e.g. `"fr"`).
+/// of the 10 offline grammar packs (`ar, de, es, fr, ja, ko, pt, ru, tr, zh`) matches the text or its
+/// translated practice output instead of failing silently when `targetLanguage` is unsupported (e.g. `"it"`).
 enum GrammarLanguageDetector {
     private static let nonRussianCyrillicCodes: Set<String> = ["uk", "bg", "sr", "be", "mk"]
     private static let nonArabicScriptCodes: Set<String> = ["fa", "ur", "ug", "ps", "ckb"]
     private static let turkishDistinctChars = Set("ğĞıİşŞ")
     private static let spanishDistinctChars = Set("¿¡ñÑ")
+    private static let portugueseDistinctChars = Set("ãÃõÕ")
+    private static let frenchDistinctChars = Set("œŒæÆ")
 
-    /// Detects if `text` itself is written in one of the 8 offline grammar pack languages.
+    /// Detects if `text` itself is written in one of the 10 offline grammar pack languages.
     static func detectTextLanguage(_ text: String, preferred: GrammarLanguage? = nil) -> GrammarLanguage? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return nil }
+        if let scriptResult = detectNonLatinLanguage(trimmed, preferred: preferred) {
+            return scriptResult.language
+        }
+        if let latinHint = detectLatinAccentLanguage(trimmed) {
+            return latinHint
+        }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        let hyps = recognizer.languageHypotheses(withMaximum: 4)
+        if let dom = recognizer.dominantLanguage {
+            let code = LocalLanguageCatalog.canonicalCode(dom.rawValue)
+            let score = hyps[dom] ?? 0
+            if let supported = GrammarLanguage.resolve(code), score >= 0.45 {
+                return supported
+            }
+            if score >= 0.60 {
+                return nil
+            }
+        }
+        return nil
+    }
 
+    private enum ScriptDetectionResult {
+        case matched(GrammarLanguage)
+        case unsupportedNonLatin
+
+        var language: GrammarLanguage? {
+            if case .matched(let lang) = self { return lang }
+            return nil
+        }
+    }
+
+    private static func detectNonLatinLanguage(
+        _ trimmed: String, preferred: GrammarLanguage?
+    ) -> ScriptDetectionResult? {
         var hasHangul = false
         var hasKana = false
         var hasHan = false
@@ -45,54 +81,40 @@ enum GrammarLanguageDetector {
             default: break
             }
         }
-        if hasHangul { return .ko }
-        if hasKana { return .ja }
+        if hasHangul { return .matched(.ko) }
+        if hasKana { return .matched(.ja) }
         if hasHan {
             if preferred == .ja {
                 let recognizer = NLLanguageRecognizer()
                 recognizer.processString(trimmed)
-                if recognizer.dominantLanguage == .japanese { return .ja }
+                if recognizer.dominantLanguage == .japanese { return .matched(.ja) }
             }
-            return .zh
+            return .matched(.zh)
         }
         if hasArabic {
-            let recognizer = NLLanguageRecognizer()
-            recognizer.processString(trimmed)
-            if let dom = recognizer.dominantLanguage?.rawValue,
-                nonArabicScriptCodes.contains(LocalLanguageCatalog.canonicalCode(dom))
-            {
-                return nil
-            }
-            return .ar
+            return matchesExcludedDominant(trimmed, excluded: nonArabicScriptCodes)
+                ? .unsupportedNonLatin : .matched(.ar)
         }
         if hasCyrillic {
-            let recognizer = NLLanguageRecognizer()
-            recognizer.processString(trimmed)
-            if let dom = recognizer.dominantLanguage?.rawValue,
-                nonRussianCyrillicCodes.contains(LocalLanguageCatalog.canonicalCode(dom))
-            {
-                return nil
-            }
-            return .ru
+            return matchesExcludedDominant(trimmed, excluded: nonRussianCyrillicCodes)
+                ? .unsupportedNonLatin : .matched(.ru)
         }
+        return nil
+    }
 
+    private static func matchesExcludedDominant(_ trimmed: String, excluded: Set<String>) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        guard let dom = recognizer.dominantLanguage?.rawValue else { return false }
+        return excluded.contains(LocalLanguageCatalog.canonicalCode(dom))
+    }
+
+    private static func detectLatinAccentLanguage(_ trimmed: String) -> GrammarLanguage? {
         if trimmed.contains(where: { turkishDistinctChars.contains($0) }) { return .tr }
         if trimmed.contains("ß") || trimmed.contains("ẞ") { return .de }
         if trimmed.contains(where: { spanishDistinctChars.contains($0) }) { return .es }
-
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(trimmed)
-        let hyps = recognizer.languageHypotheses(withMaximum: 4)
-        if let dom = recognizer.dominantLanguage {
-            let code = LocalLanguageCatalog.canonicalCode(dom.rawValue)
-            let score = hyps[dom] ?? 0
-            if let supported = GrammarLanguage.resolve(code), score >= 0.45 {
-                return supported
-            }
-            if score >= 0.60 {
-                return nil
-            }
-        }
+        if trimmed.contains(where: { portugueseDistinctChars.contains($0) }) { return .pt }
+        if trimmed.contains(where: { frenchDistinctChars.contains($0) }) { return .fr }
         return nil
     }
 

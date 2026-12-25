@@ -211,11 +211,13 @@ final class ZhGrammarAnalyzer {
             senses: GrammarTextHelpers.splitPipe(top.senses), lemma: top.lemma, pos: finalPos, subpos: top.subpos,
             morphemes: [MorphemePiece(form: sub, gloss: finalGloss, role: finalPos)],
             features: [:], paradigm: [:], chars: chars,
-            extraNote: clsNote.isEmpty ? String(top.etymo.prefix(120)) : "Common classifier: \(clsNote)",
+            extraNote: !top.usageNotes.isEmpty
+                ? top.usageNotes
+                : (clsNote.isEmpty ? String(top.etymo.prefix(120)) : "Common classifier: \(clsNote)"),
             cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
                 pos: posEff, cards: cl, concepts: store.concepts, extra: exc),
-            wiktExample: top.example
+            wiktUsageNotes: top.usageNotes, wiktExample: top.example, wiktEtymology: top.etymo
         )
     }
 
@@ -273,7 +275,7 @@ final class ZhGrammarAnalyzer {
     private func zhLex(_ surf: String) -> [GrammarLexRow] {
         store.queryLex(
             """
-            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
             FROM lexicon WHERE surf = ?
             ORDER BY CASE WHEN extra_json LIKE '%"card_id"%' THEN 0 WHEN pos IN ('part','classifier') THEN 0 ELSE 1 END,
               CASE WHEN short_gloss = '' OR short_gloss LIKE 'abbr.%' OR short_gloss LIKE 'surname %' OR short_gloss LIKE 'used in %' OR short_gloss LIKE 'unofficial %' OR (reading GLOB '[A-Z]*' AND pos != 'propn') THEN 1 ELSE 0 END,

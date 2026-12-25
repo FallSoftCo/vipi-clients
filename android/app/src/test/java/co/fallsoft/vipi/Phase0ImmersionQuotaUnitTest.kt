@@ -1924,4 +1924,81 @@ class Phase0ImmersionQuotaUnitTest {
                 controller.close()
             }
         }
+
+    @Test
+    fun billingClientClassifies403FullAccountAnd410PurchasesUnavailableAsAuthoritativeRejected() =
+        runBlocking {
+            val nowMs = baseTimeMs + 7_000_000L
+            val vault = TestVaultStore(accountId)
+            val transport = FakeTransport()
+            val gateway = FakeBillingGateway()
+            val (controller, client) =
+                newController(
+                    vault = vault,
+                    transport = transport,
+                    gateway = gateway,
+                    deviceNow = { nowMs },
+                )
+            try {
+                // 1. Direct ImmersionBillingClient classification for 403 / 410 account & purchase
+                // blocks vs transient 403/503 outages.
+                for ((status, code) in
+                    listOf(
+                        403 to "full_account_required",
+                        403 to "account_unavailable",
+                        410 to "purchases_unavailable",
+                        410 to "account_unavailable",
+                    )) {
+                    transport.onRequest = { _, _, _ -> throw ServiceFailure(status, code) }
+                    val fetchRes = client.fetchEntitlements()
+                    assertEquals(EntitlementSyncResult.AuthoritativeRejected(code), fetchRes)
+                    val verifyRes = client.verifyGooglePurchase("tok-rejected-$status-$code")
+                    assertEquals(EntitlementSyncResult.AuthoritativeRejected(code), verifyRes)
+                }
+
+                // Unrecognized proxy/WAF 403 remains transient so paying users keep offline grace.
+                transport.onRequest = { _, _, _ -> throw ServiceFailure(403, "edge_waf_temporary") }
+                assertEquals(
+                    EntitlementSyncResult.TransientUnavailable("edge_waf_temporary"),
+                    client.fetchEntitlements(),
+                )
+
+                // 2. Controller must NEVER hold an optimistic local unlock when backend returns
+                // 403 full_account_required or 410 purchases_unavailable on a fresh purchase!
+                for ((status, code) in
+                    listOf(403 to "full_account_required", 410 to "purchases_unavailable")) {
+                    controller.seedStateForTest(
+                        state = QuotaPersistentState(),
+                        cache = CachedEntitlementState(billingAccountId = billingAccountHex),
+                    )
+                    transport.onRequest = { _, _, _ -> throw ServiceFailure(status, code) }
+                    controller.handlePlayPurchasesUpdate(
+                        status = PlayBillingLaunchResult.LAUNCHED,
+                        records =
+                            listOf(
+                                PlayPurchaseRecord(
+                                    purchaseToken = "tok-no-optimistic-$status",
+                                    productIds = listOf("vipi.immersion.annual"),
+                                    obfuscatedAccountId = billingAccountHex,
+                                    purchased = true,
+                                    pending = false,
+                                    acknowledged = false,
+                                    purchaseTimeMs = nowMs,
+                                )
+                            ),
+                    )
+                    assertFalse(
+                        "HTTP $status $code must never hold optimistic local unlock",
+                        controller.hasUnlimitedImmersion,
+                    )
+                    assertTrue(
+                        "HTTP $status $code must mark entitlement explicitly revoked",
+                        controller.snapshotEntitlementCacheForTest().explicitlyRevoked,
+                    )
+                    assertNull(controller.snapshotEntitlementCacheForTest().offlineSignedJws)
+                }
+            } finally {
+                controller.close()
+            }
+        }
 }

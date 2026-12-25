@@ -264,9 +264,9 @@ final class JaGrammarAnalyzer {
             senses: GrammarTextHelpers.splitPipe(top.senses), lemma: lm, pos: ps, subpos: top.subpos,
             morphemes: [MorphemePiece(form: sub, gloss: sh, role: ps)],
             features: [:], paradigm: [:], chars: jaChars(sub),
-            extraNote: String(top.etymo.prefix(120)), cards: cl,
+            extraNote: top.usageNotes.isEmpty ? String(top.etymo.prefix(120)) : top.usageNotes, cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(pos: ps, cards: cl, concepts: store.concepts, extra: exc),
-            wiktExample: top.example
+            wiktUsageNotes: top.usageNotes, wiktExample: top.example, wiktEtymology: top.etymo
         )
         return (sc, entry)
     }
@@ -427,7 +427,7 @@ final class JaGrammarAnalyzer {
         let lookup = surf.precomposedStringWithCanonicalMapping
         return store.queryLex(
             """
-            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
             FROM lexicon WHERE surf = ? OR surf_norm = ?
             ORDER BY CASE WHEN surf = ? THEN 0 ELSE 1 END,
               CASE WHEN surf = 'ない' AND pos = 'aux' THEN 0 WHEN surf = 'ない' AND pos IN ('other','noun') THEN 2

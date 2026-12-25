@@ -242,7 +242,7 @@ final class DeGrammarAnalyzer {
 
     private func deLex(_ norm: String) -> [GrammarLexRow] {
         store.queryLex(
-            "SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8",
+            "SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8",
             bindings: [norm],
             cacheKey: "de:\(norm)"
         )
@@ -390,9 +390,10 @@ final class DeGrammarAnalyzer {
             senses: base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [infl.lemma],
             lemma: infl.lemma, pos: infl.pos, subpos: flbl,
             morphemes: [MorphemePiece(form: raw, gloss: flbl.isEmpty ? g : "\(g) (\(flbl))", role: infl.pos)],
-            features: fd, paradigm: [:], chars: [], extraNote: base?.etymo ?? "", cards: cl,
+            features: fd, paradigm: [:], chars: [], extraNote: base?.preferredNote ?? "", cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: infl.pos, cards: cl, concepts: store.concepts, extra: fd["case"] != nil ? ["de:four_cases"] : [])
+                pos: infl.pos, cards: cl, concepts: store.concepts, extra: fd["case"] != nil ? ["de:four_cases"] : []),
+            wiktUsageNotes: base?.usageNotes ?? "", wiktEtymology: base?.etymo ?? ""
         )
     }
 
@@ -419,10 +420,11 @@ final class DeGrammarAnalyzer {
             surface: raw, reading: "", shortGloss: cleanShort, senses: GrammarTextHelpers.splitPipe(lex.senses),
             lemma: lex.lemma, pos: lex.pos, subpos: subpos,
             morphemes: [MorphemePiece(form: raw, gloss: cleanShort, role: lex.pos)],
-            features: fOut, paradigm: [:], chars: [], extraNote: lex.etymo, cards: cl,
+            features: fOut, paradigm: [:], chars: [], extraNote: lex.preferredNote, cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
                 pos: lex.pos, cards: cl, concepts: store.concepts,
-                extra: (lex.pos == "noun" && !lex.subpos.isEmpty) ? ["de:four_cases"] : [])
+                extra: (lex.pos == "noun" && !lex.subpos.isEmpty) ? ["de:four_cases"] : []),
+            wiktUsageNotes: lex.usageNotes, wiktEtymology: lex.etymo
         )
     }
 

@@ -24,7 +24,7 @@ internal class DeGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun queryLex(norm: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8""",
             arrayOf(norm),
             "de:$norm",
@@ -385,13 +385,15 @@ internal class DeGrammarAnalyzer internal constructor(private val support: Gramm
             fd,
             emptyMap(),
             emptyList(),
-            base?.etymo.orEmpty(),
+            base?.preferredNote.orEmpty(),
             cl,
             support.collectConcepts(
                 infl.pos,
                 cl,
                 if ("case" in fd) listOf("de:four_cases") else emptyList(),
             ),
+            wiktUsageNotes = base?.usageNotes.orEmpty(),
+            wiktEtymology = base?.etymo.orEmpty(),
         )
     }
 
@@ -432,7 +434,7 @@ internal class DeGrammarAnalyzer internal constructor(private val support: Gramm
             fOut,
             emptyMap(),
             emptyList(),
-            lex.etymo,
+            lex.preferredNote,
             cl,
             support.collectConcepts(
                 lex.pos,
@@ -440,6 +442,8 @@ internal class DeGrammarAnalyzer internal constructor(private val support: Gramm
                 if (lex.pos == "noun" && lex.subpos.isNotEmpty()) listOf("de:four_cases")
                 else emptyList(),
             ),
+            wiktUsageNotes = lex.usageNotes,
+            wiktEtymology = lex.etymo,
         )
     }
 

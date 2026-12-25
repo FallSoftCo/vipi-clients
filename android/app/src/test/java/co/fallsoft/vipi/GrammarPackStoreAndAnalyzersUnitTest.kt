@@ -4,6 +4,7 @@ import co.fallsoft.vipi.immersion.ConceptNode
 import co.fallsoft.vipi.immersion.CrossLangRow
 import co.fallsoft.vipi.immersion.DeGrammarAnalyzer
 import co.fallsoft.vipi.immersion.EsGrammarAnalyzer
+import co.fallsoft.vipi.immersion.FrGrammarAnalyzer
 import co.fallsoft.vipi.immersion.GrammarCatalog
 import co.fallsoft.vipi.immersion.GrammarDbSupport
 import co.fallsoft.vipi.immersion.GrammarInflRow
@@ -14,6 +15,8 @@ import co.fallsoft.vipi.immersion.GrammarPackStore
 import co.fallsoft.vipi.immersion.GrammarSqlBackend
 import co.fallsoft.vipi.immersion.GrammarSqlCursor
 import co.fallsoft.vipi.immersion.JaGrammarAnalyzer
+import co.fallsoft.vipi.immersion.KoGrammarAnalyzer
+import co.fallsoft.vipi.immersion.PtGrammarAnalyzer
 import co.fallsoft.vipi.immersion.RuGrammarAnalyzer
 import co.fallsoft.vipi.immersion.TrGrammarAnalyzer
 import co.fallsoft.vipi.immersion.UniversalMessage
@@ -22,8 +25,12 @@ import co.fallsoft.vipi.immersion.ZhGrammarAnalyzer
 import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import co.fallsoft.vipi.transport.VipiHttpClients
 import com.sun.net.httpserver.HttpServer
+import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -34,6 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -522,12 +531,438 @@ class GrammarPackStoreAndAnalyzersUnitTest {
         }
     }
 
+    @Test
+    fun frenchAndPortugueseAnalyzersHandleElisionInversionCliticsContractionsAndUsageNotes() {
+        val frBackend =
+            InMemoryGrammarSqlBackend(
+                lexByNorm =
+                    mapOf(
+                        "ecole" to
+                            listOf(
+                                lexRow(
+                                    "école",
+                                    "noun",
+                                    "f",
+                                    "école",
+                                    "school",
+                                    reading = "/e.kɔl/",
+                                    usageNotes = "Always feminine: l'école.",
+                                    etymo = "From Latin schola.",
+                                )
+                            ),
+                        "ami" to
+                            listOf(
+                                lexRow(
+                                    "ami",
+                                    "noun",
+                                    "m",
+                                    "ami",
+                                    "friend",
+                                    etymo = "From Latin amicus.",
+                                )
+                            ),
+                        "haricots" to
+                            listOf(
+                                lexRow(
+                                    "haricots",
+                                    "noun",
+                                    "m",
+                                    "haricot",
+                                    "beans",
+                                    extraJson = """{"h_asp":true}""",
+                                )
+                            ),
+                        "donner" to
+                            listOf(lexRow("donner", "verb", "", "donner", "give", freq = 80)),
+                        "aller" to listOf(lexRow("aller", "verb", "", "aller", "go", freq = 40)),
+                        "etre" to
+                            listOf(
+                                lexRow(
+                                    "être",
+                                    "verb",
+                                    "",
+                                    "être",
+                                    "be",
+                                    usageNotes = "Motion/reflexive auxiliary in passé composé.",
+                                )
+                            ),
+                    ),
+                inflByNorm =
+                    mapOf(
+                        "donne" to
+                            listOf(
+                                GrammarInflRow("donné", "donner", "verb", "V.PTCP;PST;MASC;SG"),
+                                GrammarInflRow("donne", "donner", "verb", "V;IND;PRS;1;SG"),
+                            ),
+                        "alle" to
+                            listOf(GrammarInflRow("allé", "aller", "verb", "V.PTCP;PST;MASC;SG")),
+                        "vais" to listOf(GrammarInflRow("vais", "aller", "verb", "V;IND;PRS;1;SG")),
+                    ),
+            )
+        FrGrammarAnalyzer(GrammarDbSupport("fr", frBackend)).use { fr ->
+            val msg = fr.explain("Avez-vous donné les amis, mon ami et les haricots à l'école?")
+            val byRaw = msg.tokens.filter { it.kind == "word" }.associateBy { it.raw }
+            assertEquals("avoir", byRaw["Avez"]?.primary?.lemma)
+            assertEquals("vous", byRaw["-vous"]?.primary?.lemma)
+            assertEquals("formal_vous", msg.registerStatus)
+            assertEquals("le", byRaw["l'"]?.primary?.lemma)
+            assertEquals("det", byRaw["l'"]?.primary?.pos)
+            // v7 non-empty usage_notes wins over etymology for extraNote
+            assertEquals("Always feminine: l'école.", byRaw["école"]?.primary?.extraNote)
+            // v6 empty usage_notes cleanly falls back to etymology
+            assertEquals("From Latin amicus.", byRaw["ami"]?.primary?.extraNote)
+            // Liaison fires before vowel-initial amis, blocked before h-aspiré haricots
+            val lesTokens = msg.tokens.filter { it.raw == "les" }
+            assertEquals(2, lesTokens.size)
+            assertTrue(lesTokens[0].chatNotes.any { "Liaison:" in it })
+            assertTrue(lesTokens[1].chatNotes.none { "Liaison:" in it })
+
+            val pc = fr.explain("Elle n'est jamais allée et je lui en donne.")
+            val pcTypes = pc.constructions.map { it.type }
+            assertTrue("negation_bracket" in pcTypes)
+            assertTrue("passe_compose" in pcTypes)
+            assertTrue("clitic_chain" in pcTypes)
+            assertEquals(
+                "aller",
+                pc.tokens.first { it.raw == "allée" }.primary?.lemma,
+            )
+
+            val neQue = fr.explain("Nous n'avons que deux amis.")
+            assertTrue(neQue.constructions.any { it.type == "restrictive_ne_que" })
+        }
+
+        val ptBackend =
+            InMemoryGrammarSqlBackend(
+                lexByNorm =
+                    mapOf(
+                        "ir" to listOf(lexRow("ir", "verb", "", "ir", "go", freq = 30)),
+                        "dar" to listOf(lexRow("dar", "verb", "", "dar", "give", freq = 50)),
+                        "fazer" to
+                            listOf(
+                                lexRow(
+                                    "fazer",
+                                    "verb",
+                                    "",
+                                    "fazer",
+                                    "do / make",
+                                    usageNotes = "Irregular future subjunctive: fizer.",
+                                    etymo = "From Latin facere.",
+                                )
+                            ),
+                        "dizer" to listOf(lexRow("dizer", "verb", "", "dizer", "say / tell")),
+                        "chegar" to listOf(lexRow("chegar", "verb", "", "chegar", "arrive")),
+                        "livro" to
+                            listOf(
+                                lexRow(
+                                    "livro",
+                                    "noun",
+                                    "m",
+                                    "livro",
+                                    "book",
+                                    etymo = "From Latin liber.",
+                                )
+                            ),
+                    ),
+                inflByNorm =
+                    mapOf(
+                        "vou" to listOf(GrammarInflRow("vou", "ir", "verb", "V;IND;PRS;1;SG")),
+                        "dar" to listOf(GrammarInflRow("dar", "dar", "verb", "V;NFIN")),
+                        "da" to listOf(GrammarInflRow("dá", "dar", "verb", "V;IND;PRS;3;SG")),
+                        "fazer" to listOf(GrammarInflRow("fazer", "fazer", "verb", "V;NFIN")),
+                        "fazermos" to
+                            listOf(GrammarInflRow("fazermos", "fazer", "verb", "V;NFIN;1;PL")),
+                        "chegar" to
+                            listOf(
+                                GrammarInflRow("chegar", "chegar", "verb", "V;NFIN"),
+                                GrammarInflRow("chegar", "chegar", "verb", "V;SBJV;FUT;3;SG"),
+                            ),
+                    ),
+                futSubjTriggers = listOf("quando", "se"),
+            )
+        PtGrammarAnalyzer(GrammarDbSupport("pt", ptBackend)).use { pt ->
+            val cl = pt.explain("dar-te fazê-lo dir-te-ei livro")
+            val byRaw = cl.tokens.filter { it.kind == "word" }.associateBy { it.raw }
+            assertEquals("dar", byRaw["dar-te"]?.primary?.lemma)
+            assertEquals("fazer", byRaw["fazê-lo"]?.primary?.lemma)
+            assertEquals("dizer", byRaw["dir-te-ei"]?.primary?.lemma)
+            assertEquals("From Latin liber.", byRaw["livro"]?.primary?.extraNote)
+            assertEquals(
+                listOf("enclisis", "enclisis", "mesoclisis"),
+                cl.constructions.map { it.type },
+            )
+
+            val moods = pt.explain("Quando chegar e se for")
+            assertEquals(
+                listOf("future_subjunctive", "future_subjunctive"),
+                moods.constructions.map { it.type },
+            )
+            val persInf = pt.explain("Para fazermos o livro")
+            assertEquals(
+                listOf("personal_infinitive"),
+                persInf.constructions.map { it.type },
+            )
+            assertEquals(
+                "Irregular future subjunctive: fizer.",
+                persInf.tokens.first { it.raw == "fazermos" }.primary?.extraNote,
+            )
+
+            val contr = pt.explain("Vou à escola pelo centro nos dias")
+            assertEquals("a + a", contr.tokens.first { it.raw == "à" }.primary?.lemma)
+            assertEquals("por + o", contr.tokens.first { it.raw == "pelo" }.primary?.lemma)
+            assertEquals("em + os", contr.tokens.first { it.raw == "nos" }.primary?.lemma)
+        }
+    }
+
+    @Test
+    fun canonical66VectorsManifestAndLiveSqliteParityWhenDistPresent() {
+        val repoRoot =
+            listOf(File("../.."), File(".."), File(".")).firstOrNull {
+                File(it, "qa/protocol/grammar/french-grammar-vectors-v1.json").isFile
+            } ?: error("Could not locate qa/protocol/grammar from ${File(".").absolutePath}")
+
+        val allVectorSpecs =
+            listOf(
+                Triple("ar", "arabic-grammar-vectors-v1.json", "arabic-grammar-msa-v1.sqlite"),
+                Triple("de", "de-grammar-vectors-v1.json", "german-grammar-v1.sqlite"),
+                Triple("es", "es-grammar-vectors-v1.json", "spanish-grammar-v1.sqlite"),
+                Triple("fr", "french-grammar-vectors-v1.json", "french-grammar-v1.sqlite"),
+                Triple("ja", "ja-grammar-vectors-v1.json", "japanese-grammar-v1.sqlite"),
+                Triple("ko", "ko-grammar-vectors-v1.json", "korean-grammar-v1.sqlite"),
+                Triple("pt", "portuguese-grammar-vectors-v1.json", "portuguese-grammar-v1.sqlite"),
+                Triple("ru", "ru-grammar-vectors-v1.json", "russian-grammar-v1.sqlite"),
+                Triple("tr", "tr-grammar-vectors-v1.json", "turkish-grammar-v1.sqlite"),
+                Triple("zh", "zh-grammar-vectors-v1.json", "chinese-grammar-v1.sqlite"),
+            )
+
+        var manifestTotal = 0
+        for ((_, vecName, _) in allVectorSpecs) {
+            val vecFile = File(repoRoot, "qa/protocol/grammar/$vecName")
+            assertTrue("Missing vector file $vecName", vecFile.isFile)
+            val arr = JSONObject(vecFile.readText(Charsets.UTF_8)).getJSONArray("vectors")
+            manifestTotal += arr.length()
+        }
+        assertEquals("Expected 66 total golden vectors across 10 languages", 66, manifestTotal)
+
+        val distDir = File("/home/ai/.gemini/antigravity-cli/scratch/vipi-grammar-lab/dist")
+        if (!distDir.isDirectory) return
+
+        var verifiedCount = 0
+        var frVerified = 0
+        var ptVerified = 0
+        for ((lang, vecName, packName) in allVectorSpecs) {
+            if (lang == "ar") continue // Arabic uses dedicated Android SQLiteDatabase repository
+            val dbFile = File(distDir, packName)
+            if (!dbFile.isFile) continue
+            val support = GrammarDbSupport(lang, PythonSqliteGrammarSqlBackend(dbFile))
+            val engine: GrammarPackEngine =
+                when (lang) {
+                    "de" -> DeGrammarAnalyzer(support)
+                    "es" -> EsGrammarAnalyzer(support)
+                    "fr" -> FrGrammarAnalyzer(support)
+                    "ja" -> JaGrammarAnalyzer(support)
+                    "ko" -> KoGrammarAnalyzer(support)
+                    "pt" -> PtGrammarAnalyzer(support)
+                    "ru" -> RuGrammarAnalyzer(support)
+                    "tr" -> TrGrammarAnalyzer(support)
+                    "zh" -> ZhGrammarAnalyzer(support)
+                    else -> error("Unexpected lang $lang")
+                }
+            engine.use { eng ->
+                val crossTotal = eng.crossLang.values.sumOf { it.size }
+                assertEquals(
+                    "$lang cross_lang total should be 100 (10 topics x 10 langs)",
+                    100,
+                    crossTotal,
+                )
+                val negLangs =
+                    eng.crossLang["core:negation"].orEmpty().map { it.lang }.distinct().size
+                assertEquals("$lang core:negation should span 10 languages", 10, negLangs)
+
+                val vecFile = File(repoRoot, "qa/protocol/grammar/$vecName")
+                val vectors = JSONObject(vecFile.readText(Charsets.UTF_8)).getJSONArray("vectors")
+                for (i in 0 until vectors.length()) {
+                    val vec = vectors.getJSONObject(i)
+                    val name = vec.getString("name")
+                    val input = vec.getString("input")
+                    val result = eng.explain(input)
+
+                    if (lang == "fr" || lang == "pt") {
+                        assertEquals(
+                            "$lang/$name register_status",
+                            vec.getString("register_status"),
+                            result.registerStatus,
+                        )
+                        val expPhrases = vec.getJSONArray("phrases")
+                        val expPhraseList =
+                            (0 until expPhrases.length()).map { expPhrases.getString(it) }
+                        assertEquals(
+                            "$lang/$name phrases",
+                            expPhraseList,
+                            result.phrases.map { it.phraseId },
+                        )
+                        val expConstrs = vec.getJSONArray("constructions")
+                        val expConstrList =
+                            (0 until expConstrs.length()).map { expConstrs.getString(it) }
+                        assertEquals(
+                            "$lang/$name constructions",
+                            expConstrList,
+                            result.constructions.map { it.type },
+                        )
+                    }
+
+                    val expectedTokens = vec.getJSONArray("tokens")
+                    assertEquals(
+                        "$lang/$name token count",
+                        expectedTokens.length(),
+                        result.tokens.size,
+                    )
+                    for (ti in 0 until expectedTokens.length()) {
+                        val exp = expectedTokens.getJSONObject(ti)
+                        val got = result.tokens[ti]
+                        assertEquals("$lang/$name[$ti] kind", exp.getString("kind"), got.kind)
+                        assertEquals("$lang/$name[$ti] raw", exp.getString("raw"), got.raw)
+                        assertEquals(
+                            "$lang/$name[$ti] start_utf16",
+                            exp.getInt("start_utf16"),
+                            got.startUtf16,
+                        )
+                        assertEquals(
+                            "$lang/$name[$ti] end_utf16",
+                            exp.getInt("end_utf16"),
+                            got.endUtf16,
+                        )
+                        if (exp.has("resolved") && !exp.isNull("resolved")) {
+                            assertEquals(
+                                "$lang/$name[$ti] resolved",
+                                exp.getBoolean("resolved"),
+                                got.resolved,
+                            )
+                        }
+                        got.primary?.let { primary ->
+                            if (exp.has("lemma") && !exp.isNull("lemma")) {
+                                assertEquals(
+                                    "$lang/$name[$ti] lemma",
+                                    exp.getString("lemma"),
+                                    primary.lemma,
+                                )
+                            }
+                            if (exp.has("pos") && !exp.isNull("pos")) {
+                                assertEquals(
+                                    "$lang/$name[$ti] pos",
+                                    exp.getString("pos"),
+                                    primary.pos,
+                                )
+                            }
+                            if (
+                                (lang == "fr" || lang == "pt") &&
+                                    exp.has("short_gloss") &&
+                                    !exp.isNull("short_gloss")
+                            ) {
+                                assertEquals(
+                                    "$lang/$name[$ti] short_gloss",
+                                    exp.getString("short_gloss"),
+                                    primary.shortGloss,
+                                )
+                            }
+                        }
+                    }
+                    verifiedCount++
+                    if (lang == "fr") frVerified++
+                    if (lang == "pt") ptVerified++
+                }
+
+                // Verify live v7 usage_notes surfaced as extraNote for fr & pt
+                if (lang == "fr") {
+                    val enMsg = eng.explain("J'en veux.")
+                    val enTok = enMsg.tokens.first { it.raw == "en" }
+                    assertTrue(
+                        "Expected French usage_notes on 'en', got '${enTok.primary?.extraNote}'",
+                        enTok.primary?.extraNote?.contains("Clitic pronoun") == true,
+                    )
+                } else if (lang == "pt") {
+                    val estarMsg = eng.explain("Estou aqui.")
+                    val estarTok = estarMsg.tokens.first { it.raw == "Estou" }
+                    assertTrue(
+                        "Expected Portuguese usage_notes on 'Estou' (estar), got '${estarTok.primary?.extraNote}'",
+                        estarTok.primary?.extraNote?.contains("Temporary state") == true,
+                    )
+                }
+            }
+        }
+        assertEquals("Expected 6/6 French live SQLite golden vectors verified", 6, frVerified)
+        assertEquals("Expected 6/6 Portuguese live SQLite golden vectors verified", 6, ptVerified)
+        assertEquals(
+            "Expected all 52 non-Arabic v2 SQLite vectors verified (6 fr + 6 pt + 40 existing)",
+            52,
+            verifiedCount,
+        )
+    }
+
+    private class PythonSqliteGrammarSqlBackend(dbFile: File) : GrammarSqlBackend {
+        private val proc: Process =
+            ProcessBuilder(
+                    "python3",
+                    "-u",
+                    "-c",
+                    """
+                    import json, sqlite3, sys
+                    conn = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+                    for line in sys.stdin:
+                        req = json.loads(line)
+                        cur = conn.execute(req["sql"], req["args"])
+                        print(json.dumps(cur.fetchall()), flush=True)
+                    conn.close()
+                    """
+                        .trimIndent(),
+                    dbFile.absolutePath,
+                )
+                .redirectErrorStream(false)
+                .start()
+        private val writer = BufferedWriter(OutputStreamWriter(proc.outputStream, Charsets.UTF_8))
+        private val reader = BufferedReader(InputStreamReader(proc.inputStream, Charsets.UTF_8))
+
+        override fun rawQuery(sql: String, args: Array<String>?): GrammarSqlCursor {
+            val payload =
+                JSONObject()
+                    .put("sql", sql)
+                    .put("args", JSONArray(args?.toList().orEmpty()))
+                    .toString()
+            writer.write(payload)
+            writer.newLine()
+            writer.flush()
+            val resp = reader.readLine() ?: error("SQLite worker exited unexpectedly for $sql")
+            val arr = JSONArray(resp)
+            val rows =
+                (0 until arr.length()).map { i ->
+                    val rowArr = arr.getJSONArray(i)
+                    (0 until rowArr.length()).map { j ->
+                        if (rowArr.isNull(j)) null else rowArr.get(j)
+                    }
+                }
+            return ListSqlCursor(rows)
+        }
+
+        override fun close() {
+            try {
+                writer.close()
+            } finally {
+                try {
+                    reader.close()
+                } finally {
+                    proc.destroyForcibly()
+                }
+            }
+        }
+    }
+
     private class InMemoryGrammarSqlBackend(
         private val lexByNorm: Map<String, List<GrammarLexRow>> = emptyMap(),
         private val lexBySurf: Map<String, List<GrammarLexRow>> = emptyMap(),
         private val inflByNorm: Map<String, List<GrammarInflRow>> = emptyMap(),
         private val registerMarkers: List<List<String>> = emptyList(),
         private val cards: List<List<String>> = emptyList(),
+        private val subjTriggers: List<String> = emptyList(),
+        private val futSubjTriggers: List<String> = emptyList(),
     ) : GrammarSqlBackend {
         override fun rawQuery(sql: String, args: Array<String>?): GrammarSqlCursor {
             val rows: List<List<Any?>> =
@@ -560,6 +995,10 @@ class GrammarPackStoreAndAnalyzersUnitTest {
                             .filter { it.lemma == lem && it.pos == "verb" }
                             .map { listOf(it.surf, it.features) }
                     }
+                    "FROM morph_rules WHERE kind='subj_trigger'" in sql ->
+                        subjTriggers.map { listOf(it) }
+                    "FROM morph_rules WHERE kind='fut_subj_trigger'" in sql ->
+                        futSubjTriggers.map { listOf(it) }
                     "FROM register_markers" in sql -> registerMarkers
                     "FROM grammar_cards" in sql -> cards
                     else -> emptyList()
@@ -583,6 +1022,7 @@ class GrammarPackStoreAndAnalyzersUnitTest {
                 r.register,
                 r.extraJson,
                 r.freqRank,
+                r.usageNotes,
             )
     }
 
@@ -608,6 +1048,8 @@ class GrammarPackStoreAndAnalyzersUnitTest {
         override fun getDouble(index: Int): Double =
             (rows[idx][index] as? Number)?.toDouble() ?: 0.0
 
+        override fun columnCount(): Int = rows.getOrNull(idx)?.size ?: 0
+
         override fun close() = Unit
     }
 
@@ -619,6 +1061,9 @@ class GrammarPackStoreAndAnalyzersUnitTest {
         gloss: String,
         reading: String = "",
         freq: Int = 100,
+        etymo: String = "",
+        extraJson: String = "",
+        usageNotes: String = "",
     ): GrammarLexRow =
         GrammarLexRow(
             surf = surf,
@@ -628,11 +1073,12 @@ class GrammarPackStoreAndAnalyzersUnitTest {
             lemma = lemma,
             shortGloss = gloss,
             senses = gloss,
-            etymo = "",
+            etymo = etymo,
             example = "",
             register = "",
-            extraJson = "",
+            extraJson = extraJson,
             freqRank = freq,
+            usageNotes = usageNotes,
         )
 
     private fun testPackSpec(

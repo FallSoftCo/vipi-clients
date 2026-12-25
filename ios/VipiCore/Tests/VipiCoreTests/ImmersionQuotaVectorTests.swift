@@ -737,5 +737,26 @@ final class ImmersionQuotaVectorTests: XCTestCase {
             ImmersionQuotaCore.decodePersistentStateJson("{\"version\":9}").errorReason,
             "unsupported_version"
         )
+
+        // Defense-in-depth: explicit backend revocation MUST defeat even an unexpired verified JWS.
+        let revokedOverJws = ImmersionQuotaCore.resolveEntitlement(
+            ctx: EntitlementEvaluationContext(
+                platform: .ios,
+                backendTier: .free,
+                isBackendReachable: false,
+                backendExplicitlyRevoked: true,
+                offlineSignedJws: OfflineSignedJwsEntitlement(
+                    signatureVerified: true,
+                    productId: ImmersionQuotaPolicy.annualProductId,
+                    accountMatchesCurrentUser: true,
+                    expiresAtMs: 999_999_999,
+                    revokedAtMs: nil
+                )
+            ),
+            effectiveNowMs: 10_000
+        )
+        XCTAssertFalse(revokedOverJws.hasUnlimitedImmersion)
+        XCTAssertEqual(revokedOverJws.resolvedSource, "free_tier")
+        XCTAssertEqual(revokedOverJws.reason, "entitlement_revoked")
     }
 }

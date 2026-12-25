@@ -179,6 +179,7 @@ extension ImmersionQuotaCore {
         ctx: EntitlementEvaluationContext,
         effectiveNowMs: Int64
     ) -> (EntitlementResolution?, String?) {
+        if ctx.backendExplicitlyRevoked { return (nil, "entitlement_revoked") }
         guard let jws = ctx.offlineSignedJws else { return (nil, nil) }
         let productNorm = jws.productId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if !jws.signatureVerified { return (nil, "jws_signature_invalid") }

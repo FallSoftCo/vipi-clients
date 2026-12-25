@@ -62,7 +62,7 @@ internal class JaGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun jaLex(surf: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf = ? OR surf_norm = ?
                ORDER BY CASE WHEN surf = ? THEN 0 ELSE 1 END,
                  CASE WHEN surf = 'ない' AND pos = 'aux' THEN 0 WHEN surf = 'ない' AND pos IN ('other','noun') THEN 2
@@ -387,10 +387,12 @@ internal class JaGrammarAnalyzer internal constructor(private val support: Gramm
             emptyMap(),
             emptyMap(),
             jaChars(sub),
-            top.etymo.take(120),
+            if (top.usageNotes.isNotEmpty()) top.usageNotes else top.etymo.take(120),
             cl,
             support.collectConcepts(ps, cl, exc),
+            wiktUsageNotes = top.usageNotes,
             wiktExample = top.example,
+            wiktEtymology = top.etymo,
         )
     }
 

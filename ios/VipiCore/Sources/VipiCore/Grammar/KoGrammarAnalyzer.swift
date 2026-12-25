@@ -216,7 +216,7 @@ final class KoGrammarAnalyzer {
     private func koLex(_ surf: String) -> [GrammarLexRow] {
         store.queryLex(
             """
-            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
             FROM lexicon WHERE surf = ?
             ORDER BY CASE WHEN pos = 'pron' THEN 0 WHEN pos IN ('noun','verb','adj') THEN 1 ELSE 2 END, freq_rank ASC LIMIT 6
             """,
@@ -304,9 +304,10 @@ final class KoGrammarAnalyzer {
                 shortGloss: lex.shortGloss, senses: GrammarTextHelpers.splitPipe(lex.senses),
                 lemma: lex.lemma, pos: lex.pos, subpos: "",
                 morphemes: [MorphemePiece(form: raw, gloss: lex.shortGloss, role: lex.pos)],
-                features: [:], paradigm: [:], chars: koHanja(lex.extraJson), extraNote: lex.etymo,
+                features: [:], paradigm: [:], chars: koHanja(lex.extraJson), extraNote: lex.preferredNote,
                 cards: [],
-                conceptIds: GrammarTextHelpers.collectConcepts(pos: lex.pos, cards: [], concepts: store.concepts)
+                conceptIds: GrammarTextHelpers.collectConcepts(pos: lex.pos, cards: [], concepts: store.concepts),
+                wiktUsageNotes: lex.usageNotes, wiktEtymology: lex.etymo
             )
         }
         return tryEndingOrParticleOrCompound(raw)
@@ -319,7 +320,7 @@ final class KoGrammarAnalyzer {
         let (fd, cl) = koInflFeatures(infl.features)
         let lbl = [fd["speech"], fd["tense"]].compactMap { $0 }.joined(separator: " · ")
         let g = base?.shortGloss ?? infl.lemma
-        let note = [Self.soundNote(raw), base?.etymo ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        let note = [Self.soundNote(raw), base?.preferredNote ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
         let paradigm = (posOut == "verb" || posOut == "adj") ? koParadigm(infl.lemma) : ["dict": infl.lemma]
         return UniversalEntry(
             surface: raw, reading: Self.romHangul(raw), shortGloss: g,
@@ -483,7 +484,8 @@ final class KoGrammarAnalyzer {
                     MorphemePiece(form: stem, gloss: base.shortGloss, role: base.pos),
                     MorphemePiece(form: pSurf, gloss: pGloss, role: "particle")
                 ],
-                features: ["particle": pSurf], paradigm: [:], chars: koHanja(base.extraJson), extraNote: base.etymo,
+                features: ["particle": pSurf], paradigm: [:], chars: koHanja(base.extraJson),
+                extraNote: base.preferredNote,
                 cards: cl,
                 conceptIds: GrammarTextHelpers.collectConcepts(
                     pos: base.pos, cards: cl, concepts: store.concepts,

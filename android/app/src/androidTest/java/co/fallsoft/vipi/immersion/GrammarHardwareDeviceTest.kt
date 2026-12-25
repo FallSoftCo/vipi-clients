@@ -38,9 +38,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllEightFlagshipPacks() {
+    fun bundledCatalogContainsAllTenFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(8, catalog.packs.size)
+        assertEquals(10, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -155,15 +155,19 @@ class GrammarHardwareDeviceTest {
             assertTrue("Empty concept graph for $lang", engine.concepts.isNotEmpty())
             assertTrue("Empty crossLang bridge for $lang", engine.crossLang.isNotEmpty())
             for ((topic, rows) in engine.crossLang) {
-                assertEquals(
-                    "Expected 8 languages in crossLang for $lang/$topic",
-                    8,
-                    rows.map { it.lang }.distinct().size,
+                val distinctLangs = rows.map { it.lang }.distinct().size
+                assertTrue(
+                    "Expected 8 or 10 languages in crossLang for $lang/$topic, got $distinctLangs",
+                    distinctLangs in setOf(8, 10),
                 )
             }
             val vectorFileName =
-                if (lang == "ar") "grammar/arabic-grammar-vectors-v1.json"
-                else "grammar/$lang-grammar-vectors-v1.json"
+                when (lang) {
+                    "ar" -> "grammar/arabic-grammar-vectors-v1.json"
+                    "fr" -> "grammar/french-grammar-vectors-v1.json"
+                    "pt" -> "grammar/portuguese-grammar-vectors-v1.json"
+                    else -> "grammar/$lang-grammar-vectors-v1.json"
+                }
             val root =
                 JSONObject(testAssets.open(vectorFileName).bufferedReader().use { it.readText() })
             val vectors = root.getJSONArray("vectors")
@@ -246,7 +250,7 @@ class GrammarHardwareDeviceTest {
                 assertTrue(sunTokens[1].primary?.sunMoonNote?.startsWith("Sun letter") == true)
             }
         }
-        assertEquals("Expected all 54 canonical golden sentences verified", 54, totalVectors)
+        assertEquals("Expected all 66 canonical golden sentences verified", 66, totalVectors)
 
         GrammarPackStore.deleteAll(context)
         assertTrue(

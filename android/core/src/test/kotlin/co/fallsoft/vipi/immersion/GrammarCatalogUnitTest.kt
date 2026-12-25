@@ -32,7 +32,7 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(8, catalog.packs.size)
+        assertEquals(10, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
 
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
@@ -165,6 +165,22 @@ class GrammarCatalogUnitTest {
             GrammarLanguageDetection.detectForMessage("Ich rufe dich später an.", null, "en"),
         )
         assertEquals("es", GrammarLanguageDetection.detectForMessage("¿Cómo estás?", null, "en"))
+        assertEquals(
+            "pt",
+            GrammarLanguageDetection.detectForMessage("Vou à estação amanhã.", null, "en"),
+        )
+        assertEquals(
+            "fr",
+            GrammarLanguageDetection.detectForMessage("Mon cœur bat vite.", null, "en"),
+        )
+        assertEquals(
+            "fr",
+            GrammarLanguageDetection.detectForMessage("Bonjour à tous", "fr-FR", "en"),
+        )
+        assertEquals(
+            "pt",
+            GrammarLanguageDetection.detectForMessage("Tudo bem com você?", "pt-BR", "en"),
+        )
     }
 
     private fun assertThrowsIllegal(block: () -> Unit) {

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 8 flagship
-/// languages (`ar, es, de, ru, tr, ja, ko, zh`). Each open SQLite handle is strictly isolated
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 10 flagship
+/// languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`). Each open SQLite handle is strictly isolated
 /// inside this actor with deterministic cleanup on close/deinit.
 public actor GrammarEngine {
     public static let shared = GrammarEngine()
@@ -9,6 +9,8 @@ public actor GrammarEngine {
     private enum LoadedPack {
         case arabic(ArabicGrammarEngine, path: String)
         case es(GrammarV2PackStore, EsGrammarAnalyzer, path: String)
+        case fr(GrammarV2PackStore, FrGrammarAnalyzer, path: String)
+        case pt(GrammarV2PackStore, PtGrammarAnalyzer, path: String)
         case ja(GrammarV2PackStore, JaGrammarAnalyzer, path: String)
         case ko(GrammarV2PackStore, KoGrammarAnalyzer, path: String)
         case zh(GrammarV2PackStore, ZhGrammarAnalyzer, path: String)
@@ -20,6 +22,8 @@ public actor GrammarEngine {
             switch self {
             case .arabic(_, let path),
                 .es(_, _, let path),
+                .fr(_, _, let path),
+                .pt(_, _, let path),
                 .ja(_, _, let path),
                 .ko(_, _, let path),
                 .zh(_, _, let path),
@@ -34,6 +38,8 @@ public actor GrammarEngine {
             switch self {
             case .arabic(let engine, _): engine.concepts
             case .es(let store, _, _),
+                .fr(let store, _, _),
+                .pt(let store, _, _),
                 .ja(let store, _, _),
                 .ko(let store, _, _),
                 .zh(let store, _, _),
@@ -48,6 +54,8 @@ public actor GrammarEngine {
             switch self {
             case .arabic(let engine, _): engine.crossLang
             case .es(let store, _, _),
+                .fr(let store, _, _),
+                .pt(let store, _, _),
                 .ja(let store, _, _),
                 .ko(let store, _, _),
                 .zh(let store, _, _),
@@ -62,6 +70,8 @@ public actor GrammarEngine {
             switch self {
             case .arabic(let engine, _): engine.explain(text)
             case .es(_, let analyzer, _): analyzer.explain(text)
+            case .fr(_, let analyzer, _): analyzer.explain(text)
+            case .pt(_, let analyzer, _): analyzer.explain(text)
             case .ja(_, let analyzer, _): analyzer.explain(text)
             case .ko(_, let analyzer, _): analyzer.explain(text)
             case .zh(_, let analyzer, _): analyzer.explain(text)
@@ -82,6 +92,8 @@ public actor GrammarEngine {
             switch self {
             case .arabic(let engine, _): engine.close()
             case .es(let store, _, _),
+                .fr(let store, _, _),
+                .pt(let store, _, _),
                 .ja(let store, _, _),
                 .ko(let store, _, _),
                 .zh(let store, _, _),
@@ -174,6 +186,8 @@ public actor GrammarEngine {
         switch lang {
         case .ar: fatalError("Unreachable")
         case .es: return .es(store, EsGrammarAnalyzer(store: store), path: path)
+        case .fr: return .fr(store, FrGrammarAnalyzer(store: store), path: path)
+        case .pt: return .pt(store, PtGrammarAnalyzer(store: store), path: path)
         case .ja: return .ja(store, JaGrammarAnalyzer(store: store), path: path)
         case .ko: return .ko(store, KoGrammarAnalyzer(store: store), path: path)
         case .zh: return .zh(store, ZhGrammarAnalyzer(store: store), path: path)

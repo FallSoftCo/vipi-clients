@@ -281,6 +281,7 @@ object ImmersionQuotaCore {
         ctx: EntitlementEvaluationContext,
         effectiveNowMs: Long,
     ): Pair<EntitlementResolution?, String?> {
+        if (ctx.backendExplicitlyRevoked) return null to "entitlement_revoked"
         val jws = ctx.offlineSignedJws ?: return null to null
         val productNorm = jws.productId.trim().lowercase(Locale.ROOT)
         return when {

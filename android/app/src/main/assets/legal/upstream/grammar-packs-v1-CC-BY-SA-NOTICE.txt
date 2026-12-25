@@ -1,7 +1,7 @@
 Vipi Offline Grammar Packs v1 — Upstream Data Attributions & Licenses
 ====================================================================
 
-All on-demand Vipi Offline Grammar SQLite packs (ar, de, es, ja, ko, ru, tr, zh)
+All on-demand Vipi Offline Grammar SQLite packs (ar, de, es, fr, ja, ko, pt, ru, tr, zh)
 are strictly separate runtime data files (zero GPL, LGPL, or NC data).
 CC BY-SA runtime data files carry ShareAlike attribution below and inside the
 in-app 2x Grammar pane footer.
@@ -34,6 +34,13 @@ in-app 2x Grammar pane footer.
    - UniMorph Spanish (unimorph/spa) (CC BY-SA 3.0) — https://github.com/unimorph/spa
    - HermitDave FrequencyWords 2018 (es_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## FR — french-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  74a5eeb8ba21181402c4a82373dffc68ff82b3d5a9fc9f1cc5402aa21e988a61
+   SHA-256 (gzip): 5fab56144a10833b9c066bc6a93b56c254f1ae3385eceb160e8812b49e04661d
+   - Kaikki.org / English Wiktionary French (CC BY-SA 4.0) — https://kaikki.org/dictionary/French/
+   - UniMorph French (unimorph/fra) (CC BY-SA 3.0) — https://github.com/unimorph/fra
+   - HermitDave FrequencyWords 2018 (fr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## JA — japanese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
    SHA-256 (raw):  c911edec35821463a2c63c002dd4be6c3a36d1d58ec6413b87cb64925468867f
    SHA-256 (gzip): 81fc6ed7b273d0d8ce7241ee5c0310a07788a341f8e6fe3615c23ecf0fd08707
@@ -48,6 +55,13 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Korean (CC BY-SA 4.0) — https://kaikki.org/dictionary/Korean/
    - UniMorph Korean (unimorph/kor) (CC BY-SA 3.0) — https://github.com/unimorph/kor
    - HermitDave FrequencyWords 2018 (ko_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## PT — portuguese-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  f2340d0dead722420fcfdbebf6699b4f3720d91ef9a6d57d8671c0ecb55d8a41
+   SHA-256 (gzip): b4e3de3bc0eda2a8327af4f2234e859fd61c4f013c7080be524260ed32cccf45
+   - Kaikki.org / English Wiktionary Portuguese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Portuguese/
+   - UniMorph Portuguese (unimorph/por) (CC BY-SA 3.0) — https://github.com/unimorph/por
+   - HermitDave FrequencyWords 2018 (pt_50k.txt + pt_br_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
 ## RU — russian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  a84084ba813b24f21cad9e46f3c6b9ab8c4645523b62b63c56cb015b16becebd

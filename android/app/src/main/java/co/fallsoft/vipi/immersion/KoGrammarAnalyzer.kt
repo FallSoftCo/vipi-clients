@@ -51,7 +51,7 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun koLex(surf: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf = ?
                ORDER BY CASE WHEN pos = 'pron' THEN 0 WHEN pos IN ('noun','verb','adj') THEN 1 ELSE 2 END, freq_rank ASC LIMIT 6""",
             arrayOf(surf),
@@ -379,9 +379,11 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
                     emptyMap(),
                     emptyMap(),
                     koHanja(lex.extraJson),
-                    lex.etymo,
+                    lex.preferredNote,
                     emptyList(),
                     support.collectConcepts(lex.pos, emptyList()),
+                    wiktUsageNotes = lex.usageNotes,
+                    wiktEtymology = lex.etymo,
                 )
             }
         return matchEnding(raw) ?: matchModifierOrParticle(raw) ?: matchCompound(raw)
@@ -436,7 +438,7 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
         val lbl = listOfNotNull(fd["speech"], fd["tense"]).joinToString(" · ")
         val g = base?.shortGloss ?: infl.lemma
         val note =
-            listOf(koSoundNote(raw), base?.etymo.orEmpty())
+            listOf(koSoundNote(raw), base?.preferredNote.orEmpty())
                 .filter(String::isNotEmpty)
                 .joinToString(" · ")
         return UniversalEntry(
@@ -616,7 +618,7 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
                 mapOf("particle" to pSurf),
                 emptyMap(),
                 koHanja(base.extraJson),
-                base.etymo,
+                base.preferredNote,
                 cl,
                 support.collectConcepts(
                     base.pos,

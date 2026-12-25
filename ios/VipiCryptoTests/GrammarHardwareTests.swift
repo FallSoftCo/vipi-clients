@@ -214,7 +214,8 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
             CREATE TABLE lexicon (
                 surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT,
                 lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT,
-                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER
+                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER,
+                usage_notes TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT);
             CREATE TABLE char_info (
@@ -226,7 +227,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
             throw GrammarError.databaseQueryFailed(code: sqlite3_errcode(handle))
         }
         var stmt: OpaquePointer?
-        let insertSQL = "INSERT INTO lexicon VALUES (?, ?, ?, ?, '', ?, ?, ?, '', '', '', '{}', 10)"
+        let insertSQL = "INSERT INTO lexicon VALUES (?, ?, ?, ?, '', ?, ?, ?, '', '', '', '{}', 10, '')"
         guard sqlite3_prepare_v2(handle, insertSQL, -1, &stmt, nil) == SQLITE_OK, let ins = stmt else {
             throw GrammarError.databaseQueryFailed(code: -1)
         }
@@ -251,7 +252,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let store = GrammarPackStore(storageRoot: tempRoot)
         XCTAssertEqual(store.redirectPolicy, .disallow)
         let catalog = try await store.fetchCatalog(allowCellular: true)
-        XCTAssertEqual(catalog.packCount, 8)
+        XCTAssertEqual(catalog.packCount, 10)
 
         // 1. Live Japanese pack download + explain() + 8-language cross_lang check
         let jaURL = try await store.ensurePackInstalled("ja", allowCellular: true)
@@ -542,18 +543,34 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let linkedConcepts = styled.runs.compactMap { $0.link.flatMap(GrammarConceptURL.parseConceptID) }
         XCTAssertEqual(linkedConcepts, ["ar:genitive"])
 
-        // 4. P2-4: Language detector cleanly skips unsupported "fr" while detecting supported packs
+        // 4. P2-4: Language detector cleanly skips unsupported "it" while detecting supported packs (including fr/pt)
         XCTAssertNil(
             GrammarLanguageDetector.resolveTarget(
-                rawText: "Bonjour mon ami, comment allez-vous aujourd'hui ?",
-                targetLanguage: "fr",
+                rawText: "Ciao amico mio, come stai oggi?",
+                targetLanguage: "it",
                 knownLanguage: "en"
             )
         )
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
-                rawText: "私は昨日駅で電車を待ちました。",
+                rawText: "Bonjour mon ami, comment allez-vous aujourd'hui ?",
                 targetLanguage: "fr",
+                knownLanguage: "en"
+            )?.language,
+            .fr
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Vou à estação pelo centro amanhã.",
+                targetLanguage: "pt",
+                knownLanguage: "en"
+            )?.language,
+            .pt
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "私は昨日駅で電車を待ちました。",
+                targetLanguage: "it",
                 knownLanguage: "en"
             )?.language,
             .ja
@@ -561,7 +578,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "أريد أن أذهب إلى محطة القطار",
-                targetLanguage: "fr",
+                targetLanguage: "it",
                 knownLanguage: "en"
             )?.language,
             .ar
