@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12761.5,
-    "canonical_json_sha256": "afccdcfa636b92a63092a2ccf6631bfea6d9f3c4ebff1bb424bf2a221e40423c",
-    "gzip_bytes": 229707,
+    "avg_bytes_per_scene_gz": 12591.3,
+    "canonical_json_sha256": "3e675950d1b44e6d6c992373fa2b4554d16f7d0ea2a8f084abca4fce9ae4027d",
+    "gzip_bytes": 239235,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1478868,
-    "scene_count": 18
+    "raw_json_bytes": 1534230,
+    "scene_count": 19
   },
   "scenes": [
     {
@@ -288,6 +288,21 @@
       },
       "name": "Coyoac\u00e1n",
       "total_primitives": 607
+    },
+    {
+      "id": "mx/cdmx/roma_norte",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 78,
+        "lit_night": 105,
+        "mid_architecture": 385,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 95,
+        "sky_haze": 9
+      },
+      "name": "Roma Norte",
+      "total_primitives": 678
     }
   ]
 }
