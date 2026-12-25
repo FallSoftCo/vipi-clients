@@ -236,6 +236,8 @@ struct GroupMessage: Codable, Identifiable, Equatable, Sendable {
     var features: ChatFeatures? = nil
     var collabObj: VipiCollabPayload? = nil
     var silent: Bool? = nil
+    var etiquette: EtiquettePayload? = nil
+    var heldUntilMs: Int64? = nil
     var attachments: [AttachmentManifest]? = nil
     var broadcastSeq: Int? = nil
     var paymentRequest: PaymentRequestPayload? = nil

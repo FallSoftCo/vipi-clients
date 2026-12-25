@@ -30,12 +30,16 @@ struct StoredChat: Codable {
     var includedLearningContextFingerprint: String? = nil
     var includedTimezoneHintRevision: Int64? = nil
     var includedTimezoneHintFingerprint: String? = nil
+    var includedRoutineHintRevision: Int64? = nil
+    var includedRoutineHintFingerprint: String? = nil
     var includedPaymentProfileRevision: Int64? = nil
     var includedPaymentProfileFingerprint: String? = nil
     var includedPaymentProfileNonEmpty: Bool? = nil
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
     var silent: Bool? = nil
+    var etiquette: EtiquettePayload? = nil
+    var heldUntilMs: Int64? = nil
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
@@ -53,6 +57,7 @@ struct DraftChat: Codable, Equatable {
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
     var silent: Bool? = nil
+    var etiquette: EtiquettePayload? = nil
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
@@ -157,6 +162,13 @@ struct EncodedProfileAvatar: Codable {
     func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
 }
 
+struct EncodedEtiquettePayload: Codable {
+    let value: EtiquettePayload?
+    init(_ payload: EtiquettePayload) { value = payload }
+    init(from decoder: Decoder) throws { value = try? EtiquettePayload(from: decoder) }
+    func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
+}
+
 struct ChatPayload: Codable {
     let version: Int
     let id: String
@@ -170,6 +182,8 @@ struct ChatPayload: Codable {
     var profile_avatar: EncodedProfileAvatar? = nil
     var learning_context: EncodedLearningContext? = nil
     var timezone_hint: EncodedTimezoneHint? = nil
+    var routine_hint: EncodedRoutineHint? = nil
+    var etiquette: EncodedEtiquettePayload? = nil
     var payment_profile: EncodedPaymentProfile? = nil
     var collab_obj: EncodedCollabObject? = nil
     var call_me: EncodedCallMePayload? = nil

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import android.util.Log
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 
@@ -104,11 +105,24 @@ internal object GroupNotificationSupport {
                 return@transaction null
             }
             var newestSkipReason: GroupAlertSkipReason? = null
+            val heldIds =
+                EtiquetteHoldStore.heldMessageIdsInTransaction(
+                    store.vault,
+                    group.id,
+                    isGroup = true,
+                )
             val alertable =
                 recent
                     .asSequence()
                     .map { it.second }
                     .firstOrNull { msg ->
+                        if (msg.id in heldIds) {
+                            if (newestSkipReason == null) {
+                                newestSkipReason =
+                                    GroupAlertSkipReason.SILENT_OR_WITHHELD_OR_NON_TIMELINE
+                            }
+                            return@firstOrNull false
+                        }
                         val reason =
                             alertSkipReason(
                                 group,

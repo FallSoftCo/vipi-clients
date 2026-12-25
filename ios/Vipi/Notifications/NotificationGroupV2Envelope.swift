@@ -214,6 +214,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         var features: ChatFeatures? = nil
         var collabObj: VipiCollabPayload? = nil
         var silent: Bool? = nil
+        var etiquette: EtiquettePayload? = nil
+        var heldUntilMs: Int64? = nil
         var attachments: [AttachmentManifest]? = nil
         var broadcastSeq: Int? = nil
         var paymentRequest: PaymentRequestPayload? = nil
@@ -393,6 +395,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         guard saved.delivery == "received" else { return (nil, "group_msg_not_received") }
         guard saved.sender != grant.account else { return (nil, "group_msg_from_self") }
         guard !saved.isNonTimelineEvent else { return (nil, "group_msg_non_timeline") }
+        try checkGroupEtiquetteSuppressionInTransaction(
+            saved: saved, grant: grant, vault: vault, committedNew: committedNew)
         guard saved.silent != true else { return (nil, "group_msg_silent") }
         guard checked.approvedIDs.contains(saved.sender) else { return (nil, "group_sender_not_approved") }
 
@@ -604,11 +608,16 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             return false
         }
 
+        let etiquetteOutcome = try resolveGroupEtiquetteInTransaction(
+            payload: payload, item: item, groupID: roster.id, vault: vault,
+            isNonTimeline: ignoredReaction || features?.reaction != nil || validCollab?.op == .patch,
+            nowMs: nowMs)
         let stored = StoredGroupMessage(
             id: item.message_id, groupID: roster.id, epoch: item.epoch,
             membershipRevision: payload.membershipRevision, sender: item.sender_id,
             text: payload.text, createdAt: payload.createdAtMs, delivery: "received",
-            features: features, collabObj: validCollab, silent: item.silent ? true : nil,
+            features: features, collabObj: validCollab, silent: etiquetteOutcome.isSilent ? true : nil,
+            etiquette: etiquetteOutcome.etiquette, heldUntilMs: etiquetteOutcome.heldUntilMs,
             attachments: attachments, broadcastSeq: item.seq, paymentRequest: validPaymentReq, callMe: nil,
             ignoredReactionEvent: ignoredReaction ? true : nil)
         try persistGroupMessageInTransaction(
@@ -639,6 +648,11 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         }
         try vault.put("group-message", rowKey, encoder.encode(message))
         try vault.remove("group-queued", rowKey)
+        if !wasExisting, !isSilentPatch, let releaseAt = message.heldUntilMs, releaseAt > nowMs {
+            _ = try EtiquetteHoldStore.recordHeldInTransaction(
+                vault, scope: .group, targetID: roster.id,
+                messageID: message.id, releaseAtMs: releaseAt, nowMs: nowMs)
+        }
 
         if !isSilentPatch {
             try ConversationStreak.observe(
@@ -718,7 +732,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             archived: prefs.archived,
             isIncoming: message.sender != vault.account && message.delivery == "received",
             isNewMessage: isNewMessage,
-            isSilent: message.silent == true,
+            isSilent: message.silent == true || message.heldUntilMs != nil,
             isMuted: isMuted
         ) {
             prefs.archived = false
@@ -929,6 +943,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             } ?? StoredPreferences()
         let isMuted = prefs.muted || isRosterPushMutedInTransaction(vault, groupKey: groupKey, decoder: decoder)
         guard !isMuted && !prefs.archived else { return 0 }
+        let heldIDs = try EtiquetteHoldStore.heldMessageIDsInTransaction(
+            vault, conversationKey: EtiquetteHoldStore.groupConversationKey(groupID))
         var count = 0
         var counted = Set<UUID>()
         let historyDone =
@@ -951,10 +967,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                         reachedWatermark = true
                         break
                     }
-                    if !msg.isNonTimelineEvent,
-                        msg.sender != account, msg.delivery == "received",
-                        !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
-                    {
+                    if Self.isCountableUnreadGroupMessage(msg, account: account, prefs: prefs, heldIDs: heldIDs) {
                         count += 1
                         counted.insert(msg.id)
                     }
@@ -965,9 +978,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             for explicitID in prefs.explicitUnreadIDs ?? [] where !counted.contains(explicitID) {
                 guard let raw = try vault.get("group-message", groupKey + "/" + explicitID.uuidString.lowercased()),
                     let msg = try? decoder.decode(StoredGroupMessage.self, from: raw),
-                    !msg.isNonTimelineEvent,
-                    msg.sender != account, msg.delivery == "received",
-                    !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
+                    Self.isCountableUnreadGroupMessage(msg, account: account, prefs: prefs, heldIDs: heldIDs)
                 else { continue }
                 count += 1
             }
@@ -982,9 +993,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         for rowKey in page {
             guard let raw = try vault.get("group-message", rowKey),
                 let msg = try? decoder.decode(StoredGroupMessage.self, from: raw),
-                !msg.isNonTimelineEvent,
-                msg.sender != account, msg.delivery == "received",
-                !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
+                Self.isCountableUnreadGroupMessage(msg, account: account, prefs: prefs, heldIDs: heldIDs)
             else { continue }
             count += 1
         }
@@ -994,5 +1003,67 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             muted: isMuted,
             archived: prefs.archived
         )
+    }
+
+    private static func isCountableUnreadGroupMessage(
+        _ msg: StoredGroupMessage,
+        account: UUID,
+        prefs: StoredPreferences,
+        heldIDs: Set<UUID>
+    ) -> Bool {
+        !msg.isNonTimelineEvent && msg.sender != account && msg.delivery == "received"
+            && !heldIDs.contains(msg.id) && !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
+    }
+
+    private static func resolveGroupEtiquetteInTransaction(
+        payload: GroupV2BroadcastPayload,
+        item: Item,
+        groupID: UUID,
+        vault: MessageVault,
+        isNonTimeline: Bool,
+        nowMs: Int64
+    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool) {
+        let parsed = payload.etiquetteJSON
+            .flatMap {
+                EtiquettePayload.decodeWire(
+                    json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
+                ).payload
+            }
+        guard !isNonTimeline, item.sender_id != vault.account else {
+            return (parsed, nil, item.silent || parsed?.mode == .silent)
+        }
+        let decision = try EtiquetteHoldStore.evaluateIncomingGroupV2PolicyInTransaction(
+            vault, groupID: groupID, sender: item.sender_id, etiquette: parsed,
+            transportSilent: item.silent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
+        if decision.action == .defer, let releaseAt = decision.deliverAlertAtMs, releaseAt > nowMs {
+            return (parsed, releaseAt, item.silent)
+        }
+        return (parsed, nil, item.silent || decision.action == .silent || parsed?.mode == .silent)
+    }
+
+    private func checkGroupEtiquetteSuppressionInTransaction(
+        saved: StoredGroupMessage,
+        grant: NotificationGrant,
+        vault: MessageVault,
+        committedNew: Bool
+    ) throws {
+        let convKey = EtiquetteHoldStore.groupConversationKey(group_id)
+        if try EtiquetteHoldStore.isMessageHeldInTransaction(
+            vault, conversationKey: convKey, messageID: saved.id)
+        {
+            let badge = try? Self.totalUnreadCountInTransaction(vault, account: grant.account)
+            if let meta = try EtiquetteHoldStore.metaInTransaction(vault, conversationKey: convKey) {
+                let convID = DeferredAlertScheduler.conversationIdentifier(scope: "group", targetID: group_id)
+                throw ChatNotificationSuppression.deferred(
+                    account: grant.account, conversationID: convID, scope: "group",
+                    targetID: group_id, releaseAtMs: meta.earliestReleaseAtMs,
+                    heldCount: meta.heldCount, badgeCount: badge, didCommitNewMessage: committedNew)
+            }
+            throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: committedNew)
+        }
+        if saved.silent == true || saved.etiquette?.mode == .silent {
+            let badge = try? Self.totalUnreadCountInTransaction(vault, account: grant.account)
+            throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: committedNew)
+        }
     }
 }

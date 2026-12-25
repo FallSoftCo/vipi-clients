@@ -6,6 +6,7 @@ import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.etiquette.DeferredThreadStateMachine
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject
@@ -15,6 +16,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
     data class Imported(val added: Int, val unchanged: Int)
 
     internal fun portable(kind: String, bytes: ByteArray): JSONObject? {
+        if (DeferredThreadStateMachine.shouldStripVaultKindFromBackup(kind)) return null
         if (kind == "imported") return JSONObject(bytes.toString(Charsets.UTF_8))
         val saved = StoredChat.parse(bytes)
         if (saved.features.isNonTimelineEvent) return null
@@ -159,7 +161,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         check: () -> Unit = {},
     ): HistoryBackupCodec.Summary =
         HistoryBackupCodec.write(file, password, vault.account, check) { emit ->
-            val kinds = listOf("incoming", "outgoing", "imported")
+            val kinds = exportableKinds(listOf("incoming", "outgoing", "imported"))
             // Small histories (<= inlineRowLimit) complete in a single short readTransaction and
             // release SQLite completely before AES-GCM encryption and disk writes begin.
             val inlineExport = tryReadInlineExport(kinds, inlineRowLimit, check)
@@ -383,6 +385,12 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         internal const val MERGE_INLINE_ROW_LIMIT = 500
         private const val MERGE_MAX_BUFFERED_BYTES = 4L * 1024L * 1024L
         internal const val DEFAULT_INLINE_ROW_LIMIT = 250
+
+        /**
+         * Filters out local alarm/hold/routine-hint vault kinds that must never leak in backups.
+         */
+        internal fun exportableKinds(candidates: List<String>): List<String> =
+            candidates.filterNot(DeferredThreadStateMachine::shouldStripVaultKindFromBackup)
 
         fun item(row: JSONObject, cursor: String) =
             ChatItem(

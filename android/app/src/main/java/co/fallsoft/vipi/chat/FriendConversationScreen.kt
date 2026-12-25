@@ -428,7 +428,7 @@ internal fun FriendConversationScreen(
             }
             fun sendText(
                 prepared: co.fallsoft.vipi.immersion.FullMessageTranslation?,
-                silent: Boolean,
+                etiquetteSelection: EtiquetteSendSelection,
             ) =
                 launchGuardedDirectSend(scope, sendEnqueueInFlight) {
                     sendDirectConversationText(
@@ -439,7 +439,7 @@ internal fun FriendConversationScreen(
                         loaded,
                         draftActions,
                         prepared,
-                        silent,
+                        etiquetteSelection,
                         { text = "" },
                         ::recordDirectSendCommitted,
                         { error = it },

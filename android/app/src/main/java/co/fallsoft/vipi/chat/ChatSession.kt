@@ -20,6 +20,7 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.crypto.VaultWorkRunner
+import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -32,6 +33,7 @@ import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.AudioQualificationHooks
 import co.fallsoft.vipi.transport.ChatTransport
@@ -584,6 +586,18 @@ internal class ChatSession(
 
     internal fun notifyIncomingGroupMessage(message: GroupMessage) {
         if (incomingBannerObservers.isEmpty()) return
+        val held =
+            sessionVault?.let { store ->
+                store.transaction {
+                    EtiquetteHoldStore.isMessageHeldInTransaction(
+                        store,
+                        message.group,
+                        isGroup = true,
+                        messageId = message.id,
+                    )
+                }
+            } == true
+        if (held) return
         val banner = buildIncomingGroupBanner(this, message) ?: return
         incomingBannerObservers.values.toList().forEach { observer ->
             runCatching { observer(banner) }
@@ -852,17 +866,164 @@ internal class ChatSession(
     suspend fun confirmPeerRecovery(compared: SignalKeys.RecoveryPreview) =
         commitPeerRecovery(compared)
 
+    fun localRoutineConfig(): LocalRoutineConfig {
+        val observed = revision
+        val store =
+            sessionVault
+                ?: return LocalRoutineConfig(
+                    schedule = LocalRoutineStore.defaultSchedule(),
+                    revision = 0L,
+                )
+        return LocalRoutineStore.readConfig(store)
+    }
+
+    fun updateLocalRoutineConfig(
+        change:
+            (
+                co.fallsoft.vipi.etiquette.LocalRoutineSchedule
+            ) -> co.fallsoft.vipi.etiquette.LocalRoutineSchedule
+    ) {
+        val store = sessionVault ?: return
+        val current = LocalRoutineStore.readConfig(store)
+        LocalRoutineStore.saveSchedule(store, change(current.schedule))
+        revision++
+    }
+
+    fun peerRoutineHint(peer: UUID): PeerRoutineHint? {
+        val observed = revision
+        val store = sessionVault ?: return null
+        if (
+            isGuest ||
+                peer in blockedPeers ||
+                peer in peersNeedingRecovery ||
+                isMessageRequest(peer)
+        ) {
+            return null
+        }
+        return LocalRoutineStore.peerRoutineHint(store, peer)
+    }
+
+    suspend fun syncServerQuietWindow(enabled: Boolean): Boolean {
+        val store = sessionVault ?: return false
+        val updated = vaultWork.run {
+            val current = LocalRoutineStore.readConfig(store)
+            LocalRoutineStore.saveSchedule(
+                store,
+                current.schedule.copy(serverQuietWindowEnabled = enabled),
+            )
+        }
+        withContext(Dispatchers.Main.immediate) {
+            if (!isSessionClosed) revision++
+        }
+        val device = eventDevice() ?: return true
+        val quietWindowPayload = buildServerQuietWindowPayload(updated, enabled)
+        return try {
+            sessionRequest("PUT", "/v1/devices/quiet-window", quietWindowPayload, device)
+            true
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: ServiceFailure) {
+            failure.status in setOf(404, 405, 501)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun buildServerQuietWindowPayload(
+        config: LocalRoutineConfig,
+        enabled: Boolean,
+    ): JSONObject {
+        if (!enabled) return JSONObject().put("enabled", false)
+        val firstQuiet =
+            config.schedule.blocks.firstOrNull {
+                it.kind == co.fallsoft.vipi.etiquette.RoutineWindowKind.DOWNTIME
+            } ?: config.schedule.blocks.firstOrNull()
+        if (firstQuiet == null) return JSONObject().put("enabled", false)
+        val tzOffsetMinutes = runCatching {
+            java.time.ZoneId.of(config.schedule.tz)
+                .rules
+                .getOffset(java.time.Instant.now())
+                .totalSeconds / 60
+        }
+            .getOrDefault(0)
+        val utcStartHour =
+            Math.floorMod(Math.floorDiv(firstQuiet.startMin - tzOffsetMinutes, 60), 24)
+        val utcEndHour = Math.floorMod(Math.floorDiv(firstQuiet.endMin - tzOffsetMinutes, 60), 24)
+        return JSONObject()
+            .put("enabled", true)
+            .put("granularity_minutes", 60)
+            .put("utc_start_hour", utcStartHour)
+            .put("utc_end_hour", utcEndHour)
+    }
+
+    internal suspend fun reconcileDueDeferredReleases(postNotifications: Boolean = false): Int {
+        val store = sessionVault ?: return 0
+        val accountId = profile?.id ?: return 0
+        if (isSessionClosed) return 0
+        val batch = vaultWork.run {
+            DeferredAlertScheduler.reconcileAndPostDue(
+                context = appContext,
+                vault = store,
+                accountUserId = userID,
+                accountId = accountId,
+                nowMs = effectiveServerNowMs,
+                postNotifications = postNotifications,
+            )
+        }
+        val alerts = batch.alerts
+        if (alerts.isNotEmpty() && !isSessionClosed) {
+            reloadSessionAsync()
+            if (alerts.any { it.isGroup }) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (!isSessionClosed) groups?.reloadSavedGroups()
+                }
+            }
+        }
+        return alerts.size
+    }
+
+    internal suspend fun syncDeferredAlertsFromVault() {
+        val store = sessionVault ?: return
+        val accountId = profile?.id ?: return
+        if (isSessionClosed) return
+        vaultWork.run {
+            DeferredAlertScheduler.syncFromVault(
+                context = appContext,
+                vault = store,
+                accountUserId = userID,
+                accountId = accountId,
+                nowMs = effectiveServerNowMs,
+            )
+        }
+    }
+
     fun markRead(peer: UUID) {
         val hasManualUnread = directListPrefs[peer]?.manualUnread == true
+        val hasHeldAlert =
+            sessionVault?.let { store ->
+                store.transaction {
+                    EtiquetteHoldStore.conversationMetaInTransaction(
+                        store,
+                        peer,
+                        isGroup = false,
+                    ) != null
+                }
+            } == true
         val thread = threads.firstOrNull { it.peer == peer && (it.unread > 0 || hasManualUnread) }
-        if (thread == null && !hasManualUnread) return
+        if (thread == null && !hasManualUnread && !hasHeldAlert) return
+        DeferredAlertScheduler.cancelForConversation(
+            appContext,
+            peer,
+            isGroup = false,
+            accountUserId = userID,
+        )
         if (
             sessionHistory?.markRead(
                 peer,
                 expectedLatestCursor =
                     if (thread != null && thread.unread > 0) thread.latest?.cursor else null,
                 expectedUnread = thread?.unread ?: 0,
-            ) == true
+            ) == true || hasHeldAlert
         ) {
             PushDelivery.clearPeer(appContext, userID, peer)
             reloadSession()
@@ -881,7 +1042,6 @@ internal class ChatSession(
                 val thread = threads.firstOrNull {
                     it.peer == peer && (it.unread > 0 || hasManualUnread)
                 }
-                if (thread == null && !hasManualUnread) return@withContext null
                 val history = sessionHistory ?: return@withContext null
                 val store = sessionVault
                 Triple(thread, history, store to blockedPeers)
@@ -889,6 +1049,20 @@ internal class ChatSession(
         val (thread, history, storeAndBlocked) = request
         val snapshot =
             vaultWork.run {
+                val vault = storeAndBlocked.first
+                val hasManualUnread =
+                    vault?.transaction {
+                        ChatListPrefsStore.getDirectInTransaction(vault, peer).manualUnread
+                    } == true
+                val hasHeldAlert =
+                    vault?.transaction {
+                        EtiquetteHoldStore.conversationMetaInTransaction(
+                            vault,
+                            peer,
+                            isGroup = false,
+                        ) != null
+                    } == true
+                if (thread == null && !hasManualUnread && !hasHeldAlert) return@run null
                 val updated =
                     history.markRead(
                         peer = peer,
@@ -897,7 +1071,13 @@ internal class ChatSession(
                             else null,
                         expectedUnread = thread?.unread ?: 0,
                     )
-                if (updated) {
+                if (updated || hasHeldAlert) {
+                    DeferredAlertScheduler.cancelForConversation(
+                        appContext,
+                        peer,
+                        isGroup = false,
+                        accountUserId = userID,
+                    )
                     readSessionSnapshot(history, storeAndBlocked.first, storeAndBlocked.second)
                 } else {
                     null
@@ -1123,15 +1303,26 @@ internal class ChatSession(
         if (ready && !isSessionClosed && !needsReauthentication) sessionCore?.device else null
 
     internal fun markPeerRecoveryNeeded(peer: UUID) {
-        sessionVault?.transaction {
-            sessionVault?.put("peer-recovery-needed", peer.toString(), byteArrayOf(1))
+        sessionVault?.let { store ->
+            store.transaction {
+                store.put("peer-recovery-needed", peer.toString(), byteArrayOf(1))
+                EtiquetteHoldStore.cancelConversationInTransaction(store, peer, isGroup = false)
+                LocalRoutineStore.wipeDirectInTransaction(store, peer)
+            }
         }
+        DeferredAlertScheduler.cancelForConversation(
+            appContext,
+            peer,
+            isGroup = false,
+            accountUserId = userID,
+        )
         PushDelivery.clearPeer(appContext, userID, peer)
         peersNeedingRecovery = peersNeedingRecovery + peer
     }
 
     internal fun noteDeviceRevoked() {
         if (isSessionClosed) return
+        DeferredAlertScheduler.cancelAll(appContext)
         PushDelivery.clearPosted(appContext)
         ready = false
         keysProvisionedDevice = null

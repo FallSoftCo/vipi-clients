@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
+import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.groups.optNonNullString
 import co.fallsoft.vipi.groups.uuid
 import co.fallsoft.vipi.media.CallSignalPayload
@@ -62,6 +63,7 @@ internal data class ChatFeatures(
     val callMe: CallMePayload? = null,
     val paymentRequest: PaymentRequestPayload? = null,
     val callSignal: CallSignalPayload? = null,
+    val etiquette: EtiquettePayload? = null,
     val ignoredReactionEvent: Boolean = false,
 ) {
     val isNonTimelineEvent: Boolean
@@ -90,6 +92,7 @@ internal data class ChatFeatures(
             )
         }
         callSignal?.let { o.put(CallSignalPayload.FIELD_NAME, JSONObject(it.encodeJson())) }
+        etiquette?.let { o.put(EtiquettePayload.FIELD_NAME, JSONObject(it.toCanonicalJson())) }
         if (ignoredReactionEvent) o.put("ignored_reaction_event", true)
     }
 
@@ -224,6 +227,29 @@ internal data class ChatFeatures(
         }
             .getOrNull()
 
+        private fun parseEtiquetteField(o: JSONObject): EtiquettePayload? {
+            if (!o.has(EtiquettePayload.FIELD_NAME) || o.isNull(EtiquettePayload.FIELD_NAME)) {
+                return null
+            }
+            val rawStr =
+                when (val raw = o.opt(EtiquettePayload.FIELD_NAME)) {
+                    is JSONObject -> raw.toString()
+                    is String -> raw
+                    else -> return null
+                }
+            val createdAtMs =
+                o.optLong("createdAt", 0L).takeIf { it > 0L }
+                    ?: o.optJSONObject("envelope")?.optLong("createdAt", 0L)?.takeIf { it > 0L }
+                    ?: o.optLong("created_at_ms", 0L).takeIf { it > 0L }
+                    ?: 0L
+            return EtiquettePayload.decodeWire(
+                    json = rawStr,
+                    createdAtMs = createdAtMs,
+                    transportSilent = o.optBoolean("silent", false),
+                )
+                .payload
+        }
+
         fun parse(o: JSONObject, text: String): ChatFeatures {
             val collabObj = runCatching {
                 if (o.has(CollabWireObject.FIELD_NAME) && !o.isNull(CollabWireObject.FIELD_NAME))
@@ -263,6 +289,7 @@ internal data class ChatFeatures(
                 } else null
             }
                 .getOrNull()
+            val etiquette = parseEtiquetteField(o)
             val f = o.optJSONObject("chat_features")
             val ignoredReaction = o.optBoolean("ignored_reaction_event", false)
             if (f == null || f.opt("version") != 1) {
@@ -271,6 +298,7 @@ internal data class ChatFeatures(
                         callMe == null &&
                         paymentRequest == null &&
                         callSignal == null &&
+                        etiquette == null &&
                         !ignoredReaction
                 )
                     EMPTY
@@ -280,6 +308,7 @@ internal data class ChatFeatures(
                         callMe = callMe,
                         paymentRequest = paymentRequest,
                         callSignal = callSignal,
+                        etiquette = etiquette,
                         ignoredReactionEvent = ignoredReaction,
                     )
             }
@@ -295,6 +324,7 @@ internal data class ChatFeatures(
                         callMe = callMe,
                         paymentRequest = paymentRequest,
                         callSignal = callSignal,
+                        etiquette = etiquette,
                     )
                 }
             }
@@ -340,6 +370,7 @@ internal data class ChatFeatures(
                 callMe = callMe,
                 paymentRequest = paymentRequest,
                 callSignal = callSignal,
+                etiquette = etiquette,
             )
         }
     }

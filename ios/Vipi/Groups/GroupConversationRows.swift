@@ -435,20 +435,31 @@ extension GroupConversationView {
     }
 
     func status(_ message: GroupMessage) -> String {
+        let base: String
         switch message.delivery {
-        case .queued, .sending: return String(localized: "Saved on this device · Waiting to send")
+        case .queued, .sending: base = String(localized: "Saved on this device · Waiting to send")
         case .accepted:
-            return group?.largeRoomBehavior.perMemberDeliveryReceiptsEnabled == false
+            base =
+                group?.largeRoomBehavior.perMemberDeliveryReceiptsEnabled == false
                 ? String(localized: "Sent")
                 : String(localized: "Sent to the group")
-        case .failed: return String(localized: "Couldn’t send to everyone")
-        case .expired: return String(localized: "Not sent · Message expired")
-        case .membershipChanged: return String(localized: "Not sent · Group changed")
-        case .identityChanged: return String(localized: "Not sent · Encryption review needed")
-        case .withheld: return String(localized: "Held · Membership confirmation needed")
+        case .failed: base = String(localized: "Couldn’t send to everyone")
+        case .expired: base = String(localized: "Not sent · Message expired")
+        case .membershipChanged: base = String(localized: "Not sent · Group changed")
+        case .identityChanged: base = String(localized: "Not sent · Encryption review needed")
+        case .withheld: base = String(localized: "Held · Membership confirmation needed")
         case .received:
-            return Date(timeIntervalSince1970: Double(message.createdAt) / 1000).formatted(
+            base = Date(timeIntervalSince1970: Double(message.createdAt) / 1000).formatted(
                 date: .omitted, time: .shortened)
         }
+        let etiquetteNote: String? =
+            message.sender == groups.account
+            ? EtiquetteTimeCopy.senderMicroLabel(etiquette: message.etiquette, silent: message.silent == true)
+            : EtiquetteTimeCopy.receiverEarlyHeldLabel(
+                etiquette: message.etiquette, heldUntilMs: message.heldUntilMs, nowMs: chat.now)
+        if let etiquetteNote {
+            return "\(base) · \(etiquetteNote)"
+        }
+        return base
     }
 }

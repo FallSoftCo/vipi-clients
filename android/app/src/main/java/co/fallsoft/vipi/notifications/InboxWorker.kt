@@ -97,7 +97,7 @@ internal fun shouldPostFallbackAlert(
     hasPendingDeletion: () -> Boolean,
 ): Boolean =
     !synced &&
-        urgency != "call_cancel" &&
+        urgency !in setOf("call_cancel", "wake-v1", "deferred_wake") &&
         runAttemptCount == InboxWorker.FALLBACK_ALERT_ATTEMPT &&
         shouldPostInboxAlert(
             expectedUser = expectedUser,
@@ -428,6 +428,8 @@ private suspend fun executePushSessionSync(
                 protocolVerified = active.checkInboxProtocol()
             }
             active.synchronize(backgroundPush = true)
+            active.reconcileDueDeferredReleases(postNotifications = true)
+            active.syncDeferredAlertsFromVault()
             if (!active.storageFaultLatch.canScheduleAutoRetry()) {
                 BackgroundSyncOutcome.STORAGE_FAULT
             } else {

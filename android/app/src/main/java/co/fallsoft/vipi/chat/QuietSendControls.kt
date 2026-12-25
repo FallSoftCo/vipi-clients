@@ -56,10 +56,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
+import co.fallsoft.vipi.etiquette.EtiquetteTrustContext
+import co.fallsoft.vipi.etiquette.WhisperPillEvaluation
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.delay
 
@@ -94,6 +98,59 @@ internal fun rememberPeerLocalTimeStatus(
             locale = locale,
             is24Hour = is24Hour,
         )
+    }
+}
+
+/**
+ * Evaluates the evolved single-line composer Whisper Pill combining same-TZ peer `routine_hint`
+ * (downtime / focus) AND cross-TZ `timezone_hint` quiet hours, strictly trust-gated.
+ */
+@Composable
+internal fun rememberPeerWhisperPill(
+    chat: ChatSession,
+    peer: UUID,
+    peerName: String,
+    enabled: Boolean,
+): WhisperPillEvaluation {
+    val locale = LocalConfiguration.current.locales[0]
+    var nowMs by remember(peer) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(peer, enabled) {
+        if (!enabled) return@LaunchedEffect
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(60_000L)
+        }
+    }
+    val routineHint =
+        remember(chat.revision, peer, enabled) { if (enabled) chat.peerRoutineHint(peer) else null }
+    val tzHint =
+        remember(chat.revision, peer, enabled) {
+            if (enabled) chat.peerTimezoneHint(peer) else null
+        }
+    val trust =
+        remember(chat.revision, peer, enabled, chat.isGuest) {
+            EtiquetteTrustContext(
+                isTrusted = enabled && !chat.isMessageRequest(peer),
+                isBlocked = peer in chat.blockedPeers,
+                isGuest = chat.isGuest,
+                hasUnreviewedIdentityChange = peer in chat.peersNeedingRecovery,
+            )
+        }
+    val senderTz = remember { ZoneId.systemDefault().id }
+    return remember(routineHint, tzHint, trust, peerName, nowMs, locale, senderTz, enabled) {
+        if (!enabled) {
+            WhisperPillEvaluation(false, null, null, null)
+        } else {
+            EtiquetteSlotResolver.evaluateWhisperPill(
+                nowMs = nowMs,
+                senderTz = senderTz,
+                peerName = peerName,
+                localeIdentifier = locale.toLanguageTag(),
+                peerRoutineHint = routineHint,
+                peerTimezoneId = tzHint?.tz,
+                trust = trust,
+            )
+        }
     }
 }
 
@@ -149,23 +206,29 @@ internal fun LanguageBridgeLocalTimeRow(
 }
 
 /**
- * Subtle calm crescent composer pill surfaced during a trusted 1:1 peer's quiet hours
- * (`22:00–07:00`, >= 2h timezone offset) offering 1-tap `"Send quietly"`.
+ * Evolved calm single-line composer Whisper Pill surfaced when a trusted 1:1 peer is in quiet hours
+ * or routine busy block (`downtime` / `focus`), offering 1-tap `"Hold until <time>"` or `"Send
+ * quietly"`.
  */
 @Composable
 internal fun PeerQuietHoursWhisperPill(
-    status: PeerLocalTimeStatus?,
+    whisper: WhisperPillEvaluation,
     peerName: String,
     hasDraftText: Boolean,
     canSendNow: Boolean,
-    quietArmed: Boolean,
+    armedSelection: EtiquetteSendSelection,
+    onHoldUntil: (Long) -> Unit,
     onSendQuietlyNow: () -> Unit,
-    onToggleQuietArmed: () -> Unit,
+    onClearArmed: () -> Unit,
     modifier: Modifier = Modifier,
     motionEnabled: Boolean = rememberVipiMotionEnabled(),
 ) {
     val palette = vipiPalette()
-    val visible = status?.isPeerQuietHours == true
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val isArmed = armedSelection !is EtiquetteSendSelection.Standard
+    val visible = whisper.isVisible || isArmed
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -176,14 +239,44 @@ internal fun PeerQuietHoursWhisperPill(
             shrinkVertically(VipiMotion.exitFastIntSize(motionEnabled)) +
                 fadeOut(VipiMotion.fadeSpec(motionEnabled)),
     ) {
-        val activeStatus = status ?: return@AnimatedVisibility
+        val holdUntilMs = whisper.holdUntilMs
+        val formattedHold = holdUntilMs?.let {
+            formatEtiquetteTime(it, tzId = null, locale = locale, is24Hour = is24Hour)
+        }
+        val statusText =
+            when {
+                armedSelection is EtiquetteSendSelection.Deferred &&
+                    armedSelection.payload.deliverAlertAtMs != null ->
+                    stringResource(
+                        R.string.etiquette_whisper_armed_hold,
+                        formatEtiquetteTime(
+                            armedSelection.payload.deliverAlertAtMs!!,
+                            armedSelection.payload.targetTz,
+                            locale,
+                            is24Hour,
+                        ),
+                    )
+                armedSelection is EtiquetteSendSelection.SilentNow ->
+                    stringResource(R.string.send_quietly_armed)
+                whisper.reason == "peer_routine_downtime" ->
+                    stringResource(
+                        R.string.etiquette_whisper_downtime,
+                        whisper.localizedClockLabel ?: peerName,
+                    )
+                whisper.reason == "peer_routine_focus" ->
+                    stringResource(
+                        R.string.etiquette_whisper_focus,
+                        whisper.localizedClockLabel ?: peerName,
+                    )
+                else -> whisper.localizedClockLabel ?: peerName
+            }
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = if (quietArmed) palette.practiceFill else palette.surface,
+            color = if (isArmed) palette.practiceFill else palette.surface,
             border =
                 BorderStroke(
                     1.dp,
-                    if (quietArmed) palette.action.copy(alpha = 0.4f)
+                    if (isArmed) palette.action.copy(alpha = 0.4f)
                     else palette.separator.copy(alpha = 0.75f),
                 ),
             modifier =
@@ -198,46 +291,76 @@ internal fun PeerQuietHoursWhisperPill(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Bedtime,
+                    imageVector =
+                        if (whisper.reason == "peer_routine_focus") Icons.Outlined.Schedule
+                        else Icons.Outlined.Bedtime,
                     contentDescription = null,
                     tint = palette.action,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text =
-                        stringResource(
-                            R.string.peer_local_time_for_name,
-                            activeStatus.formattedTime,
-                            peerName,
-                        ),
+                    text = statusText,
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
-                    onClick = {
-                        if (hasDraftText && canSendNow) onSendQuietlyNow() else onToggleQuietArmed()
-                    },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier.testTag("quiet-hours-send-quietly"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Text(
-                        text =
-                            stringResource(
-                                if (quietArmed && !hasDraftText) R.string.send_quietly_armed
-                                else R.string.send_quietly_action
-                            ),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+                if (isArmed) {
+                    TextButton(
+                        onClick = onClearArmed,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.testTag("quiet-hours-clear-armed"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cancel_action),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                } else if (holdUntilMs != null && formattedHold != null) {
+                    TextButton(
+                        onClick = { onHoldUntil(holdUntilMs) },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.testTag("quiet-hours-hold-until"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.etiquette_whisper_hold_until,
+                                    formattedHold,
+                                ),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                } else {
+                    TextButton(
+                        onClick = {
+                            if (hasDraftText && canSendNow) onSendQuietlyNow()
+                            else onSendQuietlyNow()
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.testTag("quiet-hours-send-quietly"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.send_quietly_action),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
                 }
             }
         }

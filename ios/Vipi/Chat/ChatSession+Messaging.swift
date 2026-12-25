@@ -53,8 +53,15 @@ extension ChatSession {
     func markRead(_ peer: UUID) throws {
         let hasRealUnread = threads.contains(where: { $0.peer == peer && $0.unread > 0 })
         let hasManualUnread = chatListPrefs(for: peer).manual_unread
-        guard hasRealUnread || hasManualUnread else { return }
+        let hasHeld =
+            (try? vault?.readTransaction {
+                guard let vault else { return false }
+                return try EtiquetteHoldStore.hasHeldMessagesInTransaction(
+                    vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
+            }) == true
+        guard hasRealUnread || hasManualUnread || hasHeld else { return }
         try history?.markRead(peer)
+        DeferredAlertScheduler.cancelForDirect(peer: peer)
         if hasManualUnread {
             var updated = chatListPrefs(for: peer)
             updated.manual_unread = false
@@ -80,24 +87,29 @@ extension ChatSession {
     /// Returns only after the user's text and timeline row have committed locally.
     @discardableResult func send(
         _ text: String, peer: UUID, features: ChatFeatures? = nil, silent: Bool = false,
+        etiquette: EtiquettePayload? = nil,
         collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
         paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
         beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try enqueue(
-            text, peer: peer, attachments: [], features: features, silent: silent, collabObj: collabObj,
-            callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal, beforeCommit: beforeCommit)
+            text, peer: peer, attachments: [], features: features, silent: silent, etiquette: etiquette,
+            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal,
+            beforeCommit: beforeCommit)
     }
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
     func sendAttachments(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], silent: Bool = false,
+        etiquette: EtiquettePayload? = nil,
         beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         guard !attachments.isEmpty, mediaTransport != nil else {
             throw ServiceFailure(status: 0, code: "media_not_enabled")
         }
-        return try enqueue(text, peer: peer, attachments: attachments, silent: silent, beforeCommit: beforeCommit)
+        return try enqueue(
+            text, peer: peer, attachments: attachments, silent: silent, etiquette: etiquette,
+            beforeCommit: beforeCommit)
     }
     func canOpenMediaPickerOffline(_ peer: UUID) -> Bool {
         canViewPhoto(peer: peer) && mediaTransport != nil
@@ -264,7 +276,7 @@ extension ChatSession {
         do {
             _ = try enqueue(
                 item.text, peer: peer, attachments: item.attachments, features: item.features,
-                silent: item.silent, collabObj: item.collabObj, callMe: item.callMe,
+                silent: item.silent, etiquette: item.etiquette, collabObj: item.collabObj, callMe: item.callMe,
                 paymentRequest: item.paymentRequest)
             try? core.journal.discardFailedOrExpiredOutgoing(item.id)
             try reload()
@@ -490,9 +502,10 @@ extension ChatSession {
     }
     func enqueue(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
-        features: ChatFeatures? = nil, silent: Bool = false, collabObj: VipiCollabPayload? = nil,
-        callMe: CallMePayload? = nil, paymentRequest: PaymentRequestPayload? = nil,
-        callSignal: CallSignalPayload? = nil, beforeCommit: ((UUID) -> Void)? = nil
+        features: ChatFeatures? = nil, silent: Bool = false, etiquette: EtiquettePayload? = nil,
+        collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
+        beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try ensureOpen()
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
@@ -504,24 +517,18 @@ extension ChatSession {
         let silentControl = MessageJournal.isSilentControlMessage(
             features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
         if isGuestAccount {
-            if let allowed = guestAllowedPeerID, peer != allowed {
-                throw ServiceFailure(status: 403, code: "guest_peer_not_allowed")
-            }
-            if !attachments.isEmpty || collabObj != nil || callMe != nil || paymentRequest != nil || callSignal != nil {
-                throw ServiceFailure(status: 403, code: "guest_text_only")
-            }
-            if !silentControl && (guestCapReached || guestOutboundCount >= max(1, guestOutboundCap)) {
-                markGuestCapReachedLocally(count: guestOutboundCap)
-                throw ServiceFailure(status: 403, code: "guest_cap_reached")
-            }
+            try validateGuestEnqueue(
+                peer: peer, attachments: attachments, silentControl: silentControl,
+                collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal)
         }
         let id = UUID()
+        let effectiveSilent = silent || etiquette?.mode == .silent
         try core.journal.saveDraft(
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: !silentControl && attachments.isEmpty && collabObj == nil && callMe == nil
                 && paymentRequest == nil && callSignal == nil,
             consumeVoice: consumeVoice,
-            attachments: attachments, features: features, silent: silent,
+            attachments: attachments, features: features, silent: effectiveSilent, etiquette: etiquette,
             collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal)
         beforeCommit?(id)
         if !silentControl {
@@ -548,6 +555,22 @@ extension ChatSession {
         try reload()
         outboxRetryAttempt = 0
         return id
+    }
+    private func validateGuestEnqueue(
+        peer: UUID, attachments: [AttachmentManifest], silentControl: Bool,
+        collabObj: VipiCollabPayload?, callMe: CallMePayload?,
+        paymentRequest: PaymentRequestPayload?, callSignal: CallSignalPayload?
+    ) throws {
+        if let allowed = guestAllowedPeerID, peer != allowed {
+            throw ServiceFailure(status: 403, code: "guest_peer_not_allowed")
+        }
+        if !attachments.isEmpty || collabObj != nil || callMe != nil || paymentRequest != nil || callSignal != nil {
+            throw ServiceFailure(status: 403, code: "guest_text_only")
+        }
+        if !silentControl && (guestCapReached || guestOutboundCount >= max(1, guestOutboundCap)) {
+            markGuestCapReachedLocally(count: guestOutboundCap)
+            throw ServiceFailure(status: 403, code: "guest_cap_reached")
+        }
     }
     nonisolated static func isTerminalGroupQuickReplyError(_ error: Error) -> Bool? {
         guard let groupError = error as? GroupsFailure else { return nil }

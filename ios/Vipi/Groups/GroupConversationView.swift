@@ -180,6 +180,15 @@ struct GroupConversationView: View {
             .sheet(isPresented: Bindable(ui).voiceHelp) {
                 groupVoiceHelpSheet
             }
+            .sheet(isPresented: Bindable(ui).showEtiquetteSheet) {
+                EtiquetteSendSheet(
+                    isGroup: true,
+                    recipientName: group?.title ?? String(localized: "Group"),
+                    nowMs: chat.now
+                ) { payload in
+                    submitGroupSend(etiquette: payload)
+                }
+            }
             .alert(
                 "Language download needed",
                 isPresented: Binding(get: { ui.translationHelp != nil }, set: { if !$0 { ui.translationHelp = nil } })
@@ -701,48 +710,78 @@ struct GroupConversationView: View {
                 minimumHeight: 48,
                 cornerRadius: 23
             )
-            Button("Send") {
-                guard !ui.isSubmittingSend, let group else { return }
-                ui.isSubmittingSend = true
-                let draft = ui.text
-                let debouncer = ensureDraftDebouncer()
-                debouncer.cancelAndClear()
-                let prepared = ui.composerLens.consumePreparedPreview(for: draft)
-                Task { @MainActor in
-                    defer { ui.isSubmittingSend = false }
-                    if await groups.send(
-                        group, text: draft, features: ui.actionDraft.composed(draft),
-                        onEnqueued: { message in
-                            if let prepared {
-                                ui.immersion.seedOutgoingTranslation(prepared, messageID: message.renderID)
-                            }
-                        }
-                    ) {
-                        ui.sendFeedbackCount += 1
-                        ui.composerLens.didSend()
-                        if ui.text == draft {
-                            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-                                ui.text = ""
-                                ui.actionDraft.reset()
-                            }
-                            debouncer.persistCleared()
-                        }
-                        ui.followingLatest = true
-                        ui.unseenIncoming.removeAll()
-                        ui.jumpBack.dismiss()
-                        offerGroupNotifications(trigger: .postSend)
-                    } else if !draft.isEmpty && ui.text == draft {
-                        debouncer.schedule(draft)
+            groupSendButton(disabled: composerDisabled)
+        }.padding().background(VipiDesign.canvas)
+    }
+
+    private func groupSendButton(disabled composerDisabled: Bool) -> some View {
+        let canSendNow =
+            !composerDisabled && !ui.isSubmittingSend
+            && !ui.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return Button("Send") {
+            submitGroupSend()
+        }
+        .buttonStyle(VipiPressStyle())
+        .sensoryFeedback(VipiHaptics.sendCommit, trigger: ui.sendFeedbackCount)
+        .font(.headline).frame(minWidth: 52, minHeight: 48)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                guard canSendNow, group?.isV2 == true else { return }
+                VipiHaptics.selectionChanged()
+                ui.composing = false
+                ui.showEtiquetteSheet = true
+            }
+        )
+        .accessibilityAction(named: "Send quietly") {
+            guard canSendNow, group?.isV2 == true else { return }
+            submitGroupSend(etiquette: EtiquettePayload(mode: .silent))
+        }
+        .accessibilityAction(named: "Delivery options") {
+            guard canSendNow, group?.isV2 == true else { return }
+            VipiHaptics.selectionChanged()
+            ui.composing = false
+            ui.showEtiquetteSheet = true
+        }
+        .accessibilityIdentifier("group-message-send")
+        .disabled(!canSendNow)
+    }
+
+    private func submitGroupSend(etiquette: EtiquettePayload? = nil) {
+        guard !ui.isSubmittingSend, let group else { return }
+        ui.isSubmittingSend = true
+        let draft = ui.text
+        let debouncer = ensureDraftDebouncer()
+        debouncer.cancelAndClear()
+        let prepared = ui.composerLens.consumePreparedPreview(for: draft)
+        let isSilent = etiquette?.mode == .silent
+        Task { @MainActor in
+            defer { ui.isSubmittingSend = false }
+            if await groups.send(
+                group, text: draft, features: ui.actionDraft.composed(draft),
+                silent: isSilent, etiquette: etiquette,
+                onEnqueued: { message in
+                    if let prepared {
+                        ui.immersion.seedOutgoingTranslation(prepared, messageID: message.renderID)
                     }
                 }
+            ) {
+                ui.sendFeedbackCount += 1
+                ui.composerLens.didSend()
+                if ui.text == draft {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        ui.text = ""
+                        ui.actionDraft.reset()
+                    }
+                    debouncer.persistCleared()
+                }
+                ui.followingLatest = true
+                ui.unseenIncoming.removeAll()
+                ui.jumpBack.dismiss()
+                offerGroupNotifications(trigger: .postSend)
+            } else if !draft.isEmpty && ui.text == draft {
+                debouncer.schedule(draft)
             }
-            .buttonStyle(VipiPressStyle())
-            .sensoryFeedback(VipiHaptics.sendCommit, trigger: ui.sendFeedbackCount)
-            .font(.headline).frame(minWidth: 52, minHeight: 48)
-            .disabled(
-                composerDisabled || ui.isSubmittingSend
-                    || ui.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }.padding().background(VipiDesign.canvas)
+        }
     }
     @ToolbarContentBuilder private var groupToolbar: some ToolbarContent {
         ToolbarItem(placement: VipiDesign.hasNarrowPadToolbar(ui.headerViewport) ? .topBarTrailing : .principal) {

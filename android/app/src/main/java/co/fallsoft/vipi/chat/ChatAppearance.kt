@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.media.MediaMotionSpecs
 import co.fallsoft.vipi.media.VoiceRecorderHaptics
 import co.fallsoft.vipi.ui.LocalVipiPalette
@@ -285,6 +286,7 @@ internal fun ChatMessageMetadata(
         silent = item.silent,
         saved = saved,
         onRetry = onRetry,
+        etiquette = item.features.etiquette,
     )
 }
 
@@ -298,7 +300,12 @@ internal fun ChatMessageMetadata(
     silent: Boolean = false,
     saved: Boolean = false,
     onRetry: (() -> Unit)? = null,
+    etiquette: EtiquettePayload? = null,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    val etiquetteCaption =
+        etiquetteMicroStatusLabel(etiquette, outgoing, locale, is24Hour, context.resources)
     val status = deliveryLabel(state, outgoing)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(createdAt))
     val error = state in setOf("failed", "expired", "cancelled")
@@ -343,6 +350,16 @@ internal fun ChatMessageMetadata(
                 tint = palette.action,
             )
             Spacer(Modifier.width(4.dp))
+        }
+        if (etiquetteCaption != null) {
+            Text(
+                etiquetteCaption,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                color = ink,
+                modifier = Modifier.testTag("$identifier-etiquette"),
+            )
+            Spacer(Modifier.width(6.dp))
         }
         if (silent) {
             Icon(

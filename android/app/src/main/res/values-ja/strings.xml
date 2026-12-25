@@ -1586,4 +1586,40 @@
     <string name="share_etiquette_now" formatted="false">今すぐ送信</string>
     <string name="share_etiquette_quiet" formatted="false">サイレント</string>
     <string name="share_etiquette_next_open" formatted="false">次の空き時間</string>
+    <string name="etiquette_sheet_title">通知のタイミングを選択</string>
+    <string name="etiquette_sheet_subtitle_direct">メッセージは今すぐ届きます。相手の通知時刻を選べます。</string>
+    <string name="etiquette_sheet_subtitle_group">メッセージは今すぐ届きます。通知は各メンバーの現地時刻に従います。</string>
+    <string name="etiquette_row_silent_now">静かに送信</string>
+    <string name="etiquette_row_silent_now_sub">音やバイブなし</string>
+    <string name="etiquette_row_next_open">次の空き時間</string>
+    <string name="etiquette_row_mid_morning">午前中</string>
+    <string name="etiquette_row_lunch">昼休み</string>
+    <string name="etiquette_row_after_work">仕事後</string>
+    <string name="etiquette_row_evening">夜</string>
+    <string name="etiquette_row_tomorrow_morning">明日の朝</string>
+    <string name="etiquette_row_pick_a_time">時刻を指定…</string>
+    <string name="etiquette_row_pick_a_time_sub">5分後から48時間後まで選択可能</string>
+    <string name="etiquette_custom_picker_title">通知時刻を指定</string>
+    <string name="etiquette_custom_picker_confirm">%1$s まで通知を保留</string>
+    <string name="etiquette_custom_picker_error_too_soon">今から5分以降の時刻を選んでください。</string>
+    <string name="etiquette_custom_picker_error_too_far">48時間以内の時刻を選んでください。</string>
+    <string name="etiquette_custom_picker_back">プリセットに戻る</string>
+    <string name="etiquette_a11y_delivery_options">通知タイミングのオプション</string>
+    <string name="etiquette_whisper_downtime">%1$s · おやすみ中</string>
+    <string name="etiquette_whisper_focus">%1$s · 集中時間中</string>
+    <string name="etiquette_whisper_hold_until">%1$s まで保留</string>
+    <string name="etiquette_whisper_armed_hold">%1$s まで保留中</string>
+    <string name="etiquette_status_sent_quietly">静かに送信</string>
+    <string name="etiquette_status_alert_at">%1$s に通知</string>
+    <string name="etiquette_status_arrived_silently_held">静かに受信 · 通知保留中</string>
+    <string name="etiquette_settings_share_routine">ルーティン予定を共有</string>
+    <string name="etiquette_settings_share_routine_detail">暗号化メッセージ内で30分単位の空き時間帯を信頼済みの友だちと共有します。カスタムラベルやリクエスト・ブロック相手には共有されません。</string>
+    <string name="etiquette_settings_server_quiet">サーバー静穏時間帯</string>
+    <string name="etiquette_settings_server_quiet_detail">任意。UTC 60分単位の静穏時間帯にサーバー側でウェイクプッシュを抑制します。初期設定はオフです。</string>
+    <string name="etiquette_server_quiet_disclosure_title">サーバー静穏時間帯を有効にしますか？</string>
+    <string name="etiquette_server_quiet_disclosure_body">有効にすると、静かなウェイクプッシュを朝まで保留するため、UTC 60分単位に丸めた静穏時間帯をサーバーに保存します。いつでもオフにできます。</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">有効にする</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="other">%1$d件の新しいメッセージ</item>
+    </plurals>
 </resources>

@@ -1602,4 +1602,41 @@
     <string name="share_etiquette_now" formatted="false">Envoyer maintenant</string>
     <string name="share_etiquette_quiet" formatted="false">En silence</string>
     <string name="share_etiquette_next_open" formatted="false">Prochain créneau</string>
+    <string name="etiquette_sheet_title">Choisir le moment de l’alerte</string>
+    <string name="etiquette_sheet_subtitle_direct">Votre message est remis maintenant. Choisissez quand son téléphone alerte.</string>
+    <string name="etiquette_sheet_subtitle_group">Votre message est remis maintenant. L’alerte de chaque membre suit son heure locale.</string>
+    <string name="etiquette_row_silent_now">Envoyer en silence</string>
+    <string name="etiquette_row_silent_now_sub">Sans son ni vibration</string>
+    <string name="etiquette_row_next_open">Prochain créneau libre</string>
+    <string name="etiquette_row_mid_morning">Milieu de matinée</string>
+    <string name="etiquette_row_lunch">Déjeuner</string>
+    <string name="etiquette_row_after_work">Après le travail</string>
+    <string name="etiquette_row_evening">Soirée</string>
+    <string name="etiquette_row_tomorrow_morning">Demain matin</string>
+    <string name="etiquette_row_pick_a_time">Choisir une heure…</string>
+    <string name="etiquette_row_pick_a_time_sub">Choisissez entre 5 minutes et 48 heures</string>
+    <string name="etiquette_custom_picker_title">Choisir l’heure d’alerte</string>
+    <string name="etiquette_custom_picker_confirm">Retenir l’alerte jusqu’à %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">Choisissez une heure au moins 5 minutes à partir de maintenant.</string>
+    <string name="etiquette_custom_picker_error_too_far">Choisissez une heure dans les 48 heures.</string>
+    <string name="etiquette_custom_picker_back">Retour aux préréglages</string>
+    <string name="etiquette_a11y_delivery_options">Options d’heure de notification</string>
+    <string name="etiquette_whisper_downtime">%1$s · En temps calme</string>
+    <string name="etiquette_whisper_focus">%1$s · En mode concentration</string>
+    <string name="etiquette_whisper_hold_until">Retenir jusqu’à %1$s</string>
+    <string name="etiquette_whisper_armed_hold">Retenu jusqu’à %1$s</string>
+    <string name="etiquette_status_sent_quietly">En silence</string>
+    <string name="etiquette_status_alert_at">Alerte à %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Arrivé en silence · alerte retenue</string>
+    <string name="etiquette_settings_share_routine">Partager mes disponibilités habituelles</string>
+    <string name="etiquette_settings_share_routine_detail">Partage des créneaux arrondis à 30 minutes avec vos amis de confiance dans les messages chiffrés, jamais de libellés personnalisés ni avec les demandes ou personnes bloquées.</string>
+    <string name="etiquette_settings_server_quiet">Plage silencieuse serveur</string>
+    <string name="etiquette_settings_server_quiet_detail">Facultatif. Permet au serveur de suspendre les réveils silencieux pendant vos heures calmes arrondies à 60 minutes UTC. Désactivé par défaut.</string>
+    <string name="etiquette_server_quiet_disclosure_title">Activer la plage silencieuse serveur ?</string>
+    <string name="etiquette_server_quiet_disclosure_body">Lorsqu’elle est activée, Vipi enregistre vos heures calmes arrondies à 60 minutes UTC sur le serveur afin de retenir les réveils silencieux jusqu’au matin. Désactivable à tout moment.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Activer</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">%1$d nouveau message</item>
+        <item quantity="other">%1$d nouveaux messages</item>
+    </plurals>
 </resources>

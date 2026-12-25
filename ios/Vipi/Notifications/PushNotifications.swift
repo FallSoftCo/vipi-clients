@@ -135,6 +135,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
     private var destination: (account: UUID?, peer: UUID?, group: UUID?, message: UUID?)?
     private var reminderTarget: ReminderNavigationTarget?
     private var callMeSnoozeTarget: CallMeSnoozeTarget?
+    private var deferredAlertTarget: DeferredAlertNavigationTarget?
     private(set) var pendingMessageJump: PendingMessageJump?
     private(set) var inboxPresentation: UUID?
     var notice: String?
@@ -400,6 +401,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         guard kind == "inbox_changed", actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         reminderTarget = nil
         callMeSnoozeTarget = nil
+        deferredAlertTarget = nil
         destination = (account, peer, group, message)
         inboxPresentation = UUID()
         _ = await inboxChanged()
@@ -408,6 +410,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         destination = nil
         callMeSnoozeTarget = nil
+        deferredAlertTarget = nil
         reminderTarget = target
         inboxPresentation = UUID()
     }
@@ -419,7 +422,17 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         destination = nil
         reminderTarget = nil
+        deferredAlertTarget = nil
         callMeSnoozeTarget = CallMeSnoozeTarget(account: account, peer: peer)
+        inboxPresentation = UUID()
+    }
+    func deferredAlertOpened(target: DeferredAlertNavigationTarget, actionIdentifier: String) {
+        guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        chat?.reconcileDueDeferredAlerts()
+        destination = nil
+        reminderTarget = nil
+        callMeSnoozeTarget = nil
+        deferredAlertTarget = target
         inboxPresentation = UUID()
     }
     func peerDestination(for chat: ChatSession) -> UUID? {
@@ -430,6 +443,21 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
     enum NavigationTarget: Hashable, Sendable { case friend(UUID), group(UUID) }
 
     func navigationTarget(for chat: ChatSession) -> NavigationTarget? {
+        if let deferred = deferredAlertTarget {
+            guard chat.ready, !chat.needsReauthentication, !chat.closed, chat.profile?.id == deferred.account else {
+                return nil
+            }
+            switch deferred.scope {
+            case .direct:
+                guard !chat.blockedPeers.contains(deferred.targetID),
+                    !chat.changedIdentities.contains(deferred.targetID)
+                else { return nil }
+                return .friend(deferred.targetID)
+            case .group:
+                guard chat.groups?.snapshot(deferred.targetID) != nil else { return nil }
+                return .group(deferred.targetID)
+            }
+        }
         if let snooze = callMeSnoozeTarget {
             guard chat.ready, !chat.needsReauthentication, !chat.closed,
                 chat.profile?.id == snooze.account,
@@ -474,6 +502,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             destination = nil
             reminderTarget = nil
             callMeSnoozeTarget = nil
+            deferredAlertTarget = nil
         }
     }
     func clearInboxPresentation(clearDeliveredAndBadge: Bool = true) {
@@ -481,6 +510,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         destination = nil
         reminderTarget = nil
         callMeSnoozeTarget = nil
+        deferredAlertTarget = nil
         pendingMessageJump = nil
         if clearDeliveredAndBadge {
             removeDeliveredNotificationsHandler()
@@ -535,7 +565,9 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         -> UIBackgroundFetchResult
     {
         let kind = userInfo["kind"] as? String
-        if kind == "skdm_sync" || (kind == "inbox_changed" && (userInfo["urgency"] as? String) == "skdm_sync") {
+        if kind == "skdm_sync" || kind == "wake_v1" || kind == "deferred_wake" || kind == "wake"
+            || (kind == "inbox_changed" && (userInfo["urgency"] as? String) == "skdm_sync")
+        {
             return await backgroundInboxSync()
         }
         guard kind == "inbox_changed" else { return .noData }
@@ -546,6 +578,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         return await backgroundInboxSync()
     }
     func presentForegroundNotification(kind: String?) async -> UNNotificationPresentationOptions {
+        if kind == DeferredAlertScheduler.notificationKind {
+            PushNotifications.shared.attachedChat?.reconcileDueDeferredAlerts()
+            return [.banner, .sound]
+        }
         if kind == MessageReminderScheduler.notificationKind || kind == CallMeSnoozeScheduler.notificationKind {
             return [.banner, .sound]
         }
@@ -559,6 +595,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         case quickReply(NotificationQuickReply.Payload)
         case reminder(target: ReminderNavigationTarget?, actionIdentifier: String)
         case callMeSnooze(account: UUID?, peer: UUID?, actionIdentifier: String)
+        case deferredAlert(target: DeferredAlertNavigationTarget?, actionIdentifier: String)
         case standard(
             kind: String?,
             actionIdentifier: String,
@@ -595,6 +632,12 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             if kind == CallMeSnoozeScheduler.notificationKind {
                 return .callMeSnooze(account: account, peer: peer, actionIdentifier: actionIdentifier)
             }
+            if kind == DeferredAlertScheduler.notificationKind {
+                return .deferredAlert(
+                    target: DeferredAlertScheduler.parseNavigationTarget(from: userInfo),
+                    actionIdentifier: actionIdentifier
+                )
+            }
             return .standard(
                 kind: kind,
                 actionIdentifier: actionIdentifier,
@@ -617,6 +660,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             if let account, let peer {
                 PushNotifications.shared.callMeSnoozeOpened(
                     account: account, peer: peer, actionIdentifier: action)
+            }
+        case .deferredAlert(let target, let action):
+            if let target {
+                PushNotifications.shared.deferredAlertOpened(target: target, actionIdentifier: action)
             }
         case .standard(let kind, let actionIdentifier, let account, let peer, let group, let message):
             await PushNotifications.shared.notificationOpened(

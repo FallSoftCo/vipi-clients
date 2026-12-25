@@ -220,7 +220,7 @@ final class GroupsStore: @unchecked Sendable {
                     archived: prefs.archived,
                     isIncoming: true,
                     isNewMessage: true,
-                    isSilent: value.silent == true,
+                    isSilent: Self.shouldSuppressGroupAutoUnarchive(value),
                     isMuted: prefs.muted || pushMuted
                 ) {
                     prefs.archived = false
@@ -248,6 +248,21 @@ final class GroupsStore: @unchecked Sendable {
             }
         }
         invalidateInbox(value.groupID)
+    }
+    private static func shouldSuppressGroupAutoUnarchive(_ value: GroupMessage) -> Bool {
+        value.silent == true || value.heldUntilMs != nil
+    }
+    private static func isCountableGroupUnread(
+        _ message: GroupMessage,
+        account: UUID,
+        prefs: GroupLocalPreferences,
+        heldIDs: Set<UUID>
+    ) -> Bool {
+        !message.isNonTimelineEvent
+            && message.sender != account
+            && message.delivery == .received
+            && !heldIDs.contains(message.id)
+            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
     }
     private func isEligibleForInbox(_ value: GroupMessage) -> Bool {
         !value.isNonTimelineEvent && value.withheldReason == nil
@@ -333,6 +348,8 @@ final class GroupsStore: @unchecked Sendable {
                 try vault.get("group-preferences", groupKey).map {
                     try decoder.decode(GroupLocalPreferences.self, from: $0)
                 } ?? GroupLocalPreferences()
+            let heldIDs = try EtiquetteHoldStore.heldMessageIDsInTransaction(
+                vault, conversationKey: EtiquetteHoldStore.groupConversationKey(group))
             if try Self.isHistoryBackfillDoneInTransaction(vault, group: group) {
                 var count = 0
                 var countedExplicit: Set<UUID> = []
@@ -350,10 +367,7 @@ final class GroupsStore: @unchecked Sendable {
                             reachedWatermark = true
                             break
                         }
-                        if !message.isNonTimelineEvent
-                            && message.sender != account && message.delivery == .received
-                            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
-                        {
+                        if Self.isCountableGroupUnread(message, account: account, prefs: prefs, heldIDs: heldIDs) {
                             count += 1
                             countedExplicit.insert(message.id)
                         }
@@ -364,17 +378,14 @@ final class GroupsStore: @unchecked Sendable {
                 }
                 for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
                     guard let message = try messageInTransaction(group, id: explicitID),
-                        !message.isNonTimelineEvent
-                            && message.sender != account && message.delivery == .received
-                            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
+                        Self.isCountableGroupUnread(message, account: account, prefs: prefs, heldIDs: heldIDs)
                     else { continue }
                     count += 1
                 }
                 return count
             }
             return try messagesInTransaction(group).filter {
-                !$0.isNonTimelineEvent && $0.sender != account
-                    && $0.delivery == .received && !prefs.isRead(id: $0.id, createdAt: $0.createdAt)
+                Self.isCountableGroupUnread($0, account: account, prefs: prefs, heldIDs: heldIDs)
             }.count
         }
     }
@@ -382,6 +393,8 @@ final class GroupsStore: @unchecked Sendable {
         let groupKey = key(group)
         var changed = false
         try vault.transaction {
+            _ = try EtiquetteHoldStore.clearConversationInTransaction(
+                vault, conversationKey: EtiquetteHoldStore.groupConversationKey(group))
             var prefs =
                 try vault.get("group-preferences", groupKey).map {
                     try decoder.decode(GroupLocalPreferences.self, from: $0)
@@ -531,8 +544,10 @@ final class GroupsStore: @unchecked Sendable {
             try vault.get("group-preferences", groupKey).map {
                 try decoder.decode(GroupLocalPreferences.self, from: $0)
             } ?? GroupLocalPreferences()
+        let clearedHeld = try EtiquetteHoldStore.clearConversationInTransaction(
+            vault, conversationKey: EtiquetteHoldStore.groupConversationKey(group))
         var changed =
-            prefs.manual_unread || !prefs.explicitUnreadIDs.isEmpty
+            clearedHeld || prefs.manual_unread || !prefs.explicitUnreadIDs.isEmpty
             || !prefs.legacyReadIDs.isEmpty || !prefs.outOfOrderReadIDs.isEmpty
         prefs.manual_unread = false
         prefs.explicitUnreadIDs.removeAll()
@@ -687,6 +702,8 @@ final class GroupsStore: @unchecked Sendable {
         }
         try ChatMediaDrawerStore.purgeGroupInTransaction(vault, group: group)
         try VipiCollabStore.purgeGroupInTransaction(vault, group: group)
+        _ = try EtiquetteHoldStore.clearConversationInTransaction(
+            vault, conversationKey: EtiquetteHoldStore.groupConversationKey(group))
         return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
     /// Deletes a group transactionally and cancels scheduled reminder notifications outside the SQLite lock.
@@ -696,6 +713,7 @@ final class GroupsStore: @unchecked Sendable {
             try deleteGroupInTransaction(vault, group: group)
         }
         #if !VIPI_NOTIFICATION_EXTENSION
+        DeferredAlertScheduler.cancelForGroup(groupID: group)
         if !cancelledReminders.isEmpty {
             MessageReminderScheduler.cancel(identifiers: cancelledReminders)
         }

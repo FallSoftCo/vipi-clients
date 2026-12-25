@@ -4,10 +4,15 @@ import VipiCore
 extension ChatSession {
     func recordIdentityChange(_ peer: UUID) throws {
         guard let vault else { return }
-        try vault.transaction { try vault.put("identity-change", peer.uuidString.lowercased(), Data([1])) }
+        try vault.transaction {
+            try vault.put("identity-change", peer.uuidString.lowercased(), Data([1]))
+            try EtiquetteHoldStore.clearConversationInTransaction(
+                vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
+        }
         changedIdentities.insert(peer)
         invalidatePeerTrustDerivedCaches(peer)
         voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+        DeferredAlertScheduler.cancelForDirect(peer: peer)
     }
     func reviewPeerIdentity(_ peer: UUID) async throws -> PeerIdentityChange {
         guard ready, !historyBusy, let core, let vault, !blockedPeers.contains(peer) else {
@@ -432,6 +437,7 @@ extension ChatSession {
             pendingRequestPeers.remove(peer)
             invalidatePeerTrustDerivedCaches(peer)
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+            DeferredAlertScheduler.cancelForDirect(peer: peer)
         }
         if !blockedSet.isEmpty {
             for group in groups?.groups ?? [] where group.isV2 {
@@ -463,6 +469,7 @@ extension ChatSession {
             pendingRequestPeers.remove(peer)
             invalidatePeerTrustDerivedCaches(peer)
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+            DeferredAlertScheduler.cancelForDirect(peer: peer)
             for group in groups?.groups ?? [] where group.isV2 && group.members.contains(where: { $0.user_id == peer })
             {
                 try? groups?.v2.senderKeys.markRotationNeeded(

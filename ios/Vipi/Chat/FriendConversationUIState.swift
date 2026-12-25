@@ -63,6 +63,7 @@ import VipiCore
     var showLanguageBridge = false
     var showMediaDrawer = false
     var showSearch = false
+    var showEtiquetteSheet = false
     var reactionCornerRetired = false
     var translationHelpPair: TranslationPair?
     var showMessageStatus = false

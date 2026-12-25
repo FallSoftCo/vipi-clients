@@ -129,7 +129,7 @@ internal data class FriendComposerInputActions(
     val onErrorChange: (String?) -> Unit,
     val onComposingChange: (Boolean) -> Unit,
     val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
-    val onSendText: (FullMessageTranslation?, Boolean) -> Unit,
+    val onSendText: (FullMessageTranslation?, EtiquetteSendSelection) -> Unit,
 )
 
 internal val DEFAULT_GUEST_NOOP: () -> Unit = {}
@@ -259,14 +259,24 @@ internal fun FriendConversationComposer(
         )
     val context = LocalContext.current
     val motionEnabled = rememberVipiMotionEnabled()
-    var quietArmed by remember(peer) { mutableStateOf(false) }
+    var armedSelection by
+        remember(peer) { mutableStateOf<EtiquetteSendSelection>(EtiquetteSendSelection.Standard) }
     val peerName = chat.name(peer)
-    val peerLocalTime =
-        rememberPeerLocalTimeStatus(
+    val peerRoutineHint =
+        remember(chat.revision, peer, blocked, isMessageRequest, chat.isGuest) {
+            if (!blocked && !isMessageRequest && !chat.isGuest) chat.peerRoutineHint(peer) else null
+        }
+    val peerTimezoneId =
+        remember(chat.revision, peer, blocked, isMessageRequest, chat.isGuest) {
+            if (!blocked && !isMessageRequest && !chat.isGuest) chat.peerTimezoneHint(peer)?.tz
+            else null
+        }
+    val peerWhisper =
+        rememberPeerWhisperPill(
             chat = chat,
             peer = peer,
             peerName = peerName,
-            enabled = !blocked && !isMessageRequest,
+            enabled = !blocked && !isMessageRequest && !chat.isGuest,
         )
     val canSendText =
         loaded &&
@@ -431,17 +441,39 @@ internal fun FriendConversationComposer(
         else {
             if (!voiceActive && !chat.isGuest) {
                 PeerQuietHoursWhisperPill(
-                    status = peerLocalTime,
+                    whisper = peerWhisper,
                     peerName = peerName,
                     hasDraftText = text.isNotBlank(),
                     canSendNow = canSendText,
-                    quietArmed = quietArmed,
-                    onSendQuietlyNow = {
-                        val prepared = lensController.consumePreparedForSend(text)
-                        quietArmed = false
-                        onSendText(prepared, true)
+                    armedSelection = armedSelection,
+                    onHoldUntil = { holdUntilMs ->
+                        val selection =
+                            EtiquetteSendSelection.Deferred(
+                                co.fallsoft.vipi.etiquette.EtiquettePayload(
+                                    mode = co.fallsoft.vipi.etiquette.EtiquetteMode.DEFER,
+                                    bucket = co.fallsoft.vipi.etiquette.EtiquetteBucket.NEXT_OPEN,
+                                    deliverAlertAtMs = holdUntilMs,
+                                    targetTz = peerRoutineHint?.tz ?: peerTimezoneId,
+                                )
+                            )
+                        if (text.isNotBlank() && canSendText) {
+                            val prepared = lensController.consumePreparedForSend(text)
+                            armedSelection = EtiquetteSendSelection.Standard
+                            onSendText(prepared, selection)
+                        } else {
+                            armedSelection = selection
+                        }
                     },
-                    onToggleQuietArmed = { quietArmed = !quietArmed },
+                    onSendQuietlyNow = {
+                        if (text.isNotBlank() && canSendText) {
+                            val prepared = lensController.consumePreparedForSend(text)
+                            armedSelection = EtiquetteSendSelection.Standard
+                            onSendText(prepared, EtiquetteSendSelection.SilentNow)
+                        } else {
+                            armedSelection = EtiquetteSendSelection.SilentNow
+                        }
+                    },
+                    onClearArmed = { armedSelection = EtiquetteSendSelection.Standard },
                     motionEnabled = motionEnabled,
                 )
             }
@@ -543,14 +575,17 @@ internal fun FriendConversationComposer(
                             }
                         }
                     if (sendVisible) {
-                        QuietAwareSendButton(
+                        EtiquetteSendButton(
                             enabled = canSendText,
-                            quietArmed = quietArmed,
+                            armedSelection = armedSelection,
                             rotationZ = if (motionEnabled) morphRotation else 0f,
-                            onSend = { silent ->
+                            isGroup = false,
+                            peerRoutineHint = peerRoutineHint,
+                            peerTimezoneId = peerTimezoneId,
+                            onSend = { selection ->
                                 val prepared = lensController.consumePreparedForSend(text)
-                                quietArmed = false
-                                onSendText(prepared, silent)
+                                armedSelection = EtiquetteSendSelection.Standard
+                                onSendText(prepared, selection)
                             },
                         )
                     } else if (photoRepository != null) {

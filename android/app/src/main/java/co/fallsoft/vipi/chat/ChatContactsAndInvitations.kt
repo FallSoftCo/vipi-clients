@@ -8,6 +8,7 @@ import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.groups.SenderKeyRotationReason
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -164,6 +165,12 @@ internal fun ChatSession.applyLocalBlock(blocked: Boolean, peer: UUID) {
         PushDelivery.clearPeer(appContext, userID, peer)
         MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
         CallMeReminderWorker.cancelPeer(appContext, peer)
+        DeferredAlertScheduler.cancelForConversation(
+            appContext,
+            peer,
+            isGroup = false,
+            accountUserId = userID,
+        )
         pendingRequestPeers = pendingRequestPeers - peer
         groups?.let { g ->
             g.groups

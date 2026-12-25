@@ -3,6 +3,8 @@ package co.fallsoft.vipi.chat
 import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.GroupsVaultKinds
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.etiquette.EtiquetteMode
+import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentKind
@@ -445,7 +447,14 @@ internal class MessageJournal(private val vault: VaultStore) {
         validateRoute: () -> Unit,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat = vault.transaction {
-        receiveInTransaction(envelope, now, validateRoute, serverAcceptedAtMs, decrypt)
+        receiveInTransaction(
+            envelope,
+            now,
+            validateRoute,
+            serverAcceptedAtMs,
+            transportSilent = false,
+            decrypt = decrypt,
+        )
     }
 
     fun receiveInTransaction(
@@ -453,6 +462,7 @@ internal class MessageJournal(private val vault: VaultStore) {
         now: Long,
         validateRoute: () -> Unit = {},
         serverAcceptedAtMs: Long? = null,
+        transportSilent: Boolean = false,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat {
         require(now >= 0)
@@ -492,84 +502,121 @@ internal class MessageJournal(private val vault: VaultStore) {
         val rawFeatures = ChatFeatures.parse(payload, text)
         val sanitizedFeatures = sanitizeIncomingFeaturesInTransaction(envelope, rawFeatures)
         val validAcceptedAtMs = serverAcceptedAtMs?.takeIf { it > 0L }
+        val holdOutcome =
+            EtiquetteHoldStore.evaluateIncomingDirectInTransaction(
+                vault = vault,
+                sender = envelope.sender,
+                messageId = envelope.id,
+                createdAtMs = envelope.createdAt,
+                nowMs = now,
+                etiquette = sanitizedFeatures.etiquette,
+                transportSilent = transportSilent,
+                isNonTimelineControl = sanitizedFeatures.isNonTimelineEvent,
+            )
+        val storedSilent =
+            holdOutcome.isSilent || sanitizedFeatures.etiquette?.mode == EtiquetteMode.SILENT
         return StoredChat(
                 envelope,
                 text,
                 "delivered",
                 attachments = MessageAttachments.parse(payload),
                 features = sanitizedFeatures,
+                silent = storedSilent,
                 serverAcceptedAtMs = validAcceptedAtMs,
             )
             .also {
-                payload.optJSONObject("profile_avatar")?.let(ProfileAvatar::parse)?.let { update ->
-                    if (update.revision > (vault.avatar(envelope.sender)?.revision ?: 0))
-                        vault.storeAvatar(envelope.sender, update)
-                }
-                payload.opt("learning_context")?.let { rawContext ->
-                    PeerLearningContextStore.receivePeerInTransaction(
-                        vault = vault,
-                        ref = ConversationRef.Direct(envelope.sender),
-                        peer = envelope.sender,
-                        raw = rawContext,
-                    )
-                }
-                payload.opt(PeerTimezoneHint.FIELD_NAME)?.let { rawTz ->
-                    PeerTimezoneStore.receivePeerInTransaction(
-                        vault = vault,
-                        peer = envelope.sender,
-                        raw = rawTz,
-                        now = now,
-                    )
-                }
-                Wave6BChatHooks.onDirectReceiveInTransaction(
-                    vault,
-                    envelope.sender,
-                    payload,
-                    it.features,
-                    now,
+                applyDirectReceiveSideEffectsInTransaction(
+                    envelope = envelope,
+                    payload = payload,
+                    saved = it,
+                    text = text,
+                    now = now,
+                    validAcceptedAtMs = validAcceptedAtMs,
+                    holdOutcome = holdOutcome,
                 )
-                vault.put("incoming", envelope.id.toString(), it.encode())
-                val ref = ConversationRef.Direct(envelope.sender)
-                val reactions = ConversationReactions(vault)
-                val change = it.features.reaction
-                if (!it.features.isNonTimelineEvent) {
-                    ConversationStreaks.direct(vault, envelope.sender, false, envelope.createdAt)
-                    ConversationHistory.record(
-                        vault,
-                        "incoming",
-                        envelope.id,
-                        envelope.sender,
-                        envelope.createdAt,
-                        unread = true,
-                        serverAcceptedAtMs = validAcceptedAtMs,
-                    )
-                    ChatMediaDrawerStore.indexDirectMessageInTransaction(
-                        vault = vault,
-                        peer = envelope.sender,
-                        messageId = envelope.id,
-                        timestampMs = envelope.createdAt,
-                        outgoing = false,
-                        senderId = envelope.sender,
-                        text = text,
-                        preview = it.features.preview,
-                        attachments = it.attachments,
-                    )
-                    reactions.resolve(ref, envelope.id, envelope.sender)
-                } else if (change != null) {
-                    require(it.attachments.isEmpty())
-                    val device =
-                        requireNotNull(vault.get("incoming-route", envelope.id.toString()))
-                            .toString(Charsets.UTF_8)
-                    reactions.record(
-                        ref,
-                        change,
-                        envelope.sender,
-                        UUID.fromString(device),
-                        envelope.id,
-                    )
-                }
-                vault.put("receipt", envelope.id.toString(), byteArrayOf(1))
             }
+    }
+
+    private fun applyDirectReceiveSideEffectsInTransaction(
+        envelope: ChatEnvelope,
+        payload: JSONObject,
+        saved: StoredChat,
+        text: String,
+        now: Long,
+        validAcceptedAtMs: Long?,
+        holdOutcome: IncomingEtiquetteHoldOutcome,
+    ) {
+        payload.optJSONObject("profile_avatar")?.let(ProfileAvatar::parse)?.let { update ->
+            if (update.revision > (vault.avatar(envelope.sender)?.revision ?: 0))
+                vault.storeAvatar(envelope.sender, update)
+        }
+        payload.opt("learning_context")?.let { rawContext ->
+            PeerLearningContextStore.receivePeerInTransaction(
+                vault = vault,
+                ref = ConversationRef.Direct(envelope.sender),
+                peer = envelope.sender,
+                raw = rawContext,
+            )
+        }
+        payload.opt(PeerTimezoneHint.FIELD_NAME)?.let { rawTz ->
+            PeerTimezoneStore.receivePeerInTransaction(
+                vault = vault,
+                peer = envelope.sender,
+                raw = rawTz,
+                now = now,
+            )
+        }
+        payload.opt(PeerRoutineHint.FIELD_NAME)?.let { rawRoutine ->
+            LocalRoutineStore.receivePeerInTransaction(
+                vault = vault,
+                peer = envelope.sender,
+                raw = rawRoutine,
+                nowMs = now,
+            )
+        }
+        Wave6BChatHooks.onDirectReceiveInTransaction(
+            vault,
+            envelope.sender,
+            payload,
+            saved.features,
+            now,
+        )
+        vault.put("incoming", envelope.id.toString(), saved.encode())
+        val ref = ConversationRef.Direct(envelope.sender)
+        val reactions = ConversationReactions(vault)
+        val change = saved.features.reaction
+        if (!saved.features.isNonTimelineEvent) {
+            ConversationStreaks.direct(vault, envelope.sender, false, envelope.createdAt)
+            ConversationHistory.record(
+                vault,
+                "incoming",
+                envelope.id,
+                envelope.sender,
+                envelope.createdAt,
+                unread = !holdOutcome.isHeld,
+                serverAcceptedAtMs = validAcceptedAtMs,
+                silent = holdOutcome.isSilent || holdOutcome.isHeld,
+            )
+            ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                vault = vault,
+                peer = envelope.sender,
+                messageId = envelope.id,
+                timestampMs = envelope.createdAt,
+                outgoing = false,
+                senderId = envelope.sender,
+                text = text,
+                preview = saved.features.preview,
+                attachments = saved.attachments,
+            )
+            reactions.resolve(ref, envelope.id, envelope.sender)
+        } else if (change != null) {
+            require(saved.attachments.isEmpty())
+            val device =
+                requireNotNull(vault.get("incoming-route", envelope.id.toString()))
+                    .toString(Charsets.UTF_8)
+            reactions.record(ref, change, envelope.sender, UUID.fromString(device), envelope.id)
+        }
+        vault.put("receipt", envelope.id.toString(), byteArrayOf(1))
     }
 
     private fun sanitizeIncomingFeaturesInTransaction(
@@ -748,6 +795,11 @@ internal class MessageJournal(private val vault: VaultStore) {
             messageId = id,
             status = state,
         )
+        LocalRoutineStore.recordOutgoingStatusInTransaction(
+            vault = vault,
+            messageId = id,
+            status = state,
+        )
         Wave6BChatHooks.onDirectOutgoingStatusInTransaction(vault, id, state)
         val validAccepted = serverAcceptedAtMs?.takeIf {
             it > 0L && state in setOf("accepted", "delivered", "read")
@@ -840,6 +892,8 @@ internal class MessageJournal(private val vault: VaultStore) {
             }
             PeerLearningContextStore.wipePeersEverywhereBatchInTransaction(vault, peers)
             PeerTimezoneStore.wipeDirectBatchInTransaction(vault, peers)
+            LocalRoutineStore.wipeDirectBatchInTransaction(vault, peers)
+            EtiquetteHoldStore.cancelDirectBatchInTransaction(vault, peers)
             PeerPaymentProfileStore.wipePeersEverywhereBatchInTransaction(vault, peers)
             for (id in vault.ids("draft")) {
                 val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
@@ -891,6 +945,15 @@ internal class MessageJournal(private val vault: VaultStore) {
                 peerDevice = peerDevice,
                 messageId = messageId,
                 now = now,
+                maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+            )
+            LocalRoutineStore.attachIfNeededInTransaction(
+                vault = vault,
+                payload = payload,
+                peer = recipient,
+                peerDevice = peerDevice,
+                messageId = messageId,
+                nowMs = now,
                 maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
             )
             Wave6BChatHooks.onDirectQueuePayloadInTransaction(

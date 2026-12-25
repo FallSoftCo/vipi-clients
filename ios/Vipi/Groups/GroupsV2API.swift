@@ -22,6 +22,7 @@ struct GroupBroadcastRequest: Sendable {
     let attachmentIDs: [UUID]
     let mentionUserIDs: [UUID]
     let silent: Bool
+    let wakeBucketAtMs: Int64?
     let createdAtMs: Int64?
 
     init(
@@ -33,6 +34,7 @@ struct GroupBroadcastRequest: Sendable {
         attachmentIDs: [UUID] = [],
         mentionUserIDs: [UUID] = [],
         silent: Bool = false,
+        wakeBucketAtMs: Int64? = nil,
         createdAtMs: Int64? = nil
     ) {
         self.messageID = messageID
@@ -43,6 +45,7 @@ struct GroupBroadcastRequest: Sendable {
         self.attachmentIDs = attachmentIDs
         self.mentionUserIDs = mentionUserIDs
         self.silent = silent
+        self.wakeBucketAtMs = wakeBucketAtMs
         self.createdAtMs = createdAtMs
     }
 }
@@ -318,6 +321,9 @@ extension GroupsAPI {
             payload["mention_user_ids"] = Array(
                 request.mentionUserIDs.prefix(GroupsV2Policy.maxMentionsPerMessage)
             ).map { $0.uuidString.lowercased() }
+        }
+        if let wakeBucketAtMs = request.wakeBucketAtMs {
+            payload["wake_bucket_at"] = Self.iso8601String(ms: wakeBucketAtMs)
         }
         if let createdAtMs = request.createdAtMs {
             payload["created_at"] = Self.iso8601String(ms: createdAtMs)

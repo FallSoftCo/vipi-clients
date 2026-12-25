@@ -1680,4 +1680,41 @@
     <string name="share_etiquette_now" formatted="false">Send now</string>
     <string name="share_etiquette_quiet" formatted="false">Quietly</string>
     <string name="share_etiquette_next_open" formatted="false">Next open</string>
+    <string name="etiquette_sheet_title">Choose alert timing</string>
+    <string name="etiquette_sheet_subtitle_direct">Your message delivers now. Choose when their phone alerts.</string>
+    <string name="etiquette_sheet_subtitle_group">Your message delivers now. Each member’s alert follows their local time.</string>
+    <string name="etiquette_row_silent_now">Send quietly</string>
+    <string name="etiquette_row_silent_now_sub">No sound or vibration</string>
+    <string name="etiquette_row_next_open">Next open window</string>
+    <string name="etiquette_row_mid_morning">Mid-morning</string>
+    <string name="etiquette_row_lunch">Lunch</string>
+    <string name="etiquette_row_after_work">After work</string>
+    <string name="etiquette_row_evening">Evening</string>
+    <string name="etiquette_row_tomorrow_morning">Tomorrow morning</string>
+    <string name="etiquette_row_pick_a_time">Pick a time…</string>
+    <string name="etiquette_row_pick_a_time_sub">Choose between 5 minutes and 48 hours</string>
+    <string name="etiquette_custom_picker_title">Pick alert time</string>
+    <string name="etiquette_custom_picker_confirm">Hold alert until %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">Pick a time at least 5 minutes from now.</string>
+    <string name="etiquette_custom_picker_error_too_far">Pick a time within 48 hours.</string>
+    <string name="etiquette_custom_picker_back">Back to presets</string>
+    <string name="etiquette_a11y_delivery_options">Delivery timing options</string>
+    <string name="etiquette_whisper_downtime">%1$s · In downtime</string>
+    <string name="etiquette_whisper_focus">%1$s · In focus time</string>
+    <string name="etiquette_whisper_hold_until">Hold until %1$s</string>
+    <string name="etiquette_whisper_armed_hold">Holding until %1$s</string>
+    <string name="etiquette_status_sent_quietly">Quietly</string>
+    <string name="etiquette_status_alert_at">Alert at %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Arrived silently · alert held</string>
+    <string name="etiquette_settings_share_routine">Share routine availability</string>
+    <string name="etiquette_settings_share_routine_detail">Shares rounded 30-minute availability blocks with trusted friends inside encrypted messages, never custom labels or with requests or blocked people.</string>
+    <string name="etiquette_settings_server_quiet">Server quiet window</string>
+    <string name="etiquette_settings_server_quiet_detail">Optional. Lets the server suppress wake pushes during your 60-minute rounded UTC quiet hours. Off by default.</string>
+    <string name="etiquette_server_quiet_disclosure_title">Enable server quiet window?</string>
+    <string name="etiquette_server_quiet_disclosure_body">When enabled, Vipi stores your quiet hours rounded to 60-minute UTC windows on the server so silent wake pushes are held until morning. You can turn this off anytime.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Enable</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">%1$d new message</item>
+        <item quantity="other">%1$d new messages</item>
+    </plurals>
 </resources>

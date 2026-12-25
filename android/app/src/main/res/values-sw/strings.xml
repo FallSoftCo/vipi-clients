@@ -1602,4 +1602,41 @@
     <string name="share_etiquette_now" formatted="false">Tuma sasa</string>
     <string name="share_etiquette_quiet" formatted="false">Kimya kimya</string>
     <string name="share_etiquette_next_open" formatted="false">Wakati ujao wa wazi</string>
+    <string name="etiquette_sheet_title">Chagua muda wa arifa</string>
+    <string name="etiquette_sheet_subtitle_direct">Ujumbe wako unafika sasa. Chagua lini simu yao itoe arifa.</string>
+    <string name="etiquette_sheet_subtitle_group">Ujumbe wako unafika sasa. Arifa ya kila mwanachama inafuata saa yake ya eneo.</string>
+    <string name="etiquette_row_silent_now">Tuma kimya kimya</string>
+    <string name="etiquette_row_silent_now_sub">Bila sauti wala mtetemo</string>
+    <string name="etiquette_row_next_open">Dirisha lijalo wazi</string>
+    <string name="etiquette_row_mid_morning">Asubuhi kati</string>
+    <string name="etiquette_row_lunch">Mchana</string>
+    <string name="etiquette_row_after_work">Baada ya kazi</string>
+    <string name="etiquette_row_evening">Jioni</string>
+    <string name="etiquette_row_tomorrow_morning">Kesho asubuhi</string>
+    <string name="etiquette_row_pick_a_time">Chagua muda…</string>
+    <string name="etiquette_row_pick_a_time_sub">Chagua kati ya dakika 5 na saa 48</string>
+    <string name="etiquette_custom_picker_title">Chagua saa ya arifa</string>
+    <string name="etiquette_custom_picker_confirm">Shikilia arifa hadi %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">Chagua muda angalau dakika 5 kuanzia sasa.</string>
+    <string name="etiquette_custom_picker_error_too_far">Chagua muda ndani ya saa 48.</string>
+    <string name="etiquette_custom_picker_back">Rudi kwenye chaguo</string>
+    <string name="etiquette_a11y_delivery_options">Chaguo za muda wa arifa</string>
+    <string name="etiquette_whisper_downtime">%1$s · Wakati wa kupumzika</string>
+    <string name="etiquette_whisper_focus">%1$s · Wakati wa umakini</string>
+    <string name="etiquette_whisper_hold_until">Shikilia hadi %1$s</string>
+    <string name="etiquette_whisper_armed_hold">Inashikiliwa hadi %1$s</string>
+    <string name="etiquette_status_sent_quietly">Kimya</string>
+    <string name="etiquette_status_alert_at">Arifa saa %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Imefika kimya · arifa imeshikiliwa</string>
+    <string name="etiquette_settings_share_routine">Shiriki ratiba ya upatikanaji</string>
+    <string name="etiquette_settings_share_routine_detail">Hushiriki vipindi vilivyokadiriwa kwa dakika 30 na marafiki wanaoaminika ndani ya ujumbe uliosimbwa, kamwe si lebo maalum wala maombi au waliozuiwa.</string>
+    <string name="etiquette_settings_server_quiet">Dirisha la ukimya la seva</string>
+    <string name="etiquette_settings_server_quiet_detail">Hiari. Huruhusu seva kuzuia arifa za kuamsha wakati wa saa zako za ukimya za UTC zilizokadiriwa kwa dakika 60. Imezimwa kwa chaguo-msingi.</string>
+    <string name="etiquette_server_quiet_disclosure_title">Washa dirisha la ukimya la seva?</string>
+    <string name="etiquette_server_quiet_disclosure_body">Ikianzishwa, Vipi huhifadhi saa zako za ukimya zilizokadiriwa kwa dakika 60 za UTC kwenye seva ili arifa kimya zishikiliwe hadi asubuhi. Unaweza kuizima wakati wowote.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Washa</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">Ujumbe %1$d mpya</item>
+        <item quantity="other">Jumbe %1$d mpya</item>
+    </plurals>
 </resources>

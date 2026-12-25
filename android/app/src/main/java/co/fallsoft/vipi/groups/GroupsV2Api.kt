@@ -57,6 +57,7 @@ internal data class BroadcastSendRequest(
     val mentionUserIds: List<UUID> = emptyList(),
     val silent: Boolean = false,
     val createdAtMs: Long? = null,
+    val wakeBucketAtMs: Long? = null,
 ) {
     fun toJson(): JSONObject {
         require(kind in setOf("message", "control"))
@@ -85,6 +86,9 @@ internal data class BroadcastSendRequest(
             .put("silent", silent)
             .also { obj ->
                 createdAtMs?.let { obj.put("created_at", Instant.ofEpochMilli(it).toString()) }
+                wakeBucketAtMs?.let {
+                    obj.put("wake_bucket_at", Instant.ofEpochMilli(it).toString())
+                }
             }
     }
 

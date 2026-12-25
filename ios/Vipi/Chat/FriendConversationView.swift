@@ -333,6 +333,7 @@ struct FriendConversationView: View {
             }
         }
         .sheet(isPresented: Bindable(ui).showSecurityNumber) { SecurityNumberView(chat: chat, peer: peer) }
+        .sheet(isPresented: Bindable(ui).showEtiquetteSheet) { etiquetteSendSheet }
         .sheet(
             isPresented: Bindable(ui).choosingReport,
             onDismiss: {

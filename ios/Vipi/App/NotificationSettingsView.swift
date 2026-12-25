@@ -71,6 +71,18 @@ struct NotificationSettingsView: View {
                 } footer: {
                     Text("This setting controls banners inside Vipi.")
                 }
+                if !chat.isGuestAccount {
+                    Section {
+                        NavigationLink {
+                            EtiquetteRoutineSettingsView(chat: chat)
+                        } label: {
+                            Label("Etiquette & routine", systemImage: "moon.stars")
+                        }
+                        .accessibilityIdentifier("settings-etiquette-routine")
+                    } footer: {
+                        Text("Set your quiet hours, focus blocks, and optional server quiet window.")
+                    }
+                }
             }
             if let notice = notifications.notice { Section { Text(notice).foregroundStyle(VipiDesign.secondary) } }
         }.navigationTitle("Notifications").task { await notifications.refresh() }

@@ -31,6 +31,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         case decryptedGroup = "decrypted_group"
         case suppressedCall = "suppressed_call"
         case suppressedMuted = "suppressed_muted"
+        case suppressedSilent = "suppressed_silent"
+        case deferredScheduled = "deferred_scheduled"
+        case wakeFallback = "wake_fallback"
         case callUrgencyFallback = "call_urgency_fallback"
         case fallback
     }
@@ -177,7 +180,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
-        let isInbox = request.content.userInfo["kind"] as? String == "inbox_changed"
+        let rawKind = request.content.userInfo["kind"] as? String
+        let isInbox = rawKind == "inbox_changed"
+        let isWakeV1 =
+            rawKind == "wake" || rawKind == "wake_v1" || rawKind == "deferred_wake"
+            || (request.content.userInfo["wake"] as? String) == "wake-v1"
+            || (request.content.userInfo["urgency"] as? String) == "wake-v1"
         let isCallUrgency = (request.content.userInfo["urgency"] as? String) == "call"
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
@@ -187,6 +195,21 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let hintedMessageID = rawHintedID.flatMap(UUID.init(uuidString:))
         Self.logger.notice(
             "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
+        if isWakeV1, validTicket == nil {
+            // `wake-v1` server push wake without preview ticket: deliver privacy-safe generic copy
+            // without opening `MessageVault` while suspended (`KB-IOS-I16.3` / `0xdead10cc`).
+            if let display = request.content.mutableCopy() as? UNMutableNotificationContent {
+                display.title = String(localized: "Vipi")
+                display.body = String(localized: "You have a new message.")
+                display.categoryIdentifier = ""
+                logFinish(outcome: .wakeFallback, reason: "wake_v1_no_vault", decrypted: false, repeated: false)
+                contentHandler(display)
+            } else {
+                logFinish(outcome: .wakeFallback, reason: "wake_v1_no_vault", decrypted: false, repeated: false)
+                contentHandler(request.content)
+            }
+            return
+        }
         guard isInbox, let ticket = validTicket else {
             if isInbox, isCallUrgency, request.content.body == "You have a new message.",
                 let display = request.content.mutableCopy() as? UNMutableNotificationContent
@@ -309,6 +332,29 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     mutedBadgeCount: badge,
                     outcome: .suppressedMuted,
                     reason: "conversation_muted"
+                )
+            case .silent(let badge, let didCommit):
+                if didCommit { onVaultCommitted() }
+                finish(
+                    invocationID: invocationID,
+                    suppressedMuted: true,
+                    mutedBadgeCount: badge,
+                    outcome: .suppressedSilent,
+                    reason: "etiquette_silent"
+                )
+            case .deferred(
+                let account, let convID, let scope, let targetID,
+                let releaseAtMs, let heldCount, let badge, let didCommit):
+                if didCommit { onVaultCommitted() }
+                _ = await DeferredAlertScheduler.scheduleRelease(
+                    account: account, conversationID: convID, scope: scope,
+                    targetID: targetID, releaseAtMs: releaseAtMs, heldCount: heldCount)
+                finish(
+                    invocationID: invocationID,
+                    suppressedMuted: true,
+                    mutedBadgeCount: badge,
+                    outcome: .deferredScheduled,
+                    reason: "etiquette_deferred"
                 )
             }
         } catch {
@@ -603,7 +649,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 display.badge = NSNumber(value: badge)
             }
             result = display
-            resolvedOutcome = .suppressedMuted
+            resolvedOutcome = outcome == .fallback ? .suppressedMuted : outcome
         } else if suppressedCall,
             pending.isCallUrgency || pending.original.body == "You have a new message.",
             let display = pending.original.mutableCopy() as? UNMutableNotificationContent

@@ -606,21 +606,21 @@ internal suspend fun sendDirectConversationText(
     loaded: Boolean,
     draftActions: MessageActionDraft,
     prepared: FullMessageTranslation?,
-    silent: Boolean,
+    etiquetteSelection: EtiquetteSendSelection,
     onClearText: () -> Unit,
     onCommitted: () -> Unit,
     onError: (String) -> Unit,
     onFinish: suspend () -> Unit,
 ) {
     if (!loaded) return
-    val features = draftActions.forSend(text)
+    val features = etiquetteSelection.applyToFeatures(draftActions.forSend(text))
     try {
         chat.sendWithFeaturesAsync(
             text,
             peer,
             features,
             preparedTranslation = prepared,
-            silent = silent,
+            silent = etiquetteSelection.isSilent,
         )
         draftActions.clear()
         onClearText()

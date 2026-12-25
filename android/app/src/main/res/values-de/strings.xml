@@ -1602,4 +1602,41 @@
     <string name="share_etiquette_now" formatted="false">Jetzt senden</string>
     <string name="share_etiquette_quiet" formatted="false">Leise</string>
     <string name="share_etiquette_next_open" formatted="false">Nächste freie Zeit</string>
+    <string name="etiquette_sheet_title">Hinweiszeitpunkt wählen</string>
+    <string name="etiquette_sheet_subtitle_direct">Deine Nachricht wird sofort zugestellt. Wähle, wann ihr Telefon klingelt.</string>
+    <string name="etiquette_sheet_subtitle_group">Deine Nachricht wird sofort zugestellt. Der Hinweis richtet sich nach der Ortszeit jedes Mitglieds.</string>
+    <string name="etiquette_row_silent_now">Leise senden</string>
+    <string name="etiquette_row_silent_now_sub">Ohne Ton und Vibration</string>
+    <string name="etiquette_row_next_open">Nächstes freies Zeitfenster</string>
+    <string name="etiquette_row_mid_morning">Vormittag</string>
+    <string name="etiquette_row_lunch">Mittagszeit</string>
+    <string name="etiquette_row_after_work">Nach Feierabend</string>
+    <string name="etiquette_row_evening">Abend</string>
+    <string name="etiquette_row_tomorrow_morning">Morgen früh</string>
+    <string name="etiquette_row_pick_a_time">Zeit auswählen…</string>
+    <string name="etiquette_row_pick_a_time_sub">Zwischen 5 Minuten und 48 Stunden wählen</string>
+    <string name="etiquette_custom_picker_title">Hinweiszeit wählen</string>
+    <string name="etiquette_custom_picker_confirm">Hinweis bis %1$s halten</string>
+    <string name="etiquette_custom_picker_error_too_soon">Wähle eine Zeit mindestens 5 Minuten ab jetzt.</string>
+    <string name="etiquette_custom_picker_error_too_far">Wähle eine Zeit innerhalb von 48 Stunden.</string>
+    <string name="etiquette_custom_picker_back">Zurück zu den Vorschlägen</string>
+    <string name="etiquette_a11y_delivery_options">Optionen für Hinweiszeitpunkt</string>
+    <string name="etiquette_whisper_downtime">%1$s · In Ruhezeit</string>
+    <string name="etiquette_whisper_focus">%1$s · In Fokuszeit</string>
+    <string name="etiquette_whisper_hold_until">Bis %1$s halten</string>
+    <string name="etiquette_whisper_armed_hold">Wird bis %1$s gehalten</string>
+    <string name="etiquette_status_sent_quietly">Leise</string>
+    <string name="etiquette_status_alert_at">Hinweis um %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Leise angekommen · Hinweis gehalten</string>
+    <string name="etiquette_settings_share_routine">Routine-Verfügbarkeit teilen</string>
+    <string name="etiquette_settings_share_routine_detail">Teilt auf 30 Minuten gerundete Zeitfenster mit vertrauenswürdigen Freunden in verschlüsselten Nachrichten – niemals eigene Bezeichnungen, Anfragen oder blockierte Kontakte.</string>
+    <string name="etiquette_settings_server_quiet">Server-Ruhezeitfenster</string>
+    <string name="etiquette_settings_server_quiet_detail">Optional. Erlaubt dem Server, stille Weck-Pushes während auf 60 Minuten gerundeter UTC-Ruhezeiten zurückzuhalten. Standardmäßig aus.</string>
+    <string name="etiquette_server_quiet_disclosure_title">Server-Ruhezeitfenster aktivieren?</string>
+    <string name="etiquette_server_quiet_disclosure_body">Wenn aktiviert, speichert Vipi deine auf 60 Minuten gerundeten UTC-Ruhezeiten auf dem Server, um stille Weck-Pushes bis zum Morgen zurückzuhalten. Du kannst dies jederzeit deaktivieren.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Aktivieren</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">%1$d neue Nachricht</item>
+        <item quantity="other">%1$d neue Nachrichten</item>
+    </plurals>
 </resources>

@@ -828,6 +828,7 @@ import WorkOS
             await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()
             await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
             await LocalPhotoVision.shared.evictStaleForEpoch()
+            await DeferredAlertScheduler.cancelAll()
         }
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

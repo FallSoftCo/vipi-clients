@@ -1666,4 +1666,45 @@
     <string name="share_etiquette_now" formatted="false">إرسال الآن</string>
     <string name="share_etiquette_quiet" formatted="false">بهدوء</string>
     <string name="share_etiquette_next_open" formatted="false">عند التفرغ</string>
+    <string name="etiquette_sheet_title">اختر توقيت التنبيه</string>
+    <string name="etiquette_sheet_subtitle_direct">تصل رسالتك الآن. اختر متى يصدر التنبيه على هاتفهم.</string>
+    <string name="etiquette_sheet_subtitle_group">تصل رسالتك الآن. يتبع تنبيه كل عضو توقيته المحلي.</string>
+    <string name="etiquette_row_silent_now">إرسال بهدوء</string>
+    <string name="etiquette_row_silent_now_sub">بدون صوت أو اهتزاز</string>
+    <string name="etiquette_row_next_open">النافذة المفتوحة التالية</string>
+    <string name="etiquette_row_mid_morning">منتصف الصباح</string>
+    <string name="etiquette_row_lunch">الغداء</string>
+    <string name="etiquette_row_after_work">بعد العمل</string>
+    <string name="etiquette_row_evening">المساء</string>
+    <string name="etiquette_row_tomorrow_morning">صباح الغد</string>
+    <string name="etiquette_row_pick_a_time">اختر وقتًا…</string>
+    <string name="etiquette_row_pick_a_time_sub">اختر بين 5 دقائق و48 ساعة</string>
+    <string name="etiquette_custom_picker_title">اختر وقت التنبيه</string>
+    <string name="etiquette_custom_picker_confirm">تأجيل التنبيه حتى %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">اختر وقتًا بعد 5 دقائق على الأقل من الآن.</string>
+    <string name="etiquette_custom_picker_error_too_far">اختر وقتًا خلال 48 ساعة.</string>
+    <string name="etiquette_custom_picker_back">العودة إلى الأوقات المقترحة</string>
+    <string name="etiquette_a11y_delivery_options">خيارات توقيت التنبيه</string>
+    <string name="etiquette_whisper_downtime">%1$s · في وقت الراحة</string>
+    <string name="etiquette_whisper_focus">%1$s · في وقت التركيز</string>
+    <string name="etiquette_whisper_hold_until">تأجيل حتى %1$s</string>
+    <string name="etiquette_whisper_armed_hold">سيتم التأجيل حتى %1$s</string>
+    <string name="etiquette_status_sent_quietly">بهدوء</string>
+    <string name="etiquette_status_alert_at">التنبيه في %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">وصلت بصمت · التنبيه مؤجل</string>
+    <string name="etiquette_settings_share_routine">مشاركة أوقات التفرغ</string>
+    <string name="etiquette_settings_share_routine_detail">يشارك فترات التفرغ المقربة إلى 30 دقيقة مع الأصدقاء الموثوقين داخل الرسائل المشفرة فقط، دون تسميات مخصصة ولا مع الطلبات أو المحظورين.</string>
+    <string name="etiquette_settings_server_quiet">نافذة الهدوء على الخادم</string>
+    <string name="etiquette_settings_server_quiet_detail">اختياري. يسمح للخادم بإيقاف تنبيهات الاستيقاظ خلال ساعات الهدوء المقربة إلى 60 دقيقة بتوقيت UTC. معطّل افتراضيًا.</string>
+    <string name="etiquette_server_quiet_disclosure_title">تفعيل نافذة الهدوء على الخادم؟</string>
+    <string name="etiquette_server_quiet_disclosure_body">عند التفعيل، يحفظ Vipi ساعات هدوئك مقربة إلى 60 دقيقة بتوقيت UTC على الخادم لتأجيل تنبيهات الاستيقاظ الصامتة حتى الصباح. يمكنك إيقاف ذلك في أي وقت.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">تفعيل</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="zero">لا توجد رسائل جديدة (%1$d)</item>
+        <item quantity="one">رسالة جديدة واحدة (%1$d)</item>
+        <item quantity="two">رسالتان جديدتان (%1$d)</item>
+        <item quantity="few">%1$d رسائل جديدة</item>
+        <item quantity="many">%1$d رسالة جديدة</item>
+        <item quantity="other">%1$d رسالة جديدة</item>
+    </plurals>
 </resources>

@@ -27,6 +27,7 @@ import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
@@ -1062,6 +1063,7 @@ internal constructor(
         appContextOrNull?.let { ctx ->
             MessageReminderWorker.cancelAll(ctx)
             CallMeReminderWorker.cancelAll(ctx)
+            DeferredAlertScheduler.cancelAll(ctx)
             PushDelivery.cancel(ctx)
             PushDelivery.clearPushRegistered(ctx)
             HistoryTransferFiles.sweepStranded(ctx)

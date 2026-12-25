@@ -22,6 +22,7 @@ import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
@@ -522,6 +523,7 @@ internal class AccountDeletion(
             SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
             CallMeReminderWorker.cancelAll(context)
+            DeferredAlertScheduler.cancelAll(context)
             PushDelivery.cancel(context)
             PushDelivery.clearPushRegistered(context)
             LocalPhotoVision.evictAsync()

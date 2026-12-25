@@ -48,6 +48,7 @@ import VipiCore
     // MARK: - Overlays, Sheets & Menus
     var showInfo = false
     var showSearch = false
+    var showEtiquetteSheet = false
     var openSearchAfterInfoDismiss = false
     var voiceHelp = false
     var showGesturesGuide = false

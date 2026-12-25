@@ -299,6 +299,9 @@ enum MessageRequests {
             for peer in blockOnlyPeers.sorted(by: { $0.uuidString < $1.uuidString }) {
                 if shouldAbort?() == true { throw CancellationError() }
                 try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+                try LocalRoutineStore.wipeDirectInTransaction(vault, peer: peer)
+                _ = try EtiquetteHoldStore.clearConversationInTransaction(
+                    vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
                 try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
                 cancelledSnoozes.append(contentsOf: try CallMeStore.purgeDirectInTransaction(vault, peer: peer))
                 cancelledReminders.append(contentsOf: try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer))
@@ -526,6 +529,10 @@ enum MessageRequests {
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
         if shouldAbort?() == true { throw CancellationError() }
         try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+        if shouldAbort?() == true { throw CancellationError() }
+        try LocalRoutineStore.wipeDirectInTransaction(vault, peer: peer)
+        _ = try EtiquetteHoldStore.clearConversationInTransaction(
+            vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
         if shouldAbort?() == true { throw CancellationError() }
         try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
         if shouldAbort?() == true { throw CancellationError() }

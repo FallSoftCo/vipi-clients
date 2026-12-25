@@ -7,6 +7,7 @@ import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.groups.GroupsV2Policy
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
@@ -577,6 +578,32 @@ internal object ChatListActions {
             ) { _, old ->
                 old.copy(muted = muted)
             }
+            chat.sessionVault?.let { store ->
+                chat.vaultWork.run {
+                    store.transaction {
+                        for (peer in directPeers) {
+                            EtiquetteHoldStore.setConversationMutedInTransaction(
+                                store,
+                                peer,
+                                isGroup = false,
+                                muted = muted,
+                            )
+                        }
+                    }
+                }
+            }
+            if (muted) {
+                for (peer in directPeers) {
+                    DeferredAlertScheduler.cancelForConversation(
+                        chat.appContext,
+                        peer,
+                        isGroup = false,
+                        accountUserId = chat.userID,
+                    )
+                }
+            } else {
+                chat.syncDeferredAlertsFromVault()
+            }
         }
         if (groups != null && groupEntries.isNotEmpty()) {
             groups.setMuteAndLocalPushLevelAsync(
@@ -705,6 +732,14 @@ internal object ChatListActions {
         val directPeers = entries.filterIsInstance<InboxEntry.Direct>().map { it.thread.peer }
         if (directPeers.isNotEmpty()) {
             MessageRequests.deleteConversationsAsync(chat, directPeers)
+            for (peer in directPeers) {
+                DeferredAlertScheduler.cancelForConversation(
+                    chat.appContext,
+                    peer,
+                    isGroup = false,
+                    accountUserId = chat.userID,
+                )
+            }
         }
         var skippedOwners = 0
         val activeGroups = groups ?: return BulkDeleteResult(ownerSkippedGroups = 0)
@@ -718,6 +753,12 @@ internal object ChatListActions {
                 MessageReminderWorker.cancelConversation(
                     chat.appContext,
                     ConversationRef.Group(entry.group.id),
+                )
+                DeferredAlertScheduler.cancelForConversation(
+                    chat.appContext,
+                    entry.group.id,
+                    isGroup = true,
+                    accountUserId = chat.userID,
                 )
             }
         }

@@ -1586,4 +1586,40 @@
     <string name="share_etiquette_now" formatted="false">지금 보내기</string>
     <string name="share_etiquette_quiet" formatted="false">조용히</string>
     <string name="share_etiquette_next_open" formatted="false">다음 가능 시간</string>
+    <string name="etiquette_sheet_title">알림 시간 선택</string>
+    <string name="etiquette_sheet_subtitle_direct">메시지는 지금 전달됩니다. 상대 휴대폰의 알림 시간을 선택하세요.</string>
+    <string name="etiquette_sheet_subtitle_group">메시지는 지금 전달됩니다. 각 멤버의 알림은 현지 시각을 따릅니다.</string>
+    <string name="etiquette_row_silent_now">조용히 보내기</string>
+    <string name="etiquette_row_silent_now_sub">소리 및 진동 없음</string>
+    <string name="etiquette_row_next_open">다음 여유 시간</string>
+    <string name="etiquette_row_mid_morning">오전 중</string>
+    <string name="etiquette_row_lunch">점심시간</string>
+    <string name="etiquette_row_after_work">퇴근 후</string>
+    <string name="etiquette_row_evening">저녁</string>
+    <string name="etiquette_row_tomorrow_morning">내일 아침</string>
+    <string name="etiquette_row_pick_a_time">시간 직접 선택…</string>
+    <string name="etiquette_row_pick_a_time_sub">5분 후부터 48시간 이내 선택</string>
+    <string name="etiquette_custom_picker_title">알림 시간 선택</string>
+    <string name="etiquette_custom_picker_confirm">%1$s까지 알림 보류</string>
+    <string name="etiquette_custom_picker_error_too_soon">지금으로부터 최소 5분 이후 시간을 선택하세요.</string>
+    <string name="etiquette_custom_picker_error_too_far">48시간 이내의 시간을 선택하세요.</string>
+    <string name="etiquette_custom_picker_back">기본 시간으로 돌아가기</string>
+    <string name="etiquette_a11y_delivery_options">알림 시간 옵션</string>
+    <string name="etiquette_whisper_downtime">%1$s · 휴식 시간</string>
+    <string name="etiquette_whisper_focus">%1$s · 집중 시간</string>
+    <string name="etiquette_whisper_hold_until">%1$s까지 보류</string>
+    <string name="etiquette_whisper_armed_hold">%1$s까지 보류 예약됨</string>
+    <string name="etiquette_status_sent_quietly">조용히</string>
+    <string name="etiquette_status_alert_at">%1$s에 알림</string>
+    <string name="etiquette_status_arrived_silently_held">조용히 도착 · 알림 보류됨</string>
+    <string name="etiquette_settings_share_routine">루틴 여유 시간 공유</string>
+    <string name="etiquette_settings_share_routine_detail">암호화된 메시지 안에서 30분 단위로 반올림된 여유 시간대를 신뢰하는 친구와 공유합니다. 사용자 지정 라벨이나 요청·차단 대상과는 공유되지 않습니다.</string>
+    <string name="etiquette_settings_server_quiet">서버 방해 금지 시간</string>
+    <string name="etiquette_settings_server_quiet_detail">선택 사항. UTC 60분 단위로 반올림된 조용한 시간 동안 서버의 깨우기 푸시를 억제합니다. 기본값은 꺼짐입니다.</string>
+    <string name="etiquette_server_quiet_disclosure_title">서버 방해 금지 시간을 켜시겠어요?</string>
+    <string name="etiquette_server_quiet_disclosure_body">켜면 무음 깨우기 푸시를 아침까지 보류할 수 있도록 UTC 60분 단위로 반올림된 조용한 시간을 서버에 저장합니다. 언제든 끌 수 있습니다.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">켜기</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="other">새 메시지 %1$d개</item>
+    </plurals>
 </resources>

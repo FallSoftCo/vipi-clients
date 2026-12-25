@@ -359,6 +359,7 @@ extension GroupsSession {
         features: ChatFeatures?,
         validCollab: VipiCollabPayload?,
         effectiveSilent: Bool,
+        etiquette: EtiquettePayload? = nil,
         attachments: [AttachmentManifest]?,
         createdAt: Int64
     ) async throws -> GroupMessage? {
@@ -383,7 +384,8 @@ extension GroupsSession {
                     id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch,
                     membershipRevision: approved.revision, sender: account, text: text,
                     createdAt: createdAt, delivery: .queued, features: features,
-                    collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
+                    collabObj: validCollab, silent: effectiveSilent ? true : nil, etiquette: etiquette,
+                    attachments: attachments)
                 value.features = try cryptoBox.value.featuresToSend(value)
                 try store.enqueueMessage(value, isCurrent: isCurrent)
                 let refreshedPrefs = try? store.preferences(resolvedGroup.id)

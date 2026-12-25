@@ -37,6 +37,7 @@ enum GroupsV2BroadcastCodec: Sendable {
         }
         // Call-Me pings are strictly 1:1 DM signals; never encode or process `call_me` inside group broadcasts.
         let callMeJSON: String? = nil
+        let etiquetteJSON = message.etiquette?.clamped(createdAtMs: message.createdAt).canonicalJSONString
 
         func buildWirePayload(features: ChatFeatures?, paymentProfileJSON: String?) throws -> Data {
             let featuresJSON = try features.map {
@@ -56,7 +57,8 @@ enum GroupsV2BroadcastCodec: Sendable {
                 collabObjJSON: collabJSON,
                 paymentProfileJSON: paymentProfileJSON,
                 paymentRequestJSON: paymentRequestJSON,
-                callMeJSON: callMeJSON)
+                callMeJSON: callMeJSON,
+                etiquetteJSON: etiquetteJSON)
             return try payload.encode()
         }
 
@@ -152,6 +154,10 @@ enum GroupsV2BroadcastCodec: Sendable {
                 || paymentProfile != nil || validPaymentReq != nil
         else { throw GroupsFailure.invalidMessage }
 
+        let etiquetteOutcome = try resolveIncomingEtiquetteInTransaction(
+            payload: payload, item: item, groupID: group.id, store: store,
+            isNonTimeline: ignoredReactionEvent || features?.reaction != nil || validCollab?.op == .patch,
+            nowMs: nowMs)
         let message = GroupMessage(
             id: item.message_id,
             groupID: group.id,
@@ -163,7 +169,9 @@ enum GroupsV2BroadcastCodec: Sendable {
             delivery: .received,
             features: features,
             collabObj: validCollab,
-            silent: item.silent ? true : nil,
+            silent: etiquetteOutcome.isSilent ? true : nil,
+            etiquette: etiquetteOutcome.etiquette,
+            heldUntilMs: etiquetteOutcome.heldUntilMs,
             attachments: attachments,
             broadcastSeq: item.seq,
             paymentRequest: validPaymentReq,
@@ -178,6 +186,9 @@ enum GroupsV2BroadcastCodec: Sendable {
         }
         let existed = try store.messageInTransaction(group.id, id: message.id) != nil
         try store.saveMessageInTransaction(message)
+        try recordHeldGroupMessageIfNeededInTransaction(
+            existed: existed, groupID: group.id, messageID: message.id,
+            heldUntilMs: etiquetteOutcome.heldUntilMs, vault: store.vault, nowMs: nowMs)
         if let reaction = message.features?.reaction {
             let target = try store.messageInTransaction(group.id, id: reaction.message_id)
             let known =
@@ -214,5 +225,45 @@ enum GroupsV2BroadcastCodec: Sendable {
         }
         guard let decoded, !decoded.isEmpty else { return nil }
         return (try? MessageAttachments.validate(decoded)) != nil ? decoded : nil
+    }
+
+    private static func resolveIncomingEtiquetteInTransaction(
+        payload: GroupV2BroadcastPayload,
+        item: GroupBroadcastItem,
+        groupID: UUID,
+        store: GroupsStore,
+        isNonTimeline: Bool,
+        nowMs: Int64
+    ) throws -> (etiquette: EtiquettePayload?, heldUntilMs: Int64?, isSilent: Bool) {
+        let parsed = payload.etiquetteJSON
+            .flatMap {
+                EtiquettePayload.decodeWire(
+                    json: $0, createdAtMs: payload.createdAtMs, transportSilent: item.silent
+                ).payload
+            }
+        guard !isNonTimeline, item.sender_id != store.vault.account else {
+            return (parsed, nil, item.silent || parsed?.mode == .silent)
+        }
+        let decision = try EtiquetteHoldStore.evaluateIncomingGroupV2PolicyInTransaction(
+            store.vault, groupID: groupID, sender: item.sender_id, etiquette: parsed,
+            transportSilent: item.silent, createdAtMs: payload.createdAtMs, nowMs: nowMs)
+        if decision.action == .defer, let releaseAt = decision.deliverAlertAtMs, releaseAt > nowMs {
+            return (parsed, releaseAt, item.silent)
+        }
+        return (parsed, nil, item.silent || decision.action == .silent || parsed?.mode == .silent)
+    }
+
+    private static func recordHeldGroupMessageIfNeededInTransaction(
+        existed: Bool,
+        groupID: UUID,
+        messageID: UUID,
+        heldUntilMs: Int64?,
+        vault: MessageVault,
+        nowMs: Int64
+    ) throws {
+        guard !existed, let releaseAt = heldUntilMs else { return }
+        _ = try EtiquetteHoldStore.recordHeldInTransaction(
+            vault, scope: .group, targetID: groupID,
+            messageID: messageID, releaseAtMs: releaseAt, nowMs: nowMs)
     }
 }

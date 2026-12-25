@@ -48,7 +48,16 @@ class VipiMessagingService : FirebaseMessagingService() {
         if (!shouldHandlePushData(message.data)) return
         val urgency = message.data["urgency"]
         val isSkdmSync = message.data["kind"] == "skdm_sync" || urgency == "skdm_sync"
-        val effectiveUrgency = if (isSkdmSync) "skdm_sync" else urgency
+        val isWakeV1 =
+            message.data["kind"] in setOf("wake-v1", "deferred_wake") ||
+                message.data["wake_version"] == "wake-v1" ||
+                urgency in setOf("wake-v1", "deferred_wake")
+        val effectiveUrgency =
+            when {
+                isSkdmSync -> "skdm_sync"
+                isWakeV1 -> "wake-v1"
+                else -> urgency
+            }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             PushDelivery.request(
                 this,
@@ -117,7 +126,8 @@ class VipiMessagingService : FirebaseMessagingService() {
         internal const val FAST_PATH_TIMEOUT_MS = 18_000L
         internal const val NORMAL_FAST_PATH_TIMEOUT_MS = 10_000L
         private const val TOKEN_SYNC_TIMEOUT_MS = 8_000L
-        private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel", "skdm_sync")
+        private val ALLOWED_URGENCIES =
+            setOf("normal", "call", "call_cancel", "skdm_sync", "wake-v1", "deferred_wake")
         private val URGENT_URGENCIES = setOf("call", "call_cancel")
         private val activeNormalSyncJob = AtomicReference<Job?>(null)
 
@@ -127,7 +137,8 @@ class VipiMessagingService : FirebaseMessagingService() {
             if (isUrgentPush(urgency)) FAST_PATH_TIMEOUT_MS else NORMAL_FAST_PATH_TIMEOUT_MS
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
-            if (data["kind"] == "skdm_sync") return true
+            if (data["kind"] in setOf("skdm_sync", "wake-v1", "deferred_wake")) return true
+            if (data["wake_version"] == "wake-v1") return true
             if (data["kind"] != "inbox_changed") return false
             val urgency = data["urgency"]
             return urgency == null || urgency in ALLOWED_URGENCIES

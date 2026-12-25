@@ -4,9 +4,11 @@ import android.util.Log
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.CollabJsonValue
 import co.fallsoft.vipi.chat.CollabWireObject
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.chat.PaymentRequestPayload
 import co.fallsoft.vipi.chat.PeerPaymentProfile
 import co.fallsoft.vipi.chat.Wave6BChatHooks
+import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
 import co.fallsoft.vipi.transport.ServerClock
@@ -222,6 +224,7 @@ internal object GroupsV2BroadcastCodec {
             paymentRequestJson =
                 featuresWire.optJSONObject(PaymentRequestPayload.FIELD_NAME)?.toString(),
             callMeJson = null,
+            etiquetteJson = featuresWire.optJSONObject(EtiquettePayload.FIELD_NAME)?.toString(),
         )
     }
 
@@ -276,6 +279,9 @@ internal object GroupsV2BroadcastCodec {
         }
         wire.paymentRequestJson?.let {
             featurePayload.put(PaymentRequestPayload.FIELD_NAME, JSONObject(it))
+        }
+        wire.etiquetteJson?.let {
+            featurePayload.put(EtiquettePayload.FIELD_NAME, JSONObject(it))
         }
         // Call-Me pings are strictly 1:1 DM signals; ignore call_me in group broadcasts.
         val features =
@@ -733,15 +739,38 @@ internal object GroupsV2BroadcastCodec {
             }
         val saved = decoded.message
         if (store.messageInTransaction(group.id, saved.id) == null) {
-            store.saveMessageInTransaction(saved)
+            val effectiveSaved =
+                if (
+                    saved.delivery == GroupDelivery.RECEIVED &&
+                        saved.sender != store.vault.account &&
+                        !saved.features.isNonTimelineEvent
+                ) {
+                    val holdOutcome =
+                        EtiquetteHoldStore.evaluateIncomingGroupInTransaction(
+                            vault = store.vault,
+                            groupId = group.id,
+                            sender = saved.sender,
+                            messageId = saved.id,
+                            createdAtMs = saved.createdAt,
+                            nowMs = nowMs,
+                            etiquette = saved.features.etiquette,
+                            transportSilent = item.silent,
+                            isNonTimelineControl = false,
+                        )
+                    if (holdOutcome.isSilent) saved.copy(silent = true) else saved
+                } else {
+                    saved
+                }
+            store.saveMessageInTransaction(effectiveSaved)
             Wave6BChatHooks.onGroupReceiveInTransaction(
                 vault = store.vault,
                 groupId = group.id,
                 sender = item.senderId,
                 payload = decoded.featurePayload,
-                features = saved.features,
+                features = effectiveSaved.features,
                 nowMs = nowMs,
             )
+            return AtomicBroadcastOutcome.CommittedMessage(effectiveSaved)
         }
         return AtomicBroadcastOutcome.CommittedMessage(saved)
     }

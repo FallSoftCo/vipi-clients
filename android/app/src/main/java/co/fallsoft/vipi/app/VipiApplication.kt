@@ -23,6 +23,7 @@ import co.fallsoft.vipi.immersion.IndicXlitNormalizer
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.DeferredAlertWorker
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -75,6 +76,8 @@ class VipiApplication : Application(), Configuration.Provider {
                                     MessageReminderWorker(appContext, workerParameters)
                                 CallMeReminderWorker::class.java.name ->
                                     CallMeReminderWorker(appContext, workerParameters)
+                                DeferredAlertWorker::class.java.name ->
+                                    DeferredAlertWorker(appContext, workerParameters)
                                 else -> null
                             }
                         }

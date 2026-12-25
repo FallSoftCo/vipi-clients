@@ -20,6 +20,7 @@ struct ComposerTrailingAction: View {
     let prepareMic: () -> Void
     let onSend: () -> Void
     var onSendQuietly: (() -> Void)? = nil
+    var onOpenEtiquetteSheet: (() -> Void)? = nil
     var quietArmed: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,40 +76,7 @@ struct ComposerTrailingAction: View {
                 .allowsHitTesting(false)
 
             if showsSend {
-                Button {
-                    if canSend { sendTrigger += 1 }
-                    if quietArmed, let onSendQuietly {
-                        onSendQuietly()
-                    } else {
-                        onSend()
-                    }
-                } label: {
-                    Color.clear
-                        .frame(width: 46, height: 46)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(PressTrackingButtonStyle(pressed: $sendPressed))
-                .contextMenu {
-                    if canSend, let onSendQuietly {
-                        Button("Send quietly", systemImage: "bell.slash") {
-                            sendTrigger += 1
-                            onSendQuietly()
-                        }
-                        .accessibilityIdentifier("message-send-quietly-menu")
-                        Button("Send with notification", systemImage: "bell") {
-                            sendTrigger += 1
-                            onSend()
-                        }
-                    }
-                }
-                .accessibilityLabel(quietArmed ? "Send quietly" : "Send message")
-                .accessibilityAction(named: "Send quietly") {
-                    guard canSend, let onSendQuietly else { return }
-                    sendTrigger += 1
-                    onSendQuietly()
-                }
-                .accessibilityIdentifier("message-send")
-                .disabled(!canSend)
+                sendControlButton
             } else {
                 InlineMicButton(
                     voice: voice,
@@ -137,6 +105,59 @@ struct ComposerTrailingAction: View {
             withAnimation(VipiMotion.bouncyMicro) {
                 morphScale = 1.0
                 morphRotation = 0
+            }
+        }
+    }
+
+    @ViewBuilder private var sendControlButton: some View {
+        let base = Button {
+            if canSend { sendTrigger += 1 }
+            if quietArmed, let onSendQuietly {
+                onSendQuietly()
+            } else {
+                onSend()
+            }
+        } label: {
+            Color.clear
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressTrackingButtonStyle(pressed: $sendPressed))
+        .accessibilityLabel(quietArmed ? "Send quietly" : "Send message")
+        .accessibilityAction(named: "Send quietly") {
+            guard canSend, let onSendQuietly else { return }
+            sendTrigger += 1
+            onSendQuietly()
+        }
+        .accessibilityAction(named: "Delivery options") {
+            guard canSend, let onOpenEtiquetteSheet else { return }
+            VipiHaptics.selectionChanged()
+            onOpenEtiquetteSheet()
+        }
+        .accessibilityIdentifier("message-send")
+        .disabled(!canSend)
+
+        if let onOpenEtiquetteSheet {
+            base.simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                    guard canSend else { return }
+                    VipiHaptics.selectionChanged()
+                    onOpenEtiquetteSheet()
+                }
+            )
+        } else {
+            base.contextMenu {
+                if canSend, let onSendQuietly {
+                    Button("Send quietly", systemImage: "bell.slash") {
+                        sendTrigger += 1
+                        onSendQuietly()
+                    }
+                    .accessibilityIdentifier("message-send-quietly-menu")
+                    Button("Send with notification", systemImage: "bell") {
+                        sendTrigger += 1
+                        onSend()
+                    }
+                }
             }
         }
     }

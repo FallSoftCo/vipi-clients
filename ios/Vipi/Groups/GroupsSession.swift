@@ -353,7 +353,12 @@ import os
         do {
             let prefs = try store.preferences(id)
             let hasManual = prefs.manual_unread
-            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual else { return }
+            let hasHeld =
+                (try? store.vault.readTransaction {
+                    try EtiquetteHoldStore.hasHeldMessagesInTransaction(
+                        store.vault, conversationKey: EtiquetteHoldStore.groupConversationKey(id))
+                }) == true
+            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual || hasHeld else { return }
             var eligible: Set<UUID> = []
             for msgID in visible {
                 guard let msg = try store.message(id, id: msgID),
@@ -362,8 +367,9 @@ import os
                 else { continue }
                 eligible.insert(msgID)
             }
-            guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual else { return }
+            guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty || hasManual || hasHeld else { return }
             try store.markRead(id, visible: eligible)
+            DeferredAlertScheduler.cancelForGroup(groupID: id)
             if let refreshed = try? store.preferences(id) {
                 recordPreferencesWrite(id, refreshed)
             } else {
@@ -376,6 +382,7 @@ import os
         guard !closed else { return }
         do {
             try store.markAllRead(id)
+            DeferredAlertScheduler.cancelForGroup(groupID: id)
             if let refreshed = try? store.preferences(id) {
                 recordPreferencesWrite(id, refreshed)
             } else {

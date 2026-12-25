@@ -31,14 +31,19 @@ extension FriendConversationView {
     var canSend: Bool {
         ui.loaded && hasDraftText && ui.text.utf8.count <= 32768
     }
-    func send(silent: Bool = false) {
+    func send(silent: Bool = false, etiquette: EtiquettePayload? = nil) {
         let draft = ui.text
         let debouncer = ensureDraftDebouncer()
         debouncer.cancelAndClear()
+        let effectiveEtiquette = etiquette ?? (silent ? EtiquettePayload(mode: .silent) : nil)
+        let effectiveSilent = silent || effectiveEtiquette?.mode == .silent
         do {
             cancelPageRestoration()
             let prepared = ui.composerLens.consumePreparedPreview(for: draft)
-            try chat.send(draft, peer: peer, features: ui.actionDraft.composed(draft), silent: silent) { messageID in
+            try chat.send(
+                draft, peer: peer, features: ui.actionDraft.composed(draft),
+                silent: effectiveSilent, etiquette: effectiveEtiquette
+            ) { messageID in
                 if let prepared {
                     ui.immersion.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
                 }
@@ -261,14 +266,8 @@ extension FriendConversationView {
                     .padding(.horizontal, 14)
                     .accessibilityIdentifier("camera-permission-notice")
                 }
-                if !ui.voice.active, let peerTZ = peerTimeZoneIDForWhisper {
-                    QuietHoursComposerWhisper(
-                        peerName: chat.name(peer),
-                        peerTimeZoneID: peerTZ,
-                        canSendNow: canSend,
-                        quietArmed: ui.sendQuietlyArmed,
-                        onAction: handleQuietHoursWhisperTap
-                    )
+                if !ui.voice.active {
+                    etiquetteComposerWhisperRow
                 }
                 directFooterModeBar
                 HStack(alignment: .bottom, spacing: 6) {
@@ -357,6 +356,12 @@ extension FriendConversationView {
                             },
                             onSend: { send(silent: false) },
                             onSendQuietly: { send(silent: true) },
+                            onOpenEtiquetteSheet: chat.isGuestAccount
+                                ? nil
+                                : {
+                                    ui.composing = false
+                                    ui.showEtiquetteSheet = true
+                                },
                             quietArmed: ui.sendQuietlyArmed
                         )
                     }

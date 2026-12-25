@@ -1602,4 +1602,41 @@
     <string name="share_etiquette_now" formatted="false">Invia ora</string>
     <string name="share_etiquette_quiet" formatted="false">Silenziosamente</string>
     <string name="share_etiquette_next_open" formatted="false">Prossima finestra libera</string>
+    <string name="etiquette_sheet_title">Scegli quando avvisare</string>
+    <string name="etiquette_sheet_subtitle_direct">Il messaggio viene consegnato ora. Scegli quando avvisare il suo telefono.</string>
+    <string name="etiquette_sheet_subtitle_group">Il messaggio viene consegnato ora. L’avviso di ogni membro segue l’ora locale.</string>
+    <string name="etiquette_row_silent_now">Invia in silenzio</string>
+    <string name="etiquette_row_silent_now_sub">Nessun suono o vibrazione</string>
+    <string name="etiquette_row_next_open">Prossima fascia libera</string>
+    <string name="etiquette_row_mid_morning">Metà mattina</string>
+    <string name="etiquette_row_lunch">Pranzo</string>
+    <string name="etiquette_row_after_work">Dopo il lavoro</string>
+    <string name="etiquette_row_evening">Sera</string>
+    <string name="etiquette_row_tomorrow_morning">Domani mattina</string>
+    <string name="etiquette_row_pick_a_time">Scegli un orario…</string>
+    <string name="etiquette_row_pick_a_time_sub">Scegli tra 5 minuti e 48 ore</string>
+    <string name="etiquette_custom_picker_title">Scegli l’orario dell’avviso</string>
+    <string name="etiquette_custom_picker_confirm">Trattieni avviso fino alle %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">Scegli un orario tra almeno 5 minuti.</string>
+    <string name="etiquette_custom_picker_error_too_far">Scegli un orario entro 48 ore.</string>
+    <string name="etiquette_custom_picker_back">Torna alle fasce</string>
+    <string name="etiquette_a11y_delivery_options">Opzioni di orario notifica</string>
+    <string name="etiquette_whisper_downtime">%1$s · In pausa</string>
+    <string name="etiquette_whisper_focus">%1$s · In concentrazione</string>
+    <string name="etiquette_whisper_hold_until">Trattieni fino alle %1$s</string>
+    <string name="etiquette_whisper_armed_hold">Trattenuto fino alle %1$s</string>
+    <string name="etiquette_status_sent_quietly">In silenzio</string>
+    <string name="etiquette_status_alert_at">Avviso alle %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Arrivato in silenzio · avviso trattenuto</string>
+    <string name="etiquette_settings_share_routine">Condividi disponibilità abituale</string>
+    <string name="etiquette_settings_share_routine_detail">Condivide fasce arrotondate di 30 minuti con gli amici fidati nei messaggi cifrati, mai etichette personalizzate né con richieste o contatti bloccati.</string>
+    <string name="etiquette_settings_server_quiet">Fascia silenziosa del server</string>
+    <string name="etiquette_settings_server_quiet_detail">Facoltativo. Consente al server di sospendere i risvegli silenziosi durante le tue ore di quiete arrotondate a 60 minuti UTC. Disattivata per impostazione predefinita.</string>
+    <string name="etiquette_server_quiet_disclosure_title">Attivare la fascia silenziosa del server?</string>
+    <string name="etiquette_server_quiet_disclosure_body">Se attivata, Vipi memorizza sul server le tue ore di quiete arrotondate a 60 minuti UTC per trattenere i risvegli silenziosi fino al mattino. Puoi disattivarla in qualsiasi momento.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Attiva</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">%1$d nuovo messaggio</item>
+        <item quantity="other">%1$d nuovi messaggi</item>
+    </plurals>
 </resources>

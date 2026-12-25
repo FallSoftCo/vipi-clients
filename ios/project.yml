@@ -255,6 +255,7 @@ targets:
       - path: Vipi/Notifications/NotificationGroupV2Envelope.swift
       - path: Vipi/Notifications/NotificationImmersion.swift
       - path: Vipi/Notifications/NotificationServiceProcessor.swift
+      - path: Vipi/Notifications/DeferredAlertScheduler.swift
       - path: Vipi/Transport/BoundedHTTPClient.swift
       - path: Vipi/Immersion/IncrementalWords.swift
       - path: Vipi/Immersion/SpacedExposureStore.swift
@@ -266,6 +267,8 @@ targets:
       - path: Vipi/Chat/MessageReactions.swift
       - path: Vipi/Chat/PeerLearningStore.swift
       - path: Vipi/Chat/PeerTimezoneStore.swift
+      - path: Vipi/Chat/LocalRoutineStore.swift
+      - path: Vipi/Chat/EtiquetteHoldStore.swift
       - path: Vipi/Chat/VipiCollabStore.swift
       - path: Vipi/Chat/CallMeStore.swift
       - path: Vipi/Chat/PeerPaymentProfileStore.swift

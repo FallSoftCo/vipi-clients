@@ -9,11 +9,13 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.DraftPersistenceDebouncer
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import co.fallsoft.vipi.transport.VipiErrorContext
@@ -221,7 +223,11 @@ internal class GroupsSession(
 
     fun clearManualUnread(id: UUID) {
         if (closed) return
-        if (store.clearManualUnread(id)) {
+        val cancelledHolds = EtiquetteHoldStore.cancelConversation(store.vault, id, isGroup = true)
+        if (cancelledHolds > 0) {
+            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
+        }
+        if (store.clearManualUnread(id) || cancelledHolds > 0) {
             applyListPreferenceSnapshot(id, store.preferences(id))
             if (shouldClearGroupNotificationAfterMarkRead(true, unread(id))) {
                 onGroupRead(id)
@@ -232,8 +238,11 @@ internal class GroupsSession(
 
     fun markRead(id: UUID, visible: Set<UUID>, clearNotification: Boolean = true) {
         if (closed) return
+        appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
         if (visible.isEmpty()) {
-            if (store.clearManualUnread(id)) {
+            val cancelledHolds =
+                EtiquetteHoldStore.cancelConversation(store.vault, id, isGroup = true)
+            if (store.clearManualUnread(id) || cancelledHolds > 0) {
                 applyListPreferenceSnapshot(id, store.preferences(id))
                 if (shouldClearGroupNotificationAfterMarkRead(clearNotification, unread(id))) {
                     onGroupRead(id)
@@ -276,6 +285,17 @@ internal class GroupsSession(
 
     fun mute(id: UUID, value: Boolean) {
         store.preferences(id) { it.copy(muted = value) }
+        store.vault.transaction {
+            EtiquetteHoldStore.setConversationMutedInTransaction(
+                store.vault,
+                id,
+                isGroup = true,
+                muted = value,
+            )
+        }
+        if (value) {
+            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
+        }
         applyListPreferenceSnapshot(id, store.preferences(id))
         revision++
     }
@@ -287,9 +307,20 @@ internal class GroupsSession(
                 if (closed) null
                 else {
                     store.preferences(id) { it.copy(muted = value) }
+                    store.vault.transaction {
+                        EtiquetteHoldStore.setConversationMutedInTransaction(
+                            store.vault,
+                            id,
+                            isGroup = true,
+                            muted = value,
+                        )
+                    }
                     store.preferences(id)
                 }
             }
+        if (value) {
+            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
+        }
         withContext(Dispatchers.Main.immediate) {
             if (!closed && updated != null) {
                 applyListPreferenceSnapshot(id, updated)
@@ -345,6 +376,12 @@ internal class GroupsSession(
                             val old = store.preferencesInTransaction(entry.id)
                             val next = old.copy(muted = muted)
                             if (next != old) store.preferencesInTransactionWrite(entry.id, next)
+                            EtiquetteHoldStore.setConversationMutedInTransaction(
+                                store.vault,
+                                entry.id,
+                                isGroup = true,
+                                muted = muted,
+                            )
                             updatedPrefs[entry.id] = next
                             val desiredLevel =
                                 if (muted) GroupPushLevel.MUTED else targetLevelFor(entry)
@@ -359,6 +396,17 @@ internal class GroupsSession(
             }
         withContext(Dispatchers.Main.immediate) {
             if (!closed && result != null) {
+                if (muted) {
+                    appContext?.let { ctx ->
+                        for (entry in entries) {
+                            DeferredAlertScheduler.cancelForConversation(
+                                ctx,
+                                entry.id,
+                                isGroup = true,
+                            )
+                        }
+                    }
+                }
                 applyListPreferencesSnapshot(result.first)
                 if (result.second.isNotEmpty()) {
                     groups = groups.map { result.second[it.id] ?: it }
@@ -392,7 +440,12 @@ internal class GroupsSession(
         withContext(Dispatchers.Main.immediate) {
             if (!closed && updatedPrefs.isNotEmpty()) {
                 applyListPreferencesSnapshot(updatedPrefs)
-                for (id in updatedPrefs.keys) onGroupRead(id)
+                for (id in updatedPrefs.keys) {
+                    appContext?.let {
+                        DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true)
+                    }
+                    onGroupRead(id)
+                }
                 revision++
             }
         }
@@ -675,7 +728,14 @@ internal class GroupsSession(
     suspend fun answer(invitation: GroupInvitation, accept: Boolean) =
         answerGroupInvitation(invitation, accept)
 
-    suspend fun leave(group: GroupSnapshot): Boolean = leaveGroupMutation(group)
+    suspend fun leave(group: GroupSnapshot): Boolean =
+        leaveGroupMutation(group).also { left ->
+            if (left) {
+                appContext?.let {
+                    DeferredAlertScheduler.cancelForConversation(it, group.id, isGroup = true)
+                }
+            }
+        }
 
     suspend fun recoverLeave(group: GroupSnapshot): Boolean =
         perform {
@@ -697,6 +757,9 @@ internal class GroupsSession(
                 store.vault.remove("group-operation", opScope)
             }
             v2.bootstrapRecovery.clearGroup(group.id)
+            appContext?.let {
+                DeferredAlertScheduler.cancelForConversation(it, group.id, isGroup = true)
+            }
             onGroupLeft(group.id)
             reloadSavedGroups()
             true
@@ -946,6 +1009,12 @@ internal class GroupsSession(
 
     suspend fun onGroupOpened(groupId: UUID) {
         if (closed) return
+        appContext?.let {
+            DeferredAlertScheduler.cancelForConversation(it, groupId, isGroup = true)
+        }
+        withContext(ioDispatcher) {
+            if (!closed) EtiquetteHoldStore.cancelConversation(store.vault, groupId, isGroup = true)
+        }
         refresh(silent = true)
         val g = group(groupId) ?: return
         if (!g.isV2) return

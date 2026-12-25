@@ -1602,4 +1602,41 @@
     <string name="share_etiquette_now" formatted="false">Enviar ahora</string>
     <string name="share_etiquette_quiet" formatted="false">En silencio</string>
     <string name="share_etiquette_next_open" formatted="false">Próximo horario libre</string>
+    <string name="etiquette_sheet_title">Elige cuándo avisar</string>
+    <string name="etiquette_sheet_subtitle_direct">Tu mensaje se entrega ahora. Elige cuándo suena su teléfono.</string>
+    <string name="etiquette_sheet_subtitle_group">Tu mensaje se entrega ahora. El aviso de cada miembro sigue su hora local.</string>
+    <string name="etiquette_row_silent_now">Enviar en silencio</string>
+    <string name="etiquette_row_silent_now_sub">Sin sonido ni vibración</string>
+    <string name="etiquette_row_next_open">Próximo horario libre</string>
+    <string name="etiquette_row_mid_morning">Media mañana</string>
+    <string name="etiquette_row_lunch">Almuerzo</string>
+    <string name="etiquette_row_after_work">Después del trabajo</string>
+    <string name="etiquette_row_evening">Noche</string>
+    <string name="etiquette_row_tomorrow_morning">Mañana por la mañana</string>
+    <string name="etiquette_row_pick_a_time">Elegir una hora…</string>
+    <string name="etiquette_row_pick_a_time_sub">Elige entre 5 minutos y 48 horas</string>
+    <string name="etiquette_custom_picker_title">Elegir hora del aviso</string>
+    <string name="etiquette_custom_picker_confirm">Retener aviso hasta %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">Elige una hora al menos 5 minutos desde ahora.</string>
+    <string name="etiquette_custom_picker_error_too_far">Elige una hora dentro de las próximas 48 horas.</string>
+    <string name="etiquette_custom_picker_back">Volver a las opciones</string>
+    <string name="etiquette_a11y_delivery_options">Opciones de horario de aviso</string>
+    <string name="etiquette_whisper_downtime">%1$s · En descanso</string>
+    <string name="etiquette_whisper_focus">%1$s · En tiempo de enfoque</string>
+    <string name="etiquette_whisper_hold_until">Retener hasta %1$s</string>
+    <string name="etiquette_whisper_armed_hold">Reteniendo hasta %1$s</string>
+    <string name="etiquette_status_sent_quietly">En silencio</string>
+    <string name="etiquette_status_alert_at">Aviso a las %1$s</string>
+    <string name="etiquette_status_arrived_silently_held">Llegó en silencio · aviso retenido</string>
+    <string name="etiquette_settings_share_routine">Compartir disponibilidad de rutina</string>
+    <string name="etiquette_settings_share_routine_detail">Comparte bloques redondeados de 30 minutos con amigos de confianza dentro de mensajes cifrados, nunca etiquetas personalizadas ni con solicitudes o bloqueados.</string>
+    <string name="etiquette_settings_server_quiet">Ventana de silencio en el servidor</string>
+    <string name="etiquette_settings_server_quiet_detail">Opcional. Permite que el servidor suprima avisos de activación durante tus horas de silencio redondeadas a 60 minutos UTC. Desactivado por defecto.</string>
+    <string name="etiquette_server_quiet_disclosure_title">¿Activar la ventana de silencio en el servidor?</string>
+    <string name="etiquette_server_quiet_disclosure_body">Si la activas, Vipi guarda tus horas de silencio redondeadas a bloques de 60 minutos UTC en el servidor para retener los avisos silenciosos hasta la mañana. Puedes desactivarlo en cualquier momento.</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">Activar</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="one">%1$d mensaje nuevo</item>
+        <item quantity="other">%1$d mensajes nuevos</item>
+    </plurals>
 </resources>

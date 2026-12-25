@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +60,8 @@ import co.fallsoft.vipi.chat.CollabKind
 import co.fallsoft.vipi.chat.CollabPlanInlineCard
 import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.EtiquetteSendButton
+import co.fallsoft.vipi.chat.EtiquetteSendSelection
 import co.fallsoft.vipi.chat.LiveComposerLensInput
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
@@ -73,6 +74,7 @@ import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
 import co.fallsoft.vipi.chat.TabSplitSummaryCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.bubbleHighlight
+import co.fallsoft.vipi.chat.etiquetteMicroStatusLabel
 import co.fallsoft.vipi.chat.messageSwipes
 import co.fallsoft.vipi.chat.reactionCornerAffordance
 import co.fallsoft.vipi.chat.rememberLiveComposerLensController
@@ -92,7 +94,6 @@ import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiTextFieldColors
@@ -489,15 +490,7 @@ internal fun GroupMessageRow(
                                     }
                                 },
                             ) {
-                                if (saved) {
-                                    Icon(
-                                        Icons.Outlined.Bookmark,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(13.dp),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                Text(status, style = MaterialTheme.typography.bodySmall)
+                                GroupMessageStatusBadge(saved, context, message, outgoing, status)
                             }
                         }
                     },
@@ -736,21 +729,26 @@ internal fun GroupConversationComposer(
                     shape = RoundedCornerShape(24.dp),
                     colors = vipiTextFieldColors(),
                 )
-                Button(
-                    onClick = {
-                        if (enqueueInFlight) return@Button
+                EtiquetteSendButton(
+                    enabled = !enqueueInFlight && text.isNotBlank(),
+                    armedSelection = EtiquetteSendSelection.Standard,
+                    rotationZ = 0f,
+                    isGroup = true,
+                    onSend = { selection ->
+                        if (enqueueInFlight) return@EtiquetteSendButton
                         val draft = text
-                        val targetGroup = group ?: return@Button
+                        val targetGroup = group ?: return@EtiquetteSendButton
                         val prepared = lensController.consumePreparedForSend(draft)
                         enqueueInFlight = true
-                        VipiHaptics.sendCommit(view)
+                        val sendFeatures = selection.applyToFeatures(draftActions.forSend(draft))
                         scope.launch {
                             val queued =
                                 try {
                                     session.enqueueOutgoing(
                                         targetGroup,
                                         draft,
-                                        draftActions.forSend(draft),
+                                        sendFeatures,
+                                        silent = selection.isSilent,
                                         onCommitted = { message ->
                                             if (
                                                 prepared != null &&
@@ -784,11 +782,7 @@ internal fun GroupConversationComposer(
                             }
                         }
                     },
-                    enabled = !enqueueInFlight && text.isNotBlank(),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.media_send))
-                }
+                )
             }
         } else if (!isMember)
             Text(
@@ -829,6 +823,45 @@ private fun GroupWithheldBubbleNotice(
             Text(stringResource(R.string.group_review_approval_action))
         }
     }
+}
+
+@Composable
+private fun GroupMessageStatusBadge(
+    saved: Boolean,
+    context: android.content.Context,
+    message: GroupMessage,
+    outgoing: Boolean,
+    status: String,
+) {
+    if (saved) {
+        Icon(
+            Icons.Outlined.Bookmark,
+            contentDescription = null,
+            modifier = Modifier.size(13.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+    Text(
+        formatGroupStatusWithEtiquette(context, message, outgoing, status),
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+private fun formatGroupStatusWithEtiquette(
+    context: android.content.Context,
+    message: GroupMessage,
+    outgoing: Boolean,
+    status: String,
+): String {
+    val caption =
+        etiquetteMicroStatusLabel(
+            etiquette = message.features.etiquette,
+            outgoing = outgoing,
+            locale = context.resources.configuration.locales[0],
+            is24Hour = android.text.format.DateFormat.is24HourFormat(context),
+            resources = context.resources,
+        )
+    return if (caption != null) "$caption · $status" else status
 }
 
 @Composable

@@ -1586,4 +1586,40 @@
     <string name="share_etiquette_now" formatted="false">立即发送</string>
     <string name="share_etiquette_quiet" formatted="false">静默发送</string>
     <string name="share_etiquette_next_open" formatted="false">下次空闲</string>
+    <string name="etiquette_sheet_title">选择提醒时间</string>
+    <string name="etiquette_sheet_subtitle_direct">消息会立即送达，你可以选择对方手机何时响铃提醒。</string>
+    <string name="etiquette_sheet_subtitle_group">消息会立即送达，每位成员将按各自当地时间收到提醒。</string>
+    <string name="etiquette_row_silent_now">静音发送</string>
+    <string name="etiquette_row_silent_now_sub">无声音、无振动</string>
+    <string name="etiquette_row_next_open">下一个空闲时段</string>
+    <string name="etiquette_row_mid_morning">上午</string>
+    <string name="etiquette_row_lunch">午休</string>
+    <string name="etiquette_row_after_work">下班后</string>
+    <string name="etiquette_row_evening">晚间</string>
+    <string name="etiquette_row_tomorrow_morning">明天早上</string>
+    <string name="etiquette_row_pick_a_time">自选时间…</string>
+    <string name="etiquette_row_pick_a_time_sub">可选择 5 分钟至 48 小时内</string>
+    <string name="etiquette_custom_picker_title">选择提醒时间</string>
+    <string name="etiquette_custom_picker_confirm">暂缓提醒至 %1$s</string>
+    <string name="etiquette_custom_picker_error_too_soon">请选择至少 5 分钟后的时间。</string>
+    <string name="etiquette_custom_picker_error_too_far">请选择 48 小时以内的时间。</string>
+    <string name="etiquette_custom_picker_back">返回预设</string>
+    <string name="etiquette_a11y_delivery_options">提醒时间选项</string>
+    <string name="etiquette_whisper_downtime">%1$s · 休息时段</string>
+    <string name="etiquette_whisper_focus">%1$s · 专注时段</string>
+    <string name="etiquette_whisper_hold_until">暂缓至 %1$s</string>
+    <string name="etiquette_whisper_armed_hold">将暂缓至 %1$s</string>
+    <string name="etiquette_status_sent_quietly">静音</string>
+    <string name="etiquette_status_alert_at">将在 %1$s 提醒</string>
+    <string name="etiquette_status_arrived_silently_held">已静音送达 · 提醒暂缓</string>
+    <string name="etiquette_settings_share_routine">分享日常空闲时段</string>
+    <string name="etiquette_settings_share_routine_detail">在加密消息内与信任的好友分享按 30 分钟取整的空闲时段，绝不包含自定义标签，也不向陌生请求或已拉黑对象发送。</string>
+    <string name="etiquette_settings_server_quiet">服务器免打扰时段</string>
+    <string name="etiquette_settings_server_quiet_detail">可选。允许服务器在你按 60 分钟 UTC 取整的免打扰时段内暂缓静默唤醒推送。默认关闭。</string>
+    <string name="etiquette_server_quiet_disclosure_title">开启服务器免打扰时段？</string>
+    <string name="etiquette_server_quiet_disclosure_body">开启后，Vipi 会在服务器保存你按 60 分钟 UTC 取整的免打扰时段，以便将静默唤醒推送暂缓至次日清晨。你可以随时关闭。</string>
+    <string name="etiquette_server_quiet_disclosure_confirm">开启</string>
+    <plurals name="etiquette_deferred_messages_count">
+        <item quantity="other">%1$d 条新消息</item>
+    </plurals>
 </resources>

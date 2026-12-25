@@ -355,7 +355,8 @@ extension ChatSession {
         case .processed(
             let sender, let inserted, let notificationArrival, let isReceipt,
             let droppedBlocked, let text, let isSilentControl, let callSignal,
-            let isPendingRequest, let isTrustedPeer):
+            let isPendingRequest, let isTrustedPeer, let heldReleaseAtMs,
+            let heldCount, let isEtiquetteSilent, let isMuted):
             guard !isReceipt, !droppedBlocked, let text,
                 !blockedPeers.contains(sender), !changedIdentities.contains(sender)
             else { return }
@@ -372,7 +373,18 @@ extension ChatSession {
                 acceptedPeers.insert(sender)
             }
             messageCommitted(.init(id: item.id.uuidString, text: text, peer: sender))
-            offerPreview(id: item.id, peer: sender, text: text)
+            if let releaseAtMs = heldReleaseAtMs {
+                if !isMuted, let accountID = profile?.id {
+                    let convID = DeferredAlertScheduler.conversationIdentifier(scope: "direct", targetID: sender)
+                    Task {
+                        _ = await DeferredAlertScheduler.scheduleRelease(
+                            account: accountID, conversationID: convID, scope: "direct",
+                            targetID: sender, releaseAtMs: releaseAtMs, heldCount: heldCount)
+                    }
+                }
+            } else if !isEtiquetteSilent {
+                offerPreview(id: item.id, peer: sender, text: text)
+            }
         case .retiredDevice, .duplicatedMessage:
             return
         case .identityChanged(let senderID):
@@ -528,7 +540,7 @@ extension ChatSession {
             }
             try await queueDraftIfStillQueuedAsync(
                 draft, core: core, vault: vault, senderName: profile?.display_name,
-                nowMs: now, certNowMs: certValidationNow)
+                nowMs: now, certNowMs: certValidationNow, isGuestAccount: isGuestAccount)
         } catch is CancellationError {
             throw CancellationError()
         } catch let error as ServiceFailure {

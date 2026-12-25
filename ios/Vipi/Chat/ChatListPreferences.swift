@@ -439,7 +439,10 @@ extension ChatSession {
             }
             applyLocalDirectPrefs(peer: peer, updated)
             revision += 1
-            if muted { clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())") }
+            if muted {
+                clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
+                DeferredAlertScheduler.cancelForDirect(peer: peer)
+            }
             scheduleBadgeReconciliation()
         } catch {
             notice = Self.explanation(error)
@@ -456,7 +459,10 @@ extension ChatSession {
             : ((defaultUnmuted == nil || defaultUnmuted == .muted) ? .all : defaultUnmuted!)
         groups.applyLocalPushLevel(groupID, targetLevel)
         revision += 1
-        if muted { clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())") }
+        if muted {
+            clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
+            DeferredAlertScheduler.cancelForGroup(groupID: groupID)
+        }
         scheduleBadgeReconciliation()
         if groups.snapshot(groupID)?.isV2 == true {
             Task { @MainActor [weak groups] in
@@ -697,6 +703,8 @@ extension ChatSession {
                     if !arrivalRaced {
                         prefs.manual_unread = false
                         clearNotification = true
+                        try EtiquetteHoldStore.clearConversationInTransaction(
+                            vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
                         if summary.unread != 0 {
                             summary.unread = 0
                             try vault.put("thread", peerKey, encoder.encode(summary))
@@ -706,6 +714,8 @@ extension ChatSession {
                 } else {
                     prefs.manual_unread = false
                     clearNotification = true
+                    try EtiquetteHoldStore.clearConversationInTransaction(
+                        vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
                 }
             }
         }
@@ -767,6 +777,9 @@ extension ChatSession {
             applyLocalDirectPrefs(peer: peer, prefs)
             if shouldClearDirect || (isMarkRead && batchResult.clearedDirectUnreadPeers.contains(peer)) {
                 clearDeliveredNotifications(threadIdentifier: "vipi-direct-\(peer.uuidString.lowercased())")
+                if action == .mute(true) || isMarkRead {
+                    DeferredAlertScheduler.cancelForDirect(peer: peer)
+                }
             }
         }
         applyBulkGroupUpdates(batchResult, action: action)
@@ -791,6 +804,7 @@ extension ChatSession {
             }
             if action == .archive(true) || isMarkRead {
                 clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
+                if isMarkRead { DeferredAlertScheduler.cancelForGroup(groupID: groupID) }
             } else if case .mute(let muted) = action {
                 applyBulkGroupMute(groupID: groupID, muted: muted, groups: groups)
             }
@@ -807,6 +821,7 @@ extension ChatSession {
         groups.applyLocalPushLevel(groupID, targetLevel)
         if muted {
             clearDeliveredNotifications(threadIdentifier: "vipi-group-\(groupID.uuidString.lowercased())")
+            DeferredAlertScheduler.cancelForGroup(groupID: groupID)
         }
         if groups.snapshot(groupID)?.isV2 == true {
             Task { @MainActor [weak groups] in

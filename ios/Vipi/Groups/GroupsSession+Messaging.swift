@@ -6,9 +6,9 @@ extension GroupsSession {
     nonisolated private static let messagingLogger = Logger(subsystem: "co.fallsoft.vipi", category: "groups-msg")
     func send(
         _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil,
-        collabObj: VipiCollabPayload? = nil, silent: Bool = false, messageID: UUID = UUID(),
-        attachments: [AttachmentManifest]? = nil, mentionUserIDs: [UUID] = [],
-        onEnqueued: ((GroupMessage) -> Void)? = nil
+        collabObj: VipiCollabPayload? = nil, silent: Bool = false, etiquette: EtiquettePayload? = nil,
+        messageID: UUID = UUID(), attachments: [AttachmentManifest]? = nil,
+        mentionUserIDs: [UUID] = [], onEnqueued: ((GroupMessage) -> Void)? = nil
     ) async
         -> Bool
     {
@@ -28,7 +28,7 @@ extension GroupsSession {
             notice = Self.explanation(GroupsFailure.invalidMessage)
             return false
         }
-        let effectiveSilent = silent || validCollab?.op == .patch
+        let effectiveSilent = silent || etiquette?.mode == .silent || validCollab?.op == .patch
         let hasAttachments = !(attachments ?? []).isEmpty
         guard features == features?.validated(in: text),
             (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments),
@@ -48,6 +48,7 @@ extension GroupsSession {
                     features: features,
                     validCollab: validCollab,
                     effectiveSilent: effectiveSilent,
+                    etiquette: etiquette,
                     attachments: attachments,
                     createdAt: ServerClock.shared.effectiveServerNowMs())
             else {

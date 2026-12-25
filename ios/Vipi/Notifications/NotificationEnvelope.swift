@@ -9,6 +9,17 @@ enum CallNotificationSuppression: Error, Equatable, Sendable {
 
 enum ChatNotificationSuppression: Error, Equatable, Sendable {
     case muted(badgeCount: Int?, didCommitNewMessage: Bool)
+    case silent(badgeCount: Int?, didCommitNewMessage: Bool)
+    case deferred(
+        account: UUID,
+        conversationID: String,
+        scope: String,
+        targetID: UUID,
+        releaseAtMs: Int64,
+        heldCount: Int,
+        badgeCount: Int?,
+        didCommitNewMessage: Bool
+    )
 }
 
 struct NotificationEnvelope: Decodable {
@@ -275,10 +286,7 @@ struct NotificationEnvelope: Decodable {
             } catch let suppression as CallNotificationSuppression {
                 throw suppression
             } catch let suppression as ChatNotificationSuppression {
-                if case .muted(let badge, _) = suppression {
-                    throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: false)
-                }
-                throw suppression
+                throw Self.asNonCommittedFallbackSuppression(suppression)
             } catch {
                 return (nil, "fallback_build_card_rejected")
             }
@@ -332,6 +340,7 @@ struct NotificationEnvelope: Decodable {
                 sender: displaySender, body: String(localized: "Incoming voice call"),
                 repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false)
         }
+        try checkEtiquetteSuppressionInTransaction(saved: saved, targetPeer: targetPeer, vault: vault)
         guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
             throw MessageVault.Failure.invalidRecord
         }
@@ -370,6 +379,52 @@ struct NotificationEnvelope: Decodable {
                 immersion: nil, peer: targetPeer, allowReply: allowReply)
         }
         throw MessageVault.Failure.invalidRecord
+    }
+
+    private static func asNonCommittedFallbackSuppression(
+        _ suppression: ChatNotificationSuppression
+    ) -> ChatNotificationSuppression {
+        switch suppression {
+        case .muted(let badge, _):
+            return .muted(badgeCount: badge, didCommitNewMessage: false)
+        case .silent(let badge, _):
+            return .silent(badgeCount: badge, didCommitNewMessage: false)
+        case .deferred(
+            let account, let convID, let scope, let targetID, let releaseAtMs, let heldCount, let badge, _):
+            return .deferred(
+                account: account, conversationID: convID, scope: scope, targetID: targetID,
+                releaseAtMs: releaseAtMs, heldCount: heldCount, badgeCount: badge,
+                didCommitNewMessage: false)
+        }
+    }
+
+    private static func checkEtiquetteSuppressionInTransaction(
+        saved: StoredChat,
+        targetPeer: UUID,
+        vault: MessageVault
+    ) throws {
+        let convKey = EtiquetteHoldStore.directConversationKey(targetPeer)
+        if try EtiquetteHoldStore.isMessageHeldInTransaction(
+            vault, conversationKey: convKey, messageID: saved.envelope.id)
+        {
+            let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)
+            let listPrefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: targetPeer)
+            if listPrefs.muted {
+                throw ChatNotificationSuppression.muted(badgeCount: badge, didCommitNewMessage: true)
+            }
+            if let meta = try EtiquetteHoldStore.metaInTransaction(vault, conversationKey: convKey) {
+                let convID = DeferredAlertScheduler.conversationIdentifier(scope: "direct", targetID: targetPeer)
+                throw ChatNotificationSuppression.deferred(
+                    account: vault.account, conversationID: convID, scope: "direct",
+                    targetID: targetPeer, releaseAtMs: meta.earliestReleaseAtMs,
+                    heldCount: meta.heldCount, badgeCount: badge, didCommitNewMessage: true)
+            }
+            throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: true)
+        }
+        if saved.silent == true || saved.etiquette?.mode == .silent {
+            let badge = try? NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: vault.account)
+            throw ChatNotificationSuppression.silent(badgeCount: badge, didCommitNewMessage: true)
+        }
     }
 
     private func resolveDisplaySender(vault: MessageVault, peerKey: String) throws -> String {

@@ -4,6 +4,8 @@ import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.etiquette.EtiquetteMode
+import co.fallsoft.vipi.etiquette.PushWakeScheduleMath
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.groups.canonicalLowerUuid
 import co.fallsoft.vipi.groups.optNonNullString
@@ -52,6 +54,7 @@ internal data class RoutedMessage(
     val silent: Boolean = false,
     val urgency: String? = null,
     val acceptedAtMs: Long? = null,
+    val wakeBucketAtMs: Long? = null,
 ) {
     fun sendJSON() =
         JSONObject()
@@ -65,6 +68,9 @@ internal data class RoutedMessage(
                 if (featureEvent) body.put("required_chat_features_version", 1)
                 if (silent) body.put("silent", true)
                 if (urgency != null) body.put("urgency", urgency)
+                if (wakeBucketAtMs != null) {
+                    body.put("wake_bucket_at", Instant.ofEpochMilli(wakeBucketAtMs).toString())
+                }
                 if (attachmentIds.isNotEmpty())
                     body.put(
                         "attachment_ids",
@@ -203,14 +209,25 @@ internal class MessagingCore(
         }
         val saved = requireNotNull(journal.outgoing(id))
         val resolvedUrgency = urgency ?: saved.features.callSignal?.transportUrgency
+        val etiquette = saved.features.etiquette
+        val deliverAlertAtMs = etiquette?.deliverAlertAtMs
+        val wakeBucketAtMs =
+            if (etiquette?.mode == EtiquetteMode.DEFER && deliverAlertAtMs != null) {
+                PushWakeScheduleMath.quantizeTo30MinUtcBucket(deliverAlertAtMs, createdAt)
+            } else null
+        val transportSilent =
+            saved.silent ||
+                etiquette?.mode == EtiquetteMode.SILENT ||
+                etiquette?.mode == EtiquetteMode.DEFER
         return RoutedMessage(
             envelope,
             device.id,
             target,
             saved.attachments.flatMap { it.blobIds },
             saved.features.reaction != null,
-            silent = saved.silent,
+            silent = transportSilent,
             urgency = resolvedUrgency,
+            wakeBucketAtMs = wakeBucketAtMs,
         )
     }
 
@@ -588,7 +605,12 @@ internal class MessagingCore(
             }
             val env = ChatEnvelope(msgId, senderUUID, account, createdAt, 4, ciphertext)
             val saved =
-                journal.receiveInTransaction(env, now, serverAcceptedAtMs = acceptedAtMs) { _, _ ->
+                journal.receiveInTransaction(
+                    env,
+                    now,
+                    serverAcceptedAtMs = acceptedAtMs,
+                    transportSilent = raw.optBoolean("silent", false),
+                ) { _, _ ->
                     clear
                 }
             if (!saved.features.isNonTimelineEvent) {

@@ -472,10 +472,17 @@ internal object MessageRequests {
         val message = vault.get("incoming", id)?.let(StoredChat::parse) ?: return null
         if (
             message.seen ||
+                message.silent ||
                 message.state != "delivered" ||
                 message.envelope.sender != peer ||
                 message.envelope.recipient != vault.account ||
-                message.envelope.id.toString() != id
+                message.envelope.id.toString() != id ||
+                EtiquetteHoldStore.isMessageHeldInTransaction(
+                    vault,
+                    peer,
+                    isGroup = false,
+                    messageId = message.envelope.id,
+                )
         )
             return null
         if (messageRequest) {
@@ -694,8 +701,10 @@ internal object MessageRequests {
         if (wipeTargets.isNotEmpty()) {
             PeerLearningContextStore.wipeDirectBatchInTransaction(vault, wipeTargets)
             PeerTimezoneStore.wipeDirectBatchInTransaction(vault, wipeTargets)
+            LocalRoutineStore.wipeDirectBatchInTransaction(vault, wipeTargets)
             PeerPaymentProfileStore.wipeDirectBatchInTransaction(vault, wipeTargets)
         }
+        EtiquetteHoldStore.cancelDirectBatchInTransaction(vault, peers)
         for (peer in peers) {
             val key = peer.toString()
             val directConversation = ConversationRef.Direct(peer)

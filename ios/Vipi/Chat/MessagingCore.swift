@@ -17,6 +17,7 @@ struct RoutedMessage {
     var requiresChatFeatures = false
     var silent = false
     var urgency: String? = nil
+    var wakeBucketAtMs: Int64? = nil
     /// Exact integer-millisecond UTC ISO-8601 formatter (`YYYY-MM-DDTHH:MM:SS.mmmZ`).
     /// Eliminates `Double(ms) / 1000` IEEE-754 rounding drift across all `000...999` ms values.
     static func formatISO8601UTC(epochMs: Int64) -> String {
@@ -65,6 +66,7 @@ struct RoutedMessage {
         if !attachmentIDs.isEmpty { body["attachment_ids"] = attachmentIDs }
         if silent { body["silent"] = true }
         if let urgency, !urgency.isEmpty { body["urgency"] = urgency }
+        if let wakeBucketAtMs { body["wake_bucket_at"] = Self.formatISO8601UTC(epochMs: wakeBucketAtMs) }
         return try JSONSerialization.data(withJSONObject: body)
     }
     struct Received: Decodable {
@@ -217,7 +219,7 @@ final class MessagingCore {
                 "group-sk-control-quarantine", "group-sk-peer-gen", "group-skdm-envelope",
                 "group-broadcast-cursor", "group-broadcast-pending", "group-failed-control",
                 "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt",
-                "sealed-receipt-cache"
+                "sealed-receipt-cache", EtiquetteHoldStore.heldKind, EtiquetteHoldStore.metaKind
             ] {
                 for id in try vault.ids(kind) { try vault.remove(kind, id) }
             }
@@ -260,10 +262,19 @@ final class MessagingCore {
             }
         }
     }
+    private static func wakeBucketMs(for saved: StoredChat) -> Int64? {
+        guard let etiquette = saved.etiquette, etiquette.mode == .defer,
+            let deliverAt = etiquette.deliverAlertAtMs
+        else { return nil }
+        return PushWakeScheduleMath.quantizeTo30MinUtcBucket(
+            targetMs: deliverAt, createdAtMs: saved.envelope.createdAt)
+    }
+
     func queue(
         id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, certNow: Int64? = nil,
         attachments: [AttachmentManifest] = [],
         features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false,
+        etiquette: EtiquettePayload? = nil, isGuestAccount: Bool = false,
         collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
         paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
         urgency: String? = nil
@@ -272,6 +283,7 @@ final class MessagingCore {
         let envelope = try journal.queue(
             id: id, recipient: peer, text: text, createdAt: createdAt, now: now, attachments: attachments,
             features: features, senderDevice: device.id, senderName: senderName, silent: silent,
+            etiquette: etiquette, isGuestAccount: isGuestAccount,
             collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal
         ) { clear in
             guard let target = try vault.get("peer-device", peer.uuidString.lowercased()) else {
@@ -306,7 +318,8 @@ final class MessagingCore {
             attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
             requiresChatFeatures: saved.features?.reaction != nil,
             silent: saved.silent == true || silent,
-            urgency: resolvedUrgency)
+            urgency: resolvedUrgency,
+            wakeBucketAtMs: Self.wakeBucketMs(for: saved))
     }
 
     enum RoutedOutgoingLookup {
@@ -334,7 +347,8 @@ final class MessagingCore {
                     attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
                     requiresChatFeatures: saved.features?.reaction != nil,
                     silent: saved.silent == true,
-                    urgency: resolvedUrgency))
+                    urgency: resolvedUrgency,
+                    wakeBucketAtMs: Self.wakeBucketMs(for: saved)))
         }
     }
 

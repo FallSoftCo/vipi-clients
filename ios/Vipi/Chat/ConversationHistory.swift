@@ -12,6 +12,8 @@ struct ChatItem: Identifiable, Sendable {
     var attachments: [AttachmentManifest] = []
     var features: ChatFeatures? = nil
     var silent: Bool = false
+    var etiquette: EtiquettePayload? = nil
+    var heldUntilMs: Int64? = nil
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
@@ -162,7 +164,8 @@ final class ConversationHistory: @unchecked Sendable {
     /// Called inside the SAME transaction as draft/ratchet/decryption changes.
     static func record(
         _ vault: MessageVault, kind: String, id: UUID, peer: UUID, createdAt: Int64,
-        unread: Bool = false, serverAcceptedAtMs: Int64? = nil, silent: Bool = false
+        unread: Bool = false, serverAcceptedAtMs: Int64? = nil, silent: Bool = false,
+        heldReleaseAtMs: Int64? = nil, nowMs: Int64? = nil
     ) throws {
         let key = index(peer: peer, createdAt: createdAt, id: id), peerKey = peer.uuidString.lowercased()
         if kind == "incoming" {
@@ -184,17 +187,24 @@ final class ConversationHistory: @unchecked Sendable {
             summary.latestDisplay = summary.latestDisplay ?? key
         }
         if existing == nil && unread && kind == "incoming" && !silent {
-            summary.unread += 1
-            var prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
-            if ChatListRules.shouldAutoUnarchive(
-                archived: prefs.archived,
-                isIncoming: true,
-                isNewMessage: true,
-                isSilent: silent,
-                isMuted: prefs.muted
-            ) {
-                prefs.archived = false
-                try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
+            let effectiveNow = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
+            if let releaseAt = heldReleaseAtMs, releaseAt > effectiveNow {
+                _ = try EtiquetteHoldStore.recordHeldInTransaction(
+                    vault, scope: .direct, targetID: peer, messageID: id,
+                    releaseAtMs: releaseAt, nowMs: effectiveNow)
+            } else {
+                summary.unread += 1
+                var prefs = try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: peer)
+                if ChatListRules.shouldAutoUnarchive(
+                    archived: prefs.archived,
+                    isIncoming: true,
+                    isNewMessage: true,
+                    isSilent: silent,
+                    isMuted: prefs.muted
+                ) {
+                    prefs.archived = false
+                    try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
+                }
             }
         }
         try vault.put("thread", peerKey, JSONEncoder().encode(summary))
@@ -240,15 +250,16 @@ final class ConversationHistory: @unchecked Sendable {
             return ChatItem(
                 id: value.id, peer: value.recipient, text: value.text, createdAt: value.createdAt, outgoing: true,
                 state: value.state, cursor: cursor, attachments: value.attachments ?? [], features: value.features,
-                silent: value.silent == true, collabObj: value.collabObj, callMe: value.callMe,
-                paymentRequest: value.paymentRequest)
+                silent: value.silent == true, etiquette: value.etiquette, collabObj: value.collabObj,
+                callMe: value.callMe, paymentRequest: value.paymentRequest)
         }
         let value = try JSONDecoder().decode(StoredChat.self, from: bytes), outgoing = ref.kind == "outgoing"
         return ChatItem(
             id: value.envelope.id, peer: outgoing ? value.envelope.recipient : value.envelope.sender,
             text: value.text, createdAt: value.envelope.createdAt, outgoing: outgoing, state: value.state,
             cursor: cursor, attachments: value.attachments ?? [], features: value.features,
-            silent: value.silent == true, collabObj: value.collabObj, callMe: value.callMe,
+            silent: value.silent == true, etiquette: value.etiquette, heldUntilMs: value.heldUntilMs,
+            collabObj: value.collabObj, callMe: value.callMe,
             paymentRequest: value.paymentRequest, serverAcceptedAtMs: value.serverAcceptedAtMs)
     }
     func original(_ target: UUID, peer: UUID, author: UUID) throws -> ChatItem? {
@@ -442,6 +453,8 @@ final class ConversationHistory: @unchecked Sendable {
                 prefs.manual_unread = false
                 try ChatListPreferencesStore.saveDirectInTransaction(vault, peer: peer, prefs)
             }
+            _ = try EtiquetteHoldStore.clearConversationInTransaction(
+                vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
         }
     }
     func composeDraft(_ peer: UUID) throws -> String {

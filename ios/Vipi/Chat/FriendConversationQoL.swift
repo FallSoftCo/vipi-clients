@@ -84,6 +84,38 @@ extension FriendConversationView {
         return chat.peerTimezoneHint(direct: peer)?.tz
     }
 
+    @ViewBuilder var etiquetteComposerWhisperRow: some View {
+        let trust = chat.etiquetteTrustContext(direct: peer)
+        if trust.canShareOrAcceptProfileHints {
+            EtiquetteComposerWhisper(
+                peerName: chat.name(peer),
+                peerRoutineHint: chat.peerRoutineHint(direct: peer),
+                peerTimeZoneID: peerTimeZoneIDForWhisper,
+                trust: trust,
+                canSendNow: canSend,
+                quietArmed: ui.sendQuietlyArmed,
+                onHoldUntil: { holdUntilMs, targetTz in
+                    let payload = EtiquettePayload(
+                        mode: .defer, bucket: .nextOpen, deliverAlertAtMs: holdUntilMs, targetTz: targetTz)
+                    send(silent: false, etiquette: payload)
+                },
+                onSendQuietly: handleQuietHoursWhisperTap
+            )
+        }
+    }
+
+    var etiquetteSendSheet: some View {
+        EtiquetteSendSheet(
+            isGroup: false,
+            recipientName: chat.name(peer),
+            peerRoutineHint: chat.peerRoutineHint(direct: peer),
+            peerTimeZoneID: peerTimeZoneIDForWhisper,
+            nowMs: chat.now
+        ) { payload in
+            send(silent: payload.mode == .silent, etiquette: payload)
+        }
+    }
+
     func currentReadingAnchorID() -> UUID? {
         if ui.followingLatest {
             return ui.messages.last?.id
@@ -407,7 +439,12 @@ extension FriendConversationView {
         let time = MessageTimelineMetadata.timeLabel(for: messageDate(item), previous: previous)
         let displayedTime = time ?? messageDate(item).formatted(date: .omitted, time: .shortened)
         let isSaved = ui.savedMessageIDs.contains(item.id)
-        let showMutedBell = item.outgoing && item.silent
+        let showMutedBell = item.outgoing && (item.silent || item.etiquette?.mode == .silent)
+        let etiquetteNote: String? =
+            item.outgoing
+            ? EtiquetteTimeCopy.senderMicroLabel(etiquette: item.etiquette, silent: item.silent)
+            : EtiquetteTimeCopy.receiverEarlyHeldLabel(
+                etiquette: item.etiquette, heldUntilMs: item.heldUntilMs, nowMs: chat.now)
         let layout =
             typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
@@ -429,6 +466,11 @@ extension FriendConversationView {
                     .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                     .accessibilityRespondsToUserInteraction(false)
                     .accessibilityIdentifier("message-time-" + item.id.uuidString)
+                if let etiquetteNote {
+                    Text(verbatim: "· \(etiquetteNote)")
+                        .lineLimit(1)
+                        .accessibilityIdentifier("message-etiquette-" + item.id.uuidString)
+                }
             }
             if item.state == "imported" {
                 Text("Saved history")

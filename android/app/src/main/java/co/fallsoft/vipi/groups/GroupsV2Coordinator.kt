@@ -4,6 +4,8 @@ import android.util.Log
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.etiquette.EtiquetteMode
+import co.fallsoft.vipi.etiquette.PushWakeScheduleMath
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -228,6 +230,21 @@ internal class GroupsV2Coordinator(
                 .distinct()
                 .take(GroupsV2Policy.MAX_MENTIONS_PER_MESSAGE)
 
+        val etiquette = message.features.etiquette
+        val effectiveSilent =
+            message.silent ||
+                message.features.isNonTimelineEvent ||
+                etiquette?.mode == EtiquetteMode.SILENT ||
+                etiquette?.mode == EtiquetteMode.DEFER
+        val wakeBucketAtMs =
+            if (etiquette?.mode == EtiquetteMode.DEFER) {
+                etiquette.deliverAlertAtMs?.let {
+                    PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, nowMs)
+                }
+            } else {
+                null
+            }
+
         val receipt =
             try {
                 v2Api.sendBroadcast(
@@ -239,8 +256,9 @@ internal class GroupsV2Coordinator(
                         ciphertext = ciphertext,
                         attachmentIds = attachmentIds,
                         mentionUserIds = boundedMentions,
-                        silent = message.silent || message.features.isNonTimelineEvent,
+                        silent = effectiveSilent,
                         createdAtMs = message.createdAt,
+                        wakeBucketAtMs = wakeBucketAtMs,
                     ),
                 )
             } catch (failure: ServiceFailure) {

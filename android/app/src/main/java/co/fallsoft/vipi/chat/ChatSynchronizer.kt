@@ -112,6 +112,8 @@ private suspend fun finishSynchronizePass(
     try {
         withContext(NonCancellable) {
             if (!session.isSessionClosed && session.storageFaultLatch.canRunSync()) {
+                session.reconcileDueDeferredReleases(postNotifications = false)
+                session.syncDeferredAlertsFromVault()
                 reloadSessionWithBusyRetry(session)
             }
         }
@@ -527,8 +529,19 @@ private suspend fun ChatSession.handleDirectPacket(
     }
     if (!duplicate) {
         val msgIdStr = received.envelope.id.toString()
+        val isHeld =
+            withContext(Dispatchers.IO) {
+                store.transaction {
+                    EtiquetteHoldStore.isMessageHeldInTransaction(
+                        store,
+                        outcome.sender,
+                        isGroup = false,
+                        messageId = received.envelope.id,
+                    )
+                }
+            }
         enqueueDurableTranslation(ConversationRef.Direct(outcome.sender), msgIdStr)
-        notifyNewMessage(outcome.sender, msgIdStr, received.text, true)
+        notifyNewMessage(outcome.sender, msgIdStr, received.text, !isHeld)
     }
     queueUnknownSenderIfEligible(this, unknownSenders, outcome.sender)
 }

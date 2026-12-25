@@ -168,6 +168,8 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
             color = secondary,
         )
 
+        EtiquetteSettingsSection(chat = chat, vault = vault)
+
         if (Build.VERSION.SDK_INT >= VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
             val optInStore = remember(context) { VoiceCaptionOptInPrefs.shared(context) }
             val voiceCaptionsEnabled by optInStore.enabled.collectAsState()

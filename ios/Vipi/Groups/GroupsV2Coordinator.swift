@@ -317,7 +317,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         let attachmentBlobIDs: [UUID] = (message.attachments ?? [])
             .flatMap(\.blobIDs)
             .compactMap(UUID.init(uuidString:))
-        let isSilent = message.silent == true || message.collabObj?.op == .patch || message.features?.reaction != nil
+        let isSilent =
+            message.silent == true || message.etiquette?.mode == .silent
+            || message.collabObj?.op == .patch || message.features?.reaction != nil
+        let wakeBucketAtMs = Self.wakeBucketMs(for: message.etiquette, createdAtMs: message.createdAt)
         let request = GroupBroadcastRequest(
             messageID: message.id,
             expectedEpoch: roster.epoch,
@@ -327,6 +330,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             attachmentIDs: attachmentBlobIDs,
             mentionUserIDs: mentionList,
             silent: isSilent,
+            wakeBucketAtMs: wakeBucketAtMs,
             createdAtMs: message.createdAt)
         let receipt = try await api.sendBroadcast(groupID: roster.id, request)
         guard receipt.admitted, receipt.message_id == message.id, receipt.group_id == roster.id else {
@@ -493,11 +497,47 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         for msg in receivedMessages where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
+        await scheduleHeldGroupAlertsIfNeeded(groupID: group.id, received: receivedMessages, now: nowMs)
         return GroupBroadcastSyncResult(
             receivedMessages: receivedMessages,
             appliedControls: appliedControls,
             quarantinedCount: missingSenders.count,
             ackedSeq: max(currentCursor.last_acked_seq, safeSeq))
+    }
+
+    private static func wakeBucketMs(for etiquette: EtiquettePayload?, createdAtMs: Int64) -> Int64? {
+        guard let etiquette, etiquette.mode == .defer else { return nil }
+        if let deliver = etiquette.deliverAlertAtMs {
+            return PushWakeScheduleMath.quantizeTo30MinUtcBucket(targetMs: deliver, createdAtMs: createdAtMs)
+        }
+        if let bucket = etiquette.bucket, bucket != .custom {
+            let resolved = EtiquetteSlotResolver.resolveBucket(
+                bucket: bucket, nowMs: createdAtMs, senderTz: TimeZone.current.identifier,
+                peerRoutineHint: nil, peerTimezoneId: nil)
+            return PushWakeScheduleMath.quantizeTo30MinUtcBucket(
+                targetMs: resolved.deliverAlertAtMs, createdAtMs: createdAtMs)
+        }
+        return nil
+    }
+
+    private func scheduleHeldGroupAlertsIfNeeded(
+        groupID: UUID, received: [GroupMessage], now: Int64
+    ) async {
+        guard received.contains(where: { $0.heldUntilMs.map { $0 > now } == true }) else { return }
+        let convKey = EtiquetteHoldStore.groupConversationKey(groupID)
+        let metaAndMuted: (EtiquetteHoldStore.ConversationMeta, Bool)? = try? await runVaultWork { worker, _ in
+            try worker.store.vault.readTransaction {
+                guard let meta = try EtiquetteHoldStore.metaInTransaction(worker.store.vault, conversationKey: convKey)
+                else { return nil }
+                let muted = try EtiquetteHoldStore.isGroupMutedInTransaction(worker.store.vault, groupID: groupID)
+                return (meta, muted)
+            }
+        }
+        guard let (meta, isMuted) = metaAndMuted, !isMuted else { return }
+        let convID = DeferredAlertScheduler.conversationIdentifier(scope: "group", targetID: groupID)
+        _ = await DeferredAlertScheduler.scheduleRelease(
+            account: account, conversationID: convID, scope: "group", targetID: groupID,
+            releaseAtMs: meta.earliestReleaseAtMs, heldCount: meta.heldCount)
     }
 
     private func advanceAndAckBroadcastCursor(

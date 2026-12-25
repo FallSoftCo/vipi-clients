@@ -24,9 +24,10 @@ extension ChatSession {
                         return self.groups?.messageOriginal(message.id, group: message.groupID)
                     }
                 }
+                let isHeldGroupMessage = message.heldUntilMs.map { $0 > self.now } ?? false
                 if let groups = self.groups,
                     message.sender != groups.account, message.delivery == .received,
-                    !message.isNonTimelineEvent, message.silent != true,
+                    !message.isNonTimelineEvent, message.silent != true, !isHeldGroupMessage,
                     !self.isInBackground, !self.backgroundGate.isInBackground
                 {
                     let pushMuted = groups.snapshot(message.groupID)?.resolvedPushLevel == .muted
@@ -42,7 +43,9 @@ extension ChatSession {
                         groups.notifyInboxSummaryChanged(for: message.groupID)
                     }
                 }
-                self.offerGroupPreview(message)
+                if !isHeldGroupMessage && message.silent != true {
+                    self.offerGroupPreview(message)
+                }
             },
             blockedPeersProvider: { [weak self] in self?.blockedPeers ?? [] },
             uploadGroupAttachments: { [weak self] manifests in
@@ -56,6 +59,13 @@ extension ChatSession {
             self.changedIdentities.insert(peer)
             self.invalidatePeerTrustDerivedCaches(peer)
             self.voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+            if let vault = self.vault {
+                try? vault.transaction {
+                    try EtiquetteHoldStore.clearConversationInTransaction(
+                        vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
+                }
+            }
+            DeferredAlertScheduler.cancelForDirect(peer: peer)
         }
         groups?.activeGroupIDProvider = { [weak self] in
             if case .group(let groupID) = self?.activeConversation { return groupID }
@@ -130,6 +140,8 @@ extension ChatSession {
         needsProfile = false
         try KeychainStore.save(JSONEncoder().encode(value), account: cacheKey)
         try reload()
+        reconcileTimezoneTravelIfNeeded()
+        reconcileDueDeferredAlerts()
         replayTranslations()
     }
     @discardableResult func ensureVoiceCalls() -> VoiceCallController {
@@ -386,6 +398,8 @@ extension ChatSession {
             replayTranslations()
         }
         persistPendingChatFeaturesIfNeeded()
+        reconcileTimezoneTravelIfNeeded()
+        reconcileDueDeferredAlerts()
     }
 
     func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {
@@ -767,6 +781,7 @@ extension ChatSession {
         let reopenGroups = groups != nil
         closeGroups()
         try core.confirmDeviceReplacement(candidate)
+        await DeferredAlertScheduler.cancelAll()
         let newCore = try MessagingCore(vault: vault)
         self.core = newCore
         nextKeyInventoryCheckUptime = 0
@@ -1061,6 +1076,8 @@ extension ChatSession {
         }
         clearAvatarCache()
         try reload()
+        reconcileTimezoneTravelIfNeeded()
+        reconcileDueDeferredAlerts()
         replayTranslations()
         return value
     }

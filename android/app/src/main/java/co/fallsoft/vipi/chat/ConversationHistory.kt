@@ -283,15 +283,17 @@ internal class ConversationHistory(private val vault: VaultStore) {
         expectedLatestCursor: String?,
         expectedUnread: Int?,
     ): Boolean {
+        val cancelledHeld =
+            EtiquetteHoldStore.cancelConversationInTransaction(vault, peer, isGroup = false) > 0
         val data = vault.get("thread", peer.toString())
         if (data == null) {
-            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer) || cancelledHeld
         }
         val value = JSONObject(data.toString(Charsets.UTF_8))
         val unread = value.getInt("unread")
-        if (expectedUnread != null && unread != expectedUnread) return false
+        if (expectedUnread != null && unread != expectedUnread && !cancelledHeld) return false
         if (unread <= 0) {
-            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer)
+            return ChatListPrefsStore.clearManualUnreadInTransaction(vault, peer) || cancelledHeld
         }
         val currentLatest =
             optNonBlankString(value, "latestDisplay") ?: optNonBlankString(value, "latest")

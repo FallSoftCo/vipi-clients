@@ -191,6 +191,7 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
     public let paymentProfileJSON: String?
     public let paymentRequestJSON: String?
     public let callMeJSON: String?
+    public let etiquetteJSON: String?
 
     public init(
         messageID: String,
@@ -206,7 +207,8 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
         collabObjJSON: String? = nil,
         paymentProfileJSON: String? = nil,
         paymentRequestJSON: String? = nil,
-        callMeJSON: String? = nil
+        callMeJSON: String? = nil,
+        etiquetteJSON: String? = nil
     ) {
         self.messageID = messageID
         self.groupID = groupID
@@ -222,6 +224,7 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
         self.paymentProfileJSON = paymentProfileJSON
         self.paymentRequestJSON = paymentRequestJSON
         self.callMeJSON = callMeJSON
+        self.etiquetteJSON = etiquetteJSON
     }
 
     /// Validates every invariant and returns canonical UTF-8 JSON string.
@@ -246,6 +249,7 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
         let paymentProfileVal = try paymentProfileJSON.map { try groupsV2ParseRequiredObjectValue($0) }
         let paymentRequestVal = try paymentRequestJSON.map { try groupsV2ParseRequiredObjectValue($0) }
         let callMeVal = try callMeJSON.map { try groupsV2ParseRequiredObjectValue($0) }
+        let etiquetteVal = try etiquetteJSON.map { try groupsV2ParseRequiredObjectValue($0) }
 
         if text.isEmpty
             && attachmentVal == nil
@@ -273,6 +277,7 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
         if let callMeVal { map["call_me"] = callMeVal }
         if let chatFeaturesVal { map["chat_features"] = chatFeaturesVal }
         if let collabObjVal { map["collab_obj"] = collabObjVal }
+        if let etiquetteVal { map["etiquette"] = etiquetteVal }
         if let paymentProfileVal { map["payment_profile"] = paymentProfileVal }
         if let paymentRequestVal { map["payment_request"] = paymentRequestVal }
         return CollabJsonValue.object(map).canonicalJSONString
@@ -324,6 +329,7 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
         let paymentProfile = try groupsV2ExtractOptionalObject(obj["payment_profile"])?.canonicalJSONString
         let paymentRequest = try groupsV2ExtractOptionalObject(obj["payment_request"])?.canonicalJSONString
         let callMe = try groupsV2ExtractOptionalObject(obj["call_me"])?.canonicalJSONString
+        let etiquette = try groupsV2ExtractOptionalObject(obj["etiquette"])?.canonicalJSONString
 
         if text.isEmpty
             && attachment == nil
@@ -350,7 +356,8 @@ public struct GroupV2BroadcastPayload: Sendable, Equatable, Hashable {
             collabObjJSON: collabObj,
             paymentProfileJSON: paymentProfile,
             paymentRequestJSON: paymentRequest,
-            callMeJSON: callMe
+            callMeJSON: callMe,
+            etiquetteJSON: etiquette
         )
     }
 }

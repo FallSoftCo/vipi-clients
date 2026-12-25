@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
@@ -10,6 +11,7 @@ import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RoutedMessage
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.etiquette.EtiquetteMode
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.time.Instant
 import java.util.Base64
@@ -445,27 +447,17 @@ internal class GroupsCrypto(
                 GroupDelivery.RECEIVED
         )
             message = message.copy(delivery = GroupDelivery.RECEIVED, withheldReason = null)
-        val quarantineKey = "${message.group}/${message.id}"
         holdBudget.releaseInTransaction("message", envelope.id.toString())
-        if (message.delivery == GroupDelivery.WITHHELD) {
-            val proof =
-                GroupsStore.bytes(
-                    JSONObject()
-                        .put("identity", Base64.getEncoder().encodeToString(pinned))
-                        .put("device", route.senderDevice)
-                )
-            holdBudget.reserveInTransaction(
-                "quarantine",
-                quarantineKey,
-                message.group,
-                GroupsStore.bytes(message.json()).size + proof.size,
+        message =
+            saveIncomingGroupMessageWithEtiquetteInTransaction(
+                message,
+                item.group,
+                envelope.sender,
+                route.senderDevice,
+                pinned,
+                now,
+                route.silent,
             )
-            vault.put("group-quarantine-proof", quarantineKey, proof)
-        } else {
-            holdBudget.releaseInTransaction("quarantine", quarantineKey)
-            vault.remove("group-quarantine-proof", quarantineKey)
-        }
-        storage.saveMessageInTransaction(message)
         if (message.delivery == GroupDelivery.RECEIVED) {
             payload.opt("learning_context")?.let { rawContext ->
                 PeerLearningContextStore.receivePeerInTransaction(
@@ -493,6 +485,60 @@ internal class GroupsCrypto(
         vault.put("group-receipt", envelope.id.toString(), byteArrayOf(1))
         vault.remove("group-held-envelope", envelope.id.toString())
         message
+    }
+
+    private fun saveIncomingGroupMessageWithEtiquetteInTransaction(
+        message: GroupMessage,
+        groupId: UUID,
+        sender: UUID,
+        senderDevice: UUID,
+        pinned: ByteArray,
+        nowMs: Long,
+        transportSilent: Boolean,
+    ): GroupMessage {
+        val quarantineKey = "${message.group}/${message.id}"
+        if (message.delivery == GroupDelivery.WITHHELD) {
+            val proof =
+                GroupsStore.bytes(
+                    JSONObject()
+                        .put("identity", Base64.getEncoder().encodeToString(pinned))
+                        .put("device", senderDevice)
+                )
+            holdBudget.reserveInTransaction(
+                "quarantine",
+                quarantineKey,
+                message.group,
+                GroupsStore.bytes(message.json()).size + proof.size,
+            )
+            vault.put("group-quarantine-proof", quarantineKey, proof)
+        } else {
+            holdBudget.releaseInTransaction("quarantine", quarantineKey)
+            vault.remove("group-quarantine-proof", quarantineKey)
+        }
+        val effective =
+            if (
+                message.delivery != GroupDelivery.RECEIVED ||
+                    message.features.isNonTimelineEvent ||
+                    storage.messageInTransaction(message.group, message.id) != null
+            ) {
+                message
+            } else {
+                val holdOutcome =
+                    EtiquetteHoldStore.evaluateIncomingGroupInTransaction(
+                        vault = vault,
+                        groupId = groupId,
+                        sender = sender,
+                        messageId = message.id,
+                        createdAtMs = message.createdAt,
+                        nowMs = nowMs,
+                        etiquette = message.features.etiquette,
+                        transportSilent = transportSilent,
+                        isNonTimelineControl = false,
+                    )
+                if (holdOutcome.isSilent) message.copy(silent = true) else message
+            }
+        storage.saveMessageInTransaction(effective)
+        return effective
     }
 
     fun heldEnvelopes() = vault.transaction {
@@ -586,7 +632,13 @@ internal class GroupsCrypto(
                 .also {
                     if (message.features.reaction != null)
                         it.put("required_chat_features_version", 1)
-                    if (message.silent || message.features.isNonTimelineEvent)
+                    val etiquetteMode = message.features.etiquette?.mode
+                    if (
+                        message.silent ||
+                            message.features.isNonTimelineEvent ||
+                            etiquetteMode == EtiquetteMode.SILENT ||
+                            etiquetteMode == EtiquetteMode.DEFER
+                    )
                         it.put("silent", true)
                 }
                 .toString()

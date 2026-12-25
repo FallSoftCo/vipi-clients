@@ -16,7 +16,11 @@ enum DirectIncomingSyncResult: Sendable {
         isSilentControl: Bool,
         callSignal: CallSignalPayload?,
         isPendingRequest: Bool,
-        isTrustedPeer: Bool
+        isTrustedPeer: Bool,
+        heldReleaseAtMs: Int64?,
+        heldCount: Int,
+        isEtiquetteSilent: Bool,
+        isMuted: Bool
     )
     case retiredDevice
     case duplicatedMessage
@@ -47,6 +51,7 @@ struct SyncDraftSnapshot: Sendable {
     let attachments: [AttachmentManifest]
     let features: ChatFeatures?
     let silent: Bool
+    let etiquette: EtiquettePayload?
     let collabObj: VipiCollabPayload?
     let callMe: CallMePayload?
     let paymentRequest: PaymentRequestPayload?
@@ -80,12 +85,15 @@ extension ChatSession {
             try vault.transaction {
                 guard isCurrent() else { throw CancellationError() }
                 try vault.put("identity-change", peerKey, Data([1]))
+                try EtiquetteHoldStore.clearConversationInTransaction(
+                    vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
             }
         }
         guard !closed, self.vault === vault else { return }
         changedIdentities.insert(peer)
         invalidatePeerTrustDerivedCaches(peer)
         voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+        DeferredAlertScheduler.cancelForDirect(peer: peer)
     }
 
     func buildKeyPublicationIfNeeded(
@@ -252,7 +260,8 @@ extension ChatSession {
                         sender: outcome.sender, inserted: inserted, notificationArrival: notificationArrival,
                         isReceipt: outcome.isReceipt, droppedBlocked: outcome.droppedBlocked,
                         text: nil, isSilentControl: true, callSignal: nil,
-                        isPendingRequest: false, isTrustedPeer: false)
+                        isPendingRequest: false, isTrustedPeer: false,
+                        heldReleaseAtMs: nil, heldCount: 0, isEtiquetteSilent: false, isMuted: false)
                 }
                 let received = outcome.chat!
                 let isSilent = MessageJournal.isSilentControlMessage(
@@ -261,6 +270,10 @@ extension ChatSession {
                     ignoredReactionEvent: received.ignoredReactionEvent == true)
                 var isPendingRequest = false
                 var isTrustedPeer = acceptedSnapshot.contains(outcome.sender) || outcome.sender == account
+                var heldReleaseAtMs: Int64? = nil
+                var heldCount = 0
+                var isMuted = false
+                let isEtiquetteSilent = received.etiquette?.mode == .silent || received.silent == true
                 if let vault, !isSilent, inserted || notificationArrival {
                     if !acceptedSnapshot.contains(outcome.sender), !blockedSnapshot.contains(outcome.sender) {
                         isPendingRequest =
@@ -269,12 +282,25 @@ extension ChatSession {
                             !isPendingRequest
                             && (try? MessageRequests.isTrusted(vault, peer: outcome.sender, memoize: true)) == true
                     }
+                    let convKey = EtiquetteHoldStore.directConversationKey(outcome.sender)
+                    if let meta = try? vault.readTransaction({
+                        try EtiquetteHoldStore.metaInTransaction(vault, conversationKey: convKey)
+                    }) {
+                        heldReleaseAtMs = meta.earliestReleaseAtMs
+                        heldCount = meta.heldCount
+                        isMuted =
+                            (try? vault.readTransaction {
+                                try ChatListPreferencesStore.loadDirectInTransaction(vault, peer: outcome.sender).muted
+                            }) == true
+                    }
                 }
                 return .processed(
                     sender: outcome.sender, inserted: inserted, notificationArrival: notificationArrival,
                     isReceipt: false, droppedBlocked: false, text: received.text,
                     isSilentControl: isSilent, callSignal: received.callSignal,
-                    isPendingRequest: isPendingRequest, isTrustedPeer: isTrustedPeer)
+                    isPendingRequest: isPendingRequest, isTrustedPeer: isTrustedPeer,
+                    heldReleaseAtMs: heldReleaseAtMs, heldCount: heldCount,
+                    isEtiquetteSilent: isEtiquetteSilent, isMuted: isMuted)
             } catch {
                 return try Self.mapDirectIncomingError(
                     error, item: receivedItem, core: coreBox.value, vault: vault,
@@ -393,8 +419,8 @@ extension ChatSession {
                 SyncDraftSnapshot(
                     id: $0.id, recipient: $0.recipient, text: $0.text, createdAt: $0.createdAt,
                     attachments: $0.attachments ?? [], features: $0.features, silent: $0.silent == true,
-                    collabObj: $0.collabObj, callMe: $0.callMe, paymentRequest: $0.paymentRequest,
-                    callSignal: $0.callSignal)
+                    etiquette: $0.etiquette, collabObj: $0.collabObj, callMe: $0.callMe,
+                    paymentRequest: $0.paymentRequest, callSignal: $0.callSignal)
             }
         }
     }
@@ -405,7 +431,8 @@ extension ChatSession {
         vault: MessageVault?,
         senderName: String?,
         nowMs: Int64,
-        certNowMs: Int64
+        certNowMs: Int64,
+        isGuestAccount: Bool = false
     ) async throws {
         let coreBox = VaultWorkBox(core)
         let key = draft.id.uuidString.lowercased()
@@ -422,8 +449,9 @@ extension ChatSession {
             _ = try coreBox.value.queue(
                 id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt,
                 now: nowMs, certNow: certNowMs, attachments: draft.attachments, features: draft.features,
-                senderName: senderName, silent: draft.silent, collabObj: draft.collabObj,
-                callMe: draft.callMe, paymentRequest: draft.paymentRequest, callSignal: draft.callSignal)
+                senderName: senderName, silent: draft.silent, etiquette: draft.etiquette,
+                isGuestAccount: isGuestAccount, collabObj: draft.collabObj, callMe: draft.callMe,
+                paymentRequest: draft.paymentRequest, callSignal: draft.callSignal)
         }
     }
 

@@ -76,6 +76,111 @@ struct QuietHoursComposerWhisper: View {
     }
 }
 
+/// Evolved Phase 1 Whisper Pill surfaced above the 1:1 composer when a trusted peer is in quiet
+/// hours or a shared routine busy window, powered by `VipiCore`'s `EtiquetteSlotResolver`.
+struct EtiquetteComposerWhisper: View {
+    let peerName: String
+    let peerRoutineHint: PeerRoutineHint?
+    let peerTimeZoneID: String?
+    let trust: EtiquetteTrustContext
+    let canSendNow: Bool
+    let quietArmed: Bool
+    let onHoldUntil: (Int64, String?) -> Void
+    let onSendQuietly: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let nowMs = Int64((context.date.timeIntervalSince1970 * 1000).rounded())
+            let eval = EtiquetteSlotResolver.evaluateWhisperPill(
+                nowMs: nowMs,
+                senderTz: TimeZone.current.identifier,
+                peerName: peerName,
+                localeIdentifier: locale.identifier,
+                peerRoutineHint: peerRoutineHint,
+                peerTimezoneId: peerTimeZoneID,
+                trust: trust
+            )
+            if eval.isVisible, let label = eval.localizedClockLabel {
+                let effectiveTz = peerRoutineHint?.validated()?.tz ?? peerTimeZoneID
+                HStack(spacing: 8) {
+                    Image(systemName: quietArmed ? "bell.slash.fill" : "moon.stars.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiDesign.accent)
+                        .accessibilityHidden(true)
+
+                    Text(
+                        verbatim: quietArmed
+                            ? String(localized: "Next message sends quietly · \(label)")
+                            : label
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                    Spacer(minLength: 4)
+
+                    if let holdUntil = eval.holdUntilMs, canSendNow {
+                        let holdClock = EtiquetteTimeCopy.formattedTime(ms: holdUntil, timeZoneID: effectiveTz)
+                        Button {
+                            onHoldUntil(holdUntil, effectiveTz)
+                        } label: {
+                            Text("Hold until \(holdClock)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(VipiDesign.accent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(VipiDesign.accent.opacity(0.12), in: Capsule())
+                                .frame(minHeight: 32)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityIdentifier("composer-hold-until-hint")
+                    }
+
+                    Button(action: onSendQuietly) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bell.slash")
+                                .font(.caption2.weight(.semibold))
+                            Text(quietArmed && !canSendNow ? "Quiet on" : "Send quietly")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(quietArmed ? VipiDesign.onHighlight : VipiDesign.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            quietArmed ? VipiDesign.accent : VipiDesign.accent.opacity(0.12),
+                            in: Capsule()
+                        )
+                        .frame(minHeight: 32)
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(VipiPressStyle())
+                    .accessibilityLabel(
+                        canSendNow
+                            ? String(localized: "Send message quietly")
+                            : (quietArmed
+                                ? String(localized: "Disable quiet send for next message")
+                                : String(localized: "Arm quiet send for next message"))
+                    )
+                    .accessibilityIdentifier("composer-send-quietly-hint")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(VipiDesign.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .padding(.horizontal, 14)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("composer-quiet-hours-whisper")
+            }
+        }
+    }
+}
+
 /// Quiet local-clock card rendered inside `LanguageBridgeSheet` when peer is >= 2 hours away.
 struct LanguageBridgeLocalTimeCard: View {
     let peerName: String

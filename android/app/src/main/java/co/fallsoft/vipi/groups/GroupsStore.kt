@@ -4,6 +4,7 @@ import co.fallsoft.vipi.chat.ChatListRules
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
 import co.fallsoft.vipi.chat.SavedMessageStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.VaultStore
@@ -398,6 +399,8 @@ internal class GroupsStore(val vault: VaultStore) {
      */
     fun markMessagesRead(group: UUID, visibleIds: Set<UUID>, account: UUID): Boolean {
         return vault.transaction {
+            val cancelledHolds =
+                EtiquetteHoldStore.cancelConversationInTransaction(vault, group, isGroup = true)
             val old = preferencesInTransaction(group)
             val newlyRead = mutableListOf<GroupMessage>()
             for (id in visibleIds) {
@@ -416,7 +419,7 @@ internal class GroupsStore(val vault: VaultStore) {
                     writePreferencesInTransaction(group, old.copy(manualUnread = false))
                     return@transaction true
                 }
-                return@transaction false
+                return@transaction cancelledHolds > 0
             }
             val newlyReadIds = newlyRead.map { it.id }
             val updated =
@@ -474,6 +477,8 @@ internal class GroupsStore(val vault: VaultStore) {
     }
 
     private fun markAllCurrentReadInTransaction(group: UUID, account: UUID): Boolean {
+        val cancelledHolds =
+            EtiquetteHoldStore.cancelConversationInTransaction(vault, group, isGroup = true)
         val old = preferencesInTransaction(group)
         val newestIncomingTs =
             messagesInTransaction(group)
@@ -489,7 +494,8 @@ internal class GroupsStore(val vault: VaultStore) {
         val changed =
             old.manualUnread ||
                 old.explicitUnread.isNotEmpty() ||
-                nextWatermark != old.readWatermarkMs
+                nextWatermark != old.readWatermarkMs ||
+                cancelledHolds > 0
         if (!changed) return false
         val updated =
             old.copy(
@@ -652,7 +658,13 @@ internal class GroupsStore(val vault: VaultStore) {
         if (
             value.delivery != GroupDelivery.RECEIVED ||
                 previous?.delivery == GroupDelivery.RECEIVED ||
-                value.sender == vault.account
+                value.sender == vault.account ||
+                EtiquetteHoldStore.isMessageHeldInTransaction(
+                    vault,
+                    value.group,
+                    isGroup = true,
+                    messageId = value.id,
+                )
         ) {
             return
         }
@@ -679,7 +691,17 @@ internal class GroupsStore(val vault: VaultStore) {
             value.delivery == GroupDelivery.RECEIVED &&
                 previous?.delivery != GroupDelivery.RECEIVED &&
                 value.sender != vault.account
-        if (!isNewReceived) return
+        if (
+            !isNewReceived ||
+                EtiquetteHoldStore.isMessageHeldInTransaction(
+                    vault,
+                    value.group,
+                    isGroup = true,
+                    messageId = value.id,
+                )
+        ) {
+            return
+        }
         val prefs = preferencesInTransaction(value.group)
         val rosterMuted =
             vault.get("group-roster", value.group.toString())?.let {
@@ -748,7 +770,13 @@ internal class GroupsStore(val vault: VaultStore) {
         if (
             value.delivery == GroupDelivery.RECEIVED &&
                 value.sender != vault.account &&
-                !preferencesInTransaction(value.group).isRead(value)
+                !preferencesInTransaction(value.group).isRead(value) &&
+                !EtiquetteHoldStore.isMessageHeldInTransaction(
+                    vault,
+                    value.group,
+                    isGroup = true,
+                    messageId = value.id,
+                )
         )
             saved.put("unread", saved.getInt("unread") + 1)
         vault.put("group-inbox", group, bytes(saved))
@@ -764,9 +792,11 @@ internal class GroupsStore(val vault: VaultStore) {
         group: UUID,
         prefs: GroupPreferences,
         countedExplicit: Set<UUID>,
+        heldIds: Set<UUID>,
     ): Int =
         prefs.explicitUnread.count { id ->
             id !in countedExplicit &&
+                id !in heldIds &&
                 messageInTransaction(group, id)?.let { isUnreadIncoming(it, prefs) } == true
         }
 
@@ -782,6 +812,7 @@ internal class GroupsStore(val vault: VaultStore) {
         }
         ensureGroupHistoryBackfilledInTransaction(vault, group)
         val prefs = preferencesInTransaction(group)
+        val heldIds = EtiquetteHoldStore.heldMessageIdsInTransaction(vault, group, isGroup = true)
         val trackedLatest = readTrackedLatestSeqInTransaction(group)
         var latest: GroupMessage? = trackedLatest
         var unread = 0
@@ -801,7 +832,7 @@ internal class GroupsStore(val vault: VaultStore) {
                     if (msg.createdAt <= prefs.readWatermarkMs) {
                         if (trackedLatest != null || latest.broadcastSeq == null) break@loop
                         pastWatermark = true
-                    } else if (isUnreadIncoming(msg, prefs)) {
+                    } else if (msg.id !in heldIds && isUnreadIncoming(msg, prefs)) {
                         unread++
                         countedExplicit += msg.id
                     }
@@ -813,7 +844,7 @@ internal class GroupsStore(val vault: VaultStore) {
         if (trackedLatest == null && latest?.broadcastSeq != null) {
             recordTrackedLatestSeqInTransaction(latest)
         }
-        unread += countUnreadExplicitInTransaction(group, prefs, countedExplicit)
+        unread += countUnreadExplicitInTransaction(group, prefs, countedExplicit, heldIds)
         val summary = JSONObject().put("unread", unread)
         if (latest != null) summary.put("latest", latest.id).put("time", latest.createdAt)
         vault.put("group-inbox", key, bytes(summary))
@@ -968,6 +999,7 @@ internal class GroupsStore(val vault: VaultStore) {
                 )
             }
             GroupNotificationSupport.clearPostedInTransaction(vault, group)
+            EtiquetteHoldStore.cancelConversationInTransaction(vault, group, isGroup = true)
             GroupsV2SenderKeys.purgeGroupMetadataInTransaction(vault, group)
             vault.remove("metadata", "$GROUP_STATUS_INDEX_PREFIX$group")
             vault.remove("metadata", "$GROUP_LATEST_SEQ_PREFIX$group")

@@ -217,6 +217,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
     static func eraseLocal(
         _ record: DeletionRecord,
         reminderCenter: any LocalReminderNotificationCenter,
+        deferredAlertCenter: any DeferredAlertNotificationCenter = SystemDeferredAlertNotificationCenter(),
         pronunciationStore: any PronunciationStorage = NativePronunciationStore.shared
     ) async throws {
         // Bump shared-actor purge epochs, stop playback, and detach push synchronously before awaiting erasure.
@@ -278,6 +279,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         await LocalPhotoVision.shared.evictStaleForEpoch()
         await MessageReminderScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
+        await DeferredAlertScheduler.cancelAll(center: deferredAlertCenter)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {

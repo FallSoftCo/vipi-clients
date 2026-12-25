@@ -177,6 +177,7 @@ data class GroupV2SKDMPayload(
  * - `"collab_obj"` (optional raw JSON object)
  * - `"created_at_ms"` (Int64 `>= 0`)
  * - `"epoch"` (Int `>= 0`)
+ * - `"etiquette"` (optional raw JSON object matching `EtiquettePayload`)
  * - `"group_id"` (lowercase canonical UUID)
  * - `"kind"` (`"group-v2-message"`)
  * - `"membership_revision"` (Int `>= 1`)
@@ -211,6 +212,7 @@ data class GroupV2BroadcastPayload(
     val paymentProfileJson: String? = null,
     val paymentRequestJson: String? = null,
     val callMeJson: String? = null,
+    val etiquetteJson: String? = null,
 ) {
     /** Validates every invariant and returns canonical UTF-8 JSON string. */
     fun encodeJson(): String {
@@ -247,6 +249,7 @@ data class GroupV2BroadcastPayload(
             parseRequiredJsonObject(it, "payment_request")
         }
         val callMeVal = callMeJson?.let { parseRequiredJsonObject(it, "call_me") }
+        val etiquetteVal = etiquetteJson?.let { parseRequiredJsonObject(it, "etiquette") }
 
         if (
             text.isEmpty() &&
@@ -263,13 +266,14 @@ data class GroupV2BroadcastPayload(
             )
         }
 
-        val map = LinkedHashMap<String, CollabJsonValue>(16)
+        val map = LinkedHashMap<String, CollabJsonValue>(18)
         if (attachmentVal != null) map["attachment"] = attachmentVal
         if (callMeVal != null) map["call_me"] = callMeVal
         if (chatFeaturesVal != null) map["chat_features"] = chatFeaturesVal
         if (collabObjVal != null) map["collab_obj"] = collabObjVal
         map["created_at_ms"] = CollabJsonValue.IntNum(createdAtMs)
         map["epoch"] = CollabJsonValue.IntNum(epoch.toLong())
+        if (etiquetteVal != null) map["etiquette"] = etiquetteVal
         map["group_id"] = CollabJsonValue.Str(canonicalGroupId)
         map["kind"] = CollabJsonValue.Str(WIRE_KIND)
         map["membership_revision"] = CollabJsonValue.IntNum(membershipRevision.toLong())
@@ -352,6 +356,8 @@ data class GroupV2BroadcastPayload(
                 extractOptionalObject(obj.entries["payment_request"], "payment_request")
                     ?.toCanonicalJson()
             val callMe = extractOptionalObject(obj.entries["call_me"], "call_me")?.toCanonicalJson()
+            val etiquette =
+                extractOptionalObject(obj.entries["etiquette"], "etiquette")?.toCanonicalJson()
 
             if (
                 text.isEmpty() &&
@@ -383,6 +389,7 @@ data class GroupV2BroadcastPayload(
                 paymentProfileJson = paymentProfile,
                 paymentRequestJson = paymentRequest,
                 callMeJson = callMe,
+                etiquetteJson = etiquette,
             )
         }
     }
