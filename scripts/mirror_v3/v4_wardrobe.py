@@ -30,12 +30,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.extend(build_wave1_urban())
 
     # --- CULTURAL & PROPS ---
-    parts.append(PartDef("serape_poncho", "Serape Poncho", "outfit_outer", "torso", (128, 208), [
-        Prim(d=f"{move(cx - 18, 158)} {line(cx - 48, 242)} {quad(cx, 262, cx + 48, 242)} {line(cx + 18, 158)} Z", grad=lin_grad(80, 158, 176, 260, "#D46E52", "#B9503A", "#8C3828")),
-        Prim(d=rounded_rect_d(cx - 40, 216, 80, 8, 3), fill="#DFAE62"),
-        Prim(d=rounded_rect_d(cx - 44, 228, 88, 7, 3), fill="#4D7A6C"),
-        Prim(d=rounded_rect_d(cx - 38, 239, 76, 5, 2), fill="#F2E7D5"),
-    ], base_z=54, biome="universal"))
     parts.append(PartDef("hijab", "Hijab Wrap", "headwear", "head", (128, 118), [
         Prim(
             d=(

@@ -344,6 +344,81 @@ def fit_kimono_haori(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_serape_poncho(s: SpeciesSpec) -> SpeciesFit:
+    """#20 Serape Poncho — woven terracotta/teal/ochre poncho with chevron diamond frieze & cotton fringe."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 8.0
+    hw = s.hip_hw + (16.5 if s.species_id in V4_IDS else 15.5)
+    side_y = max(s.waist_y + 18.0, s.crotch_y - 2.0)
+    tip_y = side_y + 24.0
+    if s.species_id == "octopus":
+        side_y, tip_y = 236.0, 258.0
+
+    hi, mid, lo, dk = "#E0785A", "#BC5238", "#8B3522", "#562018"
+    teal, gold, cream, burg = "#3D7D72", "#EDBA5C", "#FAF1E2", "#4E262A"
+
+    def poncho_hw_at(y: float) -> float:
+        t = max(0.0, min(1.0, (y - ny) / max(1.0, side_y - ny)))
+        return (s.neck_hw + 4.0) * (1.0 - t) + hw * t
+
+    def chev_band(y: float, h: float, dip: float = 12.0, inset: float = 1.5) -> str:
+        w0 = poncho_hw_at(y) - inset
+        w1 = poncho_hw_at(y + h) - inset
+        return f"{move(cx - w0, y)} {line(cx, y + dip)} {line(cx + w0, y)} {line(cx + w1, y + h)} {line(cx, y + h + dip)} {line(cx - w1, y + h)} Z"
+
+    # Sloping wool poncho body with V-pointed diamond hem
+    body_d = (
+        f"{move(cx - s.neck_hw - 3.5, ny - 0.5)} "
+        f"{cubic(cx - sh - 3.0, s.shoulder_y + 4.0, cx - hw + 2.0, side_y - 24.0, cx - hw, side_y)} "
+        f"{line(cx, tip_y)} {line(cx + hw, side_y)} "
+        f"{cubic(cx + hw - 2.0, side_y - 24.0, cx + sh + 3.0, s.shoulder_y + 4.0, cx + s.neck_hw + 3.5, ny - 0.5)} "
+        f"{quad(cx, ny + 8.5, cx - s.neck_hw - 3.5, ny - 0.5)} Z"
+    )
+    # Woven stepped diamond frieze across chest band
+    fy = ny + 32.0
+    f_dip = 9.0
+    n_d = 5
+    fw = (poncho_hw_at(fy + 8.0) - 6.0) * 2.0 / n_d
+    d_out: list[str] = []
+    d_in: list[str] = []
+    for i in range(n_d):
+        dx = cx - (fw * n_d * 0.5) + (i + 0.5) * fw
+        dy = fy + 6.5 + (1.0 - abs(dx - cx) / max(1.0, fw * n_d * 0.5)) * f_dip
+        d_out.append(f"{move(dx, dy - 6.0)} {line(dx + 5.6, dy)} {line(dx, dy + 6.0)} {line(dx - 5.6, dy)} Z")
+        d_in.append(f"{move(dx, dy - 2.8)} {line(dx + 2.6, dy)} {line(dx, dy + 2.8)} {line(dx - 2.6, dy)} Z")
+
+    # Hanging cream cotton fringe tassels hugging V-pointed hem (compact ellipses — 0 strokes!)
+    n_fr = 13
+    fringe: list[str] = []
+    for i in range(n_fr):
+        u = i / (n_fr - 1)
+        px = cx - hw + 4.0 + u * (hw * 2 - 8.0)
+        py = tip_y - abs(px - cx) / max(1.0, hw) * (tip_y - side_y)
+        fringe.append(ellipse_d(px, py + 4.5, 1.8, 5.2))
+
+    # Cozy folded cream/burgundy V-neck opening
+    col_d = f"{move(cx - s.neck_hw - 4.0, ny - 0.5)} {quad(cx, ny + 18.0, cx + s.neck_hw + 4.0, ny - 0.5)} {line(cx + s.neck_hw + 1.0, ny - 1.5)} {quad(cx, ny + 12.0, cx - s.neck_hw - 1.0, ny - 1.5)} Z"
+    return SpeciesFit(paths=[
+        Prim(d=" ".join(fringe), fill=cream, bone_id="torso"),
+        Prim(d=body_d, grad=lin_grad(cx - hw, ny, cx + hw, tip_y, hi, mid, lo), bone_id="torso"),
+        # Woven multi-stripe chevron Saltillo bands tucked neatly inside woven selvedge border
+        Prim(d=chev_band(ny + 18.0, 6.0, 7.0, 2.5), fill=burg, opacity=0.80, bone_id="torso"),
+        Prim(d=chev_band(fy - 1.0, 14.5, f_dip, 2.8), fill=teal, opacity=0.92, bone_id="torso"),
+        Prim(d=" ".join(d_out), fill=cream, bone_id="torso"),
+        Prim(d=" ".join(d_in), fill=gold, bone_id="torso"),
+        Prim(d=chev_band(side_y - 24.0, 7.0, 18.0, 3.2), fill=gold, bone_id="torso"),
+        Prim(d=chev_band(side_y - 15.0, 6.5, 18.5, 3.6), fill=teal, bone_id="torso"),
+        Prim(d=chev_band(side_y - 6.8, 4.5, 19.5, 4.2), fill=cream, bone_id="torso"),
+        # Soft directional drape fold shadows & top-left sunlit sheen
+        Prim(d=f"{move(cx + sh * 0.35, ny + 14.0)} {line(cx + hw - 2.0, side_y)} {line(cx + hw * 0.52, side_y + 11.0)} {line(cx + sh * 0.18, ny + 16.0)} Z", fill=dk, opacity=0.26, bone_id="torso"),
+        Prim(d=f"{move(cx - sh + 2.0, s.shoulder_y + 12.0)} {quad(cx - sh * 0.42, s.shoulder_y + 2.0, cx - s.neck_hw - 1.0, ny + 4.0)} {quad(cx - sh * 0.48, s.shoulder_y + 14.0, cx - sh + 2.0, s.shoulder_y + 12.0)} Z", fill=CREAM_HI, opacity=0.14, bone_id="torso"),
+        # Cozy neck opening collar & shadow
+        Prim(d=col_d, grad=lin_grad(cx - s.neck_hw, ny, cx + s.neck_hw, ny + 18, gold, cream), bone_id="torso"),
+        Prim(d=f"{move(cx - s.neck_hw, ny - 1.2)} {quad(cx, ny + 11.0, cx + s.neck_hw, ny - 1.2)} Z", fill="#3E2735", opacity=0.22, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - 1.2, ny + 12.5, 2.4, 12.0, 1.0), fill=dk, opacity=0.55, bone_id="torso"),
+    ])
+
+
 def build_wave3_cultural() -> list[PartDef]:
     specs = [
         ("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), 50, "suburban", fit_cozy_cardigan),
@@ -351,6 +426,7 @@ def build_wave3_cultural() -> list[PartDef]:
         ("linen_tunic", "Linen Tunic", "outfit_base", "torso", (128, 205), 50, "suburban", fit_linen_tunic),
         ("breton_tee", "Breton Striped Tee", "outfit_base", "torso", (128, 200), 50, "suburban", fit_breton_tee),
         ("kimono_haori", "Kimono Haori", "outfit_outer", "torso", (128, 210), 54, "universal", fit_kimono_haori),
+        ("serape_poncho", "Serape Poncho", "outfit_outer", "torso", (128, 208), 54, "universal", fit_serape_poncho),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
