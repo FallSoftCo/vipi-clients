@@ -180,11 +180,91 @@ def fit_hoodie_cozy(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(z_offset=4 if is_v4 else 0, paths=prims)
 
 
+def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
+    """#36 Editorial Trench — double-breasted gabardine trench with gun-flap, belt & epaulettes (0 strokes, 36 fits!)."""
+    cx, ny = 128.0, s.neck_y
+    is_v4 = s.species_id in V4_IDS
+    sh = s.shoulder_hw + 5.0
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 4.5
+    hh = s.hip_hw + (10.5 if is_v4 else 10.0)
+    hem_y = max(s.crotch_y + 22.0, 272.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = 280.0
+    wy = s.waist_y - 2.0
+
+    hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#A48056", "#7D5E3C"
+    lap_hi, lap_lo = "#ECD5AC", "#CBB084"
+    horn_dk, horn_hi, brass = "#4A2E23", "#8E634D", "#E2B96B"
+
+    # Left & right flowing coat panels framing center opening
+    pan_l = (
+        f"{move(cx - s.neck_hw - 2.5, ny)} "
+        f"{cubic(cx - sh - 2.5, s.shoulder_y - 2.0, cx - wh - 3.5, wy - 6.0, cx - hh, hem_y)} "
+        f"{quad(cx - hh * 0.45, hem_y + 6.0, cx - 5.2, hem_y + 2.5)} "
+        f"{line(cx - 5.2, ny + 18.0)} {line(cx - s.neck_hw - 2.5, ny)} Z"
+    )
+    pan_r = (
+        f"{move(cx + s.neck_hw + 2.5, ny)} "
+        f"{cubic(cx + sh + 2.5, s.shoulder_y - 2.0, cx + wh + 3.5, wy - 6.0, cx + hh, hem_y)} "
+        f"{quad(cx + hh * 0.45, hem_y + 6.0, cx + 5.2, hem_y + 2.5)} "
+        f"{line(cx + 5.2, ny + 18.0)} {line(cx + s.neck_hw + 2.5, ny)} Z"
+    )
+    # Shoulder epaulettes draped softly across shoulder seams
+    ep_l = f"{move(cx - sh + 2.5, s.shoulder_y + 2.0)} {quad(cx - (sh + s.neck_hw) * 0.5, s.shoulder_y - 1.5, cx - s.neck_hw - 1.5, ny + 1.5)} {line(cx - s.neck_hw - 0.5, ny + 6.2)} {quad(cx - (sh + s.neck_hw) * 0.5, s.shoulder_y + 3.2, cx - sh + 4.0, s.shoulder_y + 6.8)} Z"
+    ep_r = f"{move(cx + sh - 2.5, s.shoulder_y + 2.0)} {quad(cx + (sh + s.neck_hw) * 0.5, s.shoulder_y - 1.5, cx + s.neck_hw + 1.5, ny + 1.5)} {line(cx + s.neck_hw + 0.5, ny + 6.2)} {quad(cx + (sh + s.neck_hw) * 0.5, s.shoulder_y + 3.2, cx + sh - 4.0, s.shoulder_y + 6.8)} Z"
+    ep_btns = f"{ellipse_d(cx - s.neck_hw - 3.6, ny + 4.0, 1.35, 1.35)} {ellipse_d(cx + s.neck_hw + 3.6, ny + 4.0, 1.35, 1.35)}"
+    # Right-chest storm gun-flap + soft underside shadow
+    gf_d = (
+        f"{move(cx + 6.5, ny + 13.0)} {line(cx + sh - 4.5, s.shoulder_y + 9.0)} "
+        f"{quad(cx + sh - 3.5, ny + 27.5, cx + 12.0, ny + 29.5)} {line(cx + 6.5, ny + 22.5)} Z"
+    )
+    gf_sh = (
+        f"{move(cx + 7.0, ny + 24.5)} {quad(cx + sh - 4.5, ny + 32.5, cx + sh - 4.0, ny + 26.5)} "
+        f"{quad(cx + 18.0, ny + 30.5, cx + 7.0, ny + 24.5)} Z"
+    )
+    # Tailored wide notched lapels with cast shadows
+    lap_l = f"{move(cx - s.neck_hw - 3.0, ny + 0.5)} {line(cx - 21.0, ny + 26.0)} {line(cx - 7.5, ny + 36.0)} {line(cx - 5.2, ny + 14.0)} Z"
+    lap_r = f"{move(cx + s.neck_hw + 3.0, ny + 0.5)} {line(cx + 21.0, ny + 26.0)} {line(cx + 7.5, ny + 36.0)} {line(cx + 5.2, ny + 14.0)} Z"
+    lap_l_sh = f"{move(cx - 21.0, ny + 28.5)} {line(cx - 7.5, ny + 38.8)} {line(cx - 5.2, ny + 36.0)} {line(cx - 20.5, ny + 26.0)} Z"
+    lap_r_sh = f"{move(cx + 21.0, ny + 28.5)} {line(cx + 7.5, ny + 38.8)} {line(cx + 5.2, ny + 36.0)} {line(cx + 20.5, ny + 26.0)} Z"
+    # Tied waist belt, knot, brass buckle & draped hanging tie tails clear of all 6 buttons
+    tie_l = f"{move(cx - 9.0, wy + 5.5)} {quad(cx - 10.6, wy + 18.0, cx - 8.2, wy + 29.0)} {line(cx - 4.0, wy + 28.0)} {quad(cx - 5.8, wy + 17.0, cx - 4.2, wy + 5.5)} Z"
+    tie_r = f"{move(cx - 3.2, wy + 5.5)} {quad(cx - 0.5, wy + 16.0, cx - 2.6, wy + 24.5)} {line(cx + 1.8, wy + 23.5)} {quad(cx + 3.4, wy + 15.0, cx + 0.6, wy + 5.5)} Z"
+    # 6 double-breasted tortoiseshell buttons + glint
+    btn_ys = (wy - 14.0, wy + 16.0, wy + 34.0)
+    btns_d = " ".join(ellipse_d(cx + ox, by, 2.75, 2.75) for by in btn_ys for ox in (-13.5, 13.5))
+    btn_hi = " ".join(ellipse_d(cx + ox - 0.8, by - 0.8, 0.95, 0.85) for by in btn_ys for ox in (-13.5, 13.5))
+
+    prims: list[Prim] = [
+        *wrist_paws(s),
+        *sleeve_pair(s, hi, mid, lo, dk, extra_w=2.8, length_ratio=0.80, cuff_h=5.8, cover_bird=is_v4),
+        Prim(d=pan_l, grad=lin_grad(cx - hh, ny, cx, hem_y, hi, mid, lo), bone_id="torso"),
+        Prim(d=pan_r, grad=lin_grad(cx, ny, cx + hh, hem_y, shift_hex(hi, -0.04), mid, lo), bone_id="torso"),
+        Prim(d=gf_sh, fill=dk, opacity=0.35, bone_id="torso"),
+        Prim(d=gf_d, grad=lin_grad(cx + 6, ny + 14, cx + sh - 4, ny + 31, hi, mid), bone_id="torso"),
+        Prim(d=f"{ep_l} {ep_r}", fill=mid, bone_id="torso"),
+        Prim(d=ep_btns, fill=horn_dk, bone_id="torso"),
+        Prim(d=f"{lap_l_sh} {lap_r_sh}", fill=dk, opacity=0.34, bone_id="torso"),
+        Prim(d=lap_l, grad=lin_grad(cx - 22, ny, cx - 5, ny + 36, lap_hi, mid), bone_id="torso"),
+        Prim(d=lap_r, grad=lin_grad(cx + 5, ny, cx + 22, ny + 36, lap_lo, lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - wh - 3.0, wy + 5.8, (wh + 3.0) * 2.0, 3.2, 1.2), fill=dk, opacity=0.34, bone_id="torso"),
+        Prim(d=f"{tie_l} {tie_r}", grad=lin_grad(cx - 17, wy + 6, cx + 2, wy + 29, mid, dk), bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - wh - 3.2, wy - 2.0, (wh + 3.2) * 2.0, 8.6, 3.2), grad=lin_grad(cx - wh, wy - 2, cx + wh, wy + 7, mid, lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - 13.5, wy - 3.0, 11.2, 10.6, 3.4), grad=lin_grad(cx - 14, wy - 3, cx - 2, wy + 8, lap_hi, dk), bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + 2.5, wy - 1.6, 9.2, 7.8, 1.8), fill=brass, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + 4.4, wy - 0.1, 5.4, 4.8, 1.0), fill=lo, bone_id="torso"),
+        Prim(d=btns_d, fill=horn_dk, bone_id="torso"),
+        Prim(d=btn_hi, fill=horn_hi, opacity=0.68, bone_id="torso"),
+    ]
+    return SpeciesFit(paths=prims)
+
+
 def build_wave5b_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
         ("jeans_cuffed", "Cuffed Jeans", "bottoms", "hips", (128, 240), fit_jeans_cuffed, []),
         ("hoodie_cozy", "Cozy Raglan Hoodie", "outfit_base", "torso", (128, 198), fit_hoodie_cozy, []),
+        ("trench_editorial", "Editorial Trench", "outfit_outer", "torso", (128, 206), fit_trench_editorial, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
