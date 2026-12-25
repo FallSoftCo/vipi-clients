@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render006Gion() {
+        renderNamed(
+            id = "jp/kyoto/higashiyama/gion",
+            outName = "biome_006_gion_master_proof.png",
+            title = "006 · Japan · Kyoto · Higashiyama · Gion",
+            friendsSpec =
+                "shiba_inu:0.22:46:64:true,red_panda:0.52:40:60:true,snow_leopard:0.84:44:62:false",
+            cropsSpec =
+                "gh:940:10:620:540:Crop A · Yasaka Pagoda & Fuji,twi:20:150:660:520:Crop B · Machiya & Chochin,gh:760:260:860:460:Crop C · Canal & Tōrō Lantern,twi:1360:140:840:540:Crop D · Sakura & Noren",
+        )
+    }
+
+    @Test
     fun render005Marrakech() {
         renderNamed(
             id = "ma/marrakech/medina/jemaa",

@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 5,
+  "studio_crafted_count": 6,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -82,6 +82,7 @@
       "parentId": "jp/kyoto/higashiyama",
       "baseBiome": "historic_old_town",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Misty layered Fuji/cedar hills, stepped granite tobi-ishi garden path through raked gravel & mossy verge, glowing stone toro lantern, hanging paper lanterns, falling cherry petals"
     },
     {

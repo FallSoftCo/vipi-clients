@@ -2,7 +2,7 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `5 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `6 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
@@ -13,7 +13,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 003 | `us/nyc/brooklyn/park_slope` | Park Slope | T3 | `studio_crafted` | 7 terraced Brooklyn brownstones (cornices, bay windows, stoops, fanlights, chimneys, ivy), Grand Army Plaza Arch w/ Quadriga crest & urns, 5 botanical autumn trees, limestone flagstone walk & drifting leaves (`1,295` primitives, `+17.3 KiB` gz) |
 | 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `studio_crafted` | Asymmetrical Bernese Oberland massifs w/ couloirs, craggy Staubbach cliff w/ waterfall spray & clinging pines, 2-tier spruce/larch forest, village church (clock, stained glass), honey-pine chalets, Lütschine stream & footbridge (`1,316` primitives, `+15.4 KiB` gz) |
 | 005 | `ma/marrakech/medina/jemaa` | Jemaa el-Fnaa | T3 | `studio_crafted` | Koutoubia Minaret (3D bevels, tadelakt masonry, alfiz arches, turquoise frieze, jamour finial & uplights), High Atlas snow ridges, Alto dunes, medina souks (bougainvillea, riad domes, mashrabiya lattices, kilim rugs w/ tassels, hanging brass lanterns), feathered date palms, stone-rimmed zellige oasis pool w/ broken minaret reflection, spice baskets & amphorae (`1,334` primitives, `+14.7 KiB` gz) |
-| 006 | `jp/kyoto/higashiyama/gion` | Gion | T3 | `crafted` | Misty layered Fuji/cedar hills, stepped granite tobi-ishi garden path through raked gravel & mossy verge, glowing stone toro lantern, hanging paper lanterns, falling cherry petals |
+| 006 | `jp/kyoto/higashiyama/gion` | Gion | T3 | `studio_crafted` | Yasaka Pagoda (5 swept kawara tiers, tokyō brackets, vermilion rails, sōrin spire & uplights), unobstructed snow-capped Mt. Fuji, Higashiyama ridges, hillside vermilion torii w/ stone stairs & cheek-walls, Hanamikoji machiya (kōshi, preserved noren kamon crests, sudare shades, pendant shoji interiors, chochin lanterns, benches & bonsai), botanical Bezier cherry blossom trees, Shirakawa canal (Taiko-bashi bridge, koi & sakura petals), mossy tobi-ishi stepping stones & granite tōrō lanterns (`1,298` primitives, `+14.0 KiB` gz) |
 | 007 | `au/sydney/manly/beachfront` | Manly Beachfront | T3 | `crafted` | Weathered timber pier boardwalk & pilings over sparkling ocean waves with upside-down vertical water reflections, distant sailboats, headland lighthouse beam & gulls |
 | 008 | `us/vermont/stowe` | Stowe | T2 | `crafted` | Interlocking quilted farmland & golden-wheat hills, curving country dirt lane with wildflower grass median, split-rail fence, rolled hay bales, autumn maple foliage & windmill |
 | 009 | `pt/lisbon/alfama` | Alfama | T2 | `crafted` | Steep layered terracotta hill rooftops & belltower behind, hand-laid curved calçada cobblestone terrace, hanging terracotta flower baskets, striped café parasol & festoon lights |
