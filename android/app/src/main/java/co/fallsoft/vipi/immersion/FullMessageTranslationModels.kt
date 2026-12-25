@@ -189,6 +189,19 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
         }
     }
 
+    /** Returns `true` when [id] belongs to an imported `.vipihistory` archive (quota-exempt). */
+    fun isImportedMessage(id: String): Boolean = vault.readTransaction {
+        vault.get("imported", id) != null
+    }
+
+    /**
+     * Returns `true` when [id] already has any persisted immersion record (Shallow or Deep), so
+     * Shallow↔Deep mode toggles on already-immersed messages never double-count quota.
+     */
+    fun hasAnyImmersionRecord(id: String): Boolean = vault.readTransaction {
+        vault.pageIDs(KIND_MSG_INDEX, "$id/", null, 1).isNotEmpty()
+    }
+
     fun plan(key: String): WordMessagePlan? = vault.transaction {
         vault.get("word-message-plan", key)?.let {
             WordMessagePlan.parse(JSONObject(it.toString(Charsets.UTF_8)))
@@ -516,6 +529,7 @@ internal enum class MessageTranslationPhase {
     TRANSLATING,
     READY,
     FAILED,
+    QUOTA_PAUSED,
 }
 
 internal data class MessageTranslationState(

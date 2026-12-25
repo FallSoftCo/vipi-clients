@@ -1640,4 +1640,26 @@
     <string name="etiquette_time_picker_done">完成</string>
     <string name="etiquette_settings_urgent_knock">允許 VIP 緊急敲門</string>
     <string name="etiquette_settings_urgent_knock_detail">預設關閉。允許你標記為 VIP 的聯絡人在靜默時段帶冷卻間隔地響鈴提醒。</string>
+    <string name="quota_checkout_title">無限沉浸翻譯</string>
+    <string name="quota_checkout_subtitle">隨時流暢翻譯新訊息、照片文字與網頁，不受中斷。</string>
+    <string name="quota_checkout_annual_price_line">%1$s / 年</string>
+    <string name="quota_checkout_monthly_equiv_line">約 %1$s / 月</string>
+    <string name="quota_checkout_billed_annually_note">透過 Google Play 每年計費一次，可隨時取消。</string>
+    <string name="quota_checkout_price_unavailable_title">年度無限沉浸翻譯</string>
+    <string name="quota_checkout_price_unavailable_detail">目前無法載入商店價格。請檢查 Google Play 連線後再試一次。</string>
+    <string name="quota_checkout_free_features_note">所有聊天、語音通話、禮儀靜音、文法解說、自訂提示音與備份永久免費。</string>
+    <string name="quota_checkout_cta_with_price">繼續 · %1$s / 年</string>
+    <string name="quota_checkout_cta_fallback">重新載入價格</string>
+    <string name="quota_checkout_restore">回復購買</string>
+    <string name="quota_checkout_store_unavailable">這部裝置目前無法使用 Google Play 帳單功能。</string>
+    <string name="quota_checkout_retry_notice">目前無法完成操作，請稍後再試。</string>
+    <string name="quota_checkout_no_purchases">找不到此帳號有效的 Google Play 訂閱。</string>
+    <string name="quota_checkout_pending">您的 Google Play 購買正在等待確認。</string>
+    <string name="quota_paused_subtle_chip">沉浸翻譯已暫停</string>
+    <string name="quota_settings_unlimited_title">無限沉浸翻譯</string>
+    <string name="quota_settings_active">使用中</string>
+    <string name="quota_trend_prompt_title">喜歡每天的沉浸學習嗎？</string>
+    <string name="quota_trend_prompt_body">您可以永久免費聊天，或透過單一年度方案解鎖聊天、照片與網頁的每日無限沉浸翻譯。</string>
+    <string name="quota_trend_see_unlimited">查看無限方案</string>
+    <string name="quota_trend_dont_ask_again">不再詢問</string>
 </resources>

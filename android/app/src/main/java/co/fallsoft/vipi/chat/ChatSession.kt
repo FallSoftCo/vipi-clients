@@ -30,6 +30,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslations
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.ImmersionQuotaController
 import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -150,8 +151,20 @@ internal class ChatSession(
         internal set
 
     var visitedConversation = false
+        set(value) {
+            field = value
+            if (value) visitedConversationForTrend = true
+        }
+
+    private var visitedConversationForTrend = false
     internal var activeGroupId by mutableStateOf<UUID?>(null)
     internal var checkedSurveySession: String? = null
+
+    internal val immersionQuota =
+        ImmersionQuotaController(
+            context = appContext,
+            ioDispatcher = ioDispatcher,
+        )
 
     internal var sessionCore: MessagingCore? = null
     @Volatile internal var sessionHistory: ConversationHistory? = null
@@ -165,6 +178,7 @@ internal class ChatSession(
             conversations = ::conversationRefs,
             savedMessages = ::savedMessagesSequence,
             onLearningContextChanged = ::bumpRevision,
+            quota = immersionQuota,
         )
     val translations
         get() = sessionTranslations.current
@@ -525,6 +539,14 @@ internal class ChatSession(
     }
 
     fun takeFeedbackReturn(): Boolean = visitedConversation.also { visitedConversation = false }
+
+    fun takeTrendAdvisorReturn(): Boolean = visitedConversationForTrend.also {
+        visitedConversationForTrend = false
+    }
+
+    internal fun isDowntimeActiveNow(): Boolean =
+        LocalRoutineEngine.evaluate(cachedLocalRoutineConfig.schedule, effectiveServerNowMs)
+            .isAlertHolding
 
     suspend fun fundingSurveyAvailable(session: String): Boolean =
         checkFundingSurveyAvailable(session)
@@ -1411,6 +1433,7 @@ internal class ChatSession(
         onGuestClaimRequested = null
         peerNotices = emptyMap()
         sessionTranslations.close()
+        immersionQuota.close()
         isSessionClosed = true
         ready = false
         needsProfile = false
@@ -1425,6 +1448,7 @@ internal class ChatSession(
         feedback = null
         holdEducation = null
         visitedConversation = false
+        visitedConversationForTrend = false
         voiceDrafts?.close()
         voiceDrafts = null
         profile?.id?.let { accountId ->

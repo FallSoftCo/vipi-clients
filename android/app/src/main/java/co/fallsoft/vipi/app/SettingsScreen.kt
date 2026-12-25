@@ -133,6 +133,7 @@ internal fun SettingsView(model: VipiModel) {
             SettingsAction(stringResource(R.string.backup_title)) {
                 model.navigate(Screen.BACKUP)
             }
+        ImmersionMembershipSettingsRow(model = model, isGuest = isGuest)
     }
     SettingsGroup(stringResource(R.string.settings_appearance)) {
         SettingsAction(
@@ -625,6 +626,22 @@ internal fun InviteFriendButton(model: VipiModel, settings: Boolean = false) {
             stringResource(R.string.invitation_share_failed),
             style = MaterialTheme.typography.bodySmall,
         )
+}
+
+@Composable
+private fun ImmersionMembershipSettingsRow(model: VipiModel, isGuest: Boolean) {
+    val quota = model.chat?.immersionQuota ?: return
+    if (isGuest) return
+    val valueText =
+        if (quota.hasUnlimitedImmersion) stringResource(R.string.quota_settings_active)
+        else quota.prefetchedOffer?.formattedPrice
+    SettingsAction(
+        title = stringResource(R.string.quota_settings_unlimited_title),
+        modifier = Modifier.testTag("settings-unlimited-immersion"),
+        value = valueText,
+    ) {
+        quota.openCheckoutSheetManually()
+    }
 }
 
 @Composable

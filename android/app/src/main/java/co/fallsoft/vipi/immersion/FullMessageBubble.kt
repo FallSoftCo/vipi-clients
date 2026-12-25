@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
 import co.fallsoft.vipi.readings.FullMessageReadingFailure
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -165,29 +166,35 @@ internal fun FullMessageBubble(
     val canPlayFace = face?.words?.isEmpty() != true || canPlaySingleWord
     var textViewRef by remember { mutableStateOf<FullMessageTextView?>(null) }
     val play by rememberUpdatedState {
-        if (canPlayFace) {
-            audio.manual(id, text, face)
-        }
+        dispatchBubbleTap(
+            id = id,
+            text = text,
+            state = state,
+            translation = translation,
+            canPlayFace = canPlayFace,
+            face = face,
+            audio = audio,
+            focusedWordIndex = null,
+        )
     }
     val playAt by rememberUpdatedState { position: Offset ->
-        if (canPlayFace) {
-            val activeFace = face
-            val activeWords = activeFace?.words
-            val focusedIndex =
-                if (
-                    activeFace != null &&
-                        activeFace.mode == ImmersionMode.NEW_WORD &&
-                        !gestures.meaning &&
-                        !previewOriginal &&
-                        activeWords != null &&
-                        activeWords.size >= 2
-                ) {
-                    textViewRef?.highlightedWordIndexAtWindow(position.x, position.y)?.takeIf {
-                        it in activeWords.indices
-                    }
-                } else null
-            audio.manual(id, text, activeFace, focusedWordIndex = focusedIndex)
-        }
+        dispatchBubbleTap(
+            id = id,
+            text = text,
+            state = state,
+            translation = translation,
+            canPlayFace = canPlayFace,
+            face = face,
+            audio = audio,
+            focusedWordIndex =
+                resolveTappedWordIndex(
+                    face = face,
+                    gestures = gestures,
+                    previewOriginal = previewOriginal,
+                    textViewRef = textViewRef,
+                    position = position,
+                ),
+        )
     }
     LaunchedEffect(isVisibleInViewport, face, speech.state, lesson, gestures.meaning) {
         if (
@@ -212,6 +219,10 @@ internal fun FullMessageBubble(
     // registration must never be the only trigger for action availability.
     SideEffect {
         gestures.mode = translation.mode
+        gestures.onExemptGesture =
+            translation.quota?.let { controller ->
+                { evt -> controller.recordExemptInteraction(evt) }
+            }
         gestures.readingAvailable(id, alternateReading)
         gestures.languageToggle(id, if (!alternateReading) switchLanguage else null)
         gestures.translated(
@@ -546,6 +557,18 @@ private fun UnresolvedTranslationStatus(
     id: String,
     text: String,
 ) {
+    if (state?.phase == MessageTranslationPhase.QUOTA_PAUSED) {
+        val controller = translation.quota
+        if (controller != null && controller.checkoutDismissedInPauseWave) {
+            QuotaPausedBubbleChip(
+                itemId = id,
+                onClick = {
+                    controller.onExplicitIntentOnPaused(id, bypassPauseWaveSuppression = true)
+                },
+            )
+        }
+        return
+    }
     if (translation.downloadingModels) {
         Text(
             text = stringResource(R.string.translation_downloading_status),
@@ -571,5 +594,51 @@ private fun UnresolvedTranslationStatus(
         ) {
             Text(stringResource(R.string.try_again))
         }
+    }
+}
+
+private fun resolveTappedWordIndex(
+    face: FullMessageTranslation?,
+    gestures: FullMessageGestures,
+    previewOriginal: Boolean,
+    textViewRef: FullMessageTextView?,
+    position: Offset,
+): Int? {
+    val activeWords = face?.words
+    if (
+        face == null ||
+            face.mode != ImmersionMode.NEW_WORD ||
+            gestures.meaning ||
+            previewOriginal ||
+            activeWords == null ||
+            activeWords.size < 2
+    ) {
+        return null
+    }
+    return textViewRef?.highlightedWordIndexAtWindow(position.x, position.y)?.takeIf {
+        it in activeWords.indices
+    }
+}
+
+private fun dispatchBubbleTap(
+    id: String,
+    text: String,
+    state: MessageTranslationState?,
+    translation: ConversationTranslation,
+    canPlayFace: Boolean,
+    face: FullMessageTranslation?,
+    audio: ConversationAutoplay,
+    focusedWordIndex: Int?,
+) {
+    if (state?.phase == MessageTranslationPhase.QUOTA_PAUSED && translation.quota != null) {
+        translation.quota.onExplicitIntentOnPaused(id)
+        return
+    }
+    if (canPlayFace) {
+        translation.quota?.recordExemptInteraction(
+            ImmersionInteractionEvent.AUDIO_PLAYBACK_TAP,
+            id,
+        )
+        audio.manual(id, text, face, focusedWordIndex = focusedWordIndex)
     }
 }

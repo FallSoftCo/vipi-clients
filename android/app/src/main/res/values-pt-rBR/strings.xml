@@ -1657,4 +1657,26 @@
     <string name="etiquette_time_picker_done">Concluído</string>
     <string name="etiquette_settings_urgent_knock">Permitir toques urgentes de VIPs</string>
     <string name="etiquette_settings_urgent_knock_detail">Desativado por padrão. Permite que contatos marcados como VIP toquem nas horas silenciosas com um intervalo.</string>
+    <string name="quota_checkout_title">Imersão ilimitada</string>
+    <string name="quota_checkout_subtitle">Continue traduzindo novas mensagens, textos em fotos e páginas da web sem interrupções quando quiser.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / ano</string>
+    <string name="quota_checkout_monthly_equiv_line">Cerca de %1$s / mês</string>
+    <string name="quota_checkout_billed_annually_note">Cobrado uma vez por ano pelo Google Play. Cancele quando quiser.</string>
+    <string name="quota_checkout_price_unavailable_title">Imersão anual ilimitada</string>
+    <string name="quota_checkout_price_unavailable_detail">Não foi possível carregar o preço da loja agora. Verifique sua conexão com o Google Play e tente novamente.</string>
+    <string name="quota_checkout_free_features_note">Todas as conversas, chamadas de voz, etiqueta, explicações de gramática, sons personalizados e backups continuam grátis para sempre.</string>
+    <string name="quota_checkout_cta_with_price">Continuar · %1$s / ano</string>
+    <string name="quota_checkout_cta_fallback">Tentar carregar o preço novamente</string>
+    <string name="quota_checkout_restore">Restaurar</string>
+    <string name="quota_checkout_store_unavailable">O faturamento do Google Play não está disponível neste dispositivo agora.</string>
+    <string name="quota_checkout_retry_notice">Não foi possível concluir agora. Tente novamente.</string>
+    <string name="quota_checkout_no_purchases">Nenhuma assinatura ativa do Google Play foi encontrada para esta conta.</string>
+    <string name="quota_checkout_pending">Sua compra do Google Play está aguardando confirmação.</string>
+    <string name="quota_paused_subtle_chip">Imersão pausada</string>
+    <string name="quota_settings_unlimited_title">Imersão ilimitada</string>
+    <string name="quota_settings_active">Ativa</string>
+    <string name="quota_trend_prompt_title">Curtindo sua imersão diária?</string>
+    <string name="quota_trend_prompt_body">Você pode continuar conversando grátis para sempre ou desbloquear imersão diária ilimitada em conversas, fotos e páginas com um único plano anual.</string>
+    <string name="quota_trend_see_unlimited">Ver ilimitada</string>
+    <string name="quota_trend_dont_ask_again">Não perguntar novamente</string>
 </resources>

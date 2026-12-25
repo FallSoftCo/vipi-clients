@@ -8,7 +8,9 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.immersion.ImmersionQuotaStore
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
+import co.fallsoft.vipi.quota.QuotaErasureTrigger
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -290,6 +292,7 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         val (newFeedback, newHoldEducation, newCore, newGroups) =
             vaultWork.run {
                 DeferredAlertScheduler.cancelAll(appContext)
+                ImmersionQuotaStore.wipeAll(store, QuotaErasureTrigger.DEVICE_REPLACEMENT)
                 DeviceRecovery.commit(store, old.device, next)
                 val core = MessagingCore(store)
                 val groupSession =
@@ -309,6 +312,15 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         groupProtocolChecked = false
         feedback = newFeedback
         holdEducation = newHoldEducation
+        immersionQuota.wipeForErasure(QuotaErasureTrigger.DEVICE_REPLACEMENT)
+        profile?.id?.let { accountId ->
+            immersionQuota.attachSession(
+                vaultStore = store,
+                accountId = accountId,
+                api = sessionApi,
+                isGuest = isGuest,
+            )
+        }
         sessionCore = newCore
         groups = newGroups
         ready = true

@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
+import co.fallsoft.vipi.quota.ImmersionQuotaPolicy
+import co.fallsoft.vipi.quota.QuotaEvaluationOutcome
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
@@ -46,6 +49,7 @@ internal class ConversationTranslation(
     internal val romanizedNormalizer: RomanizedNormalizer? =
         RomanizedNormalizer.shared(requireNotNull(context).applicationContext),
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    internal val quota: ImmersionQuotaController? = null,
 ) : AutoCloseable {
     internal val lock = Any()
     internal val readingPolicy = FullMessageReadings.policy(target)
@@ -65,6 +69,8 @@ internal class ConversationTranslation(
     private val visibleByMessage = mutableMapOf<String, Int>()
     private val keyToOverrideKey = mutableMapOf<String, String>()
     private val foreground = mutableMapOf<String, Int>()
+    private val pausedItems = linkedMapOf<String, Pair<String, String>>()
+    private val quotaDrainListener: (List<String>) -> Unit = ::onQuotaBacklogDrained
     internal var closed = false
 
     private val queues =
@@ -124,7 +130,163 @@ internal class ConversationTranslation(
     init {
         require(cacheByteLimit > 0)
         require(source != target && source in translationCodes && target in translationCodes)
+        quota?.addBacklogDrainListener(quotaDrainListener)
         refreshAvailability()
+    }
+
+    internal fun messageQuotaEvent(id: String): ImmersionInteractionEvent =
+        if (id.startsWith("group:")) ImmersionInteractionEvent.NEW_GROUP_V2_MESSAGE_IMMERSION
+        else ImmersionInteractionEvent.NEW_CHAT_MESSAGE_IMMERSION
+
+    internal fun recordQuotaPaused(id: String, text: String, key: String) {
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                pausedItems.remove(id)
+                pausedItems[id] = key to text
+                while (pausedItems.size > ImmersionQuotaPolicy.MAX_PAUSED_BACKLOG_ITEMS) {
+                    pausedItems.remove(pausedItems.keys.first())
+                }
+                uiState.recordStateLocked(
+                    key,
+                    MessageTranslationState(MessageTranslationPhase.QUOTA_PAUSED),
+                )
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+    }
+
+    internal fun onQuotaBacklogDrained(drainedIds: List<String>) {
+        if (drainedIds.isEmpty()) return
+        val toEnqueue = mutableListOf<Pair<String, String>>()
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                var removedAny = false
+                for (id in drainedIds) {
+                    val entry = pausedItems.remove(id) ?: continue
+                    val (cacheKey, text) = entry
+                    if (
+                        uiState.shadowStateLocked(cacheKey)?.phase ==
+                            MessageTranslationPhase.QUOTA_PAUSED
+                    ) {
+                        uiState.removeStateLocked(cacheKey)
+                        removedAny = true
+                    }
+                    toEnqueue += id to text
+                }
+                if (removedAny) {
+                    uiState.bumpOverrideRevisionLocked()
+                    uiState.scheduleSyncLocked()
+                } else false
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+        if (toEnqueue.isNotEmpty()) {
+            scope.launch {
+                for ((id, text) in toEnqueue) {
+                    if (synchronized(lock) { closed }) break
+                    try {
+                        resolve(id, text, retry = true)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        if (error !is QuotaPausedTaskException) recordQuotaTranslationFailure(id)
+                    }
+                }
+            }
+        }
+    }
+
+    internal enum class QuotaTaskGate {
+        EXEMPT,
+        NEEDS_COMMIT,
+        PAUSED,
+    }
+
+    internal suspend fun preflightQuotaForTask(
+        id: String,
+        text: String,
+        key: String,
+        retry: Boolean,
+        resident: FullMessageTranslation?,
+        inputOverride: String?,
+    ): QuotaTaskGate {
+        val controller = quota ?: return QuotaTaskGate.EXEMPT
+        if (resident != null) {
+            controller.recordExemptInteraction(ImmersionInteractionEvent.RERENDER_EXISTING, id)
+            return QuotaTaskGate.EXEMPT
+        }
+        val vaultExempt = store?.let { vaultStore ->
+            withContext(Dispatchers.IO) {
+                when {
+                    vaultStore.isImportedMessage(id) ->
+                        ImmersionInteractionEvent.HISTORY_IMPORT_OR_SCROLL
+                    vaultStore.read(key, mode) != null ->
+                        ImmersionInteractionEvent.RERENDER_EXISTING
+                    vaultStore.hasAnyImmersionRecord(id) ->
+                        ImmersionInteractionEvent.SHALLOW_DEEP_TOGGLE_EXISTING
+                    else -> null
+                }
+            }
+        }
+        if (vaultExempt != null) {
+            controller.recordExemptInteraction(vaultExempt, id)
+            return QuotaTaskGate.EXEMPT
+        }
+        if (inputOverride != target && !translator.isReady(source, target)) {
+            controller.recordExemptInteraction(ImmersionInteractionEvent.MISSING_OFFLINE_MODEL, id)
+            return QuotaTaskGate.NEEDS_COMMIT
+        }
+        val decision =
+            controller.preflightCountableImmersion(
+                itemId = id,
+                event = messageQuotaEvent(id),
+                isExplicitUserIntent = false,
+                allowReopenPausedItem = retry,
+            )
+        return when (decision.outcome) {
+            QuotaEvaluationOutcome.SILENT_PAUSE,
+            QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT -> {
+                recordQuotaPaused(id, text, key)
+                QuotaTaskGate.PAUSED
+            }
+            QuotaEvaluationOutcome.ALLOW_AND_COUNT -> QuotaTaskGate.NEEDS_COMMIT
+            else -> QuotaTaskGate.EXEMPT
+        }
+    }
+
+    internal fun commitQuotaAfterTranslation(
+        id: String,
+        text: String,
+        key: String,
+        value: FullMessageTranslation,
+    ): Boolean {
+        val controller = quota ?: return true
+        if (value.inputLanguage == target && value.practiceText == value.original) {
+            controller.recordExemptInteraction(
+                ImmersionInteractionEvent.ALREADY_IN_TARGET_LANGUAGE,
+                id,
+            )
+            return true
+        }
+        val decision = controller.commitCountableImmersion(id, messageQuotaEvent(id))
+        if (
+            decision.outcome == QuotaEvaluationOutcome.SILENT_PAUSE ||
+                decision.outcome == QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT
+        ) {
+            recordQuotaPaused(id, text, key)
+            return false
+        }
+        return true
+    }
+
+    internal fun recordQuotaTranslationFailure(id: String) {
+        val controller = quota ?: return
+        val event =
+            if (preparationFailed || missingInputLanguages.isNotEmpty())
+                ImmersionInteractionEvent.MISSING_OFFLINE_MODEL
+            else ImmersionInteractionEvent.TRANSLATION_FAILURE
+        controller.recordExemptInteraction(event, id)
     }
 
     private fun observedLocked(key: String): Boolean {
@@ -231,6 +393,10 @@ internal class ConversationTranslation(
         val oKey = overrideKey(id, text)
         val override = inputLanguageOverride(id, text)
         val key = FullMessageTranslation.key(id, text, source, target, mode, override)
+        if (quota != null) {
+            val allowed = commitQuotaAfterTranslation(id, text, key, value)
+            if (!allowed) return
+        }
         val syncNow =
             synchronized(lock) {
                 if (closed) return
@@ -599,12 +765,12 @@ internal class ConversationTranslation(
                 }
                 tasks[key]
                     ?: run {
-                        if (
-                            !retry &&
-                                uiState.shadowStateLocked(key)?.phase ==
-                                    MessageTranslationPhase.FAILED
-                        ) {
+                        val currentPhase = uiState.shadowStateLocked(key)?.phase
+                        if (!retry && currentPhase == MessageTranslationPhase.FAILED) {
                             throw IllegalStateException("Explicit retry required")
+                        }
+                        if (!retry && currentPhase == MessageTranslationPhase.QUOTA_PAUSED) {
+                            throw QuotaPausedTaskException()
                         }
                         scope
                             .async(start = CoroutineStart.LAZY) {
@@ -673,6 +839,7 @@ internal class ConversationTranslation(
             synchronized(lock) {
                 if (closed) return
                 closed = true
+                pausedItems.clear()
                 tasks.clear()
                 completed.clear()
                 linkTitleCache.clear()
@@ -688,6 +855,7 @@ internal class ConversationTranslation(
                 uiState.scheduleSyncLocked()
             }
         if (syncNow) uiState.applyPendingUiUpdates()
+        quota?.removeBacklogDrainListener(quotaDrainListener)
         scope.cancel()
         translator.close()
         language.close()

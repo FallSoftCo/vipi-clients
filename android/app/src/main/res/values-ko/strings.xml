@@ -1640,4 +1640,26 @@
     <string name="etiquette_time_picker_done">완료</string>
     <string name="etiquette_settings_urgent_knock">VIP의 긴급 노크 허용</string>
     <string name="etiquette_settings_urgent_knock_detail">기본값은 꺼짐입니다. VIP로 지정한 연락처가 재사용 대기시간과 함께 조용한 시간대에도 알림을 울릴 수 있습니다.</string>
+    <string name="quota_checkout_title">무제한 이머전</string>
+    <string name="quota_checkout_subtitle">새 메시지, 사진 속 텍스트, 웹페이지를 원할 때마다 끊김 없이 계속 번역하세요.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / 년</string>
+    <string name="quota_checkout_monthly_equiv_line">월 약 %1$s</string>
+    <string name="quota_checkout_billed_annually_note">Google Play를 통해 연 1회 결제됩니다. 언제든 취소할 수 있습니다.</string>
+    <string name="quota_checkout_price_unavailable_title">연간 무제한 이머전</string>
+    <string name="quota_checkout_price_unavailable_detail">지금 스토어 가격을 불러올 수 없습니다. Google Play 연결을 확인한 뒤 다시 시도하세요.</string>
+    <string name="quota_checkout_free_features_note">모든 채팅, 음성 통화, 에티켓, 문법 설명, 사용자 지정 알림음, 백업은 평생 무료로 유지됩니다.</string>
+    <string name="quota_checkout_cta_with_price">계속하기 · %1$s / 년</string>
+    <string name="quota_checkout_cta_fallback">가격 다시 불러오기</string>
+    <string name="quota_checkout_restore">복원</string>
+    <string name="quota_checkout_store_unavailable">지금 이 기기에서는 Google Play 결제를 사용할 수 없습니다.</string>
+    <string name="quota_checkout_retry_notice">지금 작업을 완료할 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="quota_checkout_no_purchases">이 계정에서 활성화된 Google Play 구독을 찾지 못했습니다.</string>
+    <string name="quota_checkout_pending">Google Play 구매 확인이 진행 중입니다.</string>
+    <string name="quota_paused_subtle_chip">이머전 일시 정지됨</string>
+    <string name="quota_settings_unlimited_title">무제한 이머전</string>
+    <string name="quota_settings_active">활성</string>
+    <string name="quota_trend_prompt_title">매일 이머전을 즐기고 계신가요?</string>
+    <string name="quota_trend_prompt_body">채팅은 평생 무료로 이용할 수 있으며, 연간 플랜 하나로 채팅·사진·웹페이지의 일일 이머전을 무제한으로 열 수 있습니다.</string>
+    <string name="quota_trend_see_unlimited">무제한 보기</string>
+    <string name="quota_trend_dont_ask_again">다시 묻지 않기</string>
 </resources>

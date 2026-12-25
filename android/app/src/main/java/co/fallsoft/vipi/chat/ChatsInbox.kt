@@ -68,10 +68,12 @@ import co.fallsoft.vipi.auth.DeviceRecoveryCard
 import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.immersion.ImmersionTrendAdvisorCard
 import co.fallsoft.vipi.notifications.OemBatteryGuidanceBanner
 import co.fallsoft.vipi.notifications.OemBatteryOptimization
 import co.fallsoft.vipi.notifications.OemBatteryRecoveryTracker
 import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
+import co.fallsoft.vipi.quota.TrendPromptResponse
 import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
@@ -85,6 +87,82 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+@Composable
+private fun InboxCalmPromptsSlot(
+    model: VipiModel,
+    chat: ChatSession,
+    showingFeedbackSurvey: Boolean,
+    motionEnabled: Boolean,
+    onFeedbackVisibilityChanged: (Boolean) -> Unit,
+) {
+    FeedbackInvitation(
+        chat,
+        model.feedbackSession,
+        onVisibilityChanged = onFeedbackVisibilityChanged,
+    )
+    ImmersionTrendAdvisorSlot(
+        model = model,
+        chat = chat,
+        showingFeedbackSurvey = showingFeedbackSurvey,
+        motionEnabled = motionEnabled,
+    )
+}
+
+@Composable
+private fun ImmersionTrendAdvisorSlot(
+    model: VipiModel,
+    chat: ChatSession,
+    showingFeedbackSurvey: Boolean,
+    motionEnabled: Boolean,
+) {
+    val quota = chat.immersionQuota
+    LaunchedEffect(
+        chat,
+        model.feedbackSession,
+        showingFeedbackSurvey,
+        model.authentication.userID,
+        model.deletion.active,
+    ) {
+        if (showingFeedbackSurvey) return@LaunchedEffect
+        val returned = chat.takeTrendAdvisorReturn()
+        if (!returned) return@LaunchedEffect
+        kotlinx.coroutines.delay(700L)
+        quota.evaluateCalmInboxPrompt(
+            sessionId = model.feedbackSession,
+            isSignedIn = model.authentication.userID != null,
+            isGuest = model.authentication.isGuest || chat.isGuest,
+            isCalmIdleBreak = !showingFeedbackSurvey,
+            isMidConversation = false,
+            isDowntimeOrAloneTimeActive = chat.isDowntimeActiveNow(),
+            isOnboardingActive = model.replayingGuide,
+            isAccountDeletionInProgress = model.deletion.active,
+        )
+    }
+    AnimatedVisibility(
+        visible = quota.calmTrendPromptVisible && !showingFeedbackSurvey,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        ImmersionTrendAdvisorCard(
+            onSeeUnlimited = {
+                quota.respondToCalmPrompt(
+                    TrendPromptResponse.SEE_UNLIMITED,
+                    model.feedbackSession,
+                )
+            },
+            onNotNow = {
+                quota.respondToCalmPrompt(TrendPromptResponse.NOT_NOW, model.feedbackSession)
+            },
+            onDontAskAgain = {
+                quota.respondToCalmPrompt(
+                    TrendPromptResponse.DONT_ASK_AGAIN,
+                    model.feedbackSession,
+                )
+            },
+        )
+    }
+}
 
 @Composable
 private fun GuestInboxMeterSlot(
@@ -628,11 +706,9 @@ internal fun ChatsInbox(
                         onSearchOpenChange = { searchOpen = it },
                     )
                     if (canCompose)
-                        FeedbackInvitation(
-                            chat,
-                            model.feedbackSession,
-                            onVisibilityChanged = { showingFeedbackSurvey = it },
-                        )
+                        InboxCalmPromptsSlot(model, chat, showingFeedbackSurvey, motionEnabled) {
+                            showingFeedbackSurvey = it
+                        }
                     GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)

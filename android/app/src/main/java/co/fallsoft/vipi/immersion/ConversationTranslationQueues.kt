@@ -184,6 +184,8 @@ internal class ConversationTranslationQueues(
     }
 }
 
+internal class QuotaPausedTaskException : IllegalStateException("Immersion paused by quota")
+
 /**
  * Execution body for one single-flight [ConversationTranslation] task. Never holds
  * [ConversationTranslation.lock] across disk I/O and publishes Compose state exclusively on Main.
@@ -197,6 +199,11 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
     inputOverride: String?,
 ): FullMessageTranslation {
     try {
+        val gate = preflightQuotaForTask(id, text, key, retry, resident, inputOverride)
+        if (gate == ConversationTranslation.QuotaTaskGate.PAUSED) {
+            uiState.flushOnMain()
+            throw QuotaPausedTaskException()
+        }
         if (resident == null) {
             publish(key, MessageTranslationState(MessageTranslationPhase.PREPARING))
         }
@@ -233,6 +240,13 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
         if (synchronized(lock) { closed }) {
             throw CancellationException("Translation owner closed")
         }
+        if (
+            gate == ConversationTranslation.QuotaTaskGate.NEEDS_COMMIT &&
+                !commitQuotaAfterTranslation(id, text, key, value)
+        ) {
+            uiState.flushOnMain()
+            throw QuotaPausedTaskException()
+        }
         if (resident == null || resident != value) {
             withContext(Dispatchers.IO) { store?.write(key, value, messageId = id) }
         }
@@ -240,13 +254,17 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
         completeTaskSuccess(key, value)
         uiState.flushOnMain()
         return value
+    } catch (paused: QuotaPausedTaskException) {
+        throw paused
     } catch (timeout: TimeoutCancellationException) {
         val failure = IOException("Local translation timed out", timeout)
+        recordQuotaTranslationFailure(id)
         recordTaskFailure(key, failure.javaClass.simpleName)
         uiState.flushOnMain()
         throw failure
     } catch (error: Exception) {
         if (error !is CancellationException) {
+            recordQuotaTranslationFailure(id)
             recordTaskFailure(key, error.javaClass.simpleName)
             uiState.flushOnMain()
         }

@@ -18,6 +18,7 @@ internal class ConversationTranslations(
     private val savedMessages:
         (List<ConversationRef>) -> Sequence<ConversationTranslation.SavedMessage>,
     private val onLearningContextChanged: () -> Unit = {},
+    private val quota: ImmersionQuotaController? = null,
 ) {
     var current by mutableStateOf<ConversationTranslation?>(null)
         private set
@@ -193,6 +194,7 @@ internal class ConversationTranslations(
                         FullMessageTranslationStore(store),
                         translator = translationFactory?.invoke() ?: HybridLocalTranslation(),
                         mode = mode,
+                        quota = quota,
                     )
                     .also { translationOwners[target] = it }
         }

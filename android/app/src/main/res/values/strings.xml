@@ -1735,4 +1735,28 @@
     <string name="etiquette_time_picker_done">Done</string>
     <string name="etiquette_settings_urgent_knock">Allow urgent knocks from VIPs</string>
     <string name="etiquette_settings_urgent_knock_detail">Off by default. Lets contacts you mark as VIP ring through quiet hours with a cooldown.</string>
+
+    <!-- Phase 0 Rolling Immersion Quota & Annual Unlimited -->
+    <string name="quota_checkout_title">Unlimited immersion</string>
+    <string name="quota_checkout_subtitle">Keep translating new messages, photo text, and web pages seamlessly whenever you want.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / year</string>
+    <string name="quota_checkout_monthly_equiv_line">About %1$s / month</string>
+    <string name="quota_checkout_billed_annually_note">Billed once a year through Google Play. Cancel anytime.</string>
+    <string name="quota_checkout_price_unavailable_title">Annual unlimited immersion</string>
+    <string name="quota_checkout_price_unavailable_detail">Store pricing couldn’t be loaded right now. Check your Google Play connection and try again.</string>
+    <string name="quota_checkout_free_features_note">All chats, voice calls, etiquette, grammar explanations, custom sounds, and backups stay free forever.</string>
+    <string name="quota_checkout_cta_with_price">Continue · %1$s / year</string>
+    <string name="quota_checkout_cta_fallback">Try loading price again</string>
+    <string name="quota_checkout_restore">Restore</string>
+    <string name="quota_checkout_store_unavailable">Google Play billing isn’t available on this device right now.</string>
+    <string name="quota_checkout_retry_notice">We couldn’t finish that right now. Please try again.</string>
+    <string name="quota_checkout_no_purchases">No active Google Play subscription was found for this account.</string>
+    <string name="quota_checkout_pending">Your Google Play purchase is pending confirmation.</string>
+    <string name="quota_paused_subtle_chip">Immersion paused</string>
+    <string name="quota_settings_unlimited_title">Unlimited immersion</string>
+    <string name="quota_settings_active">Active</string>
+    <string name="quota_trend_prompt_title">Loving your daily immersion?</string>
+    <string name="quota_trend_prompt_body">You can keep chatting free forever, or unlock unlimited daily immersion across chats, photos, and pages with one annual plan.</string>
+    <string name="quota_trend_see_unlimited">See unlimited</string>
+    <string name="quota_trend_dont_ask_again">Don’t ask again</string>
 </resources>

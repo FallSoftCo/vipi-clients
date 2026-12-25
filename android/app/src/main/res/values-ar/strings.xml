@@ -1725,4 +1725,26 @@
     <string name="etiquette_time_picker_done">تم</string>
     <string name="etiquette_settings_urgent_knock">السماح بالنداءات العاجلة من جهات VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">معطّل افتراضيًا. يسمح لجهات الاتصال المميزة كـ VIP بالرنين خلال ساعات الهدوء مع فترة تهدئة.</string>
+    <string name="quota_checkout_title">انغماس غير محدود</string>
+    <string name="quota_checkout_subtitle">واصل ترجمة الرسائل الجديدة ونصوص الصور وصفحات الويب بسلاسة وقتما تشاء.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / سنوياً</string>
+    <string name="quota_checkout_monthly_equiv_line">حوالي %1$s / شهرياً</string>
+    <string name="quota_checkout_billed_annually_note">تُدفع مرة واحدة سنوياً عبر Google Play. يمكنك الإلغاء في أي وقت.</string>
+    <string name="quota_checkout_price_unavailable_title">انغماس سنوي غير محدود</string>
+    <string name="quota_checkout_price_unavailable_detail">تعذّر تحميل أسعار المتجر حالياً. تحقّق من اتصالك بـ Google Play وحاول مرة أخرى.</string>
+    <string name="quota_checkout_free_features_note">تبقى جميع الدردشات والمكالمات الصوتية والآداب وشروحات القواعد والأصوات المخصّصة والنسخ الاحتياطية مجانية للأبد.</string>
+    <string name="quota_checkout_cta_with_price">متابعة · %1$s / سنوياً</string>
+    <string name="quota_checkout_cta_fallback">إعادة تحميل السعر</string>
+    <string name="quota_checkout_restore">استعادة</string>
+    <string name="quota_checkout_store_unavailable">فوترة Google Play غير متاحة على هذا الجهاز حالياً.</string>
+    <string name="quota_checkout_retry_notice">تعذّر إتمام ذلك الآن. يُرجى المحاولة مجدداً.</string>
+    <string name="quota_checkout_no_purchases">لم يتم العثور على اشتراك نشط في Google Play لهذا الحساب.</string>
+    <string name="quota_checkout_pending">عملية الشراء عبر Google Play بانتظار التأكيد.</string>
+    <string name="quota_paused_subtle_chip">الانغماس متوقف مؤقتاً</string>
+    <string name="quota_settings_unlimited_title">انغماس غير محدود</string>
+    <string name="quota_settings_active">نشط</string>
+    <string name="quota_trend_prompt_title">هل تستمتع بانغماسك اليومي؟</string>
+    <string name="quota_trend_prompt_body">يمكنك مواصلة الدردشة مجاناً للأبد، أو فتح انغماس يومي غير محدود عبر الدردشات والصور والصفحات بخطة سنوية واحدة.</string>
+    <string name="quota_trend_see_unlimited">عرض غير المحدود</string>
+    <string name="quota_trend_dont_ask_again">عدم السؤال مجدداً</string>
 </resources>

@@ -245,6 +245,12 @@ private fun attachPreparedAccountVault(
         session.voiceDrafts = prepared.voiceDrafts
         session.feedback = prepared.feedback
         session.holdEducation = prepared.holdEducation
+        session.immersionQuota.attachSession(
+            vaultStore = store,
+            accountId = prepared.profile.id,
+            api = session.sessionApi,
+            isGuest = session.isGuest,
+        )
         session.sessionCore = prepared.core
         session.sessionHistory = prepared.history
         session.hasCachedGroupProtocolVersion = prepared.hasCachedGroupProtocolVersion

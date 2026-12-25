@@ -1657,4 +1657,26 @@
     <string name="etiquette_time_picker_done">Nimemaliza</string>
     <string name="etiquette_settings_urgent_knock">Ruhusu arifa za dharura kutoka kwa VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">Imezimwa kwa chaguo-msingi. Huruhusu watu uliowatia alama ya VIP kupiga wakati wa saa tulivu kwa muda wa kusubiri.</string>
+    <string name="quota_checkout_title">Uzamishaji usio na kikomo</string>
+    <string name="quota_checkout_subtitle">Endelea kutafsiri ujumbe mpya, maandishi kwenye picha na kurasa za wavuti bila kukwama wakati wowote unapotaka.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / mwaka</string>
+    <string name="quota_checkout_monthly_equiv_line">Takriban %1$s / mwezi</string>
+    <string name="quota_checkout_billed_annually_note">Hulipwa mara moja kwa mwaka kupitia Google Play. Ghairi wakati wowote.</string>
+    <string name="quota_checkout_price_unavailable_title">Uzamishaji wa mwaka usio na kikomo</string>
+    <string name="quota_checkout_price_unavailable_detail">Bei ya duka haikuweza kupakiwa sasa hivi. Kagua muunganisho wako wa Google Play kisha ujaribu tena.</string>
+    <string name="quota_checkout_free_features_note">Mazungumzo yote, simu za sauti, adabu, maelezo ya sarufi, sauti maalum na nakala rudufu hubaki bure milele.</string>
+    <string name="quota_checkout_cta_with_price">Endelea · %1$s / mwaka</string>
+    <string name="quota_checkout_cta_fallback">Jaribu kupakia bei tena</string>
+    <string name="quota_checkout_restore">Rejesha</string>
+    <string name="quota_checkout_store_unavailable">Malipo ya Google Play hayapatikani kwenye kifaa hiki kwa sasa.</string>
+    <string name="quota_checkout_retry_notice">Hatukuweza kukamilisha hilo sasa hivi. Tafadhali jaribu tena.</string>
+    <string name="quota_checkout_no_purchases">Hakuna usajili unaofanya kazi wa Google Play uliopatikana kwa akaunti hii.</string>
+    <string name="quota_checkout_pending">Ununuzi wako wa Google Play unasubiri uthibitisho.</string>
+    <string name="quota_paused_subtle_chip">Uzamishaji umesitishwa</string>
+    <string name="quota_settings_unlimited_title">Uzamishaji usio na kikomo</string>
+    <string name="quota_settings_active">Inatumika</string>
+    <string name="quota_trend_prompt_title">Unafurahia uzamishaji wako wa kila siku?</string>
+    <string name="quota_trend_prompt_body">Unaweza kuendelea kuzungumza bure milele, au kufungua uzamishaji wa kila siku usio na kikomo kwenye gumzo, picha na kurasa kwa mpango mmoja wa mwaka.</string>
+    <string name="quota_trend_see_unlimited">Ona usio na kikomo</string>
+    <string name="quota_trend_dont_ask_again">Usiulize tena</string>
 </resources>

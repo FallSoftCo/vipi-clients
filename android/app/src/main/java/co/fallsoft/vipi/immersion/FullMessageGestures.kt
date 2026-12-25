@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.TranscriptActions
 import co.fallsoft.vipi.chat.transcriptSwipes
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
 import co.fallsoft.vipi.ui.VipiHaptics
 
 /**
@@ -36,11 +37,15 @@ import co.fallsoft.vipi.ui.VipiHaptics
 internal class FullMessageGestures {
     val actions = TranscriptActions()
     var mode by mutableStateOf(ImmersionMode.NEW_WORD)
+    var onExemptGesture: ((ImmersionInteractionEvent) -> Unit)? = null
     var reveals by mutableIntStateOf(0)
         private set
 
     fun showOriginal(byTouch: Boolean) {
-        if (!meaning && hasVisibleTranslation) reveals++
+        if (!meaning && hasVisibleTranslation) {
+            reveals++
+            onExemptGesture?.invoke(ImmersionInteractionEvent.HOLD_TO_REVEAL_NATIVE)
+        }
         if (byTouch) held = true else accessibilityMeaning = true
     }
 
@@ -185,6 +190,7 @@ internal class FullMessageGestures {
     fun toggleScript() {
         if (canSwitchScript) {
             nativeScript = !nativeScript
+            onExemptGesture?.invoke(ImmersionInteractionEvent.SCRIPT_ROMANIZATION_TOGGLE)
         }
     }
 }

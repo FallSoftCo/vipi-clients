@@ -169,24 +169,33 @@ internal class ServerClock(
     fun effectiveServerNowMs(
         localWallMs: Long = wallClockMs(),
         monoMs: Long = monoClockMs(),
-    ): Long {
+    ): Long = anchoredServerNowMs(localWallMs, monoMs) ?: localWallMs
+
+    /**
+     * Returns the monotonic server-anchored epoch milliseconds ONLY when a trusted HTTPS server
+     * sample is currently anchored and wall drift stays within bounds; otherwise `null`.
+     */
+    fun anchoredServerNowMs(
+        localWallMs: Long = wallClockMs(),
+        monoMs: Long = monoClockMs(),
+    ): Long? {
         synchronized(lock) {
-            val anchor = anchorServerNowMs ?: return localWallMs
+            val anchor = anchorServerNowMs ?: return null
             if (monoMs < monoAtSyncMs) {
                 clearLocked()
-                return localWallMs
+                return null
             }
             val monoDelta =
                 subtractChecked(monoMs, monoAtSyncMs)
                     ?: run {
                         clearLocked()
-                        return localWallMs
+                        return null
                     }
             val wallDelta =
                 subtractChecked(localWallMs, wallAtSyncMs)
                     ?: run {
                         clearLocked()
-                        return localWallMs
+                        return null
                     }
             val drift =
                 if (wallDelta >= monoDelta) {
@@ -196,11 +205,11 @@ internal class ServerClock(
                 }
             if (drift == null || drift > MAX_WALL_JUMP_MS) {
                 clearLocked()
-                return localWallMs
+                return null
             }
             if (anchor > Long.MAX_VALUE - monoDelta) {
                 clearLocked()
-                return localWallMs
+                return null
             }
             return anchor + monoDelta
         }

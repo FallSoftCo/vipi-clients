@@ -1657,4 +1657,26 @@
     <string name="etiquette_time_picker_done">Fine</string>
     <string name="etiquette_settings_urgent_knock">Consenti avvisi urgenti dai VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">Disattivato per impostazione predefinita. Consente ai contatti segnati come VIP di suonare durante le ore silenziose con un intervallo di attesa.</string>
+    <string name="quota_checkout_title">Immersione illimitata</string>
+    <string name="quota_checkout_subtitle">Continua a tradurre nuovi messaggi, testi nelle foto e pagine web senza interruzioni quando vuoi.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / anno</string>
+    <string name="quota_checkout_monthly_equiv_line">Circa %1$s / mese</string>
+    <string name="quota_checkout_billed_annually_note">Addebito annuale tramite Google Play. Puoi annullare in qualsiasi momento.</string>
+    <string name="quota_checkout_price_unavailable_title">Immersione annuale illimitata</string>
+    <string name="quota_checkout_price_unavailable_detail">Impossibile caricare il prezzo dallo store in questo momento. Controlla la connessione a Google Play e riprova.</string>
+    <string name="quota_checkout_free_features_note">Tutte le chat, chiamate vocali, etichetta, spiegazioni grammaticali, suoni personalizzati e backup restano gratis per sempre.</string>
+    <string name="quota_checkout_cta_with_price">Continua · %1$s / anno</string>
+    <string name="quota_checkout_cta_fallback">Riprova a caricare il prezzo</string>
+    <string name="quota_checkout_restore">Ripristina</string>
+    <string name="quota_checkout_store_unavailable">La fatturazione di Google Play non è disponibile su questo dispositivo al momento.</string>
+    <string name="quota_checkout_retry_notice">Non siamo riusciti a completare l’operazione ora. Riprova.</string>
+    <string name="quota_checkout_no_purchases">Nessun abbonamento Google Play attivo trovato per questo account.</string>
+    <string name="quota_checkout_pending">Il tuo acquisto su Google Play è in attesa di conferma.</string>
+    <string name="quota_paused_subtle_chip">Immersione in pausa</string>
+    <string name="quota_settings_unlimited_title">Immersione illimitata</string>
+    <string name="quota_settings_active">Attiva</string>
+    <string name="quota_trend_prompt_title">Ti piace la tua immersione quotidiana?</string>
+    <string name="quota_trend_prompt_body">Puoi continuare a chattare gratis per sempre, oppure sbloccare l’immersione quotidiana illimitata su chat, foto e pagine con un unico piano annuale.</string>
+    <string name="quota_trend_see_unlimited">Vedi illimitata</string>
+    <string name="quota_trend_dont_ask_again">Non chiedere più</string>
 </resources>
