@@ -216,12 +216,86 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_scarf_knit(s: SpeciesSpec) -> SpeciesFit:
+    """#32 Ribbed Knit Scarf — layered neck wrap, draped striped tail & tassels (0 strokes, 36 fits!)."""
+    cx = 128.0
+    ny = s.neck_y + 1.0
+    nw = s.neck_hw + (10.0 if s.species_id in ("atlantic_puffin", "octopus") else 11.0)
+    # Soft cast shadow beneath collar ring onto chest
+    collar_sh = (
+        f"{move(cx - nw * 0.90, ny + 18.0)} {quad(cx, ny + 29.0, cx + nw * 0.90, ny + 18.0)} "
+        f"{quad(cx, ny + 21.5, cx - nw * 0.90, ny + 18.0)} Z"
+    )
+    # Draped hanging tail on viewer's right chest + subtle soft drop shadow
+    t_x0, t_x1 = cx + nw * 0.04, cx + nw * 0.48
+    def tail_shape(dx: float = 0.0, dy: float = 0.0) -> str:
+        return (
+            f"{move(t_x0 + dx, ny + 10.0 + dy)} "
+            f"{cubic(cx + nw * 0.14 + dx, ny + 26.0 + dy, cx + nw * 0.18 + dx, ny + 41.0 + dy, cx + nw * 0.10 + dx, ny + 55.0 + dy)} "
+            f"{line(cx + nw * 0.50 + dx, ny + 54.0 + dy)} "
+            f"{cubic(cx + nw * 0.58 + dx, ny + 41.0 + dy, cx + nw * 0.50 + dx, ny + 25.0 + dy, t_x1 - 2.0 + dx, ny + 9.0 + dy)} Z"
+        )
+    # Heritage twin woven stripes near hem + subtle vertical knit rib relief on tail
+    stripe_d = (
+        f"{move(cx + nw * 0.13, ny + 42.2)} {line(cx + nw * 0.52, ny + 41.2)} "
+        f"{line(cx + nw * 0.51, ny + 45.8)} {line(cx + nw * 0.12, ny + 46.8)} Z "
+        f"{move(cx + nw * 0.14, ny + 37.0)} {line(cx + nw * 0.52, ny + 36.0)} "
+        f"{line(cx + nw * 0.52, ny + 38.6)} {line(cx + nw * 0.13, ny + 39.6)} Z"
+    )
+    tail_hi = (
+        f"{move(cx + nw * 0.18, ny + 16.0)} {line(cx + nw * 0.25, ny + 16.0)} "
+        f"{quad(cx + nw * 0.29, ny + 32.0, cx + nw * 0.22, ny + 52.0)} "
+        f"{line(cx + nw * 0.16, ny + 52.0)} {quad(cx + nw * 0.22, ny + 32.0, cx + nw * 0.18, ny + 16.0)} Z"
+    )
+    # 5 sculpted filled fringe tassels dangling beneath hem (0 strokes!)
+    tassels_d = " ".join(
+        f"{move(cx + nw * (0.11 + i * 0.088) - 1.0, ny + 53.6)} "
+        f"{line(cx + nw * (0.11 + i * 0.088) + 1.1, ny + 53.4)} "
+        f"{line(cx + nw * (0.095 + i * 0.088) + 1.1, ny + 62.0)} "
+        f"{line(cx + nw * (0.095 + i * 0.088) - 1.0, ny + 62.2)} Z"
+        for i in range(5)
+    )
+    # Chunky wrapped knit neck collar hugging skull base + layered diagonal fold troughs
+    ring_d = (
+        f"{move(cx - nw, ny)} "
+        f"{cubic(cx - nw - 3.0, ny + 14.0, cx - 14.0, ny + 22.5, cx, ny + 22.5)} "
+        f"{cubic(cx + 14.0, ny + 22.5, cx + nw + 3.0, ny + 14.0, cx + nw, ny)} "
+        f"{quad(cx, ny + 7.5, cx - nw, ny)} Z"
+    )
+    ribs_d = " ".join(
+        f"{move(cx + ox - 1.2, ny + 7.6)} {quad(cx + ox + 1.5, ny + 13.4, cx + ox - 2.4, ny + 19.4)} "
+        f"{line(cx + ox - 0.1, ny + 19.8)} {quad(cx + ox + 3.8, ny + 13.4, cx + ox + 1.1, ny + 7.6)} Z"
+        for ox in (-nw * 0.62, -nw * 0.30, nw * 0.04, nw * 0.36, nw * 0.64)
+    )
+    chin_fold = (
+        f"{move(cx - nw + 1.5, ny + 1.6)} {quad(cx, ny + 8.5, cx + nw - 1.5, ny + 1.6)} "
+        f"{quad(cx, ny + 12.2, cx - nw + 1.5, ny + 1.6)} Z"
+    )
+    ring_hi = (
+        f"{move(cx - nw * 0.78, ny + 6.4)} {quad(cx - nw * 0.25, ny + 11.4, cx + nw * 0.22, ny + 10.8)} "
+        f"{quad(cx - nw * 0.25, ny + 13.8, cx - nw * 0.74, ny + 9.4)} Z"
+    )
+    return SpeciesFit(paths=[
+        Prim(d=collar_sh, fill="#2E1C28", opacity=0.16),
+        Prim(d=tail_shape(2.2, 2.8), fill="#2E1C28", opacity=0.16),
+        Prim(d=tassels_d, fill="accent_secondary"),
+        Prim(d=tail_shape(), grad=lin_grad(t_x0, ny + 8.0, t_x1, ny + 55.0, "accent_primary:+0.20", "accent_primary", "accent_primary:-0.22")),
+        Prim(d=stripe_d, fill="accent_secondary"),
+        Prim(d=tail_hi, fill=CREAM_HI, opacity=0.18),
+        Prim(d=ring_d, grad=lin_grad(cx - nw, ny, cx + nw, ny + 22.0, "accent_primary:+0.26", "accent_primary", "accent_primary:-0.20")),
+        Prim(d=chin_fold, fill="#2E1C28", opacity=0.14),
+        Prim(d=ribs_d, fill="accent_primary:-0.30", opacity=0.34),
+        Prim(d=ring_hi, fill=CREAM_HI, opacity=0.22),
+    ])
+
+
 def build_wave5_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
         ("glasses_round", "Round Brass Glasses", "glasses", "glasses", (128, 114), fit_glasses_round, []),
         ("beanie_knit", "Knit Cuffed Beanie", "headwear", "headwear", (128, 72), fit_beanie_knit, ["crop_top_hair"]),
         ("beret_guava", "Guava Wool Beret", "headwear", "headwear", (128, 72), fit_beret_guava, ["crop_top_hair"]),
+        ("scarf_knit", "Ribbed Knit Scarf", "scarf", "scarf", (128, 158), fit_scarf_knit, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
