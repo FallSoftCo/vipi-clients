@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render007Manly() {
+        renderNamed(
+            id = "au/sydney/manly/beachfront",
+            outName = "biome_007_manly_master_proof.png",
+            title = "007 · Australia · Sydney · Manly Beachfront",
+            friendsSpec =
+                "capybara:0.24:22:62:true,corgi:0.54:20:60:true,red_fox:0.82:22:62:false",
+            cropsSpec =
+                "gh:560:80:1040:440:Crop A · Harbour Bridge & Opera,twi:20:140:640:500:Crop B · Boatshed & Surf Shop,gh:1480:110:700:460:Crop C · Lighthouse & Headland,twi:720:320:860:420:Crop D · Pier Pilings & Reflections",
+        )
+    }
+
+    @Test
     fun render006Gion() {
         renderNamed(
             id = "jp/kyoto/higashiyama/gion",

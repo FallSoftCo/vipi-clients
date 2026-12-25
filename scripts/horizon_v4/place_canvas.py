@@ -89,6 +89,7 @@ class PlaceSceneCanvas:
         a: float = 1.0,
         rx: float = 0.0,
     ) -> None:
+        assert not isinstance(fill, dict), "Pass grad=... keyword argument instead of positional dict"
         p: dict[str, Any] = {"t": "r", "x": _r(x), "y": _r(y), "w": _r(w), "h": _r(h)}
         if rx > 0.0:
             p["rx"] = _r(rx)
@@ -111,6 +112,7 @@ class PlaceSceneCanvas:
         grad: dict[str, Any] | None = None,
         a: float = 1.0,
     ) -> None:
+        assert not isinstance(fill, dict), "Pass grad=... keyword argument instead of positional dict"
         p: dict[str, Any] = {"t": "e", "cx": _r(cx), "cy": _r(cy), "rx": _r(rx), "ry": _r(ry)}
         if grad is not None:
             p["g"] = grad

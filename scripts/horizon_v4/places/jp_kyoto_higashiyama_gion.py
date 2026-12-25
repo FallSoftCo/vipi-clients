@@ -143,7 +143,7 @@ def _toro_stone_lantern(c: PlaceSceneCanvas, cx: float, by: float) -> None:
     c.ellipse("near_street", cx, by - 51, 3.0, 3.6, "#9A968E")
     # Blue-Hour glowing firebox + warm stone rim!
     c.glow_halo(cx, by - 34, 26, "#FFE6A8", "#E88A38", 0.56)
-    c.rect("lit_night", cx - 4.2, by - 38, 8.4, 8.0, rad_grad(cx, by - 34, 6, "#FFF8D0", "#F4A642", 0.98, 0.88), rx=0.4)
+    c.rect("lit_night", cx - 4.2, by - 38, 8.4, 8.0, grad=rad_grad(cx, by - 34, 6, "#FFF8D0", "#F4A642", 0.98, 0.88), rx=0.4)
     c.rect("lit_night", cx - 0.5, by - 38, 1.0, 8.0, "#4E4640", a=0.78)
     c.ellipse("lit_night", cx, by + 4, 34, 9.0, grad=rad_grad(cx, by + 4, 34, "#FFE096", "#E88838", 0.34, 0.0))
 
@@ -318,7 +318,7 @@ def _draw_machiya_teahouses(c: PlaceSceneCanvas) -> None:
         wh = 24.0
         c.rect("mid_architecture", wx - 2, wy - 2, ww + 4, wh + 4, "#2A1E1A", rx=0.8)
         c.rect("mid_architecture", wx, wy, ww, wh, "#DFC89E", a=0.82)
-        c.rect("lit_night", wx, wy, ww, wh, rad_grad(wx + ww * 0.5, wy + wh * 0.5, ww * 0.65, "#FFF4C8", "#E69B40", 0.96, 0.84))
+        c.rect("lit_night", wx, wy, ww, wh, grad=rad_grad(wx + ww * 0.5, wy + wh * 0.5, ww * 0.65, "#FFF4C8", "#E69B40", 0.96, 0.84))
         # Subtle warm interior pendant / silhouette inside alternate glowing shoji screens!
         if idx in (1, 4):
             c.rect("lit_night", wx + ww * 0.5 - 0.5, wy, 1.0, 6.0, "#4E3426", a=0.45)
@@ -337,7 +337,7 @@ def _draw_machiya_teahouses(c: PlaceSceneCanvas) -> None:
             c.rect("lit_night", wx, ly, ww, 1.0, "#36251F", a=0.84)
         # Ground-floor fine vertical wooden koshi latticework + split noren curtain!
         c.rect("mid_architecture", mx + 6, gy - 40, mw - 12, 40, "#241916")
-        c.rect("lit_night", mx + 10, gy - 38, mw - 20, 36, rad_grad(mx + mw * 0.5, gy - 20, mw * 0.45, "#FFE8A8", "#C8722C", 0.90, 0.55))
+        c.rect("lit_night", mx + 10, gy - 38, mw - 20, 36, grad=rad_grad(mx + mw * 0.5, gy - 20, mw * 0.45, "#FFE8A8", "#C8722C", 0.90, 0.55))
         for kx in range(int(mx + 10), int(mx + mw - 10), 4):
             c.rect("mid_architecture", kx, gy - 40, 1.3, 40, "#4B352A")
             c.rect("lit_night", kx, gy - 40, 1.3, 40, "#4B352A", a=0.76)

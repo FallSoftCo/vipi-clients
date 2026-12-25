@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from horizon_v4.places.au_sydney_manly_beachfront import build_manly
 from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrunnen
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
 from horizon_v4.places.ma_marrakech_medina_jemaa import build_marrakech
@@ -19,4 +20,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_lauterbrunnen,
     build_marrakech,
     build_gion,
+    build_manly,
 ]
