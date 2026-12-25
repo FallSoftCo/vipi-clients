@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render026Cambridge() {
+        renderNamed(
+            id = "us/boston/cambridge",
+            outName = "biome_026_cambridge_master_proof.png",
+            title = "026 · United States · Boston · Cambridge",
+            friendsSpec =
+                "barn_owl:0.24:18:62:true,red_fox:0.52:18:62:true,tuxedo_cat:0.84:18:60:false",
+            cropsSpec =
+                "gh:720:20:480:460:Crop A · Cupola & Georgian Hall,twi:460:220:540:440:Crop B · Yard Gate & Brick Walk,gh:1420:100:480:480:Crop C · Brattle St. Bookshop,twi:1260:260:600:420:Crop D · Bike Rack & Autumn Maples",
+        )
+    }
+
+    @Test
     fun render025BeaconHill() {
         renderNamed(
             id = "us/boston/beacon_hill",

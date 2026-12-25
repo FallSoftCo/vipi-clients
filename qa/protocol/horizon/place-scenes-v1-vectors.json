@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11669.3,
-    "canonical_json_sha256": "7d518e19f38e9b957daf9bc60f0cc798b622cded699ae27df499ea5e3acbf134",
-    "gzip_bytes": 291732,
+    "avg_bytes_per_scene_gz": 11545.4,
+    "canonical_json_sha256": "91e9991eddab2564b316a199cbd20db28684ad68621b366ffdce9917ef5d44af",
+    "gzip_bytes": 300180,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1837097,
-    "scene_count": 25
+    "raw_json_bytes": 1887864,
+    "scene_count": 26
   },
   "scenes": [
     {
@@ -393,6 +393,21 @@
       },
       "name": "Beacon Hill",
       "total_primitives": 1094
+    },
+    {
+      "id": "us/boston/cambridge",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 55,
+        "lit_night": 113,
+        "mid_architecture": 316,
+        "mid_landmark": 27,
+        "mid_water": 0,
+        "near_street": 101,
+        "sky_haze": 9
+      },
+      "name": "Cambridge",
+      "total_primitives": 621
     }
   ]
 }
