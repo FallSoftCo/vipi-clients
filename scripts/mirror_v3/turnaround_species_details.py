@@ -28,6 +28,12 @@ def add_3q_head_details(s: SpeciesSpec, cx: float, ht: float, h_prims: list[Prim
         # Soft sunlit forehead sheen & subtle chin warmth on velvet eucalyptus fur!
         h_prims.append(Prim(d=ellipse_d(cx - 2, ht + 16, 22.0, 9.0), fill="fur_primary:+0.20", opacity=0.28))
         h_prims.append(Prim(d=ellipse_d(cx + 12, s.chin_y - 3.5, 16.0, 3.2), fill="#333738", opacity=0.14))
+    elif sid == "corgi":
+        # Signature cream Corgi forehead stripe (blaze) flowing cleanly toward beret!
+        h_prims.append(Prim(
+            d=f"{move(cx + 12, ht + 14)} {quad(cx + 16, s.eye_y - 6, cx + 19, s.nose_y - 4)} {quad(cx + 10, s.nose_y - 2, cx + 4, s.nose_y - 6)} {quad(cx + 7, s.eye_y - 6, cx + 12, ht + 14)} Z",
+            fill=s.fur_secondary,
+        ))
 
 
 def build_3q_eyes_override(s: SpeciesSpec, near_ex: float, far_ex: float, ey: float) -> list[Prim] | None:
@@ -54,6 +60,12 @@ def build_profile_tail_parts(s: SpeciesSpec) -> list[Prim] | None:
             tp.append(Prim(d=ellipse_d(ox, oy, 4.8, 3.6), fill="#59535C", opacity=0.72))
         tp.append(Prim(d=ellipse_d(73, 155, 3.2, 2.5), fill="#4E4852", opacity=0.78))
         return tp
+    if sid == "corgi":
+        # Cute plush cream corgi bun-puff nub tail!
+        return [Prim(
+            d=ellipse_d(98.0, 228.0, 11.5, 10.5),
+            grad=rad_grad(95.0, 225.0, 13.0, (0.0, "#FFFFFF", 1.0), (0.72, s.fur_secondary, 1.0), (1.0, "#DFCEB8", 1.0)),
+        )]
     return None
 
 
@@ -72,6 +84,17 @@ def add_profile_head_details(s: SpeciesSpec, ht: float, hp: list[Prim]) -> None:
         hp.append(Prim(d=ellipse_d(118, ht + 18, 22.0, 9.0), fill="fur_primary:+0.20", opacity=0.28))
         hp.append(Prim(d=ellipse_d(131, s.eye_y + 15.5, 8.8, 5.2), grad=rad_grad(131, s.eye_y + 15.5, 9.6, (0.0, "#E08D8A", 0.36), (1.0, "#E8B0AD", 0.0))))
         hp.append(Prim(d=ellipse_d(146, s.chin_y - 3.2, 14.5, 3.0), fill="#333738", opacity=0.14))
+    elif sid == "corgi":
+        # Arched cream corgi cheek/muzzle blaze + iconic forehead stripe + blush!
+        hp.append(Prim(
+            d=f"{move(124, s.eye_y + 11)} {cubic(138, s.eye_y + 7, 154, s.nose_y - 10, 168, s.nose_y - 1)} {cubic(170, s.nose_y + 12, 162, s.chin_y - 1, 144, s.chin_y - 1)} {cubic(128, s.chin_y - 1, 116, s.chin_y - 7, 124, s.eye_y + 11)} Z",
+            grad=lin_grad(120, s.eye_y + 9, 169, s.chin_y, "#FFFDF8", s.fur_secondary, "#E5D5BE"),
+        ))
+        hp.append(Prim(
+            d=f"{move(144, ht + 16)} {quad(152, s.eye_y - 4, 158, s.nose_y - 4)} {quad(148, s.nose_y - 4, 142, s.nose_y - 8)} {quad(141, s.eye_y - 4, 144, ht + 16)} Z",
+            fill=s.fur_secondary, opacity=0.92,
+        ))
+        hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
 
 
 def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
@@ -113,6 +136,9 @@ def add_back_head_details(s: SpeciesSpec, cx: float, bh_prims: list[Prim]) -> No
     elif sid == "koala":
         bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 19, s.head_rx_cheek * 0.44, 10.5), fill="fur_primary:+0.20", opacity=0.28))
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.60, 5.2), fill="#333738", opacity=0.16))
+    elif sid == "corgi":
+        bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, s.head_rx_cheek * 0.44, 10.0), fill="fur_primary:+0.18", opacity=0.26))
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.60, 5.2), fill="#6D4420", opacity=0.14))
 
 
 def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
@@ -129,4 +155,11 @@ def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
         for ox, oy, rx_r, ry_r in ((18, -18, 4.4, 3.3), (30, -34, 4.8, 3.5), (34, -50, 4.2, 3.2), (32, -64, 3.5, 2.6)):
             tp.append(Prim(d=ellipse_d(cx + ox, ty_b + oy, rx_r, ry_r), fill="#59535C", opacity=0.72))
         return tp
+    if sid == "corgi":
+        # HERO foreground fluffy cream corgi bun-puff tail!
+        ty_b = s.hip_y + 4.0
+        return [
+            Prim(d=ellipse_d(cx, ty_b, 13.0, 11.5), grad=rad_grad(cx - 3.5, ty_b - 3.5, 14.5, (0.0, "#FFFFFF", 1.0), (0.72, s.fur_secondary, 1.0), (1.0, "#DFCEB8", 1.0))),
+            Prim(d=ellipse_d(cx, ty_b + 11.0, 10.5, 2.8), fill="#5A391C", opacity=0.14),
+        ]
     return None

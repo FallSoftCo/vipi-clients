@@ -22,7 +22,7 @@ from .turnaround_species_details import (
     build_profile_tail_parts,
 )
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala", "corgi")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -908,6 +908,11 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
                 tip_x = bx + side * 6.0
                 tip_y = by - h - 8.0
                 ep = [Prim(d=f"{move(bx - side * w * 0.48, by + 10)} {cubic(bx - side * w * 0.42, by - h * 0.50, tip_x - side * 4, tip_y + 4, tip_x, tip_y)} {cubic(tip_x + side * 5, tip_y + 8, bx + side * w * 0.58, by - h * 0.42, bx + side * w * 0.52, by + 10)} Z", fill="fur_primary:-0.10")]
+            elif s.ear_style == "corgi_wide":
+                # Symmetric giant wide pointed rear Corgi radar ears (mirror-safe!)
+                tip_x = bx + side * 11.0
+                tip_y = by - h - 8.0
+                ep = [Prim(d=f"{move(bx - side * w * 0.54, by + 12)} {cubic(bx - side * w * 0.48, by - h * 0.52, tip_x - side * 5, tip_y + 4, tip_x, tip_y)} {cubic(tip_x + side * 6, tip_y + 8, bx + side * w * 0.64, by - h * 0.36, bx + side * w * 0.58, by + 12)} Z", grad=lin_grad(bx - w, by - h, bx + w, by + 8, "fur_primary:+0.14", "fur_primary:-0.14"))]
             elif s.ear_style == "rabbit_tall":
                 # Symmetric tall rounded rear bunny ears (mirror-safe for side = -1 & +1!)
                 ep = [Prim(d=tilted_ellipse_d(bx + side * 3.0, by - h * 0.46, w * 0.50, h * 0.54, side * 11), grad=lin_grad(bx - w, by - h, bx + w, by + 6, "fur_primary:+0.10", "fur_primary:-0.12"))]
