@@ -92,23 +92,73 @@ def _village_church() -> dict[str, Any]:
 
 def _eastern_temple() -> dict[str, Any]:
     b = BuildingCanvas("eastern_temple", "Temple", "sacred", ["rural", "suburban"], "JP", "park")
-    # Two-tier sweeping terracotta-and-gilded upturned eaves
-    b.path("M42,68Q100,26,158,68Q126,62,100,62Q74,62,42,68Z", grad=lin_grad(42, 28, 158, 68, "#C86246", "#8C3E2C"))
-    b.rect(72, 34, 56, 4.5, "#D9AE54", rx=2.0)
-    b.rect(58, 66, 84, 26, lit("#D4503E"))
-    b.path("M20,104Q100,72,180,104Q140,98,100,98Q60,98,20,104Z", grad=lin_grad(20, 74, 180, 104, "#D46E4E", "#8A3A28"))
-    b.eaves_shadow(38, 104, 124, 7)
-    # Stone platform + vermilion lacquered columns
-    b.rect(34, 154, 132, 18, "#C4B8AA", rx=2.0)
-    for cx in (44, 70, 100, 130, 156):
-        b.rect(cx - 3.5, 102, 7.0, 54, "#C24634")
-    # Warm glowing inner sanctum with gilded lintel accent
-    b.rect(74, 114, 52, 40, "#462A28", rx=2.0)
-    b.rect(78, 118, 44, 36, grad=lin_grad(78, 118, 78, 154, "#FFE9A2", "#E68E3E"), a=0.84, is_lit=True)
-    b.rect(70, 112, 60, 4.2, "#D9AE54", rx=1.2)
-    b.chochin_lantern(57, 118, 8.0, 13.0)
-    b.chochin_lantern(143, 118, 8.0, 13.0)
-    b.foliage(22, 154, 14, 16, "#385842", "#588256", "#8EB47A")
+    # Upper sweeping glazed terracotta upturned roof with fluted ribs & golden ridge chiwen finials
+    b.rect(70, 31.0, 60, 4.4, "#D9AE54", rx=1.4)
+    b.poly([(64, 34), (72, 27), (76, 35)], "#E8C268")
+    b.poly([(136, 34), (128, 27), (124, 35)], "#E8C268")
+    b.path("M36,68Q70,56,74,35L126,35Q130,56,164,68Q126,61,100,61Q74,61,36,68Z",
+           grad=lin_grad(36, 35, 164, 68, "#D46646", "#8A3628"))
+    for i in range(9):
+        t = i / 8.0
+        b.beam(78 + t * 44, 37.0, 56 + t * 88, 61.4, 1.3, "#6E2A20", a=0.45)
+    # Upper vermilion clerestory tier with exposed wooden dougong bracket blocks
+    b.rect(58, 61, 84, 21, "#CE4B38")
+    b.rect(58, 61, 84, 4.2, "#462822")
+    for bx in range(62, 138, 10):
+        b.rect(bx, 64.6, 4.2, 3.6, "#DFB868", rx=0.4)
+    for wx in (68, 92, 116):
+        b.rect(wx, 69.6, 16, 8.6, "#3C2420")
+        b.rect(wx + 1.0, 70.6, 14, 6.6, "#FFE69C", a=0.72, is_lit=True)
+        for is_l in (False, True):
+            b.rect(wx + 7.5, 69.6, 1.0, 8.6, "#3C2420", is_lit=is_l)
+    # Lower grand sweeping upturned glazed roof
+    b.path("M16,104Q60,88,62,79L138,79Q140,88,184,104Q140,96,100,96Q60,96,16,104Z",
+           grad=lin_grad(16, 79, 184, 104, "#DE724E", "#8A3828"))
+    for i in range(11):
+        t = i / 10.0
+        b.beam(68 + t * 64, 81.2, 42 + t * 116, 97.4, 1.5, "#6E2A20", a=0.42)
+    b.eaves_shadow(34, 98, 132, 7)
+    # Exposed warm cedar rafter tails under main eaves
+    b.rect(34, 96.4, 132, 3.4, "#5A3024")
+    for rx in range(38, 164, 7):
+        b.rect(rx, 97.0, 2.8, 2.4, "#D9B05C", rx=0.4)
+    # Shaded deep inner sanctuary gallery wall & carved stone foundation terrace
+    b.rect(40, 100, 120, 56, "#4A2A26")
+    b.rect(30, 156, 140, 16, "#BFB4A4", rx=0.8)
+    b.rect(29, 155, 142, 2.2, "#EFE6DA", a=0.75)
+    # Central stone entrance stairway with low side curbs
+    b.rect(80, 156, 40, 16, "#D8CEC0")
+    for sy in (159.5, 163.5, 167.5):
+        b.rect(80, sy, 40, 1.2, "#8C8278", a=0.55)
+    # Vermilion lacquered temple columns seated on granite bases
+    for cx in (46, 70, 130, 154):
+        b.rect(cx - 3.2, 99.6, 6.4, 56.4, grad=lin_grad(cx - 3.2, 100, cx + 3.2, 100, "#E45842", "#9A3026"))
+        b.rect(cx - 4.2, 153.4, 8.4, 2.8, "#D4CCC0", rx=0.5)
+    # Glowing inner sanctum lattice screen doors (behind crisp dark muntins!)
+    b.rect(74, 114, 52, 42, "#38201E")
+    b.rect(76.4, 116.4, 47.2, 39.6, grad=lin_grad(76, 116, 76, 156, "#FFF0B8", "#E68E3E"), a=0.86, is_lit=True)
+    for is_l in (False, True):
+        for mx in (88, 100, 112):
+            b.rect(mx - 0.7, 116.4, 1.4, 39.6, "#3C221E", a=0.88, is_lit=is_l)
+        for my in (128, 142):
+            b.rect(76.4, my, 47.2, 1.2, "#3C221E", a=0.82, is_lit=is_l)
+    # Gilded temple lintel & black-and-gold lacquer sanctuary name plaque
+    b.rect(70, 111.4, 60, 3.8, "#D9AE54", rx=0.8)
+    b.rect(91, 102.6, 18, 10.6, "#241E22", rx=1.0)
+    b.rect(92.4, 104.0, 15.2, 7.8, "#E4C068", rx=0.6)
+    b.rect(94.0, 105.4, 12.0, 5.0, "#241E22", rx=0.4)
+    # Twin glowing chochin silk lanterns flanking central columns
+    b.chochin_lantern(58, 118, 8.2, 13.4)
+    b.chochin_lantern(142, 118, 8.2, 13.4)
+    # Grounded bronze incense burner (koro) with gentle wisps on stone terrace
+    b.rect(95.5, 149.4, 9.0, 6.2, "#5E544E", rx=1.2)
+    b.rect(94.5, 148.0, 11.0, 1.8, "#B89A58", rx=0.5)
+    b.steam(100.0, 147.0, 0.55)
+    # Rooted crimson maple & emerald temple pine framing outer terrace
+    b.rect(18.6, 148, 3.0, 24, "#432E26")
+    b.foliage(20, 143, 13, 12, "#2D4C38", "#4F784E", "#88B074", seed=43)
+    b.rect(178.6, 150, 2.8, 22, "#432E26")
+    b.foliage(180, 145, 12, 11, "#8C3C36", "#BE5A44", "#E68E62", seed=46)
     return b.to_dict()
 
 
