@@ -689,8 +689,10 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         let immersion = await makeImmersion(vault: vault, coordinator: coordinator)
         let id101 = immersion.identity(messageID: "msg-101", text: "One hundred and one")
         let id102 = immersion.identity(messageID: "msg-102", text: "One hundred and two")
-        XCTAssertNil(await immersion.translatedMessage(for: id101))
-        XCTAssertNil(await immersion.translatedMessage(for: id102))
+        let paused101 = await immersion.translatedMessage(for: id101)
+        let paused102 = await immersion.translatedMessage(for: id102)
+        XCTAssertNil(paused101)
+        XCTAssertNil(paused102)
         XCTAssertEqual(immersion.phase(for: id101), .quotaPaused)
         XCTAssertEqual(immersion.phase(for: id102), .quotaPaused)
         XCTAssertFalse(coordinator.checkoutPresented)
@@ -722,7 +724,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         // Advance clock so seed-0 expires (used drops 100 -> 99): background render does NOT burn reopened slot
         clock.nowMs = baseMs + ImmersionQuotaPolicy.rollingWindowMs
         XCTAssertEqual(coordinator.normalizedUsedCount, 99)
-        XCTAssertNil(await immersion.translatedMessage(for: id102))
+        let reopenedBg102 = await immersion.translatedMessage(for: id102)
+        XCTAssertNil(reopenedBg102)
         XCTAssertEqual(coordinator.normalizedUsedCount, 99)
         XCTAssertEqual(immersion.phase(for: id102), .quotaPaused)
 
@@ -762,7 +765,7 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         let speech = SpeechPlayback()
         let image = makeSolidCGImage()
 
-        let makeSnap: (String) -> PhotoTextOcrSnapshot = { _ in
+        let makeSnap: @Sendable (String) -> PhotoTextOcrSnapshot = { _ in
             let blocks = (0..<3).map { idx in
                 let quad = OcrQuad.fromAxisAligned(
                     x1: 100,
@@ -847,7 +850,7 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
 
         // Dense menu photo (presentationMode == .sheet, 8 dense blocks) at 100/100 pauses cleanly,
         // does NOT set isSheetPresented (preventing UIKit dual-sheet collision), and opens checkout on .photoViewer
-        let makeDenseSheetSnap: (String) -> PhotoTextOcrSnapshot = { _ in
+        let makeDenseSheetSnap: @Sendable (String) -> PhotoTextOcrSnapshot = { _ in
             let blocks = (0..<8).map { idx in
                 let quad = OcrQuad.fromAxisAligned(
                     x1: 60,
@@ -1076,9 +1079,12 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         let id103 = immersion.identity(messageID: "paused-103", text: "Third paused")
         immersion.retainVisible(id101)
         immersion.retainVisible(id103)
-        XCTAssertNil(await immersion.translatedMessage(for: id101))
-        XCTAssertNil(await immersion.translatedMessage(for: id102))
-        XCTAssertNil(await immersion.translatedMessage(for: id103))
+        let p101 = await immersion.translatedMessage(for: id101)
+        let p102 = await immersion.translatedMessage(for: id102)
+        let p103 = await immersion.translatedMessage(for: id103)
+        XCTAssertNil(p101)
+        XCTAssertNil(p102)
+        XCTAssertNil(p103)
 
         // Tap paused-103 -> becomes lastTappedPausedItemId
         immersion.handleExplicitPausedTap(id103)
@@ -1086,7 +1092,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
 
         // Fail-closed: unverified JWS must neither unlock nor finish
         driver.setPurchaseOutcome(.unverified(productId: ImmersionQuotaPolicy.annualProductId))
-        XCTAssertFalse(await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs()))
+        let unverifiedOk = await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs())
+        XCTAssertFalse(unverifiedOk)
         XCTAssertFalse(coordinator.hasUnlimitedImmersion)
         XCTAssertTrue(driver.finishedTransactionIds.isEmpty)
 
@@ -1097,7 +1104,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             expiresAtMs: baseMs + 365 * 86_400_000
         )
         driver.setPurchaseOutcome(.verified(wrongAccountTx))
-        XCTAssertFalse(await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs()))
+        let wrongAccountOk = await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs())
+        XCTAssertFalse(wrongAccountOk)
         XCTAssertFalse(coordinator.hasUnlimitedImmersion)
         XCTAssertTrue(driver.finishedTransactionIds.isEmpty)
 
@@ -1109,7 +1117,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             expiresAtMs: baseMs + 365 * 86_400_000
         )
         driver.setPurchaseOutcome(.verified(consumableTx))
-        XCTAssertFalse(await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs()))
+        let consumableOk = await coordinator.purchaseAnnual(visiblePausedItemIds: immersion.visiblePausedMessageIDs())
+        XCTAssertFalse(consumableOk)
         XCTAssertFalse(coordinator.hasUnlimitedImmersion)
         XCTAssertTrue(driver.finishedTransactionIds.isEmpty)
 
@@ -1275,7 +1284,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             expiresAtMs: baseMs + 365 * 86_400_000
         )
         rejectDriver.setPurchaseOutcome(.verified(mismatchServerTx))
-        XCTAssertFalse(await rejectCoordinator.purchaseAnnual())
+        let mismatchOk = await rejectCoordinator.purchaseAnnual()
+        XCTAssertFalse(mismatchOk)
         XCTAssertFalse(rejectCoordinator.hasUnlimitedImmersion)
         XCTAssertNil(rejectCoordinator.entitlementCache.offlineSignedJws)
         XCTAssertTrue(rejectDriver.finishedTransactionIds.isEmpty)
@@ -1298,7 +1308,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             expiresAtMs: baseMs + 365 * 86_400_000
         )
         rejectDriver.setPurchaseOutcome(.verified(legitFollowUpTx))
-        XCTAssertTrue(await rejectCoordinator.purchaseAnnual())
+        let legitFollowUpOk = await rejectCoordinator.purchaseAnnual()
+        XCTAssertTrue(legitFollowUpOk)
         XCTAssertTrue(rejectCoordinator.hasUnlimitedImmersion)
         XCTAssertEqual(rejectDriver.finishedTransactionIds, ["tx-legit-after-409"])
         rejectCoordinator.closeSession()
@@ -1678,7 +1689,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
 
         // First: failed translation on slot #100 must release its in-flight reservation back to 99/100
         let fail100 = immersion.identity(messageID: "slot-100-fail", text: "Fails on device")
-        XCTAssertNil(await immersion.translatedMessage(for: fail100))
+        let fail100Result = await immersion.translatedMessage(for: fail100)
+        XCTAssertNil(fail100Result)
         XCTAssertEqual(immersion.phase(for: fail100), .failed)
         XCTAssertEqual(coordinator.normalizedUsedCount, 99)
 
