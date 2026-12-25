@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12591.3,
-    "canonical_json_sha256": "3e675950d1b44e6d6c992373fa2b4554d16f7d0ea2a8f084abca4fce9ae4027d",
-    "gzip_bytes": 239235,
+    "avg_bytes_per_scene_gz": 12455.6,
+    "canonical_json_sha256": "c97438bb99ba97828042d1cead26745dcc354c6084a9022d3391498ba70aabc5",
+    "gzip_bytes": 249113,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1534230,
-    "scene_count": 19
+    "raw_json_bytes": 1581713,
+    "scene_count": 20
   },
   "scenes": [
     {
@@ -303,6 +303,21 @@
       },
       "name": "Roma Norte",
       "total_primitives": 678
+    },
+    {
+      "id": "mx/oaxaca",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 124,
+        "lit_night": 42,
+        "mid_architecture": 149,
+        "mid_landmark": 130,
+        "mid_water": 0,
+        "near_street": 77,
+        "sky_haze": 9
+      },
+      "name": "Oaxaca",
+      "total_primitives": 536
     }
   ]
 }

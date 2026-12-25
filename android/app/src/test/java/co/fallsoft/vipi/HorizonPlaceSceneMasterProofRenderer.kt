@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render020Oaxaca() {
+        renderNamed(
+            id = "mx/oaxaca",
+            outName = "biome_020_oaxaca_master_proof.png",
+            title = "020 · Mexico · Oaxaca",
+            friendsSpec =
+                "axolotl:0.22:18:62:true,alpaca:0.50:18:64:true,fennec_fox:0.84:18:60:false",
+            cropsSpec =
+                "gh:660:40:600:500:Crop A · Santo Domingo & Domes,twi:20:140:560:500:Crop B · Gallery & Barro Negro,gh:1320:120:600:520:Crop C · Mezcaleria & Bougainvillea,twi:460:260:960:440:Crop D · Organ Cacti & Cantera Verde",
+        )
+    }
+
+    @Test
     fun render019RomaNorte() {
         renderNamed(
             id = "mx/cdmx/roma_norte",
