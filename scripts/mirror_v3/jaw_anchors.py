@@ -254,8 +254,69 @@ def validate_jaw_anchors() -> None:
             assert anc.lip_tip[1] < anc.chin_y, f"Profile lip_tip below chin {sid}"
 
 
+def _open_cavity(
+    x_back: float,
+    y_back: float,
+    x_front: float,
+    y_front: float,
+    open_h: float,
+    chin_y: float,
+    curve_bias: float = 0.0,
+) -> list[Prim]:
+    """Sculpted anatomical parted-jaw mouth cavity (ZERO floating dot!).
+
+    Layers:
+      1. Deep plum-wine mouth interior shape strictly clamped above `chin_y`
+      2. Warm guava-coral nested tongue crescent tucked at bottom inside cavity
+      3. Tapered upper-lip overhang contour shape along top seam
+    """
+    mx, my = (x_back + x_front) * 0.5, (y_back + y_front) * 0.5
+    h = max(3.6, min(open_h, chin_y - max(y_back, y_front) - 1.5))
+    y_bot = min(chin_y - 1.0, my + h)
+    y_top = my + curve_bias * 0.25
+    dx = x_front - x_back
+    cavity_d = (
+        f"{move(x_back, y_back)} "
+        f"{cubic(x_back + dx * 0.30, y_bot, x_back + dx * 0.78, y_bot - 0.5, x_front, y_front)} "
+        f"{quad(mx, y_top, x_back, y_back)} Z"
+    )
+    # Nested warm coral tongue resting cleanly on lower floor of mouth cavity
+    tx0 = x_back + dx * 0.22
+    tx1 = x_back + dx * 0.78
+    ty_base = min(chin_y - 1.2, y_bot - 0.4)
+    ty_arch = max(y_top + 1.4, ty_base - h * 0.52)
+    tongue_d = f"{move(tx0, ty_base - 0.6)} {quad((tx0 + tx1) * 0.5, ty_arch, tx1, ty_base - 0.8)} {quad((tx0 + tx1) * 0.5, ty_base + 0.3, tx0, ty_base - 0.6)} Z"
+    return [
+        Prim(d=cavity_d, fill="#5A2535"),
+        Prim(d=tongue_d, fill="#DC7674"),
+        Prim(d=f"{move(x_back, y_back)} {quad(mx, y_top, x_front, y_front)}", stroke=INK_LIGHT, sw=1.75),
+    ]
+
+
+def _surprised_parted_jaw(
+    x_back: float,
+    y_back: float,
+    x_front: float,
+    y_front: float,
+    chin_y: float,
+    is_conical: bool = False,
+) -> list[Prim]:
+    """Sculpted surprised 'oh' parted-jaw oval nested along the jaw seam (NO snout-tip dot!)."""
+    span = abs(x_front - x_back)
+    cx_m = x_back + (x_front - x_back) * (0.64 if not is_conical else 0.72)
+    rx = max(3.6, min(6.2, span * 0.24))
+    max_ry = max(3.2, min(5.8, (chin_y - max(y_back, y_front)) * 0.42))
+    cy_m = min(chin_y - max_ry - 1.5, (y_back + y_front) * 0.5 + max_ry * 0.48)
+    # Soft recessed lip border + deep plum-wine interior + tiny warm tongue glimpse
+    return [
+        Prim(d=ellipse_d(cx_m, cy_m, rx + 0.9, max_ry + 0.9), fill="#33202E", opacity=0.28),
+        Prim(d=ellipse_d(cx_m, cy_m, rx, max_ry), fill="#5A2535"),
+        Prim(d=ellipse_d(cx_m, cy_m + max_ry * 0.36, rx * 0.66, max_ry * 0.36), fill="#DC7674"),
+    ]
+
+
 def render_jaw_mouth(anchor: JawAnchor, expr: str = "calm_warm", angle: str = "front") -> list[Prim]:
-    """Render neutral or expressive mouth strictly anchored to `anchor`!"""
+    """Render shape-first neutral or expressive mouth strictly anchored to `anchor`!"""
     lx, ly = anchor.lip_tip
     hx, hy = anchor.jaw_hinge
     cy = anchor.chin_y
@@ -263,29 +324,24 @@ def render_jaw_mouth(anchor: JawAnchor, expr: str = "calm_warm", angle: str = "f
     sw = anchor.front_half_w
 
     # ------------------------------------------------------------
-    # RULE E: Birds — beak commissure split ONLY (zero floating mouth!)
+    # RULE E: Birds — sculpted two-plane mandible commissure wedge (zero strokes!)
     # ------------------------------------------------------------
     if st == "bird_beak_split":
         if angle == "front":
             if expr == "laughing_crinkle":
-                return [Prim(d=f"{move(128 - sw * 0.45, ly + 1.0)} {quad(128, min(cy, ly + 6.5), 128 + sw * 0.45, ly + 1.0)} Z", fill="#8C424E")]
+                return _open_cavity(128 - sw * 0.52, ly + 0.8, 128 + sw * 0.52, ly + 0.8, 6.2, cy)
             if expr == "surprised_oh":
-                return [Prim(d=ellipse_d(128, min(cy - 1.5, ly + 3.0), 2.8, 2.5), fill="#6E333E")]
+                return _surprised_parted_jaw(128 - 6.0, ly + 0.6, 128 + 6.0, ly + 0.6, cy)
             return []
-        # 3/4 R & Profile: true mandible split line from beak tip back to corner!
         mx, my = (lx + hx) * 0.5, (ly + hy) * 0.5 + anchor.ctrl_y_bias
         if expr == "laughing_crinkle":
-            drop = min(6.5, cy - my)
-            return [
-                Prim(d=f"{move(hx, hy)} {quad(mx, my + drop, lx - 1.0, ly + 1.5)} {quad(mx, my + 0.5, hx, hy)} Z", fill="#7D3B46"),
-                Prim(d=f"{move(hx, hy)} {quad(mx, my - 0.5, lx, ly)}", stroke=INK_LIGHT, sw=1.5),
-            ]
+            return _open_cavity(hx, hy, lx - 0.6, ly + 0.8, 6.8, cy, curve_bias=anchor.ctrl_y_bias)
         if expr == "surprised_oh":
-            drop = min(5.5, cy - my)
-            return [Prim(d=f"{move(hx + 2.0, hy)} {quad(mx, my + drop, lx - 1.5, ly + 1.0)} {quad(mx, my - 1.0, hx + 2.0, hy)} Z", fill="#6E333E")]
+            return _open_cavity(hx + 2.0, hy, lx - 1.2, ly + 1.0, 5.0, cy, curve_bias=anchor.ctrl_y_bias)
         if expr == "determined":
-            return [Prim(d=f"{move(hx, hy + 0.5)} {line(lx, ly - 0.8)}", stroke=INK_LIGHT, sw=1.6, opacity=0.86)]
-        return [Prim(d=f"{move(hx, hy)} {quad(mx, my + 0.8, lx, ly)}", stroke=INK_LIGHT, sw=1.55, opacity=0.84)]
+            return [Prim(d=f"{move(hx, hy - 0.6)} {quad(mx, my - 1.2, lx, ly - 0.6)} {quad(mx, my + 0.4, hx, hy + 1.1)} Z", fill="#2E1C28", opacity=0.84)]
+        # Crisp tapered beak commissure shadow wedge shape!
+        return [Prim(d=f"{move(hx, hy - 0.8)} {quad(mx, my - 0.2, lx, ly)} {quad(mx, my + 1.4, hx, hy + 1.0)} Z", fill="#2E1C28", opacity=0.82)]
 
     # ------------------------------------------------------------
     # RULE A & B: 3/4 RIGHT & PROFILE RIGHT — anchored physically at `lip_tip` -> `jaw_hinge`!
@@ -293,103 +349,104 @@ def render_jaw_mouth(anchor: JawAnchor, expr: str = "calm_warm", angle: str = "f
     if angle in ("three_quarter_right", "profile_right"):
         mx, my = (lx + hx) * 0.5, (ly + hy) * 0.5
         bias = anchor.ctrl_y_bias
-        max_open = max(3.5, min(9.5, cy - max(ly, hy) - 2.0))
+        max_open = max(4.2, min(9.8, cy - max(ly, hy) - 1.5))
 
         if expr == "laughing_crinkle":
-            return [
-                Prim(d=f"{move(hx, hy - 0.5)} {cubic(hx + (lx - hx) * 0.35, hy + max_open, hx + (lx - hx) * 0.78, ly + max_open * 0.9, lx, ly)} {quad(mx, my + bias * 0.35, hx, hy - 0.5)} Z", fill="#B85B5E"),
-                Prim(d=f"{move(hx, hy - 0.5)} {quad(mx, my + bias * 0.35, lx, ly)}", stroke=INK_LIGHT, sw=1.8),
-            ]
+            return _open_cavity(hx, hy - 0.4, lx, ly, max_open, cy, curve_bias=bias)
         if expr == "surprised_oh":
-            rx_o = 3.2 if st == "conical_under_mouth" else 4.2
-            ry_o = min(4.8, max_open * 0.65)
-            ox = lx - rx_o - 1.2
-            oy = min(cy - ry_o - 1.5, ly + 1.5)
-            return [Prim(d=ellipse_d(ox, oy, rx_o, ry_o), fill="#7A3C49")]
+            return _surprised_parted_jaw(hx, hy, lx, ly, cy, is_conical=(st == "conical_under_mouth"))
         if expr == "determined":
-            return [Prim(d=f"{move(hx, hy + 1.0)} {quad(mx, my - 0.6, lx, ly - 1.0)}", stroke=INK_LIGHT, sw=2.0)]
-        if expr == "curious_tilt":
-            return [Prim(d=f"{move(hx + 3.0, hy - 0.6)} {quad(mx + 1.0, my - 1.0, lx, ly + 0.8)}", stroke=INK_LIGHT, sw=1.9)]
-        if expr == "focused_reading":
-            return [Prim(d=f"{move(hx, hy + 0.4)} {line(lx, ly)}", stroke=INK_LIGHT, sw=1.85)]
-        if expr == "sleepy_cozy":
-            return [Prim(d=f"{move(hx + 2.0, hy)} {quad(mx + 1.0, my + bias * 0.8, lx, ly)}", stroke=INK_LIGHT, sw=1.85)]
-        if expr == "shy_blush":
-            return [Prim(d=f"{move(hx + 2.5, hy + 0.2)} {quad(mx + 1.5, my + bias * 0.75, lx, ly)}", stroke=INK_LIGHT, sw=1.85)]
-        if expr == "playful_wink":
-            return [Prim(d=f"{move(hx, hy - 2.6)} {quad(mx, my + bias * 1.45, lx, ly)}", stroke=INK_LIGHT, sw=2.0)]
-        # calm_warm / joyful_smile
-        extra = 1.1 if expr == "joyful_smile" else 0.0
-        y_ctrl = min(cy - 2.0, my + bias + extra)
-        if st == "camelid_cleft":
             return [
-                Prim(d=f"{move(lx - 0.5, ly - 4.0)} {line(lx - 0.5, ly)}", stroke="#7A5A54", sw=1.5),
-                Prim(d=f"{move(hx, hy)} {quad(mx, y_ctrl, lx, ly)}", stroke="#7A5A54", sw=1.85),
+                Prim(d=f"{move(hx, hy + 1.0)} {quad(mx, my - 0.6, lx, ly - 1.0)}", stroke=INK_LIGHT, sw=2.1),
             ]
-        return [Prim(d=f"{move(hx, hy)} {quad(mx, y_ctrl, lx, ly)}", stroke=INK_LIGHT, sw=1.95)]
+        if expr == "curious_tilt":
+            return [Prim(d=f"{move(hx + 3.0, hy - 0.6)} {quad(mx + 1.0, my - 1.0, lx, ly + 0.8)}", stroke=INK_LIGHT, sw=1.95)]
+        if expr == "focused_reading":
+            return [Prim(d=f"{move(hx, hy + 0.4)} {line(lx, ly)}", stroke=INK_LIGHT, sw=1.9)]
+        if expr == "sleepy_cozy":
+            return [Prim(d=f"{move(hx + 2.0, hy)} {quad(mx + 1.0, my + bias * 0.8, lx, ly)}", stroke=INK_LIGHT, sw=1.9)]
+        if expr == "shy_blush":
+            return [Prim(d=f"{move(hx + 2.5, hy + 0.2)} {quad(mx + 1.5, my + bias * 0.75, lx, ly)}", stroke=INK_LIGHT, sw=1.9)]
+        if expr == "playful_wink":
+            return [
+                Prim(d=f"{move(hx, hy - 2.6)} {quad(mx, my + bias * 1.45, lx, ly)}", stroke=INK_LIGHT, sw=2.05),
+            ]
+        # calm_warm / joyful_smile — tapered lip ribbon + subtle soft under-lip volume shadow crescent!
+        extra = 1.2 if expr == "joyful_smile" else 0.0
+        y_ctrl = min(cy - 2.0, my + bias + extra)
+        shadow_d = f"{move(hx + 3.0, hy + 2.0)} {quad(mx, min(cy - 0.8, y_ctrl + 3.0), lx - 2.0, ly + 1.8)} {quad(mx, min(cy - 1.4, y_ctrl + 1.0), hx + 3.0, hy + 2.0)} Z"
+        col = "#7A5A54" if st == "camelid_cleft" else INK_LIGHT
+        out: list[Prim] = [Prim(d=shadow_d, fill="#3E2735", opacity=0.14)]
+        if st == "camelid_cleft":
+            out.append(Prim(d=f"{move(lx - 1.4, ly - 4.2)} {quad(lx - 0.6, ly - 2.0, lx, ly)} {quad(lx - 1.6, ly - 2.0, lx - 1.4, ly - 4.2)} Z", fill="#7A5A54"))
+        out.append(Prim(d=f"{move(hx, hy)} {quad(mx, y_ctrl, lx, ly)}", stroke=col, sw=2.05))
+        return out
 
     # ------------------------------------------------------------
-    # RULE C: FRONT — species-specific anatomical mouth anchor!
+    # RULE C: FRONT — species-specific anatomical mouth shapes!
     # ------------------------------------------------------------
     ny = anchor.nose_y
-    max_open = max(4.0, min(11.0, cy - ly - 2.0))
+    max_open = max(4.5, min(11.0, cy - ly - 1.5))
     if st == "camelid_cleft":
         if expr == "laughing_crinkle":
-            return [Prim(d=f"{move(128 - sw, ly + 1.0)} {cubic(128 - sw * 0.45, min(cy - 1, ly + max_open), 128 + sw * 0.45, min(cy - 1, ly + max_open), 128 + sw, ly + 1.0)} Z", fill="#B85B5E")]
+            return _open_cavity(128 - sw, ly + 0.8, 128 + sw, ly + 0.8, max_open, cy)
         if expr == "surprised_oh":
-            return [Prim(d=ellipse_d(128, min(cy - 4, ly + 3.0), 3.8, 4.4), fill="#7A3C49")]
-        return [Prim(d=f"{move(128, ny + 2.0)} {line(128, ly)} {move(128 - sw, ly + 4.0)} {quad(128 - 3.0, ly + 2.0, 128, ly)} {quad(128 + 3.0, ly + 2.0, 128 + sw, ly + 4.0)}", stroke="#7A5A54", sw=1.8)]
+            return _surprised_parted_jaw(128 - 9.0, ly + 0.6, 128 + 9.0, ly + 0.6, cy)
+        return [
+            Prim(d=f"{move(128 - 1.2, ny + 2.0)} {line(128 + 1.2, ny + 2.0)} {line(128 + 0.8, ly)} {line(128 - 0.8, ly)} Z", fill="#7A5A54"),
+            Prim(d=f"{move(128 - sw, ly + 4.0)} {quad(128 - 3.0, ly + 2.0, 128, ly)} {quad(128 + 3.0, ly + 2.0, 128 + sw, ly + 4.0)}", stroke="#7A5A54", sw=1.9),
+        ]
     if st in ("amphibian_wide", "salamander_wide"):
         if expr == "surprised_oh":
-            return [Prim(d=ellipse_d(128, min(cy - 4, ly + 1.0), 6.0, 5.0), fill="#7E3E4A")]
+            return _surprised_parted_jaw(128 - 14.0, ly + 0.8, 128 + 14.0, ly + 0.8, cy)
         if expr == "laughing_crinkle":
-            return [Prim(d=f"{move(128 - sw, ly - 1.5)} {cubic(128 - sw * 0.5, min(cy - 1, ly + max_open), 128 + sw * 0.5, min(cy - 1, ly + max_open), 128 + sw, ly - 1.5)} Z", fill="#C96764")]
+            return _open_cavity(128 - sw, ly - 1.5, 128 + sw, ly - 1.5, max_open, cy)
         if expr == "determined":
             return [Prim(d=f"{move(128 - sw * 0.8, ly + 1.0)} {quad(128, ly - 1.5, 128 + sw * 0.8, ly + 1.0)}", stroke=INK_LIGHT, sw=2.1)]
         if expr == "playful_wink":
             return [Prim(d=f"{move(128 - sw * 0.9, ly + 1.0)} {quad(128, ly + 8.0, 128 + sw * 0.95, ly - 3.8)}", stroke=INK_LIGHT, sw=2.1)]
-        return [Prim(d=f"{move(128 - sw, ly - 1.5)} {cubic(128 - sw * 0.48, min(cy - 2, ly + 8.0), 128 + sw * 0.48, min(cy - 2, ly + 8.0), 128 + sw, ly - 1.5)}", stroke=INK_LIGHT, sw=2.1)]
+        return [
+            Prim(d=f"{move(128 - sw * 0.72, ly + 2.0)} {quad(128, min(cy - 1, ly + 10.0), 128 + sw * 0.72, ly + 2.0)} {quad(128, min(cy - 2, ly + 6.5), 128 - sw * 0.72, ly + 2.0)} Z", fill="#3E2735", opacity=0.12),
+            Prim(d=f"{move(128 - sw, ly - 1.5)} {cubic(128 - sw * 0.48, min(cy - 2, ly + 8.0), 128 + sw * 0.48, min(cy - 2, ly + 8.0), 128 + sw, ly - 1.5)}", stroke=INK_LIGHT, sw=2.15),
+        ]
     if st == "cetacean_sweep":
         if expr == "laughing_crinkle":
-            return [Prim(d=f"{move(128 - sw, ly - 1.0)} {cubic(128 - sw * 0.5, min(cy - 4, ly + max_open), 128 + sw * 0.5, min(cy - 4, ly + max_open), 128 + sw, ly - 1.0)} Z", fill="#B85B5E")]
+            return _open_cavity(128 - sw, ly - 1.0, 128 + sw, ly - 1.0, max_open, cy)
         if expr == "surprised_oh":
-            return [Prim(d=ellipse_d(128, min(cy - 5, ly + 2.0), 4.8, 5.2), fill="#7A3C49")]
-        return [Prim(d=f"{move(128 - sw, ly)} {quad(128, ly + (8.0 if expr == 'joyful_smile' else 6.0), 128 + sw, ly)}", stroke=INK_LIGHT, sw=2.1)]
+            return _surprised_parted_jaw(128 - 12.0, ly + 0.8, 128 + 12.0, ly + 0.8, cy)
+        return [Prim(d=f"{move(128 - sw, ly)} {quad(128, ly + (8.0 if expr == 'joyful_smile' else 6.0), 128 + sw, ly)}", stroke=INK_LIGHT, sw=2.15)]
 
     # General Front Expressions clamped strictly inside `chin_y`!
     if expr == "laughing_crinkle":
-        return [
-            Prim(d=f"{move(128 - sw, ly - 1.5)} {cubic(128 - sw * 0.5, min(cy - 1, ly + max_open), 128 + sw * 0.5, min(cy - 1, ly + max_open), 128 + sw, ly - 1.5)} Z", fill="#B85B5E"),
-            Prim(d=f"{move(128 - sw, ly - 1.5)} {cubic(128 - sw * 0.5, ly + 2.5, 128 + sw * 0.5, ly + 2.5, 128 + sw, ly - 1.5)}", stroke=INK_LIGHT, sw=1.8),
-        ]
+        return _open_cavity(128 - sw, ly - 1.5, 128 + sw, ly - 1.5, max_open, cy)
     if expr == "surprised_oh":
-        return [Prim(d=ellipse_d(128, min(cy - 4, ly + 1.0), 4.2, min(5.0, max_open * 0.65)), fill="#7A3C49")]
+        return _surprised_parted_jaw(128 - max(9.0, sw), ly + 0.4, 128 + max(9.0, sw), ly + 0.4, cy)
     if expr == "curious_tilt":
-        return [Prim(d=f"{move(128 - 4.4, ly + 0.6)} {quad(128, ly - 1.6, 128 + 4.8, ly + 2.0)}", stroke=INK_LIGHT, sw=1.9)]
+        return [Prim(d=f"{move(128 - 4.4, ly + 0.6)} {quad(128, ly - 1.6, 128 + 4.8, ly + 2.0)}", stroke=INK_LIGHT, sw=1.95)]
     if expr == "sleepy_cozy":
-        return [Prim(d=f"{move(128 - 4.6, ly + 0.2)} {quad(128, ly + 2.8, 128 + 4.6, ly + 0.2)}", stroke=INK_LIGHT, sw=1.8)]
+        return [Prim(d=f"{move(128 - 4.6, ly + 0.2)} {quad(128, ly + 2.8, 128 + 4.6, ly + 0.2)}", stroke=INK_LIGHT, sw=1.9)]
     if expr == "focused_reading":
-        return [Prim(d=f"{move(128 - 5.2, ly + 0.5)} {line(128 + 5.2, ly + 0.5)}", stroke=INK_LIGHT, sw=1.8)]
+        return [Prim(d=f"{move(128 - 5.2, ly + 0.5)} {line(128 + 5.2, ly + 0.5)}", stroke=INK_LIGHT, sw=1.9)]
     if expr == "shy_blush":
-        return [Prim(d=f"{move(128 - 4.5, ly + 0.2)} {quad(128 - 1.5, ly + 2.6, 128, ly + 0.4)} {quad(128 + 1.5, ly + 2.6, 128 + 4.5, ly + 0.2)}", stroke=INK_LIGHT, sw=1.8)]
+        return [Prim(d=f"{move(128 - 4.5, ly + 0.2)} {quad(128 - 1.5, ly + 2.6, 128, ly + 0.4)} {quad(128 + 1.5, ly + 2.6, 128 + 4.5, ly + 0.2)}", stroke=INK_LIGHT, sw=1.9)]
     if expr == "determined":
-        return [Prim(d=f"{move(128 - 7.0, ly + 1.2)} {quad(128, ly - 1.0, 128 + 7.2, ly - 1.0)}", stroke=INK_LIGHT, sw=2.0)]
+        return [Prim(d=f"{move(128 - 7.0, ly + 1.2)} {quad(128, ly - 1.0, 128 + 7.2, ly - 1.0)}", stroke=INK_LIGHT, sw=2.05)]
     if expr == "playful_wink":
-        return [Prim(d=f"{move(128 - sw * 0.78, ly - 0.6)} {quad(128 + 1.0, ly + 4.4, 128 + sw * 0.95, ly - 3.2)}", stroke=INK_LIGHT, sw=2.0)]
+        return [Prim(d=f"{move(128 - sw * 0.78, ly - 0.6)} {quad(128 + 1.0, ly + 4.4, 128 + sw * 0.95, ly - 3.2)}", stroke=INK_LIGHT, sw=2.05)]
     # calm_warm / joyful_smile
     if st in ("feline_w_muzzle", "pointed_snout_jaw", "ursid_snout", "rodent_philtrum"):
         nh = 4.5
-        if st == "rodent_philtrum" and anchor.front_half_w >= 10.0:  # capybara
-            return [Prim(d=f"{move(117, ly - 3.0)} {cubic(121, ly + 3.0, 126, ly + 2.0, 128, ly - 2.0)} {cubic(130, ly + 2.0, 135, ly + 3.0, 139, ly - 3.0)}", stroke=INK_LIGHT, sw=2.0)]
+        if st == "rodent_philtrum" and anchor.front_half_w >= 10.0:
+            return [Prim(d=f"{move(117, ly - 3.0)} {cubic(121, ly + 3.0, 126, ly + 2.0, 128, ly - 2.0)} {cubic(130, ly + 2.0, 135, ly + 3.0, 139, ly - 3.0)}", stroke=INK_LIGHT, sw=2.05)]
         if ny < ly - 4.0 and st != "ursid_snout":
-            return [Prim(d=f"{move(128, ny + nh)} {line(128, ly - 3.2)} {move(128 - sw, ly - 2.4)} {cubic(128 - sw * 0.55, ly + 3.8, 128 - 1.5, ly + 2.2, 128, ly - 3.2)} {cubic(128 + 1.5, ly + 2.2, 128 + sw * 0.55, ly + 3.8, 128 + sw, ly - 2.4)}", stroke=INK_LIGHT, sw=2.0)]
-        return [Prim(d=f"{move(128 - sw, ly - 1.0)} {quad(128, ly + 4.6, 128 + sw, ly - 1.0)}", stroke=INK_LIGHT, sw=2.0)]
+            return [Prim(d=f"{move(128, ny + nh)} {line(128, ly - 3.2)} {move(128 - sw, ly - 2.4)} {cubic(128 - sw * 0.55, ly + 3.8, 128 - 1.5, ly + 2.2, 128, ly - 3.2)} {cubic(128 + 1.5, ly + 2.2, 128 + sw * 0.55, ly + 3.8, 128 + sw, ly - 2.4)}", stroke=INK_LIGHT, sw=2.05)]
+        return [Prim(d=f"{move(128 - sw, ly - 1.0)} {quad(128, ly + 4.6, 128 + sw, ly - 1.0)}", stroke=INK_LIGHT, sw=2.05)]
     if st == "theropod_jaw":
         return [
-            Prim(d=f"{move(128 - sw, ly - 1.0)} {quad(128, ly + 6.0, 128 + sw, ly - 1.0)}", stroke=INK_LIGHT, sw=2.0),
+            Prim(d=f"{move(128 - sw, ly - 1.0)} {quad(128, ly + 6.0, 128 + sw, ly - 1.0)}", stroke=INK_LIGHT, sw=2.05),
             Prim(d=f"{move(118, ly + 1.0)} {quad(120, ly + 5.8, 122, ly + 1.0)} Z", fill="#FBF8F0"),
             Prim(d=f"{move(134, ly + 1.0)} {quad(136, ly + 5.8, 138, ly + 1.0)} Z", fill="#FBF8F0"),
         ]
     if st == "bovine_lip":
-        return [Prim(d=f"{move(128 - sw, ly)} {quad(128, ly + 4.2, 128 + sw, ly)}", stroke="#6B443E", sw=1.9)]
-    return [Prim(d=f"{move(128 - sw, ly - 0.5)} {quad(128, ly + 5.0, 128 + sw, ly - 0.5)}", stroke=INK_LIGHT, sw=1.95)]
+        return [Prim(d=f"{move(128 - sw, ly)} {quad(128, ly + 4.2, 128 + sw, ly)}", stroke="#6B443E", sw=1.95)]
+    return [Prim(d=f"{move(128 - sw, ly - 0.5)} {quad(128, ly + 5.0, 128 + sw, ly - 0.5)}", stroke=INK_LIGHT, sw=2.0)]

@@ -5,7 +5,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .ribbon_shapes import convert_stroke_prim_to_filled_shape
 from .schema import INK_LIGHT, shift_hex
+
+FACIAL_SHAPE_FIRST_SLOTS = frozenset({
+    "head", "eyes", "eyebrows", "nose_muzzle", "mouth", "markings", "ears_back",
+})
 
 _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
 _GRADIENT_LIFT_SLOTS = frozenset({
@@ -123,7 +128,7 @@ def _convert_prim(prim: dict[str, Any], slot: str, is_back: bool) -> dict[str, A
         out.pop("strokeRole", None)
         out.pop("strokeWidth", None)
     elif slot in ("eyes", "eyebrows", "mouth"):
-        # Refine expressive line strokes slightly lighter & sleeker!
+        # Refine expressive stroke weight before converting to sculpted tapered filled ribbon!
         if stroke_role is not None and sw > 2.2:
             out["strokeWidth"] = round(sw * 0.85, 1)
     elif slot == "glasses":
@@ -191,7 +196,17 @@ def _convert_prim(prim: dict[str, Any], slot: str, is_back: bool) -> dict[str, A
                     ],
                 }
 
-    # 6. Guarantee zero malformed `#RRGGBB:+/-0.xx` paint tokens anywhere in output!
+    # 6. Mirror v4.4 ZERO-WIREFRAME FACES: convert ALL stroke-only facial lines
+    # into organic, sculpted, tapered FILLED ribbon shapes (Duolingo/Kurzgesagt craft)!
+    if slot in FACIAL_SHAPE_FIRST_SLOTS and (out.get("strokeRole") or out.get("strokeWidth")):
+        if not has_fill:
+            tip = 0.24 if slot == "eyebrows" else (0.18 if slot in ("mouth", "eyes") else 0.20)
+            out = convert_stroke_prim_to_filled_shape(out, tip_ratio=tip)
+        else:
+            out.pop("strokeRole", None)
+            out.pop("strokeWidth", None)
+
+    # 7. Guarantee zero malformed `#RRGGBB:+/-0.xx` paint tokens anywhere in output!
     if out.get("fillRole"):
         out["fillRole"] = _sanitize_paint(out["fillRole"])
     if out.get("strokeRole"):
