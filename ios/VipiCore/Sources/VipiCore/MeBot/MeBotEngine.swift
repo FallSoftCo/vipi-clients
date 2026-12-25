@@ -145,7 +145,7 @@ public struct MeBotEngine: Sendable {
             )
         }
         clearPendingTurn()
-        let activeAlias = prevUtterance?.foldedText.flatMap { aliases[$0] != nil ? $0 : nil }
+        let activeAlias = prevUtterance.flatMap { aliases[$0.foldedText] != nil ? $0.foldedText : nil }
         return finalizeIntent(
             intent: intent,
             confidenceBp: 10_000,
