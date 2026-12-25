@@ -6,6 +6,7 @@ import math
 
 from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
 from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
+from .negspace_jaws import two_plane_split_beak
 from .pose_frames import draw_shoe_3q_right, draw_shoe_back
 from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shift_hex, soft_shadow
 from .shape_style import _dim_paint as _tint
@@ -342,35 +343,33 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     e_prims.append(Prim(d=ellipse_d(near_ex - 10, bl_y, 9.5, 5.8), grad=rad_grad(near_ex - 10, bl_y, 10, (0.0, "#EA8A7B", 0.50), (1.0, "#F5B8AA", 0.0))))
     add("eyes", "eyes", e_prims, z=90)
 
-    # Projecting 3/4 RIGHT Nose / Muzzle / Beak + JawAnchor-driven mouth!
+    # Projecting 3/4 RIGHT Nose / Muzzle / Two-Plane Split Beak + Negative-Space Jaw!
     ny = s.nose_y
     n_prims: list[Prim] = []
     if s.is_bird:
         if sid == "raven":
-            n_prims.append(Prim(d=f"{move(cx + 22, ny - 9)} {cubic(cx + 42, ny - 6, cx + 52, ny + 3, cx + 45, ny + 11)} {quad(cx + 30, ny + 12, cx + 21, ny + 9)} Z", fill="#8782A6"))
-            n_prims.append(Prim(d=f"{move(cx + 22, ny + 3)} {quad(cx + 38, ny + 6, cx + 43, ny + 9)} {quad(cx + 30, ny + 12, cx + 21, ny + 9)} Z", fill="#383449"))
-            n_prims.append(Prim(d=f"{move(cx + 24, ny - 7)} {quad(cx + 38, ny - 4, cx + 44, ny + 2)}", stroke="#C4C0DA", sw=1.8))
+            n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 49, ny + 3.0, "#7E799C", "#3D3952", height_up=9.5, height_dn=8.0, hook_dn=3.2))
+        elif sid == "barn_owl":
+            n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 38, ny + 3.0, "#EAB868", "#C89242", height_up=7.2, height_dn=6.2, hook_dn=4.5))
         else:
-            bk_col = "#E5B263" if sid == "barn_owl" else "#4C556A"
-            n_prims.append(Prim(d=f"{move(cx + 22, ny - 6)} {cubic(cx + 38, ny - 2, cx + 42, ny + 4, cx + 32, ny + 12)} {quad(cx + 20, ny + 10, cx + 22, ny - 6)} Z", fill=bk_col))
-        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
+            n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 40, ny + 2.5, "#55607A", "#323A4E", height_up=6.8, height_dn=6.0, hook_dn=2.4))
     elif sid == "capybara":
         n_prims.append(Prim(d=rounded_rect_d(cx + 8, ny - 14, 38, 36, 15), fill="#8E6240", shadow=soft_shadow(0, 2, 2, 0.14)))
         n_prims.append(Prim(d=ellipse_d(cx + 34, ny - 3, 3.0, 2.2), fill=INK_LIGHT))
-        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col="#8E6240"))
     elif sid == "koala":
         n_prims.append(Prim(d=ellipse_d(cx + 22, ny + 1, 10.5, 13.0), fill="#3E383C"))
         n_prims.append(Prim(d=ellipse_d(cx + 19, ny - 4, 3.4, 2.2), fill="#9A949C", opacity=0.55))
-        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_primary))
     elif sid == "tree_frog":
-        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_primary))
     else:
         n_prims.append(Prim(d=ellipse_d(cx + 18, ny + 5, 16, 10), fill=s.fur_secondary))
         n_prims.append(Prim(d=ellipse_d(cx + 26, ny, 6.2, 4.6), fill=s.nose_color))
         if s.has_whiskers:
             for wy in (ny + 3, ny + 7):
                 n_prims.append(Prim(d=f"{move(cx + 6, wy)} {line(cx - 12, wy - 2)}", stroke=INK_LIGHT, sw=1.2, opacity=0.55))
-        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right"))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_secondary))
     add("nose_muzzle", "nose_muzzle", n_prims, z=110)
 
     # 3/4 RIGHT Glasses (near lens larger + receding temple arm left; far lens foreshortened!)
@@ -511,15 +510,13 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
     ], z=90)
     if s.is_bird:
-        add("nose_muzzle", "nose_muzzle", [
-            Prim(d=f"{move(160, s.nose_y - 5)} {cubic(178, s.nose_y, 178, s.nose_y + 6, 160, s.nose_y + 10)} Z", fill="#E5B263"),
-            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right"),
-        ], z=110)
+        add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
     else:
         nx = 174 if sid == "capybara" else 166
+        jcol = "#8E6240" if sid == "capybara" else s.fur_secondary
         add("nose_muzzle", "nose_muzzle", [
             Prim(d=ellipse_d(nx, s.nose_y, 5.5, 4.5), fill=s.nose_color),
-            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right"),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=jcol),
         ], z=110)
 
     if s.default_glasses:

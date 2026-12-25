@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .geometry import cubic, ellipse_d, f, line, move, quad, smooth_open_d, tilted_ellipse_d
+from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
 from .schema import BLUSH_SOFT, BLUSH_WARM, CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, rad_grad, GradStop
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
@@ -280,10 +281,7 @@ def build_muzzle_and_mouth_parts() -> list[PartDef]:
             prims.append(Prim(d=tilted_ellipse_d(118.5, ny - 4.0, 3.0, 2.0, 26), fill=INK_LIGHT))
             prims.append(Prim(d=tilted_ellipse_d(137.5, ny - 4.0, 3.0, 2.0, -26), fill=INK_LIGHT))
             prims.append(Prim(d=f"{move(128, ny + 1.0)} {line(128, ny + 7.2)}", stroke=INK_LIGHT, sw=1.8))
-            mprims.append(Prim(
-                d=f"{move(117, my - 3.5)} {cubic(121, my + 3.0, 126, my + 2.0, 128, my - 2.0)} {cubic(130, my + 2.0, 135, my + 3.0, 139, my - 3.5)}",
-                stroke=INK_LIGHT, sw=2.0,
-            ))
+            mprims.extend(render_jaw_mouth(get_jaw_anchor(s.species_id, "front"), "calm_warm", "front", jaw_col="#8E6240"))
         elif s.species_id == "koala":
             # Iconic big plush charcoal oval koala nose!
             prims.append(Prim(
@@ -292,15 +290,12 @@ def build_muzzle_and_mouth_parts() -> list[PartDef]:
                 stroke=INK_LIGHT, sw=2.0,
             ))
             prims.append(Prim(d=tilted_ellipse_d(123.5, ny - 5.5, 4.2, 2.6, -24), fill="#9A949C", opacity=0.55))
-            mprims.append(Prim(d=f"{move(121, my)} {quad(128, my + 4.8, 135, my)}", stroke=INK_LIGHT, sw=2.0))
+            mprims.extend(render_jaw_mouth(get_jaw_anchor(s.species_id, "front"), "calm_warm", "front", jaw_col=s.fur_primary))
         elif s.species_id == "tree_frog":
             # Tiny nostrils + wide cheerful frog smile
             prims.append(Prim(d=ellipse_d(123, ny - 2, 1.5, 1.3), fill="#42673A"))
             prims.append(Prim(d=ellipse_d(133, ny - 2, 1.5, 1.3), fill="#42673A"))
-            mprims.append(Prim(
-                d=f"{move(104, my - 2.0)} {cubic(114, my + 8.5, 142, my + 8.5, 152, my - 2.0)}",
-                stroke=INK_LIGHT, sw=2.2,
-            ))
+            mprims.extend(render_jaw_mouth(get_jaw_anchor(s.species_id, "front"), "calm_warm", "front", jaw_col=s.fur_primary))
         else:
             # Soft mammal muzzle pad (for bear, otter, fox, shiba, corgi, cat, rabbit, panda, tanuki, leopard, hedgehog, fennec)
             if s.species_id in ("grizzly_bear", "sea_otter", "shiba_inu", "corgi", "red_fox", "red_panda", "tanuki", "snow_leopard"):
@@ -326,12 +321,8 @@ def build_muzzle_and_mouth_parts() -> list[PartDef]:
                 for side in (-1, 1):
                     prims.append(Prim(d=f"{move(128 + side * 14, wy - 1.5)} {quad(128 + side * 26, wy - 3.5, 128 + side * 37, wy - 4.5)}", stroke=INK_LIGHT, sw=1.25, opacity=0.62))
                     prims.append(Prim(d=f"{move(128 + side * 15, wy + 2.5)} {quad(128 + side * 27, wy + 3.0, 128 + side * 36, wy + 4.8)}", stroke=INK_LIGHT, sw=1.25, opacity=0.58))
-            # Charming sweet `w` smile!
-            sw_mouth = 9.0 if s.species_id in ("grizzly_bear", "sea_otter", "shiba_inu", "corgi") else 7.8
-            mprims.append(Prim(
-                d=f"{move(128, ny + nh * 1.0)} {line(128, my - 3.5)} {move(128 - sw_mouth, my - 2.6)} {cubic(128 - sw_mouth * 0.55, my + 3.8, 128 - 1.5, my + 2.2, 128, my - 3.5)} {cubic(128 + 1.5, my + 2.2, 128 + sw_mouth * 0.55, my + 3.8, 128 + sw_mouth, my - 2.6)}",
-                stroke=INK_LIGHT, sw=2.0,
-            ))
+            # Mirror v4.5 Scandinavian cut-paper twin upper-lip cushions + shaded chin!
+            mprims.extend(render_jaw_mouth(get_jaw_anchor(s.species_id, "front"), "calm_warm", "front", jaw_col=s.fur_secondary))
 
         muzzle_fits[s.species_id] = SpeciesFit(paths=prims)
         mouth_fits[s.species_id] = SpeciesFit(paths=mprims) if mprims else SpeciesFit(hidden=True)

@@ -12,6 +12,7 @@ import math
 
 from .geometry import cubic, ellipse_d, line, move, quad, tilted_ellipse_d
 from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
+from .negspace_jaws import two_plane_split_beak
 from .schema import CREAM_HI, INK_LIGHT, Prim, lin_grad, rad_grad, shift_hex
 from .species_registry import SpeciesSpec
 
@@ -443,12 +444,23 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 14, 108, 6.2, 0.90))
             bx = cx + (32.0 if is_p else 22.0)
             btip = bx + (34.0 if is_p else 28.0)
-            # Deep bold parrot-like striped beak: slate base + gold rosette + cream & ochre ribbed tip!
-            muzzle.append(Prim(d=f"{move(bx - 6, 106)} {cubic(bx + 18, 104, btip + 4, 116, btip, 134)} {quad(bx + 14, 140, bx - 6, 138)} Z", fill="#C95E44"))
-            muzzle.append(Prim(d=f"{move(bx - 6, 106)} {line(bx + 8, 106)} {line(bx + 8, 138)} {line(bx - 6, 138)} Z", fill="#475975"))
-            muzzle.append(Prim(d=f"{move(bx + 10, 107)} {line(bx + 10, 138)}", stroke="#DFAE62", sw=3.2))
-            muzzle.append(Prim(d=f"{move(bx + 18, 109)} {line(bx + 18, 136)}", stroke="#F2E7D5", sw=2.4))
-            muzzle.append(Prim(d=ellipse_d(bx - 4, 130, 4.0, 5.8), fill="#E5BE52"))
+            # Two-plane split parrot puffin beak with real transparent negative-space gap!
+            gap = 5.0 if expr == "laughing_crinkle" else (3.6 if expr == "surprised_oh" else 1.5)
+            hdrop = 4.2 if expr == "laughing_crinkle" else (2.8 if expr == "surprised_oh" else 0.0)
+            if expr in ("laughing_crinkle", "surprised_oh"):
+                muzzle.append(Prim(d=f"{move(bx - 4, 123)} {line(btip - 2, 124)} {line(btip - 4, 126 + gap)} {line(bx - 4, 128 + hdrop)} Z", fill="#542232"))
+                muzzle.append(Prim(d=f"{move(bx + 2, 126 + hdrop * 0.4)} {quad(bx + 14, 125 + gap * 0.5, btip - 8, 126 + gap * 0.8)} {quad(bx + 12, 128 + gap, bx + 2, 127 + hdrop * 0.8)} Z", fill="#DF7876"))
+            # Upper mandible (cobalt base + ochre/cream/vermilion ribbed upper bill!)
+            muzzle.append(Prim(d=f"{move(bx - 6, 106)} {cubic(bx + 18, 104, btip + 4, 114, btip, 124 - gap * 0.35)} {line(bx - 6, 124 - gap * 0.35)} Z", fill="#C95E44"))
+            muzzle.append(Prim(d=f"{move(bx - 6, 106)} {line(bx + 8, 106)} {line(bx + 8, 124 - gap * 0.35)} {line(bx - 6, 124 - gap * 0.35)} Z", fill="#475975"))
+            muzzle.append(Prim(d=f"{move(bx + 10, 106)} {line(bx + 13, 106)} {line(bx + 13, 124 - gap * 0.35)} {line(bx + 10, 124 - gap * 0.35)} Z", fill="#DFAE62"))
+            muzzle.append(Prim(d=f"{move(bx + 17, 109)} {line(bx + 19.5, 109)} {line(bx + 19.5, 124 - gap * 0.35)} {line(bx + 17, 124 - gap * 0.35)} Z", fill="#F2E7D5"))
+            # Shaded lower mandible separated by crisp REAL NEGATIVE SPACE!
+            ly0 = 124 + gap * 0.65 + hdrop * 0.35
+            muzzle.append(Prim(d=f"{move(bx - 5, ly0)} {line(btip - 2, 124 + gap * 0.65)} {quad(bx + 16, ly0 + 13, bx - 5, ly0 + 11)} Z", fill="#A64833"))
+            muzzle.append(Prim(d=f"{move(bx - 5, ly0)} {line(bx + 8, ly0)} {line(bx + 8, ly0 + 11)} {line(bx - 5, ly0 + 11)} Z", fill="#35445A"))
+            muzzle.append(Prim(d=f"{move(bx + 10, ly0)} {line(bx + 13, ly0)} {line(bx + 13, ly0 + 10)} {line(bx + 10, ly0 + 10)} Z", fill="#B88E4A"))
+            muzzle.append(Prim(d=ellipse_d(bx - 4, 125 + hdrop * 0.25, 4.0, 5.8), fill="#E5BE52"))
 
     elif sid == "sea_turtle":
         # Domed reptilian brow + curved chelonian beak + olive-gold cheek scute tiles!
@@ -553,9 +565,16 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 12, 108, 6.0, 0.90))
             bx = cx + (30.0 if is_p else 22.0)
             knee_x = bx + (22.0 if is_p else 18.0)
-            # Iconic sharply bent curved flamingo bill tapering cleanly to a pointed dark-ink tip!
-            muzzle.append(Prim(d=f"{move(bx - 6, 114)} {cubic(bx + 12, 113, knee_x + 4, 116, knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 144, knee_x - 5, 148)} {cubic(knee_x - 9, 140, knee_x - 10, 130, knee_x - 10, 126)} {line(bx - 6, 126)} Z", fill="#F2D4D6"))
-            muzzle.append(Prim(d=f"{move(knee_x - 9, 128)} {cubic(knee_x - 2, 127, knee_x + 4, 128, knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 144, knee_x - 5, 148)} {cubic(knee_x - 9, 140, knee_x - 10, 131, knee_x - 9, 128)} Z", fill="#32202E"))
+            # Two-plane split kinked flamingo bill with REAL negative-space slit!
+            gap = 4.6 if expr == "laughing_crinkle" else (3.2 if expr == "surprised_oh" else 1.4)
+            # Upper mandible (sunlit blush proximal -> curved jet-ink tip)
+            muzzle.append(Prim(d=f"{move(bx - 6, 114)} {cubic(bx + 12, 113, knee_x + 4, 116, knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 142, knee_x - 3, 147)} {line(knee_x - 4, 126 - gap * 0.4)} {line(bx - 6, 121 - gap * 0.3)} Z", fill="#F2D4D6"))
+            muzzle.append(Prim(d=f"{move(knee_x - 3.5, 127)} {line(knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 142, knee_x - 3, 147)} Z", fill="#32202E"))
+            # Lower mandible (shaded rose proximal -> dark plum tip) cleanly parallel to upper bill!
+            if expr in ("laughing_crinkle", "surprised_oh"):
+                muzzle.append(Prim(d=f"{move(bx - 5, 121)} {line(knee_x - 3.5, 126.5)} {line(knee_x - 5.5, 141 + gap)} {line(bx - 5, 127 + gap * 0.7)} Z", fill="#542232"))
+            muzzle.append(Prim(d=f"{move(bx - 6, 121.6 + gap * 0.55)} {line(knee_x - 4.8, 126.8 + gap * 0.65)} {line(knee_x - 4.5, 146 + gap * 0.35)} {cubic(knee_x - 8.2, 138 + gap * 0.45, knee_x - 9.0, 130.5 + gap * 0.45, knee_x - 8.6, 127.8 + gap * 0.45)} {line(bx - 6, 126.4 + gap * 0.55)} Z", fill="#D9AEB4"))
+            muzzle.append(Prim(d=f"{move(knee_x - 8.6, 128.4 + gap * 0.45)} {line(knee_x - 4.6, 127.4 + gap * 0.60)} {line(knee_x - 4.5, 146 + gap * 0.35)} {cubic(knee_x - 8.2, 138 + gap * 0.45, knee_x - 9.0, 130.5 + gap * 0.45, knee_x - 8.6, 128.4 + gap * 0.45)} Z", fill="#251722"))
 
     elif sid == "kingfisher":
         # Compact head + shaggy swept-back cobalt crest + EXTRA-LONG razor-straight dagger fishing bill!
@@ -584,8 +603,7 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 12, 108, 6.0, 0.90))
             bx = cx + (30.0 if is_p else 22.0)
             btip = bx + (54.0 if is_p else 44.0)
-            muzzle.append(Prim(d=f"{move(bx - 8, 114)} {line(btip, 123)} {line(bx - 8, 130)} Z", fill="#2A3244"))
-            muzzle.append(Prim(d=f"{move(bx - 4, 118)} {line(btip - 8, 122)}", stroke="#8EA2BA", sw=1.6, opacity=0.80))
+            muzzle.extend(two_plane_split_beak(bx - 8, 122.0, btip, 122.0, "#38435B", "#242B3B", height_up=8.0, height_dn=7.2, expr=expr))
 
     elif sid == "highland_cow":
         # Wide lyre-curved ivory horns + cascading shaggy copper bangs + broad flat RECTANGULAR bovine snout!
@@ -694,9 +712,14 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
             else:
                 eyes.extend(_eye(cx + 14, 114, 5.6, 0.90))
 
-    # Single-source-of-truth JawAnchor mouth / beak commissure split!
+    # Single-source-of-truth TWO-PLANE NEGATIVE-SPACE JawAnchor mouth!
     if not is_b:
-        muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle))
+        jcol = (
+            "#CA988B" if sid == "highland_cow"
+            else s.fur_primary if sid in ("axolotl", "octopus", "stegosaurus", "pangolin")
+            else s.fur_secondary
+        )
+        muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle, jaw_col=jcol))
 
     return {
         "ears_back": back,
