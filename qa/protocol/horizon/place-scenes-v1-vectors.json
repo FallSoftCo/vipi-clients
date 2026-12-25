@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 23770.0,
-    "canonical_json_sha256": "bb694aad23215034be51cdfc0bc51a73a1a71696c3f3f7d8d2ad3774399971ec",
-    "gzip_bytes": 23770,
+    "avg_bytes_per_scene_gz": 19533.5,
+    "canonical_json_sha256": "78a5d3019548d62c6571238339a912249415c59159d6f74de89ec627efd07050",
+    "gzip_bytes": 39067,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 139648,
-    "scene_count": 1
+    "raw_json_bytes": 245065,
+    "scene_count": 2
   },
   "scenes": [
     {
@@ -33,6 +33,21 @@
       },
       "name": "Williamsburg",
       "total_primitives": 1614
+    },
+    {
+      "id": "us/nyc/manhattan/midtown",
+      "layer_counts": {
+        "far_horizon": 238,
+        "ground_surface": 208,
+        "lit_night": 387,
+        "mid_architecture": 332,
+        "mid_landmark": 63,
+        "mid_water": 6,
+        "near_street": 61,
+        "sky_haze": 25
+      },
+      "name": "Midtown",
+      "total_primitives": 1320
     }
   ]
 }

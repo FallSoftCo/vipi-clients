@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 1,
+  "studio_crafted_count": 2,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -34,6 +34,7 @@
       "parentId": "us/nyc/manhattan",
       "baseBiome": "dense_metropolis",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Rain-kissed boulevard with vertical window/lamp reflections, perspective crosswalk & streetcar rails, Art-Deco stepped spires (Empire/Chrysler), 3-plane lit window skyline"
     },
     {

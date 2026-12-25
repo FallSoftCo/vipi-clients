@@ -2,14 +2,14 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `1 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `2 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
 | # | Place ID | Name | Tier | Status | Craft Focus |
 |---:|---|---|---:|---|---|
 | 001 | `us/nyc/brooklyn/williamsburg` | Williamsburg | T3 | `studio_crafted` | Williamsburg Bridge (3D sunlit flanges + rivets + J/M/Z train), 3-plane Lower Manhattan (1WTC, Woolworth, 40 Wall, 30 Park, ESB), East River tug/ferry/sailboat, Domino Refinery (weathered brick courses, dentils, copper downspout, Edison interiors, marquee), sculpted botanical Bezier London plane trees & cast-shadow promenade (`1,614` primitives, `23.2 KiB` gz) |
-| 002 | `us/nyc/manhattan/midtown` | Midtown | T3 | `crafted` | Rain-kissed boulevard with vertical window/lamp reflections, perspective crosswalk & streetcar rails, Art-Deco stepped spires (Empire/Chrysler), 3-plane lit window skyline |
+| 002 | `us/nyc/manhattan/midtown` | Midtown | T3 | `studio_crafted` | Empire State & Chrysler sunburst crown, Rockefeller slab, Broadway Theater marquee & blade sign, green-globe subway entrance, cruising yellow taxi w/ headlight beam, ConEd steam, rain-slick avenue (`1,320` primitives, `+14.9 KiB` gz) |
 | 003 | `us/nyc/brooklyn/park_slope` | Park Slope | T3 | `crafted` | Prospect Park multi-lobed autumn oak/cherry canopy, warm limestone flagstones with dappled leaf shadows, wrought-iron tree guards & garden railings, vintage park bench |
 | 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `crafted` | Faceted 2-plane sunlit/cool-indigo snow peaks, layered uneven alpine spruce boughs, undulating meadow trail, foaming glacial stream & timber footbridge, edelweiss wildflowers |
 | 005 | `ma/marrakech/medina/jemaa` | Jemaa el-Fnaa | T3 | `crafted` | Faceted apricot/plum sand dunes & striated mesas, wind-rippled packed-earth plaza, stone-rimmed turquoise oasis pool reflecting mosque & arched palms, reeds & terracotta amphorae |
