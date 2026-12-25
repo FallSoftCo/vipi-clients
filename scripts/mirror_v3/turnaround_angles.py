@@ -22,7 +22,7 @@ from .turnaround_species_details import (
     build_profile_tail_parts,
 )
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala", "corgi")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala", "corgi", "raven")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -749,7 +749,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
         ], z=90)
     if s.is_bird:
-        if sid == "emperor_penguin":
+        raven_bk = build_profile_nose_override(s, s.nose_y)
+        if raven_bk is not None:
+            add("nose_muzzle", "nose_muzzle", raven_bk, z=110)
+        elif sid == "emperor_penguin":
             add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 180, s.nose_y + 2.0, "#4E5973", "#E8893E", height_up=6.6, height_dn=5.2, hook_dn=2.4), z=110)
         else:
             add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
@@ -784,10 +787,11 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         add("nose_muzzle", "nose_muzzle", np_prims, z=110)
 
     if s.default_glasses:
+        g_col = "#C8A05E" if sid in ("raven", "tuxedo_cat") else "#4A3238"
         add("glasses", "glasses", [
             Prim(d=ellipse_d(144, ey, 11.5, 11.5), fill="#FFFBF2", opacity=0.14),
-            Prim(d=ellipse_d(144, ey, 11.5, 11.5), stroke="#4A3238", sw=2.0),
-            Prim(d=f"{move(132.5, ey - 1)} {line(110, ey - 4)}", stroke="#4A3238", sw=1.9),
+            Prim(d=ellipse_d(144, ey, 11.5, 11.5), stroke=g_col, sw=2.0),
+            Prim(d=f"{move(132.5, ey - 1)} {line(110, ey - 4)}", stroke=g_col, sw=1.9),
         ], z=130)
     if s.default_headwear == "beret_guava":
         by = s.head_top_y + 8.0
@@ -933,6 +937,10 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
                     Prim(d=ellipse_d(bx, by - h * 0.28, r + 2.4, r + 2.2), fill="#FFF6EA"),
                     Prim(d=ellipse_d(bx, by - h * 0.28, r * 0.86, r * 0.84), grad=lin_grad(bx - r, by - h, bx + r, by + 4, "fur_primary:+0.10", "fur_primary:-0.16")),
                 ]
+            elif s.ear_style == "raven_crest":
+                if side < 0:
+                    continue
+                ep = [Prim(d=f"{move(116, 68)} {quad(110, 50, 124, 58)} {quad(128, 46, 134, 60)} {quad(141, 52, 139, 68)} Z", fill="#474166")]
             else:
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.28, w * 0.56, h * 0.56), fill="fur_primary:-0.12")]
             add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=59)
