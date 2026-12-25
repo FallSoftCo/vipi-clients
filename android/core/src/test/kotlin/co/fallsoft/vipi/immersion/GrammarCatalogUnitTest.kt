@@ -32,7 +32,7 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(10, catalog.packs.size)
+        assertEquals(16, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
 
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
@@ -48,7 +48,7 @@ class GrammarCatalogUnitTest {
             val url = GrammarCatalog.resolveDownloadUrl(GrammarCatalog.CDN_BASE_URL, spec)
             assertTrue(url.startsWith("https://voices.mambovipi.app/grammar-v1/"))
             assertTrue(url.endsWith(".sqlite.gz"))
-            assertEquals(lang == "ar", spec.isRtl)
+            assertEquals(lang in setOf("ar", "he", "fa", "ur"), spec.isRtl)
         }
     }
 
@@ -180,6 +180,34 @@ class GrammarCatalogUnitTest {
         assertEquals(
             "pt",
             GrammarLanguageDetection.detectForMessage("Tudo bem com você?", "pt-BR", "en"),
+        )
+        assertEquals(
+            "he",
+            GrammarLanguageDetection.detectForMessage("מה קורה? אני בדרך לתחנה", "en", "en"),
+        )
+        assertEquals(
+            "hi",
+            GrammarLanguageDetection.detectForMessage("मैं अभी स्टेशन पहुँच रहा हूँ।", "en", "en"),
+        )
+        assertEquals(
+            "ur",
+            GrammarLanguageDetection.detectForMessage("میں ابھی اسٹیشن پہنچ رہا ہوں۔", "en", "en"),
+        )
+        assertEquals(
+            "fa",
+            GrammarLanguageDetection.detectForMessage("دارم به ایستگاه قطار می‌روم.", "en", "en"),
+        )
+        assertEquals(
+            "it",
+            GrammarLanguageDetection.detectForMessage("Domani andrò alla stazione.", "it-IT", "en"),
+        )
+        assertEquals(
+            "en",
+            GrammarLanguageDetection.detectForMessage(
+                "I'd've called you back sooner.",
+                "en-US",
+                "es",
+            ),
         )
     }
 

@@ -1,0 +1,1036 @@
+{
+  "schema": "vipi-hindi-grammar-vectors-v1",
+  "language": "hi",
+  "vectors": [
+    {
+      "name": "hi_ergative_ne_oblique",
+      "input": "लड़के ने कल छोटे कमरे में एक नई किताब पढ़ी।",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "oblique_postposition",
+        "oblique_postposition",
+        "ergative_ne_agreement"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "लड़के",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "लड़का",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": "laṛke"
+        },
+        {
+          "kind": "word",
+          "raw": "ने",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "ने",
+          "pos": "prep",
+          "short_gloss": "ergative subj.",
+          "reading": "ne"
+        },
+        {
+          "kind": "word",
+          "raw": "कल",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "कल",
+          "pos": "adv",
+          "short_gloss": "yesterday / tomorrow",
+          "reading": "kal"
+        },
+        {
+          "kind": "word",
+          "raw": "छोटे",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "छोटा",
+          "pos": "adj",
+          "short_gloss": "little",
+          "reading": "choṭe"
+        },
+        {
+          "kind": "word",
+          "raw": "कमरे",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "कमरा",
+          "pos": "noun",
+          "short_gloss": "room",
+          "reading": "kamre"
+        },
+        {
+          "kind": "word",
+          "raw": "में",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "में",
+          "pos": "prep",
+          "short_gloss": "in / inside",
+          "reading": "men"
+        },
+        {
+          "kind": "word",
+          "raw": "एक",
+          "start_utf16": 26,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "एक",
+          "pos": "det",
+          "short_gloss": "one / a",
+          "reading": "ek"
+        },
+        {
+          "kind": "word",
+          "raw": "नई",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "नई",
+          "pos": "noun",
+          "short_gloss": "river",
+          "reading": "naī"
+        },
+        {
+          "kind": "word",
+          "raw": "किताब",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "किताब",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitāb"
+        },
+        {
+          "kind": "word",
+          "raw": "पढ़ी",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "पढ़ना",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "paṛhī"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 42,
+          "end_utf16": 43
+        }
+      ]
+    },
+    {
+      "name": "hi_compound_postp_dative",
+      "input": "मेरे पास आपके लिए एक अच्छी ख़बर है और मुझे आज स्टेशन जाना है।",
+      "register_status": "respectful_aap",
+      "phrases": [],
+      "constructions": [
+        "compound_postposition",
+        "compound_postposition",
+        "dative_compulsion",
+        "politeness_aap"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "मेरे",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "मैं",
+          "pos": "pron",
+          "short_gloss": "my (m.pl/obl)",
+          "reading": "mere"
+        },
+        {
+          "kind": "word",
+          "raw": "पास",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "पास",
+          "pos": "prep",
+          "short_gloss": "near / have (के पास)",
+          "reading": "pās"
+        },
+        {
+          "kind": "word",
+          "raw": "आपके",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "आप",
+          "pos": "pron",
+          "short_gloss": "your (polite, m.obl/pl)",
+          "reading": "āpke"
+        },
+        {
+          "kind": "word",
+          "raw": "लिए",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "लिए",
+          "pos": "prep",
+          "short_gloss": "for (के लिए)",
+          "reading": "lie"
+        },
+        {
+          "kind": "word",
+          "raw": "एक",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "एक",
+          "pos": "det",
+          "short_gloss": "one / a",
+          "reading": "ek"
+        },
+        {
+          "kind": "word",
+          "raw": "अच्छी",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "अच्छा",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "acchī"
+        },
+        {
+          "kind": "word",
+          "raw": "ख़बर",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ख़बर",
+          "pos": "noun",
+          "short_gloss": "news",
+          "reading": "xabar"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "word",
+          "raw": "और",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "और",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "मुझे",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "मैं",
+          "pos": "pron",
+          "short_gloss": "to me / I (dat.)",
+          "reading": "mujhe"
+        },
+        {
+          "kind": "word",
+          "raw": "आज",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "आज",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "āj"
+        },
+        {
+          "kind": "word",
+          "raw": "स्टेशन",
+          "start_utf16": 46,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "स्टेशन",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": "sṭeśan"
+        },
+        {
+          "kind": "word",
+          "raw": "जाना",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "जाना",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "jānā"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 58,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "hi_prog_vector_modal",
+      "input": "मैं अभी घर आ रहा हूँ, सारा काम कर लिया और कल बाज़ार चल सकता हूँ।",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive_raha",
+        "vector_compound_verb",
+        "modal_sakna_chukna"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "मैं",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "मैं",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "main"
+        },
+        {
+          "kind": "word",
+          "raw": "अभी",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "अभी",
+          "pos": "adv",
+          "short_gloss": "right now / still",
+          "reading": "abhī"
+        },
+        {
+          "kind": "word",
+          "raw": "घर",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "घर",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "ghar"
+        },
+        {
+          "kind": "word",
+          "raw": "आ",
+          "start_utf16": 11,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "आना",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "ā"
+        },
+        {
+          "kind": "word",
+          "raw": "रहा",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "रहना",
+          "pos": "aux",
+          "short_gloss": "progressive ~ing (m.sg)",
+          "reading": "rahā"
+        },
+        {
+          "kind": "word",
+          "raw": "हूँ",
+          "start_utf16": 17,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "hūn"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "सारा",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "सारा",
+          "pos": "det",
+          "short_gloss": "whole",
+          "reading": "sārā"
+        },
+        {
+          "kind": "word",
+          "raw": "काम",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "काम",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kām"
+        },
+        {
+          "kind": "word",
+          "raw": "कर",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "करना",
+          "pos": "verb",
+          "short_gloss": "having ~ed / do",
+          "reading": "kar"
+        },
+        {
+          "kind": "word",
+          "raw": "लिया",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "लेना",
+          "pos": "verb",
+          "short_gloss": "took (m.sg)",
+          "reading": "liyā"
+        },
+        {
+          "kind": "word",
+          "raw": "और",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "और",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "कल",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "कल",
+          "pos": "adv",
+          "short_gloss": "yesterday / tomorrow",
+          "reading": "kal"
+        },
+        {
+          "kind": "word",
+          "raw": "बाज़ार",
+          "start_utf16": 45,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "बाज़ार",
+          "pos": "noun",
+          "short_gloss": "market",
+          "reading": "bāzār"
+        },
+        {
+          "kind": "word",
+          "raw": "चल",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "चलना",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "cal"
+        },
+        {
+          "kind": "word",
+          "raw": "सकता",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "सकना",
+          "pos": "aux",
+          "short_gloss": "can (m.sg)",
+          "reading": "saktā"
+        },
+        {
+          "kind": "word",
+          "raw": "हूँ",
+          "start_utf16": 60,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "hūn"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "hi_politeness_aap_tum_tu",
+      "input": "आइए जी, कृपया यहाँ बैठिए; तुम अपनी किताब पढ़ो और फ़िक्र मत करो।",
+      "register_status": "respectful_aap",
+      "phrases": [
+        "hi:phr:fikr_mat_karo"
+      ],
+      "constructions": [
+        "politeness_aap"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "आइए",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "आना",
+          "pos": "verb",
+          "short_gloss": "please come (आप)",
+          "reading": "āie"
+        },
+        {
+          "kind": "word",
+          "raw": "जी",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "जी",
+          "pos": "part",
+          "short_gloss": "respect marker / yes",
+          "reading": "jī"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "कृपया",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "कृपया",
+          "pos": "adv",
+          "short_gloss": "please / kindly",
+          "reading": "kṛpyā"
+        },
+        {
+          "kind": "word",
+          "raw": "यहाँ",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "यहाँ",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": "yahān"
+        },
+        {
+          "kind": "word",
+          "raw": "बैठिए",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "बैठना",
+          "pos": "verb",
+          "short_gloss": "sit",
+          "reading": "baiṭhie"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 24,
+          "end_utf16": 25
+        },
+        {
+          "kind": "word",
+          "raw": "तुम",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "तुम",
+          "pos": "pron",
+          "short_gloss": "you (familiar)",
+          "reading": "tum"
+        },
+        {
+          "kind": "word",
+          "raw": "अपनी",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "अपना",
+          "pos": "pron",
+          "short_gloss": "one’s own (f.)",
+          "reading": "apnī"
+        },
+        {
+          "kind": "word",
+          "raw": "किताब",
+          "start_utf16": 35,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "किताब",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitāb"
+        },
+        {
+          "kind": "word",
+          "raw": "पढ़ो",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "पढ़ना",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "paṛho"
+        },
+        {
+          "kind": "word",
+          "raw": "और",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "और",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "फ़िक्र",
+          "start_utf16": 49,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "फ़िक्र",
+          "pos": "noun",
+          "short_gloss": "concern",
+          "reading": "fikr"
+        },
+        {
+          "kind": "word",
+          "raw": "मत",
+          "start_utf16": 56,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "मत",
+          "pos": "part",
+          "short_gloss": "don’t! (imperative)",
+          "reading": "mat"
+        },
+        {
+          "kind": "word",
+          "raw": "करो",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "करना",
+          "pos": "verb",
+          "short_gloss": "do! (तुम)",
+          "reading": "karo"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "hi_passive_kar_nukta",
+      "input": "घर पहुँचकर संदेश भेजना; यहाँ ताज़ा खाना रोज़ बनाया जाता है।",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "passive_jana"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "घर",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "घर",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "ghar"
+        },
+        {
+          "kind": "word",
+          "raw": "पहुँचकर",
+          "start_utf16": 3,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "पहुँचना",
+          "pos": "verb",
+          "short_gloss": "having arrive",
+          "reading": "pahũcakar"
+        },
+        {
+          "kind": "word",
+          "raw": "संदेश",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "संदेश",
+          "pos": "noun",
+          "short_gloss": "message",
+          "reading": "sandeś"
+        },
+        {
+          "kind": "word",
+          "raw": "भेजना",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "भेजना",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": "bhejnā"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "यहाँ",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "यहाँ",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": "yahān"
+        },
+        {
+          "kind": "word",
+          "raw": "ताज़ा",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ताज़ा",
+          "pos": "adj",
+          "short_gloss": "fresh",
+          "reading": "tāzā"
+        },
+        {
+          "kind": "word",
+          "raw": "खाना",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "खाना",
+          "pos": "noun",
+          "short_gloss": "food",
+          "reading": "khānā"
+        },
+        {
+          "kind": "word",
+          "raw": "रोज़",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "रोज़",
+          "pos": "adv",
+          "short_gloss": "daily",
+          "reading": "roz"
+        },
+        {
+          "kind": "word",
+          "raw": "बनाया",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "बनाना",
+          "pos": "verb",
+          "short_gloss": "make",
+          "reading": "banāyā"
+        },
+        {
+          "kind": "word",
+          "raw": "जाता",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "जाना",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "jātā"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 56,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "hi_spoken_chat_url",
+      "input": "अरे यार क्या हाल है? हाँ ठीक है चलो बढ़िया मतलब सही है कोई बात नहीं https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "hi:phr:koi_bat_nahi",
+        "hi:phr:kya_hal_hai",
+        "hi:phr:thik_hai",
+        "hi:phr:sahi_hai"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "अरे",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "अरे",
+          "pos": "intj",
+          "short_gloss": "hey",
+          "reading": "are"
+        },
+        {
+          "kind": "word",
+          "raw": "यार",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "यार",
+          "pos": "noun",
+          "short_gloss": "buddy",
+          "reading": "yār"
+        },
+        {
+          "kind": "word",
+          "raw": "क्या",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "क्या",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "kyā"
+        },
+        {
+          "kind": "word",
+          "raw": "हाल",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "हाल",
+          "pos": "noun",
+          "short_gloss": "state",
+          "reading": "hāl"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "हाँ",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "हाँ",
+          "pos": "part",
+          "short_gloss": "yes",
+          "reading": "hā̃"
+        },
+        {
+          "kind": "word",
+          "raw": "ठीक",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "ठीक",
+          "pos": "adv",
+          "short_gloss": "exactly",
+          "reading": "ṭhīk"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "word",
+          "raw": "चलो",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "चल",
+          "pos": "noun",
+          "short_gloss": "movement",
+          "reading": "calo"
+        },
+        {
+          "kind": "word",
+          "raw": "बढ़िया",
+          "start_utf16": 36,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "बढ़िया",
+          "pos": "adj",
+          "short_gloss": "great",
+          "reading": "baṛhiyā"
+        },
+        {
+          "kind": "word",
+          "raw": "मतलब",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "मतलब",
+          "pos": "noun",
+          "short_gloss": "meaning",
+          "reading": "matlab"
+        },
+        {
+          "kind": "word",
+          "raw": "सही",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "सही",
+          "pos": "adj",
+          "short_gloss": "right",
+          "reading": "sahī"
+        },
+        {
+          "kind": "word",
+          "raw": "है",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "होना",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "word",
+          "raw": "कोई",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "कोई",
+          "pos": "det",
+          "short_gloss": "someone / any",
+          "reading": "koī"
+        },
+        {
+          "kind": "word",
+          "raw": "बात",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "बात",
+          "pos": "noun",
+          "short_gloss": "talk",
+          "reading": "bāt"
+        },
+        {
+          "kind": "word",
+          "raw": "नहीं",
+          "start_utf16": 63,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "नहीं",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": "nahīn"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 68,
+          "end_utf16": 89
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 90,
+          "end_utf16": 92
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,443 @@
+package co.fallsoft.vipi.immersion
+
+import java.text.Normalizer
+
+internal data class V2RawPiece(
+    val kind: String,
+    val raw: String,
+    val startUtf16: Int,
+    val endUtf16: Int,
+)
+
+internal data class V2PhrasalRule(
+    val partWords: List<String>,
+    val isSeparable: Boolean,
+    val gloss: String,
+    val cardId: String,
+)
+
+internal data class V2NotesConcepts(
+    val usageNotes: String = "",
+    val extraNote: String = "",
+    val registerTag: String = "",
+    val conceptPos: String? = null,
+    val extraConcepts: List<String> = emptyList(),
+)
+
+internal data class V2EntrySpec(
+    val surface: String,
+    val lemma: String,
+    val pos: String,
+    val shortGloss: String,
+    val senses: List<String>,
+    val cards: List<UniversalCard>,
+    val reading: String = "",
+    val subpos: String = "",
+    val morphemes: List<MorphemePiece>? = null,
+    val features: Map<String, String> = emptyMap(),
+    val paradigm: Map<String, String> = emptyMap(),
+    val meta: V2NotesConcepts = V2NotesConcepts(),
+)
+
+/**
+ * Shared reusable `vipi-grammar-db-2` SQLite reader, UTF-16 protected-span tokenizer, phrase
+ * matcher, and concept-graph entry builder eliminating per-language boilerplate across Wave 3+
+ * offline grammar analyzers (`en, it, he, fa, hi, ur` and future waves).
+ */
+internal abstract class V2GrammarPackEngine(
+    protected val support: GrammarDbSupport,
+    override val isRtl: Boolean,
+    override val attribution: String = DEFAULT_UNIMORPH_ATTRIBUTION,
+) : GrammarPackEngine {
+    override val lang: String
+        get() = support.lang
+
+    override val concepts: Map<String, ConceptNode>
+        get() = support.concepts
+
+    override val crossLang: Map<String, List<CrossLangRow>>
+        get() = support.crossLang
+
+    protected val paradigmCache =
+        GrammarBoundedCache<String, Map<String, String>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
+
+    private val hasIsColloquialColumn: Boolean = detectColumn("lexicon", "is_colloquial")
+
+    override fun close() {
+        try {
+            paradigmCache.clear()
+        } finally {
+            support.close()
+        }
+    }
+
+    override fun inspectLemma(lemma: String): UniversalToken? =
+        explain(lemma).tokens.firstOrNull { it.kind == "word" && it.resolved }
+
+    protected fun buildEntry(spec: V2EntrySpec): UniversalEntry {
+        val morphs =
+            spec.morphemes ?: listOf(MorphemePiece(spec.surface, spec.shortGloss, spec.pos))
+        val cids =
+            support.collectConcepts(
+                spec.meta.conceptPos ?: spec.pos,
+                spec.cards,
+                spec.meta.extraConcepts,
+            )
+        return UniversalEntry(
+            surface = spec.surface,
+            reading = spec.reading,
+            shortGloss = spec.shortGloss,
+            senses = spec.senses,
+            lemma = spec.lemma,
+            pos = spec.pos,
+            subpos = spec.subpos,
+            morphemes = morphs,
+            features = spec.features,
+            paradigm = spec.paradigm,
+            chars = emptyList(),
+            extraNote = spec.meta.extraNote,
+            cards = spec.cards,
+            conceptIds = cids,
+            wiktUsageNotes = spec.meta.usageNotes,
+            registerTag = spec.meta.registerTag,
+        )
+    }
+
+    protected fun cardsForIds(vararg ids: String): List<UniversalCard> {
+        val out = ArrayList<UniversalCard>(ids.size)
+        val seen = HashSet<String>(ids.size)
+        for (id in ids) {
+            if (id.isNotEmpty() && seen.add(id)) {
+                support.cards[id]?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    protected fun cardsForIds(ids: Iterable<String>): List<UniversalCard> {
+        val out = mutableListOf<UniversalCard>()
+        val seen = HashSet<String>()
+        for (id in ids) {
+            if (id.isNotEmpty() && seen.add(id)) {
+                support.cards[id]?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    protected fun queryLexEn(norm: String): List<GrammarLexRow> {
+        val collOrder = if (hasIsColloquialColumn) "is_colloquial ASC, " else ""
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'The name of%' OR short_gloss LIKE 'letter %' THEN 2 ELSE 0 END,
+                 ${collOrder}freq_rank ASC, rowid ASC
+               LIMIT 12""",
+            arrayOf(norm),
+            "en:$norm",
+        )
+    }
+
+    protected fun queryLexIt(norm: String): List<GrammarLexRow> {
+        val collOrder = if (hasIsColloquialColumn) "is_colloquial ASC, " else ""
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'The name of%' OR short_gloss LIKE 'letter %' THEN 2 ELSE 0 END,
+                 CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= 600 THEN 0 ELSE 1 END,
+                 ${collOrder}freq_rank ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "it:$norm",
+        )
+    }
+
+    protected fun queryLexRtlOrIndic(norm: String, includeDet: Boolean): List<GrammarLexRow> {
+        val closedSet =
+            if (includeDet) "('prep','pron','conj','part','adv','det')"
+            else "('prep','pron','conj','part','adv')"
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'letter %' OR short_gloss LIKE '% letter%' THEN 2 ELSE 0 END,
+                 CASE WHEN pos IN $closedSet AND freq_rank <= 900 THEN 0 ELSE 1 END,
+                 freq_rank ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "$lang:$norm",
+        )
+    }
+
+    protected fun queryInfl(norm: String, limit: Int = 16): List<GrammarInflRow> =
+        support.getInflByNorm(norm, limit = limit)
+
+    protected fun queryInflIt(norm: String): List<GrammarInflRow> {
+        val out = mutableListOf<GrammarInflRow>()
+        support.backend
+            .rawQuery(
+                """SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ?
+                   ORDER BY CASE WHEN pos = 'verb' AND (lemma LIKE '%are' OR lemma LIKE '%ere' OR lemma LIKE '%ire' OR lemma LIKE '%rre') THEN 0 ELSE 1 END
+                   LIMIT 20""",
+                arrayOf(norm),
+            )
+            .use { c ->
+                while (c.moveToNext()) {
+                    out +=
+                        GrammarInflRow(
+                            c.getString(0),
+                            c.getString(1),
+                            c.getString(2),
+                            c.getString(3),
+                        )
+                }
+            }
+        return out
+    }
+
+    protected fun queryVerbInflections(lemma: String, limit: Int = 40): List<Pair<String, String>> {
+        val sql =
+            if (limit > 0) {
+                "SELECT surf, features FROM inflections WHERE lemma = ? AND pos = 'verb' LIMIT $limit"
+            } else {
+                "SELECT surf, features FROM inflections WHERE lemma = ? AND pos = 'verb'"
+            }
+        val out = mutableListOf<Pair<String, String>>()
+        support.backend.rawQuery(sql, arrayOf(lemma)).use { c ->
+            while (c.moveToNext()) {
+                out += c.getString(0) to c.getString(1)
+            }
+        }
+        return out
+    }
+
+    protected fun firstUsageNote(rows: List<GrammarLexRow>): String =
+        rows.firstOrNull { it.usageNotes.isNotEmpty() }?.usageNotes.orEmpty()
+
+    protected fun loadEnPhrasalRules(): Map<String, List<V2PhrasalRule>> {
+        if (!detectColumn("morph_rules", "attaches_to")) return emptyMap()
+        val out = HashMap<String, MutableList<V2PhrasalRule>>()
+        support.backend
+            .rawQuery(
+                "SELECT kind, surface, attaches_to, gloss, card_id FROM morph_rules WHERE kind IN ('phrasal_sep','phrasal_insep') ORDER BY priority ASC",
+                null,
+            )
+            .use { c ->
+                while (c.moveToNext()) {
+                    val kind = c.getString(0)
+                    val partWords =
+                        c.getString(1).trim().split(WS_SPLIT_RE).filter(String::isNotEmpty)
+                    val verbLem = c.getString(2)
+                    if (partWords.isNotEmpty() && verbLem.isNotEmpty()) {
+                        out.getOrPut(verbLem) { mutableListOf() } +=
+                            V2PhrasalRule(
+                                partWords = partWords,
+                                isSeparable = kind == "phrasal_sep",
+                                gloss = c.getString(3),
+                                cardId = c.getString(4),
+                            )
+                    }
+                }
+            }
+        return out
+    }
+
+    protected fun loadFaStemRules(
+        foldFn: (String) -> String
+    ): Pair<Map<String, String>, Map<String, String>> {
+        if (!detectColumn("morph_rules", "adds")) return emptyMap<String, String>() to emptyMap()
+        val pres = HashMap<String, String>()
+        val past = HashMap<String, String>()
+        support.backend
+            .rawQuery(
+                "SELECT kind, surface, adds FROM morph_rules WHERE kind IN ('pres_stem', 'past_stem')",
+                null,
+            )
+            .use { c ->
+                while (c.moveToNext()) {
+                    val kind = c.getString(0)
+                    val sn = foldFn(c.getString(1))
+                    val lem = c.getString(2)
+                    if (sn.isEmpty() || lem.isEmpty()) continue
+                    if (kind == "pres_stem" && sn !in pres) pres[sn] = lem
+                    else if (kind == "past_stem" && sn !in past) past[sn] = lem
+                }
+            }
+        return pres to past
+    }
+
+    protected fun scanProtectedAndChunks(
+        text: String,
+        chunkRe: Regex,
+        classifySegment: (segment: String, baseStartU16: Int) -> List<V2RawPiece>,
+    ): List<V2RawPiece> {
+        val out = mutableListOf<V2RawPiece>()
+        for ((isProtected, seg, baseStart) in GrammarDbSupport.splitProtected(text)) {
+            if (isProtected) {
+                out += V2RawPiece("protected", seg, baseStart, baseStart + seg.length)
+            } else {
+                out += classifySegment(seg, baseStart)
+            }
+        }
+        return out
+    }
+
+    protected fun scanStandardChunks(
+        text: String,
+        chunkRe: Regex,
+        classifyChunk: (chunk: String, startU16: Int, endU16: Int) -> List<V2RawPiece>,
+    ): List<V2RawPiece> =
+        scanProtectedAndChunks(text, chunkRe) { seg, baseStart ->
+            val pieces = mutableListOf<V2RawPiece>()
+            var pos = baseStart
+            for (m in chunkRe.findAll(seg)) {
+                val v = m.value
+                val endPos = pos + v.length
+                if (!v.all(Char::isWhitespace)) {
+                    pieces += classifyChunk(v, pos, endPos)
+                }
+                pos = endPos
+            }
+            pieces
+        }
+
+    protected fun buildNumberToken(
+        piece: V2RawPiece,
+        asciiVal: String,
+        cardId: String,
+        includeReading: Boolean = false,
+    ): UniversalToken {
+        val cards = cardsForIds(cardId)
+        val entry =
+            buildEntry(
+                V2EntrySpec(
+                    surface = piece.raw,
+                    lemma = piece.raw,
+                    pos = "num",
+                    shortGloss = asciiVal,
+                    senses = listOf("number $asciiVal"),
+                    cards = cards,
+                    reading = if (includeReading) asciiVal else "",
+                    subpos = "digits",
+                    morphemes = listOf(MorphemePiece(piece.raw, asciiVal, "num")),
+                )
+            )
+        return UniversalToken(
+            kind = "word",
+            raw = piece.raw,
+            startUtf16 = piece.startUtf16,
+            endUtf16 = piece.endUtf16,
+            resolved = true,
+            primary = entry,
+        )
+    }
+
+    protected fun isSentenceStart(tokens: List<UniversalToken>, endPuncts: Set<String>): Boolean {
+        val prev = tokens.lastOrNull { it.kind != "other" } ?: return true
+        return prev.kind == "punct" && prev.raw in endPuncts
+    }
+
+    protected fun prevResolvedWordPos(tokens: List<UniversalToken>): String =
+        tokens.lastOrNull { it.kind == "word" }?.primary?.pos.orEmpty()
+
+    protected fun matchPhrases(
+        tokJoined: String,
+        rawJoined: String = "",
+        rawSubstringMatch: Boolean = false,
+    ): List<UniversalPhrase> {
+        val paddedTok = " $tokJoined "
+        val paddedRaw = if (rawJoined.isNotEmpty()) " $rawJoined " else ""
+        return support.phrases
+            .filter { rule ->
+                val pat = rule.pattern
+                " $pat " in paddedTok ||
+                    (paddedRaw.isNotEmpty() && " $pat " in paddedRaw) ||
+                    (rawSubstringMatch && rawJoined.isNotEmpty() && pat in rawJoined)
+            }
+            .map { UniversalPhrase(it.id, it.displayForm, it.meaning, it.explanation) }
+    }
+
+    protected fun assembleMessage(
+        input: String,
+        registerStatus: String,
+        registerFlags: List<UniversalRegisterFlag>,
+        phrases: List<UniversalPhrase>,
+        constructions: List<ClauseBracket>,
+        tokens: List<UniversalToken>,
+    ): UniversalMessage =
+        UniversalMessage(
+            lang = lang,
+            isRtl = isRtl,
+            input = input,
+            registerStatus = registerStatus,
+            registerFlags = registerFlags,
+            phrases = phrases,
+            constructions = constructions,
+            conceptOccurrences = GrammarDbSupport.buildOcc(tokens),
+            tokens = tokens,
+        )
+
+    private fun detectColumn(table: String, column: String): Boolean {
+        val cols = HashSet<String>()
+        try {
+            support.backend.rawQuery("PRAGMA table_info($table)", null).use { c ->
+                while (c.moveToNext()) {
+                    if (c.columnCount() > 1) cols += c.getString(1)
+                }
+            }
+        } catch (_: Exception) {
+            return false
+        }
+        return column in cols
+    }
+
+    companion object {
+        const val DEFAULT_UNIMORPH_ATTRIBUTION =
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
+
+        private val WS_SPLIT_RE = Regex("""\s+""")
+        private val SC_FIELD_RE = Regex(""""sc"\s*:\s*(\d+)""")
+
+        fun splitSenses(raw: String, limit: Int = 3): List<String> =
+            raw.split(" | ").filter(String::isNotEmpty).take(limit)
+
+        fun extractSenseCount(extraJson: String): Int {
+            if (!extraJson.startsWith("{")) return 1
+            return SC_FIELD_RE.find(extraJson)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+        }
+
+        fun stripNonSpacingMarks(text: String): String {
+            val dec = Normalizer.normalize(text, Normalizer.Form.NFD)
+            return buildString(dec.length) {
+                for (c in dec) {
+                    if (Character.getType(c) != Character.NON_SPACING_MARK.toInt()) append(c)
+                }
+            }
+        }
+
+        fun collapseWhitespace(text: String): String = text.trim().replace(WS_SPLIT_RE, " ")
+
+        fun isAsciiDigits(s: String): Boolean = s.isNotEmpty() && s.all { it in '0'..'9' }
+
+        fun parseTableRows(raw: String): List<List<String>> =
+            raw.lineSequence()
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .map { it.split('|') }
+                .toList()
+
+        fun parseFeatMap(raw: String): Map<String, String> {
+            if (raw.isEmpty()) return emptyMap()
+            val out = LinkedHashMap<String, String>()
+            for (pair in raw.split(',')) {
+                val idx = pair.indexOf('=')
+                if (idx > 0) {
+                    out[pair.substring(0, idx)] = pair.substring(idx + 1)
+                }
+            }
+            return out
+        }
+    }
+}

@@ -57,24 +57,30 @@ internal class GuardedGrammarPackEngine(private val delegate: GrammarPackEngine)
 }
 
 /**
- * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 10
- * flagship grammar languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`), wrapped in
- * [GuardedGrammarPackEngine].
+ * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 16
+ * flagship grammar languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`),
+ * wrapped in [GuardedGrammarPackEngine].
  */
 internal object GrammarEngine {
     fun open(language: String, dbFile: File): GrammarPackEngine {
         val raw =
             when (val code = canonicalLanguageTag(language)) {
                 "ar" -> ArabicGrammarEngine(dbFile)
+                "en" -> EnGrammarAnalyzer(dbFile)
                 "es" -> EsGrammarAnalyzer(dbFile)
                 "fr" -> FrGrammarAnalyzer(dbFile)
                 "pt" -> PtGrammarAnalyzer(dbFile)
+                "it" -> ItGrammarAnalyzer(dbFile)
                 "ja" -> JaGrammarAnalyzer(dbFile)
                 "ko" -> KoGrammarAnalyzer(dbFile)
                 "zh" -> ZhGrammarAnalyzer(dbFile)
                 "de" -> DeGrammarAnalyzer(dbFile)
                 "ru" -> RuGrammarAnalyzer(dbFile)
                 "tr" -> TrGrammarAnalyzer(dbFile)
+                "he" -> HeGrammarAnalyzer(dbFile)
+                "fa" -> FaGrammarAnalyzer(dbFile)
+                "hi" -> HiGrammarAnalyzer(dbFile)
+                "ur" -> UrGrammarAnalyzer(dbFile)
                 else -> throw IllegalArgumentException("Unsupported grammar pack language: $code")
             }
         return GuardedGrammarPackEngine(raw)

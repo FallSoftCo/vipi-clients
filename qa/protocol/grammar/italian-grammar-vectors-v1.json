@@ -1,0 +1,1253 @@
+{
+  "schema": "vipi-italian-grammar-vectors-v1",
+  "language": "it",
+  "vectors": [
+    {
+      "name": "it_articulated_preps_elision",
+      "input": "Ci vediamo al bar vicino alla stazione del treno con un amico e un'amica dall'università.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ci",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ci",
+          "pos": "pron",
+          "short_gloss": "us / there / about it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vediamo",
+          "start_utf16": 3,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "vedere",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "al",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "a + il",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bar",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "bar",
+          "pos": "noun",
+          "short_gloss": "bar",
+          "reading": "/ˈbar/"
+        },
+        {
+          "kind": "word",
+          "raw": "vicino",
+          "start_utf16": 18,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "vicino",
+          "pos": "adj",
+          "short_gloss": "near",
+          "reading": "/viˈt͡ʃi.no/"
+        },
+        {
+          "kind": "word",
+          "raw": "alla",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "a + il",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "stazione",
+          "start_utf16": 30,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "stazione",
+          "pos": "noun",
+          "short_gloss": "position",
+          "reading": "/statˈt͡sjo.ne/"
+        },
+        {
+          "kind": "word",
+          "raw": "del",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "di + il",
+          "pos": "contraction",
+          "short_gloss": "of/from the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "treno",
+          "start_utf16": 43,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "treno",
+          "pos": "noun",
+          "short_gloss": "train",
+          "reading": "/ˈtrɛ.no/"
+        },
+        {
+          "kind": "word",
+          "raw": "con",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "con",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "uno",
+          "pos": "det",
+          "short_gloss": "a / one (m. — no apostrophe!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amico",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "amico",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "/aˈmi.ko/"
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 62,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un'",
+          "start_utf16": 64,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "uno",
+          "pos": "det",
+          "short_gloss": "a / an (f.)",
+          "reading": "/un/"
+        },
+        {
+          "kind": "word",
+          "raw": "amica",
+          "start_utf16": 67,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "amica",
+          "pos": "noun",
+          "short_gloss": "female equivalent of",
+          "reading": "/aˈmi.ka/"
+        },
+        {
+          "kind": "word",
+          "raw": "dall'",
+          "start_utf16": 73,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "da + il",
+          "pos": "contraction",
+          "short_gloss": "from/by/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "università",
+          "start_utf16": 78,
+          "end_utf16": 88,
+          "resolved": true,
+          "lemma": "università",
+          "pos": "noun",
+          "short_gloss": "totality",
+          "reading": "/u.ni.ver.siˈta/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 88,
+          "end_utf16": 89
+        }
+      ]
+    },
+    {
+      "name": "it_combined_clitics_ci_ne",
+      "input": "Glielo dico domani: me lo dai se ce n'è ancora prima che se ne vada?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "combined_clitic",
+        "combined_clitic",
+        "combined_clitic",
+        "combined_clitic",
+        "subjunctive_trigger"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Glielo",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "glielo",
+          "pos": "pron",
+          "short_gloss": "it (m.) to him/her/Lei",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dico",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "dire",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "domani",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "domani",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ":",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "me",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "mi",
+          "pos": "pron",
+          "short_gloss": "to me / myself",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lo",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "lo",
+          "pos": "pron",
+          "short_gloss": "him / it (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dai",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "da + il",
+          "pos": "contraction",
+          "short_gloss": "from/by/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "conj_sub",
+          "short_gloss": "if / whether",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ce",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ci",
+          "pos": "pron",
+          "short_gloss": "to us / there",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n'",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ne",
+          "pos": "pron",
+          "short_gloss": "of it / any (ne)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "è",
+          "start_utf16": 38,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "essere",
+          "pos": "aux",
+          "short_gloss": "is / am / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ancora",
+          "start_utf16": 40,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ancora",
+          "pos": "adv",
+          "short_gloss": "still / yet / again / more",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prima",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "prima",
+          "pos": "adv",
+          "short_gloss": "before / earlier",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "che",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "che",
+          "pos": "conj_sub",
+          "short_gloss": "that / what",
+          "reading": "/ke/"
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 57,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "si",
+          "pos": "pron",
+          "short_gloss": "oneself",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ne",
+          "start_utf16": 60,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "ne",
+          "pos": "pron",
+          "short_gloss": "of it / some / from there",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vada",
+          "start_utf16": 63,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "andare",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 67,
+          "end_utf16": 68
+        }
+      ]
+    },
+    {
+      "name": "it_enclitics_raddoppiamento_inf",
+      "input": "Dimmi tutto, dammelo subito e diglielo prima di farlo!",
+      "register_status": "informal_tu",
+      "phrases": [],
+      "constructions": [
+        "enclitic_cluster",
+        "enclitic_cluster",
+        "enclitic_cluster",
+        "enclitic_cluster",
+        "register_tu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dimmi",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "dire",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tutto",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "tutto",
+          "pos": "adv",
+          "short_gloss": "tutto",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 11,
+          "end_utf16": 12
+        },
+        {
+          "kind": "word",
+          "raw": "dammelo",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "dare",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "subito",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "subito",
+          "pos": "adv",
+          "short_gloss": "right away",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "diglielo",
+          "start_utf16": 30,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "dire",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prima",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "prima",
+          "pos": "adv",
+          "short_gloss": "before / earlier",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "di",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "di",
+          "pos": "prep",
+          "short_gloss": "of / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "farlo",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "fare",
+          "pos": "verb",
+          "short_gloss": "do / make",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "it_passato_prossimo_essere_vs_avere",
+      "input": "Giulia è andata a Milano e li abbiamo visti ieri sera.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "passato_prossimo",
+        "passato_prossimo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Giulia",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "Giulia",
+          "pos": "propn",
+          "short_gloss": "a female given name",
+          "reading": "/ˈd͡ʒu.lja/"
+        },
+        {
+          "kind": "word",
+          "raw": "è",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "essere",
+          "pos": "aux",
+          "short_gloss": "is / am / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "andata",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "andare",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 16,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "prep",
+          "short_gloss": "to / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Milano",
+          "start_utf16": 18,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "Milano",
+          "pos": "propn",
+          "short_gloss": "Milan",
+          "reading": "/miˈla.no/"
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 25,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "li",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "li",
+          "pos": "pron",
+          "short_gloss": "them (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "abbiamo",
+          "start_utf16": 30,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "avere",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "visti",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "vedere",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ieri",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ieri",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sera",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "sera",
+          "pos": "noun",
+          "short_gloss": "evening",
+          "reading": "/ˈse.ra/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "it_congiuntivo_elision_po",
+      "input": "Penso che sia d'accordo e spero che tu abbia un po' di tempo; dov'è Marco?",
+      "register_status": "informal_tu",
+      "phrases": [
+        "it:phr:d_accordo",
+        "it:phr:un_po"
+      ],
+      "constructions": [
+        "subjunctive_trigger",
+        "register_tu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Penso",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "pensare",
+          "pos": "verb",
+          "short_gloss": "think",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "che",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "che",
+          "pos": "conj_sub",
+          "short_gloss": "that / what",
+          "reading": "/ke/"
+        },
+        {
+          "kind": "word",
+          "raw": "sia",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "essere",
+          "pos": "aux",
+          "short_gloss": "is / am / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "d'",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "di",
+          "pos": "prep",
+          "short_gloss": "of / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "accordo",
+          "start_utf16": 16,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "accordo",
+          "pos": "noun",
+          "short_gloss": "accord",
+          "reading": "/akˈkɔr.do/"
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "spero",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "sperare",
+          "pos": "verb",
+          "short_gloss": "hope",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "che",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "che",
+          "pos": "conj_sub",
+          "short_gloss": "that / what",
+          "reading": "/ke/"
+        },
+        {
+          "kind": "word",
+          "raw": "tu",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "tu",
+          "pos": "pron",
+          "short_gloss": "you (informal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "abbia",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "avere",
+          "pos": "verb",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "uno",
+          "pos": "det",
+          "short_gloss": "a / one (m. — no apostrophe!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "po'",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "poco",
+          "pos": "adv",
+          "short_gloss": "a bit (poco)",
+          "reading": "/ˈpɔ/"
+        },
+        {
+          "kind": "word",
+          "raw": "di",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "di",
+          "pos": "prep",
+          "short_gloss": "of / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tempo",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "tempo",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "/ˈtɛm.po/"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 60,
+          "end_utf16": 61
+        },
+        {
+          "kind": "word",
+          "raw": "dov'",
+          "start_utf16": 62,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "dove",
+          "pos": "adv",
+          "short_gloss": "where",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "è",
+          "start_utf16": 66,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "essere",
+          "pos": "aux",
+          "short_gloss": "is / am / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Marco",
+          "start_utf16": 68,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "Marco",
+          "pos": "propn",
+          "short_gloss": "a male given name ",
+          "reading": "/ˈmar.ko/"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 73,
+          "end_utf16": 74
+        }
+      ]
+    },
+    {
+      "name": "it_formal_lei_stare_gerundio",
+      "input": "Buongiorno Professore, La ringrazio: Lei può aspettare mentre sto arrivando?",
+      "register_status": "formal_lei",
+      "phrases": [],
+      "constructions": [
+        "stare_gerundio",
+        "register_lei"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Buongiorno",
+          "start_utf16": 0,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "buongiorno",
+          "pos": "intj",
+          "short_gloss": "good day",
+          "reading": "/ˌbwɔnˈd͡ʒor.no/"
+        },
+        {
+          "kind": "word",
+          "raw": "Professore",
+          "start_utf16": 11,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "Professore",
+          "pos": "propn",
+          "short_gloss": "Professore",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "La",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "pron",
+          "short_gloss": "her / it (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ringrazio",
+          "start_utf16": 26,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ringraziare",
+          "pos": "verb",
+          "short_gloss": "thank",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ":",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "Lei",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "lei",
+          "pos": "pron",
+          "short_gloss": "she / her (Lei = formal you)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "può",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "potere",
+          "pos": "aux",
+          "short_gloss": "can / be able",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aspettare",
+          "start_utf16": 45,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "aspettare",
+          "pos": "verb",
+          "short_gloss": "wait for",
+          "reading": "/as.petˈta.re/"
+        },
+        {
+          "kind": "word",
+          "raw": "mentre",
+          "start_utf16": 55,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "mentre",
+          "pos": "conj_sub",
+          "short_gloss": "while / whereas",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sto",
+          "start_utf16": 62,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "stare",
+          "pos": "aux",
+          "short_gloss": "stay / be (health/prog)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "arrivando",
+          "start_utf16": 66,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "arrivare",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "it_colloquial_chat_slang_url",
+      "input": "Dai, non è mica male! Boh, allora va bene, che ne dici? Un sacco bello https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "it:phr:che_ne_dici",
+        "it:phr:un_sacco",
+        "it:phr:va_bene"
+      ],
+      "constructions": [
+        "negation_bracket",
+        "register_tu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dai",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "dare",
+          "pos": "verb",
+          "short_gloss": "come on! / give",
+          "reading": "/ˈdai/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "non",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "non",
+          "pos": "adv",
+          "short_gloss": "not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "è",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "essere",
+          "pos": "aux",
+          "short_gloss": "is / am / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mica",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "mica",
+          "pos": "noun",
+          "short_gloss": "breadcrumb",
+          "reading": "/ˈmi.ka/"
+        },
+        {
+          "kind": "word",
+          "raw": "male",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "male",
+          "pos": "adv",
+          "short_gloss": "badly",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "Boh",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "boh",
+          "pos": "intj",
+          "short_gloss": "used to express doub",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "allora",
+          "start_utf16": 27,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "allora",
+          "pos": "conj",
+          "short_gloss": "then",
+          "reading": "/alˈlo.ra/"
+        },
+        {
+          "kind": "word",
+          "raw": "va",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "andare",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bene",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "bene",
+          "pos": "adv",
+          "short_gloss": "well",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "che",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "che",
+          "pos": "conj_sub",
+          "short_gloss": "that / what",
+          "reading": "/ke/"
+        },
+        {
+          "kind": "word",
+          "raw": "ne",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "ne",
+          "pos": "pron",
+          "short_gloss": "of it / some / from there",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dici",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "dire",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 54,
+          "end_utf16": 55
+        },
+        {
+          "kind": "word",
+          "raw": "Un",
+          "start_utf16": 56,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "uno",
+          "pos": "det",
+          "short_gloss": "a / one (m. — no apostrophe!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sacco",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "sacco",
+          "pos": "noun",
+          "short_gloss": "sack",
+          "reading": "/ˈsak.ko/"
+        },
+        {
+          "kind": "word",
+          "raw": "bello",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "bello",
+          "pos": "adj",
+          "short_gloss": "nice",
+          "reading": "/ˈbɛl.lo/"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 71,
+          "end_utf16": 92
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 93,
+          "end_utf16": 95
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1290 @@
+{
+  "schema": "vipi-english-grammar-vectors-v1",
+  "language": "en",
+  "vectors": [
+    {
+      "name": "en_contractions_possessive_disambig",
+      "input": "I'm sure Anna's sister's car isn't here, and she's already left.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "present_perfect"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "I",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "I",
+          "pos": "pron",
+          "short_gloss": "I (1sg subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'m",
+          "start_utf16": 1,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "/m/"
+        },
+        {
+          "kind": "word",
+          "raw": "sure",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "sure",
+          "pos": "adj",
+          "short_gloss": "Physically secure and ",
+          "reading": "/ʃʊɹ/"
+        },
+        {
+          "kind": "word",
+          "raw": "Anna",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "Anna",
+          "pos": "propn",
+          "short_gloss": "A female given name ",
+          "reading": "/ˈænə/"
+        },
+        {
+          "kind": "word",
+          "raw": "'s",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "'s",
+          "pos": "part",
+          "short_gloss": "possessive (’s)",
+          "reading": "/z/"
+        },
+        {
+          "kind": "word",
+          "raw": "sister",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "sister",
+          "pos": "noun",
+          "short_gloss": "A daughter of the same",
+          "reading": "/ˈsɪs.tɚ/"
+        },
+        {
+          "kind": "word",
+          "raw": "'s",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "'s",
+          "pos": "part",
+          "short_gloss": "possessive (’s)",
+          "reading": "/z/"
+        },
+        {
+          "kind": "word",
+          "raw": "car",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "car",
+          "pos": "noun",
+          "short_gloss": "A wheeled vehicle that",
+          "reading": "/kɑɹ/"
+        },
+        {
+          "kind": "word",
+          "raw": "is",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n't",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "not",
+          "pos": "part",
+          "short_gloss": "not (n’t)",
+          "reading": "/nt/"
+        },
+        {
+          "kind": "word",
+          "raw": "here",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "here",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "and",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "and",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "she",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "she",
+          "pos": "pron",
+          "short_gloss": "she (3sg f. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'s",
+          "start_utf16": 48,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "have",
+          "pos": "aux",
+          "short_gloss": "has",
+          "reading": "/z/"
+        },
+        {
+          "kind": "word",
+          "raw": "already",
+          "start_utf16": 51,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "already",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "left",
+          "start_utf16": 59,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "leave",
+          "pos": "verb",
+          "short_gloss": "have a consequence or ",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "en_double_contraction_would_vs_had",
+      "input": "We shouldn't've waited; you'd better hurry if you'd like a seat.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "semi_modal",
+        "present_perfect"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "We",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "we",
+          "pos": "pron",
+          "short_gloss": "we (1pl subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "should",
+          "start_utf16": 3,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "should",
+          "pos": "aux",
+          "short_gloss": "should (advice / expectation)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n't",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "not",
+          "pos": "part",
+          "short_gloss": "not (n’t)",
+          "reading": "/nt/"
+        },
+        {
+          "kind": "word",
+          "raw": "'ve",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "have",
+          "pos": "aux",
+          "short_gloss": "have",
+          "reading": "/v/"
+        },
+        {
+          "kind": "word",
+          "raw": "waited",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "wait",
+          "pos": "verb",
+          "short_gloss": "delay movement or acti",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "you",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "you",
+          "pos": "pron",
+          "short_gloss": "you (sg. & pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'d",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "have",
+          "pos": "aux",
+          "short_gloss": "had",
+          "reading": "/d/"
+        },
+        {
+          "kind": "word",
+          "raw": "better",
+          "start_utf16": 30,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "good",
+          "pos": "adj",
+          "short_gloss": "Of a person or an anim",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hurry",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "hurry",
+          "pos": "noun",
+          "short_gloss": "A rushed action",
+          "reading": "/ˈhʌ.ɹi/"
+        },
+        {
+          "kind": "word",
+          "raw": "if",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "if",
+          "pos": "conj_sub",
+          "short_gloss": "if",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "you",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "you",
+          "pos": "pron",
+          "short_gloss": "you (sg. & pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'d",
+          "start_utf16": 49,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "would",
+          "pos": "aux",
+          "short_gloss": "would",
+          "reading": "/d/"
+        },
+        {
+          "kind": "word",
+          "raw": "like",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "like",
+          "pos": "verb",
+          "short_gloss": "like (enjoy)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 57,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "seat",
+          "start_utf16": 59,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "seat",
+          "pos": "noun",
+          "short_gloss": "Something to be sat up",
+          "reading": "/siːt/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "en_phrasal_verbs_separable_3part",
+      "input": "Please turn the music down, figure it out, and don't put up with noise.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "phrasal_verb",
+        "phrasal_verb",
+        "phrasal_verb",
+        "do_support"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Please",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "please",
+          "pos": "intj",
+          "short_gloss": "Used as an affirmative",
+          "reading": "/pliz/"
+        },
+        {
+          "kind": "word",
+          "raw": "turn",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "turn",
+          "pos": "verb",
+          "short_gloss": "make a non-linear phys",
+          "reading": "/tɜɹn/"
+        },
+        {
+          "kind": "word",
+          "raw": "the",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "the",
+          "pos": "det",
+          "short_gloss": "the (specific)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "music",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "music",
+          "pos": "noun",
+          "short_gloss": "A series of sounds org",
+          "reading": "/ˈmju.zɪk/"
+        },
+        {
+          "kind": "word",
+          "raw": "down",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "down",
+          "pos": "part",
+          "short_gloss": "From a higher position",
+          "reading": "/daʊ̯n/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "figure",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "figure",
+          "pos": "verb",
+          "short_gloss": "calculate",
+          "reading": "/ˈfɪɡɚ/"
+        },
+        {
+          "kind": "word",
+          "raw": "it",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "it",
+          "pos": "pron",
+          "short_gloss": "it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "out",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "out",
+          "pos": "part",
+          "short_gloss": "out",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "and",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "and",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "do",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "do",
+          "pos": "aux",
+          "short_gloss": "do",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n't",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "not",
+          "pos": "part",
+          "short_gloss": "not (n’t)",
+          "reading": "/nt/"
+        },
+        {
+          "kind": "word",
+          "raw": "put",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "put",
+          "pos": "verb",
+          "short_gloss": "physically place",
+          "reading": "/pʊt/"
+        },
+        {
+          "kind": "word",
+          "raw": "up",
+          "start_utf16": 57,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "up",
+          "pos": "adv",
+          "short_gloss": "up",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "with",
+          "start_utf16": 60,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "with",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "noise",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "noise",
+          "pos": "noun",
+          "short_gloss": "Various sounds",
+          "reading": "/ˈnoɪ̯z/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "en_perfect_continuous_since_for_articles",
+      "input": "She has been waiting for an hour near a university since noon.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "present_perfect_continuous"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "She",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "she",
+          "pos": "pron",
+          "short_gloss": "she (3sg f. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "has",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "have",
+          "pos": "aux",
+          "short_gloss": "has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "been",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "aux",
+          "short_gloss": "been",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "waiting",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "wait",
+          "pos": "verb",
+          "short_gloss": "delay movement or acti",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "for",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "for",
+          "pos": "prep",
+          "short_gloss": "for (duration / recipient)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "an (+ vowel sound)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hour",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "hour",
+          "pos": "noun",
+          "short_gloss": "A unit of time of one ",
+          "reading": "/aʊɚ/"
+        },
+        {
+          "kind": "word",
+          "raw": "near",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "near",
+          "pos": "adj",
+          "short_gloss": "Physically close",
+          "reading": "/nɪɹ/"
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 38,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "university",
+          "start_utf16": 40,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "university",
+          "pos": "noun",
+          "short_gloss": "An institution of high",
+          "reading": "/junɪˈvɝsəti/"
+        },
+        {
+          "kind": "word",
+          "raw": "since",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "since",
+          "pos": "prep",
+          "short_gloss": "since (start time / because)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "noon",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "noon",
+          "pos": "noun",
+          "short_gloss": "The time of day when t",
+          "reading": "/nun/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 61,
+          "end_utf16": 62
+        }
+      ]
+    },
+    {
+      "name": "en_passive_used_to_would_rather",
+      "input": "The bridge was built in 1990; I used to walk there, though I'd rather cycle.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "semi_modal",
+        "semi_modal",
+        "passive_voice"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "The",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "the",
+          "pos": "det",
+          "short_gloss": "the (specific)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bridge",
+          "start_utf16": 4,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "bridge",
+          "pos": "noun",
+          "short_gloss": "A construction or natu",
+          "reading": "/bɹɪd͡ʒ/"
+        },
+        {
+          "kind": "word",
+          "raw": "was",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "aux",
+          "short_gloss": "was",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "built",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "build",
+          "pos": "verb",
+          "short_gloss": "form  by combining mat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "in",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "in",
+          "pos": "prep",
+          "short_gloss": "in (enclosed / month / year)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "1990",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "1990",
+          "pos": "num",
+          "short_gloss": "1990",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 28,
+          "end_utf16": 29
+        },
+        {
+          "kind": "word",
+          "raw": "I",
+          "start_utf16": 30,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "I",
+          "pos": "pron",
+          "short_gloss": "I (1sg subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "used",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "use",
+          "pos": "verb",
+          "short_gloss": "utilize or employ",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "to",
+          "start_utf16": 37,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "to",
+          "pos": "part",
+          "short_gloss": "to (+ verb)",
+          "reading": "/tuː/"
+        },
+        {
+          "kind": "word",
+          "raw": "walk",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "walk",
+          "pos": "verb",
+          "short_gloss": "move on the feet by al",
+          "reading": "/wɔk/"
+        },
+        {
+          "kind": "word",
+          "raw": "there",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "there",
+          "pos": "adv",
+          "short_gloss": "there",
+          "reading": "/ðɛɹ/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 50,
+          "end_utf16": 51
+        },
+        {
+          "kind": "word",
+          "raw": "though",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "though",
+          "pos": "conj_sub",
+          "short_gloss": "though",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "I",
+          "start_utf16": 59,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "I",
+          "pos": "pron",
+          "short_gloss": "I (1sg subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'d",
+          "start_utf16": 60,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "would",
+          "pos": "aux",
+          "short_gloss": "would",
+          "reading": "/d/"
+        },
+        {
+          "kind": "word",
+          "raw": "rather",
+          "start_utf16": 63,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "rather",
+          "pos": "adv",
+          "short_gloss": "Used to specify a choi",
+          "reading": "/ˈɹæðɚ/"
+        },
+        {
+          "kind": "word",
+          "raw": "cycle",
+          "start_utf16": 70,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "cycle",
+          "pos": "noun",
+          "short_gloss": "An interval of space o",
+          "reading": "/ˈsaɪ.kəl/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "en_make_do_say_tell_to_inf",
+      "input": "Could you do me a favor and tell him to make dinner, as she said?",
+      "register_status": "polite",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Could",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "could",
+          "pos": "aux",
+          "short_gloss": "could (past / polite)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "you",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "you",
+          "pos": "pron",
+          "short_gloss": "you (sg. & pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "do",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "do",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "me",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "I",
+          "pos": "pron",
+          "short_gloss": "me (1sg obj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 16,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "det",
+          "short_gloss": "a / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "favor",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "favor",
+          "pos": "noun",
+          "short_gloss": "A kind or helpful deed",
+          "reading": "/ˈfeɪ.vɚ/"
+        },
+        {
+          "kind": "word",
+          "raw": "and",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "and",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tell",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "tell",
+          "pos": "verb",
+          "short_gloss": "tell / inform",
+          "reading": "/tɛl/"
+        },
+        {
+          "kind": "word",
+          "raw": "him",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "he",
+          "pos": "pron",
+          "short_gloss": "him (3sg m. obj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "to",
+          "start_utf16": 37,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "to",
+          "pos": "part",
+          "short_gloss": "to (+ verb)",
+          "reading": "/tuː/"
+        },
+        {
+          "kind": "word",
+          "raw": "make",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "make",
+          "pos": "verb",
+          "short_gloss": "make / create",
+          "reading": "/meɪk/"
+        },
+        {
+          "kind": "word",
+          "raw": "dinner",
+          "start_utf16": 45,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "dinner",
+          "pos": "noun",
+          "short_gloss": "The main meal of the d",
+          "reading": "/ˈdɪnɚ/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 51,
+          "end_utf16": 52
+        },
+        {
+          "kind": "word",
+          "raw": "as",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "as",
+          "pos": "conj_sub",
+          "short_gloss": "as",
+          "reading": "/æz/"
+        },
+        {
+          "kind": "word",
+          "raw": "she",
+          "start_utf16": 56,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "she",
+          "pos": "pron",
+          "short_gloss": "she (3sg f. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "said",
+          "start_utf16": 60,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "say",
+          "pos": "verb",
+          "short_gloss": "say / utter",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "en_spoken_colloquial_chat_url",
+      "input": "Tbh I'm gonna grab coffee y'all, no worries, sounds good https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "en:phr:sounds_good",
+        "en:phr:no_worries"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tbh",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "Tbh",
+          "pos": "propn",
+          "short_gloss": "Tbh",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "I",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "I",
+          "pos": "pron",
+          "short_gloss": "I (1sg subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "'m",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "be",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "/m/"
+        },
+        {
+          "kind": "word",
+          "raw": "gonna",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "go",
+          "pos": "verb",
+          "short_gloss": "going to (future pla",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "grab",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "grab",
+          "pos": "verb",
+          "short_gloss": "grip suddenly",
+          "reading": "/ˈɡɹæb/"
+        },
+        {
+          "kind": "word",
+          "raw": "coffee",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "coffee",
+          "pos": "noun",
+          "short_gloss": "A beverage made by inf",
+          "reading": "/ˈkɔfi/"
+        },
+        {
+          "kind": "word",
+          "raw": "y'all",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "y'all",
+          "pos": "pron",
+          "short_gloss": "you all (pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 31,
+          "end_utf16": 32
+        },
+        {
+          "kind": "word",
+          "raw": "no",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "no",
+          "pos": "det",
+          "short_gloss": "no",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "worries",
+          "start_utf16": 36,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "worry",
+          "pos": "noun",
+          "short_gloss": "A strong feeling of an",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "sounds",
+          "start_utf16": 45,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "sound",
+          "pos": "verb",
+          "short_gloss": "produce a sound",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "good",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "good",
+          "pos": "adj",
+          "short_gloss": "Of a person or an anim",
+          "reading": "/ɡʊd/"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 57,
+          "end_utf16": 78
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 79,
+          "end_utf16": 81
+        }
+      ]
+    }
+  ]
+}

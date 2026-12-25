@@ -1,7 +1,7 @@
 Vipi Offline Grammar Packs v1 — Upstream Data Attributions & Licenses
 ====================================================================
 
-All on-demand Vipi Offline Grammar SQLite packs (ar, de, es, fr, ja, ko, pt, ru, tr, zh)
+All on-demand Vipi Offline Grammar SQLite packs (ar, de, en, es, fa, fr, he, hi, it, ja, ko, pt, ru, tr, ur, zh)
 are strictly separate runtime data files (zero GPL, LGPL, or NC data).
 CC BY-SA runtime data files carry ShareAlike attribution below and inside the
 in-app 2x Grammar pane footer.
@@ -27,6 +27,13 @@ in-app 2x Grammar pane footer.
    - UniMorph German (unimorph/deu) (CC BY-SA 3.0) — https://github.com/unimorph/deu
    - HermitDave FrequencyWords 2018 (de_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## EN — english-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  4b0e28af4c2a529bb25a69cd5f9c99612168bee613803db65951a804754cffe7
+   SHA-256 (gzip): b6daf5183e5ba41c2add36f2b4508349fa0bf6c8b51b828f5a65496acc1d9178
+   - Kaikki.org / English Wiktionary English (CC BY-SA 4.0) — https://kaikki.org/dictionary/English/
+   - UniMorph English (unimorph/eng) (CC BY-SA 3.0) — https://github.com/unimorph/eng
+   - HermitDave FrequencyWords 2018 (en_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## ES — spanish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  e0d9d992bf75a704b847cd8ec0e680c8328cf711498e40fc062029f3a03dc21c
    SHA-256 (gzip): 116aa86b804f7ded64ef24e441b45c6a554e3fba4c34fc8c1a92599b4cf4a378
@@ -34,12 +41,42 @@ in-app 2x Grammar pane footer.
    - UniMorph Spanish (unimorph/spa) (CC BY-SA 3.0) — https://github.com/unimorph/spa
    - HermitDave FrequencyWords 2018 (es_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## FA — persian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC0-1.0 + Apache-2.0 + MIT)
+   SHA-256 (raw):  716023c9b51acc8c7994a3af24e16d7b1215a78f6184d2468f96e5d0a37b7699
+   SHA-256 (gzip): 151fc4df9726760c529f890767675a18aaa61e62401e326fb8b70a9ec753b6da
+   - Kaikki.org / English Wiktionary Persian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Persian/
+   - UniMorph Persian (unimorph/fas) (CC BY-SA 3.0) — https://github.com/unimorph/fas
+   - HermitDave FrequencyWords 2018 (fa_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Vipi Persian Reading Lexicon (HomoRich-G2P CC0-1.0 + persian-g2p-tiny MIT/Apache-2.0) — https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian
+
 ## FR — french-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  74a5eeb8ba21181402c4a82373dffc68ff82b3d5a9fc9f1cc5402aa21e988a61
    SHA-256 (gzip): 5fab56144a10833b9c066bc6a93b56c254f1ae3385eceb160e8812b49e04661d
    - Kaikki.org / English Wiktionary French (CC BY-SA 4.0) — https://kaikki.org/dictionary/French/
    - UniMorph French (unimorph/fra) (CC BY-SA 3.0) — https://github.com/unimorph/fra
    - HermitDave FrequencyWords 2018 (fr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## HE — hebrew-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 4.0 + MIT)
+   SHA-256 (raw):  7daf3cecefc607cf12843c00a9659eb4add08bfacad01abe15208f73796e98f0
+   SHA-256 (gzip): 254eeb5888a8565aee822ff41853cc61d450cf944892d56742dda6ac90794ac4
+   - Kaikki.org / English Wiktionary Hebrew (CC BY-SA 4.0) — https://kaikki.org/dictionary/Hebrew/
+   - UniMorph Hebrew (unimorph/heb) (CC BY-SA 3.0) — https://github.com/unimorph/heb
+   - HermitDave FrequencyWords 2018 (he_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Vipi Modern Israeli Hebrew Reading Lexicon (DictaBERT CC BY 4.0 + Nakdimon MIT + Wiktionary CC BY-SA 4.0) — https://github.com/aaronj/nakdimon
+
+## HI — hindi-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  1482be7fa67540053ca1b85df3e1937d0d4e02d192253cca4020b9011bbf7f46
+   SHA-256 (gzip): b49bdcc273fc3c4ef4f9432d2c91a19d2b57c290498e9755c39a2c0cf95c6d47
+   - Kaikki.org / English Wiktionary Hindi (CC BY-SA 4.0) — https://kaikki.org/dictionary/Hindi/
+   - UniMorph Hindi (unimorph/hin) (CC BY-SA 3.0) — https://github.com/unimorph/hin
+   - HermitDave FrequencyWords 2018 (hi_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## IT — italian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  207090f1de4d24ee88d3cc5e054713ea102a3f907819314b549c5ef19da7de76
+   SHA-256 (gzip): ae0883629b5a4afcc1c955628eea4918ab626a2c8f07e6d6ff9043f78b3d1a0a
+   - Kaikki.org / English Wiktionary Italian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Italian/
+   - UniMorph Italian (unimorph/ita) (CC BY-SA 3.0) — https://github.com/unimorph/ita
+   - HermitDave FrequencyWords 2018 (it_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
 ## JA — japanese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
    SHA-256 (raw):  c911edec35821463a2c63c002dd4be6c3a36d1d58ec6413b87cb64925468867f
@@ -76,6 +113,14 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Turkish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Turkish/
    - UniMorph Turkish (unimorph/tur) (CC BY-SA 3.0) — https://github.com/unimorph/tur
    - HermitDave FrequencyWords 2018 (tr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## UR — urdu-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + Apache-2.0 + MIT)
+   SHA-256 (raw):  eeec4b90cd0a72f4d6800055f4f03e76b18e2a601b342826ac0bb66906a2f219
+   SHA-256 (gzip): ff18226ef9364414d567da5a73f548730df1b903e33f01a39f53162439642043
+   - Kaikki.org / English Wiktionary Urdu & Hindi-Urdu Nastaliq Equivalents (CC BY-SA 4.0) — https://kaikki.org/dictionary/Urdu/
+   - UniMorph Urdu (unimorph/urd) (CC BY-SA 3.0) — https://github.com/unimorph/urd
+   - HermitDave FrequencyWords 2018 (ur_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+   - Vipi Roman Urdu Reading Lexicon (humair025/zuhri Apache-2.0 + AI4Bharat IndicXlit MIT + Wiktionary CC BY-SA 4.0) — https://github.com/AI4Bharat/IndicXlit
 
 ## ZH — chinese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
    SHA-256 (raw):  80a6a59369ec8e38e9c8697105aa42e01d83090aa2b62578e2ebf284a1a38a53
