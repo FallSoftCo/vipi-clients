@@ -221,9 +221,74 @@ def render_v41_sculpt_proof(catalog: dict[str, Any]) -> Path:
     return out
 
 
+def render_v42_profiles_closeup_proof(catalog: dict[str, Any]) -> Path:
+    """2x ZOOMED Head & Bust Craft Audit Sheet: Front · 3/4 R · Profile for all 18 v4 species."""
+    groups = [
+        ("Dinosaurs", ["t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"]),
+        ("Sea Creatures", ["octopus", "narwhal", "axolotl", "atlantic_puffin", "sea_turtle", "blue_whale"]),
+        ("Birds & Land", ["flamingo", "kingfisher", "highland_cow", "raccoon", "alpaca", "pangolin"]),
+    ]
+    cw, ch = 172, 172
+    pad = 10
+    ang_gap = 6
+    row_w = cw * 3 + ang_gap * 2
+    cols = 3
+    rows = 6
+    header_h = 84
+    sec_h = 28
+    W = cols * row_w + (cols + 1) * 24
+    H = header_h + sec_h + rows * (ch + 28 + pad) + pad
+    canvas = Image.new("RGBA", (W, H), "#F6F1E8")
+    draw = ImageDraw.Draw(canvas)
+    f_title = load_font(26, bold=True)
+    f_sec = load_font(18, bold=True)
+    f_lbl = load_font(15, bold=True)
+    f_ang = load_font(11, bold=True)
+
+    draw.text((24, 20), "Mirror v4.2 — 2× Zoomed Zoological Head, Snout & Profile Craft Audit (18 Species)", font=f_title, fill="#3E2735")
+    angles = (("front", "Front"), ("three_quarter_right", "3/4 R"), ("profile_right", "Profile"))
+
+    for col_i, (gname, sids) in enumerate(groups):
+        gx = 24 + col_i * (row_w + 24)
+        accent = "#C9674E" if col_i == 0 else ("#4D7A6C" if col_i == 1 else "#5D5570")
+        draw.text((gx, 58), gname, font=f_sec, fill=accent)
+        for row_i, sid in enumerate(sids):
+            sp = catalog["species"][sid]
+            gy = header_h + sec_h + row_i * (ch + 28 + pad)
+            bg = shift_hex(sp["defaultTints"]["bg"], 0.44)
+            for k, (ang, albl) in enumerate(angles):
+                px = gx + k * (cw + ang_gap)
+                draw.rounded_rectangle((px, gy, px + cw, gy + ch), radius=12, fill=bg)
+                img = render_character(catalog, sid, cw, ch, framing="portrait", view_angle=ang)
+                canvas.alpha_composite(img, (px, gy))
+                draw.text((px + 6, gy + 4), albl, font=f_ang, fill="#6A565A")
+            draw.text((gx + 4, gy + ch + 4), f"{sp['displayName']} · {sp['speciesClass']}", font=f_lbl, fill="#3E2735")
+
+    out = OUT_DIR / "mirror_v42_profiles_closeup_proof.png"
+    canvas.convert("RGB").save(out)
+    return out
+
+
+def render_v42_full_turnaround_proof(catalog: dict[str, Any]) -> Path:
+    """Updated full-body Front · 3/4 R · Profile · Back proof for all 18 v4 species."""
+    out = render_v41_sculpt_proof(catalog)
+    dest = OUT_DIR / "mirror_v42_full_turnaround_proof.png"
+    img = Image.open(out)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((20, 16, 1200, 50), fill="#F6F1E8")
+    draw.text((24, 20), "Mirror v4.2 — Full-Body Zoological Turnaround Proof (Front · 3/4 R · Profile · Back)", font=load_font(26, bold=True), fill="#3E2735")
+    img.save(dest)
+    return dest
+
+
 def main() -> None:
     catalog = json.loads(PACK_PATH.read_text(encoding="utf-8"))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if "--v42" in sys.argv:
+        p1 = render_v42_profiles_closeup_proof(catalog)
+        p2 = render_v42_full_turnaround_proof(catalog)
+        print(f"Rendered:\n  {p1}\n  {p2}")
+        return
     if "--v41" in sys.argv:
         p = render_v41_sculpt_proof(catalog)
         print(f"Rendered:\n  {p}")
