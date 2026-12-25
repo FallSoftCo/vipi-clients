@@ -210,20 +210,64 @@ def _sagrada_spires() -> dict[str, Any]:
 
 def _parthenon_acropolis() -> dict[str, Any]:
     b = BuildingCanvas("parthenon_acropolis", "Acropolis Temple", "landmark", ["rural", "urban"], "GR", "library")
-    # Rocky limestone plateau plinth
-    b.poly([(14, 172), (24, 142), (176, 142), (186, 172)], grad=lin_grad(14, 142, 186, 172, "#C2B09C", "#8A7868"))
-    # Stepped marble stylobate
+    # Craggy sunlit-and-shaded Acropolis limestone cliff plateau
+    b.path("M10,172L18,150Q26,141,38,142L162,142Q174,141,182,150L190,172Z", grad=lin_grad(10, 142, 190, 172, "#C4B29C", "#7C6B5E"))
+    # Sculpted rock cleavage facets catching directional top-left sunlight
+    b.poly([(18, 172), (32, 142), (62, 142), (50, 172)], "#D4C2AC", a=0.38)
+    b.poly([(136, 142), (168, 142), (182, 172), (144, 172)], "#5C4E46", a=0.38)
+    b.poly([(82, 142), (108, 142), (100, 172), (76, 172)], "#A4927E", a=0.28)
+    # Sparse Mediterranean olive-sage scrub tufts clinging to cliff base
+    b.foliage(26, 163, 9, 6.5, "#3A5440", "#5C7D56", "#92AE7E", seed=34)
+    b.foliage(172, 164, 9, 6.0, "#344C3A", "#52704D", "#86A074", seed=37)
+    # 3-stepped Pentelic marble stylobate platform
     for st in range(3):
-        b.rect(36 - st * 4, 134 + st * 4, 128 + st * 8, 4.5, "#EFE4D2")
-    # Inner cella warm glow & fluted Doric colonnade
-    b.rect(48, 82, 104, 52, "#7C6458")
-    b.rect(58, 92, 84, 38, "#FFE6A0", a=0.52, is_lit=True)
+        sx = 34 - st * 4.0
+        sy = 130.0 + st * 4.0
+        sw = 132.0 + st * 8.0
+        b.rect(sx, sy, sw, 4.2, "#ECE0CC" if st % 2 == 0 else "#DFD2BC", rx=0.4)
+        b.rect(sx, sy, sw, 1.0, "#FFF9EE", a=0.72)
+    # Recessed inner cella sanctuary wall + 7 inter-column floodlight glow bays (columns stay razor-sharp!)
+    b.rect(45, 76, 110, 54, "#6C564C")
+    for i in range(7):
+        gx = 42.0 + i * 16.57 + 3.4
+        gw = 16.57 - 6.8
+        b.rect(gx, 78.0, gw, 51.6, grad=lin_grad(gx, 78.0, gx, 129.6, "#C98440", "#FFE6A2", 0.30, 0.84), is_lit=True)
+    # 8 graceful slightly-tapered fluted Doric columns with echinus & abacus capitals
     for i in range(8):
-        cx = 40 + i * 16.5
-        b.rect(cx, 78, 7.5, 56, grad=lin_grad(cx, 78, cx + 7.5, 78, "#FAF2E4", "#C8B8A4"))
-    # Entablature & classical triangular pediment
-    b.rect(36, 68, 128, 11, "#E6D8C4")
-    b.poly([(32, 68), (100, 40), (168, 68)], grad=lin_grad(32, 40, 168, 68, "#F8F0E2", "#CFC0AC"))
+        cx = 42.0 + i * 16.57
+        b.poly(
+            [(cx - 3.6, 130.0), (cx + 3.6, 130.0), (cx + 2.9, 77.5), (cx - 2.9, 77.5)],
+            grad=lin_grad(cx - 3.6, 77.5, cx + 3.6, 130.0, "#FAF2E2", "#C0AE9A"),
+        )
+        # Subtle vertical Doric flute groove lines
+        b.rect(cx - 1.1, 79.0, 0.8, 49.5, "#8E7B6A", a=0.28)
+        b.rect(cx + 0.9, 79.0, 0.8, 49.5, "#FFF9EE", a=0.24)
+        # Carved Doric echinus cushion & square abacus block
+        b.poly([(cx - 4.4, 75.0), (cx + 4.4, 75.0), (cx + 3.0, 77.8), (cx - 3.0, 77.8)], "#EFE2CE")
+        b.rect(cx - 4.6, 73.2, 9.2, 2.0, "#FAF2E4", rx=0.3)
+    # Cast shadow beneath architrave onto column tops
+    b.rect(35, 72.6, 130, 2.4, "#3A2B26", a=0.28)
+    # Entablature: architrave + rhythmic triglyph/metope frieze + cornice
+    b.rect(35, 68.0, 130, 4.8, "#E8DAC4")
+    b.rect(35, 62.6, 130, 5.4, "#F2E6D2")
+    for tx in range(38, 160, 11):
+        b.rect(tx, 63.0, 4.2, 4.6, "#C4B29C")
+        b.rect(tx + 1.0, 63.2, 0.7, 4.2, "#8C7B6A", a=0.45)
+        b.rect(tx + 2.5, 63.2, 0.7, 4.2, "#8C7B6A", a=0.45)
+    b.rect(32, 60.4, 136, 2.6, "#FAF2E4", rx=0.4)
+    # Classical triangular pediment with recessed tympanum & carved sculptural relief group
+    b.poly([(29, 61.0), (100, 34.0), (171, 61.0)], grad=lin_grad(29, 34, 171, 61, "#FAF2E4", "#C8B8A2"))
+    b.poly([(41, 58.8), (100, 38.6), (159, 58.8)], "#9E8A78")
+    b.poly([(43, 58.8), (100, 40.0), (157, 58.8)], "#867264", a=0.72)
+    # Subtle classical marble pediment sculptural frieze (Athena center & flanking draped figures)
+    for fx, fw, fh in ((100, 5.2, 11.4), (89, 4.4, 9.2), (111, 4.4, 9.2), (77, 4.2, 6.8), (123, 4.2, 6.8)):
+        b.poly([(fx - fw * 0.52, 58.6), (fx - fw * 0.28, 58.6 - fh * 0.76), (fx + fw * 0.28, 58.6 - fh * 0.76), (fx + fw * 0.52, 58.6)], "#E6D8C2", a=0.78)
+        b.ellipse(fx, 58.6 - fh * 0.90, 1.5, 1.5, "#EFE2CC", a=0.82)
+    # Subtle pediment golden uplight at Blue Hour
+    b.poly([(43, 58.8), (100, 40.0), (157, 58.8)], "#FFE4A2", a=0.18, is_lit=True)
+    # Three classical acroterion finial ornaments crowning roof ridge & corners
+    for ax, ay in ((100, 32.0), (31, 58.8), (169, 58.8)):
+        b.ellipse(ax, ay, 2.2, 3.0, "#EFE2CC")
     return b.to_dict()
 
 
