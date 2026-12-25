@@ -61,7 +61,7 @@ WAVE4_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
     ("24", "acoustic_guitar", "Acoustic Guitar", {"prop_hand": "acoustic_guitar", "scarf": None, "headwear": None, "glasses": None}),
     ("25", "film_camera", "Film Camera", {"prop_hand": "film_camera", "scarf": None, "headwear": None, "glasses": None}),
     ("26", "boba_tea", "Boba Milk Tea", {"prop_hand": "boba_tea", "scarf": None, "headwear": None, "glasses": None}),
-    ("27", "umbrella", "Paper Umbrella", {"prop_hand": "umbrella", "scarf": None, "headwear": None, "glasses": None}),
+    ("27", "umbrella", "Walking Umbrella", {"prop_hand": "umbrella", "scarf": None, "headwear": None, "glasses": None}),
     ("28", "canvas_tote", "Canvas Tote", {"prop_hand": "canvas_tote", "scarf": None, "headwear": None, "glasses": None}),
 ]
 
@@ -98,6 +98,9 @@ _SLOT_ZOOM_BOX: dict[str, tuple[float, float, float, float]] = {
     "headwear": (60, 20, 196, 122),
     "glasses": (68, 74, 188, 166),
     "prop_hand": (82, 108, 224, 274),
+}
+_PART_ZOOM_BOX: dict[str, tuple[float, float, float, float]] = {
+    "umbrella": (84, 14, 228, 158),
 }
 
 
@@ -171,7 +174,8 @@ def _render_zoom_crop(
     out_w: int,
     out_h: int,
 ) -> Image.Image:
-    x0, y0, x1, y1 = _SLOT_ZOOM_BOX.get(slot, (66, 148, 190, 290))
+    pid = overrides.get(slot) or ""
+    x0, y0, x1, y1 = _PART_ZOOM_BOX.get(pid) or _SLOT_ZOOM_BOX.get(slot, (66, 148, 190, 290))
     scale = 4
     full = render_character(catalog, species_id, 256 * scale, 340 * scale, framing="full_body", slot_overrides=overrides, view_angle=view_angle)
     crop = full.crop((int(x0 * scale), int(y0 * scale), int(x1 * scale), int(y1 * scale)))
@@ -381,7 +385,7 @@ def main() -> None:
 
     if args.wave4:
         out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave4_proof.png")
-        p = render_wave_master_sheet(catalog, WAVE4_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 4 Master Proof (#22–#28 Headwear, Eyewear & Props, v6.1 Lineless Gouache)", out)
+        p = render_wave_master_sheet(catalog, WAVE4_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 4 Master Proof (#22–#28 Headwear, Eyewear & Props)", out)
         print(f"Rendered Wave 4 master sheet: {p}")
         return
 
