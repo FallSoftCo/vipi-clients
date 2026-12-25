@@ -23,6 +23,11 @@ from scripts.mirror_v3.render_proof import load_font, render_character, shift_he
 OUT_DIR = Path("/home/ai/.gemini/antigravity-cli/brain/28031b9e-85e0-4e30-88df-d2c4d9891035")
 PACK_PATH = ROOT / "data" / "mirror" / "core-pack-v3.json"
 WAVE1_IDS = ["red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear"]
+WAVE2_IDS = ["red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki"]
+WAVES = {
+    "--wave1": ("Wave 1 (#01–#06)", 1, WAVE1_IDS, "mirror_1by1_creatures_wave1_proof.png"),
+    "--wave2": ("Wave 2 (#07–#12)", 7, WAVE2_IDS, "mirror_1by1_creatures_wave2_proof.png"),
+}
 
 
 def _render_single_creature_row(
@@ -105,19 +110,20 @@ def _render_single_creature_row(
 def main() -> None:
     catalog = json.loads(PACK_PATH.read_text(encoding="utf-8"))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    if len(sys.argv) > 1 and sys.argv[1] == "--wave1":
-        rows = [_render_single_creature_row(catalog, sid, f"#{i:02d} ") for i, sid in enumerate(WAVE1_IDS, 1)]
+    if len(sys.argv) > 1 and sys.argv[1] in WAVES:
+        label, start_idx, ids, fname = WAVES[sys.argv[1]]
+        rows = [_render_single_creature_row(catalog, sid, f"#{i:02d} ") for i, sid in enumerate(ids, start_idx)]
         w = max(r.width for r in rows) + 32
         h = sum(r.height + 16 for r in rows) + 84
         sheet = Image.new("RGBA", (w, h), "#F2EBE0")
         draw = ImageDraw.Draw(sheet)
-        draw.text((20, 22), "Mirror — 1-by-1 Creature Refinement · Wave 1 (#01–#06)", font=load_font(23, bold=True), fill="#3E2735")
+        draw.text((20, 22), f"Mirror — 1-by-1 Creature Refinement · {label}", font=load_font(23, bold=True), fill="#3E2735")
         draw.text((20, 54), "0 Facial Strokes · Two-Plane Jaws & Split Beaks · 5 Angles + Walk + 4× Head/Expression Audit", font=load_font(15), fill="#6A565A")
         y = 82
         for r in rows:
             sheet.alpha_composite(r, (16, y))
             y += r.height + 16
-        out = OUT_DIR / "mirror_1by1_creatures_wave1_proof.png"
+        out = OUT_DIR / fname
         sheet.convert("RGB").save(out)
         print(f"Rendered: {out}")
     else:
