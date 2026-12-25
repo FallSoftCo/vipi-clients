@@ -13,6 +13,7 @@ from .wardrobe.helpers import rect_garment
 from .wardrobe.wave1_urban import build_wave1_urban
 from .wardrobe.wave2_rural import build_wave2_rural
 from .wardrobe.wave3_cultural import build_wave3_cultural
+from .wardrobe.wave4_props import build_wave4_props
 
 
 def build_v4_biome_wardrobe() -> list[PartDef]:
@@ -29,11 +30,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     # --- URBAN (Wave 1 #01..#07) ---
     parts.extend(build_wave1_urban())
 
-    # --- CULTURAL & PROPS ---
-    parts.append(PartDef("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), [
-        Prim(d=f"{move(cx - 44, 86)} {cubic(cx - 46, 40, cx + 46, 40, cx + 44, 86)} Z", grad=lin_grad(84, 42, 172, 86, "#E3A85A", "#C98536", "#9E6424")),
-        Prim(d=f"{move(cx - 42, 74)} {quad(cx, 54, cx + 42, 74)}", stroke="#F2D08C", sw=4.0, opacity=0.72),
-    ], base_z=150, biome="universal"))
+    # --- CULTURAL & PROPS (Wave 4 #22..#28) ---
+    parts.extend(build_wave4_props())
     parts.append(PartDef("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), [
         Prim(d=f"{move(92, 110)} {quad(108, 102, 122, 114)} {quad(108, 128, 94, 118)} Z", stroke="#873852", sw=2.4),
         Prim(d=f"{move(164, 110)} {quad(148, 102, 134, 114)} {quad(148, 128, 162, 118)} Z", stroke="#873852", sw=2.4),
