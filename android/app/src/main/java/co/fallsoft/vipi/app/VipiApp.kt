@@ -72,6 +72,7 @@ import co.fallsoft.vipi.groups.GroupsNavigator
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
+import co.fallsoft.vipi.immersion.LocalAllowCellularGrammarDownloads
 import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
 import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
 import co.fallsoft.vipi.media.LocalMediaComposerHost
@@ -108,6 +109,7 @@ internal fun VipiApp(model: VipiModel) {
         LocalPracticeLanguageSwitcherHost provides model.practiceLanguageSwitcherHost,
         LocalMediaComposerHost provides model.mediaComposerHost,
         LocalSwipeExclusionRegistry provides swipeExclusions,
+        LocalAllowCellularGrammarDownloads provides model.allowCellularDownloads,
     ) {
         VipiAppContent(model)
     }

@@ -2,15 +2,18 @@ package co.fallsoft.vipi.immersion
 
 import java.io.File
 import java.text.Normalizer
+import java.util.Locale
 
 /** Offline Spanish (`es`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class EsGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class EsGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("es", dbFile))
+
     override val lang = "es"
     override val isRtl = false
     override val attribution =
         "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("es", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -21,7 +24,7 @@ internal class EsGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
 
     private fun foldEs(s: String): String {
         val sb = StringBuilder()
-        for (ch in s.lowercase().trim()) {
+        for (ch in s.lowercase(Locale.ROOT).trim()) {
             if (ch == 'ñ') {
                 sb.append('ñ')
                 continue
@@ -56,7 +59,7 @@ internal class EsGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
                 "gerund" to "V;V.CVB;PRS",
                 "part." to "V;V.PTCP;PST;MASC;SG",
             )
-        support.db
+        support.backend
             .rawQuery(
                 "SELECT surf, features FROM inflections WHERE lemma = ? AND pos = 'verb'",
                 arrayOf(lemma),
@@ -266,10 +269,11 @@ internal class EsGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
             }
         }
         val preferNoun = prevNorm in DET_PREV && lex != null && lex.pos in setOf("noun", "adj")
-        val accentMiss = infl != null && infl.surf.lowercase() != raw.lowercase()
+        val rawLower = raw.lowercase(Locale.ROOT)
+        val accentMiss = infl != null && infl.surf.lowercase(Locale.ROOT) != rawLower
         val closedLex = lex != null && lex.pos in CLOSED_POS
         val lexAccentMiss =
-            lex != null && foldEs(raw) != raw.lowercase() && lex.surf.lowercase() != raw.lowercase()
+            lex != null && foldEs(raw) != rawLower && lex.surf.lowercase(Locale.ROOT) != rawLower
         if (
             infl != null &&
                 !preferNoun &&
@@ -281,12 +285,13 @@ internal class EsGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
     }
 
     private fun pickEsInflection(raw: String, norm: String, prevNorm: String): GrammarInflRow? {
+        val rawLower = raw.lowercase(Locale.ROOT)
         val rawInfl =
             support
                 .getInflByNorm(norm)
                 .sortedWith(
                     compareBy(
-                        { if (it.surf.lowercase() == raw.lowercase()) 0 else 1 },
+                        { if (it.surf.lowercase(Locale.ROOT) == rawLower) 0 else 1 },
                         { if (it.pos == "verb") 0 else 1 },
                         {
                             if (

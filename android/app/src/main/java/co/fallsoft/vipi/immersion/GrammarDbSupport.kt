@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 
@@ -10,6 +11,51 @@ import java.io.File
  * `OPEN_READONLY` [SQLiteDatabase] handle closed via [close]. All caches are bounded and
  * thread-safe; SQL queries use explicit branches with zero dynamic column interpolation.
  */
+internal interface GrammarSqlCursor : AutoCloseable {
+    fun moveToFirst(): Boolean
+
+    fun moveToNext(): Boolean
+
+    fun getString(index: Int): String
+
+    fun optString(index: Int): String?
+
+    fun getInt(index: Int): Int
+
+    fun getDouble(index: Int): Double
+}
+
+internal interface GrammarSqlBackend : AutoCloseable {
+    fun rawQuery(sql: String, args: Array<String>? = null): GrammarSqlCursor
+}
+
+internal class AndroidGrammarSqlBackend(dbFile: File) : GrammarSqlBackend {
+    private val db: SQLiteDatabase =
+        SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
+
+    override fun rawQuery(sql: String, args: Array<String>?): GrammarSqlCursor {
+        val cursor: Cursor = db.rawQuery(sql, args)
+        return object : GrammarSqlCursor {
+            override fun moveToFirst(): Boolean = cursor.moveToFirst()
+
+            override fun moveToNext(): Boolean = cursor.moveToNext()
+
+            override fun getString(index: Int): String = cursor.getString(index)
+
+            override fun optString(index: Int): String? =
+                if (cursor.isNull(index)) null else cursor.getString(index)
+
+            override fun getInt(index: Int): Int = cursor.getInt(index)
+
+            override fun getDouble(index: Int): Double = cursor.getDouble(index)
+
+            override fun close() = cursor.close()
+        }
+    }
+
+    override fun close() = db.close()
+}
+
 internal data class GrammarLexRow(
     val surf: String,
     val reading: String,
@@ -40,9 +86,9 @@ internal data class GrammarPhraseRule(
     val explanation: String,
 )
 
-internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable {
-    val db: SQLiteDatabase =
-        SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
+internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend) : AutoCloseable {
+    constructor(lang: String, dbFile: File) : this(lang, AndroidGrammarSqlBackend(dbFile))
+
     val concepts: Map<String, ConceptNode>
     val crossLang: Map<String, List<CrossLangRow>>
     val cards: Map<String, UniversalCard>
@@ -61,7 +107,7 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
         GrammarBoundedCache<String, CharBreakdown?>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
 
     init {
-        val loaded = loadAllMetadata(db, lang)
+        val loaded = loadAllMetadata(backend, lang)
         concepts = loaded.concepts
         crossLang = loaded.crossLang
         cards = loaded.cards
@@ -77,13 +123,13 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
         lexCache.clear()
         inflCache.clear()
         charCache.clear()
-        db.close()
+        backend.close()
     }
 
     fun queryLex(sql: String, args: Array<String>, cacheKey: String): List<GrammarLexRow> =
         lexCache.getOrPut(cacheKey) {
             val out = mutableListOf<GrammarLexRow>()
-            db.rawQuery(sql, args).use { c ->
+            backend.rawQuery(sql, args).use { c ->
                 while (c.moveToNext()) {
                     out +=
                         GrammarLexRow(
@@ -108,7 +154,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
     fun getInflByNorm(surf: String): List<GrammarInflRow> =
         inflCache.getOrPut("n:$surf") {
             val out = mutableListOf<GrammarInflRow>()
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12",
                     arrayOf(surf),
                 )
@@ -129,7 +176,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
     fun getInflBySurf(surf: String): List<GrammarInflRow> =
         inflCache.getOrPut("s:$surf") {
             val out = mutableListOf<GrammarInflRow>()
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT surf, lemma, pos, features FROM inflections WHERE surf = ? LIMIT 12",
                     arrayOf(surf),
                 )
@@ -149,7 +197,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
 
     fun getChar(ch: String): CharBreakdown? =
         charCache.getOrPut(ch) {
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT reading, meaning, radical, strokes, grade, reading_alt FROM char_info WHERE ch = ?",
                     arrayOf(ch),
                 )
@@ -162,7 +211,7 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                             radical = c.getString(2),
                             strokes = c.getInt(3),
                             grade = c.getString(4),
-                            readingAlt = c.getString(5).orEmpty(),
+                            readingAlt = c.optString(5).orEmpty(),
                         )
                     } else null
                 }
@@ -242,10 +291,11 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
             return out
         }
 
-        private fun loadAllMetadata(db: SQLiteDatabase, lang: String): LoadedMetadata {
-            val (concepts, crossLang) = loadConceptsAndCrossLang(db)
-            val (cards, jaParticles, phrases, regMarkers) = loadCardsPhrasesAndRegisters(db, lang)
-            val (subjTriggers, koParticles, sepPrefixes) = loadMorphRules(db, lang)
+        private fun loadAllMetadata(backend: GrammarSqlBackend, lang: String): LoadedMetadata {
+            val (concepts, crossLang) = loadConceptsAndCrossLang(backend)
+            val (cards, jaParticles, phrases, regMarkers) =
+                loadCardsPhrasesAndRegisters(backend, lang)
+            val (subjTriggers, koParticles, sepPrefixes) = loadMorphRules(backend, lang)
             return LoadedMetadata(
                 concepts = concepts,
                 crossLang = crossLang,
@@ -260,10 +310,10 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
         }
 
         private fun loadConceptsAndCrossLang(
-            db: SQLiteDatabase
+            backend: GrammarSqlBackend
         ): Pair<Map<String, ConceptNode>, Map<String, List<CrossLangRow>>> {
             val edges = HashMap<String, MutableList<ConceptEdge>>()
-            db.rawQuery("SELECT from_id, rel, to_id FROM concept_edges", null).use { c ->
+            backend.rawQuery("SELECT from_id, rel, to_id FROM concept_edges", null).use { c ->
                 while (c.moveToNext()) {
                     edges
                         .getOrPut(c.getString(0)) { mutableListOf() }
@@ -271,7 +321,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                 }
             }
             val concepts = HashMap<String, ConceptNode>(96)
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT concept_id, lang, title, local_term, level, plain_def, example, extra_note FROM concepts",
                     null,
                 )
@@ -293,7 +344,11 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                     }
                 }
             val crossLang = HashMap<String, MutableList<CrossLangRow>>(16)
-            db.rawQuery("SELECT concept_id, lang, form, gloss, note FROM concept_cross_lang", null)
+            backend
+                .rawQuery(
+                    "SELECT concept_id, lang, form, gloss, note FROM concept_cross_lang",
+                    null,
+                )
                 .use { c ->
                     while (c.moveToNext()) {
                         crossLang
@@ -319,12 +374,13 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
         )
 
         private fun loadCardsPhrasesAndRegisters(
-            db: SQLiteDatabase,
+            backend: GrammarSqlBackend,
             lang: String,
         ): CardsPhrasesBundle {
             val cards = HashMap<String, UniversalCard>(64)
             val jaParticles = HashSet<String>()
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT card_id, category, code, local_form, title, explanation, example FROM grammar_cards",
                     null,
                 )
@@ -346,7 +402,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                     }
                 }
             val phrases = mutableListOf<GrammarPhraseRule>()
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT phrase_id, pattern_norm, display_form, meaning, explanation FROM chat_phrases",
                     null,
                 )
@@ -364,7 +421,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                 }
             phrases.sortByDescending { it.pattern.length }
             val regMarkers = HashMap<String, UniversalRegisterFlag>(32)
-            db.rawQuery(
+            backend
+                .rawQuery(
                     "SELECT marker_norm, variety, local_form, std_equiv, note FROM register_markers",
                     null,
                 )
@@ -384,7 +442,7 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
         }
 
         private fun loadMorphRules(
-            db: SQLiteDatabase,
+            backend: GrammarSqlBackend,
             lang: String,
         ): Triple<List<String>, List<Triple<String, String, String>>, Set<String>> {
             val subjTriggers = mutableListOf<String>()
@@ -392,13 +450,15 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
             val sepPrefixes = HashSet<String>()
             when (lang) {
                 "es" ->
-                    db.rawQuery(
+                    backend
+                        .rawQuery(
                             "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC",
                             null,
                         )
                         .use { c -> while (c.moveToNext()) subjTriggers += c.getString(0) }
                 "ko" ->
-                    db.rawQuery(
+                    backend
+                        .rawQuery(
                             "SELECT surface, gloss, card_id FROM morph_rules WHERE kind='particle' ORDER BY priority ASC, LENGTH(surface) DESC",
                             null,
                         )
@@ -409,7 +469,8 @@ internal class GrammarDbSupport(val lang: String, dbFile: File) : AutoCloseable 
                             }
                         }
                 "de" ->
-                    db.rawQuery("SELECT surface FROM morph_rules WHERE kind='sep_prefix'", null)
+                    backend
+                        .rawQuery("SELECT surface FROM morph_rules WHERE kind='sep_prefix'", null)
                         .use { c -> while (c.moveToNext()) sepPrefixes += c.getString(0) }
             }
             return Triple(subjTriggers, koParticles, sepPrefixes)

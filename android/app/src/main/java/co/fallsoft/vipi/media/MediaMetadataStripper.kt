@@ -8,9 +8,12 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import java.io.BufferedOutputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -20,6 +23,11 @@ internal data class StrippedPhotoResult(
     val height: Int,
     val contentType: String,
     val thumbnail: Bitmap,
+)
+
+internal data class StrippedGenericImageResult(
+    val contentType: String,
+    val reencodedToJpeg: Boolean,
 )
 
 /**
@@ -474,5 +482,361 @@ internal object MediaMetadataStripper {
             codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
         }
         return codecFlags
+    }
+
+    private val SAFE_PNG_CHUNKS =
+        setOf(
+            "IHDR",
+            "PLTE",
+            "tRNS",
+            "gAMA",
+            "cHRM",
+            "sRGB",
+            "bKGD",
+            "pHYs",
+            "sBIT",
+            "IDAT",
+            "IEND",
+        )
+
+    /**
+     * Strips EXIF/GPS/XMP/IPTC/comment metadata from any image MIME file before sealing as
+     * `AttachmentKind.FILE` (`ENCRYPTED_FILE` or mixed batches), preserving JPEG/PNG/WebP container
+     * format losslessly and re-encoding HEIC/HEIF/AVIF/GIF via [stripPhotoToCleanJpeg].
+     */
+    fun stripImageMetadataForGenericFile(
+        sourceFile: File,
+        outputFile: File,
+        effectiveMime: String,
+        checkCancelled: () -> Unit = {},
+    ): StrippedGenericImageResult {
+        checkCancelled()
+        MediaContainerBounds.validateImageContainerBounds(
+            file = sourceFile,
+            maxBytes = MediaCryptography.MAX_BYTES,
+            checkCancelled = checkCancelled,
+        )
+        val normalizedMime = effectiveMime.lowercase(Locale.ROOT)
+        return when (normalizedMime) {
+            "image/jpeg" -> {
+                stripJpegMetadataLossless(sourceFile, outputFile, checkCancelled)
+                StrippedGenericImageResult(contentType = "image/jpeg", reencodedToJpeg = false)
+            }
+            "image/png" -> {
+                stripPngMetadataLossless(sourceFile, outputFile, checkCancelled)
+                StrippedGenericImageResult(contentType = "image/png", reencodedToJpeg = false)
+            }
+            "image/webp" -> {
+                stripWebpMetadataLossless(sourceFile, outputFile, checkCancelled)
+                StrippedGenericImageResult(contentType = "image/webp", reencodedToJpeg = false)
+            }
+            else -> {
+                val photo = stripPhotoToCleanJpeg(sourceFile, outputFile, checkCancelled)
+                if (!photo.thumbnail.isRecycled) photo.thumbnail.recycle()
+                StrippedGenericImageResult(contentType = photo.contentType, reencodedToJpeg = true)
+            }
+        }
+    }
+
+    internal fun stripJpegMetadataLossless(
+        sourceFile: File,
+        outputFile: File,
+        checkCancelled: () -> Unit = {},
+    ) {
+        val len = sourceFile.length()
+        require(len in 4L..MediaCryptography.MAX_BYTES) { "Invalid JPEG size" }
+        var succeeded = false
+        try {
+            RandomAccessFile(sourceFile, "r").use { raf ->
+                FileOutputStream(outputFile).use { fos ->
+                    BufferedOutputStream(fos, 64 * 1024).use { out ->
+                        require(raf.readUnsignedByte() == 0xFF && raf.readUnsignedByte() == 0xD8) {
+                            "Invalid JPEG SOI"
+                        }
+                        out.write(0xFF)
+                        out.write(0xD8)
+                        copyJpegSegmentsWithoutMetadata(raf, len, out, checkCancelled)
+                        out.flush()
+                        fos.fd.sync()
+                    }
+                }
+            }
+            require(outputFile.length() in 4L..MediaCryptography.MAX_BYTES) {
+                "Sanitized JPEG size is invalid"
+            }
+            succeeded = true
+        } finally {
+            if (!succeeded) outputFile.delete()
+        }
+    }
+
+    private fun copyJpegSegmentsWithoutMetadata(
+        raf: RandomAccessFile,
+        fileLength: Long,
+        out: BufferedOutputStream,
+        checkCancelled: () -> Unit,
+    ) {
+        var pos = 2L
+        val copyBuf = ByteArray(16 * 1024)
+        while (pos < fileLength) {
+            checkCancelled()
+            raf.seek(pos)
+            require(raf.readUnsignedByte() == 0xFF) { "Malformed JPEG marker" }
+            pos++
+            var marker = raf.readUnsignedByte()
+            pos++
+            while (marker == 0xFF && pos < fileLength) {
+                marker = raf.readUnsignedByte()
+                pos++
+            }
+            if (marker == 0xD9) {
+                out.write(0xFF)
+                out.write(0xD9)
+                return
+            }
+            if (marker == 0x01 || marker in 0xD0..0xD8) {
+                out.write(0xFF)
+                out.write(marker)
+                continue
+            }
+            val segLen = raf.readUnsignedShort()
+            pos += 2L
+            val payloadLen = segLen - 2
+            require(payloadLen >= 0 && payloadLen.toLong() <= fileLength - pos) {
+                "Invalid JPEG segment length"
+            }
+            val keep = shouldKeepJpegSegment(raf, pos, marker, payloadLen)
+            if (keep == JpegSegmentDecision.WRITE_CLEAN_JFIF) {
+                val jfif = ByteArray(14)
+                raf.seek(pos)
+                raf.readFully(jfif)
+                jfif[12] = 0
+                jfif[13] = 0
+                out.write(0xFF)
+                out.write(0xE0)
+                out.write(0x00)
+                out.write(16)
+                out.write(jfif)
+            } else if (keep == JpegSegmentDecision.KEEP) {
+                out.write(0xFF)
+                out.write(marker)
+                out.write((segLen ushr 8) and 0xFF)
+                out.write(segLen and 0xFF)
+                raf.seek(pos)
+                copyExactBytes(raf, out, payloadLen, copyBuf)
+            }
+            pos += payloadLen.toLong()
+            if (marker == 0xDA) {
+                pos = copyJpegEntropyScan(raf, pos, fileLength, out, checkCancelled)
+                if (pos < 0L) return
+            }
+        }
+    }
+
+    private enum class JpegSegmentDecision {
+        KEEP,
+        STRIP,
+        WRITE_CLEAN_JFIF,
+    }
+
+    private fun shouldKeepJpegSegment(
+        raf: RandomAccessFile,
+        payloadPos: Long,
+        marker: Int,
+        payloadLen: Int,
+    ): JpegSegmentDecision {
+        if (marker == 0xFE || marker == 0xE1 || marker in 0xE3..0xED || marker == 0xEF) {
+            return JpegSegmentDecision.STRIP
+        }
+        if (marker == 0xE0) {
+            if (payloadLen >= 14 && matchesAsciiAt(raf, payloadPos, "JFIF\u0000")) {
+                return JpegSegmentDecision.WRITE_CLEAN_JFIF
+            }
+            return JpegSegmentDecision.STRIP
+        }
+        if (marker == 0xE2) {
+            return if (payloadLen >= 14 && matchesAsciiAt(raf, payloadPos, "ICC_PROFILE\u0000")) {
+                JpegSegmentDecision.KEEP
+            } else {
+                JpegSegmentDecision.STRIP
+            }
+        }
+        if (marker == 0xEE) {
+            return if (payloadLen >= 5 && matchesAsciiAt(raf, payloadPos, "Adobe")) {
+                JpegSegmentDecision.KEEP
+            } else {
+                JpegSegmentDecision.STRIP
+            }
+        }
+        return JpegSegmentDecision.KEEP
+    }
+
+    private fun matchesAsciiAt(raf: RandomAccessFile, pos: Long, ascii: String): Boolean {
+        val probe = ByteArray(ascii.length)
+        raf.seek(pos)
+        raf.readFully(probe)
+        for (i in ascii.indices) {
+            if ((probe[i].toInt() and 0xFF) != ascii[i].code) return false
+        }
+        return true
+    }
+
+    private fun copyJpegEntropyScan(
+        raf: RandomAccessFile,
+        scanStart: Long,
+        fileLength: Long,
+        out: BufferedOutputStream,
+        checkCancelled: () -> Unit,
+    ): Long {
+        raf.seek(scanStart)
+        var pos = scanStart
+        while (pos < fileLength) {
+            checkCancelled()
+            val b = raf.readUnsignedByte()
+            pos++
+            if (b != 0xFF) {
+                out.write(b)
+                continue
+            }
+            val markerOffset = pos - 1L
+            var next = raf.readUnsignedByte()
+            pos++
+            while (next == 0xFF && pos < fileLength) {
+                next = raf.readUnsignedByte()
+                pos++
+            }
+            when {
+                next == 0x00 -> {
+                    out.write(0xFF)
+                    out.write(0x00)
+                }
+                next in 0xD0..0xD7 -> {
+                    out.write(0xFF)
+                    out.write(next)
+                }
+                next == 0xD9 -> {
+                    out.write(0xFF)
+                    out.write(0xD9)
+                    return -1L
+                }
+                else -> return markerOffset
+            }
+        }
+        throw IllegalArgumentException("Truncated JPEG entropy scan")
+    }
+
+    internal fun stripPngMetadataLossless(
+        sourceFile: File,
+        outputFile: File,
+        checkCancelled: () -> Unit = {},
+    ) {
+        val len = sourceFile.length()
+        require(len in 20L..MediaCryptography.MAX_BYTES) { "Invalid PNG size" }
+        var succeeded = false
+        val copyBuf = ByteArray(16 * 1024)
+        try {
+            RandomAccessFile(sourceFile, "r").use { raf ->
+                FileOutputStream(outputFile).use { fos ->
+                    BufferedOutputStream(fos, 64 * 1024).use { out ->
+                        val sig = ByteArray(8).also(raf::readFully)
+                        out.write(sig)
+                        var pos = 8L
+                        while (pos < len) {
+                            checkCancelled()
+                            raf.seek(pos)
+                            val chunkLen = raf.readInt()
+                            val typeBytes = ByteArray(4).also(raf::readFully)
+                            val chunkType = String(typeBytes, Charsets.ISO_8859_1)
+                            val totalChunkBytes = 12L + (chunkLen.toLong() and 0xFFFF_FFFFL)
+                            if (chunkType in SAFE_PNG_CHUNKS) {
+                                raf.seek(pos)
+                                copyExactBytes(raf, out, totalChunkBytes.toInt(), copyBuf)
+                            }
+                            pos += totalChunkBytes
+                            if (chunkType == "IEND") break
+                        }
+                        out.flush()
+                        fos.fd.sync()
+                    }
+                }
+            }
+            succeeded = true
+        } finally {
+            if (!succeeded) outputFile.delete()
+        }
+    }
+
+    internal fun stripWebpMetadataLossless(
+        sourceFile: File,
+        outputFile: File,
+        checkCancelled: () -> Unit = {},
+    ) {
+        val len = sourceFile.length()
+        require(len in 20L..MediaCryptography.MAX_BYTES) { "Invalid WebP size" }
+        var succeeded = false
+        val copyBuf = ByteArray(16 * 1024)
+        try {
+            RandomAccessFile(sourceFile, "r").use { raf ->
+                raf.seek(4L)
+                val riffSize = Integer.reverseBytes(raf.readInt()).toLong() and 0xFFFF_FFFFL
+                val limit = 8L + riffSize
+                val keptChunks = mutableListOf<Triple<String, Long, Int>>()
+                var newRiffSize = 4L // "WEBP"
+                var pos = 12L
+                while (pos < limit) {
+                    checkCancelled()
+                    raf.seek(pos)
+                    val type = String(ByteArray(4).also(raf::readFully), Charsets.ISO_8859_1)
+                    val chunkLen = Integer.reverseBytes(raf.readInt())
+                    val unsignedLen = chunkLen.toLong() and 0xFFFF_FFFFL
+                    val padded = if ((unsignedLen and 1L) == 1L) unsignedLen + 1L else unsignedLen
+                    if (type != "EXIF" && type != "XMP ") {
+                        keptChunks += Triple(type, pos + 8L, unsignedLen.toInt())
+                        newRiffSize += 8L + padded
+                    }
+                    pos += 8L + padded
+                }
+                FileOutputStream(outputFile).use { fos ->
+                    DataOutputStream(BufferedOutputStream(fos, 64 * 1024)).use { out ->
+                        out.writeBytes("RIFF")
+                        out.writeInt(Integer.reverseBytes(newRiffSize.toInt()))
+                        out.writeBytes("WEBP")
+                        for ((type, payloadPos, chunkLen) in keptChunks) {
+                            out.write(type.toByteArray(Charsets.ISO_8859_1))
+                            out.writeInt(Integer.reverseBytes(chunkLen))
+                            raf.seek(payloadPos)
+                            if (type == "VP8X" && chunkLen >= 10) {
+                                val vp8x = ByteArray(chunkLen).also(raf::readFully)
+                                vp8x[0] = (vp8x[0].toInt() and 0x0C.inv()).toByte()
+                                out.write(vp8x)
+                            } else {
+                                copyExactBytes(raf, out, chunkLen, copyBuf)
+                            }
+                            if ((chunkLen and 1) == 1) out.write(0)
+                        }
+                        out.flush()
+                        fos.fd.sync()
+                    }
+                }
+            }
+            succeeded = true
+        } finally {
+            if (!succeeded) outputFile.delete()
+        }
+    }
+
+    private fun copyExactBytes(
+        raf: RandomAccessFile,
+        out: java.io.OutputStream,
+        byteCount: Int,
+        scratch: ByteArray,
+    ) {
+        var remaining = byteCount
+        while (remaining > 0) {
+            val step = minOf(remaining, scratch.size)
+            raf.readFully(scratch, 0, step)
+            out.write(scratch, 0, step)
+            remaining -= step
+        }
     }
 }

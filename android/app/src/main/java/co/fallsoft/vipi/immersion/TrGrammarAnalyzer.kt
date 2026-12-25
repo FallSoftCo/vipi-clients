@@ -1,15 +1,18 @@
 package co.fallsoft.vipi.immersion
 
 import java.io.File
+import java.util.Locale
 
 /** Offline Turkish (`tr`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class TrGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class TrGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("tr", dbFile))
+
     override val lang = "tr"
     override val isRtl = false
     override val attribution =
         "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("tr", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -18,7 +21,8 @@ internal class TrGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
 
     override fun close() = support.close()
 
-    private fun foldTr(s: String): String = s.replace('İ', 'i').replace('I', 'ı').lowercase().trim()
+    private fun foldTr(s: String): String =
+        s.replace('İ', 'i').replace('I', 'ı').lowercase(Locale.ROOT).trim()
 
     private fun trHarmony(stem: String): String {
         val v = stem.lastOrNull { it in "aeıioöuü" } ?: return ""
@@ -332,7 +336,7 @@ internal class TrGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
         }
         CASE_MAP.firstOrNull { it.first in ps }
             ?.let {
-                f["case"] = it.first.lowercase()
+                f["case"] = it.first.lowercase(Locale.ROOT)
                 cids += it.second
             }
         if ("PL" in ps && listOf("1", "2", "3").none { it in ps }) {

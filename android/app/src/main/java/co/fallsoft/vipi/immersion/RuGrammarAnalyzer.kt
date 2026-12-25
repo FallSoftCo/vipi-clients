@@ -1,16 +1,19 @@
 package co.fallsoft.vipi.immersion
 
 import java.io.File
+import java.util.Locale
 import org.json.JSONObject
 
 /** Offline Russian (`ru`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class RuGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class RuGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("ru", dbFile))
+
     override val lang = "ru"
     override val isRtl = false
     override val attribution =
         "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("ru", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -20,7 +23,7 @@ internal class RuGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
     override fun close() = support.close()
 
     private fun foldRu(s: String): String =
-        s.replace("\u0301", "").replace('ё', 'е').replace('Ё', 'Е').lowercase().trim()
+        s.replace("\u0301", "").replace('ё', 'е').replace('Ё', 'Е').lowercase(Locale.ROOT).trim()
 
     private fun translitRu(s: String): String = buildString {
         for (c in s.replace("\u0301", "")) append(RU_LAT[c.lowercaseChar()] ?: c)
@@ -58,7 +61,7 @@ internal class RuGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
         }
         for (c in listOf("NOM", "GEN", "DAT", "ACC", "INS", "ESS")) {
             if (c in parts) {
-                f["case"] = if (c == "ESS") "prep" else c.lowercase()
+                f["case"] = if (c == "ESS") "prep" else c.lowercase(Locale.ROOT)
                 cs += "ru:case:$c"
                 break
             }

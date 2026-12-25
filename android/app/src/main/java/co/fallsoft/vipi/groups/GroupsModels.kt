@@ -2,6 +2,7 @@ package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.isFileOnlyPlaceholder
 import co.fallsoft.vipi.chat.isMediaOnlyPlaceholder
 import co.fallsoft.vipi.chat.isPhotoOnlyPlaceholder
 import co.fallsoft.vipi.chat.isVideoOnlyPlaceholder
@@ -542,6 +543,9 @@ internal data class GroupMessage(
 
     val hasVideoOnlyPlaceholder: Boolean
         get() = isVideoOnlyPlaceholder(text, attachments)
+
+    val hasFileOnlyPlaceholder: Boolean
+        get() = isFileOnlyPlaceholder(text, attachments)
 
     val hasMediaOnlyPlaceholder: Boolean
         get() = isMediaOnlyPlaceholder(text, attachments)

@@ -4,13 +4,15 @@ import java.io.File
 import org.json.JSONObject
 
 /** Offline Korean (`ko`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class KoGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class KoGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("ko", dbFile))
+
     override val lang = "ko"
     override val isRtl = false
     override val attribution =
         "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("ko", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -94,7 +96,7 @@ internal class KoGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
     private fun koParadigm(lem: String): Map<String, String> {
         if (!lem.endsWith("다")) return emptyMap()
         val out = linkedMapOf("dict" to lem)
-        support.db
+        support.backend
             .rawQuery(
                 "SELECT surf, features FROM inflections WHERE lemma = ? AND pos IN ('verb','adj') LIMIT 180",
                 arrayOf(lem),

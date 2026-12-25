@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,13 +47,17 @@ import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.media.ShareEtiquetteMode
 import co.fallsoft.vipi.media.ShareInboxStorage
+import co.fallsoft.vipi.media.ShareItemDescriptor
+import co.fallsoft.vipi.media.SharePayloadKind
 import co.fallsoft.vipi.media.ShareRouteDestination
 import co.fallsoft.vipi.media.ShareRoutingResult
 import co.fallsoft.vipi.media.ShareTargetCore
 import co.fallsoft.vipi.media.ShareTargetEntry
+import co.fallsoft.vipi.media.StagedShareItem
 import co.fallsoft.vipi.media.StagedShareRecord
 import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.VipiTheme
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,8 +76,14 @@ internal data class ShareReceiveBootstrap(
  * user cold into [MainActivity] before selection.
  */
 class ShareReceiveActivity : ComponentActivity() {
+    @Volatile private var activeStagedShareId: String? = null
+    @Volatile private var dispatched: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        activeStagedShareId =
+            savedInstanceState?.getString(STATE_STAGED_SHARE_ID)?.takeIf { it.isNotBlank() }
+        dispatched = savedInstanceState?.getBoolean(STATE_DISPATCHED, false) == true
         val meLabel = getString(R.string.share_target_me)
         setContent {
             VipiTheme(Appearance.SYSTEM) {
@@ -80,14 +91,25 @@ class ShareReceiveActivity : ComponentActivity() {
                     incoming = intent,
                     onLoadBootstrap = { targetIntent ->
                         withContext(Dispatchers.IO) {
-                            loadBootstrap(applicationContext, targetIntent, meLabel)
+                            loadBootstrap(
+                                    appContext = applicationContext,
+                                    incoming = targetIntent,
+                                    meLabel = meLabel,
+                                    restoredShareId = activeStagedShareId,
+                                )
+                                .also { loaded ->
+                                    activeStagedShareId =
+                                        loaded.staged.id.takeIf { it.isNotBlank() }
+                                }
                         }
                     },
                     onDismiss = { staged ->
-                        if (staged != null) {
+                        val idToDelete =
+                            staged?.id?.takeIf { it.isNotBlank() } ?: activeStagedShareId
+                        activeStagedShareId = null
+                        if (!idToDelete.isNullOrBlank()) {
                             val dir = noBackupFilesDir
-                            val id = staged.id
-                            Thread { ShareInboxStorage.deleteStagedShare(dir, id) }.start()
+                            Thread { ShareInboxStorage.deleteStagedShare(dir, idToDelete) }.start()
                         }
                         finish()
                     },
@@ -99,12 +121,31 @@ class ShareReceiveActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        activeStagedShareId?.let { outState.putString(STATE_STAGED_SHARE_ID, it) }
+        outState.putBoolean(STATE_DISPATCHED, dispatched)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing && !dispatched) {
+            val orphanId = activeStagedShareId
+            activeStagedShareId = null
+            if (!orphanId.isNullOrBlank()) {
+                val dir = noBackupFilesDir
+                Thread { ShareInboxStorage.deleteStagedShare(dir, orphanId) }.start()
+            }
+        }
+    }
+
     private fun dispatchToMain(
         staged: StagedShareRecord,
         targetId: String,
         destination: ShareRouteDestination?,
         etiquette: ShareEtiquetteMode,
     ) {
+        dispatched = true
         val launch =
             Intent()
                 .setClassName(this, "co.fallsoft.vipi.MainActivity")
@@ -125,6 +166,8 @@ class ShareReceiveActivity : ComponentActivity() {
         const val EXTRA_ROUTE_DESTINATION = "co.fallsoft.vipi.extra.SHARE_DESTINATION"
         const val EXTRA_ETIQUETTE_MODE = "co.fallsoft.vipi.extra.SHARE_ETIQUETTE"
         const val TARGET_ME_ID = "me"
+        private const val STATE_STAGED_SHARE_ID = "vipi_staged_share_id"
+        private const val STATE_DISPATCHED = "vipi_share_dispatched"
 
         internal fun resolvePreselectedTarget(
             targets: List<ShareTargetEntry>,
@@ -141,10 +184,35 @@ class ShareReceiveActivity : ComponentActivity() {
             appContext: Context,
             incoming: Intent,
             meLabel: String,
+            restoredShareId: String? = null,
         ): ShareReceiveBootstrap {
             val records = PrivateRecords(appContext)
             val isSignedIn = !records.read("session")?.optString("userID").isNullOrBlank()
             val isGuest = isSignedIn && GuestSessionStore.load(records) != null
+            return loadBootstrapWithAuthState(
+                noBackupFilesDir = appContext.noBackupFilesDir,
+                isSignedIn = isSignedIn,
+                isGuest = isGuest,
+                hasStreamUris = ShareInboxStorage.hasStreamUris(incoming),
+                incoming = incoming,
+                meLabel = meLabel,
+                restoredShareId = restoredShareId,
+                stageStreams = { ShareInboxStorage.stageIntentStreams(appContext, incoming) },
+            )
+        }
+
+        internal fun loadBootstrapWithAuthState(
+            noBackupFilesDir: File,
+            isSignedIn: Boolean,
+            isGuest: Boolean,
+            hasStreamUris: Boolean,
+            incoming: Intent?,
+            meLabel: String,
+            restoredShareId: String? = null,
+            nowMs: Long = System.currentTimeMillis(),
+            stageStreams: () -> StagedShareRecord,
+        ): ShareReceiveBootstrap {
+            ShareInboxStorage.sweepExpired(noBackupFilesDir, nowMs)
             val meTarget =
                 ShareTargetEntry(
                     id = TARGET_ME_ID,
@@ -155,17 +223,59 @@ class ShareReceiveActivity : ComponentActivity() {
                 )
             val savedTargets =
                 if (isSignedIn && !isGuest) {
-                    ShareInboxStorage.loadTrustedTargets(appContext.noBackupFilesDir).filterNot {
-                        it.isMe
-                    }
+                    ShareInboxStorage.loadTrustedTargets(noBackupFilesDir).filterNot { it.isMe }
                 } else {
                     emptyList()
                 }
             val targets = listOf(meTarget) + savedTargets
-            val staged = ShareInboxStorage.stageIntentStreams(appContext, incoming)
+            if (!isSignedIn) {
+                val emptyStaged =
+                    StagedShareRecord(
+                        id = "",
+                        createdAtMs = nowMs,
+                        items = emptyList(),
+                        truncatedCount = 0,
+                        rejectedCount = 0,
+                    )
+                return ShareReceiveBootstrap(
+                    isSignedIn = false,
+                    isGuest = false,
+                    targets = targets,
+                    staged = emptyStaged,
+                    preselectedTarget = null,
+                )
+            }
+            if (isGuest && hasStreamUris) {
+                val blockedGuestMedia =
+                    StagedShareRecord(
+                        id = "",
+                        createdAtMs = nowMs,
+                        items =
+                            listOf(
+                                StagedShareItem(
+                                    relativePath = null,
+                                    descriptor = ShareItemDescriptor(kind = SharePayloadKind.FILE),
+                                    spoofedExtension = false,
+                                    rejectedReason = null,
+                                )
+                            ),
+                        truncatedCount = 0,
+                        rejectedCount = 0,
+                    )
+                return ShareReceiveBootstrap(
+                    isSignedIn = true,
+                    isGuest = true,
+                    targets = targets,
+                    staged = blockedGuestMedia,
+                    preselectedTarget = null,
+                )
+            }
+            val staged =
+                restoredShareId?.let { ShareInboxStorage.loadStagedShare(noBackupFilesDir, it) }
+                    ?: stageStreams()
             val preselected = resolvePreselectedTarget(targets, incoming, staged.shortcutTargetId)
             return ShareReceiveBootstrap(
-                isSignedIn = isSignedIn,
+                isSignedIn = true,
                 isGuest = isGuest,
                 targets = targets,
                 staged = staged,
@@ -201,6 +311,7 @@ private fun ShareReceiveHost(
     val isGuest = bootstrap?.isGuest == true
     val targets = bootstrap?.targets.orEmpty()
     val preselectedTarget = bootstrap?.preselectedTarget
+    BackHandler { onDismiss(staged) }
 
     val routing =
         remember(staged, isGuest, isSignedIn) {

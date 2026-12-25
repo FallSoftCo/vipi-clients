@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.immersion
 
+import java.util.Locale
+
 /**
  * Pure JVM immutable data models, strict CDN catalog parser, URL validator, and bounded LRU cache
  * for Vipi offline grammar explanations (`0× → 1× → 2×`).
@@ -45,7 +47,7 @@ data class GrammarCatalog(
     val packs: Map<String, GrammarPackSpec>,
 ) {
     fun specFor(language: String): GrammarPackSpec? =
-        packs[canonicalLanguageTag(language)] ?: packs[language.trim().lowercase()]
+        packs[canonicalLanguageTag(language)] ?: packs[language.trim().lowercase(Locale.ROOT)]
 
     companion object {
         const val CATALOG_SCHEMA = "vipi-grammar-cdn-catalog-1"
@@ -103,7 +105,7 @@ data class GrammarCatalog(
         }
 
         private fun parsePack(obj: Map<String, Any?>): GrammarPackSpec {
-            val language = obj.requireString("language").lowercase()
+            val language = obj.requireString("language").lowercase(Locale.ROOT)
             require(LANG_CODE_REGEX.matches(language)) { "Invalid grammar language '$language'" }
             val variety = obj.optString("variety")
             val dbSchema = obj.requireString("db_schema")
@@ -120,8 +122,8 @@ data class GrammarCatalog(
             require(bytes > 0L && gzipBytes > 0L) {
                 "Grammar pack '$language' sizes must be positive"
             }
-            val sha256 = obj.requireString("sha256").lowercase()
-            val gzipSha256 = obj.requireString("gzip_sha256").lowercase()
+            val sha256 = obj.requireString("sha256").lowercase(Locale.ROOT)
+            val gzipSha256 = obj.requireString("gzip_sha256").lowercase(Locale.ROOT)
             require(SHA256_REGEX.matches(sha256)) { "Invalid raw sha256 for '$language'" }
             require(SHA256_REGEX.matches(gzipSha256)) { "Invalid gzip sha256 for '$language'" }
             val license = obj.requireString("license")
@@ -172,7 +174,7 @@ data class GrammarCatalog(
             val trimmed = baseUrl.trim()
             val schemeEnd = trimmed.indexOf("://")
             require(schemeEnd > 0) { "Invalid grammar base URL" }
-            val scheme = trimmed.substring(0, schemeEnd).lowercase()
+            val scheme = trimmed.substring(0, schemeEnd).lowercase(Locale.ROOT)
             val rest = trimmed.substring(schemeEnd + 3)
             require(!rest.contains('?') && !rest.contains('#')) {
                 "Grammar base URL must not contain query or fragment"
@@ -184,7 +186,7 @@ data class GrammarCatalog(
             val host =
                 if (authority.startsWith("[")) authority.substringAfter('[').substringBefore(']')
                 else authority.substringBefore(':')
-            val isLoopback = host.lowercase() in LOOPBACK_HOSTS
+            val isLoopback = host.lowercase(Locale.ROOT) in LOOPBACK_HOSTS
             require(scheme == "https" || (allowLoopbackHttp && scheme == "http" && isLoopback)) {
                 "Refusing non-HTTPS grammar CDN URL"
             }

@@ -7,8 +7,10 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -170,12 +172,16 @@ internal object MediaCryptography {
             StandardCopyOption.ATOMIC_MOVE,
             StandardCopyOption.REPLACE_EXISTING,
         )
-        val descriptor =
-            Os.open(requireNotNull(destination.parentFile).path, OsConstants.O_RDONLY, 0)
+        val parent = requireNotNull(destination.parentFile)
         try {
-            Os.fsync(descriptor)
-        } finally {
-            Os.close(descriptor)
+            FileChannel.open(parent.toPath(), StandardOpenOption.READ).use { it.force(true) }
+        } catch (_: Exception) {
+            val descriptor = Os.open(parent.path, OsConstants.O_RDONLY, 0)
+            try {
+                Os.fsync(descriptor)
+            } finally {
+                Os.close(descriptor)
+            }
         }
     }
 

@@ -1,18 +1,21 @@
 package co.fallsoft.vipi.immersion
 
 import java.io.File
+import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.max
 import org.json.JSONObject
 
 /** Offline Mandarin Chinese (`zh`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class ZhGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class ZhGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("zh", dbFile))
+
     override val lang = "zh"
     override val isRtl = false
     override val attribution =
         "CC-CEDICT (CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("zh", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -73,7 +76,7 @@ internal class ZhGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
             when {
                 PUNCT_RE.matches(v) -> tokens += UniversalToken("punct", v, pos, pos + v.length)
                 ALNUM_RE.matches(v) -> {
-                    val rm = support.regMarkers[v.lowercase()] ?: support.regMarkers[v]
+                    val rm = support.regMarkers[v.lowercase(Locale.ROOT)] ?: support.regMarkers[v]
                     if (rm != null) flags += rm.copy(surface = v)
                     tokens +=
                         UniversalToken(

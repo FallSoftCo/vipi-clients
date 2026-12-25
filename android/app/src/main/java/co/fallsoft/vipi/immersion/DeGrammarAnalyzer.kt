@@ -1,16 +1,19 @@
 package co.fallsoft.vipi.immersion
 
 import java.io.File
+import java.util.Locale
 import org.json.JSONObject
 
 /** Offline German (`de`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class DeGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("de", dbFile))
+
     override val lang = "de"
     override val isRtl = false
     override val attribution =
         "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("de", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 
@@ -37,7 +40,7 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
             return Triple(mapOf("form" to "ptcp"), listOf("de:form:PTCP"), "participle")
         for (c in listOf("NOM", "ACC", "DAT", "GEN")) {
             if (c in parts) {
-                f["case"] = c.lowercase()
+                f["case"] = c.lowercase(Locale.ROOT)
                 cs += "de:case:$c"
                 break
             }
@@ -141,7 +144,7 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
                 when {
                     PUNCT_RE.matches(v) -> tokens += UniversalToken("punct", v, st, en)
                     WORD_RE.matches(v) -> {
-                        val norm = v.lowercase()
+                        val norm = v.lowercase(Locale.ROOT)
                         val rm = support.regMarkers[norm.replace("’", "")]
                         if (rm != null) flags += rm.copy(surface = v)
                         val prevNS = tokens.lastOrNull { it.kind != "other" }
@@ -167,7 +170,7 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
         }
         val wt = tokens.filter { it.kind == "word" }
         val joined =
-            " ${wt.joinToString(" ") { it.raw.lowercase().replace("ü", "u").replace("ä", "a").replace("ö", "o").replace("’", "'") }} "
+            " ${wt.joinToString(" ") { it.raw.lowercase(Locale.ROOT).replace("ü", "u").replace("ä", "a").replace("ö", "o").replace("’", "'") }} "
         val phrs =
             support.phrases
                 .filter { " ${it.pattern} " in joined }
@@ -199,13 +202,14 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
         val tokIndexByObj = tokens.withIndex().associate { it.value to it.index }
         for (clToks in clauses) {
             if (clToks.size < 2) continue
-            val tail = clToks.last().raw.lowercase()
+            val tail = clToks.last().raw.lowercase(Locale.ROOT)
             if (tail in support.sepPrefixes) {
                 clToks
                     .dropLast(1)
                     .firstOrNull {
                         val prim = it.primary
-                        prim?.pos == "verb" && queryLex(tail + prim.lemma.lowercase()).isNotEmpty()
+                        prim?.pos == "verb" &&
+                            queryLex(tail + prim.lemma.lowercase(Locale.ROOT)).isNotEmpty()
                     }
                     ?.let { t ->
                         val base = t.primary!!.lemma
@@ -222,7 +226,7 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
                     }
             }
             val aux = clToks.dropLast(1).firstOrNull { it.primary?.lemma in setOf("haben", "sein") }
-            val lastLow = clToks.last().raw.lowercase()
+            val lastLow = clToks.last().raw.lowercase(Locale.ROOT)
             val lastPtcp =
                 clToks.last().primary?.features?.get("form") == "ptcp" ||
                     (lastLow.length >= 5 &&
@@ -364,8 +368,8 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
 
     private fun buildDeInflEntry(raw: String, infl: GrammarInflRow): UniversalEntry {
         val base =
-            queryLex(infl.lemma.lowercase()).firstOrNull { it.pos == infl.pos }
-                ?: queryLex(infl.lemma.lowercase()).firstOrNull()
+            queryLex(infl.lemma.lowercase(Locale.ROOT)).firstOrNull { it.pos == infl.pos }
+                ?: queryLex(infl.lemma.lowercase(Locale.ROOT)).firstOrNull()
         val (fd, fcs, flbl) = deFeats(infl.features)
         val cl = fcs.mapNotNull { support.cards[it] }
         val g = base?.shortGloss ?: infl.lemma
@@ -444,7 +448,7 @@ internal class DeGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
         val head = pieces.last().second
         val morphs = pieces.mapIndexed { i, (s, r) ->
             MorphemePiece(
-                if (i == 0 && capNoun) s.replaceFirstChar { it.uppercase() } else s,
+                if (i == 0 && capNoun) s.replaceFirstChar { it.uppercase(Locale.ROOT) } else s,
                 r.shortGloss,
                 r.pos,
             )

@@ -17,7 +17,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.security.GeneralSecurityException
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -39,12 +41,44 @@ import org.json.JSONObject
  * Security/failure invariants: Plaintext media is never written to shared storage; downloaded
  * blobs verify authenticated ciphertext and SHA-256 digests before producing short-lived playback files.
  */
-internal class AttachmentRepository(
-    private val context: Context,
+internal class AttachmentRepository
+private constructor(
+    private val context: Context?,
     val account: UUID,
-    private val preview: Boolean = false,
-    private val maxDiskCacheBytes: Long = DEFAULT_MAX_DISK_CACHE_BYTES,
+    private val root: File,
+    private val verified: File,
+    private val preview: Boolean,
+    private val maxDiskCacheBytes: Long,
 ) {
+    constructor(
+        context: Context,
+        account: UUID,
+        preview: Boolean = false,
+        maxDiskCacheBytes: Long = DEFAULT_MAX_DISK_CACHE_BYTES,
+    ) : this(
+        context = context,
+        account = account,
+        root = resolveRootDir(context.cacheDir, context.noBackupFilesDir, account, preview),
+        verified = resolveVerifiedDir(context.cacheDir, account),
+        preview = preview,
+        maxDiskCacheBytes = maxDiskCacheBytes,
+    )
+
+    internal constructor(
+        account: UUID,
+        cacheDir: File,
+        noBackupFilesDir: File,
+        preview: Boolean = false,
+        maxDiskCacheBytes: Long = DEFAULT_MAX_DISK_CACHE_BYTES,
+    ) : this(
+        context = null,
+        account = account,
+        root = resolveRootDir(cacheDir, noBackupFilesDir, account, preview),
+        verified = resolveVerifiedDir(cacheDir, account),
+        preview = preview,
+        maxDiskCacheBytes = maxDiskCacheBytes,
+    )
+
     companion object {
         const val DEFAULT_MAX_DISK_CACHE_BYTES = 512L * 1024L * 1024L
         const val RAW_STAGING_MAX_BYTES = 200L * 1024L * 1024L
@@ -142,6 +176,7 @@ internal class AttachmentRepository(
                 listOf(
                         File(cache, "attachment-previews"),
                         File(cache, "media-capture"),
+                        File(cache, ShareInboxStorage.SAFE_VIEW_DIR_NAME),
                         File(cache, "call-instant-clips"),
                     )
                     .forEach { dir ->
@@ -151,31 +186,39 @@ internal class AttachmentRepository(
                     }
             }
         }
-    }
 
-    private val root =
-        if (preview) {
-            val parent =
-                File(context.cacheDir, "attachment-previews/$account").apply {
+        private fun resolveRootDir(
+            cacheDir: File,
+            noBackupFilesDir: File,
+            account: UUID,
+            preview: Boolean,
+        ): File =
+            if (preview) {
+                val parent =
+                    File(cacheDir, "attachment-previews/$account").apply {
+                        check(isDirectory || mkdirs())
+                    }
+                parent
+                    .listFiles()
+                    ?.filter { !it.name.startsWith(process) }
+                    ?.forEach { it.deleteRecursively() }
+                File(parent, "$process-${UUID.randomUUID()}").apply { check(mkdir()) }
+            } else {
+                File(noBackupFilesDir, "attachments/$account").apply {
                     check(isDirectory || mkdirs())
                 }
-            parent
-                .listFiles()
-                ?.filter { !it.name.startsWith(process) }
-                ?.forEach { it.deleteRecursively() }
-            File(parent, "$process-${UUID.randomUUID()}").apply { check(mkdir()) }
-        } else
-            File(context.noBackupFilesDir, "attachments/$account").apply {
-                check(isDirectory || mkdirs())
             }
-    private val verified =
-        File(context.cacheDir, "attachments/$account").also { directory ->
-            check(directory.isDirectory || directory.mkdirs())
-            synchronized(cleaned) {
-                if (cleaned.add(directory.canonicalPath))
-                    directory.listFiles()?.forEach { it.delete() }
+
+        private fun resolveVerifiedDir(cacheDir: File, account: UUID): File =
+            File(cacheDir, "attachments/$account").also { directory ->
+                check(directory.isDirectory || directory.mkdirs())
+                synchronized(cleaned) {
+                    if (cleaned.add(directory.canonicalPath)) {
+                        directory.listFiles()?.forEach { it.delete() }
+                    }
+                }
             }
-        }
+    }
 
     private fun validateRawContainerBeforeRetriever(
         kind: AttachmentKind,
@@ -201,9 +244,46 @@ internal class AttachmentRepository(
         displayFilename: String? = null,
         declaredMime: String? = null,
     ): AttachmentManifest =
+        prepareFromStream(
+            openStream = {
+                val appCtx = requireNotNull(context) { "Context required to resolve Uri" }
+                requireNotNull(appCtx.contentResolver.openInputStream(uri))
+            },
+            fallbackFilename = uri.lastPathSegment.orEmpty(),
+            kind = kind,
+            displayFilename = displayFilename,
+            declaredMime = declaredMime,
+        )
+
+    suspend fun prepareFile(
+        sourceFile: File,
+        kind: AttachmentKind,
+        displayFilename: String? = null,
+        declaredMime: String? = null,
+    ): AttachmentManifest =
+        prepareFromStream(
+            openStream = { sourceFile.inputStream() },
+            fallbackFilename = sourceFile.name,
+            kind = kind,
+            displayFilename = displayFilename,
+            declaredMime = declaredMime,
+        )
+
+    internal suspend fun prepareFromStream(
+        openStream: () -> InputStream,
+        fallbackFilename: String,
+        kind: AttachmentKind,
+        displayFilename: String? = null,
+        declaredMime: String? = null,
+    ): AttachmentManifest =
         withContext(Dispatchers.IO) {
             if (kind == AttachmentKind.FILE) {
-                return@withContext prepareGenericFile(uri, displayFilename, declaredMime)
+                return@withContext prepareGenericFileFromStream(
+                    openStream = openStream,
+                    fallbackFilename = fallbackFilename,
+                    displayFilename = displayFilename,
+                    declaredMime = declaredMime,
+                )
             }
             val execution = currentCoroutineContext()
             val id = UUID.randomUUID()
@@ -212,7 +292,7 @@ internal class AttachmentRepository(
             val rawSource = File.createTempFile("raw-", ".private", verified)
             val stripped = File.createTempFile("strip-", ".private", verified)
             try {
-                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                openStream().use { input ->
                     MediaMetadataStripper.copyBoundedToTempFile(
                         input = input,
                         output = rawSource,
@@ -265,29 +345,14 @@ internal class AttachmentRepository(
                         )
                     }
                 created += originalFile
-                val thumbnail = image?.let { bitmap ->
-                    try {
-                        val bytes =
-                            ByteArrayOutputStream().use { output ->
-                                require(bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output))
-                                output.toByteArray()
-                            }
-                        MediaCryptography.seal(
-                                ByteArrayInputStream(bytes),
-                                root,
-                                key,
-                                id,
-                                "thumbnail",
-                                512 * 1024,
-                            ) {
-                                execution.ensureActive()
-                            }
-                            .also { created += it.second }
-                            .first
-                    } finally {
-                        bitmap.recycle()
-                    }
-                }
+                val thumbnail =
+                    sealPhotoThumbnailIfPresent(
+                        image = image,
+                        key = key,
+                        id = id,
+                        created = created,
+                        checkCancelled = { execution.ensureActive() },
+                    )
                 execution.ensureActive()
                 enforceAccountQuotaIfNeeded(created.mapTo(HashSet()) { it.name })
                 AttachmentManifest(
@@ -311,6 +376,35 @@ internal class AttachmentRepository(
                 stripped.delete()
             }
         }
+
+    private fun sealPhotoThumbnailIfPresent(
+        image: Bitmap?,
+        key: ByteArray,
+        id: UUID,
+        created: MutableList<File>,
+        checkCancelled: () -> Unit,
+    ): MediaPart? = image?.let { bitmap ->
+        try {
+            val bytes =
+                ByteArrayOutputStream().use { output ->
+                    require(bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output))
+                    output.toByteArray()
+                }
+            MediaCryptography.seal(
+                    ByteArrayInputStream(bytes),
+                    root,
+                    key,
+                    id,
+                    "thumbnail",
+                    512 * 1024,
+                    checkCancelled,
+                )
+                .also { created += it.second }
+                .first
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     private data class PreparedAvPayload(
         val width: Int?,
@@ -391,8 +485,9 @@ internal class AttachmentRepository(
         return PreparedAvPayload(width, height, duration, contentType, image, payloadToSeal)
     }
 
-    private suspend fun prepareGenericFile(
-        uri: Uri,
+    internal suspend fun prepareGenericFileFromStream(
+        openStream: () -> InputStream,
+        fallbackFilename: String,
         displayFilename: String?,
         declaredMime: String?,
     ): AttachmentManifest {
@@ -400,9 +495,10 @@ internal class AttachmentRepository(
         val id = UUID.randomUUID()
         val key = MediaCryptography.freshKey()
         val rawSource = File.createTempFile("raw-", ".private", verified)
+        val strippedImage = File.createTempFile("strip-", ".private", verified)
         var createdFile: File? = null
         try {
-            requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+            openStream().use { input ->
                 MediaMetadataStripper.copyBoundedToTempFile(
                     input = input,
                     output = rawSource,
@@ -410,16 +506,40 @@ internal class AttachmentRepository(
                     checkCancelled = { execution.ensureActive() },
                 )
             }
-            val sanitizedName =
+            var sanitizedName =
                 ShareTargetCore.sanitizeFilename(
-                    displayFilename ?: uri.lastPathSegment.orEmpty(),
+                    displayFilename ?: fallbackFilename,
                     fallback = MediaMetadataStripper.sanitizedFilename(AttachmentKind.FILE),
                 )
             val header = ShareInboxStorage.readHeaderBytes(rawSource)
             val inspection = ShareTargetCore.inspectMagicBytes(header, sanitizedName, declaredMime)
             require(!inspection.rejected) { "Unsupported or unsafe file type" }
+            var effectiveContentType = inspection.effectiveMime
+            val payloadToSeal: File =
+                if (effectiveContentType.startsWith("image/")) {
+                    val stripped =
+                        MediaMetadataStripper.stripImageMetadataForGenericFile(
+                            sourceFile = rawSource,
+                            outputFile = strippedImage,
+                            effectiveMime = effectiveContentType,
+                            checkCancelled = { execution.ensureActive() },
+                        )
+                    effectiveContentType = stripped.contentType
+                    if (
+                        stripped.reencodedToJpeg &&
+                            !sanitizedName.lowercase(Locale.ROOT).endsWith(".jpg") &&
+                            !sanitizedName.lowercase(Locale.ROOT).endsWith(".jpeg")
+                    ) {
+                        val dot = sanitizedName.lastIndexOf('.')
+                        val stem = if (dot > 0) sanitizedName.substring(0, dot) else sanitizedName
+                        sanitizedName = ShareTargetCore.sanitizeFilename("$stem.jpg")
+                    }
+                    strippedImage
+                } else {
+                    rawSource
+                }
             val (original, originalFile) =
-                rawSource.inputStream().use { cleanInput ->
+                payloadToSeal.inputStream().use { cleanInput ->
                     MediaCryptography.seal(
                         cleanInput,
                         root,
@@ -439,7 +559,7 @@ internal class AttachmentRepository(
                     original = original,
                     thumbnail = null,
                     filename = sanitizedName,
-                    contentType = inspection.effectiveMime,
+                    contentType = effectiveContentType,
                     width = null,
                     height = null,
                     durationMillis = null,
@@ -450,6 +570,7 @@ internal class AttachmentRepository(
             throw error
         } finally {
             rawSource.delete()
+            strippedImage.delete()
         }
     }
 
@@ -463,10 +584,26 @@ internal class AttachmentRepository(
         }
     }
 
-    fun newPreview() = AttachmentRepository(context, account, preview = true)
+    fun newPreview(): AttachmentRepository {
+        val baseCacheDir = requireNotNull(verified.parentFile?.parentFile)
+        val baseNoBackup =
+            if (preview) baseCacheDir else requireNotNull(root.parentFile?.parentFile)
+        return if (context != null) {
+            AttachmentRepository(context, account, preview = true, maxDiskCacheBytes)
+        } else {
+            AttachmentRepository(
+                account = account,
+                cacheDir = baseCacheDir,
+                noBackupFilesDir = baseNoBackup,
+                preview = true,
+                maxDiskCacheBytes = maxDiskCacheBytes,
+            )
+        }
+    }
 
     fun closePreview() {
-        val parent = File(context.cacheDir, "attachment-previews/$account")
+        val baseCacheDir = requireNotNull(verified.parentFile?.parentFile)
+        val parent = File(baseCacheDir, "attachment-previews/$account")
         check(root.parentFile == parent && root.name.startsWith("$process-"))
         root.deleteRecursively()
     }

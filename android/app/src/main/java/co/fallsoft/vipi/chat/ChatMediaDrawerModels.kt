@@ -3,6 +3,8 @@ package co.fallsoft.vipi.chat
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.ShareTargetCore
+import co.fallsoft.vipi.media.formatAttachmentTypeBadge
 import java.util.UUID
 import org.json.JSONObject
 
@@ -175,87 +177,16 @@ internal object DrawerEntryExtractor {
         var itemIndex = 0
 
         for (attachment in attachments) {
-            when (attachment.kind) {
-                AttachmentKind.PHOTO -> {
-                    val caption =
-                        text
-                            .trim()
-                            .takeIf { it.isNotEmpty() && it !in generatedPhotoTitles }
-                            ?.take(120)
-                    out +=
-                        DrawerEntry(
-                            key = "",
-                            bucket = DrawerBucket.PHOTOS,
-                            messageId = messageId,
-                            itemIndex = itemIndex++,
-                            timestampMs = timestampMs,
-                            outgoing = outgoing,
-                            senderId = senderId,
-                            serviceLabel = "Photo",
-                            title = caption,
-                            snippet = caption,
-                            attachmentId = attachment.id,
-                            attachmentKind = "photo",
-                            width = attachment.width,
-                            height = attachment.height,
-                        )
-                }
-                AttachmentKind.VIDEO -> {
-                    val caption =
-                        text
-                            .trim()
-                            .takeIf { it.isNotEmpty() && it !in generatedVideoTitles }
-                            ?.take(120)
-                    val duration =
-                        attachment.durationMillis?.let(SmartLinkClassifier::formatDuration)
-                    out +=
-                        DrawerEntry(
-                            key = "",
-                            bucket = DrawerBucket.VIDEO,
-                            messageId = messageId,
-                            itemIndex = itemIndex++,
-                            timestampMs = timestampMs,
-                            outgoing = outgoing,
-                            senderId = senderId,
-                            serviceLabel = "Video",
-                            subtype = duration,
-                            title =
-                                caption ?: if (duration != null) "Video · $duration" else "Video",
-                            snippet = caption,
-                            attachmentId = attachment.id,
-                            attachmentKind = "video",
-                            durationMs = attachment.durationMillis,
-                            width = attachment.width,
-                            height = attachment.height,
-                        )
-                }
-                AttachmentKind.VOICE -> {
-                    val caption =
-                        text
-                            .trim()
-                            .takeIf { it.isNotEmpty() && it !in generatedVoiceTitles }
-                            ?.take(120)
-                    out +=
-                        DrawerEntry(
-                            key = "",
-                            bucket = DrawerBucket.VOICE,
-                            messageId = messageId,
-                            itemIndex = itemIndex++,
-                            timestampMs = timestampMs,
-                            outgoing = outgoing,
-                            senderId = senderId,
-                            serviceLabel = "Voice note",
-                            subtype =
-                                attachment.durationMillis?.let(SmartLinkClassifier::formatDuration),
-                            title = caption,
-                            snippet = caption,
-                            attachmentId = attachment.id,
-                            attachmentKind = "voice",
-                            durationMs = attachment.durationMillis,
-                        )
-                }
-                AttachmentKind.FILE -> Unit
-            }
+            out +=
+                buildDirectAttachmentCandidate(
+                    attachment = attachment,
+                    messageId = messageId,
+                    itemIndex = itemIndex++,
+                    timestampMs = timestampMs,
+                    outgoing = outgoing,
+                    senderId = senderId,
+                    text = text,
+                )
         }
 
         val links = SmartLinkClassifier.extractLinks(text, preview?.url, preview?.title)
@@ -281,32 +212,169 @@ internal object DrawerEntryExtractor {
         return out
     }
 
+    private fun buildDirectAttachmentCandidate(
+        attachment: AttachmentManifest,
+        messageId: UUID,
+        itemIndex: Int,
+        timestampMs: Long,
+        outgoing: Boolean,
+        senderId: UUID?,
+        text: String,
+    ): DrawerEntry =
+        when (attachment.kind) {
+            AttachmentKind.PHOTO -> {
+                val caption =
+                    text.trim().takeIf { it.isNotEmpty() && it !in generatedPhotoTitles }?.take(120)
+                DrawerEntry(
+                    key = "",
+                    bucket = DrawerBucket.PHOTOS,
+                    messageId = messageId,
+                    itemIndex = itemIndex,
+                    timestampMs = timestampMs,
+                    outgoing = outgoing,
+                    senderId = senderId,
+                    serviceLabel = "Photo",
+                    title = caption,
+                    snippet = caption,
+                    attachmentId = attachment.id,
+                    attachmentKind = "photo",
+                    width = attachment.width,
+                    height = attachment.height,
+                )
+            }
+            AttachmentKind.VIDEO -> {
+                val caption =
+                    text.trim().takeIf { it.isNotEmpty() && it !in generatedVideoTitles }?.take(120)
+                val duration = attachment.durationMillis?.let(SmartLinkClassifier::formatDuration)
+                DrawerEntry(
+                    key = "",
+                    bucket = DrawerBucket.VIDEO,
+                    messageId = messageId,
+                    itemIndex = itemIndex,
+                    timestampMs = timestampMs,
+                    outgoing = outgoing,
+                    senderId = senderId,
+                    serviceLabel = "Video",
+                    subtype = duration,
+                    title = caption ?: if (duration != null) "Video · $duration" else "Video",
+                    snippet = caption,
+                    attachmentId = attachment.id,
+                    attachmentKind = "video",
+                    durationMs = attachment.durationMillis,
+                    width = attachment.width,
+                    height = attachment.height,
+                )
+            }
+            AttachmentKind.VOICE -> {
+                val caption =
+                    text.trim().takeIf { it.isNotEmpty() && it !in generatedVoiceTitles }?.take(120)
+                DrawerEntry(
+                    key = "",
+                    bucket = DrawerBucket.VOICE,
+                    messageId = messageId,
+                    itemIndex = itemIndex,
+                    timestampMs = timestampMs,
+                    outgoing = outgoing,
+                    senderId = senderId,
+                    serviceLabel = "Voice note",
+                    subtype = attachment.durationMillis?.let(SmartLinkClassifier::formatDuration),
+                    title = caption,
+                    snippet = caption,
+                    attachmentId = attachment.id,
+                    attachmentKind = "voice",
+                    durationMs = attachment.durationMillis,
+                )
+            }
+            AttachmentKind.FILE -> {
+                val safeName = ShareTargetCore.sanitizeFilename(attachment.filename)
+                val caption =
+                    text
+                        .trim()
+                        .takeIf {
+                            it.isNotEmpty() &&
+                                it != "File" &&
+                                it != attachment.filename &&
+                                it != safeName
+                        }
+                        ?.take(120)
+                DrawerEntry(
+                    key = "",
+                    bucket = DrawerBucket.ARTICLES,
+                    messageId = messageId,
+                    itemIndex = itemIndex,
+                    timestampMs = timestampMs,
+                    outgoing = outgoing,
+                    senderId = senderId,
+                    serviceLabel = "File",
+                    subtype = formatAttachmentTypeBadge(attachment.contentType, safeName),
+                    title = safeName,
+                    snippet = caption,
+                    attachmentId = attachment.id,
+                    attachmentKind = "file",
+                )
+            }
+        }
+
     fun extractGroupCandidates(account: UUID, message: GroupMessage): List<DrawerEntry> {
+        val outgoing = message.sender == account
+        val out = mutableListOf<DrawerEntry>()
+        var itemIndex = 0
+        for (attachment in message.attachments) {
+            if (attachment.kind == AttachmentKind.FILE) {
+                val safeName = ShareTargetCore.sanitizeFilename(attachment.filename)
+                val caption =
+                    message.text
+                        .trim()
+                        .takeIf {
+                            it.isNotEmpty() &&
+                                it != "File" &&
+                                it != attachment.filename &&
+                                it != safeName
+                        }
+                        ?.take(120)
+                out +=
+                    DrawerEntry(
+                        key = "",
+                        bucket = DrawerBucket.ARTICLES,
+                        messageId = message.id,
+                        itemIndex = itemIndex++,
+                        timestampMs = message.createdAt,
+                        outgoing = outgoing,
+                        senderId = message.sender,
+                        serviceLabel = "File",
+                        subtype = formatAttachmentTypeBadge(attachment.contentType, safeName),
+                        title = safeName,
+                        snippet = caption,
+                        attachmentId = attachment.id,
+                        attachmentKind = "file",
+                    )
+            }
+        }
         val links =
             SmartLinkClassifier.extractLinks(
                 text = message.text,
                 snapshotUrl = message.features.preview?.url,
                 snapshotTitle = message.features.preview?.title,
             )
-        if (links.isEmpty()) return emptyList()
-        val outgoing = message.sender == account
-        return links.mapIndexed { idx, link ->
-            DrawerEntry(
-                key = "",
-                bucket = link.bucket,
-                messageId = message.id,
-                itemIndex = idx,
-                timestampMs = message.createdAt,
-                outgoing = outgoing,
-                senderId = message.sender,
-                url = link.url,
-                host = link.host,
-                serviceLabel = link.serviceLabel,
-                subtype = link.subtype,
-                title = link.title,
-                snippet = SmartLinkClassifier.surroundingSnippet(message.text, link.url),
-                hasSnapshotTitle = link.hasSnapshotTitle,
-            )
+        for (link in links) {
+            out +=
+                DrawerEntry(
+                    key = "",
+                    bucket = link.bucket,
+                    messageId = message.id,
+                    itemIndex = itemIndex++,
+                    timestampMs = message.createdAt,
+                    outgoing = outgoing,
+                    senderId = message.sender,
+                    url = link.url,
+                    host = link.host,
+                    serviceLabel = link.serviceLabel,
+                    subtype = link.subtype,
+                    title = link.title,
+                    snippet = SmartLinkClassifier.surroundingSnippet(message.text, link.url),
+                    hasSnapshotTitle = link.hasSnapshotTitle,
+                )
         }
+        return out
     }
 }

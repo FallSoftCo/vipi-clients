@@ -2,7 +2,6 @@ package co.fallsoft.vipi.app
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,8 +10,14 @@ import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.isMessageRequestLive
+import co.fallsoft.vipi.etiquette.EtiquetteBucket
+import co.fallsoft.vipi.etiquette.EtiquetteMode
+import co.fallsoft.vipi.etiquette.EtiquettePayload
+import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
+import co.fallsoft.vipi.etiquette.PeerRoutineHint
 import co.fallsoft.vipi.immersion.ImmersionBrowserUrlPolicy
 import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ShareEtiquetteMode
 import co.fallsoft.vipi.media.ShareInboxStorage
@@ -23,6 +28,8 @@ import co.fallsoft.vipi.media.StagedShareItem
 import co.fallsoft.vipi.media.StagedShareRecord
 import java.io.File
 import java.io.FileOutputStream
+import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -83,6 +90,7 @@ internal sealed interface ShareHostOverlay {
         override val shareId: String,
         val imageFile: File,
         val filename: String,
+        val caption: String? = null,
     ) : ShareHostOverlay {
         override val ownsStagedShareDir: Boolean = true
     }
@@ -108,7 +116,12 @@ internal sealed interface ShareHostOverlay {
         override val ownsStagedShareDir: Boolean = stagedFiles.isNotEmpty()
     }
 
-    data class Wayfind(override val shareId: String, val locationUri: String) : ShareHostOverlay {
+    data class Wayfind(
+        override val shareId: String,
+        val locationUri: String,
+        val safeExternalUri: String =
+            ShareHostCoordinator.safeWayfindUri(locationUri) ?: locationUri,
+    ) : ShareHostOverlay {
         override val ownsStagedShareDir: Boolean = false
     }
 
@@ -126,16 +139,176 @@ internal sealed interface ShareHostOverlay {
 }
 
 /**
+ * Thin live conversation adapter allowing [ShareHostCoordinator] to execute identically against
+ * production [ChatSession] and deterministic `MessageJournal`-backed JVM unit tests.
+ */
+internal interface ShareConversationGateway {
+    val ready: Boolean
+    val accountId: UUID?
+    val acceptedPeers: Set<UUID>
+    val blockedPeers: Set<UUID>
+    val pendingRequestPeers: Set<UUID>
+    val peersNeedingRecovery: Set<UUID>
+    val nowMs: Long
+
+    fun isMessageRequestLive(peerId: UUID): Boolean
+
+    fun peerDisplayName(peerId: UUID): String
+
+    fun activeV2GroupTitle(groupId: UUID): String?
+
+    fun peerRoutineHint(peerId: UUID): PeerRoutineHint?
+
+    fun createAttachmentRepository(account: UUID): AttachmentRepository
+
+    suspend fun requirePeerMedia(peerId: UUID)
+
+    suspend fun sendDirectText(
+        peerId: UUID,
+        text: String,
+        features: ChatFeatures,
+        silent: Boolean,
+    )
+
+    fun sendDirectMedia(
+        peerId: UUID,
+        text: String,
+        manifest: AttachmentManifest,
+        features: ChatFeatures,
+        silent: Boolean,
+        onCommitted: () -> Unit,
+    )
+
+    fun requestSynchronize()
+
+    suspend fun sendGroupMessage(
+        groupId: UUID,
+        text: String,
+        features: ChatFeatures,
+        silent: Boolean,
+        attachments: List<AttachmentManifest>,
+        onCommitted: () -> Unit,
+    )
+}
+
+internal class ChatSessionShareGateway(
+    private val appContext: Context,
+    private val chat: ChatSession,
+) : ShareConversationGateway {
+    override val ready: Boolean
+        get() = chat.ready && !chat.isSessionClosed
+
+    override val accountId: UUID?
+        get() = chat.profile?.id
+
+    override val acceptedPeers: Set<UUID>
+        get() = chat.acceptedPeers
+
+    override val blockedPeers: Set<UUID>
+        get() = chat.blockedPeers
+
+    override val pendingRequestPeers: Set<UUID>
+        get() = chat.pendingRequestPeers
+
+    override val peersNeedingRecovery: Set<UUID>
+        get() = chat.peersNeedingRecovery
+
+    override val nowMs: Long
+        get() = chat.effectiveServerNowMs
+
+    override fun isMessageRequestLive(peerId: UUID): Boolean = chat.isMessageRequestLive(peerId)
+
+    override fun peerDisplayName(peerId: UUID): String = chat.name(peerId)
+
+    override fun activeV2GroupTitle(groupId: UUID): String? {
+        val groups = chat.groups ?: return null
+        if (!groups.isActive(groupId)) return null
+        val group = groups.group(groupId) ?: return null
+        if (!group.isV2 || group.role(groups.account) == null) return null
+        return group.title
+    }
+
+    override fun peerRoutineHint(peerId: UUID): PeerRoutineHint? = chat.peerRoutineHint(peerId)
+
+    override fun createAttachmentRepository(account: UUID): AttachmentRepository =
+        AttachmentRepository(appContext, account)
+
+    override suspend fun requirePeerMedia(peerId: UUID) {
+        chat.requirePeerMedia(peerId)
+    }
+
+    override suspend fun sendDirectText(
+        peerId: UUID,
+        text: String,
+        features: ChatFeatures,
+        silent: Boolean,
+    ) {
+        chat.sendWithFeaturesAsync(
+            text = text,
+            peer = peerId,
+            features = features,
+            silent = silent,
+        )
+        chat.requestSynchronize()
+    }
+
+    override fun sendDirectMedia(
+        peerId: UUID,
+        text: String,
+        manifest: AttachmentManifest,
+        features: ChatFeatures,
+        silent: Boolean,
+        onCommitted: () -> Unit,
+    ) {
+        chat.sendMediaWithFeatures(
+            text = text,
+            peer = peerId,
+            manifest = manifest,
+            features = features,
+            onCommitted = onCommitted,
+            silent = silent,
+            consumeVoiceDraft = false,
+        )
+    }
+
+    override fun requestSynchronize() {
+        chat.requestSynchronize()
+    }
+
+    override suspend fun sendGroupMessage(
+        groupId: UUID,
+        text: String,
+        features: ChatFeatures,
+        silent: Boolean,
+        attachments: List<AttachmentManifest>,
+        onCommitted: () -> Unit,
+    ) {
+        val groups = requireNotNull(chat.groups)
+        val group = requireNotNull(groups.group(groupId))
+        checkNotNull(
+            groups.enqueueOutgoing(
+                group = group,
+                text = text,
+                features = features,
+                silent = silent,
+                attachments = attachments,
+                onCommitted = { onCommitted() },
+            )
+        )
+    }
+}
+
+/**
  * Coordinates live host execution for staged Universal Shares handed off from
  * [ShareReceiveActivity]. Loads manifests strictly on [ioDispatcher], enforces expiry, signed-out,
  * guest, SSRF, and trusted-target checks, routes every [ShareRouteDestination], and deletes staged
  * files only after handoff succeeds or is cancelled.
  */
 internal class ShareHostCoordinator(
-    private val appContext: Context,
+    private val appContext: Context?,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val noBackupDir: File = appContext.noBackupFilesDir,
+    private val noBackupDir: File = requireNotNull(appContext).noBackupFilesDir,
 ) {
     var pendingShare by mutableStateOf<PendingShareHandoff?>(null)
         internal set
@@ -212,7 +385,7 @@ internal class ShareHostCoordinator(
             staleOverlay?.let { ShareInboxStorage.deleteStagedShare(noBackupDir, it.shareId) }
             staleBackup?.delete()
             ShareInboxStorage.wipeAll(noBackupDir)
-            ShareDirectShortcuts.clearAllShortcuts(appContext)
+            appContext?.let(ShareDirectShortcuts::clearAllShortcuts)
         }
     }
 
@@ -256,6 +429,33 @@ internal class ShareHostCoordinator(
         onOpenBackup: () -> Unit,
         nowMs: Long = System.currentTimeMillis(),
     ): ShareHostOutcome {
+        val gateway =
+            if (chat != null && appContext != null) ChatSessionShareGateway(appContext, chat)
+            else null
+        return routeHandoffWithGateway(
+            request = request,
+            isSignedIn = isSignedIn,
+            isGuest = isGuest,
+            deletionActive = deletionActive,
+            gateway = gateway,
+            onOpenDirect = onOpenDirect,
+            onOpenGroup = onOpenGroup,
+            onOpenBackup = onOpenBackup,
+            nowMs = nowMs,
+        )
+    }
+
+    internal suspend fun routeHandoffWithGateway(
+        request: PendingShareHandoff,
+        isSignedIn: Boolean,
+        isGuest: Boolean,
+        deletionActive: Boolean,
+        gateway: ShareConversationGateway?,
+        onOpenDirect: (UUID) -> Unit,
+        onOpenGroup: (UUID) -> Unit,
+        onOpenBackup: () -> Unit,
+        nowMs: Long = System.currentTimeMillis(),
+    ): ShareHostOutcome {
         if (deletionActive) {
             return rejectAndDelete(request.shareId, ShareHostOutcome.REJECTED_DELETION_ACTIVE)
         }
@@ -287,7 +487,7 @@ internal class ShareHostCoordinator(
             request = request,
             record = record,
             destination = destination,
-            chat = chat,
+            gateway = gateway,
             onOpenDirect = onOpenDirect,
             onOpenGroup = onOpenGroup,
             onOpenBackup = onOpenBackup,
@@ -298,7 +498,7 @@ internal class ShareHostCoordinator(
         request: PendingShareHandoff,
         record: StagedShareRecord,
         destination: ShareRouteDestination,
-        chat: ChatSession?,
+        gateway: ShareConversationGateway?,
         onOpenDirect: (UUID) -> Unit,
         onOpenGroup: (UUID) -> Unit,
         onOpenBackup: () -> Unit,
@@ -307,7 +507,8 @@ internal class ShareHostCoordinator(
             ShareRouteDestination.IMMERSION_BROWSER -> routeImmersionBrowser(record)
             ShareRouteDestination.TRANSLATE_GRAMMAR -> routeTranslateGrammar(record)
             ShareRouteDestination.OCR_PHOTO -> routeOcrPhoto(record)
-            ShareRouteDestination.IMPORT_HISTORY -> routeImportHistory(record, chat, onOpenBackup)
+            ShareRouteDestination.IMPORT_HISTORY ->
+                routeImportHistory(record, gateway, onOpenBackup)
             ShareRouteDestination.WAYFIND -> routeWayfind(record)
             ShareRouteDestination.IMPORT_AVATAR_PACK,
             ShareRouteDestination.CUSTOM_SOUND_CANDIDATE ->
@@ -319,7 +520,7 @@ internal class ShareHostCoordinator(
                     request = request,
                     record = record,
                     destination = destination,
-                    chat = chat,
+                    gateway = gateway,
                     onOpenDirect = onOpenDirect,
                     onOpenGroup = onOpenGroup,
                 )
@@ -367,21 +568,27 @@ internal class ShareHostCoordinator(
                 ShareInboxStorage.resolveStagedFile(noBackupDir, record.id, imageItem.relativePath)
             } ?: return rejectAndDelete(record.id, ShareHostOutcome.REJECTED_INVALID_PAYLOAD)
         pendingShare = null
-        activeOverlay = ShareHostOverlay.OcrPhoto(record.id, file, imageItem.descriptor.filename)
+        activeOverlay =
+            ShareHostOverlay.OcrPhoto(
+                shareId = record.id,
+                imageFile = file,
+                filename = imageItem.descriptor.filename,
+                caption = imageItem.descriptor.textOrUrl,
+            )
         lastOutcome = ShareHostOutcome.ROUTED_OCR_PHOTO
         return lastOutcome
     }
 
     private suspend fun routeImportHistory(
         record: StagedShareRecord,
-        chat: ChatSession?,
+        gateway: ShareConversationGateway?,
         onOpenBackup: () -> Unit,
     ): ShareHostOutcome {
-        if (chat == null || !chat.ready || chat.profile?.id == null) {
+        val account = gateway?.takeIf { it.ready }?.accountId
+        if (account == null) {
             lastOutcome = ShareHostOutcome.WAITING_FOR_SESSION
             return lastOutcome
         }
-        val account = requireNotNull(chat.profile).id
         val backupItem =
             record.items.firstOrNull {
                 it.rejectedReason == null &&
@@ -414,16 +621,17 @@ internal class ShareHostCoordinator(
                 .firstOrNull { !it.textOrUrl.isNullOrBlank() }
                 ?.textOrUrl
                 ?.trim()
-        val validLocation =
-            raw != null &&
-                (ShareTargetCore.classifyTextOrUrl(raw) == SharePayloadKind.LOCATION ||
-                    ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(raw))
-        if (!validLocation) {
+        val safeExternal = raw?.let(::safeWayfindUri)
+        if (raw == null || safeExternal == null) {
             return rejectAndDelete(record.id, ShareHostOutcome.REJECTED_INVALID_PAYLOAD)
         }
-        val safeLocation = checkNotNull(raw)
         pendingShare = null
-        activeOverlay = ShareHostOverlay.Wayfind(record.id, safeLocation)
+        activeOverlay =
+            ShareHostOverlay.Wayfind(
+                shareId = record.id,
+                locationUri = raw,
+                safeExternalUri = safeExternal,
+            )
         withContext(ioDispatcher) { ShareInboxStorage.deleteStagedShare(noBackupDir, record.id) }
         lastOutcome = ShareHostOutcome.ROUTED_WAYFIND
         return lastOutcome
@@ -473,7 +681,7 @@ internal class ShareHostCoordinator(
         request: PendingShareHandoff,
         record: StagedShareRecord,
         destination: ShareRouteDestination,
-        chat: ChatSession?,
+        gateway: ShareConversationGateway?,
         onOpenDirect: (UUID) -> Unit,
         onOpenGroup: (UUID) -> Unit,
     ): ShareHostOutcome {
@@ -490,7 +698,7 @@ internal class ShareHostCoordinator(
             lastOutcome = ShareHostOutcome.ROUTED_ME_CAPTURE
             return lastOutcome
         }
-        if (chat == null || !chat.ready) {
+        if (gateway == null || !gateway.ready) {
             lastOutcome = ShareHostOutcome.WAITING_FOR_SESSION
             return lastOutcome
         }
@@ -504,14 +712,14 @@ internal class ShareHostCoordinator(
                 ?.descriptor
                 ?.textOrUrl
                 .orEmpty()
-        val group = chat.groups?.takeIf { it.isActive(targetUuid) }?.group(targetUuid)
-        if (group != null && group.role(requireNotNull(chat.groups).account) != null) {
+        val groupTitle = gateway.activeV2GroupTitle(targetUuid)
+        if (groupTitle != null) {
             pendingShare = null
             onOpenGroup(targetUuid)
             activeOverlay =
                 ShareHostOverlay.ConversationDraft(
                     shareId = record.id,
-                    recipient = ShareRecipientTarget.Group(targetUuid, group.title),
+                    recipient = ShareRecipientTarget.Group(targetUuid, groupTitle),
                     destination = destination,
                     etiquette = request.etiquette,
                     items = acceptedItems,
@@ -526,7 +734,7 @@ internal class ShareHostCoordinator(
             lastOutcome = ShareHostOutcome.ROUTED_CONVERSATION_GROUP
             return lastOutcome
         }
-        if (!isTrustedDirectPeer(chat, targetUuid)) {
+        if (!isTrustedDirectPeer(gateway, targetUuid)) {
             return rejectAndDelete(record.id, ShareHostOutcome.REJECTED_UNTRUSTED_TARGET)
         }
         pendingShare = null
@@ -534,7 +742,11 @@ internal class ShareHostCoordinator(
         activeOverlay =
             ShareHostOverlay.ConversationDraft(
                 shareId = record.id,
-                recipient = ShareRecipientTarget.DirectPeer(targetUuid, chat.name(targetUuid)),
+                recipient =
+                    ShareRecipientTarget.DirectPeer(
+                        targetUuid,
+                        gateway.peerDisplayName(targetUuid),
+                    ),
                 destination = destination,
                 etiquette = request.etiquette,
                 items = acceptedItems,
@@ -555,13 +767,33 @@ internal class ShareHostCoordinator(
         draft: ShareHostOverlay.ConversationDraft,
         caption: String,
         etiquette: ShareEtiquetteMode,
+    ): Result<Unit> =
+        commitConversationDraftWithGateway(
+            gateway = ChatSessionShareGateway(requireNotNull(appContext), chat),
+            draft = draft,
+            caption = caption,
+            etiquette = etiquette,
+        )
+
+    internal suspend fun commitConversationDraftWithGateway(
+        gateway: ShareConversationGateway,
+        draft: ShareHostOverlay.ConversationDraft,
+        caption: String,
+        etiquette: ShareEtiquetteMode,
+        senderTz: String = ZoneId.systemDefault().id,
     ): Result<Unit> {
-        val silent = etiquette != ShareEtiquetteMode.SEND_NOW
+        val (features, silent) =
+            resolveEtiquetteFeatures(
+                gateway = gateway,
+                recipient = draft.recipient,
+                etiquette = etiquette,
+                senderTz = senderTz,
+            )
         return try {
             if (draft.stagedFiles.isEmpty()) {
-                commitTextDraft(chat, draft.recipient, caption.trim(), silent)
+                commitTextDraft(gateway, draft.recipient, caption.trim(), features, silent)
             } else {
-                commitAttachmentDraft(chat, draft, caption.trim(), silent)
+                commitAttachmentDraft(gateway, draft, caption.trim(), features, silent)
             }
             activeOverlay = null
             withContext(ioDispatcher) {
@@ -597,38 +829,37 @@ internal class ShareHostCoordinator(
     }
 
     private suspend fun commitTextDraft(
-        chat: ChatSession,
+        gateway: ShareConversationGateway,
         recipient: ShareRecipientTarget,
         text: String,
+        features: ChatFeatures,
         silent: Boolean,
     ) {
         require(text.isNotBlank()) { "Empty message" }
         when (recipient) {
-            is ShareRecipientTarget.DirectPeer -> {
-                chat.sendWithFeaturesAsync(
+            is ShareRecipientTarget.DirectPeer ->
+                gateway.sendDirectText(recipient.peerId, text, features, silent)
+            is ShareRecipientTarget.Group ->
+                gateway.sendGroupMessage(
+                    groupId = recipient.groupId,
                     text = text,
-                    peer = recipient.peerId,
-                    features = ChatFeatures.EMPTY,
+                    features = features,
                     silent = silent,
+                    attachments = emptyList(),
+                    onCommitted = {},
                 )
-                chat.requestSynchronize()
-            }
-            is ShareRecipientTarget.Group -> {
-                val groups = requireNotNull(chat.groups)
-                val group = requireNotNull(groups.group(recipient.groupId))
-                checkNotNull(groups.enqueueOutgoing(group, text, silent = silent))
-            }
         }
     }
 
     private suspend fun commitAttachmentDraft(
-        chat: ChatSession,
+        gateway: ShareConversationGateway,
         draft: ShareHostOverlay.ConversationDraft,
         caption: String,
+        features: ChatFeatures,
         silent: Boolean,
     ) {
-        val account = requireNotNull(chat.profile?.id) { "Account not ready" }
-        val repo = AttachmentRepository(appContext, account)
+        val account = requireNotNull(gateway.accountId) { "Account not ready" }
+        val repo = gateway.createAttachmentRepository(account)
         val preview = repo.newPreview()
         try {
             val prepared =
@@ -636,44 +867,38 @@ internal class ShareHostCoordinator(
                     val rel = item.relativePath ?: return@mapNotNull null
                     val file = draft.stagedFiles[rel] ?: return@mapNotNull null
                     val kind = mapAttachmentKind(item.descriptor.kind, draft.destination)
-                    preview.prepare(
-                        uri = Uri.fromFile(file),
-                        kind = kind,
-                        displayFilename = item.descriptor.filename,
-                        declaredMime = item.descriptor.mimeType,
-                    )
+                    prepareStagedAttachment(preview, file, kind, item)
                 }
             require(prepared.isNotEmpty()) { "No staged attachments" }
             when (val recipient = draft.recipient) {
                 is ShareRecipientTarget.DirectPeer -> {
-                    chat.requirePeerMedia(recipient.peerId)
+                    gateway.requirePeerMedia(recipient.peerId)
                     prepared.forEachIndexed { idx, manifest ->
+                        val itemText = synthesizeAttachmentText(caption, idx, manifest)
                         repo.adopt(preview, manifest) { committed ->
-                            chat.sendMediaWithFeatures(
-                                text = if (idx == 0) caption else "",
-                                peer = recipient.peerId,
+                            gateway.sendDirectMedia(
+                                peerId = recipient.peerId,
+                                text = itemText,
                                 manifest = manifest,
-                                features = ChatFeatures.EMPTY,
-                                onCommitted = committed,
+                                features = features,
                                 silent = silent,
+                                onCommitted = committed,
                             )
                         }
                     }
-                    chat.requestSynchronize()
+                    gateway.requestSynchronize()
                 }
                 is ShareRecipientTarget.Group -> {
-                    val groups = requireNotNull(chat.groups)
-                    val group = requireNotNull(groups.group(recipient.groupId))
                     prepared.forEachIndexed { idx, manifest ->
+                        val itemText = synthesizeAttachmentText(caption, idx, manifest)
                         repo.adopt(preview, manifest) { committed ->
-                            checkNotNull(
-                                groups.enqueueOutgoing(
-                                    group = group,
-                                    text = if (idx == 0) caption else "",
-                                    silent = silent,
-                                    attachments = listOf(manifest),
-                                    onCommitted = { committed() },
-                                )
+                            gateway.sendGroupMessage(
+                                groupId = recipient.groupId,
+                                text = itemText,
+                                features = features,
+                                silent = silent,
+                                attachments = listOf(manifest),
+                                onCommitted = committed,
                             )
                         }
                     }
@@ -682,6 +907,39 @@ internal class ShareHostCoordinator(
         } finally {
             preview.closePreview()
         }
+    }
+
+    private suspend fun prepareStagedAttachment(
+        preview: AttachmentRepository,
+        file: File,
+        kind: AttachmentKind,
+        item: StagedShareItem,
+    ): AttachmentManifest {
+        if (kind == AttachmentKind.VOICE) {
+            return try {
+                preview.prepareFile(
+                    sourceFile = file,
+                    kind = AttachmentKind.VOICE,
+                    displayFilename = item.descriptor.filename,
+                    declaredMime = item.descriptor.mimeType,
+                )
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                preview.prepareFile(
+                    sourceFile = file,
+                    kind = AttachmentKind.FILE,
+                    displayFilename = item.descriptor.filename,
+                    declaredMime = item.descriptor.mimeType,
+                )
+            }
+        }
+        return preview.prepareFile(
+            sourceFile = file,
+            kind = kind,
+            displayFilename = item.descriptor.filename,
+            declaredMime = item.descriptor.mimeType,
+        )
     }
 
     private suspend fun resolveAcceptedFiles(record: StagedShareRecord): Map<String, File> =
@@ -698,21 +956,38 @@ internal class ShareHostCoordinator(
             out
         }
 
-    fun openLauncherShortcutTarget(model: VipiModel, targetId: String) {
-        if (targetId == ShareReceiveActivity.TARGET_ME_ID) return
-        val uuid = parseUuidOrNull(targetId) ?: return
-        val activeChat = model.chat
-        val isGroup = activeChat?.groups?.isActive(uuid) == true
-        if (isGroup) {
-            model.openNotification(null, model.authentication.userID, targetId)
-        } else {
-            model.openNotification(targetId, model.authentication.userID, null)
+    fun openLauncherShortcutTarget(model: VipiModel, targetId: String): Boolean {
+        if (targetId == ShareReceiveActivity.TARGET_ME_ID) return false
+        if (
+            model.deletion.active ||
+                model.authentication.userID == null ||
+                model.authentication.isGuest
+        ) {
+            return false
         }
+        val uuid = parseUuidOrNull(targetId) ?: return false
+        val activeChat = model.chat ?: return false
+        if (!activeChat.ready || activeChat.isSessionClosed || activeChat.isGuest) return false
+        val groups = activeChat.groups
+        val group = groups?.takeIf { it.isActive(uuid) }?.group(uuid)
+        if (group != null && group.isV2 && group.role(groups.account) != null) {
+            model.openNotification(null, model.authentication.userID, targetId)
+            return true
+        }
+        if (!isTrustedDirectPeer(activeChat, uuid)) return false
+        model.openNotification(targetId, model.authentication.userID, null)
+        return true
     }
 
     private fun copyToHistoryTransferFile(source: File, account: UUID): File? {
         if (!source.isFile || source.length() !in 1..HistoryBackupCodec.MAX_FILE_BYTES) return null
-        val dest = HistoryTransferFiles.temporary(appContext, account)
+        val dest =
+            if (appContext != null) {
+                HistoryTransferFiles.temporary(appContext, account)
+            } else {
+                val transferDir = File(noBackupDir, "history-transfer/$account").apply { mkdirs() }
+                File(transferDir, "import-${UUID.randomUUID()}.vipihistory")
+            }
         return try {
             source.inputStream().use { input ->
                 FileOutputStream(dest).use { output ->
@@ -750,14 +1025,27 @@ internal class ShareHostCoordinator(
         scope.launch(ioDispatcher) { ShareInboxStorage.deleteStagedShare(noBackupDir, shareId) }
     }
 
-    private fun isTrustedDirectPeer(chat: ChatSession, peerId: UUID): Boolean {
-        if (peerId == chat.profile?.id) return false
-        if (peerId in chat.blockedPeers) return false
-        if (peerId in chat.pendingRequestPeers) return false
-        if (peerId in chat.peersNeedingRecovery) return false
-        if (chat.isMessageRequestLive(peerId)) return false
-        return peerId in chat.contacts || chat.threads.any { it.peer == peerId }
-    }
+    internal fun isTrustedDirectPeer(chat: ChatSession, peerId: UUID): Boolean =
+        isTrustedDirectPeer(
+            ownId = chat.profile?.id,
+            peerId = peerId,
+            acceptedPeers = chat.acceptedPeers,
+            blockedPeers = chat.blockedPeers,
+            pendingRequestPeers = chat.pendingRequestPeers,
+            peersNeedingRecovery = chat.peersNeedingRecovery,
+            isMessageRequestLive = chat::isMessageRequestLive,
+        )
+
+    internal fun isTrustedDirectPeer(gateway: ShareConversationGateway, peerId: UUID): Boolean =
+        isTrustedDirectPeer(
+            ownId = gateway.accountId,
+            peerId = peerId,
+            acceptedPeers = gateway.acceptedPeers,
+            blockedPeers = gateway.blockedPeers,
+            pendingRequestPeers = gateway.pendingRequestPeers,
+            peersNeedingRecovery = gateway.peersNeedingRecovery,
+            isMessageRequestLive = gateway::isMessageRequestLive,
+        )
 
     private fun parseUuidOrNull(raw: String): UUID? =
         try {
@@ -767,6 +1055,109 @@ internal class ShareHostCoordinator(
         }
 
     companion object {
+        internal fun isTrustedDirectPeer(
+            ownId: UUID?,
+            peerId: UUID,
+            acceptedPeers: Set<UUID>,
+            blockedPeers: Set<UUID>,
+            pendingRequestPeers: Set<UUID>,
+            peersNeedingRecovery: Set<UUID>,
+            isMessageRequestLive: (UUID) -> Boolean,
+        ): Boolean {
+            if (peerId == ownId) return false
+            if (peerId !in acceptedPeers) return false
+            if (peerId in blockedPeers) return false
+            if (peerId in pendingRequestPeers) return false
+            if (peerId in peersNeedingRecovery) return false
+            if (isMessageRequestLive(peerId)) return false
+            return true
+        }
+
+        internal fun synthesizeAttachmentText(
+            caption: String,
+            itemIndex: Int,
+            manifest: AttachmentManifest,
+        ): String {
+            val trimmed = if (itemIndex == 0) caption.trim() else ""
+            if (trimmed.isNotEmpty()) return trimmed
+            return when (manifest.kind) {
+                AttachmentKind.PHOTO -> "Photo"
+                AttachmentKind.VIDEO -> "Video"
+                AttachmentKind.VOICE -> "Voice message"
+                AttachmentKind.FILE ->
+                    ShareTargetCore.sanitizeFilename(manifest.filename).ifBlank { "File" }
+            }
+        }
+
+        internal fun resolveEtiquetteFeatures(
+            gateway: ShareConversationGateway,
+            recipient: ShareRecipientTarget,
+            etiquette: ShareEtiquetteMode,
+            senderTz: String = ZoneId.systemDefault().id,
+        ): Pair<ChatFeatures, Boolean> =
+            when (etiquette) {
+                ShareEtiquetteMode.SEND_NOW -> ChatFeatures.EMPTY to false
+                ShareEtiquetteMode.SEND_QUIETLY ->
+                    ChatFeatures(etiquette = EtiquettePayload(mode = EtiquetteMode.SILENT)) to true
+                ShareEtiquetteMode.NEXT_OPEN_WINDOW -> {
+                    val nowMs = gateway.nowMs
+                    val activeHint =
+                        (recipient as? ShareRecipientTarget.DirectPeer)
+                            ?.let { gateway.peerRoutineHint(it.peerId) }
+                            ?.validated()
+                            ?.takeIf { it.enabled && it.tz != null }
+                    if (activeHint != null) {
+                        val slot =
+                            EtiquetteSlotResolver.resolveBucket(
+                                bucket = EtiquetteBucket.NEXT_OPEN,
+                                nowMs = nowMs,
+                                senderTz = senderTz,
+                                peerRoutineHint = activeHint,
+                                peerTimezoneId = activeHint.tz,
+                            )
+                        val payload =
+                            EtiquettePayload(
+                                    mode = EtiquetteMode.DEFER,
+                                    bucket = EtiquetteBucket.NEXT_OPEN,
+                                    deliverAlertAtMs = slot.deliverAlertAtMs,
+                                    targetTz = slot.targetTz,
+                                )
+                                .clamped(nowMs)
+                        ChatFeatures(etiquette = payload) to true
+                    } else {
+                        ChatFeatures(etiquette = EtiquettePayload(mode = EtiquetteMode.SILENT)) to
+                            true
+                    }
+                }
+            }
+
+        /**
+         * Canonicalizes and validates a `WAYFIND` location string identically to iOS `safeMapsURL`:
+         * single-line `geo:lat,lon` coordinates or
+         * `ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl` strictly on allowlisted public map
+         * hosts.
+         */
+        internal fun safeWayfindUri(raw: String): String? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
+            if (ShareTargetCore.classifyTextOrUrl(trimmed) != SharePayloadKind.LOCATION) {
+                return null
+            }
+            if (trimmed.lowercase(Locale.ROOT).startsWith("geo:")) {
+                val body = trimmed.substring(4).substringBefore('?').substringBefore(';')
+                val parts = body.split(',')
+                if (parts.size < 2) return null
+                val lat = parts[0].toDoubleOrNull() ?: return null
+                val lon = parts[1].toDoubleOrNull() ?: return null
+                if (lat.isNaN() || lon.isNaN() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+                    return null
+                }
+                return "geo:$lat,$lon"
+            }
+            if (!ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(trimmed)) return null
+            return trimmed
+        }
+
         internal fun mapAttachmentKind(
             payloadKind: SharePayloadKind,
             destination: ShareRouteDestination,

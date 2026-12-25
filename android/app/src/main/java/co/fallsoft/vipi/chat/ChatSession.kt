@@ -1197,6 +1197,7 @@ internal class ChatSession(
         features: ChatFeatures,
         onCommitted: () -> Unit,
         silent: Boolean = false,
+        consumeVoiceDraft: Boolean = manifest.kind == AttachmentKind.VOICE,
     ): UUID {
         require(sessionMediaTransport != null && features.reaction == null)
         return enqueueOutgoingMessage(
@@ -1204,7 +1205,7 @@ internal class ChatSession(
             peer,
             listOf(manifest),
             onCommitted,
-            consumeVoiceDraft = manifest.kind == AttachmentKind.VOICE,
+            consumeVoiceDraft = consumeVoiceDraft,
             features = features,
             silent = silent,
         )
@@ -1234,6 +1235,39 @@ internal class ChatSession(
         attachment: AttachmentManifest,
         repository: AttachmentRepository,
     ): File = openPeerMedia(peer, attachment, repository)
+
+    suspend fun openGroupMedia(
+        groupId: UUID,
+        senderId: UUID,
+        attachment: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): File {
+        fun valid(): Boolean =
+            !isSessionClosed &&
+                profile?.id == repository.account &&
+                senderId !in blockedPeers &&
+                groups?.isActive(groupId) == true
+        ensureSessionOpen()
+        check(valid())
+        val localCiphertext = repository.ciphertext(attachment.original)
+        val file =
+            if (
+                localCiphertext.isFile &&
+                    localCiphertext.length() == attachment.original.ciphertextBytes
+            ) {
+                repository.openLocal(attachment)
+            } else {
+                val device = eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
+                val transport =
+                    sessionMediaTransport ?: throw ServiceFailure(0, "media_not_enabled")
+                repository.open(attachment, false, transport, device)
+            }
+        if (!valid()) {
+            file.delete()
+            throw CancellationException("Group changed")
+        }
+        return file
+    }
 
     suspend fun viewPhoto(
         peer: UUID,

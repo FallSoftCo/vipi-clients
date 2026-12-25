@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,12 +75,15 @@ import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.vipiPalette
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val GRAMMAR_MAX_INLINE_WORDS = 14
+
+internal val LocalAllowCellularGrammarDownloads = compositionLocalOf { true }
 
 /** Identifies the message being inspected in the strictly offline Grammar `1× → 2×` overlay. */
 @Immutable
@@ -111,6 +115,7 @@ internal fun GrammarOverlayHost(
     onDismiss: () -> Unit,
     conversationSpeech: ConversationSpeech? = null,
     conversationTarget: String? = null,
+    allowCellularDownloads: Boolean = LocalAllowCellularGrammarDownloads.current,
     onBeforeSpeak: (() -> Unit)? = null,
     onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
 ) {
@@ -193,7 +198,11 @@ internal fun GrammarOverlayHost(
         downloadProgress = 0f
         scope.launch {
             try {
-                GrammarPackStore.download(context, spec.language) { done, total ->
+                GrammarPackStore.download(
+                    context = context,
+                    language = spec.language,
+                    allowCellular = allowCellularDownloads,
+                ) { done, total ->
                     if (total > 0L)
                         downloadProgress = (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                 }
@@ -356,7 +365,7 @@ private fun GrammarSheetHeader(
     ) {
         langs.forEach { code ->
             val selected = code == activeLang
-            val desc = stringResource(R.string.grammar_language_label, code.uppercase())
+            val desc = stringResource(R.string.grammar_language_label, code.uppercase(Locale.ROOT))
             Box(
                 modifier =
                     Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -369,7 +378,7 @@ private fun GrammarSheetHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = code.uppercase(),
+                    text = code.uppercase(Locale.ROOT),
                     color = if (selected) palette.practiceInk else palette.ink,
                     fontSize = 12.5.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
@@ -388,7 +397,7 @@ private fun GrammarLoadingBox(lang: String, palette: VipiPalette) {
     ) {
         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = palette.action)
         Text(
-            text = stringResource(R.string.grammar_loading_pack, lang.uppercase()),
+            text = stringResource(R.string.grammar_loading_pack, lang.uppercase(Locale.ROOT)),
             color = palette.secondary,
             fontSize = 14.sp,
         )
@@ -405,7 +414,7 @@ private fun GrammarDownloadPrompt(
     onDownload: () -> Unit,
 ) {
     val sizeLabel = spec?.let { GrammarPackStore.formatSizeMiB(it.gzipBytes) }.orEmpty()
-    val langLabel = spec?.language?.uppercase().orEmpty()
+    val langLabel = spec?.language?.uppercase(Locale.ROOT).orEmpty()
     Column(
         modifier =
             Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("grammar-download-prompt"),
@@ -505,7 +514,7 @@ private fun GrammarInlineGlossCard(
             data.registerFlags.isNotEmpty() ->
                 "${data.registerFlags.first().variety}: ${data.registerFlags.joinToString(", ") { it.localForm.substringBefore('/') }}"
             data.phrases.isNotEmpty() -> "“${data.phrases.first().meaning}”"
-            else -> "${lang.uppercase()} · ${data.registerStatus}"
+            else -> "${lang.uppercase(Locale.ROOT)} · ${data.registerStatus}"
         }
     val speakDesc = stringResource(R.string.grammar_speak)
     val expandDesc = stringResource(R.string.grammar_expand_2x)

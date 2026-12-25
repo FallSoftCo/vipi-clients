@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import co.fallsoft.vipi.transport.VipiHttpClients
@@ -101,15 +103,31 @@ internal object GrammarPackStore {
         return String.format(Locale.US, "%.1f MiB", mib)
     }
 
+    fun canDownloadOnNetwork(context: Context, allowCellular: Boolean): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        return allowCellular ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    }
+
     suspend fun download(
         context: Context,
         language: String,
+        allowCellular: Boolean = true,
         onProgress: ((downloadedBytes: Long, totalBytes: Long) -> Unit)? = null,
     ): File {
         val app = context.applicationContext
         val spec =
             specFor(app, language)
                 ?: throw IllegalArgumentException("Unsupported grammar language: $language")
+        if (isInstalled(app.noBackupFilesDir, spec)) {
+            return packFile(app.noBackupFilesDir, spec)
+        }
+        if (!canDownloadOnNetwork(app, allowCellular)) {
+            throw IOException("Wi-Fi required to download grammar pack for ${spec.language}")
+        }
         val client = VipiHttpClients.pronunciationCorePackClient()
         return downloadPack(
             baseDir = app.noBackupFilesDir,
@@ -164,10 +182,9 @@ internal object GrammarPackStore {
                     currentCoroutineContext().ensureActive()
                     decompressAndVerify(gzTemp, rawTemp, spec)
                     currentCoroutineContext().ensureActive()
-                    synchronized(lock) {
-                        closeEngineQuietly(openEngines.remove(spec.language))
-                        VerifiedFileDownloader.atomicReplaceFile(rawTemp, target)
-                    }
+                    val evicted = synchronized(lock) { openEngines.remove(spec.language) }
+                    closeEngineQuietly(evicted)
+                    synchronized(lock) { VerifiedFileDownloader.atomicReplaceFile(rawTemp, target) }
                     target
                 } finally {
                     if (gzTemp.exists()) gzTemp.delete()
@@ -215,24 +232,45 @@ internal object GrammarPackStore {
     fun openEngine(context: Context, language: String): GrammarPackEngine? {
         val app = context.applicationContext
         val spec = specFor(app, language) ?: return null
-        val target = packFile(app.noBackupFilesDir, spec)
+        return openEngineInBaseDir(app.noBackupFilesDir, spec) {
+            GrammarEngine.open(spec.language, it)
+        }
+    }
+
+    internal fun openEngineInBaseDir(
+        baseDir: File,
+        spec: GrammarPackSpec,
+        factory: (File) -> GrammarPackEngine,
+    ): GrammarPackEngine? {
+        val target = packFile(baseDir, spec)
         if (!target.isFile || target.length() != spec.bytes) return null
         synchronized(lock) {
-            openEngines[spec.language]?.let {
-                return it
+            openEngines[spec.language]?.let { existing ->
+                val guarded = existing as? GuardedGrammarPackEngine
+                if (guarded == null || !guarded.isClosed) return existing
+                openEngines.remove(spec.language)
             }
-            return GrammarEngine.open(spec.language, target).also {
-                openEngines[spec.language] = it
-            }
+            val created =
+                when (val raw = factory(target)) {
+                    is GuardedGrammarPackEngine -> raw
+                    else -> GuardedGrammarPackEngine(raw)
+                }
+            openEngines[spec.language] = created
+            return created
         }
     }
 
     fun remove(context: Context, language: String) {
         val app = context.applicationContext
         val spec = specFor(app, language) ?: return
+        removeInBaseDir(app.noBackupFilesDir, spec)
+    }
+
+    internal fun removeInBaseDir(baseDir: File, spec: GrammarPackSpec) {
+        val evicted = synchronized(lock) { openEngines.remove(spec.language) }
+        closeEngineQuietly(evicted)
         synchronized(lock) {
-            closeEngineQuietly(openEngines.remove(spec.language))
-            val file = packFile(app.noBackupFilesDir, spec)
+            val file = packFile(baseDir, spec)
             if (file.exists()) file.delete()
         }
     }
@@ -242,9 +280,14 @@ internal object GrammarPackStore {
     }
 
     internal fun deleteAllInBaseDir(baseDir: File) {
+        val evicted =
+            synchronized(lock) {
+                val all = openEngines.values.toList()
+                openEngines.clear()
+                all
+            }
+        evicted.forEach(::closeEngineQuietly)
         synchronized(lock) {
-            openEngines.values.forEach(::closeEngineQuietly)
-            openEngines.clear()
             val dir = File(baseDir, DIR_NAME)
             if (dir.exists()) dir.deleteRecursively()
         }

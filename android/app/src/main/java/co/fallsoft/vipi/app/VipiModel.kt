@@ -1143,6 +1143,9 @@ internal constructor(
     internal val tourDownloads: OnboardingDownloads
         get() = tourSetup.value
 
+    internal val allowCellularDownloads: Boolean
+        get() = if (tourSetup.isInitialized()) tourDownloads.cellular else true
+
     internal fun confirmTourLanguages(retry: Boolean = false) {
         tourDownloads.request(DownloadPair(knownLanguage, targetLanguage), retry)
     }

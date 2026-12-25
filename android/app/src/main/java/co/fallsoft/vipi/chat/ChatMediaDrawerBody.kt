@@ -537,36 +537,18 @@ internal fun ChatMediaDrawerBody(
                         modifier = Modifier.fillMaxSize().testTag("drawer-items-list"),
                     ) {
                         items(entries, key = { it.key }) { entry ->
-                            val sender = entry.senderId?.let(author).orEmpty()
-                            when {
-                                entry.bucket == DrawerBucket.PHOTOS ->
-                                    DrawerPhotoCompactCard(
-                                        entry = entry,
-                                        senderName = sender,
-                                        manifest = entry.attachmentId?.let { manifests[it] },
-                                        photoRepository = photoRepository,
-                                        onOpenPhoto = { thumb -> openPhotoViewer(entry, thumb) },
-                                        onJumpToChat = onJumpToMessage,
-                                    )
-                                entry.bucket == DrawerBucket.VOICE ->
-                                    DrawerVoiceNoteCard(
-                                        entry = entry,
-                                        senderName = sender,
-                                        transcriptSnippet =
-                                            entry.attachmentId?.let { voiceTranscripts[it] },
-                                        onJumpToChat = onJumpToMessage,
-                                    )
-                                entry.bucket == DrawerBucket.VIDEO && entry.isAttachment ->
-                                    DrawerVideoAttachmentCard(entry, sender, onJumpToMessage)
-                                else ->
-                                    DrawerServiceLinkCard(
-                                        entry = entry,
-                                        senderName = sender,
-                                        translation = translation,
-                                        onOpenArticle = openArticleInBrowser,
-                                        onJumpToChat = onJumpToMessage,
-                                    )
-                            }
+                            DrawerListEntryCard(
+                                entry = entry,
+                                senderName = entry.senderId?.let(author).orEmpty(),
+                                manifest = entry.attachmentId?.let { manifests[it] },
+                                transcriptSnippet =
+                                    entry.attachmentId?.let { voiceTranscripts[it] },
+                                photoRepository = photoRepository,
+                                translation = translation,
+                                onOpenPhoto = { thumb -> openPhotoViewer(entry, thumb) },
+                                onOpenArticle = openArticleInBrowser,
+                                onJumpToMessage = onJumpToMessage,
+                            )
                         }
                         if (hasMore && searchQuery.isBlank()) {
                             item(key = "list-load-more") {
@@ -614,6 +596,55 @@ internal fun ChatMediaDrawerBody(
             },
             onDismiss = { activePhoto = null },
         )
+    }
+}
+
+@Composable
+private fun DrawerListEntryCard(
+    entry: DrawerEntry,
+    senderName: String,
+    manifest: AttachmentManifest?,
+    transcriptSnippet: String?,
+    photoRepository: AttachmentRepository?,
+    translation: ConversationTranslation?,
+    onOpenPhoto: (Bitmap?) -> Unit,
+    onOpenArticle: (String) -> Unit,
+    onJumpToMessage: (UUID) -> Unit,
+) {
+    when {
+        entry.bucket == DrawerBucket.PHOTOS ->
+            DrawerPhotoCompactCard(
+                entry = entry,
+                senderName = senderName,
+                manifest = manifest,
+                photoRepository = photoRepository,
+                onOpenPhoto = onOpenPhoto,
+                onJumpToChat = onJumpToMessage,
+            )
+        entry.bucket == DrawerBucket.VOICE ->
+            DrawerVoiceNoteCard(
+                entry = entry,
+                senderName = senderName,
+                transcriptSnippet = transcriptSnippet,
+                onJumpToChat = onJumpToMessage,
+            )
+        entry.bucket == DrawerBucket.VIDEO && entry.isAttachment ->
+            DrawerVideoAttachmentCard(entry, senderName, onJumpToMessage)
+        entry.attachmentKind == "file" ->
+            DrawerFileAttachmentCard(
+                entry = entry,
+                manifest = manifest,
+                senderName = senderName,
+                onJumpToChat = onJumpToMessage,
+            )
+        else ->
+            DrawerServiceLinkCard(
+                entry = entry,
+                senderName = senderName,
+                translation = translation,
+                onOpenArticle = onOpenArticle,
+                onJumpToChat = onJumpToMessage,
+            )
     }
 }
 

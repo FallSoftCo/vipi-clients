@@ -37,6 +37,7 @@ import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ConversationPhoto
+import co.fallsoft.vipi.media.EncryptedFileAttachmentCard
 import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PrivateMediaPlayback
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
@@ -390,87 +391,29 @@ internal fun FriendConversationRow(
                                             attachment.kind in
                                                 setOf(AttachmentKind.VIDEO, AttachmentKind.VOICE)
                                         ) {
-                                            if (
-                                                chat.ready &&
-                                                    !blocked &&
-                                                    peer !in chat.peersNeedingRecovery &&
-                                                    !chat.needsReauthentication
-                                            ) {
-                                                if (attachment.kind == AttachmentKind.VOICE) {
-                                                    val motionEnabled = rememberVipiMotionEnabled()
-                                                    val voiceDurationMs =
-                                                        attachment.durationMillis ?: 0L
-                                                    val resumeToken =
-                                                        remember(attachment.id) {
-                                                            VoicePlaybackResumeStore
-                                                                .currentDeletionToken()
-                                                        }
-                                                    val initialResumeMs =
-                                                        rememberVoiceResumeMs(
-                                                            chat.streakVault,
-                                                            attachment.id,
-                                                            voiceDurationMs,
-                                                        )
-                                                    InlineVoicePlayer(
-                                                        voiceDurationMs,
-                                                        Modifier.padding(
-                                                            start = 12.dp,
-                                                            end = 12.dp,
-                                                            top = 4.dp,
-                                                        ),
-                                                        motionEnabled = motionEnabled,
-                                                        initialPositionMs = initialResumeMs,
-                                                        autoPlayTrigger = autoPlayVoiceTrigger,
-                                                        attachmentId = attachment.id.toString(),
-                                                        senderName = author(sender),
-                                                        onSaveResumePosition = { posMs, durMs ->
-                                                            chat.streakVault?.let { vault ->
-                                                                runCatching {
-                                                                    VoicePlaybackResumeStore
-                                                                        .savePosition(
-                                                                            vault = vault,
-                                                                            attachmentId =
-                                                                                attachment.id
-                                                                                    .toString(),
-                                                                            positionMs = posMs,
-                                                                            durationMs = durMs,
-                                                                            startedAtToken =
-                                                                                resumeToken,
-                                                                        )
-                                                                }
-                                                            }
-                                                        },
-                                                        onCompleted = {
-                                                            onVoiceNoteCompleted?.invoke(item.id)
-                                                        },
-                                                        onPlaybackPositionChanged = {
-                                                            voiceElapsedMs = it
-                                                        },
-                                                    ) {
-                                                        val opened =
-                                                            chat.openMedia(
-                                                                peer,
-                                                                attachment,
-                                                                photoRepository,
-                                                            )
-                                                        try {
-                                                            ParcelFileDescriptor.open(
-                                                                opened,
-                                                                ParcelFileDescriptor.MODE_READ_ONLY,
-                                                            )
-                                                        } finally {
-                                                            opened.delete()
-                                                        }
-                                                    }
-                                                } else
-                                                    PrivateMediaPlayback(attachment.kind) {
-                                                        chat.openMedia(
-                                                            peer,
-                                                            attachment,
-                                                            photoRepository,
-                                                        )
-                                                    }
-                                            }
+                                            FriendAudioOrVideoAttachment(
+                                                chat = chat,
+                                                peer = peer,
+                                                senderName = author(sender),
+                                                messageId = item.id,
+                                                attachment = attachment,
+                                                photoRepository = photoRepository,
+                                                blocked = blocked,
+                                                autoPlayVoiceTrigger = autoPlayVoiceTrigger,
+                                                onVoiceNoteCompleted = onVoiceNoteCompleted,
+                                                onPlaybackPositionChanged = {
+                                                    voiceElapsedMs = it
+                                                },
+                                            )
+                                        } else if (attachment.kind == AttachmentKind.FILE) {
+                                            FriendFileAttachment(
+                                                chat = chat,
+                                                peer = peer,
+                                                attachment = attachment,
+                                                photoRepository = photoRepository,
+                                                blocked = blocked,
+                                                onError = onError,
+                                            )
                                         } else if (attachment.kind == AttachmentKind.PHOTO) {
                                             val motionEnabled = rememberVipiMotionEnabled()
                                             val photoCaption =
@@ -704,5 +647,86 @@ private fun FriendVoiceNoteCaptionHost(
                 opened.delete()
             }
         }
+    }
+}
+
+@Composable
+private fun FriendAudioOrVideoAttachment(
+    chat: ChatSession,
+    peer: UUID,
+    senderName: String,
+    messageId: UUID,
+    attachment: AttachmentManifest,
+    photoRepository: AttachmentRepository,
+    blocked: Boolean,
+    autoPlayVoiceTrigger: Int,
+    onVoiceNoteCompleted: ((UUID) -> Unit)?,
+    onPlaybackPositionChanged: (Long) -> Unit,
+) {
+    if (!chat.ready || blocked || peer in chat.peersNeedingRecovery || chat.needsReauthentication) {
+        return
+    }
+    if (attachment.kind == AttachmentKind.VOICE) {
+        val motionEnabled = rememberVipiMotionEnabled()
+        val voiceDurationMs = attachment.durationMillis ?: 0L
+        val resumeToken =
+            remember(attachment.id) { VoicePlaybackResumeStore.currentDeletionToken() }
+        val initialResumeMs =
+            rememberVoiceResumeMs(chat.streakVault, attachment.id, voiceDurationMs)
+        InlineVoicePlayer(
+            voiceDurationMs,
+            Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
+            motionEnabled = motionEnabled,
+            initialPositionMs = initialResumeMs,
+            autoPlayTrigger = autoPlayVoiceTrigger,
+            attachmentId = attachment.id.toString(),
+            senderName = senderName,
+            onSaveResumePosition = { posMs, durMs ->
+                chat.streakVault?.let { vault ->
+                    runCatching {
+                        VoicePlaybackResumeStore.savePosition(
+                            vault = vault,
+                            attachmentId = attachment.id.toString(),
+                            positionMs = posMs,
+                            durationMs = durMs,
+                            startedAtToken = resumeToken,
+                        )
+                    }
+                }
+            },
+            onCompleted = { onVoiceNoteCompleted?.invoke(messageId) },
+            onPlaybackPositionChanged = onPlaybackPositionChanged,
+        ) {
+            val opened = chat.openMedia(peer, attachment, photoRepository)
+            try {
+                ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
+            } finally {
+                opened.delete()
+            }
+        }
+    } else {
+        PrivateMediaPlayback(attachment.kind) { chat.openMedia(peer, attachment, photoRepository) }
+    }
+}
+
+@Composable
+private fun FriendFileAttachment(
+    chat: ChatSession,
+    peer: UUID,
+    attachment: AttachmentManifest,
+    photoRepository: AttachmentRepository,
+    blocked: Boolean,
+    onError: (String) -> Unit,
+) {
+    EncryptedFileAttachmentCard(
+        attachment = attachment,
+        enabled =
+            chat.ready &&
+                !blocked &&
+                !chat.needsReauthentication &&
+                peer !in chat.peersNeedingRecovery,
+        onOpenFailed = onError,
+    ) {
+        chat.openMedia(peer, attachment, photoRepository)
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.text.format.Formatter
 import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.MusicNote
@@ -67,6 +69,8 @@ import co.fallsoft.vipi.immersion.openInExternalBrowser
 import co.fallsoft.vipi.immersion.translateLinkTitleIfReady
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.ShareTargetCore
+import co.fallsoft.vipi.media.formatAttachmentTypeBadge
 import co.fallsoft.vipi.ui.vipiPalette
 import java.text.DateFormat
 import java.util.Date
@@ -689,6 +693,96 @@ internal fun DrawerPhotoCompactCard(
                 Text(
                     text =
                         listOfNotNull(
+                                senderName.takeIf { it.isNotBlank() },
+                                formatDrawerDate(entry.timestampMs, locale),
+                            )
+                            .joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(
+                onClick = { onJumpToChat(entry.messageId) },
+                modifier = Modifier.testTag("drawer-jump-${entry.messageId}-${entry.itemIndex}"),
+            ) {
+                Text(
+                    stringResource(R.string.drawer_jump_short),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DrawerFileAttachmentCard(
+    entry: DrawerEntry,
+    manifest: AttachmentManifest?,
+    senderName: String,
+    onJumpToChat: (UUID) -> Unit,
+) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val palette = vipiPalette()
+    val safeName =
+        remember(entry.title, manifest?.filename) {
+            ShareTargetCore.sanitizeFilename(
+                entry.title?.takeIf { it.isNotBlank() } ?: manifest?.filename.orEmpty()
+            )
+        }
+    val badge =
+        remember(entry.subtype, manifest?.contentType, safeName) {
+            entry.subtype?.takeIf { it.isNotBlank() }
+                ?: formatAttachmentTypeBadge(manifest?.contentType.orEmpty(), safeName)
+        }
+    val sizeLabel =
+        remember(context, manifest?.original?.plaintextBytes) {
+            manifest?.original?.plaintextBytes?.let { Formatter.formatShortFileSize(context, it) }
+        }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.separator.copy(alpha = 0.75f)),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable { onJumpToChat(entry.messageId) }
+                .testTag("drawer-file-${entry.messageId}-${entry.itemIndex}"),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.practiceFill),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Description,
+                    contentDescription = stringResource(R.string.media_file),
+                    tint = palette.action,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = safeName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        listOfNotNull(
+                                badge,
+                                sizeLabel,
                                 senderName.takeIf { it.isNotBlank() },
                                 formatDrawerDate(entry.timestampMs, locale),
                             )

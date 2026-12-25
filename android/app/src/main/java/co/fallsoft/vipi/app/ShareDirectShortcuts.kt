@@ -10,6 +10,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.acceptedThreads
+import co.fallsoft.vipi.chat.isMessageRequestLive
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.media.ShareInboxStorage
 import co.fallsoft.vipi.media.ShareTargetEntry
@@ -59,9 +60,12 @@ internal object ShareDirectShortcuts {
         ownId: UUID?,
         contacts: Map<UUID, ChatProfile>,
         acceptedThreadPeerIds: List<UUID>,
+        acceptedPeers: Set<UUID>,
         blockedPeers: Set<UUID>,
         pendingRequestPeers: Set<UUID>,
         activeGroups: List<GroupSnapshot>,
+        peersNeedingRecovery: Set<UUID> = emptySet(),
+        isMessageRequestLive: (UUID) -> Boolean = { it in pendingRequestPeers },
         fallbackName: (UUID) -> String = { it.toString() },
     ): List<ShareTargetEntry> {
         val targets = ArrayList<ShareTargetEntry>()
@@ -84,7 +88,16 @@ internal object ShareDirectShortcuts {
                         .map { it.id })
                 .distinct()
         for (peerId in orderedPeerIds) {
-            if (peerId == ownId || peerId in blockedPeers || peerId in pendingRequestPeers) continue
+            if (
+                peerId == ownId ||
+                    peerId !in acceptedPeers ||
+                    peerId in blockedPeers ||
+                    peerId in pendingRequestPeers ||
+                    peerId in peersNeedingRecovery ||
+                    isMessageRequestLive(peerId)
+            ) {
+                continue
+            }
             val idStr = peerId.toString()
             if (!seen.add(idStr)) continue
             val profile = contacts[peerId]
@@ -143,15 +156,20 @@ internal object ShareDirectShortcuts {
         }
         if (!session.ready || session.isSessionClosed) return emptyList()
         val meLabel = context.getString(R.string.share_target_me)
+        val activeGroups =
+            session.groups?.let { gs -> gs.groups.filter { gs.isActive(it.id) } }.orEmpty()
         val targets =
             buildTrustedTargets(
                 meLabel = meLabel,
                 ownId = session.profile?.id,
                 contacts = session.contacts,
                 acceptedThreadPeerIds = session.acceptedThreads.map { it.peer },
+                acceptedPeers = session.acceptedPeers,
                 blockedPeers = session.blockedPeers,
                 pendingRequestPeers = session.pendingRequestPeers,
-                activeGroups = session.groups?.groups.orEmpty(),
+                activeGroups = activeGroups,
+                peersNeedingRecovery = session.peersNeedingRecovery,
+                isMessageRequestLive = session::isMessageRequestLive,
                 fallbackName = session::name,
             )
         ShareInboxStorage.exportTrustedTargets(context.noBackupFilesDir, targets)

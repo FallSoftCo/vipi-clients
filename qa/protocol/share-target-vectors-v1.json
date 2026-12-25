@@ -118,6 +118,16 @@
       "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"
     },
     {
+      "name": "trailing_dotdot_segment_preserves_parent_filename",
+      "input": "report.pdf/..",
+      "expected": "report.pdf"
+    },
+    {
+      "name": "trailing_dot_segment_preserves_parent_filename",
+      "input": "report.pdf/.",
+      "expected": "report.pdf"
+    },
+    {
       "name": "long_name_preserves_vipiavatarpack_extension",
       "input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.vipiavatarpack",
       "expected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.vipiavatarpack"
@@ -345,6 +355,156 @@
       "expected_rejected": true
     },
     {
+      "name": "valid_heic_ftyp",
+      "filename": "photo.heic",
+      "declared_mime": "image/heic",
+      "header_hex": "000000186674797068656963000000006d69663168656963",
+      "expected_sniffed_mime": "image/heic",
+      "expected_effective_mime": "image/heic",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_heif_mif1_ftyp",
+      "filename": "photo.heif",
+      "declared_mime": "image/heif",
+      "header_hex": "00000014667479706d696631000000006d696631",
+      "expected_sniffed_mime": "image/heif",
+      "expected_effective_mime": "image/heif",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_heic_ext_with_mif1_brand",
+      "filename": "IMG_1024.heic",
+      "declared_mime": "image/heic",
+      "header_hex": "00000014667479706d696631000000006d696631",
+      "expected_sniffed_mime": "image/heif",
+      "expected_effective_mime": "image/heif",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_avif_ftyp",
+      "filename": "still.avif",
+      "declared_mime": "image/avif",
+      "header_hex": "000000146674797061766966000000006d696631",
+      "expected_sniffed_mime": "image/avif",
+      "expected_effective_mime": "image/avif",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_3gp_video_ftyp",
+      "filename": "clip.3gp",
+      "declared_mime": "video/3gpp",
+      "header_hex": "0000001466747970336770340000020033677034",
+      "expected_sniffed_mime": "video/3gpp",
+      "expected_effective_mime": "video/3gpp",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "valid_3ga_audio_ftyp",
+      "filename": "memo.3ga",
+      "declared_mime": "audio/3gpp",
+      "header_hex": "0000001466747970336761200000010033676120",
+      "expected_sniffed_mime": "audio/3gpp",
+      "expected_effective_mime": "audio/3gpp",
+      "expected_spoofed": false,
+      "expected_rejected": false
+    },
+    {
+      "name": "xml_prolog_svg_onload_rejected",
+      "filename": "diagram.pdf",
+      "declared_mime": "application/pdf",
+      "header_hex": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c737667206f6e6c6f61643d22616c657274283129223e",
+      "expected_sniffed_mime": "image/svg+xml",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "xml_prolog_xhtml_rejected",
+      "filename": "doc.txt",
+      "declared_mime": "text/plain",
+      "header_hex": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c68746d6c3e3c626f64793e783c2f626f64793e3c2f68746d6c3e",
+      "expected_sniffed_mime": "text/html",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "utf8_bom_html_rejected",
+      "filename": "page.txt",
+      "declared_mime": "text/plain",
+      "header_hex": "efbbbf3c68746d6c3e3c626f64793e68693c2f626f64793e3c2f68746d6c3e",
+      "expected_sniffed_mime": "text/html",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "utf8_bom_svg_rejected",
+      "filename": "chart.png",
+      "declared_mime": "image/png",
+      "header_hex": "efbbbf200a3c737667206f6e6c6f61643d313e",
+      "expected_sniffed_mime": "image/svg+xml",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "utf16le_bom_svg_rejected",
+      "filename": "icon.png",
+      "declared_mime": "image/png",
+      "header_hex": "fffe3c007300760067003e00",
+      "expected_sniffed_mime": "image/svg+xml",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "utf16be_bom_script_rejected",
+      "filename": "notes.txt",
+      "declared_mime": "text/plain",
+      "header_hex": "feff003c007300630072006900700074003e",
+      "expected_sniffed_mime": "text/html",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "comment_padded_quirks_body_onload_rejected",
+      "filename": "note.txt",
+      "declared_mime": "text/plain",
+      "header_hex": "3c212d2d20636f6d6d656e74202d2d3e3c626f6479206f6e6c6f61643d616c6572742831293e",
+      "expected_sniffed_mime": "text/html",
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": true,
+      "expected_rejected": true
+    },
+    {
+      "name": "executable_extension_html_rejected",
+      "filename": "readme.html",
+      "declared_mime": "text/html",
+      "header_hex": "48656c6c6f20776f726c64",
+      "expected_sniffed_mime": null,
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": false,
+      "expected_rejected": true
+    },
+    {
+      "name": "executable_extension_svg_rejected",
+      "filename": "vector.svg",
+      "declared_mime": "image/svg+xml",
+      "header_hex": "48656c6c6f20776f726c64",
+      "expected_sniffed_mime": null,
+      "expected_effective_mime": "application/octet-stream",
+      "expected_spoofed": false,
+      "expected_rejected": true
+    },
+    {
       "name": "unknown_binary_downgraded_safe",
       "filename": "firmware.dat",
       "declared_mime": "application/x-custom-unknown",
@@ -362,6 +522,16 @@
     { "input": "https://maps.google.com/?q=Tokyo+Station", "expected_kind": "location" },
     { "input": "https://maps.apple.com/?ll=35.68,139.76", "expected_kind": "location" },
     { "input": "https://maps.app.goo.gl/abc123", "expected_kind": "location" },
+    { "input": "https://www.google.co.jp/maps/place/Tokyo", "expected_kind": "location" },
+    { "input": "https://www.openstreetmap.org/#map=15/35.68/139.76", "expected_kind": "location" },
+    { "input": "https://waze.com/ul?ll=35.68,139.76", "expected_kind": "location" },
+    { "input": "geo:0,0?q=line1\nline2", "expected_kind": "text" },
+    { "input": "http://maps.google.localhost:8080/maps", "expected_kind": "text" },
+    { "input": "https://evilgoogle.internal/maps", "expected_kind": "text" },
+    { "input": "https://user:pass@maps.google.com/maps", "expected_kind": "text" },
+    { "input": "https://maps.google.com:8443/maps", "expected_kind": "text" },
+    { "input": "https://evilgoogle.com/maps", "expected_kind": "url" },
+    { "input": "https://evilopenstreetmap.org/", "expected_kind": "url" },
     { "input": "Check out this Japanese idiom: 一期一会", "expected_kind": "text" },
     { "input": "See https://example.com for details", "expected_kind": "text" }
   ],
