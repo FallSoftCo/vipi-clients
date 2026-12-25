@@ -66,28 +66,80 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
         return _hex_shell(cx - 34.0, 210.0, 14.0, 34.0, "#7E6B3C")
     if sid == "stegosaurus":
         if angle == "back":
-            return [_stego_plate(cx, py, 14.0, 0, s.accent_primary) for py in (176, 198, 220, 240)]
-        plates = [_stego_plate(cx - 28, 182, 13, -38, s.accent_primary), _stego_plate(cx - 34, 206, 15, -52, s.accent_primary), _stego_plate(cx - 32, 232, 12, -62, s.accent_primary)]
+            prims_b: list[Prim] = []
+            for py in (176, 198, 220, 240):
+                prims_b.append(_stego_plate(cx, py, 14.5, 0, s.accent_primary))
+                prims_b.append(_stego_plate(cx - 0.6, py - 1.0, 6.5, 0, shift_hex(s.accent_primary, 0.26)))
+            return prims_b
+        plates: list[Prim] = []
+        for ox, py, sz, ang in ((-28, 182, 13.5, -38), (-34, 206, 15.5, -52), (-32, 232, 12.5, -62)):
+            plates.append(_stego_plate(cx + ox, py, sz, ang, s.accent_primary))
+            plates.append(_stego_plate(cx + ox - 0.6, py - 0.8, sz * 0.44, ang, shift_hex(s.accent_primary, 0.26)))
         tail = [
-            Prim(d=f"{move(cx - 24, hy - 8)} {cubic(cx - 62, hy - 4, cx - 80, hy + 18, cx - 72, hy + 30)} {cubic(cx - 56, hy + 18, cx - 36, hy + 12, cx - 18, hy + 8)} Z", fill=s.fur_primary),
-            Prim(d=f"{move(cx - 66, hy + 18)} {line(cx - 80, hy + 8)} {line(cx - 72, hy + 26)} Z", fill="#F2EAD8"),
-            Prim(d=f"{move(cx - 58, hy + 22)} {line(cx - 72, hy + 34)} {line(cx - 62, hy + 30)} Z", fill="#F2EAD8"),
+            # Classic 4-spike thagomizer (2 far spikes slightly shaded behind tail, 2 near bright ivory!)
+            Prim(d=f"{move(cx - 60, hy + 12)} {line(cx - 72, hy - 2)} {line(cx - 66, hy + 16)} Z", fill="#DDD0B6"),
+            Prim(d=f"{move(cx - 52, hy + 16)} {line(cx - 62, hy + 4)} {line(cx - 57, hy + 20)} Z", fill="#DDD0B6"),
+            Prim(
+                d=f"{move(cx - 24, hy - 8)} {cubic(cx - 62, hy - 4, cx - 80, hy + 18, cx - 72, hy + 30)} {cubic(cx - 56, hy + 18, cx - 36, hy + 12, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 78, hy - 8, cx - 18, hy + 30, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20)),
+            ),
+            Prim(d=f"{move(cx - 66, hy + 18)} {line(cx - 82, hy + 8)} {line(cx - 72, hy + 26)} Z", fill="#FAF4E6"),
+            Prim(d=f"{move(cx - 58, hy + 22)} {line(cx - 74, hy + 35)} {line(cx - 62, hy + 30)} Z", fill="#FAF4E6"),
         ]
         return plates + tail
     if sid == "ankylosaurus":
+        pl_lo = shift_hex(s.fur_primary, -0.22)
+        pl_hi = shift_hex(s.fur_primary, 0.20)
         if angle == "back":
-            return [
-                Prim(d=ellipse_d(cx, 208, 42, 42), grad=lin_grad(cx - 42, 166, cx + 42, 250, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.22))),
-                *[Prim(d=rounded_rect_d(cx - 30, py, 60, 8, 4), fill=shift_hex(s.fur_primary, -0.20)) for py in (180, 198, 216, 232)],
+            back_p = [
+                Prim(d=ellipse_d(cx, 208, 42, 42), grad=lin_grad(cx - 42, 166, cx + 42, 250, shift_hex(s.fur_primary, 0.16), s.fur_primary, pl_lo)),
             ]
+            for py in (180, 198, 216, 232):
+                back_p.append(Prim(d=rounded_rect_d(cx - 30, py, 60, 8, 4), fill=pl_lo))
+                for ox_r in (-18, 0, 18):
+                    back_p.append(Prim(d=ellipse_d(cx + ox_r, py + 3.2, 4.4, 2.2), fill=pl_hi, opacity=0.45))
+            return back_p
         return [
-            Prim(d=f"{move(cx - 26, hy - 6)} {cubic(cx - 58, hy - 4, cx - 72, hy + 10, cx - 68, hy + 18)} {cubic(cx - 54, hy + 16, cx - 36, hy + 14, cx - 22, hy + 6)} Z", fill=s.fur_primary),
-            Prim(d=ellipse_d(cx - 70, hy + 14, 10.5, 8.5), fill=shift_hex(s.fur_primary, -0.18)),
+            Prim(
+                d=f"{move(cx - 26, hy - 6)} {cubic(cx - 58, hy - 4, cx - 72, hy + 10, cx - 68, hy + 18)} {cubic(cx - 54, hy + 16, cx - 36, hy + 14, cx - 22, hy + 6)} Z",
+                grad=lin_grad(cx - 72, hy - 6, cx - 22, hy + 18, shift_hex(s.fur_primary, 0.16), s.fur_primary, pl_lo),
+            ),
+            *[Prim(d=ellipse_d(cx + ox_t, hy + oy_t, 4.2, 2.6), fill=pl_lo, opacity=0.72) for ox_t, oy_t in ((-38, 1), (-50, 5), (-60, 9))],
+            Prim(d=ellipse_d(cx - 70, hy + 14, 11.0, 8.8), grad=rad_grad(cx - 72, hy + 11, 12.5, (0.0, pl_hi, 0.96), (1.0, pl_lo, 0.98))),
+        ]
+    if sid == "triceratops":
+        return [
+            Prim(
+                d=f"{move(cx - 22, hy - 8)} {cubic(cx - 56, hy - 4, cx - 72, hy + 16, cx - 64, hy + 28)} {cubic(cx - 46, hy + 18, cx - 32, hy + 14, cx - 16, hy + 8)} Z",
+                grad=lin_grad(cx - 70, hy - 8, cx - 16, hy + 28, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20)),
+            ),
+            *[Prim(d=ellipse_d(cx + ox, hy + oy, 3.6, 2.8), fill=shift_hex(s.accent_secondary, -0.10), opacity=0.65) for ox, oy in ((-36, -1), (-48, 8), (-56, 19))],
         ]
     if sid == "t_rex":
-        return [Prim(d=f"{move(cx - 24, hy - 14)} {cubic(cx - 66, hy - 8, cx - 86, hy + 16, cx - 74, hy + 28)} {cubic(cx - 52, hy + 14, cx - 34, hy + 12, cx - 18, hy + 8)} Z", fill=s.fur_primary)]
+        stripe_c = shift_hex(s.fur_primary, -0.24)
+        return [
+            Prim(
+                d=f"{move(cx - 24, hy - 14)} {cubic(cx - 66, hy - 8, cx - 86, hy + 16, cx - 74, hy + 28)} {cubic(cx - 52, hy + 14, cx - 34, hy + 12, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 82, hy - 14, cx - 20, hy + 28, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            *[Prim(d=tilted_ellipse_d(cx + ox, hy + oy, rx_t, 3.8, ang_t), fill=stripe_c, opacity=0.52) for ox, oy, rx_t, ang_t in ((-42, -5, 6.2, -32), (-56, 3, 5.4, -44), (-68, 15, 4.4, -56))],
+        ]
+    if sid == "parasaurolophus":
+        return [
+            Prim(
+                d=f"{move(cx - 24, hy - 8)} {cubic(cx - 62, hy - 2, cx - 80, hy + 18, cx - 72, hy + 30)} {cubic(cx - 52, hy + 18, cx - 34, hy + 12, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 78, hy - 8, cx - 18, hy + 30, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20)),
+            ),
+            *[Prim(d=tilted_ellipse_d(cx + ox, hy + oy, rx_p, 3.2, ang_p), fill=s.accent_primary, opacity=0.78) for ox, oy, rx_p, ang_p in ((-40, -1, 5.8, -28), (-54, 8, 5.0, -40), (-66, 18, 4.2, -52))],
+        ]
     if sid == "brachiosaurus":
-        return [Prim(d=f"{move(cx - 24, hy - 8)} {cubic(cx - 64, hy + 4, cx - 82, hy + 28, cx - 76, hy + 38)} {cubic(cx - 56, hy + 24, cx - 34, hy + 14, cx - 18, hy + 8)} Z", fill=s.fur_primary)]
+        return [
+            Prim(
+                d=f"{move(cx - 24, hy - 8)} {cubic(cx - 64, hy + 4, cx - 82, hy + 28, cx - 76, hy + 38)} {cubic(cx - 56, hy + 24, cx - 34, hy + 14, cx - 18, hy + 8)} Z",
+                grad=lin_grad(cx - 80, hy - 8, cx - 18, hy + 38, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            *[Prim(d=ellipse_d(cx + ox, hy + oy, rx_b, ry_b), fill="#C97852", opacity=0.66) for ox, oy, rx_b, ry_b in ((-40, 3, 4.4, 3.2), (-54, 14, 4.0, 2.8), (-66, 26, 3.4, 2.4))],
+        ]
     if sid == "blue_whale" or sid == "narwhal":
         return [
             Prim(d=f"{move(cx - 24, hy - 4)} {cubic(cx - 54, hy - 2, cx - 66, hy - 22, cx - 74, hy - 20)} {cubic(cx - 64, hy - 4, cx - 58, hy + 10, cx - 44, hy + 12)} Z", grad=lin_grad(cx - 74, hy - 20, cx - 24, hy + 12, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18))),
