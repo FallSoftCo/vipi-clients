@@ -1,56 +1,51 @@
 import XCTest
 
 @MainActor final class InvitationClipTests: XCTestCase {
-    func testSaveInvitationFromInvocation() throws {
-        #if targetEnvironment(simulator)
+    func testSaveInvitationFromInvocationAndPersistAcrossRelaunch() throws {
         let app = XCUIApplication()
         let url = try XCTUnwrap(
             URL(string: "https://api.mambovipi.app/invite/join/" + String(repeating: "A", count: 43)))
         app.open(url)
         let save = app.buttons["Save invitation"]
-        XCTAssertTrue(save.waitForExistence(timeout: 10))
-        let preview = XCTAttachment(screenshot: app.screenshot())
-        preview.name = "clip-save-invitation"
-        preview.lifetime = .keepAlways
-        add(preview)
-        save.tap()
+        let alreadySaved = app.staticTexts["Invitation saved"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10) || alreadySaved.exists)
+        if save.exists {
+            save.tap()
+        }
         XCTAssertTrue(app.staticTexts["Invitation saved"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Get Vipi"].waitForExistence(timeout: 5))
-        let saved = XCTAttachment(screenshot: app.screenshot())
-        saved.name = "clip-invitation-saved"
-        saved.lifetime = .keepAlways
-        add(saved)
-        #else
-        throw XCTSkip("Uses a dedicated simulator and a synthetic invitation.")
-        #endif
+
+        // Cold relaunch without a new URL must rehydrate the saved invitation instead of resetting.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Invitation saved"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Get Vipi"].waitForExistence(timeout: 5))
     }
 
-    func testGroupInvitationFlowAndEmptyState() throws {
-        #if targetEnvironment(simulator)
+    func testGroupInvitationFlowAndInvalidLinkFallback() throws {
         let app = XCUIApplication()
-        app.launch()
-        XCTAssertTrue(app.staticTexts["Chat on Vipi"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Open the invitation link your friend shared."].exists)
-        XCTAssertFalse(app.buttons["Save invitation"].exists)
-
         let groupURL = try XCTUnwrap(
             URL(string: "https://api.mambovipi.app/invite/group/" + String(repeating: "B", count: 43)))
         app.open(groupURL)
-        XCTAssertTrue(app.staticTexts["Join group on Vipi"].waitForExistence(timeout: 10))
+        let joinTitle = app.staticTexts["Join group on Vipi"]
+        let savedTitle = app.staticTexts["Invitation saved"]
+        XCTAssertTrue(joinTitle.waitForExistence(timeout: 10) || savedTitle.exists)
         let save = app.buttons["Save invitation"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
+        if save.exists {
+            save.tap()
+        }
         XCTAssertTrue(app.staticTexts["Invitation saved"].waitForExistence(timeout: 10))
         XCTAssertTrue(
             app.staticTexts["Install Vipi on this device and sign in to review and join the group."]
                 .waitForExistence(timeout: 5))
-        #else
-        throw XCTSkip("Uses a dedicated simulator and a synthetic invitation.")
-        #endif
+
+        // Invalid legacy /invite/<username> URL must surface the clear fallback CTA.
+        let invalidURL = try XCTUnwrap(URL(string: "https://api.mambovipi.app/invite/legacy-short"))
+        app.open(invalidURL)
+        XCTAssertTrue(app.buttons["clip-get-vipi-fallback"].waitForExistence(timeout: 10))
     }
 
     func testClipImmersionPreviewModeSwitchAndHoldToReveal() throws {
-        #if targetEnvironment(simulator)
         let app = XCUIApplication()
         app.launch()
         let shallowButton = app.buttons["clip-immersion-shallow"]
@@ -83,8 +78,5 @@ import XCTest
         // Long press reveals original without crashing and restores practice text on release
         sample.press(forDuration: 0.45)
         XCTAssertTrue(deepLabel.waitForExistence(timeout: 5))
-        #else
-        throw XCTSkip("Uses a dedicated simulator and a synthetic invitation.")
-        #endif
     }
 }

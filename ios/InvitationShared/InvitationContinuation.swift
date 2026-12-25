@@ -78,14 +78,19 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
     }
 
     static func isInviteEndpoint(_ url: URL) -> Bool {
-        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+        guard url.absoluteString.utf8.count <= 2048,
+            let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            parts.user == nil, parts.password == nil,
             let scheme = parts.scheme?.lowercased(),
             let host = parts.host?.lowercased()
         else { return false }
         switch (scheme, host) {
         case ("https", "api.mambovipi.app"):
-            return parts.path == "/invite" || parts.path.hasPrefix("/invite/")
+            guard parts.port == nil || parts.port == 443 else { return false }
+            let path = parts.percentEncodedPath
+            return path == "/invite" || path.hasPrefix("/invite/")
         case ("co.fallsoft.vipi", "invite"):
+            guard parts.port == nil else { return false }
             return true
         default:
             return false
@@ -106,19 +111,33 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         var showStore: Bool
     }
 
-    static func resolveClipReceive(url: URL?, current: ClipReceiveState) -> ClipReceiveState {
+    static func resolveClipReceive(
+        url: URL?,
+        current: ClipReceiveState,
+        persisted: InvitationContinuation? = nil
+    ) -> ClipReceiveState {
         guard let url else { return current }
         let incomingGroup = groupToken(in: url)
         let incomingFriend = incomingGroup == nil ? token(in: url) : nil
         let incomingToken = incomingGroup ?? incomingFriend
         let incomingKind: Kind = incomingGroup != nil ? .group : .friend
         let incomingInvalid = incomingToken == nil && isInviteEndpoint(url)
-        if current.token != incomingToken || current.kind != incomingKind || current.invalidLink != incomingInvalid {
+
+        // Ignore unrelated non-invite URLs when a valid invitation is already loaded or saved.
+        if incomingToken == nil && !incomingInvalid && current.token != nil {
+            return current
+        }
+
+        let matchesPersisted =
+            incomingToken != nil && persisted?.token == incomingToken && persisted?.kind == incomingKind
+        if current.token != incomingToken || current.kind != incomingKind
+            || current.invalidLink != incomingInvalid || (matchesPersisted && !current.saved)
+        {
             return ClipReceiveState(
                 token: incomingToken,
                 kind: incomingKind,
                 invalidLink: incomingInvalid,
-                saved: false,
+                saved: matchesPersisted,
                 failed: false,
                 showStore: false
             )
@@ -127,9 +146,9 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
     }
 }
 
-/// The shared container carries only a receipt ID. The Clip writes to its own
-/// default Keychain group. The parent can read that group, while the Clip has
-/// no access to any group used for authentication or message encryption.
+/// The shared container carries only a receipt ID. The Clip and full app share
+/// the invitation-only App Group Keychain access group (`group.co.fallsoft.vipi.invitation`)
+/// so the Clip never accesses any authentication or message-encryption Keychain group.
 enum ClipInvitationHandoff {
     static let group = "group.co.fallsoft.vipi.invitation"
     private static let service = "co.fallsoft.vipi.Clip.invitation"
@@ -147,11 +166,44 @@ enum ClipInvitationHandoff {
         return container.appendingPathComponent(receiptName)
     }
 
-    private static func query(_ id: UUID) -> [String: Any] {
-        [
+    private static func query(_ id: UUID, accessGroup: String? = group) -> [String: Any] {
+        var dict: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: id.uuidString, kSecAttrSynchronizable as String: false
         ]
+        if let accessGroup {
+            dict[kSecAttrAccessGroup as String] = accessGroup
+        }
+        return dict
+    }
+
+    private static func deleteKeychainEntry(_ id: UUID) {
+        SecItemDelete(query(id, accessGroup: group) as CFDictionary)
+        // Also clear any legacy item written before explicit shared access-group pinning.
+        SecItemDelete(query(id, accessGroup: nil) as CFDictionary)
+    }
+
+    private static func readKeychainEntry(_ id: UUID) -> (OSStatus, Data?) {
+        var request = query(id, accessGroup: group)
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status != errSecItemNotFound && status != errSecMissingEntitlement {
+            return (status, result as? Data)
+        }
+        // Fallback for Simulator or any in-flight invite saved in the target's default group.
+        var legacyRequest = query(id, accessGroup: nil)
+        legacyRequest[kSecReturnData as String] = true
+        var legacyResult: CFTypeRef?
+        let legacyStatus = SecItemCopyMatching(legacyRequest as CFDictionary, &legacyResult)
+        return (legacyStatus, legacyResult as? Data)
+    }
+
+    private static func parseReceiptUUID(_ raw: String?) -> UUID? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return UUID(uuidString: trimmed)
     }
 
     private static func isProtectedDataError(_ error: Error) -> Bool {
@@ -174,10 +226,17 @@ enum ClipInvitationHandoff {
         let previous = try? String(contentsOf: url, encoding: .utf8)
         let id = UUID()
         let storedValue = kind == .group ? groupPayloadPrefix + token : token
-        var item = query(id)
+        var item = query(id, accessGroup: group)
         item[kSecValueData as String] = Data(storedValue.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.unavailable }
+        var addStatus = SecItemAdd(item as CFDictionary, nil)
+        if addStatus == errSecMissingEntitlement {
+            var fallback = query(id, accessGroup: nil)
+            fallback[kSecValueData as String] = Data(storedValue.utf8)
+            fallback[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            addStatus = SecItemAdd(fallback as CFDictionary, nil)
+        }
+        guard addStatus == errSecSuccess else { throw Failure.unavailable }
         do {
             try Data(id.uuidString.utf8).write(to: url, options: [.atomic, .completeFileProtection])
             var mutableURL = url
@@ -185,10 +244,10 @@ enum ClipInvitationHandoff {
             resourceValues.isExcludedFromBackup = true
             try? mutableURL.setResourceValues(resourceValues)
         } catch {
-            SecItemDelete(query(id) as CFDictionary)
+            deleteKeychainEntry(id)
             throw error
         }
-        if let previous, let old = UUID(uuidString: previous) { SecItemDelete(query(old) as CFDictionary) }
+        if let old = parseReceiptUUID(previous) { deleteKeychainEntry(old) }
     }
 
     static func read() throws -> InvitationContinuation? {
@@ -201,16 +260,8 @@ enum ClipInvitationHandoff {
         }
         return try read(
             receiptURL: url,
-            readKeychain: { id in
-                var request = query(id)
-                request[kSecReturnData as String] = true
-                var result: CFTypeRef?
-                let status = SecItemCopyMatching(request as CFDictionary, &result)
-                return (status, result as? Data)
-            },
-            deleteKeychain: { id in
-                SecItemDelete(query(id) as CFDictionary)
-            }
+            readKeychain: readKeychainEntry,
+            deleteKeychain: deleteKeychainEntry
         )
     }
 
@@ -265,23 +316,30 @@ enum ClipInvitationHandoff {
 
     static func consume(_ id: UUID) throws {
         let url = try recordURL()
-        guard try String(contentsOf: url, encoding: .utf8) == id.uuidString else { return }
+        guard let currentID = parseReceiptUUID(try String(contentsOf: url, encoding: .utf8)), currentID == id else {
+            return
+        }
         try FileManager.default.removeItem(at: url)
-        SecItemDelete(query(id) as CFDictionary)
+        deleteKeychainEntry(id)
     }
 
     static func wipeAll() {
         if let url = try? recordURL() {
-            if let raw = try? String(contentsOf: url, encoding: .utf8), let id = UUID(uuidString: raw) {
-                SecItemDelete(query(id) as CFDictionary)
+            if let id = parseReceiptUUID(try? String(contentsOf: url, encoding: .utf8)) {
+                deleteKeychainEntry(id)
             }
             try? FileManager.default.removeItem(at: url)
         }
-        let allItems: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrSynchronizable as String: false
-        ]
-        SecItemDelete(allItems as CFDictionary)
+        for accessGroup: String? in [group, nil] {
+            var allItems: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrSynchronizable as String: false
+            ]
+            if let accessGroup {
+                allItems[kSecAttrAccessGroup as String] = accessGroup
+            }
+            SecItemDelete(allItems as CFDictionary)
+        }
     }
 }

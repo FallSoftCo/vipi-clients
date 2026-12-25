@@ -667,6 +667,68 @@ import XCTest
         let active = InvitationContinuation.ClipReceiveState(
             token: validToken, kind: .group, invalidLink: false, saved: true, failed: false, showStore: false)
         XCTAssertEqual(InvitationContinuation.resolveClipReceive(url: nil, current: active), active)
+
+        // Non-invite URL must not wipe an already-loaded/saved invitation.
+        let nonInvite = try XCTUnwrap(URL(string: "https://api.mambovipi.app/"))
+        XCTAssertEqual(InvitationContinuation.resolveClipReceive(url: nonInvite, current: active), active)
+
+        // Re-receiving a URL matching persisted handoff restores saved=true immediately.
+        let groupURL = try XCTUnwrap(URL(string: InvitationContinuation.groupPrefix + validToken))
+        let persisted = InvitationContinuation(id: UUID(), token: validToken, kind: .group)
+        let rehydrated = InvitationContinuation.resolveClipReceive(
+            url: groupURL, current: empty, persisted: persisted)
+        XCTAssertEqual(rehydrated.token, validToken)
+        XCTAssertEqual(rehydrated.kind, .group)
+        XCTAssertTrue(rehydrated.saved)
+        XCTAssertFalse(rehydrated.invalidLink)
+
+        // Invalid /invite/... endpoint switches into invalidLink fallback cleanly, while smuggled port/userinfo is rejected.
+        let invalidInvite = try XCTUnwrap(URL(string: "https://api.mambovipi.app/invite/old-user"))
+        let invalidState = InvitationContinuation.resolveClipReceive(url: invalidInvite, current: active)
+        XCTAssertNil(invalidState.token)
+        XCTAssertTrue(invalidState.invalidLink)
+        XCTAssertFalse(invalidState.saved)
+        XCTAssertFalse(
+            InvitationContinuation.isInviteEndpoint(
+                try XCTUnwrap(URL(string: "https://user:pass@api.mambovipi.app/invite/join/" + validToken))))
+        XCTAssertFalse(
+            InvitationContinuation.isInviteEndpoint(
+                try XCTUnwrap(URL(string: "https://api.mambovipi.app:8443/invite/join/" + validToken))))
+    }
+
+    func testClipInvitationHandoffRealKeychainAndAppGroupHardwareRoundTrip() throws {
+        ClipInvitationHandoff.wipeAll()
+        defer { ClipInvitationHandoff.wipeAll() }
+
+        XCTAssertNil(try ClipInvitationHandoff.read())
+
+        let friendToken = String(repeating: "F", count: 43)
+        try ClipInvitationHandoff.save(token: friendToken, kind: .friend)
+        let readFriend = try XCTUnwrap(try ClipInvitationHandoff.read())
+        XCTAssertEqual(readFriend.token, friendToken)
+        XCTAssertEqual(readFriend.kind, .friend)
+
+        // Overwriting friend -> group replaces receipt and deletes old Keychain item cleanly.
+        let groupToken = String(repeating: "G", count: 43)
+        try ClipInvitationHandoff.save(token: groupToken, kind: .group)
+        let readGroup = try XCTUnwrap(try ClipInvitationHandoff.read())
+        XCTAssertEqual(readGroup.token, groupToken)
+        XCTAssertEqual(readGroup.kind, .group)
+        XCTAssertNotEqual(readGroup.id, readFriend.id)
+
+        // Consuming an old ID must NOT remove the newer saved invitation.
+        try ClipInvitationHandoff.consume(readFriend.id)
+        XCTAssertEqual(try ClipInvitationHandoff.read()?.id, readGroup.id)
+
+        // Consuming the active ID removes both receipt file and Keychain secret.
+        try ClipInvitationHandoff.consume(readGroup.id)
+        XCTAssertNil(try ClipInvitationHandoff.read())
+
+        // Re-save and verify wipeAll() clears everything atomically.
+        try ClipInvitationHandoff.save(token: friendToken, kind: .friend)
+        XCTAssertNotNil(try ClipInvitationHandoff.read())
+        ClipInvitationHandoff.wipeAll()
+        XCTAssertNil(try ClipInvitationHandoff.read())
     }
 
     // MARK: - 8. P1 NotificationGroupV2Envelope Authoritative serverDisplayName

@@ -1,18 +1,84 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 @main
 struct InvitationClip: App {
     var body: some Scene { WindowGroup { InvitationClipView() } }
 }
 
+@MainActor
+private final class ClipStoreOverlayController: NSObject, SKOverlayDelegate {
+    private static let appStoreFallbackURL = URL(string: "https://apps.apple.com/app/id6832624092")
+    private var activeOverlay: SKOverlay?
+    private var activeOverlayID: ObjectIdentifier?
+    private var fallbackAction: (() -> Void)?
+
+    func present(openURL: OpenURLAction, allowBrowserFallback: Bool) {
+        fallbackAction =
+            allowBrowserFallback
+            ? {
+                if let url = Self.appStoreFallbackURL {
+                    openURL(url)
+                }
+            } : nil
+        guard
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive })
+                ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+        else {
+            fallbackAction?()
+            fallbackAction = nil
+            return
+        }
+        if let existing = activeOverlay {
+            existing.delegate = nil
+            SKOverlay.dismiss(in: scene)
+            activeOverlay = nil
+            activeOverlayID = nil
+        }
+        let overlay = SKOverlay(configuration: SKOverlay.AppClipConfiguration(position: .bottom))
+        overlay.delegate = self
+        activeOverlay = overlay
+        activeOverlayID = ObjectIdentifier(overlay)
+        overlay.present(in: scene)
+    }
+
+    nonisolated func storeOverlayDidFailToLoad(_ overlay: SKOverlay, error: any Error) {
+        let overlayID = ObjectIdentifier(overlay)
+        Task { @MainActor in
+            guard self.activeOverlayID == overlayID else { return }
+            self.activeOverlay = nil
+            self.activeOverlayID = nil
+            let fallback = self.fallbackAction
+            self.fallbackAction = nil
+            fallback?()
+        }
+    }
+
+    nonisolated func storeOverlayDidFinishDismissal(
+        _ overlay: SKOverlay, transitionContext: SKOverlay.TransitionContext
+    ) {
+        let overlayID = ObjectIdentifier(overlay)
+        Task { @MainActor in
+            if self.activeOverlayID == overlayID {
+                self.activeOverlay = nil
+                self.activeOverlayID = nil
+            }
+            self.fallbackAction = nil
+        }
+    }
+}
+
 struct InvitationClipView: View {
+    @Environment(\.openURL) private var openURL
     @State private var token: String?
     @State private var kind: InvitationContinuation.Kind = .friend
     @State private var saved = false
     @State private var failed = false
     @State private var invalidLink = false
-    @State private var showStore = false
+    @State private var storeOverlay = ClipStoreOverlayController()
 
     var body: some View {
         ScrollView {
@@ -27,6 +93,7 @@ struct InvitationClipView: View {
                 Text(saved ? "Invitation saved" : (kind == .group ? "Join group on Vipi" : "Chat on Vipi"))
                     .font(.largeTitle.bold())
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 if saved {
                     Text(
                         kind == .group
@@ -64,6 +131,7 @@ struct InvitationClipView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let token {
                 Button {
+                    let wasAlreadySaved = saved
                     if !saved {
                         do {
                             try ClipInvitationHandoff.save(token: token, kind: kind)
@@ -74,7 +142,9 @@ struct InvitationClipView: View {
                             return
                         }
                     }
-                    showStore = true
+                    // On initial Save, show inline "Invitation saved" + non-disruptive SKOverlay;
+                    // on explicit "Get Vipi" taps, fall back to the App Store URL if SKOverlay fails.
+                    storeOverlay.present(openURL: openURL, allowBrowserFallback: wasAlreadySaved)
                 } label: {
                     Text(saved ? "Get Vipi" : "Save invitation").font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -88,7 +158,7 @@ struct InvitationClipView: View {
                 .background(VipiPalette.color(.canvas))
             } else {
                 Button {
-                    showStore = true
+                    storeOverlay.present(openURL: openURL, allowBrowserFallback: true)
                 } label: {
                     Text("Get Vipi").font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -106,9 +176,19 @@ struct InvitationClipView: View {
         .foregroundStyle(VipiPalette.color(.ink))
         .tint(VipiPalette.color(.action))
         .background(VipiPalette.color(.canvas).ignoresSafeArea())
+        .task { hydrateSavedInvitationIfNeeded() }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { receive($0.webpageURL) }
         .onOpenURL { receive($0) }
-        .appStoreOverlay(isPresented: $showStore) { SKOverlay.AppClipConfiguration(position: .bottom) }
+    }
+
+    private func hydrateSavedInvitationIfNeeded() {
+        guard token == nil, !invalidLink else { return }
+        guard let existing = try? ClipInvitationHandoff.read() else { return }
+        token = existing.token
+        kind = existing.kind
+        saved = true
+        failed = false
+        invalidLink = false
     }
 
     private func receive(_ url: URL?) {
@@ -118,16 +198,17 @@ struct InvitationClipView: View {
             invalidLink: invalidLink,
             saved: saved,
             failed: failed,
-            showStore: showStore
+            showStore: false
         )
-        let next = InvitationContinuation.resolveClipReceive(url: url, current: current)
+        let persisted = try? ClipInvitationHandoff.read()
+        let next = InvitationContinuation.resolveClipReceive(
+            url: url, current: current, persisted: persisted)
         guard next != current else { return }
         token = next.token
         kind = next.kind
         invalidLink = next.invalidLink
         saved = next.saved
         failed = next.failed
-        showStore = next.showStore
     }
 }
 
@@ -183,7 +264,6 @@ private struct ClipImmersionPreviewCard: View {
                     .font(.title3)
                     .foregroundStyle(VipiPalette.color(.ink))
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("clip-immersion-sample")
                 Text(revealing ? "Original · English" : (mode == .shallow ? "Shallow · Spanish" : "Deep · Spanish"))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(VipiPalette.color(.secondary))
@@ -207,7 +287,8 @@ private struct ClipImmersionPreviewCard: View {
             }
             .onLongPressGesture(
                 minimumDuration: 0.25, maximumDistance: 16,
-                pressing: { pressing in
+                perform: {},
+                onPressingChanged: { pressing in
                     revealTask?.cancel()
                     revealTask = nil
                     if pressing {
@@ -221,9 +302,11 @@ private struct ClipImmersionPreviewCard: View {
                     } else {
                         revealing = false
                     }
-                }, perform: {}
+                }
             )
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("clip-immersion-sample")
+            .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: "Switch Shallow or Deep") {
                 mode = mode == .shallow ? .deep : .shallow
             }
