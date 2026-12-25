@@ -122,27 +122,76 @@ def _neighborhood_school() -> dict[str, Any]:
 
 def _university_hall() -> dict[str, Any]:
     b = BuildingCanvas("university_hall", "University", "civic", ["urban", "suburban"], "global", "library")
-    # Steep collegiate slate gable + clock dormer + corner spirelets
-    b.poly([(24, 74), (92, 34), (160, 74)], lit("#4C5668"))
-    b.poly([(92, 34), (160, 74), (176, 74), (118, 34)], shade("#343C4A"))
-    for sx in (34, 150):
-        b.poly([(sx - 6, 74), (sx, 48), (sx + 6, 74)], "#3E4858")
-    b.two_plane_wall(30, 74, 112, 30, GROUND_Y - 74, "#D6CEBC", texture="stone", seed=43)
-    b.eaves_shadow(30, 74, 142, 7)
-    # Central limestone clock gable
-    b.poly([(72, 74), (92, 48), (112, 74)], lit("#E6DEC8"))
-    b.rect(74, 74, 36, GROUND_Y - 74, lit("#DED6C2"))
-    b.clock_dial(92, 68, 8.2)
-    # Leaded Gothic bay windows
-    for wy in (88, 122):
-        for wx in (40, 56, 116):
-            b.cutout_window(wx, wy, 12, 24, arched=True, day_tint="#E8F0E8")
-    # Grand arched quad portal
-    b.arch(78, 122, 28, 50, "#463834")
-    b.arch(82, 126, 20, 46, "#664C3A")
-    # Climbing ivy clusters across limestone facade
-    b.foliage(38, 108, 14, 22, "#385640", "#5A8054", "#8FAE76")
-    b.foliage(136, 134, 12, 24, "#385640", "#5A8054", "#8FAE76")
+    # Steep Collegiate Gothic Welsh-slate roof with slope-clipped courses & flanking corner spirelets
+    b.poly([(22, 74), (92, 32), (160, 74)], grad=lin_grad(22, 32, 160, 74, "#546072", "#323A4A"))
+    b.poly([(92, 32), (160, 74), (176, 74), (114, 32)], shade("#2A3240", 0.34))
+    b.tile_roof_courses(92, 92, 32, 22, 160, 74, "#444E60", rows=3)
+    for sx in (34, 148):
+        b.rect(sx - 4.2, 64, 8.4, 10, "#DFD6C4")
+        b.poly([(sx - 5.6, 64), (sx, 43), (sx + 5.6, 64)], grad=lin_grad(sx - 5.6, 43, sx + 5.6, 64, "#505B6C", "#2C3442"))
+        b.ellipse(sx, 42.4, 1.5, 1.5, "#C9A252")
+    # Warm Cotswold/Oxford limestone ashlar facade + shaded side return wall
+    b.two_plane_wall(30, 74, 112, 30, GROUND_Y - 74, "#D6CEBC", texture="stone", plinth=False, seed=43)
+    b.cornice_dentils(27, 71, 148, 4.8, "#E8DFCE", hi="#FAF4E8", shadow_col="#2C2224", step=6.5, side_split_x=142)
+    b.eaves_shadow(30, 75.5, 142, 6)
+    # Limestone ashlar base plinth
+    b.rect(29, 162, 113, 10, "#B2A898")
+    b.rect(142, 162, 30, 10, "#8A8276")
+    b.rect(28, 161, 145, 2.0, "#EFE6D8", a=0.72)
+    # Subtle stepped vertical Gothic buttresses framing center bay
+    for bx in (70.0, 110.0):
+        b.rect(bx, 74, 4.2, 88, "#C6BDA9")
+        b.rect(bx, 74, 1.2, 88, "#F2EAE0", a=0.45)
+    # Central projecting limestone clock gable with carved coping & razor-sharp Blue-Hour clock
+    b.poly([(70, 74), (92, 46), (114, 74)], "#E8DFCC")
+    b.poly([(68, 74.8), (92, 44.4), (116, 74.8), (113.4, 76.2), (92, 48.0), (70.6, 76.2)], "#F8F2E6")
+    b.rect(74, 74, 36, GROUND_Y - 74, "#DED6C2")
+    b.ellipse(92, 44.4, 2.0, 2.4, "#C9A252")
+    b.glow_halo(92, 67, 15, "#FFF2C2", "#E8A242", 0.40)
+    b.clock_dial(92, 67, 8.2)
+    _clock_hands_lit(b, 92, 67, 8.2)
+    # Tall leaded Collegiate Gothic lancet library windows (clear of ivy!)
+    for wy in (89, 123):
+        for wx in (38, 54, 120):
+            b.cutout_window(
+                wx, wy, 12, 24, arched=True, mullions=False, day_tint="#3E5466",
+                lintel_col="#EAE2D2", sill_col="#E4DAC6",
+                interior=lambda c, x, y, w, h, l: [
+                    c.pendant_lamp(x + w * 0.5, y + 2.2, h * 0.22, "#2E2222", is_lit=True) if l else None,
+                    c.rect(x + w * 0.5 - 0.45, y + 1.2, 0.9, h - 1.8, "#3B2E2A", a=0.88, is_lit=l),
+                    c.rect(x + 0.6, y + h * 0.52, w - 1.2, 1.0, "#3B2E2A", a=0.86, is_lit=l),
+                ],
+            )
+    # Shaded side return Gothic lancet windows
+    for rwy in (90, 124):
+        b.arch(151, rwy, 11, 22, "#2A2428", a=0.52)
+        b.arch(152, rwy + 1.2, 9, 19.6, "#344656")
+        b.arch(152.8, rwy + 2.0, 7.4, 18.0, "#F4CE82", a=0.60, is_lit=True)
+        for is_l in (False, True):
+            b.rect(152, rwy + 10.6, 9, 1.0, "#CFC6B6", is_lit=is_l)
+        b.rect(150.2, rwy + 20.6, 12.6, 1.8, "#CFC6B6", rx=0.4)
+    # Deep recessed arched Gothic quad portal with studded oak doors & hanging lantern
+    b.arch(78, 116, 28, 56, "#4A3E38")
+    b.arch(81, 119, 22, 53, "#2A1F1D")
+    b.rect(82.5, 130, 19, 39, "#5E3C2B")
+    b.rect(91.4, 130, 1.2, 39, "#2E1C16")
+    for dx in (84.4, 93.8):
+        b.rect(dx, 134, 5.8, 13, "#4A2E22", rx=0.4)
+        b.rect(dx, 151, 5.8, 13, "#4A2E22", rx=0.4)
+    # Glowing archway fanlight transom & hanging wrought-iron lantern
+    b.arch(83.2, 121.0, 17.6, 9.2, grad=lin_grad(83, 121, 83, 130, "#465C6E", "#6E8696"))
+    b.arch(83.2, 121.0, 17.6, 9.2, grad=lin_grad(83, 121, 83, 130, "#FFF2C0", "#E89B42"), a=0.90, is_lit=True)
+    for is_l in (False, True):
+        b.rect(91.5, 121.2, 1.0, 8.8, "#3B2822", is_lit=is_l)
+        b.rect(82, 129.8, 20, 1.6, "#4A342A", is_lit=is_l)
+    b.rect(75, 168.4, 34, 3.6, "#DFD6C6", rx=0.5)
+    # Grounded manicured boxwood shrubs anchored solidly to stone curb beds
+    b.rect(24.6, 162, 2.8, 10, "#4A342A")
+    b.foliage(26, 161, 10, 10, "#2E4E38", "#4F784E", "#88B074", seed=43)
+    b.rect(139.8, 165, 2.4, 7, "#4A342A")
+    b.foliage(141, 164, 8.2, 7.8, "#2E4E38", "#4F784E", "#88B074", seed=46)
+    b.brass_sconce(75, 128, 3.0)
+    b.brass_sconce(109, 128, 3.0)
     return b.to_dict()
 
 
