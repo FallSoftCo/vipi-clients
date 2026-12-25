@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "4dd802cd6d7afb477b26cd43f0fd99605f7e0e6faa6c298601d22e35eb39611a",
+    "canonical_json_sha256": "35d17b166f3e9dbff6e27bb3092955faf46b7234ffe3bc540fffd79867ef212c",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 369713,
+    "gzip_bytes": 379603,
     "max_gzip_bytes": 491520,
-    "part_count": 1460,
+    "part_count": 1574,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -1207,21 +1207,21 @@
       "view_angle": "three_quarter_right"
     },
     {
-      "expected_bottoms_part_id": "jeans_cuffed",
-      "expected_head_part_id": "head_corgi",
+      "expected_bottoms_part_id": "bottoms_corgi_prof",
+      "expected_head_part_id": "head_corgi_prof",
       "expected_mirror_horizontal": false,
-      "expected_resolved_angle": "front",
-      "expected_used_fallback": true,
+      "expected_resolved_angle": "profile_right",
+      "expected_used_fallback": false,
       "name": "corgi_profile_right",
       "species_id": "corgi",
       "view_angle": "profile_right"
     },
     {
-      "expected_bottoms_part_id": "jeans_cuffed",
-      "expected_head_part_id": "head_corgi",
+      "expected_bottoms_part_id": "bottoms_corgi_back",
+      "expected_head_part_id": "head_corgi_back",
       "expected_mirror_horizontal": false,
-      "expected_resolved_angle": "front",
-      "expected_used_fallback": true,
+      "expected_resolved_angle": "back",
+      "expected_used_fallback": false,
       "name": "corgi_back",
       "species_id": "corgi",
       "view_angle": "back"
