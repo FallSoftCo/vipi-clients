@@ -831,16 +831,16 @@ final class CustomSoundsHardwareTests: XCTestCase {
         let sha = String(repeating: "a", count: 64)
         let cipherSha = String(repeating: "b", count: 64)
         let flatJSON = """
-        {"version":1,"slot":"message","mediaId":"\(mediaID)","sha256":"\(sha)","durationMs":900,"byteLength":4096,"mimeType":"audio/mp4","updatedAtMs":\(nowMs),"removed":false,"blob_id":"\(blobID)","key_b64":"\(keyB64)","cipher_sha256":"\(cipherSha)","cipher_bytes":4124}
-        """
+            {"version":1,"slot":"message","mediaId":"\(mediaID)","sha256":"\(sha)","durationMs":900,"byteLength":4096,"mimeType":"audio/mp4","updatedAtMs":\(nowMs),"removed":false,"blob_id":"\(blobID)","key_b64":"\(keyB64)","cipher_sha256":"\(cipherSha)","cipher_bytes":4124}
+            """
         let decodedFlat = try XCTUnwrap(NotificationSoundWirePayload.decodeWire(json: flatJSON))
         XCTAssertEqual(decodedFlat.blob_id, blobID)
         XCTAssertEqual(decodedFlat.toAttachmentManifest()?.contentType, "audio/mp4")
 
         // Partial blob metadata (missing key_b64) MUST be rejected by `validated()`.
         let partialJSON = """
-        {"version":1,"slot":"message","mediaId":"\(mediaID)","sha256":"\(sha)","durationMs":900,"byteLength":4096,"mimeType":"audio/mp4","updatedAtMs":\(nowMs),"removed":false,"blob_id":"\(blobID)"}
-        """
+            {"version":1,"slot":"message","mediaId":"\(mediaID)","sha256":"\(sha)","durationMs":900,"byteLength":4096,"mimeType":"audio/mp4","updatedAtMs":\(nowMs),"removed":false,"blob_id":"\(blobID)"}
+            """
         XCTAssertNil(NotificationSoundWirePayload.decodeWire(json: partialJSON))
 
         // 2. Cross-platform `LocalVerifiedCafAsset` (`blobKind`) lets iOS play Android preset/m4a after
