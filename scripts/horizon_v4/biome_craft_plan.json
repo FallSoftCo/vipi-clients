@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 9,
+  "studio_crafted_count": 10,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -130,6 +130,7 @@
       "parentId": "id/bali",
       "baseBiome": "tropical_rainforest_village",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Misty emerald volcanic peaks, sculptural monstera & banana-leaf foreground frame, swaying bamboo groves, elevated woven boardwalk over mirror-like lotus pond & fireflies"
     },
     {

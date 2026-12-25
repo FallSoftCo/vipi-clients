@@ -2,7 +2,7 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `9 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `10 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
@@ -17,7 +17,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 007 | `au/sydney/manly/beachfront` | Manly Beachfront | T3 | `studio_crafted` | Sydney Harbour Bridge (X-braced arch, granite pylons, ruby beacon & deck necklace), ribbed Sydney Opera House sails w/ amber glass & reflections, green-gold Manly Ferry & yachts, North Head strata bluff + lighthouse beam, red boatshed (louver vent, cupola, lifebuoy), surf shop (bunting, surfboards, agaves), cottage & seafoam terrace w/ sconces, tiered Norfolk pines, weathered driftwood pier w/ visible cross-braced pilings, sea-foam collars, handrail, festoons & harbor buoys (`857` primitives, `+12.6 KiB` gz) |
 | 008 | `us/vermont/stowe` | Stowe | T2 | `studio_crafted` | Stowe Community Church (Doric columns, clock dial, balustrade, spire), Green Mountains + autumn treeline & grazing sheep, quilted wheat/pasture hills, farm windmill, red gambrel barn (stone silo, cupola, X-doors, pumpkins, firewood), clapboard farmhouse (dormers, red door, porch, chimney smoke, mailbox), botanical autumn maples & birches (sap buckets), split-rail fence, mossy dry-stone walls, winding dirt lane w/ wildflower median & hay bales (`641` primitives, `+10.0 KiB` gz) |
 | 009 | `pt/lisbon/alfama` | Alfama | T2 | `studio_crafted` | Santa Engrácia Pantheon dome (unobstructed clerestory arches, ribbed dome, terracotta hillside plinth), distant belltower & Tagus River w/ sailboat, sunny canary-yellow Tram 28 (overhead trolley wire, brass pantograph, glowing windows & beam), azulejo diamond & pastel townhouses (wrought-iron balconies, geraniums, laundry lines, terracotta chimneys, keystone oak doors), São João festoons, café parasol/bistro table/chalkboard, olive pots & wavy calçada portuguesa mosaic terrace w/ steel rails (`1,066` primitives, `+11.0 KiB` gz) |
-| 010 | `id/bali/ubud` | Ubud | T2 | `crafted` | Misty emerald volcanic peaks, sculptural monstera & banana-leaf foreground frame, swaying bamboo groves, elevated woven boardwalk over mirror-like lotus pond & fireflies |
+| 010 | `id/bali/ubud` | Ubud | T2 | `studio_crafted` | Concave volcanic Mount Agung cone, Tegallalang emerald rice terraces w/ sky reflections & 4 curving coconut palms, Candi Bentar split stone gate & thatched meru shrine (canang sari offering, gate lanterns), bamboo/alang-alang bale pavilions (batik cushions, hibiscus, glowing rattan lamps), janur penjor poles, bamboo groves & Monstera/fern frame, elevated teak boardwalk w/ pilings over mirror lotus pond (V-notched lily pads, pink lotuses, koi & fireflies) (`647` primitives, `+9.6 KiB` gz) |
 ## Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)
 
 | # | Place ID | Name | Tier | Status | Craft Focus |
