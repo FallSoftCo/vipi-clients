@@ -205,6 +205,113 @@ def _fit_tailored_overcoat(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
+def _fit_cropped_bomber(s: SpeciesSpec) -> SpeciesFit:
+    """#02 Cropped Bomber — puffed matte satin blouson, ribbed collar/cuffs/waist, brass zip & welt pockets."""
+    cx = 128.0
+    ny = s.neck_y
+    sh = s.shoulder_hw + 5.2
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 5.5
+    hem_y = max(s.waist_y + 22.0, s.crotch_y - 2.0)
+    if s.species_id == "corgi":
+        hem_y = s.waist_y + 22.0
+    elif s.species_id == "atlantic_puffin":
+        hem_y = s.waist_y + 30.0  # Balanced crop over puffin's taller torso!
+    elif s.species_id == "octopus":
+        hem_y = s.waist_y + 24.0
+
+    shell_hi, shell_mid, shell_lo = "#73585F", "#533E44", "#38282D"
+    shell_dk = "#261B1F"
+    rib_dk, rib_hi = "#2A1F24", "#44343B"
+    brass_hi, brass_mid, brass_lo = "#ECC476", "#C48F40", "#7D5620"
+    cream_hi, cream_lo = "#F7EFE3", "#DDD0BC"
+
+    # Puffed blouson body ending snugly at ribbed waistband
+    body_d = (
+        f"{move(cx - s.neck_hw - 3.0, ny + 0.5)} "
+        f"{cubic(cx - sh - 3.5, s.shoulder_y, cx - wh - 6.0, (s.shoulder_y + hem_y) * 0.54, cx - wh + 1.5, hem_y - 9.0)} "
+        f"{quad(cx, hem_y - 3.5, cx + wh - 1.5, hem_y - 9.0)} "
+        f"{cubic(cx + wh + 6.0, (s.shoulder_y + hem_y) * 0.54, cx + sh + 3.5, s.shoulder_y, cx + s.neck_hw + 3.0, ny + 0.5)} "
+        f"{quad(cx, ny + 10.0, cx - s.neck_hw - 3.0, ny + 0.5)} Z"
+    )
+    # Right shadow drape crescent + left satin sheen
+    side_sh = (
+        f"{move(cx + wh * 0.42, s.shoulder_y + 12.0)} "
+        f"{cubic(cx + wh + 3.5, (s.shoulder_y + hem_y) * 0.56, cx + wh + 1.0, hem_y - 18.0, cx + wh - 2.0, hem_y - 9.0)} "
+        f"{quad(cx + wh * 0.62, hem_y - 5.5, cx + wh * 0.52, hem_y - 6.0)} "
+        f"{cubic(cx + wh * 0.66, hem_y - 22.0, cx + wh * 0.64, s.shoulder_y + 24.0, cx + wh * 0.42, s.shoulder_y + 12.0)} Z"
+    )
+    satin_hi = (
+        f"{move(cx - sh + 2.0, s.shoulder_y + 14.0)} "
+        f"{cubic(cx - sh - 1.0, s.shoulder_y + 2.0, cx - s.neck_hw - 8.0, ny + 2.0, cx - 15.0, ny + 10.0)} "
+        f"{cubic(cx - 22.0, s.shoulder_y + 20.0, cx - sh * 0.65, s.shoulder_y + 28.0, cx - sh + 2.0, s.shoulder_y + 14.0)} Z"
+    )
+    # Ribbed baseball stand collar + soft chin shadow + cream tee peek
+    collar_d = (
+        f"{move(cx - s.neck_hw - 4.0, ny + 3.5)} "
+        f"{quad(cx, ny + 14.5, cx + s.neck_hw + 4.0, ny + 3.5)} "
+        f"{line(cx + s.neck_hw + 1.0, ny - 1.5)} "
+        f"{quad(cx, ny + 8.0, cx - s.neck_hw - 1.0, ny - 1.5)} Z"
+    )
+    tee_d = f"{move(cx - 10.5, ny - 0.5)} {quad(cx, ny + 9.5, cx + 10.5, ny - 0.5)} Z"
+    # Ribbed bottom waistband + compound rib ticks (0 strokes!)
+    wb_d = (
+        f"{move(cx - wh + 1.5, hem_y - 10.5)} {quad(cx, hem_y - 5.0, cx + wh - 1.5, hem_y - 10.5)} "
+        f"{line(cx + wh - 3.5, hem_y + 1.0)} {quad(cx, hem_y + 6.5, cx - wh + 3.5, hem_y + 1.0)} Z"
+    )
+    wb_ribs = " ".join(
+        rounded_rect_d(cx + wh * frac - 1.1, hem_y - 7.5 + 3.0 * (1.0 - frac * frac), 2.2, 8.2, 0.9)
+        for frac in (-0.70, -0.46, -0.23, 0.23, 0.46, 0.70)
+    )
+    # Center wind-flap shadow + brass zipper track + teeth highlight + pull tab
+    zip_y0 = ny + 9.0
+    zip_h = hem_y - zip_y0 + 3.5
+    zip_sh = rounded_rect_d(cx - 4.2, zip_y0, 8.4, zip_h, 2.0)
+    zip_track = rounded_rect_d(cx - 1.9, zip_y0, 3.8, zip_h, 1.4)
+    zip_teeth = " ".join(
+        rounded_rect_d(cx - 1.2, zip_y0 + 3.5 + i * 7.2, 2.4, 2.2, 0.6)
+        for i in range(max(4, int((zip_h - 6) // 7.2)))
+    )
+    slider_d = rounded_rect_d(cx - 3.2, zip_y0 + 5.0, 6.4, 6.2, 1.5)
+    pull_d = rounded_rect_d(cx - 1.4, zip_y0 + 10.2, 2.8, 7.6, 1.2)
+    # Angled welt slash pockets (left + right)
+    py = hem_y - 26.0
+    px_o = max(12.0, wh * 0.44)
+    pkt_l = f"{move(cx - px_o - 8.5, py)} {line(cx - px_o + 1.0, py + 12.5)} {line(cx - px_o - 2.2, py + 14.2)} {line(cx - px_o - 11.4, py + 1.8)} Z"
+    pkt_l_hi = f"{move(cx - px_o - 11.8, py + 1.5)} {line(cx - px_o - 2.6, py + 14.0)} {line(cx - px_o - 4.6, py + 14.8)} {line(cx - px_o - 13.6, py + 2.4)} Z"
+    pkt_r = f"{move(cx + px_o + 8.5, py)} {line(cx + px_o - 1.0, py + 12.5)} {line(cx + px_o + 2.2, py + 14.2)} {line(cx + px_o + 11.4, py + 1.8)} Z"
+    pkt_r_hi = f"{move(cx + px_o + 11.8, py + 1.5)} {line(cx + px_o + 2.6, py + 14.0)} {line(cx + px_o + 4.6, py + 14.8)} {line(cx + px_o + 13.6, py + 2.4)} Z"
+    # Soft hem puff shadow onto waistband
+    puff_sh = f"{move(cx - wh + 2.5, hem_y - 12.0)} {quad(cx, hem_y - 6.0, cx + wh - 2.5, hem_y - 12.0)} {line(cx + wh - 1.5, hem_y - 9.0)} {quad(cx, hem_y - 4.0, cx - wh + 1.5, hem_y - 9.0)} Z"
+    # Sleeve utility pocket on left upper arm (iconic MA-1 detail!)
+    sl_bid = "arm_l"
+    ux = cx - s.shoulder_hw - (8.5 if s.species_id in _V4_IDS else 9.0)
+    uy = s.shoulder_y + 14.0
+
+    prims: list[Prim] = [
+        *_sleeve_pair(s, shell_hi, shell_mid, shell_lo, rib_dk, extra_w=3.2, length_ratio=0.79, cuff_h=7.2, cover_bird=False),
+        Prim(d=rounded_rect_d(ux - 4.8, uy, 9.6, 12.5, 2.2), fill=shell_lo, bone_id=sl_bid),
+        Prim(d=rounded_rect_d(ux - 3.2, uy + 2.0, 2.2, 8.5, 0.9), fill=brass_mid, bone_id=sl_bid),
+        Prim(d=body_d, grad=lin_grad(cx - wh, ny, cx + wh, hem_y, shell_hi, shell_mid, shell_lo), bone_id="torso"),
+        Prim(d=side_sh, fill=shell_dk, opacity=0.35, bone_id="torso"),
+        Prim(d=satin_hi, fill=CREAM_HI, opacity=0.16, bone_id="torso"),
+        Prim(d=tee_d, grad=lin_grad(cx - 10, ny, cx + 10, ny + 9, cream_hi, cream_lo), bone_id="torso"),
+        Prim(d=collar_d, grad=lin_grad(cx - s.neck_hw, ny, cx + s.neck_hw, ny + 14, rib_hi, rib_dk), bone_id="torso"),
+        Prim(d=puff_sh, fill=shell_dk, opacity=0.45, bone_id="torso"),
+        Prim(d=wb_d, grad=lin_grad(cx - wh, hem_y - 10, cx + wh, hem_y + 6, rib_hi, rib_dk), bone_id="torso"),
+        Prim(d=wb_ribs, fill=shell_dk, opacity=0.55, bone_id="torso"),
+        Prim(d=zip_sh, fill=shell_dk, opacity=0.52, bone_id="torso"),
+        Prim(d=zip_track, grad=lin_grad(cx - 2, zip_y0, cx + 2, hem_y, brass_hi, brass_mid, brass_lo), bone_id="torso"),
+        Prim(d=zip_teeth, fill=brass_hi, opacity=0.72, bone_id="torso"),
+        Prim(d=slider_d, fill=brass_lo, bone_id="torso"),
+        Prim(d=pull_d, fill=brass_hi, bone_id="torso"),
+        Prim(d=pkt_l, fill=shell_dk, opacity=0.78, bone_id="torso"),
+        Prim(d=pkt_l_hi, fill=shell_hi, opacity=0.72, bone_id="torso"),
+        Prim(d=pkt_r, fill=shell_dk, opacity=0.78, bone_id="torso"),
+        Prim(d=pkt_r_hi, fill=shell_mid, opacity=0.80, bone_id="torso"),
+    ]
+    return SpeciesFit(paths=prims)
+
+
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
@@ -264,10 +371,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     # --- URBAN ---
     overcoat_fits = {s.species_id: _fit_tailored_overcoat(s) for s in ALL_SPECIES}
     parts.append(PartDef("tailored_overcoat", "Tailored Overcoat", "outfit_outer", "torso", (128, 215), overcoat_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=overcoat_fits))
-    parts.append(PartDef("cropped_bomber", "Cropped Bomber", "outfit_outer", "torso", (128, 196), _rect_garment("#5B4B4E", "#46383C", "#32262A", hem_y=234, hw=37) + [
-        Prim(d=rounded_rect_d(cx - 35, 226, 70, 9, 4), fill="#2B1F24"),
-        Prim(d=rounded_rect_d(cx - 2, 160, 4, 72, 1.5), fill="#DFAE62"),
-    ], base_z=54, biome="urban"))
+    bomber_fits = {s.species_id: _fit_cropped_bomber(s) for s in ALL_SPECIES}
+    parts.append(PartDef("cropped_bomber", "Cropped Bomber", "outfit_outer", "torso", (128, 196), bomber_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=bomber_fits))
     parts.append(PartDef("turtleneck_blazer", "Turtleneck & Blazer", "outfit_outer", "torso", (128, 205), _rect_garment("#584C66", "#463A54", "#332940", hem_y=252, hw=36) + [
         Prim(d=rounded_rect_d(cx - 12, 154, 24, 58, 4), fill="#F2E7D5"),
     ], base_z=54, biome="urban"))
