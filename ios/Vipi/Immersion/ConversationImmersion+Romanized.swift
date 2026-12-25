@@ -94,6 +94,7 @@ extension ConversationImmersion {
         case .failed(let phase): return fail(phase, calls: 0)
         case .paused, .aborted: return nil
         }
+        defer { quotaReleasePendingImmersion(for: identity) }
 
         var providerCalls = 0
         do {
@@ -198,7 +199,8 @@ extension ConversationImmersion {
         if !nativeTokens.isEmpty {
             switch await checkShallowDirectionAndQuota(
                 identity: identity, input: input, hasTokens: true,
-                hasUnknownCandidates: !eligible.isEmpty, isRestoredHistory: !allowNew, active: active)
+                hasKnownWords: !known.isEmpty, hasUnknownCandidates: !eligible.isEmpty,
+                isRestoredHistory: !allowNew, active: active)
             {
             case .proceed: break
             case .failed(let phase):
@@ -208,6 +210,7 @@ extension ConversationImmersion {
             case .paused, .aborted: return nil
             }
         }
+        defer { quotaReleasePendingImmersion(for: identity) }
 
         var introduced: IntroducedWord?
         var providerCalls = 0

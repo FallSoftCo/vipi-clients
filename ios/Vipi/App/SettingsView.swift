@@ -165,6 +165,7 @@ struct SettingsView: View {
                 Button("Sign out", role: .destructive) {
                     Task {
                         let guestRecord = authentication.guestSession
+                        chat?.wipeImmersionQuotaForSignOut()
                         if let closeActiveChat = authentication.onCloseActiveChat {
                             try? closeActiveChat()
                         } else {

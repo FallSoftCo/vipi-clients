@@ -293,13 +293,24 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
 
     func requestUnlockCheckout() {
         guard let quota = activeQuotaCoordinator else { return }
-        _ = quota.preCheckBeforeTranslation(
+        let photoId = quota.photoOcrItemId(for: attachmentID)
+        let decision = quota.preCheckBeforeTranslation(
             event: .photoOcrImmersion,
-            itemId: quota.photoOcrItemId(for: attachmentID),
+            itemId: photoId,
             isExplicitUserIntent: true,
             bypassPauseWaveSuppression: true,
             hostTarget: .photoViewer
         )
+        switch decision.outcome {
+        case .allowAndCount, .allowAlreadyCounted, .allowUnlimitedEntitled:
+            if isQuotaPaused, isActive, snapshot != nil {
+                resumeAfterQuotaUnlock()
+            } else {
+                quota.releasePendingImmersion(itemId: photoId)
+            }
+        case .silentPause, .openPrefetchedCheckout, .allowFreeExempt, .honestModelOrFailureNotice:
+            break
+        }
     }
 
     private func resumeAfterQuotaUnlock() {
@@ -433,9 +444,6 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             objectTags: lastObjectTags,
             fits: Array(initialFits.values),
             backgroundStats: snap.backgroundStatsByBlockID)
-        if presentationMode == .sheet {
-            isSheetPresented = true
-        }
 
         await translateAllBlocks(snap: snap, isMeme: isMeme)
     }
@@ -458,12 +466,23 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
     private func translateAllBlocks(snap: PhotoTextOcrSnapshot, isMeme: Bool) async {
         let blocks = snap.mergedBlocks.filter { $0.role == .content }
         guard !blocks.isEmpty else { return }
+        let photoQuotaId = activeQuotaCoordinator?.photoOcrItemId(for: attachmentID)
         if await shouldPausePhotoTranslationForQuota() {
             isQuotaPaused = true
+            isSheetPresented = false
             return
+        }
+        var committedQuota = false
+        defer {
+            if !committedQuota, let photoQuotaId {
+                activeQuotaCoordinator?.releasePendingImmersion(itemId: photoQuotaId)
+            }
         }
         guard !Task.isCancelled, isActive else { return }
         isQuotaPaused = false
+        if presentationMode == .sheet {
+            isSheetPresented = true
+        }
         isTranslating = true
         defer { isTranslating = false }
 
@@ -492,10 +511,11 @@ struct ResolvedPhotoTextBlock: Equatable, Identifiable, Sendable {
             }
             resolvedBlocks = blocks.compactMap { updatedByID[$0.id] }
         }
-        if translatedNonTargetBlock, let quota = activeQuotaCoordinator {
+        if translatedNonTargetBlock, let quota = activeQuotaCoordinator, let photoQuotaId {
+            committedQuota = true
             _ = quota.commitSuccessfulImmersion(
                 event: .photoOcrImmersion,
-                itemId: quota.photoOcrItemId(for: attachmentID),
+                itemId: photoQuotaId,
                 isExplicitUserIntent: true
             )
         }

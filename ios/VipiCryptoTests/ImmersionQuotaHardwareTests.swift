@@ -221,6 +221,20 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         return ctx.makeImage()!
     }
 
+    private func waitUntil(
+        timeoutMs: Int64 = 3_000,
+        condition: @MainActor () -> Bool
+    ) async -> Bool {
+        let stepMs: Int64 = 15
+        var elapsed: Int64 = 0
+        while elapsed <= timeoutMs {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(stepMs))
+            elapsed += stepMs
+        }
+        return condition()
+    }
+
     private func makeImmersion(
         vault: MessageVault,
         coordinator: ImmersionQuotaCoordinator,
@@ -495,12 +509,45 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
                 }
             }
         }
+        // Verify real ChatSession sign-out wipe (wipeImmersionQuotaForSignOut -> close) clears BOTH vault & memory
+        let signOutAccount = UUID()
+        let signOutVault = try makeVault(account: signOutAccount)
+        let signOutTransport = QuotaControlledTransport()
+        let signOutCoord = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
+        signOutCoord.bind(
+            vault: signOutVault,
+            accountID: signOutAccount,
+            transport: signOutTransport,
+            startStoreKit: false
+        )
+        for idx in 0..<12 {
+            _ = signOutCoord.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "so-\(idx)")
+        }
+        XCTAssertTrue(ImmersionQuotaVaultStore.hasAnyPersistedQuotaRecords(in: signOutVault))
+        let signOutProfile = ChatProfile(id: signOutAccount, username: "maya_so", display_name: "Maya")
+        let signOutSession = ChatSession(
+            qualificationAPI: signOutTransport,
+            userID: "user_signout_wipe_test",
+            ready: true,
+            profile: signOutProfile,
+            vault: signOutVault
+        )
+        signOutSession.immersionQuota = signOutCoord
+        signOutSession.wipeImmersionQuotaForSignOut()
+        XCTAssertFalse(ImmersionQuotaVaultStore.hasAnyPersistedQuotaRecords(in: signOutVault))
+        try signOutSession.close()
+        XCTAssertEqual(signOutCoord.normalizedUsedCount, 0)
+        XCTAssertTrue(signOutCoord.dailyAggregates.isEmpty)
+
+        // Verify AccountDeletion.eraseLocal also clears coordinator cleanly even after closeChat()
         let activeAccount = UUID()
         let activeVault = try makeVault(account: activeAccount)
         let activeCoord = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
         activeCoord.bind(vault: activeVault, accountID: activeAccount, transport: nil, startStoreKit: false)
         _ = activeCoord.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "active-before-delete")
         XCTAssertEqual(activeCoord.normalizedUsedCount, 1)
+        activeCoord.closeSession()
+        XCTAssertEqual(activeCoord.normalizedUsedCount, 0)
         try activeVault.close()
 
         let record = DeletionRecord(
@@ -681,7 +728,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
 
         // Explicit user tap on msg-102 consumes reopened slot cleanly and immerses msg-102
         immersion.handleExplicitPausedTap(id102)
-        try await Task.sleep(for: .milliseconds(100))
+        let reopenedDone = await waitUntil { immersion.translation(for: id102) != nil }
+        XCTAssertTrue(reopenedDone)
         XCTAssertEqual(coordinator.normalizedUsedCount, 100)
         XCTAssertNotNil(immersion.translation(for: id102))
 
@@ -752,7 +800,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             ocrRunner: { _, id, _, _ in makeSnap(id) }
         )
         controller1.activate(image: image, viewportImageHeightPx: 800)
-        try await Task.sleep(for: .milliseconds(150))
+        let photo1Done = await waitUntil { controller1.translatedCount == 3 && !controller1.isTranslating }
+        XCTAssertTrue(photo1Done)
         XCTAssertEqual(controller1.translatedCount, 3)
         XCTAssertEqual(coordinator.normalizedUsedCount, 1)
 
@@ -786,14 +835,44 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             ocrRunner: { _, id, _, _ in makeSnap(id) }
         )
         missingPhotoController.activate(image: image, viewportImageHeightPx: 800)
-        try await Task.sleep(for: .milliseconds(150))
+        let missingNoticeReady = await waitUntil {
+            missingPhotoController.calmNotice != nil && !missingPhotoController.isTranslating
+        }
+        XCTAssertTrue(missingNoticeReady)
         XCTAssertFalse(missingPhotoController.isQuotaPaused)
         XCTAssertNotNil(missingPhotoController.calmNotice)
         XCTAssertFalse(coordinator.checkoutPresented)
         missingPhotoController.teardown()
         missingPhotoImmersion.close()
 
-        // New photo at 100/100 pauses cleanly and opens checkout on .photoViewer host
+        // Dense menu photo (presentationMode == .sheet, 8 dense blocks) at 100/100 pauses cleanly,
+        // does NOT set isSheetPresented (preventing UIKit dual-sheet collision), and opens checkout on .photoViewer
+        let makeDenseSheetSnap: (String) -> PhotoTextOcrSnapshot = { _ in
+            let blocks = (0..<8).map { idx in
+                let quad = OcrQuad.fromAxisAligned(
+                    x1: 60,
+                    y1: Double(40 + idx * 105),
+                    x2: 920,
+                    y2: Double(125 + idx * 105)
+                )
+                return MergedOcrBlock(
+                    id: "dense-\(idx)",
+                    text: "Menu description item number \(idx) with fresh seasonal ingredients",
+                    role: .content,
+                    lineCount: 2,
+                    confidence: 0.96,
+                    quad: quad,
+                    bounds: quad.axisAlignedBounds,
+                    averageLineHeightNorm: 42
+                )
+            }
+            return PhotoTextOcrSnapshot(
+                lines: [],
+                mergedBlocks: blocks,
+                backgroundStatsByBlockID: [:],
+                recognitionLanguages: ["en-US", "es-ES"]
+            )
+        }
         let controller101 = PhotoTextOverlayController(
             attachmentID: "photo-menu-101",
             immersion: immersion,
@@ -801,11 +880,13 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
             knownLanguage: "en",
             targetLanguage: "es",
             supportedVisionLanguagesProvider: { ["en-US", "es-ES"] },
-            ocrRunner: { _, id, _, _ in makeSnap(id) }
+            ocrRunner: { _, id, _, _ in makeDenseSheetSnap(id) }
         )
         controller101.activate(image: image, viewportImageHeightPx: 800)
-        try await Task.sleep(for: .milliseconds(150))
+        let paused101Ready = await waitUntil { controller101.isQuotaPaused }
+        XCTAssertTrue(paused101Ready)
         XCTAssertTrue(controller101.isQuotaPaused)
+        XCTAssertFalse(controller101.isSheetPresented, "Must not present translated-text sheet while quota-paused")
         XCTAssertEqual(controller101.translatedCount, 0)
         XCTAssertNil(controller101.calmNotice)
         XCTAssertTrue(coordinator.checkoutPresented)
@@ -820,9 +901,12 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         driver.setPurchaseOutcome(.verified(tx))
         let purchased = await coordinator.purchaseAnnual()
         XCTAssertTrue(purchased)
-        try await Task.sleep(for: .milliseconds(150))
+        let unlockedPhotoDone = await waitUntil {
+            !controller101.isQuotaPaused && controller101.translatedCount == 8
+        }
+        XCTAssertTrue(unlockedPhotoDone)
         XCTAssertFalse(controller101.isQuotaPaused)
-        XCTAssertEqual(controller101.translatedCount, 3)
+        XCTAssertEqual(controller101.translatedCount, 8)
 
         controller101.teardown()
         speech.close()
@@ -892,7 +976,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         browser.mode = .reader
         browser.readerArticle = article1
         browser.startReaderTranslation(for: article1)
-        try await Task.sleep(for: .milliseconds(150))
+        let reader1Done = await waitUntil { browser.readerParagraphTranslations["p1"] != nil }
+        XCTAssertTrue(reader1Done)
         XCTAssertEqual(coordinator.normalizedUsedCount, 1)
         XCTAssertNotNil(browser.readerParagraphTranslations["p1"])
 
@@ -940,7 +1025,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         browser.mode = .reader
         browser.readerArticle = article101
         browser.startReaderTranslation(for: article101)
-        try await Task.sleep(for: .milliseconds(150))
+        let browserPausedReady = await waitUntil { browser.isQuotaPaused }
+        XCTAssertTrue(browserPausedReady)
         XCTAssertTrue(browser.isQuotaPaused)
         XCTAssertNil(browser.readerParagraphTranslations["p101"])
         XCTAssertTrue(coordinator.checkoutPresented)
@@ -955,7 +1041,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         driver.setPurchaseOutcome(.verified(tx))
         let purchased = await coordinator.purchaseAnnual()
         XCTAssertTrue(purchased)
-        try await Task.sleep(for: .milliseconds(150))
+        let reader101Done = await waitUntil { browser.readerParagraphTranslations["p101"] != nil }
+        XCTAssertTrue(reader101Done)
         XCTAssertFalse(browser.isQuotaPaused)
         XCTAssertNotNil(browser.readerParagraphTranslations["p101"])
 
@@ -1049,7 +1136,12 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         XCTAssertTrue(coordinator.lastDrainedItemIds.contains("paused-102"))
 
         // Verify all 3 paused messages immediately translated upon unlock
-        try await Task.sleep(for: .milliseconds(150))
+        let drainedAll = await waitUntil {
+            immersion.translation(for: id103) != nil
+                && immersion.translation(for: id101) != nil
+                && immersion.translation(for: id102) != nil
+        }
+        XCTAssertTrue(drainedAll)
         XCTAssertNotNil(immersion.translation(for: id103))
         XCTAssertNotNil(immersion.translation(for: id101))
         XCTAssertNotNil(immersion.translation(for: id102))
@@ -1079,7 +1171,43 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         )
         XCTAssertEqual(jsonBody["signed_transaction_info"] as? String, "signed.jws.annual.token.1")
 
-        // Refund/revocation via Transaction.updates immediately revokes entitlement
+        // Revocation isolation: revoked consumable SKU, wrong-account tx, or unverified tx must NOT revoke active annual sub
+        let revokedConsumable = driver.makeTransaction(
+            id: "tx-revoked-consumable",
+            productId: "vipi.verified_human",
+            appAccountToken: account,
+            expiresAtMs: baseMs + 365 * 86_400_000,
+            revokedAtMs: baseMs + 90_000
+        )
+        await coordinator.handleTransactionUpdate(revokedConsumable)
+        XCTAssertTrue(
+            coordinator.hasUnlimitedImmersion,
+            "Refunded Verified Human consumable must not revoke annual immersion"
+        )
+
+        let revokedOtherAccount = driver.makeTransaction(
+            id: "tx-revoked-other-acct",
+            appAccountToken: UUID(),
+            expiresAtMs: baseMs + 365 * 86_400_000,
+            revokedAtMs: baseMs + 95_000
+        )
+        await coordinator.handleTransactionUpdate(revokedOtherAccount)
+        XCTAssertTrue(
+            coordinator.hasUnlimitedImmersion,
+            "Another user's revoked transaction must not revoke active user"
+        )
+
+        let revokedUnverified = driver.makeTransaction(
+            id: "tx-revoked-unverified",
+            appAccountToken: account,
+            expiresAtMs: baseMs + 365 * 86_400_000,
+            revokedAtMs: baseMs + 96_000,
+            signatureVerified: false
+        )
+        await coordinator.handleTransactionUpdate(revokedUnverified)
+        XCTAssertTrue(coordinator.hasUnlimitedImmersion, "Unverified revoked payload must not revoke active user")
+
+        // Refund/revocation of current user's verified annual SKU via Transaction.updates immediately revokes entitlement
         transport.setApplePurchaseResponse([
             "immersion_unlimited": ["active": false, "revoked": true, "access_source": "store"],
             "server_now_ms": baseMs + 120_000
@@ -1115,7 +1243,22 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         XCTAssertTrue(coordinator.hasUnlimitedImmersion)
         XCTAssertTrue(driver.finishedTransactionIds.contains("tx-restored-2"))
 
-        // Isolated fail-closed check: server 409 purchase_account_mismatch rolls back local unlock and never finishes
+        // Subsequent foreground refreshEntitlements for already-synced subscriber must NOT re-POST /v1/purchases/apple
+        transport.setEntitlementsResponse([
+            "immersion_unlimited": [
+                "active": true,
+                "expires_at_ms": baseMs + 400 * 86_400_000,
+                "access_source": "store"
+            ],
+            "server_now_ms": baseMs + 240_000
+        ])
+        let applePostsBeforeForeground = transport.recordedRequests.filter { $0.path == "/v1/purchases/apple" }.count
+        await coordinator.refreshEntitlements()
+        let applePostsAfterForeground = transport.recordedRequests.filter { $0.path == "/v1/purchases/apple" }.count
+        XCTAssertEqual(applePostsAfterForeground, applePostsBeforeForeground)
+
+        // Isolated fail-closed check: server 409 purchase_account_mismatch rolls back local unlock, never finishes,
+        // AND does NOT lock the user out of a subsequent legitimate purchase!
         let rejectAccount = UUID()
         let rejectVault = try makeVault(account: rejectAccount)
         let rejectDriver = QuotaControlledStoreKitDriver()
@@ -1136,6 +1279,28 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         XCTAssertFalse(rejectCoordinator.hasUnlimitedImmersion)
         XCTAssertNil(rejectCoordinator.entitlementCache.offlineSignedJws)
         XCTAssertTrue(rejectDriver.finishedTransactionIds.isEmpty)
+
+        // Legitimate follow-up purchase with new transactionId succeeds cleanly, and 409 purchase_sync_conflict
+        // caused by a concurrent Apple V2 webhook for THIS user reconciles via GET /v1/entitlements and finishes!
+        rejectTransport.setApplePurchaseError(ServiceFailure(status: 409, code: "purchase_sync_conflict"))
+        rejectTransport.setEntitlementsResponse([
+            "immersion_unlimited": [
+                "active": true,
+                "expires_at_ms": baseMs + 365 * 86_400_000,
+                "access_source": "store"
+            ],
+            "server_now_ms": baseMs + 300_000
+        ])
+        let legitFollowUpTx = rejectDriver.makeTransaction(
+            id: "tx-legit-after-409",
+            jws: "signed.jws.legit.followup",
+            appAccountToken: rejectAccount,
+            expiresAtMs: baseMs + 365 * 86_400_000
+        )
+        rejectDriver.setPurchaseOutcome(.verified(legitFollowUpTx))
+        XCTAssertTrue(await rejectCoordinator.purchaseAnnual())
+        XCTAssertTrue(rejectCoordinator.hasUnlimitedImmersion)
+        XCTAssertEqual(rejectDriver.finishedTransactionIds, ["tx-legit-after-409"])
         rejectCoordinator.closeSession()
         try rejectVault.close()
 
@@ -1157,19 +1322,34 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         let coordinator = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
         coordinator.bind(vault: vault, accountID: account, transport: transport, startStoreKit: false)
 
-        // Ordinary free chat `base.access_source == "free"` must NOT unlock unlimited immersion
+        // Ordinary free chat `base.access_source == "free"` and `cardless_trial` must NOT unlock unlimited immersion
         transport.setEntitlementsResponse([
             "base": ["active": true, "expires_at": NSNull(), "access_source": "free"],
-            "bot_mini": ["active": false, "available": false, "access_source": NSNull()],
+            "bot_mini": ["active": false, "available": false, "access_source": ""],
+            "app_account_token": "non_uuid_subject_tolerant_check",
+            "purchases_ready": ["apple": false, "google": false],
+            "immersion_purchases_ready": ["apple": true, "google": true],
             "server_now_ms": baseMs
         ])
         await coordinator.refreshEntitlements()
         XCTAssertFalse(coordinator.hasUnlimitedImmersion)
         XCTAssertEqual(coordinator.entitlementResolution.reason, "free_tier_100_per_24h")
 
-        // Legacy paid `base` (`access_source == "store"`) preserves unlimited immersion
+        transport.setEntitlementsResponse([
+            "base": ["active": true, "expires_at_ms": baseMs + 86_400_000, "access_source": "cardless_trial"],
+            "server_now_ms": baseMs
+        ])
+        await coordinator.refreshEntitlements()
+        XCTAssertFalse(coordinator.hasUnlimitedImmersion)
+
+        // Legacy paid `base` (`access_source == "store"`) preserves unlimited immersion even if immersion_unlimited row is expired
         let expiresMs = baseMs + 10 * 86_400_000
         transport.setEntitlementsResponse([
+            "immersion_unlimited": [
+                "active": false,
+                "expires_at_ms": baseMs - 86_400_000,
+                "access_source": "store"
+            ],
             "base": ["active": true, "expires_at_ms": expiresMs, "access_source": "store"],
             "server_now_ms": baseMs
         ])
@@ -1430,7 +1610,7 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
 
     // MARK: 12. Bundled Golden Vectors & Checkout Validation Contract
 
-    func testBundledGoldenVectorsResourceLoadedAndCheckoutContractValid() throws {
+    func testBundledGoldenVectorsResourceLoadedAndCheckoutContractValid() async throws {
         let bundle = Bundle(for: Self.self)
         let url = try XCTUnwrap(
             bundle.url(forResource: "immersion-quota-vectors-v1", withExtension: "json"),
@@ -1445,5 +1625,121 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         XCTAssertEqual(constants["annual_product_id"] as? String, ImmersionQuotaPolicy.annualProductId)
         XCTAssertEqual(constants["show_visible_meter"] as? Bool, false)
         XCTAssertEqual(constants["free_rolling_quota_limit"] as? Int, 100)
+
+        // Execute bundled checkout_backup_and_erasure_cases directly on hardware bundle
+        let hygieneCases = try XCTUnwrap(root["checkout_backup_and_erasure_cases"] as? [[String: Any]])
+        XCTAssertFalse(hygieneCases.isEmpty)
+        for item in hygieneCases where (item["op"] as? String) == "should_exclude_from_backup" {
+            let kind = try XCTUnwrap(item["vault_kind"] as? String)
+            let key = try XCTUnwrap(item["record_key"] as? String)
+            let expected = try XCTUnwrap(item["expected_excluded"] as? Bool)
+            XCTAssertEqual(HistoryBackupStore.isExcludedLocalOnlyVaultRecord(kind: kind, key: key), expected)
+        }
+
+        let driver = QuotaControlledStoreKitDriver()
+        let coordinator = ImmersionQuotaCoordinator(storeKit: driver)
+        await coordinator.prefetchAnnualProduct()
+        let validation = ImmersionQuotaCore.validateCheckoutSheet(coordinator.checkoutValidationCandidate())
+        XCTAssertTrue(validation.valid, "Checkout sheet contract failed: \(validation.rejectedReason ?? "")")
+    }
+
+    // MARK: 13. Parallel Translations Racing on Slot #100 & Failure Reservation Release
+
+    func testParallelTranslationsRacingOnSlot100NeverExceedCapAndFailureReleasesReservation() async throws {
+        let account = UUID()
+        let vault = try makeVault(account: account)
+        let baseMs: Int64 = 1_761_200_000_000
+        let clock = MutableQuotaClock(baseMs)
+        let driver = QuotaControlledStoreKitDriver()
+        let shouldFailSlot100 = OSAllocatedUnfairLock(initialState: true)
+
+        let coordinator = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
+        coordinator.bind(vault: vault, accountID: account, transport: nil, startStoreKit: false)
+        for idx in 0..<99 {
+            _ = coordinator.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "pre-\(idx)")
+        }
+        XCTAssertEqual(coordinator.normalizedUsedCount, 99)
+
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { text, pair in
+                try? await Task.sleep(for: .milliseconds(60))
+                if shouldFailSlot100.withLock({ $0 }) {
+                    throw ConversationImmersion.ProviderError.unavailable
+                }
+                return "[\(pair.target)] \(text)"
+            }
+        )
+        immersion.attachCache(vault)
+        immersion.attachQuotaCoordinator(coordinator)
+        await immersion.configure(pair: TranslationPair(source: "en", target: "es"), mode: .fullMessages)
+        await immersion.refreshAvailability()
+
+        // First: failed translation on slot #100 must release its in-flight reservation back to 99/100
+        let fail100 = immersion.identity(messageID: "slot-100-fail", text: "Fails on device")
+        XCTAssertNil(await immersion.translatedMessage(for: fail100))
+        XCTAssertEqual(immersion.phase(for: fail100), .failed)
+        XCTAssertEqual(coordinator.normalizedUsedCount, 99)
+
+        // Second: launch 5 parallel Deep-mode translations simultaneously racing on slot #100
+        shouldFailSlot100.withLock { $0 = false }
+        let raceIdentities = (0..<5).map { idx in
+            immersion.identity(messageID: "race-100-\(idx)", text: "Parallel message \(idx)")
+        }
+        let tasks = raceIdentities.map { id in
+            Task { @MainActor in await immersion.translatedMessage(for: id) }
+        }
+        var results: [FullMessageTranslation?] = []
+        for task in tasks {
+            results.append(await task.value)
+        }
+        let succeededCount = results.compactMap { $0 }.count
+        let pausedCount = raceIdentities.filter { immersion.phase(for: $0) == .quotaPaused }.count
+        XCTAssertEqual(succeededCount, 1, "Strictly 1 of 5 parallel racers may claim slot #100")
+        XCTAssertEqual(pausedCount, 4, "Remaining 4 parallel racers must enter silent .quotaPaused")
+        XCTAssertEqual(coordinator.normalizedUsedCount, 100)
+
+        immersion.close()
+        coordinator.closeSession()
+        try vault.close()
+    }
+
+    // MARK: 14. Background 0xdead10cc Vault Abort Guard & Foreground Flush
+
+    func testBackgroundVaultAbortGuardDefersPersistAndFlushesOnForegroundResume() throws {
+        let account = UUID()
+        let vault = try makeVault(account: account)
+        let baseMs: Int64 = 1_761_300_000_000
+        let clock = MutableQuotaClock(baseMs)
+        let driver = QuotaControlledStoreKitDriver()
+        let isBackgrounded = OSAllocatedUnfairLock(initialState: false)
+
+        let coordinator = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
+        coordinator.bind(
+            vault: vault,
+            accountID: account,
+            transport: nil,
+            isGuest: true,
+            shouldAbortVaultIO: { isBackgrounded.withLock { $0 } },
+            startStoreKit: false
+        )
+
+        isBackgrounded.withLock { $0 = true }
+        _ = coordinator.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "bg-deferred-1")
+        _ = coordinator.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "bg-deferred-2")
+        XCTAssertEqual(coordinator.normalizedUsedCount, 2)
+        XCTAssertFalse(
+            ImmersionQuotaVaultStore.hasAnyPersistedQuotaRecords(in: vault),
+            "Must not hold SQLite write lock while backgrounded (0xdead10cc defense)"
+        )
+
+        isBackgrounded.withLock { $0 = false }
+        coordinator.flushPendingVaultPersistIfNeeded()
+        let loaded = ImmersionQuotaVaultStore.load(from: vault)
+        XCTAssertEqual(loaded.persistentState.ringState.entries.map(\.itemId), ["bg-deferred-1", "bg-deferred-2"])
+
+        coordinator.closeSession()
+        try vault.close()
     }
 }

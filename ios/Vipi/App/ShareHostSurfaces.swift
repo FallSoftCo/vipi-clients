@@ -267,7 +267,10 @@ private struct ShareTranslateGrammarSheet: View {
         self.immersionMode = immersionMode
         self.onSendToTarget = onSendToTarget
         self.onDismiss = onDismiss
-        _immersion = State(initialValue: translationServices.makeOwner())
+        let owner = translationServices.makeOwner()
+        owner.checkoutHostTarget = .shareSheet
+        owner.attachQuotaCoordinator(ImmersionQuotaCoordinator.active)
+        _immersion = State(initialValue: owner)
     }
 
     private var resolvedGrammar: (text: String, language: GrammarLanguage)? {
@@ -359,7 +362,18 @@ private struct ShareTranslateGrammarSheet: View {
                 ) { showFullGrammar = false }
             }
         }
+        .modifier(
+            ImmersionQuotaSheetModifier(
+                coordinator: immersion.quotaCoordinator ?? ImmersionQuotaCoordinator.active,
+                hostTarget: .shareSheet,
+                visiblePausedItemIds: { ["share-\(route.shareID)"] }
+            )
+        )
         .task {
+            immersion.checkoutHostTarget = .shareSheet
+            if immersion.quotaCoordinator == nil {
+                immersion.attachQuotaCoordinator(ImmersionQuotaCoordinator.active)
+            }
             await immersion.configure(pair: .init(source: knownLanguage, target: targetLanguage), mode: immersionMode)
             speech.prepare(
                 source: knownLanguage, target: targetLanguage,

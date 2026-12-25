@@ -89,6 +89,11 @@ extension ImmersionBrowserModel {
             self.isQuotaPaused = false
             self.isReaderTranslating = true
             var committedPageQuota = false
+            defer {
+                if !committedPageQuota, let pageQuotaID {
+                    self.activeQuotaCoordinator?.releasePendingImmersion(itemId: pageQuotaID)
+                }
+            }
 
             if !article.title.isEmpty && self.readerTranslatedTitle == nil {
                 if let translated = await self.resolveAndTranslateReaderText(
@@ -159,6 +164,12 @@ extension ImmersionBrowserModel {
             }
         }
         isQuotaPaused = false
+        var committedPageQuota = false
+        defer {
+            if !committedPageQuota, let pageQuotaID {
+                activeQuotaCoordinator?.releasePendingImmersion(itemId: pageQuotaID)
+            }
+        }
 
         // Never feed private E2EE chat spaced-exposure history into live webpage DOM rewriting
         // so untrusted page scripts cannot probe personal chat vocabulary via MutationObserver.
@@ -187,6 +198,7 @@ extension ImmersionBrowserModel {
             results.append(item)
         }
         if anyHighlighted, let quota = activeQuotaCoordinator, let pageQuotaID {
+            committedPageQuota = true
             _ = quota.commitSuccessfulImmersion(
                 event: .browserPageImmersion, itemId: pageQuotaID, isExplicitUserIntent: true)
         }

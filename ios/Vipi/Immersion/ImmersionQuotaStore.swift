@@ -33,11 +33,25 @@ struct EntitlementSlotPayload: Decodable, Equatable, Sendable {
         outageGraceUntilMs ?? EntitlementSnapshotPayload.parseISO8601Ms(outageGraceUntil)
     }
 
+    private static let nonPaidSources: Set<String> = [
+        "free", "cardless_trial", "trial", "guest", "none"
+    ]
+
     var isPaidOrComplimentarySource: Bool {
-        guard let raw = accessSource?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else {
+        guard let raw = accessSource?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            !raw.isEmpty
+        else {
             return active == true
         }
-        return raw != "free" && raw != "cardless_trial"
+        return !Self.nonPaidSources.contains(raw)
+    }
+
+    func isCurrentlyActiveOrInGrace(nowMs: Int64) -> Bool {
+        guard isPaidOrComplimentarySource, revoked != true else { return false }
+        if active == true || verificationUnavailable == true { return true }
+        if let grace = resolvedOutageGraceUntilMs, nowMs <= grace { return true }
+        if let exp = resolvedExpiresAtMs, nowMs < exp { return true }
+        return false
     }
 }
 
@@ -60,6 +74,7 @@ struct EntitlementSnapshotPayload: Decodable, Equatable, Sendable {
     let serverNowMs: Int64?
     let appAccountToken: UUID?
     let purchasesReady: PurchasesReady?
+    let immersionPurchasesReady: PurchasesReady?
 
     private enum CodingKeys: String, CodingKey {
         case immersionUnlimited = "immersion_unlimited"
@@ -71,6 +86,27 @@ struct EntitlementSnapshotPayload: Decodable, Equatable, Sendable {
         case serverNowMs = "server_now_ms"
         case appAccountToken = "app_account_token"
         case purchasesReady = "purchases_ready"
+        case immersionPurchasesReady = "immersion_purchases_ready"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        immersionUnlimited = try container.decodeIfPresent(EntitlementSlotPayload.self, forKey: .immersionUnlimited)
+        base = try container.decodeIfPresent(EntitlementSlotPayload.self, forKey: .base)
+        botMini = try container.decodeIfPresent(EntitlementSlotPayload.self, forKey: .botMini)
+        tier = try container.decodeIfPresent(String.self, forKey: .tier)
+        revoked = try container.decodeIfPresent(Bool.self, forKey: .revoked)
+        serverTime = try container.decodeIfPresent(String.self, forKey: .serverTime)
+        serverNowMs = try container.decodeIfPresent(Int64.self, forKey: .serverNowMs)
+        if let rawToken = try container.decodeIfPresent(String.self, forKey: .appAccountToken) {
+            appAccountToken = UUID(uuidString: rawToken.trimmingCharacters(in: .whitespacesAndNewlines))
+        } else {
+            appAccountToken = nil
+        }
+        purchasesReady = try container.decodeIfPresent(PurchasesReady.self, forKey: .purchasesReady)
+        immersionPurchasesReady = try container.decodeIfPresent(
+            PurchasesReady.self, forKey: .immersionPurchasesReady
+        )
     }
 
     struct ResolvedBackendEntitlement: Equatable, Sendable {
@@ -106,12 +142,22 @@ struct EntitlementSnapshotPayload: Decodable, Equatable, Sendable {
     func resolve(nowMs: Int64) -> ResolvedBackendEntitlement {
         let serverMs = resolvedServerNowMs
         let effectiveRefMs = max(nowMs, serverMs ?? 0)
-        let appleReady = purchasesReady?.apple ?? true
+        let appleReady = immersionPurchasesReady?.apple ?? purchasesReady?.apple ?? true
+        let candidates: [(SubscriptionEntitlementTier, EntitlementSlotPayload?)] = [
+            (.immersionUnlimited, immersionUnlimited),
+            (.legacyBase, base),
+            (.legacyBotMini, botMini)
+        ]
 
-        if let slot = immersionUnlimited {
+        // Prefer any active or in-grace paid slot so an expired/revoked row on one product
+        // never shadows a still-active legacy base or bot_mini subscription.
+        for (slotTier, maybeSlot) in candidates {
+            guard let slot = maybeSlot, slot.isCurrentlyActiveOrInGrace(nowMs: effectiveRefMs) else {
+                continue
+            }
             if let resolved = Self.resolveSlot(
                 slot,
-                tier: .immersionUnlimited,
+                tier: slotTier,
                 nowMs: effectiveRefMs,
                 serverNowMs: serverMs,
                 appAccountToken: appAccountToken,
@@ -120,45 +166,37 @@ struct EntitlementSnapshotPayload: Decodable, Equatable, Sendable {
                 return resolved
             }
         }
-        if let slot = base, slot.isPaidOrComplimentarySource {
-            if let resolved = Self.resolveSlot(
-                slot,
-                tier: .legacyBase,
-                nowMs: effectiveRefMs,
-                serverNowMs: serverMs,
-                appAccountToken: appAccountToken,
-                appleReady: appleReady
-            ) {
-                return resolved
-            }
-        }
-        if let slot = botMini, slot.isPaidOrComplimentarySource {
-            if let resolved = Self.resolveSlot(
-                slot,
-                tier: .legacyBotMini,
-                nowMs: effectiveRefMs,
-                serverNowMs: serverMs,
-                appAccountToken: appAccountToken,
-                appleReady: appleReady
-            ) {
-                return resolved
-            }
-        }
+
         if let rawTier = tier,
             let parsedTier = SubscriptionEntitlementTier.fromWireName(rawTier),
-            parsedTier.grantsUnlimitedImmersion
+            parsedTier.grantsUnlimitedImmersion,
+            revoked != true
         {
-            let isRevoked = revoked == true
             return ResolvedBackendEntitlement(
-                tier: isRevoked ? .free : parsedTier,
+                tier: parsedTier,
                 expiresAtMs: nil,
                 outageGraceUntilMs: nil,
-                explicitlyRevoked: isRevoked,
+                explicitlyRevoked: false,
                 serverNowMs: serverMs,
                 appAccountToken: appAccountToken,
                 applePurchasesReady: appleReady
             )
         }
+
+        for (slotTier, maybeSlot) in candidates {
+            guard let slot = maybeSlot, slot.isPaidOrComplimentarySource else { continue }
+            if let resolved = Self.resolveSlot(
+                slot,
+                tier: slotTier,
+                nowMs: effectiveRefMs,
+                serverNowMs: serverMs,
+                appAccountToken: appAccountToken,
+                appleReady: appleReady
+            ) {
+                return resolved
+            }
+        }
+
         let anyExplicitRevoke =
             revoked == true || immersionUnlimited?.revoked == true
             || (base?.isPaidOrComplimentarySource == true && base?.revoked == true)
@@ -236,6 +274,8 @@ struct EntitlementCacheRecord: Codable, Equatable, Sendable {
     var offlineSignedJws: OfflineSignedJwsEntitlement? = nil
     var pendingSyncJws: String? = nil
     var pendingSyncTransactionId: String? = nil
+    var lastSyncedTransactionId: String? = nil
+    var hardRejectedTransactionIds: [String]? = nil
     var accountCreatedAtMs: Int64 = 0
 
     func evaluationContext(

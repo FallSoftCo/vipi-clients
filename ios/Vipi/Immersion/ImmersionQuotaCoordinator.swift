@@ -15,6 +15,7 @@ import VipiCore
         case root
         case browser
         case photoViewer
+        case shareSheet
     }
 
     private final class WeakInstance {
@@ -66,6 +67,13 @@ import VipiCore
     private(set) var lastDrainedItemIds: [String] = []
     private(set) var isGuestAccount = false
 
+    private struct InFlightReservation: Equatable, Sendable {
+        let surface: ImmersionCountableSurface
+        let reservedAtMs: Int64
+    }
+
+    private static let reservationStaleTtlMs: Int64 = 60_000
+
     @ObservationIgnored private weak var vault: MessageVault?
     @ObservationIgnored private var accountID: UUID?
     @ObservationIgnored private var transport: (any ChatTransport)?
@@ -76,6 +84,8 @@ import VipiCore
     @ObservationIgnored private var transactionUpdatesTask: Task<Void, Never>?
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private var pendingFinishActions: [String: @Sendable () async -> Void] = [:]
+    @ObservationIgnored private var inFlightReservations: [String: InFlightReservation] = [:]
+    @ObservationIgnored private var inFlightSyncTransactionIds: Set<String> = []
     @ObservationIgnored private var daySurfaceSets: [Int64: Set<ImmersionCountableSurface>] = [:]
     @ObservationIgnored private var unlockObservers: [UUID: @MainActor ([String]) -> Void] = [:]
     @ObservationIgnored private var shouldAbortVaultIO: @Sendable () -> Bool = { false }
@@ -159,6 +169,13 @@ import VipiCore
         dailyAggregates = loaded.persistentState.dailyAggregates
         trendBackoff = loaded.persistentState.trendBackoff
         entitlementCache = loaded.entitlementCache
+        inFlightReservations.removeAll()
+        inFlightSyncTransactionIds.removeAll()
+        daySurfaceSets.removeAll()
+        for entry in normalized.entries {
+            let dayIndex = max(0, entry.immersedAtMs) / ImmersionQuotaPolicy.rollingWindowMs
+            daySurfaceSets[dayIndex, default: []].insert(entry.surface)
+        }
         if entitlementCache.accountCreatedAtMs <= 0 {
             entitlementCache.accountCreatedAtMs = clock.effectiveNowMs
             persistState()
@@ -192,12 +209,21 @@ import VipiCore
     }
 
     func closeSession() {
+        flushPendingVaultPersistIfNeeded()
         transactionUpdatesTask?.cancel()
         transactionUpdatesTask = nil
         prefetchTask?.cancel()
         prefetchTask = nil
         pendingFinishActions.removeAll()
+        inFlightReservations.removeAll()
+        inFlightSyncTransactionIds.removeAll()
+        daySurfaceSets.removeAll()
         unlockObservers.removeAll()
+        ringState = QuotaRingBufferState()
+        dailyAggregates = []
+        trendBackoff = TrendBackoffState()
+        entitlementCache = EntitlementCacheRecord()
+        lastDrainedItemIds = []
         checkoutPresented = false
         checkoutOpenedFromPauseWave = false
         checkoutError = nil
@@ -221,6 +247,8 @@ import VipiCore
         prefetchTask?.cancel()
         prefetchTask = nil
         pendingFinishActions.removeAll()
+        inFlightReservations.removeAll()
+        inFlightSyncTransactionIds.removeAll()
         daySurfaceSets.removeAll()
         let result: QuotaErasureResult
         if let targetVault = overrideVault ?? vault,
@@ -266,13 +294,22 @@ import VipiCore
     }
 
     func browserPageItemId(for url: URL) -> String {
-        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        components?.fragment = nil
-        let scheme = (components?.scheme ?? "https").lowercased()
-        let host = (components?.host ?? "").lowercased()
-        let path = components?.percentEncodedPath ?? ""
-        let query = components?.percentEncodedQuery.map { "?\($0)" } ?? ""
-        let canonical = "\(scheme)://\(host)\(path)\(query)"
+        let canonical: String
+        if var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            let host = components.host, !host.isEmpty
+        {
+            components.fragment = nil
+            let scheme = (components.scheme ?? "https").lowercased()
+            let lowerHost = host.lowercased()
+            let path = components.percentEncodedPath
+            let query = components.percentEncodedQuery.map { "?\($0)" } ?? ""
+            canonical = "\(scheme)://\(lowerHost)\(path)\(query)"
+        } else {
+            canonical =
+                url.absoluteString
+                .split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+                .first.map(String.init) ?? url.absoluteString
+        }
         let digest =
             vault?.opaqueID(scope: "immersion-browser-page-v1", value: canonical).prefix(32).description
             ?? Self.shortHexDigest(canonical)
@@ -302,9 +339,8 @@ import VipiCore
     }
 
     /// Evaluates whether translation may proceed BEFORE invoking an on-device model.
-    /// Does not charge `+1` until `commitSuccessfulImmersion` succeeds (guaranteeing translation
-    /// failures and missing models charge `0`), while immediately committing silent-pause state
-    /// and opening pre-fetched checkout on explicit user pulls at `101+`.
+    /// Reserves an in-flight slot so parallel translations racing on slot #100 cannot exceed the
+    /// `100/24h` cap, while releasing reservations on failure/cancel so failed models charge `0`.
     @discardableResult
     func preCheckBeforeTranslation(
         event: ImmersionInteractionEvent,
@@ -313,6 +349,8 @@ import VipiCore
         bypassPauseWaveSuppression: Bool = false,
         hostTarget: CheckoutHostTarget = .root
     ) -> QuotaEvaluationDecision {
+        let cleanId = ImmersionQuotaCore.sanitizeItemId(itemId)
+        let probeState = buildProbeStateWithReservations(excluding: cleanId)
         let request = QuotaEvaluationRequest(
             event: event,
             itemId: itemId,
@@ -325,27 +363,42 @@ import VipiCore
                 isBackendReachable: isBackendReachable
             )
         )
-        let decision = ImmersionQuotaCore.evaluate(state: ringState, request: request)
+        let decision = ImmersionQuotaCore.evaluate(state: probeState, request: request)
         switch decision.outcome {
         case .silentPause:
-            ringState = decision.updatedState
+            ringState = stripSyntheticReservations(from: decision.updatedState)
             persistState()
             stateRevision += 1
         case .openPrefetchedCheckout:
-            ringState = decision.updatedState
+            ringState = stripSyntheticReservations(from: decision.updatedState)
             persistState()
             stateRevision += 1
             openCheckout(fromPauseWave: true, hostTarget: hostTarget)
         case .allowUnlimitedEntitled:
-            if ringState != decision.updatedState {
-                ringState = decision.updatedState
+            inFlightReservations.removeAll()
+            let updated = stripSyntheticReservations(from: decision.updatedState)
+            if ringState != updated {
+                ringState = updated
                 persistState()
                 stateRevision += 1
             }
-        case .allowAndCount, .allowAlreadyCounted, .allowFreeExempt, .honestModelOrFailureNotice:
+        case .allowAndCount:
+            if let cleanId, let surface = event.countableSurface {
+                inFlightReservations[cleanId] = InFlightReservation(
+                    surface: surface,
+                    reservedAtMs: decision.effectiveNowMs
+                )
+            }
+        case .allowAlreadyCounted, .allowFreeExempt, .honestModelOrFailureNotice:
             break
         }
         return decision
+    }
+
+    /// Releases an unconsumed in-flight slot reservation when translation fails, is cancelled, or abstains.
+    func releasePendingImmersion(itemId: String) {
+        guard let cleanId = ImmersionQuotaCore.sanitizeItemId(itemId) else { return }
+        inFlightReservations.removeValue(forKey: cleanId)
     }
 
     /// Commits `+1` unique immersion AFTER on-device translation succeeds, updating both the
@@ -356,6 +409,9 @@ import VipiCore
         itemId: String,
         isExplicitUserIntent: Bool = false
     ) -> QuotaEvaluationDecision {
+        if let cleanId = ImmersionQuotaCore.sanitizeItemId(itemId) {
+            inFlightReservations.removeValue(forKey: cleanId)
+        }
         let request = QuotaEvaluationRequest(
             event: event,
             itemId: itemId,
@@ -450,7 +506,18 @@ import VipiCore
 
     func dismissCheckout() {
         if checkoutOpenedFromPauseWave && !hasUnlimitedImmersion {
-            ringState = ImmersionQuotaCore.recordPauseCheckoutDismissal(ringState)
+            let effectiveCount = normalizedUsedCount + inFlightReservations.count
+            if effectiveCount >= ImmersionQuotaPolicy.freeRollingQuotaLimit {
+                ringState = QuotaRingBufferState(
+                    entries: ringState.entries,
+                    lastObservedServerMs: ringState.lastObservedServerMs,
+                    pausedBacklogItemIds: ringState.pausedBacklogItemIds,
+                    lastTappedPausedItemId: ringState.lastTappedPausedItemId,
+                    checkoutDismissedInPauseWave: true
+                )
+            } else {
+                ringState = ImmersionQuotaCore.recordPauseCheckoutDismissal(ringState)
+            }
             persistState()
             stateRevision += 1
         }
@@ -502,23 +569,26 @@ import VipiCore
 
     func refreshEntitlements() async {
         if let transport, !isGuestAccount {
-            do {
-                let snapshot: EntitlementSnapshotPayload = try await transport.request("GET", "/v1/entitlements")
-                isBackendReachable = true
-                applyBackendSnapshot(snapshot)
-                if let pendingJws = entitlementCache.pendingSyncJws {
-                    await retryPendingServerSync(jws: pendingJws)
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                if VipiErrorCopy.isTransientBillingOutage(error) {
-                    isBackendReachable = false
-                    entitlementRevision += 1
+            var syncedPending = false
+            if let pendingJws = entitlementCache.pendingSyncJws {
+                syncedPending = await retryPendingServerSync(jws: pendingJws)
+            }
+            if !syncedPending {
+                do {
+                    let snapshot: EntitlementSnapshotPayload = try await transport.request("GET", "/v1/entitlements")
+                    isBackendReachable = true
+                    applyBackendSnapshot(snapshot)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    if VipiErrorCopy.isTransientBillingOutage(error) {
+                        isBackendReachable = false
+                        entitlementRevision += 1
+                    }
                 }
             }
         }
-        await reconcileStoreKitCurrentEntitlements(visiblePausedItemIds: [])
+        await reconcileStoreKitCurrentEntitlements(visiblePausedItemIds: [], forceServerSync: false)
     }
 
     @discardableResult
@@ -577,7 +647,10 @@ import VipiCore
             return false
         }
 
-        await reconcileStoreKitCurrentEntitlements(visiblePausedItemIds: visiblePausedItemIds)
+        await reconcileStoreKitCurrentEntitlements(
+            visiblePausedItemIds: visiblePausedItemIds,
+            forceServerSync: true
+        )
         if !hasUnlimitedImmersion {
             await refreshEntitlements()
         }
@@ -662,13 +735,53 @@ import VipiCore
 
     // MARK: - Private Reconciliation & Persistence Helpers
 
-    private func observedServerMs() -> Int64? {
-        let wall = nowProvider()
-        let clockNow = serverClock.effectiveServerNowMs(localWallMs: wall)
-        if clockNow != wall {
-            return clockNow
+    private func pruneInFlightReservations(normalizedEntries: [QuotaRingEntry], nowMs: Int64) {
+        let committedIds = Set(normalizedEntries.map(\.itemId))
+        inFlightReservations = inFlightReservations.filter { key, value in
+            !committedIds.contains(key) && (nowMs - value.reservedAtMs) < Self.reservationStaleTtlMs
         }
-        return nil
+    }
+
+    private func buildProbeStateWithReservations(excluding excludedId: String?) -> QuotaRingBufferState {
+        let (normalized, clock) = ImmersionQuotaCore.normalizeRingBuffer(
+            state: ringState,
+            deviceNowMs: nowProvider(),
+            serverObservedMs: observedServerMs()
+        )
+        pruneInFlightReservations(normalizedEntries: normalized.entries, nowMs: clock.effectiveNowMs)
+        let synthetic = inFlightReservations.compactMap { key, res -> QuotaRingEntry? in
+            guard key != excludedId else { return nil }
+            return QuotaRingEntry(itemId: key, surface: res.surface, immersedAtMs: res.reservedAtMs)
+        }
+        guard !synthetic.isEmpty else { return ringState }
+        return QuotaRingBufferState(
+            entries: normalized.entries + synthetic,
+            lastObservedServerMs: normalized.lastObservedServerMs,
+            pausedBacklogItemIds: normalized.pausedBacklogItemIds,
+            lastTappedPausedItemId: normalized.lastTappedPausedItemId,
+            checkoutDismissedInPauseWave: normalized.checkoutDismissedInPauseWave
+        )
+    }
+
+    private func stripSyntheticReservations(from updated: QuotaRingBufferState) -> QuotaRingBufferState {
+        guard !inFlightReservations.isEmpty else { return updated }
+        let realIds = Set(ringState.entries.compactMap { ImmersionQuotaCore.sanitizeItemId($0.itemId) })
+        return QuotaRingBufferState(
+            entries: updated.entries.filter { realIds.contains($0.itemId) },
+            lastObservedServerMs: updated.lastObservedServerMs,
+            pausedBacklogItemIds: updated.pausedBacklogItemIds,
+            lastTappedPausedItemId: updated.lastTappedPausedItemId,
+            checkoutDismissedInPauseWave: updated.checkoutDismissedInPauseWave
+        )
+    }
+
+    private func observedServerMs() -> Int64? {
+        serverClock.anchoredServerNowMs(localWallMs: nowProvider())
+    }
+
+    private static func canonicalUnlimitedProductId(_ raw: String) -> String {
+        let norm = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return norm == "vipi.botmini.annual" ? "vipi.bot_mini.annual" : norm
     }
 
     private func matchesCurrentAccount(_ token: UUID?) -> Bool {
@@ -678,11 +791,59 @@ import VipiCore
         return false
     }
 
-    private func reconcileStoreKitCurrentEntitlements(visiblePausedItemIds: [String]) async {
+    private func recordHardRejectedTransactionId(_ txId: String) {
+        var rejected = entitlementCache.hardRejectedTransactionIds ?? []
+        if !rejected.contains(txId) {
+            rejected.append(txId)
+            if rejected.count > 32 {
+                rejected.removeFirst(rejected.count - 32)
+            }
+            entitlementCache.hardRejectedTransactionIds = rejected
+        }
+    }
+
+    private func clearHardRejectedTransactionId(_ txId: String) {
+        guard var rejected = entitlementCache.hardRejectedTransactionIds else { return }
+        rejected.removeAll { $0 == txId }
+        entitlementCache.hardRejectedTransactionIds = rejected.isEmpty ? nil : rejected
+    }
+
+    private func reconcileStoreKitCurrentEntitlements(
+        visiblePausedItemIds: [String],
+        forceServerSync: Bool
+    ) async {
         let transactions = await storeKit.currentEntitlementTransactions()
         guard !transactions.isEmpty else { return }
+        let rejected = Set(entitlementCache.hardRejectedTransactionIds ?? [])
         let sorted = transactions.sorted { $0.expiresAtMs > $1.expiresAtMs }
         for tx in sorted {
+            if !forceServerSync && rejected.contains(tx.transactionId) {
+                continue
+            }
+            let canonicalProduct = Self.canonicalUnlimitedProductId(tx.productId)
+            if !forceServerSync,
+                tx.revokedAtMs == nil,
+                tx.signatureVerified,
+                matchesCurrentAccount(tx.appAccountToken),
+                ImmersionQuotaPolicy.allowedUnlimitedProductIds.contains(canonicalProduct),
+                tx.expiresAtMs > effectiveNowMs,
+                hasUnlimitedImmersion,
+                entitlementCache.lastSyncedTransactionId == tx.transactionId,
+                entitlementCache.pendingSyncJws == nil
+            {
+                let freshJws = OfflineSignedJwsEntitlement(
+                    signatureVerified: true,
+                    productId: canonicalProduct,
+                    accountMatchesCurrentUser: true,
+                    expiresAtMs: tx.expiresAtMs,
+                    revokedAtMs: nil
+                )
+                if entitlementCache.offlineSignedJws != freshJws {
+                    entitlementCache.offlineSignedJws = freshJws
+                    persistState()
+                }
+                return
+            }
             if await acceptAndSyncTransaction(
                 tx,
                 visiblePausedItemIds: visiblePausedItemIds,
@@ -699,27 +860,28 @@ import VipiCore
         visiblePausedItemIds: [String],
         closeCheckoutOnUnlock: Bool
     ) async -> Bool {
+        if inFlightSyncTransactionIds.contains(tx.transactionId) {
+            return hasUnlimitedImmersion
+        }
+        inFlightSyncTransactionIds.insert(tx.transactionId)
+        defer { inFlightSyncTransactionIds.remove(tx.transactionId) }
+
+        let canonicalProduct = Self.canonicalUnlimitedProductId(tx.productId)
         let accountMatches = matchesCurrentAccount(tx.appAccountToken)
+        let isAllowedProduct = ImmersionQuotaPolicy.allowedUnlimitedProductIds.contains(canonicalProduct)
         let candidateJws = OfflineSignedJwsEntitlement(
             signatureVerified: tx.signatureVerified,
-            productId: tx.productId,
+            productId: canonicalProduct,
             accountMatchesCurrentUser: accountMatches,
             expiresAtMs: tx.expiresAtMs,
             revokedAtMs: tx.revokedAtMs
         )
 
         if tx.revokedAtMs != nil {
-            entitlementCache.offlineSignedJws = candidateJws
-            entitlementCache.backendExplicitlyRevoked = true
-            entitlementCache.backendTier = .free
-            entitlementCache.pendingSyncJws = nil
-            entitlementCache.pendingSyncTransactionId = nil
-            persistState()
-            entitlementRevision += 1
-            if await syncAppleJwsToBackend(jws: tx.jwsRepresentation) == .synced {
-                await tx.finishAction()
+            guard tx.signatureVerified, accountMatches, isAllowedProduct else {
+                return false
             }
-            return false
+            return await applyVerifiedRevocation(tx, candidateJws: candidateJws)
         }
 
         let probeContext = EntitlementEvaluationContext(
@@ -736,12 +898,24 @@ import VipiCore
             effectiveNowMs: effectiveNowMs
         )
         guard resolution.hasUnlimitedImmersion else {
-            checkoutError = Self.denialCopy(for: resolution.reason)
+            if closeCheckoutOnUnlock || checkoutPresented {
+                checkoutError = Self.denialCopy(for: resolution.reason)
+            }
             return false
         }
 
-        // Immediately unlock locally via verified StoreKit 2 JWS and drain paused backlog (<30s UX).
+        if tx.appAccountToken == nil, transport != nil, !isGuestAccount {
+            return await syncUnattributedTransactionServerFirst(
+                tx,
+                candidateJws: candidateJws,
+                visiblePausedItemIds: visiblePausedItemIds,
+                closeCheckoutOnUnlock: closeCheckoutOnUnlock
+            )
+        }
+
+        // Immediately unlock locally via verified attributed StoreKit 2 JWS and drain paused backlog (<30s UX).
         let preUnlockRingState = ringState
+        inFlightReservations.removeAll()
         entitlementCache.offlineSignedJws = candidateJws
         entitlementCache.backendExplicitlyRevoked = false
         entitlementCache.pendingSyncJws = tx.jwsRepresentation
@@ -758,8 +932,10 @@ import VipiCore
 
         switch await syncAppleJwsToBackend(jws: tx.jwsRepresentation) {
         case .synced:
+            entitlementCache.lastSyncedTransactionId = tx.transactionId
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
+            clearHardRejectedTransactionId(tx.transactionId)
             persistState()
             if let finish = pendingFinishActions.removeValue(forKey: tx.transactionId) {
                 await finish()
@@ -777,12 +953,81 @@ import VipiCore
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
             pendingFinishActions.removeValue(forKey: tx.transactionId)
+            recordHardRejectedTransactionId(tx.transactionId)
             persistState()
             stateRevision += 1
             entitlementRevision += 1
             checkoutError = String(
                 localized: "This App Store purchase belongs to a different Vipi account or couldn’t be confirmed."
             )
+            return false
+        }
+    }
+
+    private func applyVerifiedRevocation(
+        _ tx: StoreKitVerifiedTransaction,
+        candidateJws: OfflineSignedJwsEntitlement
+    ) async -> Bool {
+        entitlementCache.offlineSignedJws = candidateJws
+        entitlementCache.backendExplicitlyRevoked = true
+        entitlementCache.backendTier = .free
+        entitlementCache.lastSyncedTransactionId = nil
+        entitlementCache.pendingSyncJws = nil
+        entitlementCache.pendingSyncTransactionId = nil
+        persistState()
+        entitlementRevision += 1
+        if await syncAppleJwsToBackend(jws: tx.jwsRepresentation) == .synced {
+            await tx.finishAction()
+        }
+        return false
+    }
+
+    private func syncUnattributedTransactionServerFirst(
+        _ tx: StoreKitVerifiedTransaction,
+        candidateJws: OfflineSignedJwsEntitlement,
+        visiblePausedItemIds: [String],
+        closeCheckoutOnUnlock: Bool
+    ) async -> Bool {
+        switch await syncAppleJwsToBackend(jws: tx.jwsRepresentation) {
+        case .synced:
+            inFlightReservations.removeAll()
+            entitlementCache.offlineSignedJws = candidateJws
+            entitlementCache.lastSyncedTransactionId = tx.transactionId
+            entitlementCache.pendingSyncJws = nil
+            entitlementCache.pendingSyncTransactionId = nil
+            clearHardRejectedTransactionId(tx.transactionId)
+            persistState()
+            _ = triggerUnlockAndDrain(visiblePausedItemIds: visiblePausedItemIds)
+            if closeCheckoutOnUnlock {
+                checkoutPresented = false
+                checkoutOpenedFromPauseWave = false
+            }
+            await tx.finishAction()
+            return true
+        case .transientOutage:
+            inFlightReservations.removeAll()
+            entitlementCache.offlineSignedJws = candidateJws
+            entitlementCache.backendExplicitlyRevoked = false
+            entitlementCache.pendingSyncJws = tx.jwsRepresentation
+            entitlementCache.pendingSyncTransactionId = tx.transactionId
+            pendingFinishActions[tx.transactionId] = tx.finishAction
+            isBackendReachable = false
+            persistState()
+            entitlementRevision += 1
+            _ = triggerUnlockAndDrain(visiblePausedItemIds: visiblePausedItemIds)
+            if closeCheckoutOnUnlock {
+                checkoutPresented = false
+                checkoutOpenedFromPauseWave = false
+            }
+            return true
+        case .hardRejected:
+            recordHardRejectedTransactionId(tx.transactionId)
+            persistState()
+            if closeCheckoutOnUnlock || checkoutPresented {
+                checkoutError = String(
+                    localized: "This App Store purchase belongs to a different Vipi account or couldn’t be confirmed."
+                )
+            }
             return false
         }
     }
@@ -810,6 +1055,9 @@ import VipiCore
         } catch is CancellationError {
             return .transientOutage
         } catch {
+            if VipiErrorCopy.isBillingPurchaseSyncConflict(error) {
+                return await reconcileAfterSyncConflict(transport: transport)
+            }
             if VipiErrorCopy.isHardBillingPurchaseRejection(error) {
                 return .hardRejected
             }
@@ -817,25 +1065,52 @@ import VipiCore
         }
     }
 
-    private func retryPendingServerSync(jws: String) async {
+    private func reconcileAfterSyncConflict(transport: any ChatTransport) async -> BackendSyncStatus {
+        do {
+            let snapshot: EntitlementSnapshotPayload = try await transport.request("GET", "/v1/entitlements")
+            isBackendReachable = true
+            let resolved = snapshot.resolve(nowMs: nowProvider())
+            applyBackendSnapshot(snapshot)
+            if resolved.tier.grantsUnlimitedImmersion && !resolved.explicitlyRevoked {
+                return .synced
+            }
+            return .hardRejected
+        } catch is CancellationError {
+            return .transientOutage
+        } catch {
+            return VipiErrorCopy.isTransientBillingOutage(error) ? .transientOutage : .hardRejected
+        }
+    }
+
+    @discardableResult
+    private func retryPendingServerSync(jws: String) async -> Bool {
         let status = await syncAppleJwsToBackend(jws: jws)
         switch status {
         case .synced:
             let txId = entitlementCache.pendingSyncTransactionId
+            if let txId {
+                entitlementCache.lastSyncedTransactionId = txId
+                clearHardRejectedTransactionId(txId)
+            }
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
             persistState()
             if let txId, let finish = pendingFinishActions.removeValue(forKey: txId) {
                 await finish()
             }
+            return true
         case .hardRejected:
+            if let txId = entitlementCache.pendingSyncTransactionId {
+                recordHardRejectedTransactionId(txId)
+            }
             entitlementCache.offlineSignedJws = nil
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
             persistState()
             entitlementRevision += 1
+            return false
         case .transientOutage:
-            break
+            return false
         }
     }
 
@@ -858,8 +1133,9 @@ import VipiCore
         if let token = resolved.appAccountToken {
             entitlementCache.appAccountToken = token
         }
-        if resolved.explicitlyRevoked {
+        if resolved.explicitlyRevoked && entitlementCache.pendingSyncJws == nil {
             entitlementCache.offlineSignedJws = nil
+            entitlementCache.lastSyncedTransactionId = nil
         }
         persistState()
         entitlementRevision += 1

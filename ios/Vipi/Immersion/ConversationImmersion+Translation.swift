@@ -396,6 +396,7 @@ extension ConversationImmersion {
             case .failed(let phase): return fail(phase, calls: 0)
             case .paused, .aborted: return nil
             }
+            defer { quotaReleasePendingImmersion(for: identity) }
             var providerCalls = 0
             do {
                 providerCalls += 1
@@ -458,6 +459,7 @@ extension ConversationImmersion {
         {
             return nil
         }
+        defer { quotaReleasePendingImmersion(for: identity) }
         var providerCalls = 0
         var practice = ""
         var meaning = ""
@@ -676,17 +678,13 @@ extension ConversationImmersion {
                 unknown,
                 messageID: identity.messageID,
                 spacedBoosts: spacedCandidateBoosts(source: input, target: pair.target))
-            switch await checkShallowDirectionAndQuota(
-                identity: identity, input: input, hasTokens: !tokens.isEmpty,
-                hasUnknownCandidates: !candidates.isEmpty, isRestoredHistory: isRestored, active: active)
-            {
-            case .proceed: break
-            case .failed(let phase):
-                phases[identity] = phase
-                touchResident(identity)
-                return nil
-            case .paused, .aborted: return nil
-            }
+            guard
+                await applyShallowDirectionAndQuota(
+                    identity: identity, input: input, hasTokens: !tokens.isEmpty,
+                    hasKnownWords: !known.isEmpty, hasUnknownCandidates: !candidates.isEmpty,
+                    isRestoredHistory: isRestored, active: active)
+            else { return nil }
+            defer { quotaReleasePendingImmersion(for: identity) }
             var introduced: IntroducedWord?
             switch try await selectAttestedNativeWord(
                 identity: identity, input: input, distinctTokenCount: distinctTokenCount,

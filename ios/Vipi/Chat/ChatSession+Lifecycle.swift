@@ -416,10 +416,12 @@ extension ChatSession {
         persistPendingChatFeaturesIfNeeded()
         reconcileTimezoneTravelIfNeeded()
         reconcileDueDeferredAlerts()
-        if !closed && ready && !isGuestAccount, let quota = immersionQuota {
+        if !closed, let quota = immersionQuota {
             quota.flushPendingVaultPersistIfNeeded()
-            Task { @MainActor [weak quota] in
-                await quota?.refreshEntitlements()
+            if ready, !isGuestAccount {
+                Task { @MainActor [weak quota] in
+                    await quota?.refreshEntitlements()
+                }
             }
         }
     }
@@ -958,6 +960,10 @@ extension ChatSession {
             }
             if cancelImmediately { timeoutTask.cancel() }
         }
+    }
+
+    func wipeImmersionQuotaForSignOut() {
+        _ = immersionQuota?.wipeForErasure(trigger: .signOut, vault: vault)
     }
 
     func close() throws {

@@ -196,7 +196,9 @@ enum HistoryBackupStore {
                         let value = try JSONDecoder().decode(ChatProfile.self, from: data)
                         return HistoryBackupPeer(id: peerID, username: value.username, displayName: value.display_name)
                     }
-                    if let data = try vault.get("imported-peer", id) {
+                    if !isExcludedLocalOnlyVaultRecord(kind: "imported-peer", key: id),
+                        let data = try vault.get("imported-peer", id)
+                    {
                         return try JSONDecoder().decode(HistoryBackupPeer.self, from: data)
                     }
                     return HistoryBackupPeer(id: peerID, username: nil, displayName: nil)

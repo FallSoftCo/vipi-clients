@@ -479,13 +479,23 @@ import os
     func requestUnlockCheckout() {
         guard let quota = activeQuotaCoordinator else { return }
         let pageId = quota.browserPageItemId(for: currentURL)
-        _ = quota.preCheckBeforeTranslation(
+        let decision = quota.preCheckBeforeTranslation(
             event: .browserPageImmersion,
             itemId: pageId,
             isExplicitUserIntent: true,
             bypassPauseWaveSuppression: true,
             hostTarget: .browser
         )
+        switch decision.outcome {
+        case .allowAndCount, .allowAlreadyCounted, .allowUnlimitedEntitled:
+            if isQuotaPaused {
+                resumeAfterQuotaUnlock()
+            } else {
+                quota.releasePendingImmersion(itemId: pageId)
+            }
+        case .silentPause, .openPrefetchedCheckout, .allowFreeExempt, .honestModelOrFailureNotice:
+            break
+        }
     }
 
     private func resumeAfterQuotaUnlock() {

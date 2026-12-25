@@ -291,6 +291,7 @@ struct ConnectedChatRoot: View {
         let active = chat
         chat = nil
         PushNotifications.shared.detach()
+        active?.wipeImmersionQuotaForSignOut()
         try active?.close()
     }
 
@@ -918,6 +919,7 @@ struct ProfileSetupView: View {
             appState.invitationUsername = nil
             appState.pendingNotificationPreviews = nil
             appState.invitations.cancel()
+            sessionToClose.wipeImmersionQuotaForSignOut()
             try? sessionToClose.close()
             ConnectedChatRoot.recoverOpenFailureSignOut(authentication: auth)
         }

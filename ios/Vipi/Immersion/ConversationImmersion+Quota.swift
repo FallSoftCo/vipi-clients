@@ -86,7 +86,8 @@ extension ConversationImmersion {
         let decision = coordinator.preCheckBeforeTranslation(
             event: event,
             itemId: identity.messageID,
-            isExplicitUserIntent: false
+            isExplicitUserIntent: false,
+            hostTarget: checkoutHostTarget
         )
         if decision.outcome == .silentPause || decision.outcome == .openPrefetchedCheckout {
             phases[identity] = .quotaPaused
@@ -94,7 +95,27 @@ extension ConversationImmersion {
             revision += 1
             return false
         }
+        if decision.outcome == .allowAndCount {
+            quotaReservedMessageIDs.insert(identity.messageID)
+        }
         return true
+    }
+
+    /// Releases an unconsumed in-flight slot reservation when translation fails, cancels, or abstains.
+    func quotaReleasePendingImmersion(for identity: ImmersionRequestIdentity) {
+        quotaExemptExistingMessageIDs.remove(identity.messageID)
+        if quotaReservedMessageIDs.remove(identity.messageID) != nil {
+            quotaCoordinator?.releasePendingImmersion(itemId: identity.messageID)
+        }
+    }
+
+    func releaseAllPendingQuotaReservations() {
+        guard !quotaReservedMessageIDs.isEmpty else { return }
+        let ids = quotaReservedMessageIDs
+        quotaReservedMessageIDs.removeAll()
+        for id in ids {
+            quotaCoordinator?.releasePendingImmersion(itemId: id)
+        }
     }
 
     /// Commits `+1` unique immersion strictly AFTER on-device translation succeeds.
@@ -103,11 +124,15 @@ extension ConversationImmersion {
         isRestoredHistory: Bool = false,
         isAlreadyTargetLanguage: Bool = false
     ) {
+        quotaReservedMessageIDs.remove(identity.messageID)
         if quotaExemptExistingMessageIDs.remove(identity.messageID) != nil {
             return
         }
         guard let coordinator = quotaCoordinator else { return }
-        guard !isRestoredHistory, !isAlreadyTargetLanguage else { return }
+        guard !isRestoredHistory, !isAlreadyTargetLanguage else {
+            coordinator.releasePendingImmersion(itemId: identity.messageID)
+            return
+        }
         let event = Self.chatQuotaEvent(for: identity.messageID)
         _ = coordinator.commitSuccessfulImmersion(event: event, itemId: identity.messageID)
     }
@@ -119,7 +144,8 @@ extension ConversationImmersion {
         guard !closed, let coordinator = quotaCoordinator else { return }
         let decision = coordinator.evaluateExplicitPausedTap(
             itemId: identity.messageID,
-            bypassPauseWaveSuppression: bypassSuppression
+            bypassPauseWaveSuppression: bypassSuppression,
+            hostTarget: checkoutHostTarget
         )
         switch decision.outcome {
         case .allowAndCount, .allowAlreadyCounted, .allowUnlimitedEntitled:
@@ -204,16 +230,18 @@ extension ConversationImmersion {
     }
 
     /// Verifies offline model availability for Shallow mode before pausing for quota, ensuring
-    /// undownloaded language packs show missing-model prompts rather than quota pause.
+    /// undownloaded language packs show missing-model prompts rather than quota pause and
+    /// zero-candidate messages (e.g. function words with no known words) never falsely pause.
     func checkShallowDirectionAndQuota(
         identity: ImmersionRequestIdentity,
         input: String,
         hasTokens: Bool,
+        hasKnownWords: Bool,
         hasUnknownCandidates: Bool,
         isRestoredHistory: Bool,
         active: UUID
     ) async -> DirectionGateResult {
-        guard hasTokens else { return .proceed }
+        guard hasTokens, hasKnownWords || hasUnknownCandidates else { return .proceed }
         if hasUnknownCandidates {
             let direction = TranslationPair(source: input, target: pair.target)
             requiredPairs[identity] = direction
@@ -231,6 +259,31 @@ extension ConversationImmersion {
             return .paused
         }
         return .proceed
+    }
+
+    func applyShallowDirectionAndQuota(
+        identity: ImmersionRequestIdentity,
+        input: String,
+        hasTokens: Bool,
+        hasKnownWords: Bool,
+        hasUnknownCandidates: Bool,
+        isRestoredHistory: Bool,
+        active: UUID
+    ) async -> Bool {
+        switch await checkShallowDirectionAndQuota(
+            identity: identity, input: input, hasTokens: hasTokens,
+            hasKnownWords: hasKnownWords, hasUnknownCandidates: hasUnknownCandidates,
+            isRestoredHistory: isRestoredHistory, active: active)
+        {
+        case .proceed:
+            return true
+        case .failed(let phase):
+            phases[identity] = phase
+            touchResident(identity)
+            return false
+        case .paused, .aborted:
+            return false
+        }
     }
 
     func finishFullMessageCommit(

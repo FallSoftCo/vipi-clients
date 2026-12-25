@@ -204,7 +204,7 @@ struct PhotoTextOverlayView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { controller.isActive && controller.isSheetPresented },
+                get: { controller.isActive && controller.isSheetPresented && !controller.isQuotaPaused },
                 set: { controller.isSheetPresented = $0 }
             )
         ) {

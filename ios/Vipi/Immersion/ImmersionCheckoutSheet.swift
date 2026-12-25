@@ -13,6 +13,7 @@ struct ImmersionCheckoutSheet: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedDetent: PresentationDetent = .large
 
     private static let termsURL = URL(string: "https://mambovipi.app/terms.html")!
     private static let privacyURL = URL(string: "https://mambovipi.app/privacy.html")!
@@ -44,7 +45,7 @@ struct ImmersionCheckoutSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(VipiDesign.canvas)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .task {
             if coordinator.prefetchedProduct == nil {
@@ -141,8 +142,12 @@ struct ImmersionCheckoutSheet: View {
                 }
                 if let product {
                     Text("Unlock for \(product.displayPrice)/year")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("Unlock unlimited immersion")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .font(.headline)
@@ -168,6 +173,17 @@ struct ImmersionCheckoutSheet: View {
                 footerButtons
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 16) {
+                    restorePurchasesFooterButton
+                    notNowFooterButton
+                }
+                HStack(spacing: 16) {
+                    termsFooterButton
+                    privacyFooterButton
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
                 footerButtons
             }
@@ -178,6 +194,13 @@ struct ImmersionCheckoutSheet: View {
     }
 
     @ViewBuilder private var footerButtons: some View {
+        restorePurchasesFooterButton
+        termsFooterButton
+        privacyFooterButton
+        notNowFooterButton
+    }
+
+    private var restorePurchasesFooterButton: some View {
         Button {
             let visible = visiblePausedItemIds()
             Task {
@@ -194,7 +217,9 @@ struct ImmersionCheckoutSheet: View {
         .buttonStyle(.plain)
         .disabled(busy)
         .accessibilityIdentifier("immersion-checkout-restore")
+    }
 
+    private var termsFooterButton: some View {
         Button {
             openURL(Self.termsURL)
         } label: {
@@ -204,7 +229,9 @@ struct ImmersionCheckoutSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("immersion-checkout-terms")
+    }
 
+    private var privacyFooterButton: some View {
         Button {
             openURL(Self.privacyURL)
         } label: {
@@ -214,7 +241,9 @@ struct ImmersionCheckoutSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("immersion-checkout-privacy")
+    }
 
+    private var notNowFooterButton: some View {
         Button {
             coordinator.dismissCheckout()
             dismiss()

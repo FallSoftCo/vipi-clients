@@ -148,7 +148,9 @@ struct ChatMessageArrival {
     @ObservationIgnored weak var cacheVault: MessageVault?
     @ObservationIgnored weak var quotaCoordinator: ImmersionQuotaCoordinator?
     @ObservationIgnored var quotaUnlockObserverID: UUID?
+    @ObservationIgnored var checkoutHostTarget: ImmersionQuotaCoordinator.CheckoutHostTarget = .root
     @ObservationIgnored var quotaExemptExistingMessageIDs = Set<String>()
+    @ObservationIgnored var quotaReservedMessageIDs = Set<String>()
     @ObservationIgnored var cacheWriter = ImmersionCacheWriter()
     @ObservationIgnored var cacheWriteTail: (id: UUID, task: Task<Void, Never>)?
 
@@ -544,6 +546,7 @@ struct ChatMessageArrival {
 
     func close() {
         Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
+        releaseAllPendingQuotaReservations()
         detachQuotaCoordinator()
         quotaExemptExistingMessageIDs.removeAll()
         cacheWriter.invalidate()

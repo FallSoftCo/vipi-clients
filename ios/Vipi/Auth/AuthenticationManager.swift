@@ -788,6 +788,7 @@ import WorkOS
             if let chat, !chat.closed {
                 PushNotifications.shared.detachIfMatching(chat)
                 PushKitBridge.shared.detachIfMatching(chat)
+                chat.wipeImmersionQuotaForSignOut()
                 try? chat.close()
             }
             if !wasBusy { busy = false }
@@ -796,6 +797,7 @@ import WorkOS
         PushNotifications.shared.detach(forcePushKitDetach: true)
         PushNotifications.shared.clearInboxPresentation()
         if let chat, !chat.closed {
+            chat.wipeImmersionQuotaForSignOut()
             try? chat.close()
         }
         signOutLocally()
