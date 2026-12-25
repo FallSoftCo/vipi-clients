@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 7,
+  "studio_crafted_count": 8,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -106,6 +106,7 @@
       "parentId": "us/vermont",
       "baseBiome": "rural_countryside",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Interlocking quilted farmland & golden-wheat hills, curving country dirt lane with wildflower grass median, split-rail fence, rolled hay bales, autumn maple foliage & windmill"
     },
     {

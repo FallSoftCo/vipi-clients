@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render008Stowe() {
+        renderNamed(
+            id = "us/vermont/stowe",
+            outName = "biome_008_stowe_master_proof.png",
+            title = "008 · USA · Vermont · Stowe",
+            friendsSpec =
+                "highland_cow:0.24:44:64:true,red_fox:0.55:44:62:true,barn_owl:0.84:42:60:false",
+            cropsSpec =
+                "gh:940:10:640:540:Crop A · Stowe Church Steeple,twi:20:140:640:520:Crop B · Red Barn & Silo,gh:1500:140:680:520:Crop C · Sugarhouse & Maples,twi:460:320:820:420:Crop D · Dirt Lane & Hay Bales",
+        )
+    }
+
+    @Test
     fun render007Manly() {
         renderNamed(
             id = "au/sydney/manly/beachfront",
