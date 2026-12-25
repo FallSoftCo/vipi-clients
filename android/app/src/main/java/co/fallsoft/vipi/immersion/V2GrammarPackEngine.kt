@@ -195,6 +195,16 @@ internal abstract class V2GrammarPackEngine(
         )
     }
 
+    protected fun queryLexWave5(norm: String): List<GrammarLexRow> =
+        support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY freq_rank ASC, rowid ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "w5:$lang:$norm",
+        )
+
     protected fun queryInflByFreq(norm: String, limit: Int = 18): List<GrammarInflRow> {
         if (!hasWordFreqTable) return queryInfl(norm, limit = limit)
         val effLimit = if (limit >= 18) 18 else 16

@@ -1,0 +1,864 @@
+{
+  "schema": "vipi-latvian-grammar-vectors-v1",
+  "language": "lv",
+  "vectors": [
+    {
+      "name": "lv_7cases_macron_loc_vocative",
+      "input": "Sveiks, Jāni! Es dzīvoju Rīgā un vakarā būšu mājās.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Sveiks",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "sveiks",
+          "pos": "intj",
+          "short_gloss": "hi! (to m.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "Jāni",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "Jānis",
+          "pos": "propn",
+          "short_gloss": "a male given name of v",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "Es",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "es",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dzīvoju",
+          "start_utf16": 17,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "dzīvot",
+          "pos": "verb",
+          "short_gloss": "live",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Rīgā",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "Rīga",
+          "pos": "propn",
+          "short_gloss": "Riga",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "un",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vakarā",
+          "start_utf16": 33,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "vakarā",
+          "pos": "adv",
+          "short_gloss": "in the evening",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "būšu",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "būt",
+          "pos": "aux",
+          "short_gloss": "I will be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mājās",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "māja",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 50,
+          "end_utf16": 51
+        }
+      ]
+    },
+    {
+      "name": "lv_debitive_mood_ja_prefix",
+      "input": "Man tagad jāiet uz staciju, jānopērk biļete un rīt jābūt darbā.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "debitive_mood",
+        "debitive_mood",
+        "debitive_mood"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Man",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "es",
+          "pos": "pron",
+          "short_gloss": "to me / I (have/must)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tagad",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "tagad",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jāiet",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "iet",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "uz",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "uz",
+          "pos": "prep",
+          "short_gloss": "to / onto (+ acc. sg. / dat. pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "staciju",
+          "start_utf16": 19,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "stacija",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "jānopērk",
+          "start_utf16": 28,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "nopirkt",
+          "pos": "verb",
+          "short_gloss": "must buy",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "biļete",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "biļete",
+          "pos": "noun",
+          "short_gloss": "ticket",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 44,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "un",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rīt",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "rīt",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jābūt",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "būt",
+          "pos": "aux",
+          "short_gloss": "must be (debitive!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "darbā",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "darbs",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "lv_plural_prep_dative_def_adj",
+      "input": "Mans labais draugs iet uz kafejnīcu ar labiem draugiem bez problēmām.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "plural_prep_dative",
+        "plural_prep_dative"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mans",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "mans",
+          "pos": "det",
+          "short_gloss": "my (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "labais",
+          "start_utf16": 5,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "labais",
+          "pos": "adj",
+          "short_gloss": "labais",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "draugs",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "draugs",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "iet",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "iet",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "uz",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "uz",
+          "pos": "prep",
+          "short_gloss": "to / onto (+ acc. sg. / dat. pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kafejnīcu",
+          "start_utf16": 26,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "kafejnīca",
+          "pos": "noun",
+          "short_gloss": "coffeehouse",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ar",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ar",
+          "pos": "prep",
+          "short_gloss": "with / by (+ acc. sg. / dat. pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "labiem",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "labs",
+          "pos": "adj",
+          "short_gloss": "good  following accept",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "draugiem",
+          "start_utf16": 46,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "draugs",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bez",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "bez",
+          "pos": "prep",
+          "short_gloss": "without (+ gen. sg. / dat. pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "problēmām",
+          "start_utf16": 59,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "problēma",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "lv_reflexive_ies_neg_nav_genitive",
+      "input": "Neuztraucies, man šodien nav laika, bet tiekamies rīt pilsētā!",
+      "register_status": "standard",
+      "phrases": [
+        "lv:phr:tiekamies_rit"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Neuztraucies",
+          "start_utf16": 0,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "Neuztraucies",
+          "pos": "propn",
+          "short_gloss": "Neuztraucies",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "man",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "es",
+          "pos": "pron",
+          "short_gloss": "to me / I (have/must)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "šodien",
+          "start_utf16": 18,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "šodien",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nav",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "būt",
+          "pos": "aux",
+          "short_gloss": "is not / doesn’t have (+ gen.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "laika",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "laiks",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "bet",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "bet",
+          "pos": "conj",
+          "short_gloss": "but / however",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tiekamies",
+          "start_utf16": 40,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "tikties",
+          "pos": "verb",
+          "short_gloss": "arrive at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rīt",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "rīt",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pilsētā",
+          "start_utf16": 54,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "pilsēta",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 61,
+          "end_utf16": 62
+        }
+      ]
+    },
+    {
+      "name": "lv_quotative_ot_conditional_tu",
+      "input": "Es gribētu tasi kafijas, un viņš jau esot ceļā no mājām.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "quotative_mood",
+        "plural_prep_dative"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Es",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "es",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gribētu",
+          "start_utf16": 3,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "gribēt",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tasi",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "tase",
+          "pos": "noun",
+          "short_gloss": "cup",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kafijas",
+          "start_utf16": 16,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "kafija",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "un",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "un",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "viņš",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "viņš",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jau",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "jau",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "esot",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "būt",
+          "pos": "aux",
+          "short_gloss": "reportedly is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ceļā",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "ceļš",
+          "pos": "noun",
+          "short_gloss": "road",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "no",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "no",
+          "pos": "prep",
+          "short_gloss": "from (+ gen. sg. / dat. pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mājām",
+          "start_utf16": 50,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "māja",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    },
+    {
+      "name": "lv_spoken_chat_slang_url",
+      "input": "Čau, kā tev iet? Nu tiešām forši, protams skaidrs, labi paldies! https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "lv:phr:ka_iet"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Čau",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "čau",
+          "pos": "intj",
+          "short_gloss": "hi! / bye! (casual)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "kā",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "kā",
+          "pos": "adv",
+          "short_gloss": "how / like / as",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tev",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "tu",
+          "pos": "pron",
+          "short_gloss": "to you / you (have/must)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "iet",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "iet",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "Nu",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "nu",
+          "pos": "part",
+          "short_gloss": "well… / come on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tiešām",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "tiešām",
+          "pos": "adv",
+          "short_gloss": "really / truly",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "forši",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "forši",
+          "pos": "adv",
+          "short_gloss": "cool! / nicely (colloq.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "protams",
+          "start_utf16": 34,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "protams",
+          "pos": "adv",
+          "short_gloss": "of course!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "skaidrs",
+          "start_utf16": 42,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "skaidrs",
+          "pos": "adj",
+          "short_gloss": "clear / got it!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 49,
+          "end_utf16": 50
+        },
+        {
+          "kind": "word",
+          "raw": "labi",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "labi",
+          "pos": "adv",
+          "short_gloss": "well / okay!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "paldies",
+          "start_utf16": 56,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "paldies",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 63,
+          "end_utf16": 64
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 65,
+          "end_utf16": 86
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 87,
+          "end_utf16": 89
+        }
+      ]
+    }
+  ]
+}

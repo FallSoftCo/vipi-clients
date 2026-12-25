@@ -1,9 +1,9 @@
 import Foundation
 
-/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 26 flagship
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 39 flagship
 /// languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el,
-/// cs, ro, ca, da, nb`). Each open SQLite handle is strictly isolated inside this actor with
-/// deterministic cleanup on close/deinit.
+/// cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw`). Each open SQLite
+/// handle is strictly isolated inside this actor with deterministic cleanup on close/deinit.
 public actor GrammarEngine {
     public static let shared = GrammarEngine()
 
@@ -207,25 +207,39 @@ public actor GrammarEngine {
         }
     }
 
+    private static let v2Factories: [GrammarLanguage: @Sendable (GrammarV2PackStore) -> any V2GrammarAnalyzing] = [
+        .en: EnGrammarAnalyzer.init,
+        .it: ItGrammarAnalyzer.init,
+        .he: HeGrammarAnalyzer.init,
+        .fa: FaGrammarAnalyzer.init,
+        .hi: HiGrammarAnalyzer.init,
+        .ur: UrGrammarAnalyzer.init,
+        .nl: NlGrammarAnalyzer.init,
+        .pl: PlGrammarAnalyzer.init,
+        .uk: UkGrammarAnalyzer.init,
+        .sv: SvGrammarAnalyzer.init,
+        .el: ElGrammarAnalyzer.init,
+        .cs: CsGrammarAnalyzer.init,
+        .ro: RoGrammarAnalyzer.init,
+        .ca: CaGrammarAnalyzer.init,
+        .da: DaGrammarAnalyzer.init,
+        .nb: NbGrammarAnalyzer.init,
+        .sk: SkGrammarAnalyzer.init,
+        .hr: HrGrammarAnalyzer.init,
+        .sr: SrGrammarAnalyzer.init,
+        .bg: BgGrammarAnalyzer.init,
+        .sl: SlGrammarAnalyzer.init,
+        .`is`: IsGrammarAnalyzer.init,
+        .sq: SqGrammarAnalyzer.init,
+        .fi: FiGrammarAnalyzer.init,
+        .hu: HuGrammarAnalyzer.init,
+        .et: EtGrammarAnalyzer.init,
+        .lt: LtGrammarAnalyzer.init,
+        .lv: LvGrammarAnalyzer.init,
+        .sw: SwGrammarAnalyzer.init
+    ]
+
     private static func makeV2Analyzer(lang: GrammarLanguage, store: GrammarV2PackStore) -> (any V2GrammarAnalyzing)? {
-        switch lang {
-        case .en: EnGrammarAnalyzer(store: store)
-        case .it: ItGrammarAnalyzer(store: store)
-        case .he: HeGrammarAnalyzer(store: store)
-        case .fa: FaGrammarAnalyzer(store: store)
-        case .hi: HiGrammarAnalyzer(store: store)
-        case .ur: UrGrammarAnalyzer(store: store)
-        case .nl: NlGrammarAnalyzer(store: store)
-        case .pl: PlGrammarAnalyzer(store: store)
-        case .uk: UkGrammarAnalyzer(store: store)
-        case .sv: SvGrammarAnalyzer(store: store)
-        case .el: ElGrammarAnalyzer(store: store)
-        case .cs: CsGrammarAnalyzer(store: store)
-        case .ro: RoGrammarAnalyzer(store: store)
-        case .ca: CaGrammarAnalyzer(store: store)
-        case .da: DaGrammarAnalyzer(store: store)
-        case .nb: NbGrammarAnalyzer(store: store)
-        default: nil
-        }
+        v2Factories[lang]?(store)
     }
 }

@@ -39,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllTwentySixFlagshipPacks() {
+    fun bundledCatalogContainsAllThirtyNineFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(26, catalog.packs.size)
+        assertEquals(39, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -163,6 +163,19 @@ class GrammarHardwareDeviceTest {
                 "ca",
                 "da",
                 "nb",
+                "sk",
+                "hr",
+                "sr",
+                "bg",
+                "sl",
+                "is",
+                "sq",
+                "fi",
+                "hu",
+                "et",
+                "lt",
+                "lv",
+                "sw",
             )
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val vectorFileName =
@@ -186,6 +199,12 @@ class GrammarHardwareDeviceTest {
                     "ca" -> "grammar/catalan-grammar-vectors-v1.json"
                     "da" -> "grammar/danish-grammar-vectors-v1.json"
                     "nb" -> "grammar/norwegian-grammar-vectors-v1.json"
+                    "fi" -> "grammar/finnish-grammar-vectors-v1.json"
+                    "hu" -> "grammar/hungarian-grammar-vectors-v1.json"
+                    "et" -> "grammar/estonian-grammar-vectors-v1.json"
+                    "lt" -> "grammar/lithuanian-grammar-vectors-v1.json"
+                    "lv" -> "grammar/latvian-grammar-vectors-v1.json"
+                    "sw" -> "grammar/swahili-grammar-vectors-v1.json"
                     else -> "grammar/$lang-grammar-vectors-v1.json"
                 }
             val file =
@@ -311,14 +330,19 @@ class GrammarHardwareDeviceTest {
             }
         }
         val totalManifestVectors =
-            169 // 104 Wave 1-3 + 65 Wave 4 (7 each nl/pl/uk/sv/el + 6 each cs/ro/ca/da/nb)
+            240 // 104 Wave 1-3 + 65 Wave 4 + 71 Wave 4C/5 (5x7 Wave 4C + 6x6 Wave 5)
         val sevenVectorLangs = setOf("en", "it", "nl", "pl", "uk", "sv", "el")
+        val fiveVectorLangs = setOf("sk", "hr", "sr", "bg", "sl", "is", "sq")
         val skippedVectorCount = skippedPreUploadLangs.sumOf {
-            if (it in sevenVectorLangs) 7 else 6
+            when (it) {
+                in sevenVectorLangs -> 7
+                in fiveVectorLangs -> 5
+                else -> 6
+            }
         }
         val expectedLiveVectors = totalManifestVectors - skippedVectorCount
         assertTrue(
-            "Expected skipped pre-upload packs to be subset of Wave 2-4, got $skippedPreUploadLangs",
+            "Expected skipped pre-upload packs to be subset of Wave 2-5, got $skippedPreUploadLangs",
             preUploadEligible.containsAll(skippedPreUploadLangs),
         )
         assertEquals(

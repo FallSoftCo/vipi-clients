@@ -17,36 +17,48 @@ struct GrammarSheetTarget: Identifiable, Equatable {
 }
 
 /// Language-aware resolver ensuring chat actions and `ShareTranslateGrammarSheet` detect which
-/// of the 26 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh,
-/// nl, pl, uk, sv, el, cs, ro, ca, da, nb`) matches the text or its translated practice output
-/// instead of failing silently when `targetLanguage` is unsupported (e.g. `"fi"`).
+/// of the 39 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh,
+/// nl, pl, uk, sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw`)
+/// matches the text or its translated practice output instead of failing silently when
+/// `targetLanguage` is unsupported (e.g. `"vi"`).
 enum GrammarLanguageDetector {
-    private static let nonRussianUkrainianCyrillicCodes: Set<String> = ["bg", "sr", "be", "mk"]
+    private static let unsupportedCyrillicCodes: Set<String> = ["be", "mk"]
     private static let unsupportedArabicScriptCodes: Set<String> = ["ug", "ps", "ckb"]
     private static let nonHindiDevanagariCodes: Set<String> = ["mr", "ne", "sa"]
     private static let nonHebrewScriptCodes: Set<String> = ["yi"]
     private static let ukrainianDistinctChars = Set("єЄіІїЇґҐ")
+    private static let serbianDistinctChars = Set("ђЂјЈљЉњЊћЋџЏ")
     private static let russianDistinctChars = Set("ёЁъЪыЫэЭ")
+    private static let russianOnlyDistinctChars = Set("ёЁыЫэЭ")
     private static let urduDistinctChars = Set(
         "\u{0679}\u{0688}\u{0691}\u{06BA}\u{06D2}\u{06BE}\u{06C1}\u{06C2}\u{06C3}\u{06D4}")
     private static let persianDistinctChars = Set("\u{067E}\u{0686}\u{0698}\u{06AF}\u{06A9}\u{06CC}")
     private static let arabicDistinctChars = Set("\u{0629}\u{0649}")
-    private static let romanianDistinctChars = Set("șȘțȚăĂţŢ")
-    private static let turkishUniqueChars = Set("ğĞıİ")
-    private static let polishDistinctChars = Set("łŁąĄęĘśŚźŹżŻ")
-    private static let czechDistinctChars = Set("řŘěĚůŮ")
-    private static let spanishDistinctChars = Set("¿¡ñÑ")
-    private static let portugueseDistinctChars = Set("ãÃõÕ")
-    private static let frenchDistinctChars = Set("œŒ")
+    private static let latinHintRules: [(chars: Set<Character>, lang: GrammarLanguage)] = [
+        (Set("þÞðÐ"), .`is`),
+        (Set("őŐűŰ"), .hu),
+        (Set("ėĖįĮųŲ"), .lt),
+        (Set("āĀēĒīĪģĢķĶļĻņŅ"), .lv),
+        (Set("ĺĹŕŔľĽ"), .sk),
+        (Set("șȘțȚăĂţŢ"), .ro),
+        (Set("ğĞıİ"), .tr),
+        (Set("łŁąĄęĘśŚźŹżŻ"), .pl),
+        (Set("řŘěĚůŮ"), .cs),
+        (Set("şŞ"), .tr),
+        (Set("ßẞ"), .de),
+        (Set("¿¡ñÑ"), .es),
+        (Set("ãÃõÕ"), .pt),
+        (Set("œŒ"), .fr)
+    ]
 
-    /// Detects if `text` itself is written in one of the 26 offline grammar pack languages.
+    /// Detects if `text` itself is written in one of the 39 offline grammar pack languages.
     static func detectTextLanguage(_ text: String, preferred: GrammarLanguage? = nil) -> GrammarLanguage? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return nil }
         if let scriptResult = detectNonLatinLanguage(trimmed, preferred: preferred) {
             return scriptResult.language
         }
-        if let latinHint = detectLatinAccentLanguage(trimmed) {
+        if let latinHint = detectLatinAccentLanguage(trimmed, preferred: preferred) {
             return latinHint
         }
         let recognizer = NLLanguageRecognizer()
@@ -133,15 +145,23 @@ enum GrammarLanguageDetector {
         _ trimmed: String, preferred: GrammarLanguage?
     ) -> ScriptDetectionResult {
         if trimmed.contains(where: { ukrainianDistinctChars.contains($0) }) { return .matched(.uk) }
+        if trimmed.contains(where: { serbianDistinctChars.contains($0) }) { return .matched(.sr) }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
         if let dom = recognizer.dominantLanguage?.rawValue {
             let code = LocalLanguageCatalog.canonicalCode(dom)
             if code == "uk" { return .matched(.uk) }
-            if nonRussianUkrainianCyrillicCodes.contains(code) { return .unsupportedNonLatin }
+            if code == "sr" { return .matched(.sr) }
+            if code == "bg" { return .matched(.bg) }
+            if unsupportedCyrillicCodes.contains(code) { return .unsupportedNonLatin }
         }
-        if !trimmed.contains(where: { russianDistinctChars.contains($0) }), preferred == .uk {
-            return .matched(.uk)
+        if !trimmed.contains(where: { russianDistinctChars.contains($0) }),
+            let preferred, preferred == .uk || preferred == .sr
+        {
+            return .matched(preferred)
+        }
+        if !trimmed.contains(where: { russianOnlyDistinctChars.contains($0) }), preferred == .bg {
+            return .matched(.bg)
         }
         return .matched(.ru)
     }
@@ -183,19 +203,21 @@ enum GrammarLanguageDetector {
         return excluded.contains(LocalLanguageCatalog.canonicalCode(dom))
     }
 
-    private static func detectLatinAccentLanguage(_ trimmed: String) -> GrammarLanguage? {
+    private static func detectLatinAccentLanguage(
+        _ trimmed: String, preferred: GrammarLanguage?
+    ) -> GrammarLanguage? {
         if trimmed.contains("l·l") || trimmed.contains("L·L") || trimmed.contains("ŀ") || trimmed.contains("Ŀ") {
             return .ca
         }
-        if trimmed.contains(where: { romanianDistinctChars.contains($0) }) { return .ro }
-        if trimmed.contains(where: { turkishUniqueChars.contains($0) }) { return .tr }
-        if trimmed.contains(where: { polishDistinctChars.contains($0) }) { return .pl }
-        if trimmed.contains(where: { czechDistinctChars.contains($0) }) { return .cs }
-        if trimmed.contains("ş") || trimmed.contains("Ş") { return .tr }
-        if trimmed.contains("ß") || trimmed.contains("ẞ") { return .de }
-        if trimmed.contains(where: { spanishDistinctChars.contains($0) }) { return .es }
-        if trimmed.contains(where: { portugueseDistinctChars.contains($0) }) { return .pt }
-        if trimmed.contains(where: { frenchDistinctChars.contains($0) }) { return .fr }
+        for rule in latinHintRules where trimmed.contains(where: { rule.chars.contains($0) }) {
+            if rule.lang == .pt && preferred == .et && trimmed.contains(where: { $0 == "õ" || $0 == "Õ" }) {
+                return .et
+            }
+            return rule.lang
+        }
+        if trimmed.contains("đ") || trimmed.contains("Đ") {
+            return preferred == .sr ? .sr : .hr
+        }
         return nil
     }
 
@@ -221,7 +243,7 @@ enum GrammarLanguageDetector {
     }
 
     /// Resolves the best `(text, GrammarLanguage)` pair for a chat message or shared text snippet.
-    /// Returns `nil` when neither the text nor the translated practice output belongs to the 8 supported packs.
+    /// Returns `nil` when neither the text nor the translated practice output belongs to the 39 supported packs.
     static func resolveTarget(
         rawText: String,
         cachedPracticeText: String? = nil,

@@ -1,0 +1,847 @@
+{
+  "schema": "vipi-sr-grammar-vectors-v1",
+  "language": "sr",
+  "vectors": [
+    {
+      "name": "sr_cyrillic_da_pres_fused_fut",
+      "input": "Хоћу да идем кући и радићу сутра у Београду; видећемо се увече!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "da_present_balkan",
+        "fused_future_sr",
+        "prep_case_gov",
+        "fused_future_sr"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Хоћу",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "хтети",
+          "pos": "aux",
+          "short_gloss": "want / will (1sg)",
+          "reading": "Hoću"
+        },
+        {
+          "kind": "word",
+          "raw": "да",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "conj_sub",
+          "short_gloss": "that / to / yes",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "идем",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "ићи",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "idem"
+        },
+        {
+          "kind": "word",
+          "raw": "кући",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "кући",
+          "pos": "adv",
+          "short_gloss": "home",
+          "reading": "kući"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 18,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "радићу",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "радити",
+          "pos": "verb",
+          "short_gloss": "will work",
+          "reading": "radiću"
+        },
+        {
+          "kind": "word",
+          "raw": "сутра",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "сутра",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "sutra"
+        },
+        {
+          "kind": "word",
+          "raw": "у",
+          "start_utf16": 33,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "у",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": "u"
+        },
+        {
+          "kind": "word",
+          "raw": "Београду",
+          "start_utf16": 35,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "Београд",
+          "pos": "propn",
+          "short_gloss": "Belgrade",
+          "reading": "Beogradu"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "видећемо",
+          "start_utf16": 45,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "видети",
+          "pos": "verb",
+          "short_gloss": "will see",
+          "reading": "videćemo"
+        },
+        {
+          "kind": "word",
+          "raw": "се",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "себе",
+          "pos": "pron",
+          "short_gloss": "self / each other",
+          "reading": "se"
+        },
+        {
+          "kind": "word",
+          "raw": "увече",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "увече",
+          "pos": "adv",
+          "short_gloss": "this evening",
+          "reading": "uveče"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "sr_latin_parity_da_pres_fused_fut",
+      "input": "Hoću da idem kući i radiću sutra u Beogradu; videćemo se uveče!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "da_present_balkan",
+        "fused_future_sr",
+        "prep_case_gov",
+        "fused_future_sr"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hoću",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "hteti",
+          "pos": "aux",
+          "short_gloss": "want / will (1sg)",
+          "reading": "Хоћу"
+        },
+        {
+          "kind": "word",
+          "raw": "da",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "da",
+          "pos": "conj_sub",
+          "short_gloss": "that / to / yes",
+          "reading": "да"
+        },
+        {
+          "kind": "word",
+          "raw": "idem",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "ići",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "идем"
+        },
+        {
+          "kind": "word",
+          "raw": "kući",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "kući",
+          "pos": "adv",
+          "short_gloss": "home",
+          "reading": "кући"
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 18,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "и"
+        },
+        {
+          "kind": "word",
+          "raw": "radiću",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "raditi",
+          "pos": "verb",
+          "short_gloss": "will work",
+          "reading": "радићу"
+        },
+        {
+          "kind": "word",
+          "raw": "sutra",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "sutra",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "сутра"
+        },
+        {
+          "kind": "word",
+          "raw": "u",
+          "start_utf16": 33,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "u",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": "у"
+        },
+        {
+          "kind": "word",
+          "raw": "Beogradu",
+          "start_utf16": 35,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "Beograd",
+          "pos": "propn",
+          "short_gloss": "Belgrade",
+          "reading": "Београду"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "videćemo",
+          "start_utf16": 45,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "videti",
+          "pos": "verb",
+          "short_gloss": "will see",
+          "reading": "видећемо"
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "sebe",
+          "pos": "pron",
+          "short_gloss": "self / each other",
+          "reading": "се"
+        },
+        {
+          "kind": "word",
+          "raw": "uveče",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "uveče",
+          "pos": "adv",
+          "short_gloss": "this evening",
+          "reading": "увече"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "sr_digraphs_clitics_voc",
+      "input": "Ћао, брате! Да ли си му га јуче послао? Његов џеп и љубав.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "enclitic_cluster",
+        "vocative_address",
+        "da_li_question"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ћао",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ћао",
+          "pos": "intj",
+          "short_gloss": "hi / bye",
+          "reading": "Ćao"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "брате",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "брат",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "brate"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "Да",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "conj_sub",
+          "short_gloss": "that / to / yes",
+          "reading": "Da"
+        },
+        {
+          "kind": "word",
+          "raw": "ли",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "ли",
+          "pos": "part",
+          "short_gloss": "question particle",
+          "reading": "li"
+        },
+        {
+          "kind": "word",
+          "raw": "си",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "бити",
+          "pos": "aux",
+          "short_gloss": "are (2sg)",
+          "reading": "si"
+        },
+        {
+          "kind": "word",
+          "raw": "му",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "он",
+          "pos": "pron",
+          "short_gloss": "to him / it (dat.)",
+          "reading": "mu"
+        },
+        {
+          "kind": "word",
+          "raw": "га",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "он",
+          "pos": "pron",
+          "short_gloss": "him / it (acc.)",
+          "reading": "ga"
+        },
+        {
+          "kind": "word",
+          "raw": "јуче",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "јуче",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "juče"
+        },
+        {
+          "kind": "word",
+          "raw": "послао",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "послати",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": "poslao"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "Његов",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "његов",
+          "pos": "pron",
+          "short_gloss": "his",
+          "reading": "Njegov"
+        },
+        {
+          "kind": "word",
+          "raw": "џеп",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "џеп",
+          "pos": "noun",
+          "short_gloss": "pocket",
+          "reading": "džep"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "љубав",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "љубав",
+          "pos": "noun",
+          "short_gloss": "love",
+          "reading": "ljubav"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    },
+    {
+      "name": "sr_latin_digraphs_clitics_voc",
+      "input": "Ćao, brate! Da li si mu ga juče poslao? Njegov džep i ljubav.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "enclitic_cluster",
+        "vocative_address",
+        "da_li_question"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ćao",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ćao",
+          "pos": "intj",
+          "short_gloss": "hi / bye",
+          "reading": "Ћао"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "brate",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "brat",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "брате"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "Da",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "da",
+          "pos": "conj_sub",
+          "short_gloss": "that / to / yes",
+          "reading": "Да"
+        },
+        {
+          "kind": "word",
+          "raw": "li",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "li",
+          "pos": "part",
+          "short_gloss": "question particle",
+          "reading": "ли"
+        },
+        {
+          "kind": "word",
+          "raw": "si",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "biti",
+          "pos": "aux",
+          "short_gloss": "are (2sg)",
+          "reading": "си"
+        },
+        {
+          "kind": "word",
+          "raw": "mu",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "to him / it (dat.)",
+          "reading": "му"
+        },
+        {
+          "kind": "word",
+          "raw": "ga",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "him / it (acc.)",
+          "reading": "га"
+        },
+        {
+          "kind": "word",
+          "raw": "juče",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "juče",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "јуче"
+        },
+        {
+          "kind": "word",
+          "raw": "poslao",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "poslati",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": "послао"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "Njegov",
+          "start_utf16": 40,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "njegov",
+          "pos": "pron",
+          "short_gloss": "his",
+          "reading": "Његов"
+        },
+        {
+          "kind": "word",
+          "raw": "džep",
+          "start_utf16": 47,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "džep",
+          "pos": "noun",
+          "short_gloss": "pocket",
+          "reading": "џеп"
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 52,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "и"
+        },
+        {
+          "kind": "word",
+          "raw": "ljubav",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "ljubav",
+          "pos": "noun",
+          "short_gloss": "love",
+          "reading": "љубав"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "sr_colloquial_chat_url",
+      "input": "Ћао бре брате! Важи, нема везе, опуштено и супер, ајде https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sr:phr:nema_veze"
+      ],
+      "constructions": [
+        "vocative_address"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ћао",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ћао",
+          "pos": "intj",
+          "short_gloss": "hi / bye",
+          "reading": "Ćao"
+        },
+        {
+          "kind": "word",
+          "raw": "бре",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "бре",
+          "pos": "part",
+          "short_gloss": "(emphatic!)",
+          "reading": "bre"
+        },
+        {
+          "kind": "word",
+          "raw": "брате",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "брат",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "brate"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 13,
+          "end_utf16": 14
+        },
+        {
+          "kind": "word",
+          "raw": "Важи",
+          "start_utf16": 15,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "важити",
+          "pos": "verb",
+          "short_gloss": "sounds good / deal!",
+          "reading": "Važi"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "нема",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "немати",
+          "pos": "verb",
+          "short_gloss": "there isn’t / lacks",
+          "reading": "nema"
+        },
+        {
+          "kind": "word",
+          "raw": "везе",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "вести",
+          "pos": "verb",
+          "short_gloss": "embroider",
+          "reading": "veze"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "опуштено",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "без бриге / мирно",
+          "pos": "intj",
+          "short_gloss": "bez brige / mirno",
+          "reading": "opušteno"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 41,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "супер",
+          "start_utf16": 43,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "супер",
+          "pos": "adj",
+          "short_gloss": "super",
+          "reading": "super"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 48,
+          "end_utf16": 49
+        },
+        {
+          "kind": "word",
+          "raw": "ајде",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ајде",
+          "pos": "intj",
+          "short_gloss": "alternative form of ",
+          "reading": "ajde"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 55,
+          "end_utf16": 76
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 77,
+          "end_utf16": 81
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 82,
+          "end_utf16": 84
+        }
+      ]
+    }
+  ]
+}

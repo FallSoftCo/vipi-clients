@@ -102,7 +102,7 @@ class Wave4GrammarLiveSqliteTest {
         val catalogFile = File(repoRoot, "data/grammar/grammar-catalog-v1.json")
         assertTrue("Missing bundled grammar catalog", catalogFile.isFile)
         val catalog = GrammarCatalog.parse(catalogFile.readText(Charsets.UTF_8))
-        assertEquals(26, catalog.packs.size)
+        assertEquals(39, catalog.packs.size)
         assertEquals(catalog.specFor("nb"), catalog.specFor("no"))
 
         var manifestVectorTotal = 0

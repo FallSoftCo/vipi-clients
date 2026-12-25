@@ -1,0 +1,949 @@
+{
+  "schema": "vipi-swahili-grammar-vectors-v1",
+  "language": "sw",
+  "vectors": [
+    {
+      "name": "sw_bantu_verb_peeler_obj_neg",
+      "input": "Ninakupenda sana, lakini sijui kwa nini hawakuja jana na bado hajafika.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bantu_verb_complex",
+        "bantu_verb_complex",
+        "bantu_verb_complex"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ninakupenda",
+          "start_utf16": 0,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "penda",
+          "pos": "verb",
+          "short_gloss": "love",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sana",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "sana",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "lakini",
+          "start_utf16": 18,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "lakini",
+          "pos": "conj",
+          "short_gloss": "but / however",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sijui",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "sijui",
+          "pos": "intj",
+          "short_gloss": "I don't know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kwa",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "kwa",
+          "pos": "prep",
+          "short_gloss": "by / for / to / at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nini",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "nini",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hawakuja",
+          "start_utf16": 40,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "ja",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jana",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "jana",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "conj",
+          "short_gloss": "and / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bado",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "bado",
+          "pos": "adv",
+          "short_gloss": "still / not yet",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hajafika",
+          "start_utf16": 62,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "fika",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "sw_extensions_reciprocal_pass_appl",
+      "input": "Tulionana sokoni, nimekuletea chai na barua tayari imeandikwa na mwalimu.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bantu_verb_complex",
+        "verbal_extension",
+        "locative_ni",
+        "bantu_verb_complex",
+        "verbal_extension",
+        "bantu_verb_complex",
+        "verbal_extension"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tulionana",
+          "start_utf16": 0,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "onana",
+          "pos": "verb",
+          "short_gloss": "meet",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sokoni",
+          "start_utf16": 10,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "soko",
+          "pos": "noun",
+          "short_gloss": "at/in market",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "nimekuletea",
+          "start_utf16": 18,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "letea",
+          "pos": "verb",
+          "short_gloss": "infinitive of -letea",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "chai",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "chai",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "conj",
+          "short_gloss": "and / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "barua",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "barua",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tayari",
+          "start_utf16": 44,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "tayari",
+          "pos": "adj",
+          "short_gloss": "ready / already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "imeandikwa",
+          "start_utf16": 51,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "andika",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "prep",
+          "short_gloss": "with / by",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mwalimu",
+          "start_utf16": 65,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "mwalimu",
+          "pos": "noun",
+          "short_gloss": "teacher",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 72,
+          "end_utf16": 73
+        }
+      ]
+    },
+    {
+      "name": "sw_noun_classes_alliterative_concord",
+      "input": "Kitabu hiki kizuri cha Kiswahili kimefika, na vitabu viwili vizuri viko mezani.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bantu_verb_complex",
+        "locative_ni"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kitabu",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "kitabu",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hiki",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "hiki",
+          "pos": "det",
+          "short_gloss": "this (cl. 7)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kizuri",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "zuri",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cha",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "cha",
+          "pos": "prep",
+          "short_gloss": "of (cl. 7)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Kiswahili",
+          "start_utf16": 23,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "Kiswahili",
+          "pos": "noun",
+          "short_gloss": "Swahili language",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kimefika",
+          "start_utf16": 33,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "fika",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "conj",
+          "short_gloss": "and / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vitabu",
+          "start_utf16": 46,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "kitabu",
+          "pos": "noun",
+          "short_gloss": "book (pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "viwili",
+          "start_utf16": 53,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "wili",
+          "pos": "num",
+          "short_gloss": "two",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vizuri",
+          "start_utf16": 60,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "zuri",
+          "pos": "adv",
+          "short_gloss": "well / nicely",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "viko",
+          "start_utf16": 67,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "kuwa",
+          "pos": "aux",
+          "short_gloss": "cl.8 (they are) at/here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mezani",
+          "start_utf16": 72,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "meza",
+          "pos": "noun",
+          "short_gloss": "at/in table",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 78,
+          "end_utf16": 79
+        }
+      ]
+    },
+    {
+      "name": "sw_locative_ni_copulas_have",
+      "input": "Niko nyumbani kwangu sasa, nina mkutano kazini lakini hakuna tatizo.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "locative_ni",
+        "locative_ni"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Niko",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "kuwa",
+          "pos": "aux",
+          "short_gloss": "1sg (I am) at/here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nyumbani",
+          "start_utf16": 5,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "nyumba",
+          "pos": "noun",
+          "short_gloss": "at/in house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kwangu",
+          "start_utf16": 14,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "kwangu",
+          "pos": "det",
+          "short_gloss": "my (cl.15/17)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sasa",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "sasa",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "nina",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "verb",
+          "short_gloss": "I have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mkutano",
+          "start_utf16": 32,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "mkutano",
+          "pos": "noun",
+          "short_gloss": "meeting",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kazini",
+          "start_utf16": 40,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "kazi",
+          "pos": "noun",
+          "short_gloss": "at/in work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lakini",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "lakini",
+          "pos": "conj",
+          "short_gloss": "but / however",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hakuna",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "hakuna",
+          "pos": "verb",
+          "short_gloss": "there is no",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tatizo",
+          "start_utf16": 61,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "tatizo",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 67,
+          "end_utf16": 68
+        }
+      ]
+    },
+    {
+      "name": "sw_subjunctive_ki_conditional",
+      "input": "Twende sasa na tafadhali usijali; ukifika mapema ningependa kukutana.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "bantu_verb_complex",
+        "bantu_verb_complex",
+        "verbal_extension"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Twende",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "enda",
+          "pos": "verb",
+          "short_gloss": "let’s go! (tu+end+e)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sasa",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "sasa",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "conj",
+          "short_gloss": "and / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tafadhali",
+          "start_utf16": 15,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "tafadhali",
+          "pos": "intj",
+          "short_gloss": "please",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "usijali",
+          "start_utf16": 25,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "jali",
+          "pos": "verb",
+          "short_gloss": "care",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "ukifika",
+          "start_utf16": 34,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "fika",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mapema",
+          "start_utf16": 42,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "mapema",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ningependa",
+          "start_utf16": 49,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "penda",
+          "pos": "verb",
+          "short_gloss": "love",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kukutana",
+          "start_utf16": 60,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "kutana",
+          "pos": "verb",
+          "short_gloss": "infinitive of -kutana",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "sw_east_african_chat_url",
+      "input": "Mambo vipi? Poa sana! Habari za leo? Haya basi, sawa sawa, pole na asante sana, karibu! https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sw:phr:habari_za_leo",
+        "sw:phr:asante_sana",
+        "sw:phr:mambo_vipi",
+        "sw:phr:sawa_sawa"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mambo",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "jambo",
+          "pos": "noun",
+          "short_gloss": "what’s up! / matters (cl. 6)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vipi",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "vipi",
+          "pos": "pron",
+          "short_gloss": "how? / what’s up?",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "Poa",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "poa",
+          "pos": "adj",
+          "short_gloss": "cool! / great! (chat)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sana",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "sana",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "Habari",
+          "start_utf16": 22,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "habari",
+          "pos": "noun",
+          "short_gloss": "news / how is…? (cl. 9/10)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "za",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "za",
+          "pos": "prep",
+          "short_gloss": "of (cl. 10)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leo",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "leo",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "Haya",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "haya",
+          "pos": "det",
+          "short_gloss": "these (cl. 6) / alright!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "basi",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "basi",
+          "pos": "part",
+          "short_gloss": "well then / enough!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 46,
+          "end_utf16": 47
+        },
+        {
+          "kind": "word",
+          "raw": "sawa",
+          "start_utf16": 48,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "sawa",
+          "pos": "adj",
+          "short_gloss": "okay! / equal",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sawa",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "sawa",
+          "pos": "adj",
+          "short_gloss": "okay! / equal",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 57,
+          "end_utf16": 58
+        },
+        {
+          "kind": "word",
+          "raw": "pole",
+          "start_utf16": 59,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "pole",
+          "pos": "intj",
+          "short_gloss": "empathy / take heart!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 64,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "conj",
+          "short_gloss": "and / with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "asante",
+          "start_utf16": 67,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "asante",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sana",
+          "start_utf16": 74,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "sana",
+          "pos": "adv",
+          "short_gloss": "very / very much",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 78,
+          "end_utf16": 79
+        },
+        {
+          "kind": "word",
+          "raw": "karibu",
+          "start_utf16": 80,
+          "end_utf16": 86,
+          "resolved": true,
+          "lemma": "karibu",
+          "pos": "intj",
+          "short_gloss": "welcome! / near",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 86,
+          "end_utf16": 87
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 88,
+          "end_utf16": 109
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 110,
+          "end_utf16": 112
+        }
+      ]
+    }
+  ]
+}

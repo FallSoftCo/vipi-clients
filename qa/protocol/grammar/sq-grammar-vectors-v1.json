@@ -1,0 +1,895 @@
+{
+  "schema": "vipi-sq-grammar-vectors-v1",
+  "language": "sq",
+  "vectors": [
+    {
+      "name": "sq_postposed_def_linking_articles",
+      "input": "Libri i mikut është në shtëpinë e re dhe një vajzë e bukur lexon libra të rinj.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "postposed_definite_sq",
+        "linking_article_sq",
+        "postposed_definite_sq",
+        "postposed_definite_sq",
+        "linking_article_sq",
+        "linking_article_sq",
+        "linking_article_sq"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Libri",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "libër",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 6,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "det",
+          "short_gloss": "linking art. (m.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mikut",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "mik",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "është",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "jam",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "në",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "në",
+          "pos": "prep",
+          "short_gloss": "in / at / to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "shtëpinë",
+          "start_utf16": 23,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "shtëpi",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 32,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "det",
+          "short_gloss": "linking art. (f./acc)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "re",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "re",
+          "pos": "noun",
+          "short_gloss": "cloud",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dhe",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "dhe",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "një",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "një",
+          "pos": "det",
+          "short_gloss": "a / an / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vajzë",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "vajzë",
+          "pos": "noun",
+          "short_gloss": "girl",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 51,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "det",
+          "short_gloss": "linking art. (f./acc)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bukur",
+          "start_utf16": 53,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "bukur",
+          "pos": "adv",
+          "short_gloss": "nicely / beautifully",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lexon",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "lexoj",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "libra",
+          "start_utf16": 65,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "libër",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "të",
+          "start_utf16": 71,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "det",
+          "short_gloss": "linking art. (pl/obl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rinj",
+          "start_utf16": 74,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "ri",
+          "pos": "adj",
+          "short_gloss": "young",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 78,
+          "end_utf16": 79
+        }
+      ]
+    },
+    {
+      "name": "sq_admirative_habitore",
+      "input": "Sa bukur qenka këtu dhe ti paske ardhur herët sot!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "admirative_mood_sq",
+        "admirative_mood_sq"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Sa",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "sa",
+          "pos": "adv",
+          "short_gloss": "how much / how!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bukur",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "bukur",
+          "pos": "adv",
+          "short_gloss": "nicely / beautifully",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qenka",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "jam",
+          "pos": "aux",
+          "short_gloss": "3sg admirative (wo",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "këtu",
+          "start_utf16": 15,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "këtu",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dhe",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "dhe",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ti",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ti",
+          "pos": "pron",
+          "short_gloss": "you (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "paske",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "kam",
+          "pos": "verb",
+          "short_gloss": "2sg admirative (oh",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ardhur",
+          "start_utf16": 33,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "vij",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "herët",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "herët",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sot",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "sot",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 49,
+          "end_utf16": 50
+        }
+      ]
+    },
+    {
+      "name": "sq_subjunctive_te_future_clitics",
+      "input": "Dua të shkoj në Tiranë, do të vij nesër; ma jep librin sepse ia dhashë mikut.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "subjunctive_te_sq",
+        "future_do_te_sq",
+        "fused_clitic_sq",
+        "postposed_definite_sq",
+        "fused_clitic_sq",
+        "postposed_definite_sq"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dua",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "dua",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "të",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "të",
+          "pos": "part",
+          "short_gloss": "to (subjunctive)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "shkoj",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "shkoj",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "në",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "në",
+          "pos": "prep",
+          "short_gloss": "in / at / to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Tiranë",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "Tiranë",
+          "pos": "propn",
+          "short_gloss": "Tirana (a municipali",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "do",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "do",
+          "pos": "part",
+          "short_gloss": "will (future particle)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "të",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "të",
+          "pos": "part",
+          "short_gloss": "to (subjunctive)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vij",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "vij",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": "/vij/"
+        },
+        {
+          "kind": "word",
+          "raw": "nesër",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "nesër",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "ma",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "më",
+          "pos": "pron",
+          "short_gloss": "it to me (më+e)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jep",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "jap",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "librin",
+          "start_utf16": 48,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "libër",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sepse",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "sepse",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ia",
+          "start_utf16": 61,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "pron",
+          "short_gloss": "it to him/her (i+e",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dhashë",
+          "start_utf16": 64,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "jap",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mikut",
+          "start_utf16": 71,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "mik",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    },
+    {
+      "name": "sq_gheg_me_inf_nga_nom",
+      "input": "Qysh je, o vëlla? Du me shku në qytet nga Tirana, tung!",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sq:phr:o_vella"
+      ],
+      "constructions": [
+        "gheg_me_infinitive",
+        "prep_nominative_sq"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Qysh",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "qysh",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "jam",
+          "pos": "aux",
+          "short_gloss": "are (2sg)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 9,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "intj",
+          "short_gloss": "oh! (vocative marker)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vëlla",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "vëlla",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "/vəˈɫa/"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "Du",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "Du",
+          "pos": "propn",
+          "short_gloss": "Du",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "me",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "me",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "shku",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "shkoj",
+          "pos": "verb",
+          "short_gloss": "to go (Gheg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "në",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "në",
+          "pos": "prep",
+          "short_gloss": "in / at / to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qytet",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "qytet",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "/cyˈtet/"
+        },
+        {
+          "kind": "word",
+          "raw": "nga",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "nga",
+          "pos": "prep",
+          "short_gloss": "from / toward (+Nom!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Tirana",
+          "start_utf16": 42,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "Tirana",
+          "pos": "propn",
+          "short_gloss": "Tirana",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 48,
+          "end_utf16": 49
+        },
+        {
+          "kind": "word",
+          "raw": "tung",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "tung",
+          "pos": "intj",
+          "short_gloss": "hi / bye (Gheg)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 54,
+          "end_utf16": 55
+        }
+      ]
+    },
+    {
+      "name": "sq_colloquial_chat_url",
+      "input": "Çkemi, o vëlla! Faleminderit, ska gjë, shumë mirë, hajde flm https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sq:phr:shume_mire",
+        "sq:phr:ska_gje",
+        "sq:phr:o_vella"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Çkemi",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "çkemi",
+          "pos": "intj",
+          "short_gloss": "hey, what’s up?!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 7,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "intj",
+          "short_gloss": "oh! (vocative marker)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vëlla",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "vëlla",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "/vəˈɫa/"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "Faleminderit",
+          "start_utf16": 16,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "faleminderit",
+          "pos": "intj",
+          "short_gloss": "thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 28,
+          "end_utf16": 29
+        },
+        {
+          "kind": "word",
+          "raw": "ska",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "ska",
+          "pos": "verb",
+          "short_gloss": "there isn't",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gjë",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "gjë",
+          "pos": "noun",
+          "short_gloss": "thing / anything",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "shumë",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "shumë",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mirë",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "mirë",
+          "pos": "adv",
+          "short_gloss": "well / good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 49,
+          "end_utf16": 50
+        },
+        {
+          "kind": "word",
+          "raw": "hajde",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "hajde",
+          "pos": "intj",
+          "short_gloss": "come on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "flm",
+          "start_utf16": 57,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "flm",
+          "pos": "intj",
+          "short_gloss": "initialism of falemi",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 61,
+          "end_utf16": 82
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 83,
+          "end_utf16": 87
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 88,
+          "end_utf16": 90
+        }
+      ]
+    }
+  ]
+}
