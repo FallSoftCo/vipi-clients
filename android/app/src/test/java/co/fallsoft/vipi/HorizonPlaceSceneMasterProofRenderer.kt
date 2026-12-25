@@ -36,6 +36,70 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render030WickerPark() {
+        renderNamed(
+            id = "us/chicago/wicker_park",
+            outName = "biome_030_wicker_park_master_proof.png",
+            title = "030 · United States · Chicago · Wicker Park",
+            friendsSpec =
+                "red_fox:0.16:18:62:true,corgi:0.48:18:60:true,tuxedo_cat:0.68:18:60:false",
+            cropsSpec =
+                "gh:60:80:520:520:Crop A · Greystone Bay Turret,twi:680:60:580:540:Crop B · Flat Iron Arts Prow,gh:1560:320:640:420:Crop C · Festoons Cafe & Bike,twi:460:340:1040:420:Crop D · Green Bike Lane & Glow",
+        )
+    }
+
+    @Test
+    fun render029Loop() {
+        renderNamed(
+            id = "us/chicago/loop",
+            outName = "biome_029_loop_master_proof.png",
+            title = "029 · United States · Chicago · The Loop",
+            friendsSpec =
+                "tuxedo_cat:0.16:14:62:true,corgi:0.50:14:60:true,red_fox:0.78:14:62:false",
+            cropsSpec =
+                "gh:520:240:680:400:Crop A · CTA 'L' Train & Truss,twi:1320:20:540:540:Crop B · CHICAGO Blade Sign,gh:40:280:520:420:Crop C · Sullivan Cast-Iron Arcade,twi:1180:400:860:400:Crop D · Marquee & Wet Reflections",
+        )
+    }
+
+    @Test
+    fun render028LincolnPark() {
+        renderNamed(
+            id = "us/chicago/lincoln_park",
+            outName = "biome_028_lincoln_park_master_proof.png",
+            title = "028 · United States · Chicago · Lincoln Park",
+            friendsSpec = "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            cropsSpec =
+                "gh:260:120:460:420:Crop A · Glass Conservatory Dome,twi:740:140:440:400:Crop B · Honeycomb Pavilion,gh:1140:20:480:480:Crop C · John Hancock Skyline,twi:260:320:960:420:Crop D · Lily Pond & Timber Deck",
+        )
+    }
+
+    @Test
+    fun render027Chicago() {
+        renderNamed(
+            id = "us/chicago",
+            outName = "biome_027_chicago_master_proof.png",
+            title = "027 · United States · Chicago",
+            friendsSpec =
+                "corgi:0.24:18:62:true,tuxedo_cat:0.52:18:60:true,red_fox:0.82:18:62:false",
+            cropsSpec =
+                "gh:540:10:480:480:Crop A · Willis Tower & Wrigley,twi:800:80:480:420:Crop B · Marina City Corncobs,gh:1220:20:460:460:Crop C · Hancock X-Bracing,twi:820:280:640:420:Crop D · Bascule Bridge & Tour Boat",
+        )
+    }
+
+    @Test
+    fun render026Cambridge() {
+        renderNamed(
+            id = "us/boston/cambridge",
+            outName = "biome_026_cambridge_master_proof.png",
+            title = "026 · United States · Boston · Cambridge",
+            friendsSpec =
+                "barn_owl:0.24:18:62:true,red_fox:0.52:18:62:true,tuxedo_cat:0.84:18:60:false",
+            cropsSpec =
+                "gh:720:20:480:460:Crop A · Cupola & Georgian Hall,twi:460:220:540:440:Crop B · Yard Gate & Brick Walk,gh:1420:100:480:480:Crop C · Brattle St. Bookshop,twi:1260:260:600:420:Crop D · Bike Rack & Autumn Maples",
+        )
+    }
+
+    @Test
     fun render025BeaconHill() {
         renderNamed(
             id = "us/boston/beacon_hill",

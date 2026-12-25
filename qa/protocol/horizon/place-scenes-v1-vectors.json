@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11669.3,
-    "canonical_json_sha256": "7d518e19f38e9b957daf9bc60f0cc798b622cded699ae27df499ea5e3acbf134",
-    "gzip_bytes": 291732,
+    "avg_bytes_per_scene_gz": 11004.7,
+    "canonical_json_sha256": "bb75717fb833e7177a749fa4635232b92c4b2bb8e4f1571d2ee79e40c11da7bd",
+    "gzip_bytes": 330142,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1837097,
-    "scene_count": 25
+    "raw_json_bytes": 2076975,
+    "scene_count": 30
   },
   "scenes": [
     {
@@ -393,6 +393,81 @@
       },
       "name": "Beacon Hill",
       "total_primitives": 1094
+    },
+    {
+      "id": "us/boston/cambridge",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 55,
+        "lit_night": 113,
+        "mid_architecture": 316,
+        "mid_landmark": 27,
+        "mid_water": 0,
+        "near_street": 101,
+        "sky_haze": 9
+      },
+      "name": "Cambridge",
+      "total_primitives": 621
+    },
+    {
+      "id": "us/chicago",
+      "layer_counts": {
+        "far_horizon": 94,
+        "ground_surface": 15,
+        "lit_night": 209,
+        "mid_architecture": 0,
+        "mid_landmark": 55,
+        "mid_water": 29,
+        "near_street": 49,
+        "sky_haze": 9
+      },
+      "name": "Chicago",
+      "total_primitives": 460
+    },
+    {
+      "id": "us/chicago/lincoln_park",
+      "layer_counts": {
+        "far_horizon": 22,
+        "ground_surface": 45,
+        "lit_night": 46,
+        "mid_architecture": 0,
+        "mid_landmark": 44,
+        "mid_water": 30,
+        "near_street": 91,
+        "sky_haze": 9
+      },
+      "name": "Lincoln Park",
+      "total_primitives": 287
+    },
+    {
+      "id": "us/chicago/loop",
+      "layer_counts": {
+        "far_horizon": 24,
+        "ground_surface": 43,
+        "lit_night": 338,
+        "mid_architecture": 395,
+        "mid_landmark": 233,
+        "mid_water": 0,
+        "near_street": 25,
+        "sky_haze": 8
+      },
+      "name": "The Loop",
+      "total_primitives": 1066
+    },
+    {
+      "id": "us/chicago/wicker_park",
+      "layer_counts": {
+        "far_horizon": 8,
+        "ground_surface": 99,
+        "lit_night": 122,
+        "mid_architecture": 305,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 59,
+        "sky_haze": 9
+      },
+      "name": "Wicker Park",
+      "total_primitives": 602
     }
   ]
 }
