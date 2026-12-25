@@ -305,12 +305,87 @@ def fit_plaid_flannel(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_straw_sunhat(s: SpeciesSpec) -> SpeciesFit:
+    """#12 Straw Sunhat — braided raffia sunhat with concentric weave bands & tied sage linen ribbon."""
+    cx = 128.0
+    is_frog = s.species_id == "tree_frog"
+    tall_ears = s.ear_style in ("fox_tall", "cat_pointed", "rabbit_tall", "fennec_giant", "corgi_wide", "shiba_tri")
+    cw = 20.0 if is_frog else s.head_rx_top * (0.86 if tall_ears else 0.94)
+    brim_w = cw + (14.0 if is_frog else 26.0)
+    brim_y = s.head_top_y + (3.5 if is_frog else (19.0 if s.species_id == "barn_owl" else 22.0))
+    crown_h = 20.0 if is_frog else 27.5
+    top_y = brim_y - crown_h
+
+    hi, mid, lo, dk = "#FAF0C6", "#E5C67B", "#C29B4E", "#8F6B2E"
+    weave = "#D1AF60"
+    rib_hi, rib_mid, rib_dk = "#6C988A", "#4D7A6C", "#315449"
+
+    cast_d = f"{move(cx - brim_w + 10.0, brim_y + 4.5)} {quad(cx, brim_y - 2.0, cx + brim_w - 10.0, brim_y + 4.5)} {quad(cx, brim_y + 4.5, cx - brim_w + 10.0, brim_y + 4.5)} Z"
+    under_d = f"{move(cx - brim_w, brim_y + 1.5)} {quad(cx, brim_y - 8.0, cx + brim_w, brim_y + 1.5)} {quad(cx, brim_y + 8.5, cx - brim_w, brim_y + 1.5)} Z"
+    # Gently waving floppy straw brim
+    brim_d = (
+        f"{move(cx - brim_w, brim_y + 1.5)} "
+        f"{cubic(cx - brim_w * 0.60, brim_y - 10.0, cx + brim_w * 0.60, brim_y - 10.0, cx + brim_w, brim_y + 1.5)} "
+        f"{cubic(cx + brim_w * 0.58, brim_y + 6.5, cx - brim_w * 0.58, brim_y + 6.5, cx - brim_w, brim_y + 1.5)} Z"
+    )
+    br_ring1 = (
+        f"{move(cx - brim_w + 5.5, brim_y + 1.2)} {quad(cx, brim_y - 6.8, cx + brim_w - 5.5, brim_y + 1.2)} "
+        f"{line(cx + brim_w - 5.0, brim_y + 2.4)} {quad(cx, brim_y - 5.2, cx - brim_w + 5.0, brim_y + 2.4)} Z"
+    )
+    br_ring2 = (
+        f"{move(cx - brim_w + 11.5, brim_y + 0.8)} {quad(cx, brim_y - 5.8, cx + brim_w - 11.5, brim_y + 0.8)} "
+        f"{line(cx + brim_w - 11.0, brim_y + 1.9)} {quad(cx, brim_y - 4.4, cx - brim_w + 11.0, brim_y + 1.9)} Z"
+    )
+    # Rounded woven straw crown
+    crown_d = (
+        f"{move(cx - cw, brim_y - 2.0)} "
+        f"{cubic(cx - cw + 1.0, top_y + 2.0, cx - cw * 0.58, top_y - 2.0, cx, top_y - 2.0)} "
+        f"{cubic(cx + cw * 0.58, top_y - 2.0, cx + cw - 1.0, top_y + 2.0, cx + cw, brim_y - 2.0)} "
+        f"{quad(cx, brim_y - 8.0, cx - cw, brim_y - 2.0)} Z"
+    )
+    cw_rings = " ".join(
+        f"{move(cx - cw * f, y)} {quad(cx, y - 4.6, cx + cw * f, y)} {line(cx + cw * f, y + 1.5)} {quad(cx, y - 3.0, cx - cw * f, y + 1.5)} Z"
+        for f, y in ((0.94, brim_y - 12.5), (0.82, brim_y - 19.5))
+    )
+    # Sage linen ribbon hatband + side bow knot & tails
+    band_d = (
+        f"{move(cx - cw - 0.5, brim_y - 9.0)} {quad(cx, brim_y - 14.2, cx + cw + 0.5, brim_y - 9.0)} "
+        f"{line(cx + cw + 1.0, brim_y - 1.5)} {quad(cx, brim_y - 7.0, cx - cw - 1.0, brim_y - 1.5)} Z"
+    )
+    bx, by = cx + cw * 0.72, brim_y - 8.2
+    bow_l = f"{move(bx, by)} {cubic(bx - 8.0, by - 7.5, bx - 11.2, by + 2.8, bx, by + 2.2)} Z"
+    bow_r = f"{move(bx, by)} {cubic(bx + 8.0, by - 7.0, bx + 11.5, by + 2.8, bx, by + 2.2)} Z"
+    tail_d = (
+        f"{move(bx - 1.0, by + 1.8)} {line(bx - 5.5, by + 13.0)} {line(bx - 1.5, by + 11.8)} {line(bx + 0.8, by + 2.5)} Z "
+        f"{move(bx + 1.2, by + 1.8)} {line(bx + 8.5, by + 11.5)} {line(bx + 4.5, by + 12.5)} {line(bx - 0.2, by + 2.8)} Z"
+    )
+    return SpeciesFit(
+        z_offset=3,
+        paths=[
+            Prim(d=cast_d, fill="#3E2735", opacity=0.18),
+            Prim(d=under_d, fill=dk, opacity=0.82),
+            Prim(d=brim_d, grad=lin_grad(cx - brim_w, brim_y - 9, cx + brim_w, brim_y + 6, hi, mid, lo)),
+            Prim(d=br_ring1, fill=weave, opacity=0.52),
+            Prim(d=br_ring2, fill=lo, opacity=0.35),
+            Prim(d=crown_d, grad=lin_grad(cx - cw, top_y, cx + cw, brim_y, hi, mid, lo)),
+            Prim(d=ellipse_d(cx - cw * 0.24, top_y + 6.5, cw * 0.42, 4.2), fill=CREAM_HI, opacity=0.22),
+            Prim(d=cw_rings, fill=lo, opacity=0.36),
+            Prim(d=band_d, grad=lin_grad(cx - cw, brim_y - 12, cx + cw, brim_y - 1, rib_hi, rib_mid, rib_dk)),
+            Prim(d=tail_d, fill=rib_dk),
+            Prim(d=bow_l, fill=rib_hi),
+            Prim(d=bow_r, fill=rib_mid),
+            Prim(d=rounded_rect_d(bx - 2.6, by - 2.4, 5.2, 5.0, 2.0), fill=rib_dk),
+        ],
+    )
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
         ("waxed_rain_slicker", "Waxed Rain Slicker", "outfit_outer", "torso", (128, 205), 54, fit_waxed_rain_slicker),
         ("denim_overalls", "Denim Overalls", "outfit_base", "torso", (128, 210), 50, fit_denim_overalls),
         ("plaid_flannel", "Plaid Flannel", "outfit_base", "torso", (128, 200), 50, fit_plaid_flannel),
+        ("straw_sunhat", "Straw Sunhat", "headwear", "headwear", (128, 72), 150, fit_straw_sunhat),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:

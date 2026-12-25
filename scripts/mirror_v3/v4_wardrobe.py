@@ -21,11 +21,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- RURAL (Wave 2 #08..#14) ---
     parts.extend(build_wave2_rural())
-    parts.append(PartDef("straw_sunhat", "Straw Sunhat", "headwear", "headwear", (128, 72), [
-        Prim(d=ellipse_d(cx, 72, 62, 12), grad=lin_grad(66, 64, 190, 80, "#F2DC9F", "#D9BA73")),
-        Prim(d=f"{move(cx - 34, 72)} {cubic(cx - 32, 34, cx + 32, 34, cx + 34, 72)} Z", grad=lin_grad(94, 34, 162, 72, "#F6E2AE", "#D4B166")),
-        Prim(d=rounded_rect_d(cx - 35, 62, 70, 8, 4), fill="#4D7A6C"),
-    ], base_z=150, biome="rural"))
     parts.append(PartDef("rubber_wellies", "Rubber Wellies", "shoes", "hips", (128, 306), [
         Prim(d=rounded_rect_d(101, 286, 24, 26, 7), fill="#4D7A6C"),
         Prim(d=rounded_rect_d(131, 286, 24, 26, 7), fill="#4D7A6C"),
