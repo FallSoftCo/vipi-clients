@@ -11,6 +11,7 @@ from .pose_frames import draw_shoe_front
 from .schema import PartDef, Prim, lin_grad
 from .wardrobe.helpers import rect_garment
 from .wardrobe.wave1_urban import build_wave1_urban
+from .wardrobe.wave2_rural import build_wave2_rural
 
 
 def build_v4_biome_wardrobe() -> list[PartDef]:
@@ -19,9 +20,7 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     cx = 128.0
 
     # --- RURAL (Wave 2 #08..#14) ---
-    parts.append(PartDef("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), rect_garment("#F7EFE2", "#EAE0CE", "#D4C6AF") + [
-        Prim(d=f"{move(cx - 18, 168)} {line(cx - 18, 240)} {move(cx - 6, 168)} {line(cx - 6, 240)} {move(cx + 6, 168)} {line(cx + 6, 240)} {move(cx + 18, 168)} {line(cx + 18, 240)}", stroke="#C4B39A", sw=3.0, opacity=0.62),
-    ], base_z=50, biome="rural"))
+    parts.extend(build_wave2_rural())
     parts.append(PartDef("waxed_rain_slicker", "Waxed Rain Slicker", "outfit_outer", "torso", (128, 205), rect_garment("#DFAF4D", "#C89336", "#9E6E24", hem_y=264, hw=37) + [
         Prim(d=rounded_rect_d(cx - 3, 166, 6, 98, 2), fill="#7A541C"),
         Prim(d=rounded_rect_d(cx - 28, 214, 18, 12, 3), fill="#9E6E24"),
