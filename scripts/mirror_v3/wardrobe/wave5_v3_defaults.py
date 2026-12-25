@@ -154,11 +154,74 @@ def fit_beanie_knit(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
+    """#31 Guava Wool Beret — sculpted tilted French wool beret with cabillou stem (0 strokes, 36 fits!)."""
+    cx = 128.0
+    is_frog = s.species_id == "tree_frog"
+    tall_ears = s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant")
+    hw = 22.0 if is_frog else s.head_rx_top * (0.78 if tall_ears else 0.90)
+    by = s.head_top_y + (2.0 if is_frog else (10.5 if s.species_id == "barn_owl" else 11.5))
+
+    # Soft headband cast shadow onto forehead
+    sh_d = (
+        f"{move(cx - hw + 2.0, by + 5.2)} {quad(cx, by - 2.0, cx + hw - 2.0, by + 3.2)} "
+        f"{quad(cx, by + 0.6, cx - hw + 2.0, by + 5.2)} Z"
+    )
+    # Iconic jaunty French beret dome tilting right-up
+    dome_d = (
+        f"{move(cx - hw, by + 2.0)} "
+        f"{cubic(cx - hw - 7.5, by - 24.5, cx + 12.0, by - 32.0, cx + hw + 6.5, by - 10.5)} "
+        f"{cubic(cx + hw + 11.0, by - 2.0, cx + hw + 0.5, by + 4.5, cx + hw - 4.0, by + 2.0)} "
+        f"{quad(cx, by - 6.2, cx - hw, by + 2.0)} Z"
+    )
+    # Underside curved wool rim crease shadow
+    rim_sh = (
+        f"{move(cx - hw + 2.5, by + 0.8)} {quad(cx, by - 8.5, cx + hw - 3.5, by + 0.8)} "
+        f"{quad(cx, by - 4.2, cx - hw + 2.5, by + 0.8)} Z"
+    )
+    # Sunlit top-left felt wool highlight crescent + soft draped right fold shadow
+    hi_d = (
+        f"{move(cx - hw * 0.72, by - 10.5)} "
+        f"{cubic(cx - hw * 0.40, by - 24.0, cx + hw * 0.22, by - 26.0, cx + hw * 0.56, by - 17.5)} "
+        f"{cubic(cx + hw * 0.16, by - 19.2, cx - hw * 0.34, by - 17.0, cx - hw * 0.52, by - 8.5)} Z"
+    )
+    fold_d = (
+        f"{move(cx + hw * 0.24, by - 9.5)} "
+        f"{cubic(cx + hw * 0.58, by - 10.5, cx + hw * 0.88, by - 6.5, cx + hw + 5.0, by - 4.0)} "
+        f"{cubic(cx + hw * 0.90, by + 1.5, cx + hw * 0.50, by + 1.5, cx + hw * 0.24, by - 9.5)} Z"
+    )
+    # Sculpted curved cabillou stem on top with rounded tip (filled ribbon — 0 strokes!)
+    stem_d = (
+        f"{move(cx + 2.2, by - 22.0)} {quad(cx + 7.5, by - 30.8, cx + 13.8, by - 28.4)} "
+        f"{cubic(cx + 15.2, by - 27.8, cx + 14.4, by - 25.4, cx + 12.6, by - 25.8)} "
+        f"{quad(cx + 8.4, by - 27.4, cx + 5.6, by - 21.6)} Z"
+    )
+    # Subtle inner tucked felt headband edge hugging skull curvature
+    band_d = (
+        f"{move(cx - hw + 1.0, by + 2.4)} {quad(cx, by - 5.2, cx + hw - 3.0, by + 2.4)} "
+        f"{quad(cx, by - 2.2, cx - hw + 1.0, by + 2.4)} Z"
+    )
+    return SpeciesFit(
+        z_offset=4,
+        paths=[
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.18),
+            Prim(d=dome_d, grad=lin_grad(cx - hw, by - 29.0, cx + hw, by + 4.0, "accent_primary:+0.32", "accent_primary", "accent_primary:-0.22")),
+            Prim(d=fold_d, fill="accent_primary:-0.28", opacity=0.30),
+            Prim(d=rim_sh, fill="accent_primary:-0.30", opacity=0.40),
+            Prim(d=band_d, fill="accent_primary:-0.34", opacity=0.38),
+            Prim(d=hi_d, fill=CREAM_HI, opacity=0.32),
+            Prim(d=stem_d, grad=lin_grad(cx + 2, by - 29, cx + 14, by - 22, "accent_primary:-0.08", "accent_primary:-0.34")),
+            Prim(d=ellipse_d(cx + 3.8, by - 21.8, 3.0, 1.4), fill="accent_primary:-0.32", opacity=0.52),
+        ],
+    )
+
+
 def build_wave5_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
         ("glasses_round", "Round Brass Glasses", "glasses", "glasses", (128, 114), fit_glasses_round, []),
         ("beanie_knit", "Knit Cuffed Beanie", "headwear", "headwear", (128, 72), fit_beanie_knit, ["crop_top_hair"]),
+        ("beret_guava", "Guava Wool Beret", "headwear", "headwear", (128, 72), fit_beret_guava, ["crop_top_hair"]),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
