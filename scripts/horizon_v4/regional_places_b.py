@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, scallop_path, shade
@@ -413,26 +414,108 @@ def _london_mews_house() -> dict[str, Any]:
 
 def _seoul_hanok_pavilion() -> dict[str, Any]:
     b = BuildingCanvas("seoul_hanok_pavilion", "Seoul Hanok", "regional", ["suburban", "rural"], "KR", "library")
-    # Full sculpted giwa charcoal-slate tiled roof with upturned sweeping eaves
-    b.path("M12,84Q36,68,54,48L146,48Q164,68,188,84Q148,79,100,79Q52,79,12,84Z", grad=lin_grad(12, 46, 188, 84, "#5A6578", "#343B4A"))
-    b.path("M52,48Q100,44,148,48L146,54Q100,50,54,54Z", "#768298")
-    # Subtle vertical giwa tile ridges
-    for rx in range(52, 150, 14):
-        b.rect(rx, 54, 2.0, 26, "#2C3240", a=0.45)
-    b.rect(36, 78, 128, 5, "#6E4A32")
-    b.two_plane_wall(42, 82, 88, 28, GROUND_Y - 82, "#F2EAE0", texture="plaster", plinth=True, seed=32)
-    b.eaves_shadow(42, 82, 116, 7)
-    # Warm honey-pine columns
+    # Sweeping upturned giwa charcoal-slate tiled roof (paljak silhouette)
+    b.path(
+        "M10,85Q35,69,52,46L148,46Q165,69,190,85Q152,79,100,79Q48,79,10,85Z",
+        grad=lin_grad(10, 44, 190, 85, "#5A6578", "#2B313F"),
+    )
+    # Sculpted curved main yongmaru ridge beam with traditional white lime-plaster end finials
+    b.path("M50,45Q100,41,150,45L148,51Q100,47,52,51Z", "#78849A")
+    b.path("M50,45Q100,42,150,45L150,46.6Q100,43.6,50,46.6Z", "#EAE4D8")
+    b.rect(47.2, 42.6, 5.2, 6.2, "#ECE6DA", rx=1.2)
+    b.rect(147.6, 42.6, 5.2, 6.2, "#ECE6DA", rx=1.2)
+    # Graceful fluted sukiwa tile ridges following roof fan
+    for i in range(11):
+        t = i / 10.0
+        tx = 54 + t * 92
+        bx = 24 + t * 152
+        ey = 78.6 - math.sin(t * math.pi) * 2.2
+        b.beam(tx, 50.6, bx, ey, 1.8, "#252B36", a=0.52)
+        b.beam(tx + 1.4, 50.6, bx + 1.6, ey, 1.0, "#8B96AC", a=0.22)
+    # Subtle pale circular eave-end medallions (sumaksae) cleanly along bottom tile edge
+    for i in range(11):
+        t = i / 10.0
+        bx = 24 + t * 152
+        by = 78.4 - math.sin(t * math.pi) * 2.2
+        b.ellipse(bx, by, 2.0, 1.4, "#747F94")
+        b.ellipse(bx, by, 0.8, 0.6, "#282F3D")
+    # Warm timber fascia & subtle celadon/vermilion dancheong eave trim
+    b.rect(32, 79.4, 136, 4.6, "#5C3D28")
+    b.rect(34, 83.2, 132, 1.8, "#3B7A6E")
+    b.rect(34, 85.0, 132, 1.1, "#B64B3C")
+    # Exposed round cedar seokkarae rafter tails beneath the eaves
+    for rx in range(36, 166, 6):
+        b.ellipse(rx, 80.6, 1.6, 1.6, "#8D5E3C")
+        b.ellipse(rx, 80.6, 0.7, 0.7, "#E8C69C", a=0.45)
+    # Weathered lime-plaster core wall + shaded return side wall
+    b.two_plane_wall(42, 85, 88, 28, GROUND_Y - 85, "#F2EAE0", texture="plaster", plinth=False, seed=32)
+    b.eaves_shadow(40, 85, 120, 8)
+    # Decorative grey-brick lower wall skirt & dressed granite gidan foundation plinth
+    b.rect(42, 146, 88, 12, "#8A827C")
+    for bx in range(44, 128, 8):
+        b.rect(bx, 148, 6.4, 3.0, "#A0968E", rx=0.4)
+        b.rect(bx + 2.0, 152.6, 6.0, 3.0, "#756D68", rx=0.4)
+    b.rect(34, 158, 102, 14, "#B8B0A4", rx=0.6)
+    b.rect(136, 158, 26, 14, shade("#948C82", 0.28), rx=0.6)
+    for gx in (42, 66, 90, 114):
+        b.rect(gx, 159.6, 18, 10.6, "#C8C0B4", a=0.52, rx=0.6)
+    b.rect(33, 157, 130, 2.2, "#EAE2D6", a=0.72)
+    # Warm honey-pine cylindrical columns (gidung) seated on carved granite base stones
     for cx in (42, 70, 100, 128, 156):
-        b.rect(cx - 2.5, 82, 5.0, 82, "#9E6C44")
-    # Backlit hanji lattice doors
-    for dx in (48, 76, 104):
-        b.rect(dx, 104, 20, 44, "#FBF2DC", rx=1.0)
-        b.rect(dx, 104, 20, 44, "#FFE598", a=0.84, rx=1.0, is_lit=True)
-        b.rect(dx + 9.2, 104, 1.5, 44, "#7A5238", a=0.72)
-        b.rect(dx, 124, 20, 1.5, "#7A5238", a=0.72)
-    b.rect(36, 150, 128, 6, "#B8885E", rx=1.0)
-    b.foliage(26, 156, 14, 14, "#406046", "#648C60", "#9ABA82", blossom="#F4C2CE")
+        b.rect(cx - 2.6, 85, 5.2, 66, grad=lin_grad(cx - 2.6, 85, cx + 2.6, 85, "#BA8254", "#7C5232"))
+        b.rect(cx - 3.6, 150, 7.2, 3.0, "#D4CCC0", rx=0.6)
+    # Three backlit changhoji / hanji lattice sliding doors (razor-sharp kkotsal grid in Blue Hour!)
+    for idx, dx in enumerate((48, 76, 104)):
+        b.rect(dx - 1.2, 97.6, 22.4, 48.6, "#5C3D28", rx=0.8)
+        b.rect(dx, 99, 20, 37.4, "#FBF2DC", rx=0.6)
+        b.glow_halo(dx + 10, 118, 19, "#FFD888", "#E88E38", 0.36)
+        b.rect(dx, 99, 20, 37.4, grad=lin_grad(dx, 99, dx, 136.4, "#FFF4C4", "#EA9B42"), a=0.88, rx=0.6, is_lit=True)
+        # Subtle low tea table (soban) silhouette inside center bay on Blue Hour
+        if idx == 1:
+            b.rect(dx + 4.0, 127.0, 12.0, 2.0, "#784C2C", a=0.52, is_lit=True)
+            b.rect(dx + 5.6, 129.0, 1.4, 6.2, "#784C2C", a=0.50, is_lit=True)
+            b.rect(dx + 13.0, 129.0, 1.4, 6.2, "#784C2C", a=0.50, is_lit=True)
+            b.ellipse(dx + 10.0, 125.4, 2.0, 1.6, "#663E26", a=0.52, is_lit=True)
+        # Crisp geometric hanji wooden lattice bars redrawn on both base & Blue Hour
+        for is_l in (False, True):
+            for vx in (dx + 6.4, dx + 13.2):
+                b.rect(vx, 99, 1.0, 37.4, "#6B472E", a=0.82, is_lit=is_l)
+            for hy in (108, 117.5, 127):
+                b.rect(dx, hy, 20, 1.0, "#6B472E", a=0.82, is_lit=is_l)
+            # Lower solid cedar kick panel (kept opaque on Blue Hour too!)
+            b.rect(dx, 136.4, 20, 8.6, "#885B3A" if not is_l else "#6A462B", is_lit=is_l)
+            b.rect(dx + 1.4, 138.0, 17.2, 5.4, "#744C2F" if not is_l else "#583923", rx=0.4, is_lit=is_l)
+    # Recessed hanji upper transom vent on shaded side return wall
+    b.rect(136, 99, 14, 18, "#543828", rx=0.6)
+    b.rect(137.4, 100.4, 11.2, 15.2, "#EDE2CE")
+    b.rect(137.4, 100.4, 11.2, 15.2, "#F6CA7E", a=0.62, is_lit=True)
+    for is_l in (False, True):
+        b.rect(142.5, 100.4, 1.0, 15.2, "#5E3D28", is_lit=is_l)
+        b.rect(137.4, 107.6, 11.2, 1.0, "#5E3D28", is_lit=is_l)
+    # Raised honey-pine daecheong wooden veranda (maru) & carved stepping stones
+    b.rect(34, 146, 100, 5.6, "#BC895C", rx=0.8)
+    b.rect(34, 146, 100, 1.2, "#ECCAA2", a=0.65)
+    b.rect(36, 151.6, 96, 2.8, "#5C3C26", a=0.38)
+    b.rect(74, 160, 22, 4.2, "#D8D0C4", rx=0.8)
+    b.rect(70, 164.6, 30, 5.6, "#CCC4B6", rx=0.8)
+    # Traditional glowing silk cheongsachorong lantern hanging cleanly in left-eave bay
+    lx = 58
+    b.glow_halo(lx, 96, 15, "#FFD888", "#E87042", 0.48)
+    b.rect(lx - 0.6, 85.0, 1.2, 4.2, "#2C2224")
+    b.rect(lx - 3.4, 89.0, 6.8, 1.8, "#2C2224", rx=0.5)
+    b.rect(lx - 3.0, 90.8, 6.0, 5.2, "#C63E3A")
+    b.rect(lx - 3.0, 96.0, 6.0, 5.2, "#2C4C78")
+    b.rect(lx - 3.0, 90.8, 6.0, 10.4, grad=rad_grad(lx, 96.0, 7.2, "#FFF4C4", "#EC7C44", 0.62, 0.16), is_lit=True)
+    b.rect(lx - 3.4, 101.2, 6.8, 1.8, "#2C2224", rx=0.5)
+    b.poly([(lx - 1.0, 103.0), (lx + 1.0, 103.0), (lx + 1.8, 106.8), (lx - 1.8, 106.8)], "#B83634")
+    # Pair of glossy brown-glazed onggi ceramic crock jars on terrace right side
+    for ox, ow, oh in ((144, 11, 13), (154, 8.5, 10)):
+        b.ellipse(ox, GROUND_Y - oh * 0.45, ow * 0.5, oh * 0.52, grad=lin_grad(ox - ow * 0.5, GROUND_Y - oh, ox + ow * 0.5, GROUND_Y, "#6B3C2A", "#321A14"))
+        b.ellipse(ox - ow * 0.18, GROUND_Y - oh * 0.55, ow * 0.12, oh * 0.24, "#C48A68", a=0.35)
+        b.rect(ox - ow * 0.42, GROUND_Y - oh - 0.8, ow * 0.84, 2.4, "#4A281D", rx=0.6)
+    # Blooming Korean plum-blossom (maehwa) shrub & twisted dark trunk beside left corner
+    b.rect(24.6, 152, 3.0, 20, "#4B362C")
+    b.foliage(26, 149, 14, 13, "#34523A", "#567E52", "#90B478", blossom="#F6C8D6", seed=32)
     return b.to_dict()
 
 
