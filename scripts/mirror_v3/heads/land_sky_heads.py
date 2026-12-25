@@ -1,0 +1,247 @@
+"""Mirror v4 land & sky zoological head builders."""
+
+from __future__ import annotations
+
+import math
+
+from ..geometry import cubic, ellipse_d, line, move, quad, tilted_ellipse_d
+from ..negspace_jaws import two_plane_split_beak
+from ..schema import Prim, lin_grad, rad_grad, shift_hex
+from ..species_registry import SpeciesSpec
+from .common import _artichoke_scale_group, _eye, _feathery_gill_stalk, _head_grad, _narwhal_tusk, _stego_plate
+
+
+def add_land_sky_head_layers(
+    s: SpeciesSpec,
+    angle: str,
+    expr: str,
+    cx: float,
+    is_f: bool,
+    is_3q: bool,
+    is_p: bool,
+    is_b: bool,
+    back: list[Prim],
+    head: list[Prim],
+    mark: list[Prim],
+    eyes: list[Prim],
+    muzzle: list[Prim],
+) -> bool:
+    sid = s.species_id
+    if sid == "alpaca":
+        # CAMELID: banana-curved ears, high cloud-wool crown, concave nasal stop, slender downward muzzle, Y-cleft lip!
+        ear_defs = [(-22, 30, -10, 1.0), (22, 30, 10, 1.0)] if (is_f or is_b) else (
+            [(-20, 32, -14, 1.0), (16, 39, 8, 0.78)] if is_3q else [(-16, 31, -18, 1.0)]
+        )
+        for dx, tip_y, lean, sc in ear_defs:
+            ex = cx + dx
+            back.append(Prim(
+                d=f"{move(ex - 8 * sc, 76)} {cubic(ex - 11 * sc, 54, ex + lean * 0.5 - 6 * sc, tip_y + 10, ex + lean, tip_y)} {cubic(ex + lean + 6 * sc, tip_y + 8, ex + 10 * sc, 52, ex + 8 * sc, 76)} Z",
+                grad=lin_grad(ex - 8, tip_y, ex + 8, 76, "#FAF6EE", "#E6DAC8", "#CAB89D"),
+            ))
+            back.append(Prim(
+                d=f"{move(ex - 4 * sc, 69)} {cubic(ex - 5 * sc, 54, ex + lean - 2 * sc, tip_y + 14, ex + lean, tip_y + 9)} {cubic(ex + 5 * sc, 54, ex + 4 * sc, 69, ex - 4 * sc, 69)} Z",
+                fill="#DEAE9F", opacity=0.72,
+            ))
+        if is_f or is_b:
+            # Narrow slender camelid skull framed by fluffy cheek-ruff
+            head.append(Prim(d=f"{move(cx, 72)} {cubic(cx + 34, 72, cx + 40, 104, cx + 32, 130)} {cubic(cx + 28, 148, cx + 18, 159, cx, 160)} {cubic(cx - 18, 159, cx - 28, 148, cx - 32, 130)} {cubic(cx - 40, 104, cx - 34, 72, cx, 72)} Z", grad=_head_grad(s, cx - 34, 72, cx + 34, 160)))
+            for ox, oy, rx, ry in ((-30, 118, 14, 17), (30, 118, 14, 17), (-22, 74, 18, 14), (0, 66, 22, 16), (22, 74, 18, 14)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#FAF6EE"))
+            if is_f:
+                eyes.extend(_eye(cx - 19, 112, 7.2, blush=(cx - 25, 128, 7.6)))
+                eyes.extend(_eye(cx + 19, 112, 7.2, blush=(cx + 25, 128, 7.6)))
+                # Slender vertical tapered muzzle + iconic Y-cleft camelid upper lip!
+                muzzle.append(Prim(d=f"{move(cx - 13, 122)} {cubic(cx - 17, 136, cx - 13, 154, cx, 156)} {cubic(cx + 13, 154, cx + 17, 136, cx + 13, 122)} {quad(cx, 118, cx - 13, 122)} Z", fill="#F7F1E7"))
+                muzzle.append(Prim(d=ellipse_d(cx - 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
+                muzzle.append(Prim(d=ellipse_d(cx + 5.2, 134, 2.5, 1.7), fill="#7A5A54"))
+        else:
+            # TRUE CAMELID PROFILE: cloud-wool crown -> concave nasal stop -> downward-angled tapered muzzle!
+            ext = 56.0 if is_p else 46.0
+            head.append(Prim(
+                d=f"{move(cx - 8, 72)} {cubic(cx + 16, 70, cx + 26, 86, cx + 28, 108)} {quad(cx + 38, 116, cx + ext, 128)} {cubic(cx + ext + 6, 136, cx + ext - 2, 150, cx + ext - 14, 151)} {cubic(cx + 30, 152, cx + 18, 159, cx - 4, 160)} {cubic(cx - 28, 159, cx - 34, 128, cx - 30, 96)} {cubic(cx - 28, 76, cx - 20, 72, cx - 8, 72)} Z",
+                grad=_head_grad(s, cx - 30, 72, cx + ext, 160),
+            ))
+            # Fluffy cloud-wool crown & cheek ruff
+            for ox, oy, rx, ry in ((-18, 76, 16, 14), (-2, 66, 20, 15), (14, 72, 15, 13), (-16, 114, 15, 18)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#FAF6EE"))
+            # Soft muzzle cream wash, slit nostril & Y-cleft lip at projecting tip!
+            tip_x = cx + ext
+            muzzle.append(Prim(d=f"{move(tip_x - 24, 126)} {quad(tip_x - 6, 122, tip_x + 2, 130)} {cubic(tip_x + 4, 139, tip_x - 4, 149, tip_x - 16, 150)} {quad(tip_x - 28, 148, tip_x - 24, 126)} Z", fill="#F7F1E7", opacity=0.92))
+            muzzle.append(Prim(d=tilted_ellipse_d(tip_x - 5.5, 131, 3.2, 1.6, 22), fill="#7A5A54"))
+            if is_3q:
+                eyes.extend(_eye(cx - 1.0, 108, 7.2, blush=(cx - 9, 124, 7.4)))
+                eyes.extend(_eye(cx + 22.0, 108, 6.8, 0.72))
+            else:
+                eyes.extend(_eye(cx + 15.0, 108, 7.0, 0.90, blush=(cx + 7, 124, 7.0)))
+
+    elif sid == "flamingo":
+        # Graceful small rounded cranium + unmistakably SHARPLY BENT downward filter-feeder bill!
+        head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 30, 66, cx + 38, 94, cx + 36, 124)} {cubic(cx + 34, 144, cx + 18, 154, cx, 154)} {cubic(cx - 18, 154, cx - 34, 144, cx - 36, 124)} {cubic(cx - 38, 94, cx - 30, 66, cx, 66)} Z", grad=_head_grad(s, cx - 36, 66, cx + 36, 154)))
+        if is_f:
+            mark.append(Prim(d=ellipse_d(cx, 122, 22, 14), fill="#F7DCE0", opacity=0.72))
+            eyes.extend(_eye(cx - 16, 108, 6.0))
+            eyes.extend(_eye(cx + 16, 108, 6.0))
+            # Gently curved downward tapered flamingo bill (never a blunt square block!)
+            muzzle.append(Prim(d=f"{move(cx - 6, 118)} {cubic(cx + 8, 116, cx + 16, 122, cx + 12, 142)} {cubic(cx + 4, 134, cx - 2, 128, cx - 6, 126)} Z", fill="#F2D4D6"))
+            muzzle.append(Prim(d=f"{move(cx + 4, 126)} {cubic(cx + 12, 126, cx + 14, 134, cx + 12, 142)} {cubic(cx + 6, 136, cx + 2, 130, cx + 4, 126)} Z", fill="#32202E"))
+        elif is_3q or is_p:
+            if is_3q:
+                mark.append(Prim(d=ellipse_d(cx + 12, 122, 20, 14), fill="#F7DCE0", opacity=0.72))
+                eyes.extend(_eye(cx - 1, 108, 6.0))
+                eyes.extend(_eye(cx + 20, 108, 5.6, 0.72))
+            else:
+                mark.append(Prim(d=ellipse_d(cx + 20, 122, 18, 13), fill="#F7DCE0", opacity=0.72))
+                eyes.extend(_eye(cx + 12, 108, 6.0, 0.90))
+            bx = cx + (30.0 if is_p else 22.0)
+            knee_x = bx + (22.0 if is_p else 18.0)
+            # Two-plane split kinked flamingo bill with REAL negative-space slit!
+            gap = 4.6 if expr == "laughing_crinkle" else (3.2 if expr == "surprised_oh" else 1.4)
+            # Upper mandible (sunlit blush proximal -> curved jet-ink tip)
+            muzzle.append(Prim(d=f"{move(bx - 6, 114)} {cubic(bx + 12, 113, knee_x + 4, 116, knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 142, knee_x - 3, 147)} {line(knee_x - 4, 126 - gap * 0.4)} {line(bx - 6, 121 - gap * 0.3)} Z", fill="#F2D4D6"))
+            muzzle.append(Prim(d=f"{move(knee_x - 3.5, 127)} {line(knee_x + 4, 126)} {cubic(knee_x + 4, 134, knee_x + 1, 142, knee_x - 3, 147)} Z", fill="#32202E"))
+            # Lower mandible (shaded rose proximal -> dark plum tip) cleanly parallel to upper bill!
+            if expr in ("laughing_crinkle", "surprised_oh"):
+                muzzle.append(Prim(d=f"{move(bx - 5, 121)} {line(knee_x - 3.5, 126.5)} {line(knee_x - 5.5, 141 + gap)} {line(bx - 5, 127 + gap * 0.7)} Z", fill="#542232"))
+            muzzle.append(Prim(d=f"{move(bx - 6, 121.6 + gap * 0.55)} {line(knee_x - 4.8, 126.8 + gap * 0.65)} {line(knee_x - 4.5, 146 + gap * 0.35)} {cubic(knee_x - 8.2, 138 + gap * 0.45, knee_x - 9.0, 130.5 + gap * 0.45, knee_x - 8.6, 127.8 + gap * 0.45)} {line(bx - 6, 126.4 + gap * 0.55)} Z", fill="#D9AEB4"))
+            muzzle.append(Prim(d=f"{move(knee_x - 8.6, 128.4 + gap * 0.45)} {line(knee_x - 4.6, 127.4 + gap * 0.60)} {line(knee_x - 4.5, 146 + gap * 0.35)} {cubic(knee_x - 8.2, 138 + gap * 0.45, knee_x - 9.0, 130.5 + gap * 0.45, knee_x - 8.6, 128.4 + gap * 0.45)} Z", fill="#251722"))
+
+    elif sid == "kingfisher":
+        # Compact head + shaggy swept-back cobalt crest + EXTRA-LONG razor-straight dagger fishing bill!
+        if is_f or is_b:
+            back.append(Prim(d=f"{move(cx - 18, 70)} {quad(cx - 10, 44, cx, 58)} {quad(cx + 10, 40, cx + 18, 60)} {quad(cx + 24, 52, cx + 22, 72)} Z", fill="#2A6572"))
+        else:
+            back.append(Prim(d=f"{move(cx - 38, 68)} {quad(cx - 26, 44, cx - 10, 54)} {quad(cx + 2, 42, cx + 14, 64)} {line(cx - 30, 76)} Z", fill="#2A6572"))
+        head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 32, 66, cx + 40, 96, cx + 38, 124)} {cubic(cx + 34, 144, cx + 20, 154, cx, 154)} {cubic(cx - 20, 154, cx - 34, 144, cx - 38, 124)} {cubic(cx - 40, 96, cx - 32, 66, cx, 66)} Z", grad=_head_grad(s, cx - 38, 66, cx + 38, 154)))
+        if is_f:
+            mark.append(Prim(d=ellipse_d(cx, 144, 24, 14), fill="#F6EFE2"))
+            mark.append(Prim(d=ellipse_d(cx - 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
+            mark.append(Prim(d=ellipse_d(cx + 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
+            eyes.extend(_eye(cx - 16, 108, 6.0))
+            eyes.extend(_eye(cx + 16, 108, 6.0))
+            muzzle.append(Prim(d=f"{move(cx - 8, 118)} {line(cx + 34, 124)} {line(cx - 8, 130)} Z", fill="#2A3244"))
+            muzzle.append(Prim(d=f"{move(cx - 4, 121)} {line(cx + 26, 123.5)}", stroke="#8EA2BA", sw=1.4, opacity=0.76))
+        elif is_3q or is_p:
+            if is_3q:
+                mark.append(Prim(d=ellipse_d(cx + 14, 144, 22, 13), fill="#F6EFE2"))
+                mark.append(Prim(d=ellipse_d(cx - 18, 122, 10.5, 8.2), fill="#D67C46", opacity=0.92))
+                eyes.extend(_eye(cx - 1, 108, 6.0))
+                eyes.extend(_eye(cx + 20, 108, 5.6, 0.72))
+            else:
+                mark.append(Prim(d=ellipse_d(cx + 22, 144, 20, 12), fill="#F6EFE2"))
+                mark.append(Prim(d=ellipse_d(cx - 4, 121, 11.2, 7.6), fill="#D67C46", opacity=0.92))
+                eyes.extend(_eye(cx + 12, 108, 6.0, 0.90))
+            bx = cx + (30.0 if is_p else 22.0)
+            btip = bx + (54.0 if is_p else 44.0)
+            muzzle.extend(two_plane_split_beak(bx - 8, 122.0, btip, 122.0, "#38435B", "#242B3B", height_up=8.0, height_dn=7.2, expr=expr))
+
+    elif sid == "highland_cow":
+        # Wide lyre-curved ivory horns + cascading shaggy copper bangs + broad flat RECTANGULAR bovine snout!
+        for side in (-1, 1):
+            if is_p and side > 0:
+                continue
+            sc = 0.70 if (is_3q and side > 0) else 1.0
+            hx = cx + side * (34.0 if (is_f or is_b) else (24.0 if side > 0 else 28.0))
+            back.append(Prim(
+                d=f"{move(hx, 82)} {cubic(hx + side * 26 * sc, 78, hx + side * 38 * sc, 48, hx + side * 24 * sc, 36 + (1 - sc) * 14)} {cubic(hx + side * 22 * sc, 54, hx + side * 12 * sc, 66, hx - side * 4 * sc, 72)} Z",
+                grad=lin_grad(hx, 36, hx + side * 32 * sc, 82, "#FAF2E0", "#D9C39E"),
+            ))
+        if is_f or is_b:
+            head.append(Prim(d=f"{move(cx, 68)} {cubic(cx + 38, 68, cx + 44, 98, cx + 42, 132)} {cubic(cx + 38, 152, cx + 22, 160, cx, 160)} {cubic(cx - 22, 160, cx - 38, 152, cx - 42, 132)} {cubic(cx - 44, 98, cx - 38, 68, cx, 68)} Z", grad=_head_grad(s, cx - 42, 68, cx + 42, 160)))
+            if is_f:
+                eyes.extend(_eye(cx - 20, 118, 6.0))
+                eyes.extend(_eye(cx + 20, 118, 6.0))
+                # Shaggy copper fringe bangs cascading OVER forehead!
+                mark.append(Prim(d=f"{move(cx - 40, 88)} {quad(cx - 26, 116, cx - 14, 98)} {quad(cx - 4, 120, cx + 6, 98)} {quad(cx + 18, 118, cx + 28, 98)} {quad(cx + 38, 112, cx + 40, 86)} {cubic(cx + 24, 60, cx - 24, 60, cx - 40, 88)} Z", grad=lin_grad(cx - 40, 62, cx + 40, 118, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18))))
+                # Broad flat rectangular bovine muzzle!
+                muzzle.append(Prim(d=f"{move(cx - 22, 132)} {quad(cx, 128, cx + 22, 132)} {cubic(cx + 24, 148, cx + 18, 158, cx, 158)} {cubic(cx - 18, 158, cx - 24, 148, cx - 22, 132)} Z", fill="#CA988B"))
+                muzzle.append(Prim(d=tilted_ellipse_d(cx - 9, 138, 3.6, 2.2, -16), fill="#6B443E"))
+                muzzle.append(Prim(d=tilted_ellipse_d(cx + 9, 138, 3.6, 2.2, 16), fill="#6B443E"))
+        else:
+            ext = 56.0 if is_p else 44.0
+            # Broad flat rectangular bovine snout!
+            head.append(Prim(
+                d=f"{move(cx - 16, 70)} {cubic(cx + 14, 68, cx + 30, 92, cx + ext - 4, 114)} {cubic(cx + ext + 4, 118, cx + ext + 6, 144, cx + ext - 4, 152)} {cubic(cx + 28, 158, cx - 10, 160, cx - 28, 150)} {cubic(cx - 40, 132, cx - 38, 84, cx - 16, 70)} Z",
+                grad=_head_grad(s, cx - 36, 68, cx + ext, 158),
+            ))
+            fx = cx + (7 if is_3q else 8)
+            mark.append(Prim(d=f"{move(fx - 34, 88)} {quad(fx - 22, 120, fx - 10, 102)} {quad(fx + 2, 122, fx + 12, 102)} {quad(fx + 22, 116, fx + 31, 89)} {cubic(fx + 20, 62, fx - 20, 62, fx - 34, 88)} Z", grad=lin_grad(fx - 34, 64, fx + 31, 120, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18))))
+            tx = cx + ext
+            muzzle.append(Prim(d=f"{move(tx - 18, 122)} {quad(tx + 2, 118, tx + 3, 138)} {cubic(tx + 2, 150, tx - 10, 154, tx - 22, 150)} Z", fill="#CA988B"))
+            muzzle.append(Prim(d=tilted_ellipse_d(tx - 5, 132, 3.6, 2.2, 14), fill="#6B443E"))
+            if is_3q:
+                eyes.extend(_eye(cx - 2, 116, 5.8))
+                eyes.extend(_eye(cx + 22, 116, 5.4, 0.72))
+            else:
+                eyes.extend(_eye(cx + 14, 116, 5.8, 0.90))
+
+    elif sid == "raccoon":
+        # Wide furry cheek tufts + round ears + sharp pointed triangular snout + synced bandit mask!
+        for side in (-1, 1):
+            if is_p and side > 0:
+                continue
+            sc = 0.76 if (is_3q and side > 0) else 1.0
+            ex = cx + side * (28.0 if (is_f or is_b) else (22.0 if side > 0 else 24.0))
+            back.append(Prim(d=ellipse_d(ex, 78, 11 * sc, 13 * sc), fill=shift_hex(s.fur_primary, -0.12)))
+            back.append(Prim(d=ellipse_d(ex, 79, 6.2 * sc, 7.6 * sc), fill=s.inner_ear))
+        if is_f or is_b:
+            head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 30, 70, cx + 44, 96, cx + 56, 124)} {cubic(cx + 48, 146, cx + 26, 158, cx, 158)} {cubic(cx - 26, 158, cx - 48, 146, cx - 56, 124)} {cubic(cx - 44, 96, cx - 30, 70, cx, 70)} Z", grad=_head_grad(s, cx - 54, 70, cx + 54, 158)))
+            if is_f:
+                for ex in (cx - 20, cx + 20):
+                    mark.append(Prim(d=tilted_ellipse_d(ex, 114, 15.0, 11.2, -9 if ex < cx else 9), fill="#3B3540", opacity=0.94))
+                eyes.extend(_eye(cx - 20, 114, 6.4))
+                eyes.extend(_eye(cx + 20, 114, 6.4))
+                muzzle.append(Prim(d=f"{move(cx - 14, 130)} {quad(cx, 122, cx + 14, 130)} {quad(cx + 10, 148, cx, 152)} {quad(cx - 10, 148, cx - 14, 130)} Z", fill=s.fur_secondary))
+                muzzle.append(Prim(d=ellipse_d(cx, 128, 5.2, 3.8), fill=s.nose_color))
+        else:
+            ext = 56.0 if is_p else 44.0
+            # Sharp pointed triangular procyonid snout + furry back cheek tuft!
+            head.append(Prim(
+                d=f"{move(cx - 12, 72)} {cubic(cx + 16, 72, cx + 30, 96, cx + ext, 124)} {cubic(cx + ext + 2, 132, cx + ext - 12, 148, cx + 16, 156)} {cubic(cx - 8, 160, cx - 32, 148, cx - 44, 126)} {cubic(cx - 38, 100, cx - 30, 74, cx - 12, 72)} Z",
+                grad=_head_grad(s, cx - 42, 72, cx + ext, 158),
+            ))
+            # Sculpted bandit eye mask tightly synced to eye positions!
+            if is_3q:
+                mark.append(Prim(d=tilted_ellipse_d(cx - 2, 114, 14.5, 11.0, -8), fill="#3B3540", opacity=0.94))
+                mark.append(Prim(d=tilted_ellipse_d(cx + 22, 114, 10.6, 10.0, 8), fill="#3B3540", opacity=0.94))
+                eyes.extend(_eye(cx - 2, 114, 6.4))
+                eyes.extend(_eye(cx + 22, 114, 5.8, 0.72))
+            else:
+                mark.append(Prim(d=tilted_ellipse_d(cx + 18, 114, 14.0, 10.4, -4), fill="#3B3540", opacity=0.94))
+                eyes.extend(_eye(cx + 18, 114, 6.4, 0.90))
+            tx = cx + ext
+            muzzle.append(Prim(d=f"{move(tx - 24, 130)} {cubic(tx - 16, 122, tx - 6, 120, tx + 2, 126)} {quad(tx - 6, 144, tx - 24, 146)} Z", fill=s.fur_secondary))
+            muzzle.append(Prim(d=ellipse_d(tx - 1, 126, 5.0, 3.8), fill=s.nose_color))
+    elif sid == "pangolin":
+        # Long narrow DOWNWARD-TAPERED conical snout + thick layered artichoke scales!
+        if is_f or is_b:
+            head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 32, 70, cx + 40, 98, cx + 36, 128)} {cubic(cx + 28, 148, cx + 14, 158, cx, 158)} {cubic(cx - 14, 158, cx - 28, 148, cx - 36, 128)} {cubic(cx - 40, 98, cx - 32, 70, cx, 70)} Z", grad=_head_grad(s, cx - 36, 70, cx + 36, 158)))
+            if is_b:
+                mark.extend(_artichoke_scale_group([(cx + ox, row_y, 7.8, 5.4, 0.0) for row_y in range(84, 150, 14) for ox in (-18, -6, 6, 18)], s.fur_primary))
+            else:
+                mark.extend(_artichoke_scale_group([(cx + ox, oy, 8.2, 5.2, 0.0) for ox, oy in ((-20, 82), (-6, 76), (8, 76), (22, 82), (-12, 90), (2, 88), (16, 90))], s.fur_primary))
+                eyes.extend(_eye(cx - 17, 114, 5.8))
+                eyes.extend(_eye(cx + 17, 114, 5.8))
+                muzzle.append(Prim(d=ellipse_d(cx, 136, 6.2, 4.4), fill="#3E2735"))
+        else:
+            ext = 60.0 if is_p else 48.0
+            # Layered artichoke scales running down back of head & nape (compound paths)!
+            sh = -2.0 if is_3q else -6.0
+            back.extend(_artichoke_scale_group([(cx + ox, oy, 11.2, 6.4, -32.0) for ox, oy in ((-22 + sh, 74), (-32 + sh, 90), (-34 + sh, 108), (-32 + sh, 126), (-28 + sh, 144))], s.fur_primary))
+            # True long narrow downward-tapered conical pangolin snout!
+            head.append(Prim(
+                d=f"{move(cx - 16, 74)} {cubic(cx + 12, 74, cx + 26, 94, cx + ext, 134)} {cubic(cx + ext + 4, 140, cx + ext - 4, 148, cx + ext - 14, 148)} {cubic(cx + 22, 152, cx - 8, 158, cx - 28, 144)} {cubic(cx - 38, 124, cx - 34, 86, cx - 16, 74)} Z",
+                grad=_head_grad(s, cx - 34, 74, cx + ext, 154),
+            ))
+            mark.extend(_artichoke_scale_group([(cx + ox, oy, 7.6, 4.8, -12.0) for ox, oy in ((-10, 82), (4, 80), (16, 88), (-4, 92), (10, 96))], s.fur_primary))
+            tx = cx + ext
+            muzzle.append(Prim(d=ellipse_d(tx - 1, 138, 5.2, 3.6), fill="#3E2735"))
+            if is_3q:
+                eyes.extend(_eye(cx - 2, 114, 5.6))
+                eyes.extend(_eye(cx + 22, 114, 5.2, 0.72))
+            else:
+                eyes.extend(_eye(cx + 14, 114, 5.6, 0.90))
+
+
+    else:
+        return False
+    return True

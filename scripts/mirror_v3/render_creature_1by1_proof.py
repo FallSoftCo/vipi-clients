@@ -27,12 +27,14 @@ WAVE2_IDS = ["red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin
 WAVE3_IDS = ["snow_leopard", "koala", "corgi", "raven", "fennec_fox", "tree_frog"]
 WAVE4_IDS = ["octopus", "narwhal", "axolotl", "atlantic_puffin", "sea_turtle", "blue_whale"]
 WAVE5_IDS = ["t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"]
+WAVE6_IDS = ["highland_cow", "raccoon", "flamingo", "alpaca", "kingfisher", "pangolin"]
 WAVES = {
     "--wave1": ("Wave 1 (#01–#06)", 1, WAVE1_IDS, "mirror_1by1_creatures_wave1_proof.png"),
     "--wave2": ("Wave 2 (#07–#12)", 7, WAVE2_IDS, "mirror_1by1_creatures_wave2_proof.png"),
     "--wave3": ("Wave 3 (#13–#18)", 13, WAVE3_IDS, "mirror_1by1_creatures_wave3_proof.png"),
     "--wave4": ("Wave 4 (#19–#24 · Sea Creatures)", 19, WAVE4_IDS, "mirror_1by1_creatures_wave4_sea_proof.png"),
     "--wave5": ("Wave 5 (#25–#30 · Dinosaurs)", 25, WAVE5_IDS, "mirror_1by1_creatures_wave5_dinos_proof.png"),
+    "--wave6": ("Wave 6 (#31–#36 · Land & Sky)", 31, WAVE6_IDS, "mirror_1by1_creatures_wave6_landsky_proof.png"),
 }
 
 
