@@ -404,33 +404,38 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 16, 116, 6.6, 0.90, blush=(cx + 8, 130, 6.8)))
 
     elif sid == "blue_whale":
-        # Smooth broad cetacean dome + sleek flat-topped rostrum + HORIZONTAL belly pleats (zero denture look!)
+        # Smooth broad cetacean dome + dappled sea-mist mottling + sleek rostrum + ventral pleats!
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 68)} {cubic(cx + 44, 68, cx + 54, 98, cx + 50, 132)} {cubic(cx + 46, 154, cx + 28, 162, cx, 162)} {cubic(cx - 28, 162, cx - 46, 154, cx - 50, 132)} {cubic(cx - 54, 98, cx - 44, 68, cx, 68)} Z", grad=_head_grad(s, cx - 50, 68, cx + 50, 162)))
+            mark.append(Prim(d=ellipse_d(cx - 12, 84, 22.0, 9.5), fill="#8CB2CC", opacity=0.30))
+            mottles = ((-24, 92, 5.4, 3.4), (20, 88, 5.0, 3.2), (28, 102, 3.8, 2.6)) if is_f else ((-20, 94, 6.2, 3.8), (18, 90, 5.4, 3.4), (-4, 114, 6.8, 4.0), (22, 122, 4.8, 3.2), (-22, 134, 4.6, 3.0))
+            for ox, oy, rx_m, ry_m in mottles:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_m, ry_m), fill="#9CC0D6", opacity=0.32))
             if is_f:
-                eyes.extend(_eye(cx - 26, 114, 6.2))
-                eyes.extend(_eye(cx + 26, 114, 6.2))
+                eyes.extend(_eye(cx - 26, 114, 6.2, blush=(cx - 32, 126, 7.2)))
+                eyes.extend(_eye(cx + 26, 114, 6.2, blush=(cx + 32, 126, 7.2)))
                 # Gentle curved cream throat patch with delicate HORIZONTAL ventral pleats BELOW the smile!
                 muzzle.append(Prim(d=f"{move(cx - 32, 144)} {quad(cx, 148, cx + 32, 144)} {cubic(cx + 28, 158, cx + 14, 162, cx, 162)} {cubic(cx - 14, 162, cx - 28, 158, cx - 32, 144)} Z", fill=s.fur_secondary, opacity=0.92))
                 for py, hw in ((149.5, 22), (154.0, 17), (158.0, 11)):
                     muzzle.append(Prim(d=f"{move(cx - hw, py)} {quad(cx, py + 2.2, cx + hw, py)}", stroke="#8CA0B2", sw=1.25, opacity=0.58))
         else:
             ext = 60.0 if is_p else 48.0
-            # Broad gentle cetacean dome flowing smoothly into sleek flat-topped whale rostrum!
             head.append(Prim(
                 d=f"{move(cx - 16, 74)} {cubic(cx + 16, 72, cx + 38, 86, cx + ext, 114)} {cubic(cx + ext + 6, 120, cx + ext + 4, 138, cx + ext - 10, 146)} {cubic(cx + 30, 158, cx - 4, 162, cx - 28, 154)} {cubic(cx - 44, 138, cx - 44, 86, cx - 16, 74)} Z",
                 grad=_head_grad(s, cx - 40, 72, cx + ext, 160),
             ))
-            # Ventral cream throat pleats tucked cleanly inside lower chin!
+            mark.append(Prim(d=tilted_ellipse_d(cx - 10, 86, 22.0, 9.0, -10), fill="#8CB2CC", opacity=0.30))
+            for ox, oy, rx_m, ry_m in ((-20, 98, 5.6, 3.4), (-2, 88, 4.8, 3.0), (-26, 120, 4.8, 3.0), (14, 98, 4.0, 2.6)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_m, ry_m), fill="#9CC0D6", opacity=0.32))
             j_end = cx + ext - 8
-            muzzle.append(Prim(d=f"{move(cx - 24, 134)} {quad(cx + 16, 132, j_end, 134)} {cubic(j_end - 8, 150, cx + 14, 159, cx - 20, 155)} {cubic(cx - 32, 150, cx - 32, 138, cx - 24, 134)} Z", fill=s.fur_secondary, opacity=0.95))
+            muzzle.append(Prim(d=f"{move(cx - 24, 136)} {cubic(cx - 4, 132, cx + 22, 132, j_end, 134)} {cubic(j_end - 8, 150, cx + 14, 159, cx - 20, 155)} {cubic(cx - 32, 150, cx - 32, 140, cx - 24, 136)} Z", fill=s.fur_secondary, opacity=0.95))
             for py in (140.0, 145.5, 150.5):
                 muzzle.append(Prim(d=f"{move(cx - 18, py)} {quad(cx + 14, py + 2.5, j_end - 14, py - 0.5)}", stroke="#8CA0B2", sw=1.35, opacity=0.60))
             if is_3q:
-                eyes.extend(_eye(cx - 4, 116, 5.8))
+                eyes.extend(_eye(cx - 4, 116, 5.8, blush=(cx - 12, 128, 6.8)))
                 eyes.extend(_eye(cx + 22, 116, 5.4, 0.72))
             else:
-                eyes.extend(_eye(cx + 6, 116, 5.8, 0.90))
+                eyes.extend(_eye(cx + 6, 116, 5.8, 0.90, blush=(cx - 2, 128, 6.6)))
 
     elif sid == "atlantic_puffin":
         # Crisp white facial disk + kohl eye-streaks + perspective-coherent striped puffin beak!
@@ -749,7 +754,7 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
     if not is_b:
         jcol = (
             "#CA988B" if sid == "highland_cow"
-            else s.fur_primary if sid in ("axolotl", "octopus", "narwhal", "sea_turtle", "stegosaurus", "pangolin")
+            else s.fur_primary if sid in ("axolotl", "octopus", "narwhal", "blue_whale", "sea_turtle", "stegosaurus", "pangolin")
             else s.fur_secondary
         )
         muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle, jaw_col=jcol))
