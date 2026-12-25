@@ -31,7 +31,10 @@ import kotlin.math.sin
  * garden path, scattered night fireflies, vintage gooseneck lamps, swooping festoon string lights,
  * and stylized strolling animal friends with scarves & activity props.
  */
-fun DrawScope.drawMidgroundStreetInfillAndHedge(layout: HorizonSceneLayout) {
+fun DrawScope.drawMidgroundStreetInfillAndHedge(
+    layout: HorizonSceneLayout,
+    density: HorizonStreetscapeDensity = HorizonStreetscapeDensity.SUBURBAN,
+) {
     if (layout.isCalmEmptyDaySky) return
     val wash = layout.skyWash
     val metrics =
@@ -39,6 +42,10 @@ fun DrawScope.drawMidgroundStreetInfillAndHedge(layout: HorizonSceneLayout) {
     val groundY = metrics.groundYPt.dp.toPx()
     val sc = (size.width / 560.dp.toPx()).coerceAtLeast(0.45f)
     val isNight = isNightWash(wash)
+    if (density == HorizonStreetscapeDensity.RURAL) {
+        drawRuralFenceAndMeadowRidge(groundY, sc, isNight, layout.expandFraction)
+        return
+    }
     val wallCol = Color(wash.structureFillArgb).copy(alpha = if (isNight) 0.72f else 0.56f)
     val roofCol = Color(wash.distantHillArgb).copy(alpha = if (isNight) 0.80f else 0.68f)
     val winCol =
@@ -46,16 +53,44 @@ fun DrawScope.drawMidgroundStreetInfillAndHedge(layout: HorizonSceneLayout) {
         else Color(wash.structureInkArgb).copy(alpha = 0.16f)
 
     val slots =
-        listOf(0.05f to 58f, 0.26f to 50f, 0.46f to 54f, 0.66f to 56f, 0.84f to 52f, 0.96f to 60f)
+        if (density == HorizonStreetscapeDensity.URBAN) {
+            listOf(
+                0.04f to 76f,
+                0.15f to 88f,
+                0.27f to 72f,
+                0.40f to 96f,
+                0.54f to 80f,
+                0.67f to 92f,
+                0.80f to 78f,
+                0.93f to 86f,
+            )
+        } else {
+            listOf(
+                0.05f to 58f,
+                0.26f to 50f,
+                0.46f to 54f,
+                0.66f to 56f,
+                0.84f to 52f,
+                0.96f to 60f,
+            )
+        }
     slots.forEachIndexed { idx, (fx, baseH) ->
-        val bw = (52f + (idx % 2) * 12f).dp.toPx() * sc
+        val bw =
+            (if (density == HorizonStreetscapeDensity.URBAN) 58f else 52f + (idx % 2) * 12f)
+                .dp
+                .toPx() * sc
         val bh = (baseH * (0.68f + 0.34f * layout.expandFraction)).dp.toPx() * sc
         val bx = size.width * fx - bw * 0.5f
         val by = groundY - bh
         drawRect(wallCol, Offset(bx, by), Size(bw, bh))
         val roof =
             Path().apply {
-                if (idx % 2 == 0) {
+                if (density == HorizonStreetscapeDensity.URBAN) {
+                    moveTo(bx - 1f * sc, by)
+                    lineTo(bx + bw + 1f * sc, by)
+                    lineTo(bx + bw + 1f * sc, by - 5f * sc)
+                    lineTo(bx - 1f * sc, by - 5f * sc)
+                } else if (idx % 2 == 0) {
                     moveTo(bx - 3f * sc, by + 2f)
                     lineTo(bx + bw * 0.5f, by - bh * 0.28f)
                     lineTo(bx + bw + 3f * sc, by + 2f)
@@ -68,38 +103,80 @@ fun DrawScope.drawMidgroundStreetInfillAndHedge(layout: HorizonSceneLayout) {
                 close()
             }
         drawPath(roof, roofCol)
+        val wRows = if (density == HorizonStreetscapeDensity.URBAN) 2 else 1
         for (c in 0..1) {
-            for (r in 0..1) {
+            for (r in 0..wRows) {
                 drawRoundRect(
                     winCol,
-                    Offset(bx + bw * (0.24f + c * 0.34f), by + bh * (0.22f + r * 0.30f)),
-                    Size(bw * 0.18f, bh * 0.18f),
+                    Offset(bx + bw * (0.24f + c * 0.34f), by + bh * (0.18f + r * 0.24f)),
+                    Size(bw * 0.18f, bh * 0.14f),
                     CornerRadius(1.5f),
                 )
             }
         }
     }
-    // Continuous low clipped garden hedge uniting the streetscape
-    val hedgeR = (10f + 12f * layout.expandFraction).dp.toPx() * sc
-    val deepHedge = if (isNight) Color(0xFF20302EL) else Color(0xFF607B56L)
-    val litHedge = if (isNight) Color(0xFF334942L) else Color(0xFF8AA670L)
-    var hx = -hedgeR
+    if (density == HorizonStreetscapeDensity.SUBURBAN) {
+        val hedgeR = (10f + 12f * layout.expandFraction).dp.toPx() * sc
+        val deepHedge = if (isNight) Color(0xFF20302EL) else Color(0xFF607B56L)
+        val litHedge = if (isNight) Color(0xFF334942L) else Color(0xFF8AA670L)
+        var hx = -hedgeR
+        var idx = 0
+        while (hx < size.width + hedgeR) {
+            val r = hedgeR * (0.85f + (idx % 3) * 0.14f)
+            drawOval(
+                deepHedge.copy(alpha = 0.88f),
+                Offset(hx - r * 0.6f, groundY - r * 1.1f),
+                Size(r * 1.4f, r * 1.2f),
+            )
+            drawOval(
+                litHedge.copy(alpha = 0.68f),
+                Offset(hx - r * 0.42f, groundY - r * 1.18f),
+                Size(r * 0.95f, r * 0.74f),
+            )
+            hx += 20.dp.toPx() * sc
+            idx++
+        }
+    }
+}
+
+private fun DrawScope.drawRuralFenceAndMeadowRidge(
+    groundY: Float,
+    sc: Float,
+    isNight: Boolean,
+    expand: Float,
+) {
+    val wallLit = if (isNight) Color(0xFF4B4250L) else Color(0xFFCBBBA4L)
+    val wallSh = if (isNight) Color(0xFF332C3CL) else Color(0xFF9F8F7BL)
+    val rail = if (isNight) Color(0xFF3E3034L) else Color(0xFF8E6D4FL)
+    val postH = (12f + 8f * expand).dp.toPx() * sc
+    val segW = 28.dp.toPx() * sc
+    var x = 0f
     var idx = 0
-    while (hx < size.width + hedgeR) {
-        val r = hedgeR * (0.85f + (idx % 3) * 0.14f)
-        drawOval(
-            deepHedge.copy(alpha = 0.88f),
-            Offset(hx - r * 0.6f, groundY - r * 1.1f),
-            Size(r * 1.4f, r * 1.2f),
+    while (x < size.width + segW) {
+        val sw = (14f + (idx % 3) * 5f).dp.toPx() * sc
+        val sh = (6f + (idx % 2) * 3f).dp.toPx() * sc
+        drawRoundRect(
+            if (idx % 2 == 0) wallLit else wallSh,
+            Offset(x, groundY - sh),
+            Size(sw, sh + 2f),
+            CornerRadius(3.5f * sc),
         )
-        drawOval(
-            litHedge.copy(alpha = 0.68f),
-            Offset(hx - r * 0.42f, groundY - r * 1.18f),
-            Size(r * 0.95f, r * 0.74f),
-        )
-        hx += 20.dp.toPx() * sc
+        if (idx % 3 == 0) {
+            drawRect(rail, Offset(x + 2f, groundY - postH), Size(3.2f * sc, postH))
+        }
+        x += segW * 0.85f
         idx++
     }
+    drawRect(
+        rail.copy(alpha = 0.85f),
+        Offset(0f, groundY - postH * 0.76f),
+        Size(size.width, 2.4f * sc),
+    )
+    drawRect(
+        rail.copy(alpha = 0.72f),
+        Offset(0f, groundY - postH * 0.42f),
+        Size(size.width, 2.2f * sc),
+    )
 }
 
 fun DrawScope.drawCobblestoneAndGardenApron(
@@ -107,6 +184,7 @@ fun DrawScope.drawCobblestoneAndGardenApron(
     metrics: PromenadeHorizonMetrics,
     atmo: HorizonAtmosphereSpec,
     ripplePhase: Float,
+    density: HorizonStreetscapeDensity = HorizonStreetscapeDensity.SUBURBAN,
 ) {
     val wash = layout.skyWash
     val groundY = metrics.groundYPt.dp.toPx()
@@ -137,48 +215,7 @@ fun DrawScope.drawCobblestoneAndGardenApron(
             Offset(0f, groundY - 2f),
             Size(size.width, (curbY - groundY + 4f).coerceAtLeast(8f)),
         )
-        // Perspective-foreshortened flagstones (thin near curb, gradually taller foreground)
-        val rows = (3 + (layout.expandFraction * 2f).toInt()).coerceIn(3, 5)
-        var curRowY = groundY + 1f
-        val span = (curbY - groundY).coerceAtLeast(10f)
-        for (row in 0 until rows) {
-            val weight = (row + 1f) / rows.toFloat()
-            val rowH = span * (0.14f + 0.14f * weight) / 0.72f
-            val stoneW = (28f + row * 12f).dp.toPx() * sc
-            val off = if (row % 2 == 0) 0f else stoneW * 0.48f
-            var sx = -off
-            var col = 0
-            while (sx < size.width + stoneW && curRowY < curbY - 1f) {
-                val dh = rowH.coerceAtMost(curbY - curRowY)
-                val v = (Math.floorMod(row * 17 + col * 31, 5) - 2) * 0.05f
-                val stCol =
-                    if (v >= 0f)
-                        Color(
-                            HorizonSceneGeometry.lerpArgb(
-                                wash.structureFillArgb,
-                                wash.horizonGlowArgb,
-                                v * 2f,
-                            )
-                        )
-                    else sidewalkShade
-                drawRoundRect(
-                    stCol.copy(alpha = 0.52f),
-                    Offset(sx + 1f, curRowY + 0.8f),
-                    Size((stoneW - 2f).coerceAtLeast(2f), (dh - 1.6f).coerceAtLeast(2f)),
-                    CornerRadius(2.5f),
-                )
-                drawRoundRect(
-                    ink.copy(alpha = 0.09f),
-                    Offset(sx + 1f, curRowY + 0.8f),
-                    Size((stoneW - 2f).coerceAtLeast(2f), (dh - 1.6f).coerceAtLeast(2f)),
-                    CornerRadius(2.5f),
-                    Stroke(0.6f),
-                )
-                sx += stoneW
-                col++
-            }
-            curRowY += rowH
-        }
+        drawPromenadeFlagstones(layout, wash, groundY, curbY, sidewalkShade, ink, sc)
         // Warm amber light-spill pools beneath occupied structures & lamp posts
         val glowCol = Color(wash.windowWarmGlowArgb)
         val spillA = if (isNight) 0.34f else 0.16f
@@ -197,18 +234,7 @@ fun DrawScope.drawCobblestoneAndGardenApron(
                 Size(gw * 2f, (curbY - groundY).coerceAtLeast(10f)),
             )
         }
-        drawLine(
-            curbHi.copy(alpha = 0.60f),
-            Offset(0f, groundY),
-            Offset(size.width, groundY),
-            1.4.dp.toPx(),
-        )
-        drawLine(
-            ink.copy(alpha = 0.24f),
-            Offset(0f, curbY),
-            Offset(size.width, curbY),
-            1.2.dp.toPx(),
-        )
+        drawPromenadeCurbAndRails(density, isNight, groundY, curbY, curbHi, ink)
     }
     if (layout.expandFraction > 0.20f) {
         drawGardenMeadowPathAndFireflies(
@@ -221,6 +247,87 @@ fun DrawScope.drawCobblestoneAndGardenApron(
             ripplePhase,
         )
     }
+}
+
+private fun DrawScope.drawPromenadeFlagstones(
+    layout: HorizonSceneLayout,
+    wash: HorizonSkyWash,
+    groundY: Float,
+    curbY: Float,
+    sidewalkShade: Color,
+    ink: Color,
+    sc: Float,
+) {
+    val rows = (3 + (layout.expandFraction * 2f).toInt()).coerceIn(3, 5)
+    var curRowY = groundY + 1f
+    val span = (curbY - groundY).coerceAtLeast(10f)
+    for (row in 0 until rows) {
+        val weight = (row + 1f) / rows.toFloat()
+        val rowH = span * (0.14f + 0.14f * weight) / 0.72f
+        val stoneW = (28f + row * 12f).dp.toPx() * sc
+        val off = if (row % 2 == 0) 0f else stoneW * 0.48f
+        var sx = -off
+        var col = 0
+        while (sx < size.width + stoneW && curRowY < curbY - 1f) {
+            val dh = rowH.coerceAtMost(curbY - curRowY)
+            val v = (Math.floorMod(row * 17 + col * 31, 5) - 2) * 0.05f
+            val stCol =
+                if (v >= 0f)
+                    Color(
+                        HorizonSceneGeometry.lerpArgb(
+                            wash.structureFillArgb,
+                            wash.horizonGlowArgb,
+                            v * 2f,
+                        )
+                    )
+                else sidewalkShade
+            drawRoundRect(
+                stCol.copy(alpha = 0.52f),
+                Offset(sx + 1f, curRowY + 0.8f),
+                Size((stoneW - 2f).coerceAtLeast(2f), (dh - 1.6f).coerceAtLeast(2f)),
+                CornerRadius(2.5f),
+            )
+            drawRoundRect(
+                ink.copy(alpha = 0.09f),
+                Offset(sx + 1f, curRowY + 0.8f),
+                Size((stoneW - 2f).coerceAtLeast(2f), (dh - 1.6f).coerceAtLeast(2f)),
+                CornerRadius(2.5f),
+                Stroke(0.6f),
+            )
+            sx += stoneW
+            col++
+        }
+        curRowY += rowH
+    }
+}
+
+private fun DrawScope.drawPromenadeCurbAndRails(
+    density: HorizonStreetscapeDensity,
+    isNight: Boolean,
+    groundY: Float,
+    curbY: Float,
+    curbHi: Color,
+    ink: Color,
+) {
+    if (density == HorizonStreetscapeDensity.URBAN) {
+        val railY = groundY + (curbY - groundY) * 0.64f
+        val railCol =
+            if (isNight) Color(0xFFAAB8C8L).copy(alpha = 0.40f)
+            else Color(0xFF687480L).copy(alpha = 0.42f)
+        drawRect(railCol, Offset(0f, railY), Size(size.width, 1.4.dp.toPx()))
+        drawRect(
+            railCol.copy(alpha = railCol.alpha * 0.75f),
+            Offset(0f, railY + 5.dp.toPx()),
+            Size(size.width, 1.2.dp.toPx()),
+        )
+    }
+    drawLine(
+        curbHi.copy(alpha = 0.60f),
+        Offset(0f, groundY),
+        Offset(size.width, groundY),
+        1.4.dp.toPx(),
+    )
+    drawLine(ink.copy(alpha = 0.24f), Offset(0f, curbY), Offset(size.width, curbY), 1.2.dp.toPx())
 }
 
 private fun DrawScope.drawGardenMeadowPathAndFireflies(

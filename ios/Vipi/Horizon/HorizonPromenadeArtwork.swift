@@ -163,7 +163,10 @@ enum HorizonArtworkPainter {
     }
 
     static func drawMidgroundStreetInfill(
-        layout: HorizonSceneLayout, in context: inout GraphicsContext, size: CGSize
+        layout: HorizonSceneLayout,
+        density: HorizonStreetscapeDensity = .suburban,
+        in context: inout GraphicsContext,
+        size: CGSize
     ) {
         guard !layout.isCalmEmptyDaySky else { return }
         let wash = layout.skyWash
@@ -173,19 +176,52 @@ enum HorizonArtworkPainter {
         let groundY = metrics.groundYPt
         let isNight = isNightWash(wash)
         let sc = max(size.width / 560, 0.45)
+        if density == .rural {
+            let wallLit = color(isNight ? 0xFF4B_4250 : 0xFFCB_BBA4)
+            let wallSh = color(isNight ? 0xFF33_2C3C : 0xFF9F_8F7B)
+            let rail = color(isNight ? 0xFF3E_3034 : 0xFF8E_6D4F)
+            let postH = (12 + 8 * layout.expandFraction) * sc
+            let segW = 28 * sc
+            var x: CGFloat = 0
+            var idx = 0
+            while x < size.width + segW {
+                let sw = (14 + CGFloat(idx % 3) * 5) * sc
+                let sh = (6 + CGFloat(idx % 2) * 3) * sc
+                context.fill(
+                    Path(roundedRect: CGRect(x: x, y: groundY - sh, width: sw, height: sh + 2), cornerRadius: 3.5 * sc),
+                    with: .color(idx % 2 == 0 ? wallLit : wallSh))
+                if idx % 3 == 0 {
+                    context.fill(
+                        Path(CGRect(x: x + 2, y: groundY - postH, width: 3.2 * sc, height: postH)),
+                        with: .color(rail))
+                }
+                x += segW * 0.85
+                idx += 1
+            }
+            context.fill(
+                Path(CGRect(x: 0, y: groundY - postH * 0.76, width: size.width, height: 2.4 * sc)),
+                with: .color(rail.opacity(0.85)))
+            context.fill(
+                Path(CGRect(x: 0, y: groundY - postH * 0.42, width: size.width, height: 2.2 * sc)),
+                with: .color(rail.opacity(0.72)))
+            return
+        }
         let wallCol = color(wash.structureFillArgb, opacity: isNight ? 0.72 : 0.56)
         let roofCol = color(wash.distantHillArgb, opacity: isNight ? 0.80 : 0.68)
-        let slots: [(CGFloat, CGFloat)] = [
-            (0.05, 58), (0.26, 50), (0.46, 54), (0.66, 56), (0.84, 52), (0.96, 60)
-        ]
+        let slots: [(CGFloat, CGFloat)] =
+            density == .urban
+            ? [(0.04, 76), (0.15, 88), (0.27, 72), (0.40, 96), (0.54, 80), (0.67, 92), (0.80, 78), (0.93, 86)]
+            : [(0.05, 58), (0.26, 50), (0.46, 54), (0.66, 56), (0.84, 52), (0.96, 60)]
         for (idx, (fx, baseH)) in slots.enumerated() {
-            let bw = (52 + CGFloat(idx % 2) * 12) * sc
+            let bw = (density == .urban ? 58 : 52 + CGFloat(idx % 2) * 12) * sc
             let bh = (baseH * (0.68 + 0.34 * layout.expandFraction)) * sc
             let bx = size.width * fx - bw * 0.5
             let by = groundY - bh
             context.fill(Path(CGRect(x: bx, y: by, width: bw, height: bh)), with: .color(wallCol))
             var roof = Path()
-            if idx % 2 == 0 {
+            if density == .urban {
+                roof.addRect(CGRect(x: bx - sc, y: by - 5 * sc, width: bw + 2 * sc, height: 5 * sc))
+            } else if idx % 2 == 0 {
                 roof.move(to: CGPoint(x: bx - 3 * sc, y: by + 2))
                 roof.addLine(to: CGPoint(x: bx + bw * 0.5, y: by - bh * 0.28))
                 roof.addLine(to: CGPoint(x: bx + bw + 3 * sc, y: by + 2))
@@ -198,6 +234,7 @@ enum HorizonArtworkPainter {
             roof.closeSubpath()
             context.fill(roof, with: .color(roofCol))
         }
+        guard density == .suburban else { return }
         let hedgeR = (10 + 12 * layout.expandFraction) * sc
         let deepHedge = color(isNight ? 0xFF20_302E : 0xFF60_7B56, opacity: 0.88)
         let litHedge = color(isNight ? 0xFF33_4942 : 0xFF8A_A670, opacity: 0.68)
@@ -217,7 +254,11 @@ enum HorizonArtworkPainter {
     }
 
     static func drawCobblestoneAndLamps(
-        layout: HorizonSceneLayout, phase: CGFloat, in context: inout GraphicsContext, size: CGSize
+        layout: HorizonSceneLayout,
+        phase: CGFloat,
+        density: HorizonStreetscapeDensity = .suburban,
+        in context: inout GraphicsContext,
+        size: CGSize
     ) {
         let wash = layout.skyWash
         let isNight = isNightWash(wash)
@@ -262,6 +303,14 @@ enum HorizonArtworkPainter {
                     sx += stoneW
                 }
                 curY += rowH
+            }
+            if density == .urban {
+                let railY = groundY + (curbY - groundY) * 0.64
+                let railCol = color(isNight ? 0xFFAA_B8C8 : 0xFF68_7480, opacity: 0.42)
+                context.fill(Path(CGRect(x: 0, y: railY, width: size.width, height: 1.4)), with: .color(railCol))
+                context.fill(
+                    Path(CGRect(x: 0, y: railY + 5, width: size.width, height: 1.2)),
+                    with: .color(railCol.opacity(0.75)))
             }
             var topRim = Path()
             topRim.move(to: CGPoint(x: 0, y: groundY))

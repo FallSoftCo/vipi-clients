@@ -1,0 +1,132 @@
+import Foundation
+import XCTest
+
+@testable import VipiCore
+
+/// Verifies Horizon v4.0 data-driven building pack integrity, SHA-256 pinning, gzip size budget
+/// (`<= 110 KiB`), 36-building category/biome distribution, tamper rejection, and cross-timezone
+/// "Flatten the World" solar interpolation against shared canonical fixture
+/// `qa/protocol/horizon/buildings-pack-v1-vectors.json`.
+final class HorizonBuildingPackV1Tests: XCTestCase {
+    private func loadVectors() throws -> [String: Any] {
+        let thisFile = URL(fileURLWithPath: #filePath)
+        let repoRoot =
+            thisFile
+            .deletingLastPathComponent()  // VipiCoreTests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // VipiCore
+            .deletingLastPathComponent()  // ios
+            .deletingLastPathComponent()  // repo root
+        let url = repoRoot.appendingPathComponent("qa/protocol/horizon/buildings-pack-v1-vectors.json")
+        let data = try Data(contentsOf: url)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    func testPackAuditIntegrityCountsAndTamperRejection() throws {
+        let vectors = try loadVectors()
+        let audit = try XCTUnwrap(vectors["pack_audit"] as? [String: Any])
+        let pack = HorizonBuildingPackCodec.buildingsPackV1
+
+        XCTAssertEqual(pack.buildings.count, audit["building_count"] as? Int)
+        XCTAssertEqual(pack.buildings.map(\.id).sorted(), audit["building_ids"] as? [String])
+
+        let cats = try XCTUnwrap(audit["category_counts"] as? [String: Int])
+        XCTAssertEqual(pack.byCategory(.common).count, cats["common"])
+        XCTAssertEqual(pack.byCategory(.regional).count, cats["regional"])
+        XCTAssertEqual(pack.byCategory(.landmark).count, cats["landmark"])
+
+        let biomes = try XCTUnwrap(audit["biome_counts"] as? [String: Int])
+        XCTAssertEqual(pack.forBiome(.rural).count, biomes["rural"])
+        XCTAssertEqual(pack.forBiome(.suburban).count, biomes["suburban"])
+        XCTAssertEqual(pack.forBiome(.urban).count, biomes["urban"])
+
+        XCTAssertEqual(HorizonBuildingPackCodec.packV1Sha256, audit["canonical_json_sha256"] as? String)
+        let gzBytes = try XCTUnwrap(audit["gzip_bytes"] as? Int)
+        let maxGz = try XCTUnwrap(audit["max_gzip_bytes"] as? Int)
+        XCTAssertLessThanOrEqual(gzBytes, maxGz)
+
+        for b in pack.buildings {
+            XCTAssertFalse(b.primitives.isEmpty, "Empty primitives for \(b.id)")
+            XCTAssertFalse(b.biomes.isEmpty, "Empty biomes for \(b.id)")
+            XCTAssertEqual(pack.byId(b.id), b)
+        }
+        XCTAssertNil(pack.byId("nonexistent_structure"))
+        XCTAssertTrue(pack.forRegion("JP").contains { $0.id == "kyoto_machiya_teahouse" })
+        XCTAssertTrue(pack.forRegion("US").contains { $0.id == "neighborhood_bakery" })
+
+        // Tamper / wrong SHA-256 must fail closed
+        let url = try XCTUnwrap(
+            Bundle.module.url(forResource: "buildings-pack-v1.json", withExtension: "gz")
+                ?? Bundle.module.url(forResource: "buildings-pack-v1", withExtension: "json.gz")
+                ?? Bundle.module.url(forResource: "buildings-pack-v1", withExtension: "gz")
+        )
+        let gzData = try Data(contentsOf: url)
+        XCTAssertLessThanOrEqual(gzData.count, HorizonBuildingPackCodec.maxPackGzipBytes)
+        XCTAssertEqual(gzData.count, gzBytes)
+        let rawData = try XCTUnwrap(MirrorV3CatalogCodec.gunzip(gzData))
+        let json = try XCTUnwrap(String(data: rawData, encoding: .utf8))
+        XCTAssertNotNil(
+            HorizonBuildingPackCodec.decodePackJson(json, expectedSha256: HorizonBuildingPackCodec.packV1Sha256)
+        )
+        XCTAssertNil(
+            HorizonBuildingPackCodec.decodePackJson(json, expectedSha256: String(repeating: "0", count: 64))
+        )
+        XCTAssertNil(
+            HorizonBuildingPackCodec.decodePackJson(
+                json.replacingOccurrences(of: "neighborhood_bakery", with: "tampered_bakery"),
+                expectedSha256: HorizonBuildingPackCodec.packV1Sha256
+            )
+        )
+        XCTAssertNil(
+            HorizonBuildingPackCodec.decodePackJson(
+                json.replacingOccurrences(of: "vipi-horizon-buildings-pack-v1", with: "wrong-format"),
+                expectedSha256: nil
+            )
+        )
+    }
+
+    func testTimezonePanoramaVectorsAndContinuousBlend() throws {
+        let vectors = try loadVectors()
+        let tzVecs = try XCTUnwrap(vectors["timezone_vectors"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(tzVecs.count, 5)
+        for m in tzVecs {
+            let city = try XCTUnwrap(m["city"] as? String)
+            let utc = try XCTUnwrap(m["utcMinutes"] as? Int)
+            let off = try XCTUnwrap(m["offsetMinutes"] as? Int)
+            let expectedMin = try XCTUnwrap(m["expectedLocalMinute"] as? Int)
+            let expectedGlow = try XCTUnwrap(m["expectedNightGlow"] as? NSNumber).floatValue
+            let local = HorizonTimezonePanorama.localMinuteOfDay(utcMinutes: utc, utcOffsetMinutes: off)
+            XCTAssertEqual(local, expectedMin, city)
+            XCTAssertEqual(
+                HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay: local),
+                expectedGlow,
+                accuracy: 0.002,
+                city
+            )
+        }
+
+        XCTAssertEqual(HorizonTimezonePanorama.sunElevation(localMinuteOfDay: 0), -1.0, accuracy: 0.001)
+        XCTAssertEqual(HorizonTimezonePanorama.sunElevation(localMinuteOfDay: 720), 1.0, accuracy: 0.001)
+        XCTAssertEqual(HorizonTimezonePanorama.sunElevation(localMinuteOfDay: 360), 0.0, accuracy: 0.001)
+        XCTAssertEqual(HorizonTimezonePanorama.sunElevation(localMinuteOfDay: 1080), 0.0, accuracy: 0.001)
+
+        let stops = [
+            HorizonTimezoneStop(xFrac: 0.0, utcOffsetMinutes: -420, cityLabel: "SF"),
+            HorizonTimezoneStop(xFrac: 0.5, utcOffsetMinutes: 0, cityLabel: "London"),
+            HorizonTimezoneStop(xFrac: 1.0, utcOffsetMinutes: 540, cityLabel: "Tokyo")
+        ]
+        let sf = HorizonTimezonePanorama.sampleSkyColumn(xFrac: 0.0, utcMinutes: 100, stops: stops)
+        let mid = HorizonTimezonePanorama.sampleSkyColumn(xFrac: 0.25, utcMinutes: 100, stops: stops)
+        let lon = HorizonTimezonePanorama.sampleSkyColumn(xFrac: 0.5, utcMinutes: 100, stops: stops)
+        let tok = HorizonTimezonePanorama.sampleSkyColumn(xFrac: 1.0, utcMinutes: 100, stops: stops)
+
+        XCTAssertLessThan(sf.nightGlow, lon.nightGlow)
+        XCTAssertLessThan(tok.nightGlow, 0.01)
+        XCTAssertGreaterThan(mid.nightGlow, sf.nightGlow)
+        XCTAssertLessThan(mid.nightGlow, lon.nightGlow)
+        XCTAssertEqual(mid.nightGlow, (sf.nightGlow + lon.nightGlow) * 0.5, accuracy: 0.002)
+
+        XCTAssertEqual(HorizonTimezonePanorama.localMinuteOfDay(utcMinutes: 30, utcOffsetMinutes: -60), 1410)
+        XCTAssertEqual(HorizonTimezonePanorama.localMinuteOfDay(utcMinutes: 1439, utcOffsetMinutes: 1), 0)
+    }
+}

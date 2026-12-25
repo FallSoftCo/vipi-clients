@@ -23,6 +23,10 @@ tasks.named<Copy>("processResources") {
         include("core-pack-v3.json.gz")
         into("mirror")
     }
+    from("../../data/horizon") {
+        include("buildings-pack-v1.json.gz")
+        into("horizon")
+    }
 }
 
 tasks.named<Copy>("processTestResources") {
