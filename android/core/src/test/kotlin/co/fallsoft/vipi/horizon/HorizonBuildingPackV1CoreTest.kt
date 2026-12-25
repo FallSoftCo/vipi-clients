@@ -137,6 +137,12 @@ class HorizonBuildingPackV1CoreTest {
                 null,
             )
         )
+        assertNull(
+            HorizonBuildingPackCodec.decodePackJson(
+                json.replace("\"biomes\":[\"suburban\",\"urban\"]", "\"biomes\":[]"),
+                null,
+            )
+        )
     }
 
     @Test

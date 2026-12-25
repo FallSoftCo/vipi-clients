@@ -86,6 +86,12 @@ final class HorizonBuildingPackV1Tests: XCTestCase {
                 expectedSha256: nil
             )
         )
+        XCTAssertNil(
+            HorizonBuildingPackCodec.decodePackJson(
+                json.replacingOccurrences(of: "\"biomes\":[\"suburban\",\"urban\"]", with: "\"biomes\":[]"),
+                expectedSha256: nil
+            )
+        )
     }
 
     func testTimezonePanoramaVectorsAndContinuousBlend() throws {
