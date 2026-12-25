@@ -32,12 +32,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- CULTURAL & PROPS (Wave 4 #22..#28) ---
     parts.extend(build_wave4_props())
-    parts.append(PartDef("film_camera", "Film Camera", "prop_hand", "torso", (166, 214), [
-        Prim(d=rounded_rect_d(152, 204, 30, 20, 4), fill="#3E3C4C"),
-        Prim(d=rounded_rect_d(158, 199, 10, 5, 2), fill="#D9D2C5"),
-        Prim(d=ellipse_d(167, 214, 7.5, 7.5), fill="#7A8699"),
-        Prim(d=ellipse_d(167, 214, 4.2, 4.2), fill="#2B2F3B"),
-    ], base_z=160, biome="urban"))
     parts.append(PartDef("boba_tea", "Boba Milk Tea", "prop_hand", "prop_right", (174, 216), [
         Prim(d=f"{move(174, 194)} {line(174, 206)}", stroke="#4D7A6C", sw=3.2),
         Prim(d=f"{move(164, 206)} {line(184, 206)} {line(181, 232)} {line(167, 232)} Z", fill="#F2DEC2"),

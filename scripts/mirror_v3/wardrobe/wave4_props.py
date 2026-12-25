@@ -198,11 +198,72 @@ def fit_acoustic_guitar(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_film_camera(s: SpeciesSpec) -> SpeciesFit:
+    """#25 Film Camera — vintage 35mm rangefinder with brushed silver top-plate & woven strap (0 strokes!)."""
+    cx = 128.0
+    fcx = cx
+    fcy = max(s.shoulder_y + 28.0, min(s.waist_y - 10.0, s.shoulder_y + 38.0))
+    bw, bh = 38.0, 24.0
+    x0, y0 = fcx - bw * 0.5, fcy - bh * 0.5
+    # Woven neck strap looping cleanly from collar seams to camera side lugs (0 strokes!)
+    nh = max(13.5, min(s.neck_hw + 0.5, s.shoulder_hw * 0.46))
+    ny = s.neck_y + 1.0
+    lug_l = (x0 + 1.2, y0 + 6.5)
+    lug_r = (x0 + bw - 1.2, y0 + 6.5)
+
+    def strap_ribbon(top_x: float, lug: tuple[float, float], bend: float) -> str:
+        mx, my = (top_x + lug[0]) * 0.5 + bend, (ny + lug[1]) * 0.5
+        return (
+            f"{move(top_x - 2.0, ny)} {quad(mx - 2.0, my, lug[0] - 1.8, lug[1])} "
+            f"{line(lug[0] + 1.8, lug[1])} {quad(mx + 2.0, my, top_x + 2.0, ny)} Z"
+        )
+
+    silver_hi, silver_mid, silver_lo = "#F4EFE6", "#CDC6B9", "#9A9387"
+    body_hi, body_lo = "#4B4756", "#25232E"
+    lx, ly = fcx + 1.5, fcy + 2.4
+    knurl_d = " ".join(
+        ellipse_d(lx + 8.5 * math.cos(a), ly + 8.5 * math.sin(a), 0.7, 0.7)
+        for a in (0.4, 1.2, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0)
+    )
+    return SpeciesFit(paths=[
+        Prim(d=strap_ribbon(cx - nh, lug_l, -2.2), fill="#B55942", bone_id="torso"),
+        Prim(d=strap_ribbon(cx + nh, lug_r, 2.2), fill="#B55942", bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + 1.8, y0 + 4.0, bw, bh, 4.0), fill="#261A22", opacity=0.22, bone_id="torso"),
+        # Brushed silver top-plate + base-plate + charcoal pebble leatherette mid-body
+        Prim(d=rounded_rect_d(x0, y0, bw, bh, 3.8), grad=lin_grad(x0, y0, x0 + bw, y0 + bh, silver_hi, silver_mid, silver_lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + 0.4, y0 + 6.8, bw - 0.8, 13.8, 1.4), grad=lin_grad(x0, y0 + 7, x0 + bw, y0 + 21, body_hi, body_lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + 1.4, y0 + 7.6, bw - 2.8, 1.5, 0.7), fill="#746E82", opacity=0.34, bone_id="torso"),
+        # Top controls: rewind knob, hot-shoe, advance dial & signature crimson shutter button
+        Prim(d=rounded_rect_d(x0 + 4.0, y0 - 2.7, 6.2, 2.9, 1.0), grad=lin_grad(x0 + 4, y0 - 3, x0 + 10, y0, silver_hi, silver_lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(fcx - 3.6, y0 - 2.2, 7.6, 2.4, 0.8), fill="#767069", bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + bw - 10.6, y0 - 2.2, 5.6, 2.4, 0.8), grad=lin_grad(x0 + bw - 10, y0 - 2, x0 + bw - 5, y0, silver_hi, silver_lo), bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + bw - 7.8, y0 - 4.2, 3.8, 2.2, 1.0), fill="#DE4E3F", bone_id="torso"),
+        # Viewfinder, rangefinder brightline patch & crisp brass self-timer button
+        Prim(d=rounded_rect_d(x0 + 3.6, y0 + 1.6, 8.0, 4.1, 1.0), fill="#262C3A", bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + 4.4, y0 + 2.1, 3.4, 1.5, 0.5), fill="#A7DCE8", opacity=0.78, bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + 14.5, y0 + 2.0, 4.4, 3.2, 0.7), fill="#2F3442", bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + bw - 8.6, y0 + 1.8, 5.0, 3.6, 0.8), fill="#333846", bone_id="torso"),
+        Prim(d=rounded_rect_d(x0 + bw - 7.8, y0 + 2.3, 2.4, 1.4, 0.4), fill="#F2EAD8", opacity=0.70, bone_id="torso"),
+        Prim(d=ellipse_d(x0 + 5.6, y0 + 11.4, 1.6, 1.6), fill="#E8C67C", bone_id="torso"),
+        # Metal strap lugs
+        Prim(d=f"{ellipse_d(lug_l[0], lug_l[1], 1.7, 1.7)} {ellipse_d(lug_r[0], lug_r[1], 1.7, 1.7)}", fill=silver_hi, bone_id="torso"),
+        # Concentric 35mm lens assembly with knurled bezel & cyan optical glint
+        Prim(d=ellipse_d(lx + 1.0, ly + 1.5, 9.8, 9.8), fill="#1E1A24", opacity=0.35, bone_id="torso"),
+        Prim(d=ellipse_d(lx, ly, 9.5, 9.5), grad=lin_grad(lx - 9, ly - 9, lx + 9, ly + 9, silver_hi, silver_mid, "#6E6A65"), bone_id="torso"),
+        Prim(d=knurl_d, fill="#55504D", opacity=0.55, bone_id="torso"),
+        Prim(d=ellipse_d(lx, ly, 7.6, 7.6), fill="#282630", bone_id="torso"),
+        Prim(d=ellipse_d(lx, ly, 5.5, 5.5), grad=lin_grad(lx - 5, ly - 5, lx + 5, ly + 5, "#233B4D", "#12151E"), bone_id="torso"),
+        Prim(d=ellipse_d(lx - 1.8, ly - 1.9, 2.1, 1.3), fill="#7AD8EB", opacity=0.82, bone_id="torso"),
+        Prim(d=ellipse_d(lx + 2.0, ly + 2.1, 1.0, 1.0), fill="#FFFFFF", opacity=0.48, bone_id="torso"),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
         ("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), 130, "urban", fit_cat_eye_glasses),
         ("acoustic_guitar", "Acoustic Guitar", "prop_hand", "torso", (156, 224), 160, "universal", fit_acoustic_guitar),
+        ("film_camera", "Film Camera", "prop_hand", "torso", (132, 210), 160, "urban", fit_film_camera),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
