@@ -37,6 +37,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
 PURE_CORE_ONLY_PACKAGES = frozenset(
     {
         "alonetime",
+        "broadcasts",
         "core",
         "etiquette",
         "horizon",
