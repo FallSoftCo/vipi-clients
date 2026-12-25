@@ -91,6 +91,9 @@ enum CellularDownloadPreference {
             if let studio = resolvedCompanionStudio(), studio.offlineOnly != offlineOnly {
                 studio.offlineOnly = offlineOnly
             }
+            if let phrases = resolvedCompanionStudioPhrases(), phrases.offlineOnly != offlineOnly {
+                phrases.offlineOnly = offlineOnly
+            }
             revision += 1
         }
     }
@@ -112,13 +115,22 @@ enum CellularDownloadPreference {
     @ObservationIgnored var hydratedLanguages: Set<String> = []
     @ObservationIgnored var cachedCatalog: (manifest: VpackCatalogManifest, fetchedAtUptime: TimeInterval)?
     @ObservationIgnored var companionStudioStore: NativePronunciationStore?
+    @ObservationIgnored var companionStudioPhrasesStore: NativePronunciationStore?
     @ObservationIgnored let clock: @MainActor () -> TimeInterval
     @ObservationIgnored let networkCheck: @Sendable (Bool) async -> Bool
+
+    var isStudioPhrases: Bool { storage.isStudioPhrases || cdnClient.isStudioPhrases }
 
     func resolvedCompanionStudio() -> NativePronunciationStore? {
         if storage.allowStudio || cdnClient.allowStudio { return nil }
         if let companionStudioStore { return companionStudioStore }
         return self === Self.shared ? StudioVoiceStore.shared.store : nil
+    }
+
+    func resolvedCompanionStudioPhrases() -> NativePronunciationStore? {
+        if storage.allowStudio || cdnClient.allowStudio { return nil }
+        if let companionStudioPhrasesStore { return companionStudioPhrasesStore }
+        return self === Self.shared ? StudioPhrasesStore.shared.store : nil
     }
 
     private static let maxInMemoryBuckets = 16
@@ -175,11 +187,12 @@ enum CellularDownloadPreference {
         return storage.hasCorePackFile(language: code)
     }
 
-    /// Returns `true` if either a human (`v1/`) or companion Studio Voice (`studio-v1/`) Core Pack
-    /// is installed for `language`.
+    /// Returns `true` if either a human (`v1/`), companion Studio Voice (`studio-v1/`), or
+    /// companion Studio Phrases (`studio-phrases-v1/`) Core Pack is installed for `language`.
     func hasAnyCorePackInstalled(for language: String) -> Bool {
         isCorePackInstalled(for: language)
             || (resolvedCompanionStudio()?.isCorePackInstalled(for: language) ?? false)
+            || (resolvedCompanionStudioPhrases()?.isCorePackInstalled(for: language) ?? false)
     }
 
     func warmLanguage(_ language: String) async {
@@ -284,6 +297,9 @@ enum CellularDownloadPreference {
         if let studio = resolvedCompanionStudio() {
             _ = studio.startCorePackDownload(for: code, allowCellular: allowCellular)
         }
+        if let phrases = resolvedCompanionStudioPhrases() {
+            _ = phrases.startCorePackDownload(for: code, allowCellular: allowCellular)
+        }
         if isCorePackInstalled(for: code) { return false }
         if corePackStates[code] == .unavailable && hasFreshCachedCatalog() { return false }
         if activeCoreDownloads[code] != nil { return true }
@@ -297,6 +313,9 @@ enum CellularDownloadPreference {
         guard !code.isEmpty else { return false }
         if let studio = resolvedCompanionStudio() {
             _ = studio.startCorePackDownload(for: code, allowCellular: true)
+        }
+        if let phrases = resolvedCompanionStudioPhrases() {
+            _ = phrases.startCorePackDownload(for: code, allowCellular: true)
         }
         if case .installed = corePackStates[code] { return false }
         if activeCoreDownloads[code] != nil { return true }
@@ -488,6 +507,7 @@ enum CellularDownloadPreference {
     func cancelCorePackDownload(language: String) {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
         resolvedCompanionStudio()?.cancelCorePackDownload(language: code)
+        resolvedCompanionStudioPhrases()?.cancelCorePackDownload(language: code)
         _ = bumpDownloadEpoch(for: code)
         automaticCoreDownloads.remove(code)
         activeCoreDownloads.removeValue(forKey: code)?.cancel()
@@ -502,6 +522,9 @@ enum CellularDownloadPreference {
         guard !code.isEmpty else { return }
         if let studio = resolvedCompanionStudio() {
             await studio.deleteCorePack(for: code)
+        }
+        if let phrases = resolvedCompanionStudioPhrases() {
+            await phrases.deleteCorePack(for: code)
         }
         let epoch = bumpDownloadEpoch(for: code)
         automaticCoreDownloads.remove(code)
@@ -552,8 +575,14 @@ enum CellularDownloadPreference {
     /// Stage 1 can never shadow an exact Stage 2 match.
     func cachedLookupTerm(rawText: String, language: String) -> PronunciationTermMatch? {
         let human = cachedLookupTermSelf(rawText: rawText, language: language)
+        let phrases: PronunciationTermMatch?
+        if !isStudioPhrases && StudioPhrasesStore.isEligiblePhrase(rawText, language: language) {
+            phrases = resolvedCompanionStudioPhrases()?.cachedLookupTermSelf(rawText: rawText, language: language)
+        } else {
+            phrases = nil
+        }
         let studio = resolvedCompanionStudio()?.cachedLookupTermSelf(rawText: rawText, language: language)
-        return Self.mergeTermMatches(human, studio)
+        return Self.mergeTermMatches(Self.mergeTermMatches(human, phrases), studio)
     }
 
     func cachedLookupTermSelf(rawText: String, language: String) -> PronunciationTermMatch? {
@@ -567,41 +596,81 @@ enum CellularDownloadPreference {
 
         for candidate in candidates {
             // Step 1: Stage 1 exact local Core Pack.
+            let coreMatch: PronunciationTermMatch?
             if let core, let term = core.lookup(candidate) {
-                return PronunciationTermMatch(language: code, term: term, reader: core, stage: .corePack)
+                coreMatch = PronunciationTermMatch(language: code, term: term, reader: core, stage: .corePack)
+            } else {
+                coreMatch = nil
             }
-            // Step 2: Stage 2 in-memory LRU bucket cache.
+            if let coreMatch, !isStudioPhrases {
+                return coreMatch
+            }
+            // Step 2: Stage 2 in-memory LRU bucket cache or cold disk bucket cache.
             let hex = VpackBucketKey.bucketHex(language: code, canonicalKey: candidate, bucketCount: count)
+            let bucketMatch: PronunciationTermMatch?
             if let reader = loadInMemoryBucketReader(language: code, bucketHex: hex) {
-                if let term = reader.lookup(candidate) {
-                    return PronunciationTermMatch(language: code, term: term, reader: reader, stage: .bucketCache)
+                bucketMatch = reader.lookup(candidate).map {
+                    PronunciationTermMatch(language: code, term: $0, reader: reader, stage: .bucketCache)
                 }
-                continue
-            }
-            // Step 3: Cold Stage 2 disk bucket cache opened lazily via zero-copy `.mappedIfSafe` `openVerified`.
-            if let diskReader = storage.loadCachedBucket(language: code, bucketHex: hex) {
+            } else if let diskReader = storage.loadCachedBucket(language: code, bucketHex: hex) {
                 let key = "\(code):\(hex.lowercased())"
                 storeMemoryBucket(key: key, reader: diskReader)
-                if let term = diskReader.lookup(candidate) {
-                    return PronunciationTermMatch(language: code, term: term, reader: diskReader, stage: .bucketCache)
+                bucketMatch = diskReader.lookup(candidate).map {
+                    PronunciationTermMatch(language: code, term: $0, reader: diskReader, stage: .bucketCache)
                 }
+            } else {
+                bucketMatch = nil
+            }
+            if isStudioPhrases {
+                if let merged = Self.mergeCoreAndBucketMatch(core: coreMatch, bucket: bucketMatch) {
+                    return merged
+                }
+            } else if let bucketMatch {
+                return bucketMatch
             }
         }
         return nil
     }
 
     static func mergeTermMatches(
-        _ human: PronunciationTermMatch?,
-        _ studio: PronunciationTermMatch?
+        _ primary: PronunciationTermMatch?,
+        _ secondary: PronunciationTermMatch?
     ) -> PronunciationTermMatch? {
-        guard let human else { return studio }
-        guard let studio else { return human }
+        guard let primary else { return secondary }
+        guard let secondary else { return primary }
         return PronunciationTermMatch(
-            language: human.language,
-            term: human.term,
-            reader: human.reader,
-            stage: human.stage,
-            extraClips: human.extraClips + studio.allClips
+            language: primary.language,
+            term: primary.term,
+            reader: primary.reader,
+            stage: primary.stage,
+            extraClips: primary.extraClips + secondary.allClips
+        )
+    }
+
+    static func mergeCoreAndBucketMatch(
+        core: PronunciationTermMatch?,
+        bucket: PronunciationTermMatch?
+    ) -> PronunciationTermMatch? {
+        guard let core else { return bucket }
+        guard let bucket else { return core }
+        var seen = Set<String>()
+        for ref in bucket.allClips {
+            seen.insert("\(ref.speaker.name)|\(ref.clip.sourceSlug)|\(ref.clip.accentCode)")
+        }
+        var extras: [PronunciationClipRef] = []
+        for ref in core.allClips {
+            let key = "\(ref.speaker.name)|\(ref.clip.sourceSlug)|\(ref.clip.accentCode)"
+            if seen.insert(key).inserted {
+                extras.append(ref)
+            }
+        }
+        if extras.isEmpty { return bucket }
+        return PronunciationTermMatch(
+            language: bucket.language,
+            term: bucket.term,
+            reader: bucket.reader,
+            stage: bucket.stage,
+            extraClips: bucket.extraClips + extras
         )
     }
 
@@ -612,10 +681,23 @@ enum CellularDownloadPreference {
     /// 4. Cancellable anonymous `k ≈ 100` CDN bucket fetch -> CRC32C/license validation -> atomic LRU write
     func lookupTerm(rawText: String, language: String, allowNetwork: Bool = true) async -> PronunciationTermMatch? {
         let human = await lookupTermSelf(rawText: rawText, language: language, allowNetwork: allowNetwork)
-        guard let studio = resolvedCompanionStudio() else { return human }
-        let studioHit = await studio.lookupTermSelf(
-            rawText: rawText, language: language, allowNetwork: allowNetwork)
-        return Self.mergeTermMatches(human, studioHit)
+        let phrases: PronunciationTermMatch?
+        if !isStudioPhrases && StudioPhrasesStore.isEligiblePhrase(rawText, language: language),
+            let phraseStore = resolvedCompanionStudioPhrases()
+        {
+            phrases = await phraseStore.lookupTermSelf(
+                rawText: rawText, language: language, allowNetwork: allowNetwork)
+        } else {
+            phrases = nil
+        }
+        let studioHit: PronunciationTermMatch?
+        if let studio = resolvedCompanionStudio() {
+            studioHit = await studio.lookupTermSelf(
+                rawText: rawText, language: language, allowNetwork: allowNetwork)
+        } else {
+            studioHit = nil
+        }
+        return Self.mergeTermMatches(Self.mergeTermMatches(human, phrases), studioHit)
     }
 
     func lookupTermSelf(rawText: String, language: String, allowNetwork: Bool = true) async -> PronunciationTermMatch? {
@@ -625,13 +707,14 @@ enum CellularDownloadPreference {
             await warmLanguage(code)
             if Task.isCancelled { return nil }
         }
-        if let local = cachedLookupTermSelf(rawText: rawText, language: code) {
+        let local = cachedLookupTermSelf(rawText: rawText, language: code)
+        if let local, !isStudioPhrases || local.allClips.count >= 2 {
             return local
         }
 
-        guard allowNetwork && !offlineOnly && !Task.isCancelled else { return nil }
+        guard allowNetwork && !offlineOnly && !Task.isCancelled else { return local }
         let candidates = PronunciationTextNormalizer.lookupCandidates(rawText, language: code)
-        guard !candidates.isEmpty else { return nil }
+        guard !candidates.isEmpty else { return local }
 
         let bloom: VpackBloomFilter
         if let loaded = loadBloomFilterIfPresent(for: code) {
@@ -639,31 +722,37 @@ enum CellularDownloadPreference {
         } else if let rehydrated = await rehydrateBloomIfNeeded(for: code) {
             bloom = rehydrated
         } else {
-            return nil
+            return local
         }
-        guard !Task.isCancelled else { return nil }
+        guard !Task.isCancelled else { return local }
 
         let count = bucketCount(for: code)
         let bloomHits = candidates.filter { bloom.mightContain(language: code, canonicalKey: $0) }
-        guard !bloomHits.isEmpty else { return nil }
+        guard !bloomHits.isEmpty else { return local }
 
         var triedBuckets = Set<String>()
         for candidate in bloomHits {
-            if Task.isCancelled { return nil }
+            if Task.isCancelled { return local }
             let hex = VpackBucketKey.bucketHex(language: code, canonicalKey: candidate, bucketCount: count)
             if triedBuckets.insert(hex).inserted {
                 if let reader = await fetchAndCacheBucket(language: code, bucketHex: hex),
                     let term = reader.lookup(candidate)
                 {
-                    return PronunciationTermMatch(language: code, term: term, reader: reader, stage: .bucketFetched)
+                    let fetched = PronunciationTermMatch(
+                        language: code, term: term, reader: reader, stage: .bucketFetched)
+                    return isStudioPhrases
+                        ? Self.mergeCoreAndBucketMatch(core: local, bucket: fetched) : fetched
                 }
             } else if let reader = loadInMemoryBucketReader(language: code, bucketHex: hex),
                 let term = reader.lookup(candidate)
             {
-                return PronunciationTermMatch(language: code, term: term, reader: reader, stage: .bucketCache)
+                let cached = PronunciationTermMatch(
+                    language: code, term: term, reader: reader, stage: .bucketCache)
+                return isStudioPhrases
+                    ? Self.mergeCoreAndBucketMatch(core: local, bucket: cached) : cached
             }
         }
-        return nil
+        return local
     }
 
     // MARK: - Atomic Privacy Erasure & Attribution Registry
@@ -675,6 +764,7 @@ enum CellularDownloadPreference {
         bucketReaderOrder.removeAll()
         cachedCatalog = nil
         resolvedCompanionStudio()?.evictInMemoryBucketReaders()
+        resolvedCompanionStudioPhrases()?.evictInMemoryBucketReaders()
     }
 
     func clearOfflineOnlyPreference() {

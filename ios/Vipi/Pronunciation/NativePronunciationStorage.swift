@@ -110,6 +110,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
 
     let maxBucketCacheBytes: Int64
     let allowStudio: Bool
+    let isStudioPhrases: Bool
     private let corePacksRootOverride: URL?
     private let bucketCacheRootOverride: URL?
     let lock = NSLock()
@@ -131,12 +132,14 @@ final class NativePronunciationStorage: @unchecked Sendable {
         corePacksDirectory: URL? = nil,
         bucketCacheDirectory: URL? = nil,
         maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes,
-        allowStudio: Bool = false
+        allowStudio: Bool = false,
+        isStudioPhrases: Bool = false
     ) {
         self.corePacksRootOverride = corePacksDirectory
         self.bucketCacheRootOverride = bucketCacheDirectory
         self.maxBucketCacheBytes = max(1, maxBucketCacheBytes)
-        self.allowStudio = allowStudio
+        self.allowStudio = allowStudio || isStudioPhrases
+        self.isStudioPhrases = isStudioPhrases
     }
 
     func corePacksDirectory() throws -> URL {
@@ -147,7 +150,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let folder = allowStudio ? "StudioVoicePacks" : "PronunciationPacks"
+        let folder = isStudioPhrases ? "StudioPhrasePacks" : (allowStudio ? "StudioVoicePacks" : "PronunciationPacks")
         return appSupport.appendingPathComponent(folder, isDirectory: true)
     }
 
@@ -158,7 +161,8 @@ final class NativePronunciationStorage: @unchecked Sendable {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let folder = allowStudio ? "StudioVoiceBuckets" : "PronunciationBuckets"
+        let folder =
+            isStudioPhrases ? "StudioPhraseBuckets" : (allowStudio ? "StudioVoiceBuckets" : "PronunciationBuckets")
         return caches.appendingPathComponent(folder, isDirectory: true)
     }
 

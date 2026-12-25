@@ -814,6 +814,9 @@ import WorkOS
         PushNotifications.shared.clearInboxPresentation()
         SessionKeepAlive.shared.cancel()
         pronunciationStore.clearTransientCache()
+        if pronunciationStore === NativePronunciationStore.shared {
+            StudioPhrasesStore.shared.clearForAccountSwitch()
+        }
         try? MessageSpeechCache.erase()
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()

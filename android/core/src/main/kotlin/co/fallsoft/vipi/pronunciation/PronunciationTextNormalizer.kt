@@ -32,6 +32,8 @@ object PronunciationTextNormalizer {
     const val CLAUSE_PAUSE_SLOW_MS = 240
     const val SENTENCE_PAUSE_NORMAL_MS = 260
     const val SENTENCE_PAUSE_SLOW_MS = 380
+    const val MIN_STUDIO_PHRASE_WORDS = 2
+    const val MAX_STUDIO_PHRASE_WORDS = 6
 
     private const val CLAUSE_PUNCT = ",;:،؛、，：；"
     private const val SENTENCE_END_PUNCT = ".?!؟。？！…"
@@ -213,6 +215,21 @@ object PronunciationTextNormalizer {
             sb.append(span.canonicalKey)
         }
         return sb.toString()
+    }
+
+    /** Returns `true` iff [wordCount] falls inside the `studio-phrases-v1` `2..6` word window. */
+    fun isStudioPhraseWordCount(wordCount: Int): Boolean =
+        wordCount in MIN_STUDIO_PHRASE_WORDS..MAX_STUDIO_PHRASE_WORDS
+
+    /**
+     * Returns `true` iff [text] tokenizes to an everyday `2..6` word phrase eligible for
+     * `studio-phrases-v1/` lookup (strictly excluding single-word taps and long sentences).
+     */
+    fun isEligibleStudioPhrase(text: String, language: String): Boolean {
+        val baseLang = canonicalizeLanguage(language)
+        if (baseLang.isEmpty()) return false
+        val count = tokenize(text, baseLang).count { it.canonicalKey.isNotEmpty() }
+        return isStudioPhraseWordCount(count)
     }
 
     /**

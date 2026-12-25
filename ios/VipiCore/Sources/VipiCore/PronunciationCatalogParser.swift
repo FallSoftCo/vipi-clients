@@ -177,6 +177,18 @@ public struct VpackCatalogManifest: Sendable, Equatable, Hashable {
             && licenseId == Int(VpackLicense.studioVoice.rawValue)
     }
 
+    /// `true` only for disjoint Studio Phrases catalogs (`studio-phrases-v1/`, `studio_tts`, `.vpack` v2, license 7).
+    public var isStudioPhrasesCatalog: Bool {
+        isStudioCatalog
+            && !orderedLanguages.isEmpty
+            && orderedLanguages.allSatisfy { entry in
+                entry.corePack.path.hasPrefix(PronunciationCatalogParser.studioPhrasesPathPrefix)
+                    && entry.buckets.urlTemplate.hasPrefix(PronunciationCatalogParser.studioPhrasesPathPrefix)
+                    && (entry.bloom == nil
+                        || entry.bloom!.path.hasPrefix(PronunciationCatalogParser.studioPhrasesPathPrefix))
+            }
+    }
+
     /// Looks up a language entry using canonical primary language subtag (e.g. `"es-MX"` -> `"es"`).
     public func entry(for language: String) -> VpackCatalogEntry? {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
@@ -201,8 +213,11 @@ public enum PronunciationCatalogParser: Sendable {
     public static let schemaVersion = 1
     public static let defaultCatalogPath = "v1/catalog-v1.json"
     public static let studioCatalogPath = "studio-v1/catalog-v1.json"
+    public static let studioPhrasesCatalogPath = "studio-phrases-v1/catalog-v1.json"
+    public static let studioPhrasesPathPrefix = "studio-phrases-v1/"
     public static let studioPackKind = "studio_tts"
     public static let defaultCdnBaseUrl = "https://voices.mambovipi.app"
+    public static let studioPhrasesCatalogUrl = "\(defaultCdnBaseUrl)/\(studioPhrasesCatalogPath)"
     public static let maxCatalogBytes = 512 * 1024
     public static let minCorePackBytes: Int64 = 64
     public static let maxCorePackBytes: Int64 = 25_000_000

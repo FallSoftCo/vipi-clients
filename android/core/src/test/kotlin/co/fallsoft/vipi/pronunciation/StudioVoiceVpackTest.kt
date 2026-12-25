@@ -267,6 +267,150 @@ class StudioVoiceVpackTest {
         assertFalse(base.copy(packKind = "human").isStudioCatalog)
     }
 
+    @Test
+    fun studioPhrasesCatalogEligibilityRoutingAndCyclePrioritization() {
+        assertEquals(
+            "studio-phrases-v1/catalog-v1.json",
+            PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_PATH,
+        )
+        assertEquals(
+            "https://voices.mambovipi.app/studio-phrases-v1/catalog-v1.json",
+            PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_URL,
+        )
+
+        val sha = "b".repeat(64)
+        val phrasesJson =
+            """
+            {
+              "schema_version": 1,
+              "pack_kind": "studio_tts",
+              "vpack_version": 2,
+              "source_id": "gemini_3_8_flash_tts",
+              "license_id": 7,
+              "cdn_base_url": "https://voices.mambovipi.app",
+              "languages": [
+                {
+                  "lang": "en",
+                  "pack_rev": 1,
+                  "core_pack": {
+                    "path": "studio-phrases-v1/en/en-core-v1-7e8bc63d.vpack",
+                    "bytes": 19495721,
+                    "sha256": "$sha",
+                    "terms": 5000,
+                    "clips": 5000,
+                    "speakers": 1
+                  },
+                  "buckets": {
+                    "num_buckets": 64,
+                    "emitted_buckets": 64,
+                    "terms": 5000,
+                    "clips": 10000,
+                    "url_template": "studio-phrases-v1/en/b/{bucket_hex}.vpack"
+                  },
+                  "bloom": {
+                    "path": "studio-phrases-v1/en/bloom-v1-b1cfb4bb.bin",
+                    "bytes": 6297,
+                    "sha256": "$sha"
+                  }
+                }
+              ]
+            }
+            """
+                .trimIndent()
+        val parsed = PronunciationCatalogParser.parse(phrasesJson)
+        assertTrue(parsed.isStudioCatalog)
+        assertTrue(parsed.isStudioPhrasesCatalog)
+        val en = parsed.entry("en")!!
+        assertEquals(64, en.buckets.numBuckets)
+        // Canonical high-bits bucket routing for verified live studio-phrases-v1 sample phrases:
+        val enKey = PronunciationTextNormalizer.normalize("Have you seen it?", "en")
+        assertEquals("have you seen it", enKey)
+        assertEquals("00", VpackBucketKey.bucketHex("en", enKey, en.buckets.numBuckets))
+        assertEquals(
+            "studio-phrases-v1/en/b/00.vpack",
+            en.buckets.resolveBucketPath(
+                VpackBucketKey.bucketHex("en", enKey, en.buckets.numBuckets)
+            ),
+        )
+        val esKey = PronunciationTextNormalizer.normalize("¿Eso está muy bien?", "es")
+        assertEquals("eso está muy bien", esKey)
+        assertEquals("00", VpackBucketKey.bucketHex("es", esKey, 64))
+
+        // Studio words (`studio-v1/`) must NOT match `isStudioPhrasesCatalog`.
+        val wordsJson = phrasesJson.replace("studio-phrases-v1/", "studio-v1/")
+        val parsedWords = PronunciationCatalogParser.parse(wordsJson)
+        assertTrue(parsedWords.isStudioCatalog)
+        assertFalse(parsedWords.isStudioPhrasesCatalog)
+
+        // Strict 2..6 word phrase eligibility (single words & 7+ words excluded).
+        assertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("", "en"))
+        assertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("???", "en"))
+        assertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("hola", "es"))
+        assertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("hello!", "en"))
+        assertTrue(PronunciationTextNormalizer.isEligibleStudioPhrase("¿Cómo estás?", "es"))
+        assertTrue(PronunciationTextNormalizer.isEligibleStudioPhrase("Have you seen it?", "en"))
+        assertTrue(
+            PronunciationTextNormalizer.isEligibleStudioPhrase(
+                "Can you think of something better?",
+                "en",
+            )
+        )
+        assertFalse(
+            PronunciationTextNormalizer.isEligibleStudioPhrase(
+                "Can you think of something much better?",
+                "en",
+            )
+        )
+
+        // Whole-phrase Studio Voice (v1 -> v2) takes priority BEFORE word-by-word and Neural TTS
+        // for 2..6 word phrases when no real human whole-phrase exists.
+        val phraseCaps =
+            PronunciationCapabilities(
+                hasHumanPhrase = false,
+                totalWordCount = 4,
+                matchedHumanWordCount = 4,
+                anchorWordAccent = "en-US",
+                anchorWordSpeaker = "human1",
+                hasNeuralTts = true,
+                hasStudioPhrase = true,
+                studioPhraseAccent = "en-US",
+                studioPhraseSpeaker = "despina",
+                alternateStudioPhraseAccent = "en-US",
+                alternateStudioPhraseSpeaker = "algieba",
+                matchedStudioWordCount = 0,
+                matchedMixedWordCount = 4,
+            )
+        val phraseSteps = PronunciationPlaybackCyclePolicy.availableDecisions(phraseCaps)
+        assertEquals(
+            listOf(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
+                PronunciationPlaybackMode.HUMAN_SLOW,
+                PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+            ),
+            phraseSteps.map { it.mode },
+        )
+        assertTrue(phraseSteps[0].usesWholePhraseClip)
+        assertEquals("despina", phraseSteps[0].speakerLabel)
+        assertFalse(phraseSteps[0].preferAlternateAccent)
+        assertTrue(phraseSteps[1].usesWholePhraseClip)
+        assertEquals("algieba", phraseSteps[1].speakerLabel)
+        assertTrue(phraseSteps[1].preferAlternateAccent)
+        assertFalse(phraseSteps[2].usesWholePhraseClip)
+
+        // When a real human whole-phrase DOES exist, human whole-phrase stays first.
+        val humanPhraseCaps =
+            phraseCaps.copy(
+                hasHumanPhrase = true,
+                humanPhraseAccent = "en-GB",
+                humanPhraseSpeaker = "alice",
+            )
+        val humanFirstSteps = PronunciationPlaybackCyclePolicy.availableDecisions(humanPhraseCaps)
+        assertEquals(PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL, humanFirstSteps.first().mode)
+    }
+
     private fun assertThrowsCode(expected: VpackErrorCode, block: () -> Unit) {
         try {
             block()

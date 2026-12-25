@@ -122,6 +122,7 @@ import VipiCore
                     ShareInboxStore.wipeAll()
                     ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
+                    StudioPhrasesStore.shared.clearForAccountSwitch()
                     Task { await GrammarEngine.shared.closeAll() }
                 }
             }

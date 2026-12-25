@@ -41,6 +41,9 @@ internal class PronunciationStoreInstance(
     internal val allowStudio: Boolean = cdnClient.allowStudio,
     internal val companionStudioStore: PronunciationStoreInstance? = null,
 ) {
+    internal val isStudioPhrases: Boolean = cdnClient.isStudioPhrases
+    @Volatile internal var companionStudioPhrasesStore: PronunciationStoreInstance? = null
+
     private val coreLock = Any()
     private val stage2Lock = Any()
     private val purgeEpoch = AtomicLong(0L)
@@ -55,7 +58,7 @@ internal class PronunciationStoreInstance(
         get() = File(noBackupFilesDir, coreDirName)
 
     private val bucketsRootDir: File
-        get() = File(cacheDir, bucketsDirName)
+        get() = File(if (isStudioPhrases) noBackupFilesDir else cacheDir, bucketsDirName)
 
     private val bloomRootDir: File
         get() = File(noBackupFilesDir, bloomDirName)
@@ -498,7 +501,9 @@ internal class PronunciationStoreInstance(
         if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return null
         val candidates = PronunciationTextNormalizer.lookupCandidates(rawText, baseLang)
         if (candidates.isEmpty()) return null
-        return lookupCandidatesInternal(baseLang, candidates, allowNetwork)
+        val includePhrases =
+            !isStudioPhrases && StudioPhrasesStore.isEligiblePhrase(rawText, baseLang)
+        return lookupCandidatesInternal(baseLang, candidates, allowNetwork, includePhrases)
     }
 
     suspend fun lookupCanonical(
@@ -508,7 +513,14 @@ internal class PronunciationStoreInstance(
     ): ResolvedPronunciationTerm? {
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         if (!PronunciationCdnClient.isSafeLangCode(baseLang) || canonicalKey.isBlank()) return null
-        return lookupCandidatesInternal(baseLang, listOf(canonicalKey), allowNetwork)
+        val includePhrases =
+            !isStudioPhrases && StudioPhrasesStore.isEligiblePhrase(canonicalKey, baseLang)
+        return lookupCandidatesInternal(
+            baseLang,
+            listOf(canonicalKey),
+            allowNetwork,
+            includePhrases,
+        )
     }
 
     /** Strictly offline lookup (steps 1 and 2 only, guaranteed 0 network calls). */
@@ -517,7 +529,9 @@ internal class PronunciationStoreInstance(
         if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return null
         val candidates = PronunciationTextNormalizer.lookupCandidates(rawText, baseLang)
         if (candidates.isEmpty()) return null
-        return lookupLocalStages(baseLang, candidates)
+        val includePhrases =
+            !isStudioPhrases && StudioPhrasesStore.isEligiblePhrase(rawText, baseLang)
+        return lookupLocalStages(baseLang, candidates, includePhrases)
     }
 
     /**
@@ -532,7 +546,14 @@ internal class PronunciationStoreInstance(
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         if (!PronunciationCdnClient.isSafeLangCode(baseLang) || isOfflineOnlyProvider()) return
         val studio = companionStudioStore
-        if (studio == null) {
+        val phrases = companionStudioPhrasesStore
+        val eligiblePhraseTexts =
+            if (phrases != null) {
+                texts.filter { StudioPhrasesStore.isEligiblePhrase(it, baseLang) }
+            } else {
+                emptyList()
+            }
+        if (studio == null && eligiblePhraseTexts.isEmpty()) {
             prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
         } else {
             withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
@@ -541,24 +562,85 @@ internal class PronunciationStoreInstance(
                         async(Dispatchers.IO) {
                             prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
                         }
-                    val studioJob =
+                    val studioJob = studio?.let { studioStore ->
                         async(Dispatchers.IO) {
                             try {
-                                studio.prefetchMissingBucketsSelf(baseLang, texts, timeoutMs)
+                                studioStore.prefetchMissingBucketsSelf(
+                                    baseLang,
+                                    texts,
+                                    timeoutMs,
+                                )
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (ex: Exception) {
-                                // Studio Voice CDN may be offline/unpublished; never block human
-                                // audio.
+                                // Studio Voice CDN may be offline/unpublished; never block
+                                // human audio.
                                 android.util.Log.d(
                                     "PronunciationStore",
                                     "Studio prefetch skipped: ${ex.javaClass.simpleName}",
                                 )
                             }
                         }
+                    }
+                    val phrasesJob =
+                        if (phrases != null && eligiblePhraseTexts.isNotEmpty()) {
+                            async(Dispatchers.IO) {
+                                try {
+                                    phrases.prefetchMissingPhraseBucketsSelf(
+                                        baseLang,
+                                        eligiblePhraseTexts,
+                                        timeoutMs,
+                                    )
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (ex: Exception) {
+                                    android.util.Log.d(
+                                        "PronunciationStore",
+                                        "Studio phrases prefetch skipped: ${ex.javaClass.simpleName}",
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        }
                     humanJob.await()
-                    studioJob.await()
+                    studioJob?.await()
+                    phrasesJob?.await()
                 }
+            }
+        }
+    }
+
+    private suspend fun prefetchMissingPhraseBucketsSelf(
+        baseLang: String,
+        phraseTexts: List<String>,
+        timeoutMs: Long,
+    ) {
+        withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
+            val bloom = ensureBloomFilter(baseLang) ?: return@withTimeoutOrNull
+            val bucketCount = stage2.loadBucketCount(baseLang)
+            val missingBuckets = LinkedHashSet<String>()
+            for (text in phraseTexts) {
+                val candidates = PronunciationTextNormalizer.lookupCandidates(text, baseLang)
+                val local = lookupLocalStagesSelf(baseLang, candidates)
+                if (local != null && local.clips.size >= 2) continue
+                for (candidate in candidates) {
+                    if (!bloom.mightContain(baseLang, candidate)) continue
+                    val hex = VpackBucketKey.bucketHex(baseLang, candidate, bucketCount)
+                    if (
+                        hex !in missingBuckets &&
+                            stage2.loadCachedBucketReader(baseLang, hex, false) == null
+                    ) {
+                        missingBuckets.add(hex)
+                    }
+                }
+            }
+            if (missingBuckets.isEmpty()) return@withTimeoutOrNull
+            coroutineScope {
+                missingBuckets
+                    .take(MAX_CONCURRENT_PREFETCH_BUCKETS)
+                    .map { hex -> async(Dispatchers.IO) { fetchAndCacheBucket(baseLang, hex) } }
+                    .awaitAll()
             }
         }
     }
@@ -621,10 +703,17 @@ internal class PronunciationStoreInstance(
     private fun lookupLocalStages(
         baseLang: String,
         candidates: List<String>,
+        includePhrases: Boolean = false,
     ): ResolvedPronunciationTerm? {
         val human = lookupLocalStagesSelf(baseLang, candidates)
+        val phrases =
+            if (includePhrases) {
+                companionStudioPhrasesStore?.lookupLocalStagesSelf(baseLang, candidates)
+            } else {
+                null
+            }
         val studio = companionStudioStore?.lookupLocalStagesSelf(baseLang, candidates)
-        return mergeResolvedTerms(human, studio)
+        return mergeResolvedTerms(mergeResolvedTerms(human, phrases), studio)
     }
 
     private fun lookupLocalStagesSelf(
@@ -634,15 +723,19 @@ internal class PronunciationStoreInstance(
         val core = loadCoreReader(baseLang)
         val bucketCount = stage2.loadBucketCount(baseLang)
         for (candidate in candidates) {
-            core?.lookup(candidate)?.let { term ->
-                return materializeTerm(core, term)
+            val coreHit = core?.lookup(candidate)?.let { materializeTerm(core, it) }
+            if (coreHit != null && !isStudioPhrases) {
+                return coreHit
             }
             val hex = VpackBucketKey.bucketHex(baseLang, candidate, bucketCount)
             val reader = stage2.loadCachedBucketReader(baseLang, hex)
-            if (reader != null) {
-                reader.lookup(candidate)?.let { term ->
-                    return materializeTerm(reader, term)
+            val bucketHit = reader?.lookup(candidate)?.let { materializeTerm(reader, it) }
+            if (isStudioPhrases) {
+                mergeLocalCoreAndBucket(coreHit, bucketHit)?.let {
+                    return it
                 }
+            } else if (bucketHit != null) {
+                return bucketHit
             }
         }
         return null
@@ -652,34 +745,71 @@ internal class PronunciationStoreInstance(
         baseLang: String,
         candidates: List<String>,
         allowNetwork: Boolean,
+        includePhrases: Boolean = false,
     ): ResolvedPronunciationTerm? {
         val studio = companionStudioStore
-        if (studio == null) {
+        val phrases = if (includePhrases) companionStudioPhrasesStore else null
+        if (studio == null && phrases == null) {
             return lookupCandidatesSelf(baseLang, candidates, allowNetwork)
         }
         val human = lookupCandidatesSelf(baseLang, candidates, allowNetwork)
-        val studioHit =
-            try {
-                studio.lookupCandidatesSelf(baseLang, candidates, allowNetwork)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (ex: Exception) {
-                android.util.Log.d(
-                    "PronunciationStore",
-                    "Studio lookup skipped: ${ex.javaClass.simpleName}",
-                )
+        val phraseHit =
+            if (phrases != null) {
+                try {
+                    phrases.lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (ex: Exception) {
+                    android.util.Log.d(
+                        "PronunciationStore",
+                        "Studio phrases lookup skipped: ${ex.javaClass.simpleName}",
+                    )
+                    null
+                }
+            } else {
                 null
             }
-        return mergeResolvedTerms(human, studioHit)
+        val studioHit =
+            if (studio != null) {
+                try {
+                    studio.lookupCandidatesSelf(baseLang, candidates, allowNetwork)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (ex: Exception) {
+                    android.util.Log.d(
+                        "PronunciationStore",
+                        "Studio lookup skipped: ${ex.javaClass.simpleName}",
+                    )
+                    null
+                }
+            } else {
+                null
+            }
+        return mergeResolvedTerms(mergeResolvedTerms(human, phraseHit), studioHit)
     }
 
     private fun mergeResolvedTerms(
-        human: ResolvedPronunciationTerm?,
-        studio: ResolvedPronunciationTerm?,
+        primary: ResolvedPronunciationTerm?,
+        secondary: ResolvedPronunciationTerm?,
     ): ResolvedPronunciationTerm? {
-        if (human == null) return studio
-        if (studio == null) return human
-        return human.copy(clips = human.clips + studio.clips)
+        if (primary == null) return secondary
+        if (secondary == null) return primary
+        return primary.copy(clips = primary.clips + secondary.clips)
+    }
+
+    private fun mergeLocalCoreAndBucket(
+        core: ResolvedPronunciationTerm?,
+        bucket: ResolvedPronunciationTerm?,
+    ): ResolvedPronunciationTerm? {
+        if (core == null) return bucket
+        if (bucket == null) return core
+        val seen = HashSet<String>(core.clips.size + bucket.clips.size)
+        val combined = ArrayList<ResolvedPronunciationClip>(core.clips.size + bucket.clips.size)
+        for (clip in bucket.clips + core.clips) {
+            val dedupKey = "${clip.speaker.name}|${clip.clip.sourceSlug}|${clip.clip.accentCode}"
+            if (seen.add(dedupKey)) combined.add(clip)
+        }
+        return bucket.copy(clips = combined)
     }
 
     private suspend fun lookupCandidatesSelf(
@@ -695,36 +825,51 @@ internal class PronunciationStoreInstance(
         val fetchedBuckets = HashSet<String>(candidates.size)
 
         for (candidate in candidates) {
-            core?.lookup(candidate)?.let { term ->
-                return materializeTerm(core, term)
+            val coreHit = core?.lookup(candidate)?.let { materializeTerm(core, it) }
+            if (coreHit != null && !isStudioPhrases) {
+                return coreHit
             }
             val localHex = VpackBucketKey.bucketHex(baseLang, candidate, initialBucketCount)
-            stage2.loadCachedBucketReader(baseLang, localHex)?.let { cached ->
-                cached.lookup(candidate)?.let { term ->
-                    return materializeTerm(cached, term)
+            val localBucketHit =
+                stage2.loadCachedBucketReader(baseLang, localHex)?.let { cached ->
+                    cached.lookup(candidate)?.let { materializeTerm(cached, it) }
                 }
+            val localMerged = mergeLocalCoreAndBucket(coreHit, localBucketHit)
+            if (localMerged != null && (!isStudioPhrases || localMerged.clips.size >= 2)) {
+                return localMerged
             }
-            if (!canUseNetwork) continue
+            if (!canUseNetwork) {
+                if (localMerged != null) return localMerged
+                continue
+            }
             if (!bloomResolved) {
                 bloomResolved = true
                 bloom = ensureBloomFilter(baseLang)
             }
-            val activeBloom = bloom ?: continue
-            if (!activeBloom.mightContain(baseLang, candidate)) continue
+            val activeBloom = bloom
+            if (activeBloom == null || !activeBloom.mightContain(baseLang, candidate)) {
+                if (localMerged != null) return localMerged
+                continue
+            }
             val activeBucketCount = stage2.loadBucketCount(baseLang)
             val hex = VpackBucketKey.bucketHex(baseLang, candidate, activeBucketCount)
             if (hex != localHex) {
-                stage2.loadCachedBucketReader(baseLang, hex)?.let { cached ->
-                    cached.lookup(candidate)?.let { term ->
-                        return materializeTerm(cached, term)
+                val recalcBucketHit =
+                    stage2.loadCachedBucketReader(baseLang, hex)?.let { cached ->
+                        cached.lookup(candidate)?.let { materializeTerm(cached, it) }
                     }
+                val recalcMerged = mergeLocalCoreAndBucket(coreHit, recalcBucketHit)
+                if (recalcMerged != null && (!isStudioPhrases || recalcMerged.clips.size >= 2)) {
+                    return recalcMerged
                 }
             }
-            if (!fetchedBuckets.add(hex)) continue
-            val reader = fetchAndCacheBucket(baseLang, hex) ?: continue
-            reader.lookup(candidate)?.let { term ->
-                return materializeTerm(reader, term)
+            if (fetchedBuckets.add(hex)) {
+                val reader = fetchAndCacheBucket(baseLang, hex)
+                val fetchedHit = reader?.lookup(candidate)?.let { materializeTerm(reader, it) }
+                val merged = mergeLocalCoreAndBucket(coreHit, fetchedHit)
+                if (merged != null) return merged
             }
+            if (localMerged != null) return localMerged
         }
         return null
     }
@@ -747,7 +892,8 @@ internal class PronunciationStoreInstance(
             }
             stage2.invalidateBloomForRefresh(baseLang)
         }
-        if (isOfflineOnlyProvider() || !isCorePackInstalled(baseLang)) return null
+        if (isOfflineOnlyProvider() || (!isStudioPhrases && !isCorePackInstalled(baseLang)))
+            return null
         val epoch = purgeEpoch.get()
         if (stage2.isBloomInBackoff(baseLang)) return null
         val created = CompletableDeferred<VpackBloomFilter?>()

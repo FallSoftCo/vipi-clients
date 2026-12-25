@@ -41,6 +41,8 @@ public enum PronunciationTextNormalizer: Sendable {
     public static let clausePauseSlowMs = 240
     public static let sentencePauseNormalMs = 260
     public static let sentencePauseSlowMs = 380
+    public static let minStudioPhraseWords = 2
+    public static let maxStudioPhraseWords = 6
 
     private static let clausePunct: Set<Unicode.Scalar> = Set(",;:،؛、，：；".unicodeScalars)
     private static let sentenceEndPunct: Set<Unicode.Scalar> = Set(".?!؟。？！…".unicodeScalars)
@@ -164,6 +166,20 @@ public enum PronunciationTextNormalizer: Sendable {
             parts.append(span.canonicalKey)
         }
         return parts.joined(separator: " ")
+    }
+
+    /// Returns `true` iff `wordCount` falls inside the `studio-phrases-v1` `2...6` word window.
+    public static func isStudioPhraseWordCount(_ wordCount: Int) -> Bool {
+        wordCount >= minStudioPhraseWords && wordCount <= maxStudioPhraseWords
+    }
+
+    /// Returns `true` iff `text` tokenizes to an everyday `2...6` word phrase eligible for
+    /// `studio-phrases-v1/` lookup (strictly excluding single-word taps and long sentences).
+    public static func isEligibleStudioPhrase(_ text: String, language: String) -> Bool {
+        let baseLang = canonicalizeLanguage(language)
+        guard !baseLang.isEmpty else { return false }
+        let count = tokenize(text, language: baseLang).reduce(0) { $0 + ($1.canonicalKey.isEmpty ? 0 : 1) }
+        return isStudioPhraseWordCount(count)
     }
 
     /// Returns ordered, phonetically faithful canonical lookup candidates.

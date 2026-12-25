@@ -545,7 +545,10 @@ internal constructor(
                 if (mismatch || !needsSpeechErase) break
                 // Erase private speech strictly outside sessionStateLock so UI/BroadcastReceiver
                 // teardown can never deadlock or run while holding auth state locks.
-                appContextOrNull?.let { PrivateSpeechCache.erase(it) }
+                appContextOrNull?.let { ctx ->
+                    PrivateSpeechCache.erase(ctx)
+                    co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
+                }
                 erasedSpeech = true
             }
         }
@@ -1069,6 +1072,9 @@ internal constructor(
             HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
+            runCleanupStep("studio_phrases") {
+                co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
+            }
             runCleanupStep("grammar_packs") {
                 co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(ctx)
             }

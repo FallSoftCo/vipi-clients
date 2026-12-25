@@ -64,9 +64,13 @@ extension NativePronunciationStore {
         return SpanMatchResolution(phrase: nil, words: matches, compoundWords: compounds)
     }
 
+    private func canRehydrateBloomLanguage(_ code: String) -> Bool {
+        !offlineOnly && (isStudioPhrases || isCorePackInstalled(for: code))
+    }
+
     func canAttemptLazyBloomRehydration(for language: String) -> Bool {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        guard !code.isEmpty, !offlineOnly, isCorePackInstalled(for: code) else { return false }
+        guard !code.isEmpty, canRehydrateBloomLanguage(code) else { return false }
         if loadBloomFilterIfPresent(for: code) != nil { return false }
         if let until = bloomRehydrateBackoffUntil[code], clock() < until {
             return false
@@ -75,15 +79,15 @@ extension NativePronunciationStore {
     }
 
     /// Lazily re-fetches and verifies `{lang}-bloom-v1.bin` from the signed catalog whenever a
-    /// language's Stage 1 Core Pack is installed, the Bloom file is missing, and `!offlineOnly`.
-    /// Applies bounded exponential backoff on offline/network errors and deduplicates concurrent callers.
+    /// language's Stage 1 Core Pack is installed (or for `studio-phrases-v1` Stage-2 phrase lookup),
+    /// the Bloom file is missing, and `!offlineOnly`.
     func rehydrateBloomIfNeeded(for language: String) async -> VpackBloomFilter? {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard !code.isEmpty else { return nil }
         if let loaded = loadBloomFilterIfPresent(for: code) {
             return loaded
         }
-        guard !offlineOnly, isCorePackInstalled(for: code), !Task.isCancelled else { return nil }
+        guard canRehydrateBloomLanguage(code), !Task.isCancelled else { return nil }
         if let until = bloomRehydrateBackoffUntil[code], clock() < until {
             return nil
         }
@@ -95,9 +99,8 @@ extension NativePronunciationStore {
         let erasureGen = storage.currentErasureGeneration()
         let task = Task<VpackBloomFilter?, Never> { @MainActor [weak self] in
             defer { self?.inFlightBloomRehydrations.removeValue(forKey: code) }
-            guard let self, !Task.isCancelled, !self.offlineOnly,
-                (self.downloadEpochs[code] ?? 0) == epoch,
-                self.isCorePackInstalled(for: code)
+            guard let self, !Task.isCancelled, (self.downloadEpochs[code] ?? 0) == epoch,
+                self.canRehydrateBloomLanguage(code)
             else {
                 return nil
             }
@@ -116,9 +119,8 @@ extension NativePronunciationStore {
                     expectedBytes: bloomSpec.bytes,
                     expectedSha256: bloomSpec.sha256
                 )
-                guard !Task.isCancelled, !self.offlineOnly,
-                    (self.downloadEpochs[code] ?? 0) == epoch,
-                    self.isCorePackInstalled(for: code)
+                guard !Task.isCancelled, (self.downloadEpochs[code] ?? 0) == epoch,
+                    self.canRehydrateBloomLanguage(code)
                 else {
                     return nil
                 }
@@ -152,7 +154,14 @@ extension NativePronunciationStore {
     /// re-hydration while `!offlineOnly`.
     func hasPendingStage2Candidates(for spans: [(text: String, language: String)]) -> Bool {
         if hasPendingStage2CandidatesSelf(for: spans) { return true }
-        return resolvedCompanionStudio()?.hasPendingStage2CandidatesSelf(for: spans) ?? false
+        if resolvedCompanionStudio()?.hasPendingStage2CandidatesSelf(for: spans) == true { return true }
+        if let phrases = resolvedCompanionStudioPhrases() {
+            let eligibleSpans = spans.filter { StudioPhrasesStore.isEligiblePhrase($0.text, language: $0.language) }
+            if !eligibleSpans.isEmpty && phrases.hasPendingStage2CandidatesSelf(for: eligibleSpans) {
+                return true
+            }
+        }
+        return false
     }
 
     func hasPendingStage2CandidatesSelf(for spans: [(text: String, language: String)]) -> Bool {
@@ -165,7 +174,9 @@ extension NativePronunciationStore {
             guard bloom != nil || canLazyHydrate else { continue }
 
             var hasLocalMiss = false
-            if cachedLookupTermSelf(rawText: span.text, language: code) == nil {
+            let localPhrase = cachedLookupTermSelf(rawText: span.text, language: code)
+            let needsPhraseStage2 = localPhrase == nil || (isStudioPhrases && localPhrase!.allClips.count < 2)
+            if needsPhraseStage2 {
                 let phraseCandidates = PronunciationTextNormalizer.lookupCandidates(span.text, language: code)
                 if !phraseCandidates.isEmpty {
                     hasLocalMiss = true
@@ -176,22 +187,24 @@ extension NativePronunciationStore {
                     }
                 }
             }
-            for token in PronunciationTokenizer.tokenize(span.text, language: code) {
-                if cachedLookupTermSelf(rawText: token.token, language: code) == nil {
-                    let wordCandidates = PronunciationTextNormalizer.lookupCandidates(token.token, language: code)
-                    if !wordCandidates.isEmpty {
-                        hasLocalMiss = true
-                        if let bloom,
-                            wordCandidates.contains(where: { bloom.mightContain(language: code, canonicalKey: $0) })
-                        {
-                            return true
+            if !isStudioPhrases {
+                for token in PronunciationTokenizer.tokenize(span.text, language: code) {
+                    if cachedLookupTermSelf(rawText: token.token, language: code) == nil {
+                        let wordCandidates = PronunciationTextNormalizer.lookupCandidates(token.token, language: code)
+                        if !wordCandidates.isEmpty {
+                            hasLocalMiss = true
+                            if let bloom,
+                                wordCandidates.contains(where: { bloom.mightContain(language: code, canonicalKey: $0) })
+                            {
+                                return true
+                            }
                         }
-                    }
-                    let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
-                    for part in parts where cachedLookupTermSelf(rawText: part, language: code) == nil {
-                        hasLocalMiss = true
-                        if let bloom, bloom.mightContain(language: code, canonicalKey: part) {
-                            return true
+                        let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
+                        for part in parts where cachedLookupTermSelf(rawText: part, language: code) == nil {
+                            hasLocalMiss = true
+                            if let bloom, bloom.mightContain(language: code, canonicalKey: part) {
+                                return true
+                            }
                         }
                     }
                 }
@@ -211,29 +224,42 @@ extension NativePronunciationStore {
         let items = spans.map { PrefetchItem(text: $0.text, language: $0.language) }
         let timeoutMs = max(1, Int((timeoutSeconds * 1000.0).rounded()))
         let studio = resolvedCompanionStudio()
-        await withTaskGroup(of: Void.self) { group in
+        let phrases = resolvedCompanionStudioPhrases()
+        let phraseItems =
+            phrases != nil
+            ? items.filter { StudioPhrasesStore.isEligiblePhrase($0.text, language: $0.language) }
+            : []
+        await withTaskGroup(of: Bool.self) { group in
+            var workerCount = 1
             group.addTask {
                 await self.runParallelStage2Prefetch(items: items)
+                return true
             }
             if let studio {
+                workerCount += 1
                 group.addTask {
                     await studio.runParallelStage2Prefetch(items: items)
+                    return true
+                }
+            }
+            if let phrases, !phraseItems.isEmpty {
+                workerCount += 1
+                group.addTask {
+                    await phrases.runParallelStage2Prefetch(items: phraseItems)
+                    return true
                 }
             }
             group.addTask {
                 try? await Task.sleep(for: .milliseconds(timeoutMs))
+                return false
             }
-            if studio == nil {
-                _ = await group.next()
-                group.cancelAll()
-            } else {
-                var finished = 0
-                while await group.next() != nil {
-                    finished += 1
-                    if finished >= 2 { break }
-                }
-                group.cancelAll()
+            var workersFinished = 0
+            while let isWorker = await group.next() {
+                if !isWorker { break }
+                workersFinished += 1
+                if workersFinished >= workerCount { break }
             }
+            group.cancelAll()
         }
     }
 
@@ -277,24 +303,9 @@ extension NativePronunciationStore {
             if Task.isCancelled || targets.count >= Self.maxPrefetchBuckets { break }
             let code = PronunciationTextNormalizer.canonicalizeLanguage(item.language)
             guard !code.isEmpty, let bloom = bloomFilters[code] else { continue }
-            let count = bucketCount(for: code)
-
-            if cachedLookupTerm(rawText: item.text, language: code) == nil {
-                for key in PronunciationTextNormalizer.lookupCandidates(item.text, language: code) {
-                    enqueueIfBloomHit(key: key, code: code, bloom: bloom, count: count)
-                }
-            }
-            for token in PronunciationTokenizer.tokenize(item.text, language: code) {
-                guard targets.count < Self.maxPrefetchBuckets else { break }
-                if cachedLookupTerm(rawText: token.token, language: code) == nil {
-                    for key in PronunciationTextNormalizer.lookupCandidates(token.token, language: code) {
-                        enqueueIfBloomHit(key: key, code: code, bloom: bloom, count: count)
-                    }
-                    for part in PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
-                    where cachedLookupTerm(rawText: part, language: code) == nil {
-                        enqueueIfBloomHit(key: part, code: code, bloom: bloom, count: count)
-                    }
-                }
+            collectPrefetchKeys(text: item.text, code: code, maxTargets: Self.maxPrefetchBuckets - targets.count) {
+                key in
+                enqueueIfBloomHit(key: key, code: code, bloom: bloom, count: bucketCount(for: code))
             }
         }
 
@@ -316,6 +327,33 @@ extension NativePronunciationStore {
                 nextIndex += 1
                 group.addTask {
                     _ = await self.fetchAndCacheBucket(language: target.language, bucketHex: target.bucketHex)
+                }
+            }
+        }
+    }
+
+    private func collectPrefetchKeys(
+        text: String,
+        code: String,
+        maxTargets: Int,
+        enqueue: (String) -> Void
+    ) {
+        guard maxTargets > 0 else { return }
+        let localPhrase = cachedLookupTermSelf(rawText: text, language: code)
+        if localPhrase == nil || (isStudioPhrases && localPhrase!.allClips.count < 2) {
+            for key in PronunciationTextNormalizer.lookupCandidates(text, language: code) {
+                enqueue(key)
+            }
+        }
+        guard !isStudioPhrases else { return }
+        for token in PronunciationTokenizer.tokenize(text, language: code) {
+            if cachedLookupTermSelf(rawText: token.token, language: code) == nil {
+                for key in PronunciationTextNormalizer.lookupCandidates(token.token, language: code) {
+                    enqueue(key)
+                }
+                for part in PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
+                where cachedLookupTermSelf(rawText: part, language: code) == nil {
+                    enqueue(part)
                 }
             }
         }

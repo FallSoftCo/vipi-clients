@@ -187,8 +187,17 @@ class PronunciationPlaybackCyclePolicy(
         fun availableDecisions(
             capabilities: PronunciationCapabilities
         ): List<PronunciationCycleDecision> {
-            val rawSteps = ArrayList<RawStep>(5)
+            val rawSteps = ArrayList<RawStep>(6)
             val hasStitchedHumanWords = meetsHumanWordCoverageThreshold(capabilities)
+            val prioritizeStudioWholePhrase =
+                capabilities.hasStudioPhrase &&
+                    !capabilities.hasHumanPhrase &&
+                    capabilities.totalWordCount >=
+                        PronunciationTextNormalizer.MIN_STUDIO_PHRASE_WORDS
+
+            if (prioritizeStudioWholePhrase) {
+                appendStudioDecisions(rawSteps, capabilities, hasStitchedHumanWords)
+            }
 
             if (capabilities.hasHumanPhrase) {
                 rawSteps.add(
@@ -219,53 +228,11 @@ class PronunciationPlaybackCyclePolicy(
                 )
             }
 
-            if (capabilities.hasHumanPhrase) {
-                val primaryAccent = capabilities.humanPhraseAccent?.takeIf { it.isNotBlank() }
-                val altAccent =
-                    capabilities.alternatePhraseAccent?.takeIf {
-                        it.isNotBlank() && !it.equals(primaryAccent, ignoreCase = true)
-                    }
-                val useAlt = altAccent != null
-                rawSteps.add(
-                    RawStep(
-                        mode = PronunciationPlaybackMode.HUMAN_SLOW,
-                        usesWholePhraseClip = true,
-                        preferAlternateAccent = useAlt,
-                        accentLabel = if (useAlt) altAccent else primaryAccent,
-                        speakerLabel =
-                            if (useAlt) {
-                                capabilities.alternatePhraseSpeaker?.takeIf { it.isNotBlank() }
-                                    ?: capabilities.humanPhraseSpeaker?.takeIf { it.isNotBlank() }
-                            } else {
-                                capabilities.humanPhraseSpeaker?.takeIf { it.isNotBlank() }
-                            },
-                    )
-                )
-            } else if (hasStitchedHumanWords) {
-                val primaryAccent = capabilities.anchorWordAccent?.takeIf { it.isNotBlank() }
-                val altAccent =
-                    capabilities.alternateWordAccent?.takeIf {
-                        it.isNotBlank() && !it.equals(primaryAccent, ignoreCase = true)
-                    }
-                val useAlt = altAccent != null
-                rawSteps.add(
-                    RawStep(
-                        mode = PronunciationPlaybackMode.HUMAN_SLOW,
-                        usesWholePhraseClip = false,
-                        preferAlternateAccent = useAlt,
-                        accentLabel = if (useAlt) altAccent else primaryAccent,
-                        speakerLabel =
-                            if (useAlt) {
-                                capabilities.alternateWordSpeaker?.takeIf { it.isNotBlank() }
-                                    ?: capabilities.anchorWordSpeaker?.takeIf { it.isNotBlank() }
-                            } else {
-                                capabilities.anchorWordSpeaker?.takeIf { it.isNotBlank() }
-                            },
-                    )
-                )
-            }
+            appendHumanSlowDecision(rawSteps, capabilities, hasStitchedHumanWords)
 
-            appendStudioDecisions(rawSteps, capabilities, hasStitchedHumanWords)
+            if (!prioritizeStudioWholePhrase) {
+                appendStudioDecisions(rawSteps, capabilities, hasStitchedHumanWords)
+            }
 
             if (capabilities.hasNeuralTts) {
                 rawSteps.add(
@@ -302,6 +269,39 @@ class PronunciationPlaybackCyclePolicy(
                     speakerLabel = step.speakerLabel,
                 )
             }
+        }
+
+        private fun appendHumanSlowDecision(
+            rawSteps: MutableList<RawStep>,
+            capabilities: PronunciationCapabilities,
+            hasStitchedHumanWords: Boolean,
+        ) {
+            if (!capabilities.hasHumanPhrase && !hasStitchedHumanWords) return
+            val usePhrase = capabilities.hasHumanPhrase
+            val primaryAccent =
+                (if (usePhrase) capabilities.humanPhraseAccent else capabilities.anchorWordAccent)
+                    ?.takeIf { it.isNotBlank() }
+            val primarySpeaker =
+                (if (usePhrase) capabilities.humanPhraseSpeaker else capabilities.anchorWordSpeaker)
+                    ?.takeIf { it.isNotBlank() }
+            val altAccent =
+                (if (usePhrase) capabilities.alternatePhraseAccent
+                    else capabilities.alternateWordAccent)
+                    ?.takeIf { it.isNotBlank() && !it.equals(primaryAccent, ignoreCase = true) }
+            val altSpeaker =
+                (if (usePhrase) capabilities.alternatePhraseSpeaker
+                    else capabilities.alternateWordSpeaker)
+                    ?.takeIf { it.isNotBlank() }
+            val useAlt = altAccent != null
+            rawSteps.add(
+                RawStep(
+                    mode = PronunciationPlaybackMode.HUMAN_SLOW,
+                    usesWholePhraseClip = usePhrase,
+                    preferAlternateAccent = useAlt,
+                    accentLabel = if (useAlt) altAccent else primaryAccent,
+                    speakerLabel = if (useAlt) (altSpeaker ?: primarySpeaker) else primarySpeaker,
+                )
+            )
         }
 
         private fun appendStudioDecisions(

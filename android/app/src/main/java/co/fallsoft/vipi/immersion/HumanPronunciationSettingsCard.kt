@@ -117,6 +117,7 @@ internal object NativePronunciationStore {
                         companionStudioStore = StudioVoiceStore.instance(app),
                     )
                     .also {
+                        it.companionStudioPhrasesStore = StudioPhrasesStore.instance(app)
                         defaultInstance = it
                         defaultRootKey = key
                     }
@@ -169,6 +170,7 @@ internal object NativePronunciationStore {
             .apply()
         if (offlineOnly) {
             StudioVoiceStore.cancelAllDownloads()
+            StudioPhrasesStore.cancelAllDownloads()
         }
         notifyOfflineOnlyReset()
     }
@@ -197,13 +199,16 @@ internal object NativePronunciationStore {
 
     fun isAnyCoreInstalled(context: Context, language: String): Boolean =
         isCoreInstalled(context, language) ||
-            StudioVoiceStore.instance(context).isCorePackInstalled(language)
+            StudioVoiceStore.instance(context).isCorePackInstalled(language) ||
+            StudioPhrasesStore.instance(context).isCorePackInstalled(language)
 
     fun installedLanguages(context: Context): Set<String> =
         instance(context).installedCoreLanguages()
 
     fun installedAnyLanguages(context: Context): Set<String> =
-        installedLanguages(context) + StudioVoiceStore.instance(context).installedCoreLanguages()
+        installedLanguages(context) +
+            StudioVoiceStore.instance(context).installedCoreLanguages() +
+            StudioPhrasesStore.instance(context).installedCoreLanguages()
 
     fun refreshCatalogAvailability(context: Context, language: String) {
         coordinator(context).refreshCatalogAvailability(language)
@@ -215,6 +220,7 @@ internal object NativePronunciationStore {
         allowCellular: Boolean = true,
     ): Boolean {
         StudioVoiceStore.startBackgroundCoreDownload(context, language, allowCellular)
+        StudioPhrasesStore.startBackgroundCoreDownload(context, language, allowCellular)
         return coordinator(context).startCoreDownload(language, allowCellular, automatic = false)
     }
 
@@ -224,22 +230,26 @@ internal object NativePronunciationStore {
         allowCellular: Boolean = false,
     ): Boolean {
         StudioVoiceStore.startBackgroundCoreDownload(context, language, allowCellular)
+        StudioPhrasesStore.startBackgroundCoreDownload(context, language, allowCellular)
         return coordinator(context).autoDownloadIfNeeded(language, allowCellular = allowCellular)
     }
 
     fun cancelCoreDownload(language: String) {
         StudioVoiceStore.cancelDownload(language)
+        StudioPhrasesStore.cancelDownload(language)
         activeCoordinator?.cancelCoreDownload(language)
     }
 
     fun evictInMemoryBucketReaders() {
         defaultInstance?.evictInMemoryBucketReaders()
         defaultInstance?.companionStudioStore?.evictInMemoryBucketReaders()
+        defaultInstance?.companionStudioPhrasesStore?.evictInMemoryBucketReaders()
         OggOpusDecoder.releaseCachedCodec()
     }
 
     suspend fun removeCorePack(context: Context, language: String) {
         StudioVoiceStore.removeCorePack(context, language)
+        StudioPhrasesStore.removeCorePack(context, language)
         coordinator(context).removeCorePack(language)
     }
 
@@ -261,6 +271,7 @@ internal object NativePronunciationStore {
             StudioVoiceStore.instance(app).clearTransientCache(clearInstalledBloom = false)
         }
         runCatching { File(app.cacheDir, StudioVoiceStore.BUCKETS_DIR_NAME).deleteRecursively() }
+        runCatching { StudioPhrasesStore.clearForAccountSwitch(app) }
         activeCoordinator?.resetProbesForTransientClear()
     }
 
@@ -272,6 +283,7 @@ internal object NativePronunciationStore {
         val app = context.applicationContext
         activeCoordinator?.cancelAllForAccountDeletion()
         runCatching { StudioVoiceStore.clearForAccountDeletion(app) }
+        runCatching { StudioPhrasesStore.clearForAccountDeletion(app) }
         runCatching { OggOpusDecoder.releaseCachedCodec() }
         runCatching { instance(app).clearTransientCache(clearInstalledBloom = true) }
         runCatching {

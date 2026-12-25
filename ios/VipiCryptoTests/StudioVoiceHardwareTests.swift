@@ -884,6 +884,181 @@ import XCTest
                 + "rotatedAccents=\(rotatedAccents.sorted()) humanCredits=\(credits.count) erasure=verified")
     }
 
+    // MARK: - 4. Live & Isolated Studio Phrases (studio-phrases-v1/) Verification & Erasure
+
+    func testStudioPhrasesLiveCdnHighBitsRoutingV1V2CyclingAndLifecycleErasure() async throws {
+        // Verify disjoint default storage directories (`StudioPhrasePacks` / `StudioPhraseBuckets`).
+        let defaultPhraseStorage = NativePronunciationStorage(allowStudio: true, isStudioPhrases: true)
+        XCTAssertEqual(try defaultPhraseStorage.corePacksDirectory().lastPathComponent, "StudioPhrasePacks")
+        XCTAssertEqual(try defaultPhraseStorage.bucketCacheDirectory().lastPathComponent, "StudioPhraseBuckets")
+        XCTAssertEqual(
+            StudioPhrasesStore.catalogURLString,
+            "https://voices.mambovipi.app/studio-phrases-v1/catalog-v1.json")
+
+        // Verify 2...6 word eligibility gate excludes single words & long sentences.
+        XCTAssertFalse(StudioPhrasesStore.isEligiblePhrase("hello", language: "en"))
+        XCTAssertTrue(StudioPhrasesStore.isEligiblePhrase("Have you seen it?", language: "en"))
+        XCTAssertFalse(
+            StudioPhrasesStore.isEligiblePhrase("Can you think of something much better today?", language: "en"))
+
+        let workDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-live-phrases-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+        let suiteName = "co.fallsoft.vipi.live-phrases.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: workDir)
+        }
+
+        let phrasesClient = PronunciationCdnClient.studioPhrases(requestTimeout: 60)
+        let catalog = try await phrasesClient.fetchCatalog()
+        XCTAssertTrue(catalog.isStudioCatalog)
+        XCTAssertTrue(catalog.isStudioPhrasesCatalog)
+        XCTAssertEqual(catalog.orderedLanguages.count, 65)
+
+        // Three-way isolation: human v1 and studio-v1 word clients must reject studio-phrases-v1.
+        let humanOnPhrases = PronunciationCdnClient(
+            catalogPath: PronunciationCatalogParser.studioPhrasesCatalogPath,
+            allowStudio: false
+        )
+        do {
+            _ = try await humanOnPhrases.fetchCatalog()
+            XCTFail("Human v1 client must refuse studio-phrases-v1 catalog")
+        } catch {
+            XCTAssertEqual(error as? PronunciationCdnError, .invalidPayload)
+        }
+        let wordsOnPhrases = PronunciationCdnClient(
+            catalogPath: PronunciationCatalogParser.studioPhrasesCatalogPath,
+            allowStudio: true,
+            isStudioPhrases: false
+        )
+        do {
+            _ = try await wordsOnPhrases.fetchCatalog()
+            XCTFail("Studio Words client must refuse studio-phrases-v1 catalog")
+        } catch {
+            XCTAssertEqual(error as? PronunciationCdnError, .invalidPayload)
+        }
+
+        let enEntry = try XCTUnwrap(catalog.entry(for: "en"))
+        XCTAssertEqual(enEntry.buckets.numBuckets, 64)
+        let bloomSpec = try XCTUnwrap(enEntry.bloom)
+        let bloomData = try await phrasesClient.fetchBloomFilter(
+            language: "en",
+            relativePath: bloomSpec.path,
+            expectedBytes: bloomSpec.bytes,
+            expectedSha256: bloomSpec.sha256
+        )
+        let bloom = try VpackBloomFilter.parse(bloomData)
+
+        let samplePhrase = "Have you seen it?"
+        let normalizedKey = PronunciationTextNormalizer.normalize(samplePhrase, language: "en")
+        XCTAssertEqual(normalizedKey, "have you seen it")
+        XCTAssertTrue(bloom.mightContain(language: "en", canonicalKey: normalizedKey))
+
+        let bucketHex = VpackBucketKey.bucketHex(
+            language: "en", canonicalKey: normalizedKey, bucketCount: enEntry.buckets.numBuckets)
+        let bucketPath = try enEntry.buckets.resolveBucketPath(bucketHex: bucketHex)
+        let bucketData = try await phrasesClient.fetchBucket(
+            language: "en", bucketHex: bucketHex, relativePath: bucketPath)
+        let bucketReader = try VpackReader.parseStudio(bucketData)
+        XCTAssertTrue(bucketReader.isStudioPack)
+        XCTAssertEqual(bucketReader.header.packKind, .bucket)
+        XCTAssertThrowsError(try VpackReader.parse(bucketData))
+        let liveTerm = try XCTUnwrap(bucketReader.lookup(normalizedKey))
+        XCTAssertEqual(liveTerm.clips.count, 2)
+        for clip in liveTerm.clips {
+            XCTAssertEqual(bucketReader.speaker(for: clip).license, .studioVoice)
+            let ogg = try bucketReader.readClipAudioVerified(for: clip)
+            let pcm = try OggOpusDecoder.decode(ogg)
+            assertNonSilentPCM("live_phrases:en:\(clip.sourceSlug)", samples: pcm.samples, sampleRate: pcm.sampleRate)
+        }
+
+        // Isolated store wiring, v1 -> v2 cycling before word-by-word/TTS, Open Licenses exclusion,
+        // and lifecycle wipe of StudioPhrasePacks + StudioPhraseBuckets.
+        let phrasePacksDir = workDir.appendingPathComponent("StudioPhrasePacks", isDirectory: true)
+        let phraseBucketsDir = workDir.appendingPathComponent("StudioPhraseBuckets", isDirectory: true)
+        let phraseStorage = NativePronunciationStorage(
+            corePacksDirectory: phrasePacksDir,
+            bucketCacheDirectory: phraseBucketsDir,
+            allowStudio: true,
+            isStudioPhrases: true
+        )
+        let phraseWrapper = StudioPhrasesStore(
+            storage: phraseStorage, cdnClient: phrasesClient, defaults: defaults)
+        let humanStorage = NativePronunciationStorage(
+            corePacksDirectory: workDir.appendingPathComponent("PronunciationPacks", isDirectory: true),
+            bucketCacheDirectory: workDir.appendingPathComponent("PronunciationBuckets", isDirectory: true),
+            allowStudio: false
+        )
+        let humanStore = NativePronunciationStore(
+            storage: humanStorage,
+            cdnClient: PronunciationCdnClient(baseURL: URL(string: "http://127.0.0.1:1")!, allowLoopbackHTTP: true),
+            defaults: defaults
+        )
+        humanStore.companionStudioPhrasesStore = phraseWrapper.store
+
+        let fetchedMatch = await humanStore.lookupTerm(rawText: samplePhrase, language: "en", allowNetwork: true)
+        let match = try XCTUnwrap(fetchedMatch)
+        XCTAssertEqual(match.allClips.count, 2)
+
+        let caps = humanStore.cachedCapabilities(for: [(text: samplePhrase, language: "en")], hasNeuralTts: true)
+        XCTAssertTrue(caps.hasStudioPhrase)
+        let decisions = PronunciationPlaybackCyclePolicy.availableDecisions(for: caps)
+        XCTAssertEqual(decisions[0].mode, .studioVoiceNormal)
+        XCTAssertEqual(decisions[1].mode, .studioVoiceSlow)
+        XCTAssertTrue(decisions[0].usesWholePhraseClip)
+        XCTAssertTrue(decisions[1].usesWholePhraseClip)
+        XCTAssertTrue(decisions[1].preferAlternateAccent)
+        XCTAssertNotEqual(decisions[0].speakerLabel, decisions[1].speakerLabel)
+
+        let render1 = try XCTUnwrap(
+            try await HumanSpeechStitcher.renderSpan(
+                text: samplePhrase,
+                language: "en",
+                decision: decisions[0],
+                store: humanStore,
+                allowNetwork: false,
+                ttsWordBridge: { _, _ in nil }
+            ))
+        let render2 = try XCTUnwrap(
+            try await HumanSpeechStitcher.renderSpan(
+                text: samplePhrase,
+                language: "en",
+                decision: decisions[1],
+                store: humanStore,
+                allowNetwork: false,
+                ttsWordBridge: { _, _ in nil }
+            ))
+        XCTAssertNotEqual(render1.anchorSpeakerName, render2.anchorSpeakerName)
+        assertNonSilentPCM(
+            "live_phrases:render:v1",
+            samples: try XCTUnwrap(render1.rendered.pcm).samples,
+            sampleRate: render1.rendered.sampleRate)
+        assertNonSilentPCM(
+            "live_phrases:render:v2",
+            samples: try XCTUnwrap(render2.rendered.pcm).samples,
+            sampleRate: render2.rendered.sampleRate)
+
+        let phraseCredits = await phraseWrapper.store.loadAttributionEntries()
+        XCTAssertTrue(phraseCredits.isEmpty, "Open Licenses must strictly exclude license_id = 7")
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: phraseBucketsDir.path))
+        phraseWrapper.clearForAccountSwitch()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: phrasePacksDir.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: phraseBucketsDir.path))
+        XCTAssertNil(phraseWrapper.store.cachedLookupTerm(rawText: samplePhrase, language: "en"))
+
+        _ = try phraseStorage.storeVerifiedBucket(bucketData, language: "en", bucketHex: bucketHex)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: phraseBucketsDir.path))
+        phraseWrapper.resetForAccountDeletion()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: phrasePacksDir.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: phraseBucketsDir.path))
+        print(
+            "VIPI_STUDIO_PHRASES_LIVE platform=ios phrase=\(normalizedKey) bucket=\(bucketHex) "
+                + "v1=\(render1.anchorSpeakerName ?? "") v2=\(render2.anchorSpeakerName ?? "") erasure=verified")
+    }
+
     private func extractTermKeys(from data: Data, reader: VpackReader, limit: Int) -> [String] {
         let termBase = Int(reader.header.termOffset)
         let strBase = Int(reader.header.stringOffset)

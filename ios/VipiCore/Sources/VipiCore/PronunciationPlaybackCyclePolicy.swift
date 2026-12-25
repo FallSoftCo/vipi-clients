@@ -246,8 +246,17 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
     /// Computes the ordered, deduplicated list of available playback steps for `capabilities`.
     public static func availableDecisions(for capabilities: PronunciationCapabilities) -> [PronunciationCycleDecision] {
         var rawSteps: [RawStep] = []
-        rawSteps.reserveCapacity(5)
+        rawSteps.reserveCapacity(6)
         let hasStitchedHumanWords = meetsHumanWordCoverageThreshold(for: capabilities)
+        let prioritizeStudioWholePhrase =
+            capabilities.hasStudioPhrase
+            && !capabilities.hasHumanPhrase
+            && capabilities.totalWordCount >= PronunciationTextNormalizer.minStudioPhraseWords
+
+        if prioritizeStudioWholePhrase {
+            appendStudioDecisions(
+                into: &rawSteps, capabilities: capabilities, hasStitchedHumanWords: hasStitchedHumanWords)
+        }
 
         if capabilities.hasHumanPhrase {
             rawSteps.append(
@@ -306,8 +315,10 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
             )
         }
 
-        appendStudioDecisions(
-            into: &rawSteps, capabilities: capabilities, hasStitchedHumanWords: hasStitchedHumanWords)
+        if !prioritizeStudioWholePhrase {
+            appendStudioDecisions(
+                into: &rawSteps, capabilities: capabilities, hasStitchedHumanWords: hasStitchedHumanWords)
+        }
 
         if capabilities.hasNeuralTts {
             rawSteps.append(

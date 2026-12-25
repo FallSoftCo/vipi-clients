@@ -48,6 +48,7 @@ internal class PronunciationCdnClient(
         VipiHttpClients.pronunciationCdnClient(allowCleartextLoopback = allowCleartextLoopback),
     private val catalogPath: String = PronunciationCatalogParser.DEFAULT_CATALOG_PATH,
     internal val allowStudio: Boolean = false,
+    internal val isStudioPhrases: Boolean = false,
 ) {
     private val normalizedBaseUrl: String = baseUrl.trim().trimEnd('/')
     private val corePackHttp: OkHttpClient = VipiHttpClients.pronunciationCorePackClient(http)
@@ -90,6 +91,12 @@ internal class PronunciationCdnClient(
             }
             if (!allowStudio && parsed.isStudioCatalog) {
                 throw IOException("Refusing Studio Voice catalog on human pronunciation client")
+            }
+            if (isStudioPhrases && !parsed.isStudioPhrasesCatalog) {
+                throw IOException("Expected Studio Phrases catalog at $safeCatalogPath")
+            }
+            if (allowStudio && !isStudioPhrases && parsed.isStudioPhrasesCatalog) {
+                throw IOException("Refusing Studio Phrases catalog on Studio Words client")
             }
             parsed
         }
@@ -187,7 +194,12 @@ internal class PronunciationCdnClient(
             require(PronunciationCatalogParser.isValidBucketHex(normalizedHex)) {
                 "Invalid bucket hex id: $bucketHex"
             }
-            val defaultPrefix = if (allowStudio) "studio-v1" else "v1"
+            val defaultPrefix =
+                when {
+                    isStudioPhrases -> "studio-phrases-v1"
+                    allowStudio -> "studio-v1"
+                    else -> "v1"
+                }
             val relativePath =
                 bucketsSpec?.resolveBucketPath(normalizedHex)
                     ?: "$defaultPrefix/$baseLang/b/$normalizedHex.vpack"
@@ -214,6 +226,7 @@ internal class PronunciationCdnClient(
 
     companion object {
         const val DEFAULT_BASE_URL = PronunciationCatalogParser.DEFAULT_CDN_BASE_URL
+        const val STUDIO_PHRASES_CATALOG_URL = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_URL
 
         /** Dedicated client for the disjoint Studio Voice (`studio-v1/`, `.vpack` v2) CDN tree. */
         fun studio(
@@ -230,6 +243,27 @@ internal class PronunciationCdnClient(
                 http = http,
                 catalogPath = PronunciationCatalogParser.STUDIO_CATALOG_PATH,
                 allowStudio = true,
+            )
+
+        /**
+         * Dedicated client for the disjoint Studio Phrases (`studio-phrases-v1/`, `.vpack` v2) CDN
+         * tree.
+         */
+        fun studioPhrases(
+            baseUrl: String = DEFAULT_BASE_URL,
+            allowCleartextLoopback: Boolean = false,
+            http: OkHttpClient =
+                VipiHttpClients.pronunciationCdnClient(
+                    allowCleartextLoopback = allowCleartextLoopback
+                ),
+        ): PronunciationCdnClient =
+            PronunciationCdnClient(
+                baseUrl = baseUrl,
+                allowCleartextLoopback = allowCleartextLoopback,
+                http = http,
+                catalogPath = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_PATH,
+                allowStudio = true,
+                isStudioPhrases = true,
             )
 
         const val MAX_CATALOG_BYTES = PronunciationCatalogParser.MAX_CATALOG_BYTES.toLong()

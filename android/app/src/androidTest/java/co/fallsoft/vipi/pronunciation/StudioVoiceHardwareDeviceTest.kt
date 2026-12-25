@@ -11,6 +11,7 @@ import co.fallsoft.vipi.immersion.HumanSpeechStitcher
 import co.fallsoft.vipi.immersion.OggOpusDecoder
 import co.fallsoft.vipi.immersion.PronunciationCdnClient
 import co.fallsoft.vipi.immersion.PronunciationStoreInstance
+import co.fallsoft.vipi.immersion.StudioPhrasesStore
 import co.fallsoft.vipi.immersion.StudioVoiceLabel
 import co.fallsoft.vipi.immersion.StudioVoiceStore
 import co.fallsoft.vipi.speech.PcmSpeechPlayer
@@ -1085,6 +1086,171 @@ class StudioVoiceHardwareDeviceTest {
                 TAG,
                 "VIPI_STUDIO_LIVE_COEXIST platform=android sharedWord=$sharedWord bucketWord=$bucketWord " +
                     "rotatedAccents=${rotatedAccents.sorted()} humanCredits=${credits.size} erasure=verified",
+            )
+        } finally {
+            workDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun liveProductionStudioPhrasesCdnDownloadDecodeV1V2CycleAndLifecycleErasure() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val workDir =
+            File(context.cacheDir, "live-studio-phrases-${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val phrasesClient = PronunciationCdnClient.studioPhrases()
+            val catalog = phrasesClient.fetchCatalog()
+            assertTrue(
+                "Live studio-phrases-v1 catalog must set isStudioCatalog=true",
+                catalog.isStudioCatalog,
+            )
+            assertTrue(
+                "Live studio-phrases-v1 catalog must set isStudioPhrasesCatalog=true",
+                catalog.isStudioPhrasesCatalog,
+            )
+            assertEquals(65, catalog.orderedLanguages.size)
+
+            // Cross-isolation: human v1/ and studio-v1/ clients must reject studio-phrases-v1.
+            val humanOnPhrases =
+                PronunciationCdnClient(
+                    catalogPath = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_PATH,
+                    allowStudio = false,
+                )
+            try {
+                humanOnPhrases.fetchCatalog()
+                fail("Human v1 client must refuse live studio-phrases-v1 catalog")
+            } catch (_: Exception) {
+                // Expected fail-closed rejection
+            }
+
+            val enEntry =
+                catalog.entry("en") ?: error("Missing 'en' entry in live studio-phrases-v1 catalog")
+            assertEquals(64, enEntry.buckets.numBuckets)
+            val bloomSpec =
+                enEntry.bloom ?: error("Missing bloom entry for live studio-phrases-v1/en")
+            val bloomBytes = phrasesClient.fetchBloomFilter(bloomSpec)
+            val bloom = VpackBloomFilter.parse(bloomBytes)
+
+            val samplePhrase = "Have you seen it?"
+            val normalizedKey = PronunciationTextNormalizer.normalize(samplePhrase, "en")
+            assertEquals("have you seen it", normalizedKey)
+            assertTrue(StudioPhrasesStore.isEligiblePhrase(samplePhrase, "en"))
+            assertFalse(StudioPhrasesStore.isEligiblePhrase("hello", "en"))
+            assertTrue(
+                "Live VBF1 bloom must match '$normalizedKey'",
+                bloom.mightContain("en", normalizedKey),
+            )
+
+            // Fetch Stage-2 bucket dynamically using catalog num_buckets & url_template.
+            val bucketHex =
+                VpackBucketKey.bucketHex("en", normalizedKey, enEntry.buckets.numBuckets)
+            val bucketBytes =
+                phrasesClient.fetchBucket("en", bucketHex, enEntry.buckets)
+                    ?: error("Missing live studio-phrases-v1/en bucket $bucketHex")
+            val bucketReader = VpackReader.parseStudio(bucketBytes)
+            assertTrue(bucketReader.isStudioPack)
+            assertEquals(VpackPackKind.BUCKET, bucketReader.header.packKind)
+            assertFailsWithVpackError("Human reader must reject live studio-phrases-v1 bucket") {
+                VpackReader.parse(bucketBytes)
+            }
+            val liveTerm =
+                bucketReader.lookup(normalizedKey)
+                    ?: error("Missing '$normalizedKey' in live studio-phrases-v1/en/$bucketHex")
+            assertEquals(2, liveTerm.clips.size)
+            for (clip in liveTerm.clips) {
+                assertEquals(VpackLicense.STUDIO_VOICE, bucketReader.speakerFor(clip).license)
+                val pcm24k = OggOpusDecoder.decodeToPcm24k(bucketReader.readClipAudio(clip))
+                assertNonSilentPcm24k("live_phrases:en:${clip.sourceSlug}", pcm24k)
+            }
+
+            // Full isolated store lookup, v1 -> v2 cycling via HumanPronunciationBridge,
+            // Open Licenses exclusion, and atomic lifecycle erasure of studio_phrase_*.
+            val noBackup = File(workDir, "noBackup").apply { mkdirs() }
+            val cache = File(workDir, "cache").apply { mkdirs() }
+            val phrasesStore =
+                StudioPhrasesStore.create(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    cdnClient = phrasesClient,
+                )
+            val humanStore =
+                PronunciationStoreInstance(
+                        noBackupFilesDir = noBackup,
+                        cacheDir = cache,
+                        cdnClient = PronunciationCdnClient(),
+                    )
+                    .apply { companionStudioPhrasesStore = phrasesStore }
+
+            var nowMs = 120_000L
+            val bridge =
+                HumanPronunciationBridge(
+                    store = humanStore,
+                    decoder = OggOpusDecoder,
+                    clockMs = { nowMs },
+                )
+            val targetId = "live-phrases-en\u0000$samplePhrase"
+            val tap1 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(samplePhrase),
+                    "en",
+                    allowNetwork = true,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                tap1.decision.cycleDecision.mode,
+            )
+            assertTrue(tap1.decision.cycleDecision.usesWholePhraseClip)
+            val rendered1 = bridge.synthesizePiece(tap1.piecePlans.first(), tap1.decision)!!
+            assertNonSilentPcmWave24k("live_phrases:render:v1", rendered1.wave)
+            bridge.onPlaybackEnded(targetId)
+            nowMs += 300L
+
+            val tap2 =
+                bridge.planNextTap(
+                    context,
+                    targetId,
+                    listOf(samplePhrase),
+                    "en",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                tap2.decision.cycleDecision.mode,
+            )
+            assertTrue(tap2.decision.cycleDecision.usesWholePhraseClip)
+            assertTrue(tap2.decision.cycleDecision.preferAlternateAccent)
+            val rendered2 = bridge.synthesizePiece(tap2.piecePlans.first(), tap2.decision)!!
+            assertNonSilentPcmWave24k("live_phrases:render:v2", rendered2.wave)
+            assertTrue(
+                "Tap 1 and Tap 2 must cycle distinct v1/v2 speakers (${rendered1.speakerName} vs ${rendered2.speakerName})",
+                rendered1.speakerName != rendered2.speakerName,
+            )
+
+            assertTrue(phrasesStore.collectAudioAttributions().isEmpty())
+            assertTrue(phrasesStore.bucketFile("en", bucketHex).isFile)
+            assertEquals(
+                File(File(noBackup, StudioPhrasesStore.BUCKETS_DIR_NAME), "en"),
+                phrasesStore.bucketFile("en", bucketHex).parentFile,
+            )
+
+            // Account deletion & sign-out wipe StudioPhrasePacks / StudioPhraseBuckets cleanly.
+            val appPhrases = StudioPhrasesStore.instance(context)
+            appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
+            val appBucketFile = appPhrases.bucketFile("en", bucketHex)
+            assertTrue(appBucketFile.isFile)
+            StudioPhrasesStore.clearForAccountSwitch(context)
+            assertFalse(appBucketFile.exists())
+            appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
+            assertTrue(appPhrases.bucketFile("en", bucketHex).isFile)
+            StudioPhrasesStore.clearForAccountDeletion(context)
+            assertFalse(appPhrases.bucketFile("en", bucketHex).exists())
+
+            Log.i(
+                TAG,
+                "VIPI_STUDIO_PHRASES_LIVE platform=android phrase='$normalizedKey' bucket=$bucketHex " +
+                    "v1=${rendered1.speakerName} v2=${rendered2.speakerName} erasure=verified",
             )
         } finally {
             workDir.deleteRecursively()

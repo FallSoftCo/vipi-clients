@@ -92,10 +92,12 @@ enum VoiceQualityTier: Equatable, Sendable {
         let neuralStorage = NeuralVoiceStore.shared.storage
         let humanStorage = NativePronunciationStore.shared.storage
         let studioStorage = StudioVoiceStore.shared.store.storage
+        let phrasesStorage = StudioPhrasesStore.shared.store.storage
         let installedExtras = await Task.detached(priority: .utility) {
             neuralStorage.installedLanguages()
                 .union(humanStorage.installedCorePackLanguages())
                 .union(studioStorage.installedCorePackLanguages())
+                .union(phrasesStorage.installedCorePackLanguages())
         }.value
         return
             codes

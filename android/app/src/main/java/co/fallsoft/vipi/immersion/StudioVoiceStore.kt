@@ -160,6 +160,169 @@ internal object StudioVoiceStore {
     }
 }
 
+/**
+ * Disjoint Studio Phrases (`studio-phrases-v1/`, `.vpack` v2, `license_id = 7`) conversational 2–6
+ * word phrase store.
+ *
+ * Strictly isolated from both human `v1/` packs and single-word `studio-v1/` packs:
+ * - Stores Core Packs (`studio_phrase_packs/`), Stage-2 buckets (`studio_phrase_buckets/`), and
+ *   `VBF1` Blooms (`studio_phrase_bloom/`) exclusively under `noBackupFilesDir`.
+ * - Uses `PronunciationCdnClient.studioPhrases()` targeting `studio-phrases-v1/catalog-v1.json`.
+ * - Only consulted for everyday `2..6` word phrases so single-word taps stay on `v1/` +
+ *   `studio-v1/` with zero extra network calls.
+ * - Atomically wiped on account deletion, sign-out, and account switch.
+ */
+internal object StudioPhrasesStore {
+    const val STUDIO_PHRASES_CATALOG_URL = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_URL
+    const val CORE_DIR_NAME = "studio_phrase_packs"
+    const val BUCKETS_DIR_NAME = "studio_phrase_buckets"
+    const val BLOOM_DIR_NAME = "studio_phrase_bloom"
+
+    @Volatile private var cached: PronunciationStoreInstance? = null
+    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlightDownloads = ConcurrentHashMap<String, Job>()
+
+    /**
+     * Returns `true` iff [text] tokenizes to an everyday `2..6` word phrase eligible for
+     * `studio-phrases-v1/` lookup (including ICU word segmentation for `ja`/`zh`/`th`).
+     */
+    fun isEligiblePhrase(text: String, language: String): Boolean {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (baseLang.isEmpty() || text.isBlank()) return false
+        val wordCount =
+            PronunciationWordTokenizer.tokenize(text, baseLang).count {
+                it.canonicalKey.isNotEmpty()
+            }
+        return PronunciationTextNormalizer.isStudioPhraseWordCount(wordCount)
+    }
+
+    fun instance(context: Context): PronunciationStoreInstance =
+        cached
+            ?: synchronized(this) {
+                cached
+                    ?: run {
+                        val appCtx = context.applicationContext
+                        create(
+                                noBackupFilesDir = appCtx.noBackupFilesDir,
+                                cacheDir = appCtx.cacheDir,
+                                isOfflineOnlyProvider = {
+                                    NativePronunciationStore.isOfflineOnly(appCtx)
+                                },
+                            )
+                            .also { cached = it }
+                    }
+            }
+
+    internal fun create(
+        noBackupFilesDir: File,
+        cacheDir: File,
+        cdnClient: PronunciationCdnClient = PronunciationCdnClient.studioPhrases(),
+        isOfflineOnlyProvider: () -> Boolean = { false },
+        maxBucketCacheBytes: Long = PronunciationStoreInstance.DEFAULT_MAX_BUCKET_CACHE_BYTES,
+        clockMs: () -> Long = System::currentTimeMillis,
+        catalogTtlMs: Long = PronunciationStoreInstance.DEFAULT_CATALOG_TTL_MS,
+    ): PronunciationStoreInstance {
+        require(cdnClient.allowStudio && cdnClient.isStudioPhrases) {
+            "StudioPhrasesStore requires a studio-phrases-enabled PronunciationCdnClient"
+        }
+        return PronunciationStoreInstance(
+            noBackupFilesDir = noBackupFilesDir,
+            cacheDir = cacheDir,
+            cdnClient = cdnClient,
+            isOfflineOnlyProvider = isOfflineOnlyProvider,
+            maxBucketCacheBytes = maxBucketCacheBytes,
+            clockMs = clockMs,
+            catalogTtlMs = catalogTtlMs,
+            coreDirName = CORE_DIR_NAME,
+            bucketsDirName = BUCKETS_DIR_NAME,
+            bloomDirName = BLOOM_DIR_NAME,
+            allowStudio = true,
+        )
+    }
+
+    fun cancelDownload(language: String) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
+        inFlightDownloads.remove(baseLang)?.cancel()
+    }
+
+    fun cancelAllDownloads() {
+        val jobs = ArrayList(inFlightDownloads.values)
+        inFlightDownloads.clear()
+        jobs.forEach { it.cancel() }
+    }
+
+    /** Wipes all `studio-phrases-v1` packs, Blooms, and Stage-2 buckets on account deletion. */
+    fun clearForAccountDeletion(context: Context) {
+        wipeAll(context)
+    }
+
+    /** Wipes all `studio-phrases-v1` packs, Blooms, and Stage-2 buckets on sign-out/switch. */
+    fun clearForAccountSwitch(context: Context) {
+        wipeAll(context)
+    }
+
+    private fun wipeAll(context: Context) {
+        cancelAllDownloads()
+        val appCtx = context.applicationContext
+        val inst = synchronized(this) { cached }
+        if (inst != null) {
+            inst.clearAll()
+        }
+        File(appCtx.noBackupFilesDir, CORE_DIR_NAME).deleteRecursively()
+        File(appCtx.noBackupFilesDir, BUCKETS_DIR_NAME).deleteRecursively()
+        File(appCtx.noBackupFilesDir, BLOOM_DIR_NAME).deleteRecursively()
+        File(appCtx.cacheDir, BLOOM_DIR_NAME).deleteRecursively()
+        synchronized(this) { cached = null }
+    }
+
+    suspend fun fetchCatalog(
+        context: Context,
+        forceRefresh: Boolean = false,
+    ): VpackCatalogManifest = instance(context).getCatalog(forceRefresh = forceRefresh)
+
+    fun startBackgroundCoreDownload(
+        context: Context,
+        language: String,
+        allowCellular: Boolean = false,
+    ) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
+        val appCtx = context.applicationContext
+        if (NativePronunciationStore.isOfflineOnly(appCtx)) return
+        if (!NativePronunciationStore.canDownloadOnNetwork(appCtx, allowCellular)) return
+        val existing = inFlightDownloads[baseLang]
+        if (existing != null && existing.isActive) return
+        val job = bgScope.launch {
+            try {
+                val store = instance(appCtx)
+                if (store.isCorePackInstalled(baseLang)) return@launch
+                store.downloadCorePackFromCdn(baseLang)
+                NativePronunciationStore.notifyStudioPackChanged()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ex: Exception) {
+                android.util.Log.d(
+                    "StudioPhrasesStore",
+                    "Background phrase core pack skipped ($baseLang): ${ex.javaClass.simpleName}",
+                )
+            }
+        }
+        val prev = inFlightDownloads.putIfAbsent(baseLang, job)
+        if (prev != null && prev.isActive) {
+            job.cancel()
+            return
+        }
+        job.invokeOnCompletion { inFlightDownloads.remove(baseLang, job) }
+    }
+
+    fun removeCorePack(context: Context, language: String) {
+        cancelDownload(language)
+        instance(context.applicationContext).removeCorePack(language)
+        NativePronunciationStore.notifyStudioPackChanged()
+    }
+}
+
 /** Honest user-facing badge labels for disjoint Studio Voice audio clips. */
 internal object StudioVoiceLabel {
     const val BASE_LABEL = "Studio Voice"
