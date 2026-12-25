@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render035Dtla() {
+        renderNamed(
+            id = "us/la/downtown",
+            outName = "biome_035_dtla_master_proof.png",
+            title = "035 · United States · Los Angeles · Downtown LA",
+            friendsSpec = "red_fox:0.16:18:62:true,corgi:0.46:18:60:true,tuxedo_cat:0.80:18:60:false",
+            cropsSpec =
+                "gh:40:140:700:460:Crop A · Disney Concert Hall Sails,twi:960:30:620:420:Crop B · U.S. Bank & Wilshire Grand,gh:820:240:620:380:Crop C · Angels Flight Funicular,twi:1620:140:760:480:Crop D · Grand Central Market Neon",
+        )
+    }
+
+    @Test
     fun render034La() {
         renderNamed(
             id = "us/la",

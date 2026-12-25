@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 34,
-  "studio_crafted_count": 34,
+  "crafted_count": 35,
+  "studio_crafted_count": 35,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -423,8 +423,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "DTLA skyline w/ U.S. Bank Tower glowing crown & Wilshire Grand, billowing stainless Walt Disney Concert Hall, orange Angels Flight funicular on ribbed Bunker Hill slope, Grand Central Market brick arcade w/ MARKET neon marquee & Mexican fan palms."
     },
     {
       "order": 36,
