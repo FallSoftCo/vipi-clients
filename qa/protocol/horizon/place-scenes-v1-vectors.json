@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10838.0,
-    "canonical_json_sha256": "65f931a7a92b8df3bbe3ba3d6d861217f9ec619e7a84eb059ada30714529997b",
-    "gzip_bytes": 346815,
+    "avg_bytes_per_scene_gz": 10670.9,
+    "canonical_json_sha256": "33d4be7aa4e09e218d4815c8c12b21b68d3420e545ef45df69e2609a70661baa",
+    "gzip_bytes": 352141,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2168352,
-    "scene_count": 32
+    "raw_json_bytes": 2195127,
+    "scene_count": 33
   },
   "scenes": [
     {
@@ -498,6 +498,21 @@
       },
       "name": "Boulder",
       "total_primitives": 537
+    },
+    {
+      "id": "us/honolulu",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 77,
+        "lit_night": 45,
+        "mid_architecture": 0,
+        "mid_landmark": 85,
+        "mid_water": 20,
+        "near_street": 54,
+        "sky_haze": 10
+      },
+      "name": "Honolulu",
+      "total_primitives": 298
     }
   ]
 }

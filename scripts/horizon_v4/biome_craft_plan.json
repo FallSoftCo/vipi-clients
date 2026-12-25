@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 32,
-  "studio_crafted_count": 32,
+  "crafted_count": 33,
+  "studio_crafted_count": 33,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -401,8 +401,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Diamond Head volcanic crater rim w/ unobstructed Lighthouse & beam, coral-pink Royal Hawaiian w/ barrel-tile eaves, quoins & pendant-lit colonnade, Waikiki turquoise surf w/ outrigger catamaran & surfer, curving coconut palms, upright surfboards, tiki torches & plumeria promenade."
     },
     {
       "order": 34,
