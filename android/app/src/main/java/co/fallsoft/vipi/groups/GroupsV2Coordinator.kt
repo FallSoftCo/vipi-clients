@@ -234,16 +234,8 @@ internal class GroupsV2Coordinator(
         val effectiveSilent =
             message.silent ||
                 message.features.isNonTimelineEvent ||
-                etiquette?.mode == EtiquetteMode.SILENT ||
-                etiquette?.mode == EtiquetteMode.DEFER
-        val wakeBucketAtMs =
-            if (etiquette?.mode == EtiquetteMode.DEFER) {
-                etiquette.deliverAlertAtMs?.let {
-                    PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, nowMs)
-                }
-            } else {
-                null
-            }
+                etiquette?.mode == EtiquetteMode.SILENT
+        val wakeBucketAtMs = resolveBroadcastWakeBucketAtMs(message, etiquette)
 
         val receipt =
             try {
@@ -286,6 +278,36 @@ internal class GroupsV2Coordinator(
             }
         }
         return receipt
+    }
+
+    private suspend fun resolveBroadcastWakeBucketAtMs(
+        message: GroupMessage,
+        etiquette: co.fallsoft.vipi.etiquette.EtiquettePayload?,
+    ): Long? {
+        if (etiquette == null || etiquette.mode != EtiquetteMode.DEFER) return null
+        val targetDeliverAtMs =
+            etiquette.deliverAlertAtMs
+                ?: etiquette.bucket
+                    ?.takeIf { it != co.fallsoft.vipi.etiquette.EtiquetteBucket.CUSTOM }
+                    ?.let { bucket ->
+                        val senderTz =
+                            withContext(workDispatcher) {
+                                co.fallsoft.vipi.chat.LocalRoutineStore.readConfig(store.vault)
+                                    .schedule
+                                    .tz
+                            }
+                        co.fallsoft.vipi.etiquette.EtiquetteSlotResolver.resolveBucket(
+                                bucket = bucket,
+                                nowMs = message.createdAt,
+                                senderTz = senderTz,
+                                peerRoutineHint = null,
+                                peerTimezoneId = etiquette.targetTz ?: senderTz,
+                            )
+                            .deliverAlertAtMs
+                    }
+        return targetDeliverAtMs?.let {
+            PushWakeScheduleMath.quantizeTo30MinUtcBucket(it, message.createdAt)
+        }
     }
 
     /**

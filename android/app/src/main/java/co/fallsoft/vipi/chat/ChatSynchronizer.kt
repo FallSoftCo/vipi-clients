@@ -968,7 +968,10 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
             establishPeerSession(draft.recipient)
             ensureSenderCertificateFor(activeCore)
             if (draft.recipient in blockedPeers) continue
-            withContext(Dispatchers.IO) { queuePreparedDraftInVault(store, activeCore, draft) }
+            val selfGuest = isGuest
+            withContext(Dispatchers.IO) {
+                queuePreparedDraftInVault(store, activeCore, draft, selfGuest)
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Authentication.SignInRequired) {
@@ -1155,6 +1158,7 @@ private fun queuePreparedDraftInVault(
     store: VaultStore,
     activeCore: MessagingCore,
     draft: DraftChat,
+    isGuestAccount: Boolean = false,
 ) {
     if (draft.features.reaction != null) {
         val matches = store.transaction {
@@ -1189,6 +1193,7 @@ private fun queuePreparedDraftInVault(
         draft.features,
         silent = draft.silent,
         certNow = ServerClock.shared.sealedCertCheckNowMs(),
+        isGuestAccount = isGuestAccount,
     )
 }
 

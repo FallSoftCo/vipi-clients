@@ -1043,6 +1043,7 @@ class A4AuthIsolationUnitTest {
                 "notification-previews" to "1".toByteArray(),
                 "auto-link-preview" to "enabled".toByteArray(),
                 "timezone-hint-global" to "UTC".toByteArray(),
+                "routine-local" to """{"version":1,"share_routine_hint":false}""".toByteArray(),
                 "chat-usage-complete" to "true".toByteArray(),
                 "group-protocol-version" to "2".toByteArray(),
             )

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
 import co.fallsoft.vipi.etiquette.DeferredThreadEvent
 import co.fallsoft.vipi.etiquette.DeferredThreadState
 import co.fallsoft.vipi.etiquette.DeferredThreadStateMachine
@@ -14,6 +15,8 @@ import co.fallsoft.vipi.etiquette.EtiquettePolicyDecision
 import co.fallsoft.vipi.etiquette.EtiquettePolicyInput
 import co.fallsoft.vipi.etiquette.EtiquetteSlotResolver
 import co.fallsoft.vipi.etiquette.HeldDeferredMessage
+import co.fallsoft.vipi.etiquette.LocalRoutineEngine
+import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
 import co.fallsoft.vipi.groups.GroupPushLevel
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsStore
@@ -147,14 +150,21 @@ internal object EtiquetteHoldStore {
         }
         return applyDecisionInTransaction(
             vault = vault,
-            conversationId = sender,
-            isGroup = false,
-            messageId = messageId,
-            senderId = sender,
-            createdAtMs = createdAtMs,
-            nowMs = nowMs,
-            muted = listPrefs.muted,
-            decision = decision,
+            req =
+                DecisionApplyRequest(
+                    conversationId = sender,
+                    isGroup = false,
+                    messageId = messageId,
+                    senderId = sender,
+                    createdAtMs = createdAtMs,
+                    nowMs = nowMs,
+                    muted = listPrefs.muted,
+                    effectiveMode = effectiveMode,
+                    senderDeliverAtMs = senderDeliverAt,
+                    receiverSchedule = config.schedule,
+                    contactOverride = policy.override,
+                    decision = decision,
+                ),
         )
     }
 
@@ -210,14 +220,21 @@ internal object EtiquetteHoldStore {
             )
         return applyDecisionInTransaction(
             vault = vault,
-            conversationId = groupId,
-            isGroup = true,
-            messageId = messageId,
-            senderId = sender,
-            createdAtMs = createdAtMs,
-            nowMs = nowMs,
-            muted = effectiveMuted,
-            decision = decision,
+            req =
+                DecisionApplyRequest(
+                    conversationId = groupId,
+                    isGroup = true,
+                    messageId = messageId,
+                    senderId = sender,
+                    createdAtMs = createdAtMs,
+                    nowMs = nowMs,
+                    muted = effectiveMuted,
+                    effectiveMode = effectiveMode,
+                    senderDeliverAtMs = senderDeliverAt,
+                    receiverSchedule = config.schedule,
+                    contactOverride = ContactEtiquetteOverride.DEFAULT,
+                    decision = decision,
+                ),
         )
     }
 
@@ -246,57 +263,95 @@ internal object EtiquetteHoldStore {
         return etiquette.deliverAlertAtMs
     }
 
+    private data class DecisionApplyRequest(
+        val conversationId: UUID,
+        val isGroup: Boolean,
+        val messageId: UUID,
+        val senderId: UUID,
+        val createdAtMs: Long,
+        val nowMs: Long,
+        val muted: Boolean,
+        val effectiveMode: EtiquetteMode,
+        val senderDeliverAtMs: Long?,
+        val receiverSchedule: LocalRoutineSchedule,
+        val contactOverride: ContactEtiquetteOverride,
+        val decision: EtiquettePolicyDecision,
+    )
+
+    private fun resolveMutedDeferredReleaseAtMs(req: DecisionApplyRequest): Long? {
+        if (req.decision.deliverAlertAtMs != null) return req.decision.deliverAlertAtMs
+        if (
+            !req.muted ||
+                req.decision.action != EtiquetteDecisionAction.SUPPRESS ||
+                req.effectiveMode != EtiquetteMode.DEFER ||
+                req.senderDeliverAtMs == null
+        ) {
+            return null
+        }
+        val clamped =
+            req.senderDeliverAtMs.coerceIn(
+                req.createdAtMs,
+                req.createdAtMs + EtiquettePayload.MAX_DEFER_HORIZON_MS,
+            )
+        if (clamped <= req.nowMs) return null
+        return if (req.contactOverride == ContactEtiquetteOverride.VIP) {
+            clamped
+        } else {
+            maxOf(clamped, LocalRoutineEngine.nextOpenAtOrAfter(req.receiverSchedule, clamped))
+        }
+    }
+
     private fun applyDecisionInTransaction(
         vault: VaultStore,
-        conversationId: UUID,
-        isGroup: Boolean,
-        messageId: UUID,
-        senderId: UUID,
-        createdAtMs: Long,
-        nowMs: Long,
-        muted: Boolean,
-        decision: EtiquettePolicyDecision,
+        req: DecisionApplyRequest,
     ): IncomingEtiquetteHoldOutcome {
-        val releaseAtMs = decision.deliverAlertAtMs
-        if (
-            decision.action == EtiquetteDecisionAction.DEFER &&
-                releaseAtMs != null &&
-                releaseAtMs > nowMs
-        ) {
+        val releaseAtMs = resolveMutedDeferredReleaseAtMs(req)
+        val shouldHold =
+            releaseAtMs != null &&
+                releaseAtMs > req.nowMs &&
+                req.decision.action in
+                    setOf(
+                        EtiquetteDecisionAction.DEFER,
+                        EtiquetteDecisionAction.GATE,
+                        EtiquetteDecisionAction.SUPPRESS,
+                    )
+        if (shouldHold) {
             persistHeldRecordInTransaction(
                 vault = vault,
                 record =
                     HeldMessageRecord(
-                        messageId = messageId,
-                        conversationId = conversationId,
-                        isGroup = isGroup,
-                        releaseAtMs = releaseAtMs,
+                        messageId = req.messageId,
+                        conversationId = req.conversationId,
+                        isGroup = req.isGroup,
+                        releaseAtMs = requireNotNull(releaseAtMs),
                         released = false,
-                        createdAtMs = createdAtMs,
-                        senderId = senderId,
+                        createdAtMs = req.createdAtMs,
+                        senderId = req.senderId,
                     ),
-                muted = muted,
-                nowMs = nowMs,
+                muted = req.muted,
+                nowMs = req.nowMs,
             )
             return IncomingEtiquetteHoldOutcome(
                 isHeld = true,
                 isSilent = false,
                 releaseAtMs = releaseAtMs,
-                decision = decision,
+                decision = req.decision,
             )
         }
         val silent =
-            decision.action in
+            req.decision.action in
                 setOf(
                     EtiquetteDecisionAction.SILENT,
                     EtiquetteDecisionAction.SUPPRESS,
                     EtiquetteDecisionAction.DROP,
-                )
+                ) ||
+                (req.decision.action == EtiquetteDecisionAction.GATE &&
+                    req.effectiveMode == EtiquetteMode.SILENT)
         return IncomingEtiquetteHoldOutcome(
             isHeld = false,
             isSilent = silent,
             releaseAtMs = null,
-            decision = decision,
+            decision = req.decision,
         )
     }
 
@@ -443,8 +498,64 @@ internal object EtiquetteHoldStore {
         messageId: UUID,
         muted: Boolean,
     ): HeldConversationMeta? {
-        vault.remove(KIND_HELD_ALERT, recordKey(conversationId, isGroup, messageId))
+        val existing = heldRecordsForConversationInTransaction(vault, conversationId, isGroup)
+        val stepped =
+            DeferredThreadStateMachine.step(
+                DeferredThreadState(
+                    muted = muted,
+                    heldMessages =
+                        existing.map {
+                            HeldDeferredMessage(it.messageId.toString(), it.releaseAtMs)
+                        },
+                ),
+                DeferredThreadEvent.DeleteOrExpireMessage(messageId.toString()),
+            )
+        if (stepped.heldMessages.none { it.messageId == messageId.toString() }) {
+            vault.remove(KIND_HELD_ALERT, recordKey(conversationId, isGroup, messageId))
+        }
         return refreshMetaInTransaction(vault, conversationId, isGroup, muted)
+    }
+
+    fun sweepDeletedOrExpiredInTransaction(vault: VaultStore, nowMs: Long): Int {
+        var swept = 0
+        for (id in vault.ids(KIND_HELD_ALERT)) {
+            val rec = vault.get(KIND_HELD_ALERT, id)?.let(::decodeRecord) ?: continue
+            val ttlExpired =
+                rec.createdAtMs > 0L && nowMs >= Math.addExact(rec.createdAtMs, MessageJournal.TTL)
+            val missingUnderlying =
+                if (rec.isGroup) {
+                    vault.get("group-message", "${rec.conversationId}/${rec.messageId}") == null
+                } else {
+                    vault.get("incoming", rec.messageId.toString()) == null
+                }
+            if (ttlExpired || missingUnderlying) {
+                val muted =
+                    if (rec.isGroup) {
+                        val gs = GroupsStore(vault)
+                        val prefs = gs.preferencesInTransaction(rec.conversationId)
+                        val rosterMuted =
+                            vault.get("group-roster", rec.conversationId.toString())?.let {
+                                runCatching {
+                                        GroupSnapshot.parse(GroupsStore.json(it)).pushLevel ==
+                                            GroupPushLevel.MUTED
+                                    }
+                                    .getOrDefault(false)
+                            } == true
+                        prefs.muted || rosterMuted
+                    } else {
+                        ChatListPrefsStore.getDirectInTransaction(vault, rec.conversationId).muted
+                    }
+                onMessageDeletedOrExpiredInTransaction(
+                    vault = vault,
+                    conversationId = rec.conversationId,
+                    isGroup = rec.isGroup,
+                    messageId = rec.messageId,
+                    muted = muted,
+                )
+                swept++
+            }
+        }
+        return swept
     }
 
     fun setConversationMutedInTransaction(
@@ -484,6 +595,8 @@ internal object EtiquetteHoldStore {
         nowMs: Long = System.currentTimeMillis(),
         isAccountActive: Boolean = true,
     ): DueReleaseBatchResult {
+        val preReleaseMetaKeys = vault.ids(KIND_HELD_META).toSet()
+        sweepDeletedOrExpiredInTransaction(vault, nowMs)
         val grouped = LinkedHashMap<String, MutableList<HeldMessageRecord>>()
         for (id in vault.ids(KIND_HELD_ALERT)) {
             val rec = vault.get(KIND_HELD_ALERT, id)?.let(::decodeRecord) ?: continue
@@ -524,6 +637,11 @@ internal object EtiquetteHoldStore {
             }
             if (convKey !in cleared && rearm.none { it.conversationKey == convKey }) {
                 if (vault.get(KIND_HELD_META, convKey) == null) cleared += convKey
+            }
+        }
+        for (priorKey in preReleaseMetaKeys) {
+            if (priorKey !in cleared && vault.get(KIND_HELD_META, priorKey) == null) {
+                cleared += priorKey
             }
         }
         return DueReleaseBatchResult(

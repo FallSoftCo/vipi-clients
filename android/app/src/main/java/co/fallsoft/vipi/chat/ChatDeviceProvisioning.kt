@@ -8,6 +8,7 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -288,6 +289,7 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         check(result.getBoolean("active") && UUID.fromString(result.getString("id")) == next.id)
         val (newFeedback, newHoldEducation, newCore, newGroups) =
             vaultWork.run {
+                DeferredAlertScheduler.cancelAll(appContext)
                 DeviceRecovery.commit(store, old.device, next)
                 val core = MessagingCore(store)
                 val groupSession =

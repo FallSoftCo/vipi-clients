@@ -1639,4 +1639,22 @@
         <item quantity="one">%1$d nova mensagem</item>
         <item quantity="other">%1$d novas mensagens</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Rotina diária</string>
+    <string name="etiquette_settings_daily_routine_detail">As mensagens continuam chegando com privacidade na hora. Só as notificações aguardam sua janela abrir.</string>
+    <string name="etiquette_settings_pause_tonight">Pausar rotina hoje à noite</string>
+    <string name="etiquette_settings_pause_detail">Permite temporariamente que alertas recebidos toquem imediatamente sem alterar sua rotina semanal.</string>
+    <string name="etiquette_settings_routine_paused">Rotina em pausa</string>
+    <string name="etiquette_settings_resumes_at">Retoma automaticamente às %1$s</string>
+    <string name="etiquette_settings_resume_action">Retomar</string>
+    <string name="etiquette_block_downtime">Tempo de descanso</string>
+    <string name="etiquette_block_downtime_sub">Retém os alertas até de manhã</string>
+    <string name="etiquette_block_focus">Foco</string>
+    <string name="etiquette_block_focus_sub">Retém alertas durante o foco nos dias úteis</string>
+    <string name="etiquette_block_open_window_sub">Janela aberta sugerida para amigos</string>
+    <string name="etiquette_block_starts">Início</string>
+    <string name="etiquette_block_ends">Termina</string>
+    <string name="etiquette_block_time_to">até</string>
+    <string name="etiquette_time_picker_done">Concluído</string>
+    <string name="etiquette_settings_urgent_knock">Permitir toques urgentes de VIPs</string>
+    <string name="etiquette_settings_urgent_knock_detail">Desativado por padrão. Permite que contatos marcados como VIP toquem nas horas silenciosas com um intervalo.</string>
 </resources>

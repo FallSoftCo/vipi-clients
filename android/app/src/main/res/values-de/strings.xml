@@ -1639,4 +1639,22 @@
         <item quantity="one">%1$d neue Nachricht</item>
         <item quantity="other">%1$d neue Nachrichten</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Tagesroutine</string>
+    <string name="etiquette_settings_daily_routine_detail">Nachrichten kommen weiterhin sofort und privat an. Nur Benachrichtigungen warten auf dein offenes Zeitfenster.</string>
+    <string name="etiquette_settings_pause_tonight">Routine heute Nacht pausieren</string>
+    <string name="etiquette_settings_pause_detail">Lässt eingehende Hinweise vorübergehend sofort klingeln, ohne deine Wochenroutine zu ändern.</string>
+    <string name="etiquette_settings_routine_paused">Routine pausiert</string>
+    <string name="etiquette_settings_resumes_at">Wird um %1$s automatisch fortgesetzt</string>
+    <string name="etiquette_settings_resume_action">Fortsetzen</string>
+    <string name="etiquette_block_downtime">Ruhezeit</string>
+    <string name="etiquette_block_downtime_sub">Hält Hinweise bis zum Morgen zurück</string>
+    <string name="etiquette_block_focus">Fokus</string>
+    <string name="etiquette_block_focus_sub">Hält Hinweise während der Fokuszeit an Werktagen zurück</string>
+    <string name="etiquette_block_open_window_sub">Vorgeschlagenes offenes Fenster für Freunde</string>
+    <string name="etiquette_block_starts">Beginnt</string>
+    <string name="etiquette_block_ends">Endet</string>
+    <string name="etiquette_block_time_to">bis</string>
+    <string name="etiquette_time_picker_done">Fertig</string>
+    <string name="etiquette_settings_urgent_knock">Dringendes Anklopfen von VIPs erlauben</string>
+    <string name="etiquette_settings_urgent_knock_detail">Standardmäßig aus. Lässt als VIP markierte Kontakte mit einer Abklingzeit auch in Ruhezeiten klingeln.</string>
 </resources>

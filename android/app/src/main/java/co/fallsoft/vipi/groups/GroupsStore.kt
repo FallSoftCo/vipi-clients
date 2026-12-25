@@ -515,6 +515,39 @@ internal class GroupsStore(val vault: VaultStore) {
         messageInTransaction(group, id)
     }
 
+    fun deleteMessage(group: UUID, id: UUID): co.fallsoft.vipi.chat.HeldConversationMeta? =
+        vault.transaction {
+            deleteMessageInTransaction(group, id)
+        }
+
+    fun deleteMessageInTransaction(
+        group: UUID,
+        id: UUID,
+    ): co.fallsoft.vipi.chat.HeldConversationMeta? {
+        val key = "$group/$id"
+        val existing = vault.get("group-message", key)?.let { GroupMessage.parse(json(it)) }
+        if (existing != null) {
+            vault.remove(GROUP_HISTORY_KIND, historyCursor(group, existing.createdAt, id))
+        }
+        vault.remove("group-message", key)
+        vault.remove(GROUP_QUEUED_KIND, key)
+        vault.remove(GROUP_QUARANTINE_KIND, key)
+        vault.remove("group-inbox", group.toString())
+        val prefs = preferencesInTransaction(group)
+        val rosterMuted =
+            vault.get("group-roster", group.toString())?.let {
+                runCatching { GroupSnapshot.parse(json(it)).pushLevel == GroupPushLevel.MUTED }
+                    .getOrDefault(false)
+            } == true
+        return EtiquetteHoldStore.onMessageDeletedOrExpiredInTransaction(
+            vault = vault,
+            conversationId = group,
+            isGroup = true,
+            messageId = id,
+            muted = prefs.muted || rosterMuted,
+        )
+    }
+
     fun messageInTransaction(group: UUID, id: UUID): GroupMessage? =
         vault.get("group-message", "$group/$id")?.let { GroupMessage.parse(json(it)) }
 
@@ -616,6 +649,15 @@ internal class GroupsStore(val vault: VaultStore) {
             vault.put(GROUP_QUARANTINE_KIND, key, byteArrayOf(1))
         } else if (previous == null || previous.delivery == GroupDelivery.WITHHELD) {
             vault.remove(GROUP_QUARANTINE_KIND, key)
+        }
+        if (value.delivery == GroupDelivery.EXPIRED) {
+            EtiquetteHoldStore.onMessageDeletedOrExpiredInTransaction(
+                vault = vault,
+                conversationId = value.group,
+                isGroup = true,
+                messageId = value.id,
+                muted = preferencesInTransaction(value.group).muted,
+            )
         }
         Wave6BChatHooks.onGroupSaveMessageInTransaction(vault, value)
         recordTrackedLatestSeqInTransaction(value)

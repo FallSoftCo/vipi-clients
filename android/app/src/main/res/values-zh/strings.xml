@@ -1622,4 +1622,22 @@
     <plurals name="etiquette_deferred_messages_count">
         <item quantity="other">%1$d 条新消息</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">每日作息</string>
+    <string name="etiquette_settings_daily_routine_detail">消息仍会立即私密送达，只有通知会等到你的空闲时段开始。</string>
+    <string name="etiquette_settings_pause_tonight">今晚暂停日常作息</string>
+    <string name="etiquette_settings_pause_detail">临时允许收到的提醒立即响铃，不会修改你的每周作息。</string>
+    <string name="etiquette_settings_routine_paused">日常作息已暂停</string>
+    <string name="etiquette_settings_resumes_at">将于 %1$s 自动恢复</string>
+    <string name="etiquette_settings_resume_action">恢复</string>
+    <string name="etiquette_block_downtime">休息时间</string>
+    <string name="etiquette_block_downtime_sub">将提醒暂缓至早晨</string>
+    <string name="etiquette_block_focus">专注时段</string>
+    <string name="etiquette_block_focus_sub">在工作日专注时段暂缓提醒</string>
+    <string name="etiquette_block_open_window_sub">向好友建议的空闲时段</string>
+    <string name="etiquette_block_starts">开始</string>
+    <string name="etiquette_block_ends">结束时间</string>
+    <string name="etiquette_block_time_to">至</string>
+    <string name="etiquette_time_picker_done">完成</string>
+    <string name="etiquette_settings_urgent_knock">允许 VIP 紧急敲门</string>
+    <string name="etiquette_settings_urgent_knock_detail">默认关闭。允许你标记为 VIP 的联系人在静默时段带冷却间隔地响铃提醒。</string>
 </resources>

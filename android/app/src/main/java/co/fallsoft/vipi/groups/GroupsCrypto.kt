@@ -425,7 +425,7 @@ internal class GroupsCrypto(
                 approved.revision == revision &&
                 approved.contains(envelope.sender) &&
                 approved.contains(vault.account)
-        val features = parseIncomingGroupFeatures(payload, text, envelope.sender)
+        val features = parseIncomingGroupFeatures(payload, text, envelope.sender, route.silent)
         var message =
             GroupMessage(
                 item.message,
@@ -535,7 +535,14 @@ internal class GroupsCrypto(
                         transportSilent = transportSilent,
                         isNonTimelineControl = false,
                     )
-                if (holdOutcome.isSilent) message.copy(silent = true) else message
+                val resolvedSilent =
+                    if (message.features.etiquette != null) {
+                        holdOutcome.isSilent ||
+                            message.features.etiquette.mode == EtiquetteMode.SILENT
+                    } else {
+                        holdOutcome.isSilent || transportSilent
+                    }
+                message.copy(silent = resolvedSilent)
             }
         storage.saveMessageInTransaction(effective)
         return effective
@@ -610,8 +617,9 @@ internal class GroupsCrypto(
             payload: JSONObject,
             text: String,
             sender: UUID,
+            transportSilent: Boolean = payload.optBoolean("silent", false),
         ): ChatFeatures {
-            val raw = ChatFeatures.parse(payload, text)
+            val raw = ChatFeatures.parse(payload, text, transportSilent)
             return raw.copy(
                 callMe = null,
                 paymentRequest =
@@ -636,8 +644,7 @@ internal class GroupsCrypto(
                     if (
                         message.silent ||
                             message.features.isNonTimelineEvent ||
-                            etiquetteMode == EtiquetteMode.SILENT ||
-                            etiquetteMode == EtiquetteMode.DEFER
+                            etiquetteMode == EtiquetteMode.SILENT
                     )
                         it.put("silent", true)
                 }

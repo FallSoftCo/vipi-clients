@@ -66,6 +66,7 @@ internal class GroupsSession(
     internal val appContext: Context? = null,
 ) {
     internal var onPeerRecoveryNeeded: (UUID) -> Unit = {}
+    internal var accountUserId: String? = null
     var remoteAvailable by mutableStateOf(false)
         internal set
 
@@ -225,7 +226,14 @@ internal class GroupsSession(
         if (closed) return
         val cancelledHolds = EtiquetteHoldStore.cancelConversation(store.vault, id, isGroup = true)
         if (cancelledHolds > 0) {
-            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
+            appContext?.let {
+                DeferredAlertScheduler.cancelForConversation(
+                    it,
+                    id,
+                    isGroup = true,
+                    accountUserId = accountUserId,
+                )
+            }
         }
         if (store.clearManualUnread(id) || cancelledHolds > 0) {
             applyListPreferenceSnapshot(id, store.preferences(id))
@@ -238,7 +246,14 @@ internal class GroupsSession(
 
     fun markRead(id: UUID, visible: Set<UUID>, clearNotification: Boolean = true) {
         if (closed) return
-        appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
+        appContext?.let {
+            DeferredAlertScheduler.cancelForConversation(
+                it,
+                id,
+                isGroup = true,
+                accountUserId = accountUserId,
+            )
+        }
         if (visible.isEmpty()) {
             val cancelledHolds =
                 EtiquetteHoldStore.cancelConversation(store.vault, id, isGroup = true)
@@ -283,44 +298,73 @@ internal class GroupsSession(
         group.members.firstOrNull { it.id == userId }?.name?.takeIf { it.isNotBlank() }
             ?: store.cachedName(group.id, userId)?.takeIf { it.isNotBlank() }
 
-    fun mute(id: UUID, value: Boolean) {
-        store.preferences(id) { it.copy(muted = value) }
-        store.vault.transaction {
-            EtiquetteHoldStore.setConversationMutedInTransaction(
-                store.vault,
+    private fun syncGroupDeferredAlert(
+        id: UUID,
+        muted: Boolean,
+        meta: co.fallsoft.vipi.chat.HeldConversationMeta?,
+    ) {
+        val ctx = appContext ?: return
+        if (muted || meta == null || meta.muted || meta.heldCount <= 0) {
+            DeferredAlertScheduler.cancelForConversation(
+                ctx,
                 id,
                 isGroup = true,
-                muted = value,
+                accountUserId = accountUserId,
             )
+        } else {
+            val uid =
+                accountUserId
+                    ?: runCatching { co.fallsoft.vipi.auth.Authentication(ctx).userID }.getOrNull()
+            if (!uid.isNullOrBlank()) {
+                DeferredAlertScheduler.scheduleOrUpdate(
+                    context = ctx,
+                    accountUserId = uid,
+                    accountId = account,
+                    meta = meta,
+                    nowMs = ServerClock.shared.effectiveServerNowMs(),
+                )
+            }
         }
-        if (value) {
-            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
-        }
+    }
+
+    fun mute(id: UUID, value: Boolean) {
+        store.preferences(id) { it.copy(muted = value) }
+        val effectiveMuted = value || group(id)?.pushLevel == GroupPushLevel.MUTED
+        val meta =
+            store.vault.transaction {
+                EtiquetteHoldStore.setConversationMutedInTransaction(
+                    store.vault,
+                    id,
+                    isGroup = true,
+                    muted = effectiveMuted,
+                )
+            }
+        syncGroupDeferredAlert(id, effectiveMuted, meta)
         applyListPreferenceSnapshot(id, store.preferences(id))
         revision++
     }
 
     suspend fun muteAsync(id: UUID, value: Boolean) {
         if (closed) return
+        val effectiveMuted = value || group(id)?.pushLevel == GroupPushLevel.MUTED
         val updated =
             withContext(ioDispatcher) {
                 if (closed) null
                 else {
                     store.preferences(id) { it.copy(muted = value) }
-                    store.vault.transaction {
-                        EtiquetteHoldStore.setConversationMutedInTransaction(
-                            store.vault,
-                            id,
-                            isGroup = true,
-                            muted = value,
-                        )
-                    }
+                    val meta =
+                        store.vault.transaction {
+                            EtiquetteHoldStore.setConversationMutedInTransaction(
+                                store.vault,
+                                id,
+                                isGroup = true,
+                                muted = effectiveMuted,
+                            )
+                        }
+                    syncGroupDeferredAlert(id, effectiveMuted, meta)
                     store.preferences(id)
                 }
             }
-        if (value) {
-            appContext?.let { DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true) }
-        }
         withContext(Dispatchers.Main.immediate) {
             if (!closed && updated != null) {
                 applyListPreferenceSnapshot(id, updated)
@@ -369,44 +413,49 @@ internal class GroupsSession(
             withContext(ioDispatcher) {
                 if (closed) null
                 else
-                    store.vault.transaction {
-                        val updatedPrefs = LinkedHashMap<UUID, GroupPreferences>()
-                        val updatedGroups = LinkedHashMap<UUID, GroupSnapshot>()
-                        for (entry in entries) {
-                            val old = store.preferencesInTransaction(entry.id)
-                            val next = old.copy(muted = muted)
-                            if (next != old) store.preferencesInTransactionWrite(entry.id, next)
-                            EtiquetteHoldStore.setConversationMutedInTransaction(
-                                store.vault,
-                                entry.id,
-                                isGroup = true,
-                                muted = muted,
-                            )
-                            updatedPrefs[entry.id] = next
-                            val desiredLevel =
-                                if (muted) GroupPushLevel.MUTED else targetLevelFor(entry)
-                            if (entry.pushLevel != desiredLevel) {
-                                val updatedGroup = entry.copy(pushLevel = desiredLevel)
-                                store.saveInTransaction(updatedGroup)
-                                updatedGroups[entry.id] = updatedGroup
+                    store.vault
+                        .transaction {
+                            val updatedPrefs = LinkedHashMap<UUID, GroupPreferences>()
+                            val updatedGroups = LinkedHashMap<UUID, GroupSnapshot>()
+                            val metas =
+                                LinkedHashMap<UUID, co.fallsoft.vipi.chat.HeldConversationMeta?>()
+                            for (entry in entries) {
+                                val old = store.preferencesInTransaction(entry.id)
+                                val next = old.copy(muted = muted)
+                                if (next != old) store.preferencesInTransactionWrite(entry.id, next)
+                                val desiredLevel =
+                                    if (muted) GroupPushLevel.MUTED else targetLevelFor(entry)
+                                val effectiveMuted = muted || desiredLevel == GroupPushLevel.MUTED
+                                metas[entry.id] =
+                                    EtiquetteHoldStore.setConversationMutedInTransaction(
+                                        store.vault,
+                                        entry.id,
+                                        isGroup = true,
+                                        muted = effectiveMuted,
+                                    )
+                                updatedPrefs[entry.id] = next
+                                if (entry.pushLevel != desiredLevel) {
+                                    val updatedGroup = entry.copy(pushLevel = desiredLevel)
+                                    store.saveInTransaction(updatedGroup)
+                                    updatedGroups[entry.id] = updatedGroup
+                                }
+                            }
+                            Triple(updatedPrefs, updatedGroups, metas)
+                        }
+                        .also { (_, _, metas) ->
+                            for (entry in entries) {
+                                val desiredLevel =
+                                    if (muted) GroupPushLevel.MUTED else targetLevelFor(entry)
+                                syncGroupDeferredAlert(
+                                    entry.id,
+                                    muted || desiredLevel == GroupPushLevel.MUTED,
+                                    metas[entry.id],
+                                )
                             }
                         }
-                        updatedPrefs to updatedGroups
-                    }
             }
         withContext(Dispatchers.Main.immediate) {
             if (!closed && result != null) {
-                if (muted) {
-                    appContext?.let { ctx ->
-                        for (entry in entries) {
-                            DeferredAlertScheduler.cancelForConversation(
-                                ctx,
-                                entry.id,
-                                isGroup = true,
-                            )
-                        }
-                    }
-                }
                 applyListPreferencesSnapshot(result.first)
                 if (result.second.isNotEmpty()) {
                     groups = groups.map { result.second[it.id] ?: it }
@@ -442,7 +491,12 @@ internal class GroupsSession(
                 applyListPreferencesSnapshot(updatedPrefs)
                 for (id in updatedPrefs.keys) {
                     appContext?.let {
-                        DeferredAlertScheduler.cancelForConversation(it, id, isGroup = true)
+                        DeferredAlertScheduler.cancelForConversation(
+                            it,
+                            id,
+                            isGroup = true,
+                            accountUserId = accountUserId,
+                        )
                     }
                     onGroupRead(id)
                 }
@@ -758,7 +812,12 @@ internal class GroupsSession(
             }
             v2.bootstrapRecovery.clearGroup(group.id)
             appContext?.let {
-                DeferredAlertScheduler.cancelForConversation(it, group.id, isGroup = true)
+                DeferredAlertScheduler.cancelForConversation(
+                    it,
+                    group.id,
+                    isGroup = true,
+                    accountUserId = accountUserId,
+                )
             }
             onGroupLeft(group.id)
             reloadSavedGroups()

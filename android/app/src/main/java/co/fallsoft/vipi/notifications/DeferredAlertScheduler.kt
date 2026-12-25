@@ -46,10 +46,12 @@ import org.json.JSONObject
  * Security & privacy invariants:
  * - Zero message plaintext or sender names in PendingIntents, WorkManager InputData, or
  *   `PrivateRecords` schedule index.
+ * - Strictly scoped by `accountUserId` across `PrivateRecords` keys, `uniqueWorkName`,
+ *   `alarmRequestCode`, and `notificationTag` so multi-account state never collides.
  * - At most 1 pending alarm + 1 unique WorkManager job + 1 collapsed notification per conversation
  *   (even across a 12-message burst).
- * - Atomic `cancelForConversation(...)` and `cancelAll(...)` on early open, block, mute,
- *   identity-change, sign-out, and `AccountDeletion.eraseLocal`.
+ * - Atomic `cancelForConversation(...)` and `cancelAll(...)` on early open, block, mute, delete,
+ *   device replacement, identity-change, sign-out, and `AccountDeletion.eraseLocal`.
  */
 internal data class DeferredAlertScheduleEntry(
     val accountUserId: String,
@@ -63,25 +65,65 @@ internal data class DeferredAlertScheduleEntry(
         get() = EtiquetteHoldStore.conversationKey(conversationId, isGroup)
 }
 
+internal interface DeferredAlertOsBridge {
+    fun isUserUnlocked(): Boolean
+
+    fun privateRecords(): PrivateRecords?
+
+    fun activeUserId(): String?
+
+    fun hasDeletionPending(): Boolean
+
+    fun armAlarm(entry: DeferredAlertScheduleEntry, triggerAtMs: Long)
+
+    fun cancelAlarm(accountUserId: String, conversationKey: String)
+
+    fun enqueueWork(entry: DeferredAlertScheduleEntry, delayMs: Long)
+
+    fun enqueueImmediateWork(accountUserId: String, accountId: UUID, conversationKey: String)
+
+    fun cancelUniqueWork(accountUserId: String?, conversationKey: String)
+
+    fun cancelAllWork()
+
+    fun postNotification(accountUserId: String, alert: ReleasedConversationAlert): Boolean
+
+    fun cancelPostedNotification(accountUserId: String, conversationKey: String)
+
+    fun clearAllPostedNotifications()
+}
+
 internal object DeferredAlertScheduler {
     private const val TAG = "DeferredAlertSched"
     const val ACTION_FIRE_DEFERRED_ALERT = "co.fallsoft.vipi.FIRE_DEFERRED_ALERT"
     const val GLOBAL_WORK_TAG = "vipi-deferred-alerts"
-    private const val PRIVATE_RECORD_KEY = "deferred-alert-schedule"
-    private const val DEFERRED_ALERT_ID = 3
+    private const val LEGACY_PRIVATE_RECORD_KEY = "deferred-alert-schedule"
+    private const val ACCOUNTS_INDEX_KEY = "deferred-alert-accounts"
+    private const val POSTED_GROUP_NOTIFICATION_KIND = "posted-group-notification"
+    internal const val DEFERRED_ALERT_ID = 3
     private const val DEFERRED_TAG_PREFIX = "vipi-deferred-"
     internal const val KEY_ACCOUNT_USER_ID = "account_user_id"
     internal const val KEY_ACCOUNT_UUID = "account_uuid"
     internal const val KEY_CONVERSATION_KEY = "conversation_key"
     private val scheduleLock = Any()
 
-    fun uniqueWorkName(conversationKey: String): String = "vipi-deferred-alert:$conversationKey"
+    fun accountScopeToken(accountUserId: String): String =
+        UUID.nameUUIDFromBytes(accountUserId.toByteArray(Charsets.UTF_8)).toString()
+
+    fun privateRecordKey(accountUserId: String): String =
+        "$LEGACY_PRIVATE_RECORD_KEY-${accountScopeToken(accountUserId)}"
+
+    fun uniqueWorkName(accountUserId: String, conversationKey: String): String =
+        "vipi-deferred-alert:${accountScopeToken(accountUserId)}:$conversationKey"
 
     fun conversationWorkTag(conversationKey: String): String = "vipi-deferred-conv:$conversationKey"
 
+    fun scopedConversationWorkTag(accountUserId: String, conversationKey: String): String =
+        "vipi-deferred-conv:${accountScopeToken(accountUserId)}:$conversationKey"
+
     fun notificationTag(accountUserId: String, conversationKey: String): String =
         DEFERRED_TAG_PREFIX +
-            UUID.nameUUIDFromBytes("$accountUserId/$conversationKey".toByteArray())
+            UUID.nameUUIDFromBytes("$accountUserId/$conversationKey".toByteArray(Charsets.UTF_8))
 
     fun alarmRequestCode(accountUserId: String, conversationKey: String): Int =
         ("deferred:$accountUserId:$conversationKey".hashCode() and 0x7FFF_FFFF).coerceAtLeast(1)
@@ -90,16 +132,85 @@ internal object DeferredAlertScheduler {
         runCatching { context.getSystemService(UserManager::class.java)?.isUserUnlocked }
             .getOrNull() ?: true
 
+    internal fun androidBridge(context: Context): DeferredAlertOsBridge {
+        val app = context.applicationContext ?: context
+        return object : DeferredAlertOsBridge {
+            override fun isUserUnlocked(): Boolean = isUserUnlocked(app)
+
+            override fun privateRecords(): PrivateRecords? =
+                if (isUserUnlocked()) runCatching { PrivateRecords(app) }.getOrNull() else null
+
+            override fun activeUserId(): String? = runCatching {
+                Authentication(app).userID
+            }
+                .getOrNull()
+
+            override fun hasDeletionPending(): Boolean = runCatching {
+                PrivateDeletionStore(app).load() != null
+            }
+                .getOrDefault(true)
+
+            override fun armAlarm(entry: DeferredAlertScheduleEntry, triggerAtMs: Long) =
+                armAlarmManager(app, entry, triggerAtMs)
+
+            override fun cancelAlarm(accountUserId: String, conversationKey: String) =
+                cancelAlarmManager(app, accountUserId, conversationKey)
+
+            override fun enqueueWork(entry: DeferredAlertScheduleEntry, delayMs: Long) =
+                enqueueScheduledWork(app, entry, delayMs)
+
+            override fun enqueueImmediateWork(
+                accountUserId: String,
+                accountId: UUID,
+                conversationKey: String,
+            ) = enqueueExpeditedWork(app, accountUserId, accountId, conversationKey)
+
+            override fun cancelUniqueWork(accountUserId: String?, conversationKey: String) {
+                workManagerIfInitialized(app)?.let { wm ->
+                    if (!accountUserId.isNullOrBlank()) {
+                        wm.cancelUniqueWork(uniqueWorkName(accountUserId, conversationKey))
+                        wm.cancelAllWorkByTag(
+                            scopedConversationWorkTag(accountUserId, conversationKey)
+                        )
+                    } else {
+                        wm.cancelAllWorkByTag(conversationWorkTag(conversationKey))
+                    }
+                }
+            }
+
+            override fun cancelAllWork() {
+                workManagerIfInitialized(app)?.cancelAllWorkByTag(GLOBAL_WORK_TAG)
+            }
+
+            override fun postNotification(
+                accountUserId: String,
+                alert: ReleasedConversationAlert,
+            ): Boolean = postCollapsedDeferredNotification(app, accountUserId, alert)
+
+            override fun cancelPostedNotification(accountUserId: String, conversationKey: String) =
+                cancelPostedDeferredNotification(app, accountUserId, conversationKey)
+
+            override fun clearAllPostedNotifications() = clearAllPostedDeferredNotifications(app)
+        }
+    }
+
     fun scheduleOrUpdate(
         context: Context,
         accountUserId: String,
         accountId: UUID,
         meta: HeldConversationMeta,
         nowMs: Long = System.currentTimeMillis(),
+    ): Boolean = scheduleOrUpdate(androidBridge(context), accountUserId, accountId, meta, nowMs)
+
+    internal fun scheduleOrUpdate(
+        bridge: DeferredAlertOsBridge,
+        accountUserId: String,
+        accountId: UUID,
+        meta: HeldConversationMeta,
+        nowMs: Long = System.currentTimeMillis(),
     ): Boolean {
-        val app = context.applicationContext ?: context
-        if (meta.muted || meta.heldCount <= 0) {
-            cancelForConversation(app, meta.conversationKey, accountUserId)
+        if (meta.muted || meta.heldCount <= 0 || accountUserId.isBlank()) {
+            cancelForConversation(bridge, meta.conversationKey, accountUserId)
             return false
         }
         val entry =
@@ -112,10 +223,13 @@ internal object DeferredAlertScheduler {
                 heldCount = meta.heldCount,
             )
         synchronized(scheduleLock) {
-            val map = loadScheduleMapLocked(app)
-            map[entry.conversationKey] = entry
-            saveScheduleMapLocked(app, map)
-            armOsTriggersLocked(app, entry, nowMs)
+            val records = bridge.privateRecords()
+            if (records != null) {
+                val map = loadAccountScheduleMapLocked(records, accountUserId)
+                map[entry.conversationKey] = entry
+                saveAccountScheduleMapLocked(records, accountUserId, map)
+            }
+            armOsTriggersLocked(bridge, entry, nowMs)
         }
         return true
     }
@@ -126,29 +240,34 @@ internal object DeferredAlertScheduler {
         accountId: UUID,
         vault: VaultStore,
         nowMs: Long = System.currentTimeMillis(),
+    ) = syncFromVault(androidBridge(context), accountUserId, accountId, vault, nowMs)
+
+    internal fun syncFromVault(
+        bridge: DeferredAlertOsBridge,
+        accountUserId: String,
+        accountId: UUID,
+        vault: VaultStore,
+        nowMs: Long = System.currentTimeMillis(),
     ) {
-        val app = context.applicationContext ?: context
         val metas = EtiquetteHoldStore.allPendingConversationMetas(vault)
         val activeKeys = HashSet<String>(metas.size)
         for (meta in metas) {
             if (!meta.muted && meta.heldCount > 0) {
                 activeKeys += meta.conversationKey
-                scheduleOrUpdate(app, accountUserId, accountId, meta, nowMs)
+                scheduleOrUpdate(bridge, accountUserId, accountId, meta, nowMs)
             } else {
-                cancelForConversation(app, meta.conversationKey, accountUserId)
+                cancelForConversation(bridge, meta.conversationKey, accountUserId)
             }
         }
         val staleKeys =
             synchronized(scheduleLock) {
-                loadScheduleMapLocked(app)
-                    .values
-                    .filter {
-                        it.accountUserId == accountUserId && it.conversationKey !in activeKeys
-                    }
-                    .map { it.conversationKey }
+                val records = bridge.privateRecords() ?: return@synchronized emptyList()
+                loadAccountScheduleMapLocked(records, accountUserId).keys.filter {
+                    it !in activeKeys
+                }
             }
         for (stale in staleKeys) {
-            cancelForConversation(app, stale, accountUserId)
+            cancelForConversation(bridge, stale, accountUserId)
         }
     }
 
@@ -169,83 +288,123 @@ internal object DeferredAlertScheduler {
         context: Context,
         conversationKey: String,
         accountUserId: String? = null,
+    ) = cancelForConversation(androidBridge(context), conversationKey, accountUserId)
+
+    internal fun cancelForConversation(
+        bridge: DeferredAlertOsBridge,
+        conversationKey: String,
+        accountUserId: String? = null,
     ) {
-        val app = context.applicationContext ?: context
+        val explicitAccount = accountUserId?.takeIf { it.isNotBlank() }
+        val fallbackActive = bridge.activeUserId()?.takeIf { it.isNotBlank() }
         val resolvedAccount =
             synchronized(scheduleLock) {
-                val map = loadScheduleMapLocked(app)
-                val removed = map.remove(conversationKey)
-                if (removed != null) saveScheduleMapLocked(app, map)
-                accountUserId ?: removed?.accountUserId
+                val records = bridge.privateRecords()
+                val target = explicitAccount ?: fallbackActive
+                if (records != null) {
+                    if (target != null) {
+                        val map = loadAccountScheduleMapLocked(records, target)
+                        if (map.remove(conversationKey) != null) {
+                            saveAccountScheduleMapLocked(records, target, map)
+                        }
+                        removeFromLegacyMapLocked(records, conversationKey, target)
+                        target
+                    } else {
+                        removeAnyMatchingAccountEntryLocked(records, conversationKey)
+                    }
+                } else {
+                    target
+                }
             }
         if (resolvedAccount != null) {
-            cancelAlarm(app, resolvedAccount, conversationKey)
-            cancelPostedNotification(app, resolvedAccount, conversationKey)
+            bridge.cancelAlarm(resolvedAccount, conversationKey)
+            bridge.cancelPostedNotification(resolvedAccount, conversationKey)
         }
-        workManagerIfInitialized(app)?.let { wm ->
-            wm.cancelUniqueWork(uniqueWorkName(conversationKey))
-            wm.cancelAllWorkByTag(conversationWorkTag(conversationKey))
-        }
+        bridge.cancelUniqueWork(resolvedAccount, conversationKey)
     }
 
-    fun cancelAll(context: Context) {
-        val app = context.applicationContext ?: context
+    fun cancelAll(context: Context) = cancelAll(androidBridge(context))
+
+    internal fun cancelAll(bridge: DeferredAlertOsBridge) {
         val entries =
             synchronized(scheduleLock) {
-                val existing = loadScheduleMapLocked(app).values.toList()
-                clearScheduleMapLocked(app)
-                existing
+                val records = bridge.privateRecords()
+                if (records != null) {
+                    val existing = loadAllAccountsEntriesLocked(records)
+                    clearAllScheduleMapsLocked(records)
+                    existing
+                } else {
+                    emptyList()
+                }
             }
         for (entry in entries) {
-            cancelAlarm(app, entry.accountUserId, entry.conversationKey)
+            bridge.cancelAlarm(entry.accountUserId, entry.conversationKey)
         }
-        workManagerIfInitialized(app)?.cancelAllWorkByTag(GLOBAL_WORK_TAG)
-        clearAllPostedNotifications(app)
+        bridge.cancelAllWork()
+        bridge.clearAllPostedNotifications()
     }
 
-    fun pendingEntries(context: Context): List<DeferredAlertScheduleEntry> {
-        val app = context.applicationContext ?: context
-        if (!isUserUnlocked(app)) return emptyList()
-        return synchronized(scheduleLock) { loadScheduleMapLocked(app).values.toList() }
+    fun pendingEntries(
+        context: Context,
+        accountUserId: String? = null,
+    ): List<DeferredAlertScheduleEntry> = pendingEntries(androidBridge(context), accountUserId)
+
+    internal fun pendingEntries(
+        bridge: DeferredAlertOsBridge,
+        accountUserId: String? = null,
+    ): List<DeferredAlertScheduleEntry> {
+        if (!bridge.isUserUnlocked()) return emptyList()
+        return synchronized(scheduleLock) {
+            val records = bridge.privateRecords() ?: return@synchronized emptyList()
+            val cleanUser = accountUserId?.takeIf { it.isNotBlank() }
+            if (cleanUser != null) {
+                loadAccountScheduleMapLocked(records, cleanUser).values.toList()
+            } else {
+                loadAllAccountsEntriesLocked(records)
+            }
+        }
     }
 
     /** Direct-Boot safe reboot & package-replace re-arming of all persisted deferred releases. */
     fun rearmAllFromPersistedSchedule(
         context: Context,
         nowMs: Long = System.currentTimeMillis(),
+    ): Int = rearmAllFromPersistedSchedule(androidBridge(context), nowMs)
+
+    internal fun rearmAllFromPersistedSchedule(
+        bridge: DeferredAlertOsBridge,
+        nowMs: Long = System.currentTimeMillis(),
     ): Int {
-        val app = context.applicationContext ?: context
-        if (!isUserUnlocked(app)) return 0
-        val deletionPending = runCatching {
-            PrivateDeletionStore(app).load() != null
-        }
-            .getOrDefault(true)
-        if (deletionPending) {
-            cancelAll(app)
+        if (!bridge.isUserUnlocked()) return 0
+        if (bridge.hasDeletionPending()) {
+            cancelAll(bridge)
             return 0
         }
-        val activeUser = runCatching { Authentication(app).userID }.getOrNull()
-        if (activeUser.isNullOrBlank()) {
-            cancelAll(app)
+        val activeUser = bridge.activeUserId()?.takeIf { it.isNotBlank() }
+        if (activeUser == null) {
+            cancelAll(bridge)
             return 0
         }
         var armed = 0
         synchronized(scheduleLock) {
-            val map = loadScheduleMapLocked(app)
-            val iter = map.entries.iterator()
-            var dirty = false
-            while (iter.hasNext()) {
-                val entry = iter.next().value
-                if (entry.accountUserId != activeUser) {
-                    cancelAlarm(app, entry.accountUserId, entry.conversationKey)
-                    iter.remove()
-                    dirty = true
-                    continue
+            val records = bridge.privateRecords() ?: return@synchronized
+            migrateLegacyToScopedLocked(records)
+            val accounts = loadRegisteredAccountsLocked(records)
+            for (acc in accounts.toList()) {
+                if (acc != activeUser) {
+                    val staleMap = loadAccountScheduleMapLocked(records, acc)
+                    for (entry in staleMap.values) {
+                        bridge.cancelAlarm(entry.accountUserId, entry.conversationKey)
+                        bridge.cancelUniqueWork(entry.accountUserId, entry.conversationKey)
+                    }
+                    saveAccountScheduleMapLocked(records, acc, emptyMap())
                 }
-                armOsTriggersLocked(app, entry, nowMs)
+            }
+            val activeMap = loadAccountScheduleMapLocked(records, activeUser)
+            for (entry in activeMap.values) {
+                armOsTriggersLocked(bridge, entry, nowMs)
                 armed++
             }
-            if (dirty) saveScheduleMapLocked(app, map)
         }
         return armed
     }
@@ -257,23 +416,67 @@ internal object DeferredAlertScheduler {
         vault: VaultStore,
         nowMs: Long = System.currentTimeMillis(),
         postNotifications: Boolean = true,
+    ): DueReleaseBatchResult =
+        reconcileAndPostDue(
+            bridge = androidBridge(context),
+            accountUserId = accountUserId,
+            accountId = accountId,
+            vault = vault,
+            nowMs = nowMs,
+            postNotifications = postNotifications,
+        )
+
+    internal fun reconcileAndPostDue(
+        bridge: DeferredAlertOsBridge,
+        accountUserId: String,
+        accountId: UUID,
+        vault: VaultStore,
+        nowMs: Long = System.currentTimeMillis(),
+        postNotifications: Boolean = true,
     ): DueReleaseBatchResult {
-        val app = context.applicationContext ?: context
         val result = EtiquetteHoldStore.releaseDue(vault, nowMs, isAccountActive = true)
         for (clearedKey in result.clearedConversationKeys) {
-            cancelForConversation(app, clearedKey, accountUserId)
+            cancelForConversation(bridge, clearedKey, accountUserId)
         }
         for (meta in result.rearmConversations) {
-            scheduleOrUpdate(app, accountUserId, accountId, meta, nowMs)
+            scheduleOrUpdate(bridge, accountUserId, accountId, meta, nowMs)
         }
         if (postNotifications) {
+            val postedAlerts = ArrayList<ReleasedConversationAlert>()
             for (alert in result.alerts) {
-                if (alert.shouldNotify) {
-                    postCollapsedDeferredNotification(app, accountUserId, alert)
+                if (alert.shouldNotify && bridge.postNotification(accountUserId, alert)) {
+                    postedAlerts += alert
                 }
+            }
+            if (postedAlerts.isNotEmpty()) {
+                recordPostedMarkersInVault(vault, postedAlerts)
             }
         }
         return result
+    }
+
+    private fun recordPostedMarkersInVault(
+        vault: VaultStore,
+        postedAlerts: List<ReleasedConversationAlert>,
+    ) {
+        vault.transaction {
+            for (alert in postedAlerts) {
+                if (alert.isGroup) {
+                    val renderId = "group:${alert.conversationId}:${alert.newestMessageId}"
+                    vault.put(
+                        POSTED_GROUP_NOTIFICATION_KIND,
+                        alert.conversationId.toString(),
+                        renderId.toByteArray(Charsets.UTF_8),
+                    )
+                } else {
+                    vault.put(
+                        "posted-notification",
+                        alert.conversationId.toString(),
+                        alert.newestMessageId.toString().toByteArray(Charsets.UTF_8),
+                    )
+                }
+            }
+        }
     }
 
     internal fun enqueueImmediateReleaseWork(
@@ -281,8 +484,43 @@ internal object DeferredAlertScheduler {
         accountUserId: String,
         accountId: UUID,
         conversationKey: String,
+    ) = androidBridge(context).enqueueImmediateWork(accountUserId, accountId, conversationKey)
+
+    internal fun clearPostedForConversation(
+        context: Context,
+        accountUserId: String,
+        conversationId: UUID,
+        isGroup: Boolean,
     ) {
         val app = context.applicationContext ?: context
+        cancelPostedDeferredNotification(
+            app,
+            accountUserId,
+            EtiquetteHoldStore.conversationKey(conversationId, isGroup),
+        )
+    }
+
+    internal fun clearAllPostedForContext(context: Context) {
+        clearAllPostedDeferredNotifications(context.applicationContext ?: context)
+    }
+
+    private fun armOsTriggersLocked(
+        bridge: DeferredAlertOsBridge,
+        entry: DeferredAlertScheduleEntry,
+        nowMs: Long,
+    ) {
+        val triggerAtMs = maxOf(entry.releaseAtMs, nowMs + 500L)
+        bridge.armAlarm(entry, triggerAtMs)
+        val delayMs = (entry.releaseAtMs - nowMs).coerceAtLeast(0L)
+        bridge.enqueueWork(entry, delayMs)
+    }
+
+    private fun enqueueExpeditedWork(
+        app: Context,
+        accountUserId: String,
+        accountId: UUID,
+        conversationKey: String,
+    ) {
         val builder =
             OneTimeWorkRequestBuilder<DeferredAlertWorker>()
                 .setInputData(
@@ -294,25 +532,23 @@ internal object DeferredAlertScheduler {
                 )
                 .addTag(GLOBAL_WORK_TAG)
                 .addTag(conversationWorkTag(conversationKey))
+                .addTag(scopedConversationWorkTag(accountUserId, conversationKey))
         if (Build.VERSION.SDK_INT >= 31) {
             builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
         workManagerIfInitialized(app)
             ?.enqueueUniqueWork(
-                uniqueWorkName(conversationKey),
+                uniqueWorkName(accountUserId, conversationKey),
                 ExistingWorkPolicy.REPLACE,
                 builder.build(),
             )
     }
 
-    private fun armOsTriggersLocked(
+    private fun enqueueScheduledWork(
         app: Context,
         entry: DeferredAlertScheduleEntry,
-        nowMs: Long,
+        delayMs: Long,
     ) {
-        val triggerAtMs = maxOf(entry.releaseAtMs, nowMs + 500L)
-        armAlarmManager(app, entry, triggerAtMs)
-        val delayMs = (entry.releaseAtMs - nowMs).coerceAtLeast(0L)
         val builder =
             OneTimeWorkRequestBuilder<DeferredAlertWorker>()
                 .setInputData(
@@ -324,6 +560,7 @@ internal object DeferredAlertScheduler {
                 )
                 .addTag(GLOBAL_WORK_TAG)
                 .addTag(conversationWorkTag(entry.conversationKey))
+                .addTag(scopedConversationWorkTag(entry.accountUserId, entry.conversationKey))
         if (delayMs > 0L) {
             builder.setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
         } else if (Build.VERSION.SDK_INT >= 31) {
@@ -331,7 +568,7 @@ internal object DeferredAlertScheduler {
         }
         workManagerIfInitialized(app)
             ?.enqueueUniqueWork(
-                uniqueWorkName(entry.conversationKey),
+                uniqueWorkName(entry.accountUserId, entry.conversationKey),
                 ExistingWorkPolicy.REPLACE,
                 builder.build(),
             )
@@ -384,7 +621,7 @@ internal object DeferredAlertScheduler {
         )
     }
 
-    private fun cancelAlarm(app: Context, accountUserId: String, conversationKey: String) {
+    private fun cancelAlarmManager(app: Context, accountUserId: String, conversationKey: String) {
         val alarmManager = app.getSystemService(AlarmManager::class.java) ?: return
         val intent =
             Intent(app, DeferredAlertReceiver::class.java).setAction(ACTION_FIRE_DEFERRED_ALERT)
@@ -406,8 +643,10 @@ internal object DeferredAlertScheduler {
         context: Context,
         accountUserId: String,
         alert: ReleasedConversationAlert,
-    ) {
-        if (!PushDelivery.allowed(context) || PushDelivery.isUiActivelyVisible(context)) return
+    ): Boolean {
+        if (!PushDelivery.allowed(context) || PushDelivery.isUiActivelyVisible(context)) {
+            return false
+        }
         val tag = notificationTag(accountUserId, alert.conversationKey)
         val openIntent =
             Intent(context, MainActivity::class.java)
@@ -415,9 +654,11 @@ internal object DeferredAlertScheduler {
                 .setIdentifier(tag)
                 .putExtra("notification_account", accountUserId)
                 .apply {
-                    if (alert.isGroup)
+                    if (alert.isGroup) {
                         putExtra("notification_group", alert.conversationId.toString())
-                    else putExtra("notification_peer", alert.conversationId.toString())
+                    } else {
+                        putExtra("notification_peer", alert.conversationId.toString())
+                    }
                 }
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending =
@@ -458,26 +699,31 @@ internal object DeferredAlertScheduler {
                 .setPublicVersion(publicVersion)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .build()
-        try {
+        return try {
             NotificationManagerCompat.from(context).notify(tag, DEFERRED_ALERT_ID, notification)
+            true
         } catch (err: SecurityException) {
             logWarn("post_deferred_denied:${err.javaClass.simpleName}")
+            false
         }
     }
 
-    private fun cancelPostedNotification(
+    private fun cancelPostedDeferredNotification(
         app: Context,
         accountUserId: String,
         conversationKey: String,
     ) {
         runCatching {
-            NotificationManagerCompat.from(app)
-                .cancel(notificationTag(accountUserId, conversationKey), DEFERRED_ALERT_ID)
+            val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            if (nm != null) {
+                NotificationManagerCompat.from(app)
+                    .cancel(notificationTag(accountUserId, conversationKey), DEFERRED_ALERT_ID)
+            }
         }
             .onFailure { err -> logWarn("cancel_posted_failed:${err.javaClass.simpleName}") }
     }
 
-    private fun clearAllPostedNotifications(app: Context) {
+    private fun clearAllPostedDeferredNotifications(app: Context) {
         runCatching {
             val nm = app.getSystemService(NotificationManager::class.java) ?: return
             val compat = NotificationManagerCompat.from(app)
@@ -490,14 +736,30 @@ internal object DeferredAlertScheduler {
             .onFailure { err -> logWarn("clear_all_posted_failed:${err.javaClass.simpleName}") }
     }
 
-    private fun loadScheduleMapLocked(
-        app: Context
-    ): LinkedHashMap<String, DeferredAlertScheduleEntry> {
-        val out = LinkedHashMap<String, DeferredAlertScheduleEntry>()
-        if (!isUserUnlocked(app)) return out
-        val json =
-            runCatching { PrivateRecords(app).read(PRIVATE_RECORD_KEY) }.getOrNull() ?: return out
-        val arr = json.optJSONArray("entries") ?: return out
+    private fun loadRegisteredAccountsLocked(records: PrivateRecords): LinkedHashSet<String> {
+        val out = LinkedHashSet<String>()
+        val json = runCatching { records.read(ACCOUNTS_INDEX_KEY) }.getOrNull() ?: return out
+        val arr = json.optJSONArray("accounts") ?: return out
+        for (i in 0 until arr.length()) {
+            arr.optString(i).takeIf { it.isNotBlank() }?.let { out += it }
+        }
+        return out
+    }
+
+    private fun saveRegisteredAccountsLocked(records: PrivateRecords, accounts: Set<String>) {
+        if (accounts.isEmpty()) {
+            runCatching { records.remove(ACCOUNTS_INDEX_KEY) }
+            return
+        }
+        val arr = JSONArray()
+        for (acc in accounts) arr.put(acc)
+        runCatching { records.write(ACCOUNTS_INDEX_KEY, JSONObject().put("accounts", arr)) }
+            .onFailure { err -> logWarn("accounts_index_save_failed:${err.javaClass.simpleName}") }
+    }
+
+    private fun parseEntriesArray(arr: JSONArray?): List<DeferredAlertScheduleEntry> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<DeferredAlertScheduleEntry>(arr.length())
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
             val entry =
@@ -512,18 +774,51 @@ internal object DeferredAlertScheduler {
                     )
                 }
                     .getOrNull() ?: continue
-            out[entry.conversationKey] = entry
+            out += entry
         }
         return out
     }
 
-    private fun saveScheduleMapLocked(
-        app: Context,
+    private fun migrateLegacyToScopedLocked(records: PrivateRecords) {
+        val legacyJson =
+            runCatching { records.read(LEGACY_PRIVATE_RECORD_KEY) }.getOrNull() ?: return
+        val legacyEntries = parseEntriesArray(legacyJson.optJSONArray("entries"))
+        for ((acc, accEntries) in legacyEntries.groupBy { it.accountUserId }) {
+            val existing = loadAccountScheduleMapLocked(records, acc, includeLegacy = false)
+            for (e in accEntries) existing.putIfAbsent(e.conversationKey, e)
+            saveAccountScheduleMapLocked(records, acc, existing)
+        }
+        runCatching { records.remove(LEGACY_PRIVATE_RECORD_KEY) }
+    }
+
+    private fun loadAccountScheduleMapLocked(
+        records: PrivateRecords,
+        accountUserId: String,
+        includeLegacy: Boolean = true,
+    ): LinkedHashMap<String, DeferredAlertScheduleEntry> {
+        if (includeLegacy) migrateLegacyToScopedLocked(records)
+        val out = LinkedHashMap<String, DeferredAlertScheduleEntry>()
+        val json =
+            runCatching { records.read(privateRecordKey(accountUserId)) }.getOrNull() ?: return out
+        for (entry in parseEntriesArray(json.optJSONArray("entries"))) {
+            if (entry.accountUserId == accountUserId) {
+                out[entry.conversationKey] = entry
+            }
+        }
+        return out
+    }
+
+    private fun saveAccountScheduleMapLocked(
+        records: PrivateRecords,
+        accountUserId: String,
         map: Map<String, DeferredAlertScheduleEntry>,
     ) {
-        if (!isUserUnlocked(app)) return
+        val accounts = loadRegisteredAccountsLocked(records)
         if (map.isEmpty()) {
-            clearScheduleMapLocked(app)
+            runCatching { records.remove(privateRecordKey(accountUserId)) }
+            if (accounts.remove(accountUserId)) {
+                saveRegisteredAccountsLocked(records, accounts)
+            }
             return
         }
         val arr = JSONArray()
@@ -539,15 +834,62 @@ internal object DeferredAlertScheduler {
             )
         }
         runCatching {
-            PrivateRecords(app).write(PRIVATE_RECORD_KEY, JSONObject().put("entries", arr))
+            records.write(privateRecordKey(accountUserId), JSONObject().put("entries", arr))
         }
             .onFailure { err -> logWarn("schedule_save_failed:${err.javaClass.simpleName}") }
+        if (accounts.add(accountUserId)) {
+            saveRegisteredAccountsLocked(records, accounts)
+        }
     }
 
-    private fun clearScheduleMapLocked(app: Context) {
-        if (!isUserUnlocked(app)) return
-        runCatching { PrivateRecords(app).remove(PRIVATE_RECORD_KEY) }
-            .onFailure { err -> logWarn("schedule_clear_failed:${err.javaClass.simpleName}") }
+    private fun removeFromLegacyMapLocked(
+        records: PrivateRecords,
+        conversationKey: String,
+        accountUserId: String,
+    ) {
+        if (runCatching { records.read(LEGACY_PRIVATE_RECORD_KEY) }.getOrNull() != null) {
+            migrateLegacyToScopedLocked(records)
+            val map = loadAccountScheduleMapLocked(records, accountUserId, includeLegacy = false)
+            if (map.remove(conversationKey) != null) {
+                saveAccountScheduleMapLocked(records, accountUserId, map)
+            }
+        }
+    }
+
+    private fun removeAnyMatchingAccountEntryLocked(
+        records: PrivateRecords,
+        conversationKey: String,
+    ): String? {
+        migrateLegacyToScopedLocked(records)
+        var matchedAccount: String? = null
+        for (acc in loadRegisteredAccountsLocked(records).toList()) {
+            val map = loadAccountScheduleMapLocked(records, acc, includeLegacy = false)
+            val removed = map.remove(conversationKey)
+            if (removed != null) {
+                saveAccountScheduleMapLocked(records, acc, map)
+                if (matchedAccount == null) matchedAccount = removed.accountUserId
+            }
+        }
+        return matchedAccount
+    }
+
+    private fun loadAllAccountsEntriesLocked(
+        records: PrivateRecords
+    ): List<DeferredAlertScheduleEntry> {
+        migrateLegacyToScopedLocked(records)
+        val out = ArrayList<DeferredAlertScheduleEntry>()
+        for (acc in loadRegisteredAccountsLocked(records)) {
+            out += loadAccountScheduleMapLocked(records, acc, includeLegacy = false).values
+        }
+        return out
+    }
+
+    private fun clearAllScheduleMapsLocked(records: PrivateRecords) {
+        for (acc in loadRegisteredAccountsLocked(records)) {
+            runCatching { records.remove(privateRecordKey(acc)) }
+        }
+        runCatching { records.remove(ACCOUNTS_INDEX_KEY) }
+        runCatching { records.remove(LEGACY_PRIVATE_RECORD_KEY) }
     }
 
     private fun logWarn(detail: String) {
@@ -580,7 +922,12 @@ class DeferredAlertWorker(context: Context, parameters: WorkerParameters) :
                     suspendRunCatching { UUID.fromString(raw) }.getOrNull()
                 } ?: return@withContext Result.success()
             if (Authentication(app).userID != expectedUser) {
-                DeferredAlertScheduler.cancelAll(app)
+                DeferredAlertScheduler.cancelForConversation(
+                    context = app,
+                    conversationKey =
+                        inputData.getString(DeferredAlertScheduler.KEY_CONVERSATION_KEY).orEmpty(),
+                    accountUserId = expectedUser,
+                )
                 return@withContext Result.success()
             }
             val dbFile = File(app.noBackupFilesDir, "messages/$accountId/messages.sqlite")

@@ -501,6 +501,7 @@ internal object PushDelivery {
         notificationManagerCompatOrNull(context)?.let { manager ->
             posted(context).forEach { manager.cancel(it.tag, it.id) }
         }
+        DeferredAlertScheduler.clearAllPostedForContext(context)
         clearFallbackAlert(context)
         clearIncomingCall(context)
     }
@@ -753,13 +754,25 @@ internal object PushDelivery {
     fun clearPeer(context: Context, account: String, peer: UUID) {
         val notificationTag = tag(account, peer)
         clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
-        NotificationManagerCompat.from(context).cancel(notificationTag, ALERT_ID)
+        notificationManagerCompatOrNull(context)?.cancel(notificationTag, ALERT_ID)
+        DeferredAlertScheduler.clearPostedForConversation(
+            context,
+            accountUserId = account,
+            conversationId = peer,
+            isGroup = false,
+        )
     }
 
     fun clearGroup(context: Context, account: String, groupId: UUID) {
         val notificationTag = groupTag(account, groupId)
         clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
-        NotificationManagerCompat.from(context).cancel(notificationTag, ALERT_ID)
+        notificationManagerCompatOrNull(context)?.cancel(notificationTag, ALERT_ID)
+        DeferredAlertScheduler.clearPostedForConversation(
+            context,
+            accountUserId = account,
+            conversationId = groupId,
+            isGroup = true,
+        )
     }
 
     fun previewLine(text: String): String? {

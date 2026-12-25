@@ -252,6 +252,18 @@ internal object PeerTimezoneStore {
         return readPeerRecordInTransaction(vault, peer)?.hint?.takeIf { !it.isCleared }
     }
 
+    fun allPeerTimezonesInTransaction(vault: VaultStore): Map<UUID, PeerTimezoneHint> {
+        val out = LinkedHashMap<UUID, PeerTimezoneHint>()
+        for (rawKey in vault.ids(KIND_PEER)) {
+            if (!rawKey.startsWith("direct:")) continue
+            val peer =
+                runCatching { UUID.fromString(rawKey.removePrefix("direct:")) }.getOrNull()
+                    ?: continue
+            peerTimezoneInTransaction(vault, peer)?.let { out[peer] = it }
+        }
+        return out
+    }
+
     /** Purges expired tombstone rows older than [retentionMs] (default 72h relay TTL). */
     fun purgeExpiredTombstonesInTransaction(
         vault: VaultStore,
@@ -372,9 +384,16 @@ internal object PeerTimezoneStore {
 
 internal fun ChatSession.peerTimezoneHint(peer: UUID): PeerTimezoneHint? {
     revision
-    if (!isTrustedLive(peer) || peer in blockedPeers || peer in peersNeedingRecovery) return null
-    val store = sessionVault ?: return null
-    return PeerTimezoneStore.peerTimezone(store, peer)
+    if (
+        isGuest ||
+            peer in blockedPeers ||
+            peer in peersNeedingRecovery ||
+            isMessageRequest(peer) ||
+            (peer !in acceptedPeers && peer != profile?.id)
+    ) {
+        return null
+    }
+    return peerTimezoneHints[peer]
 }
 
 internal fun ChatSession.isLocalTimeSharingEnabled(): Boolean {

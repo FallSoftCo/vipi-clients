@@ -16,6 +16,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ChatTransport
@@ -135,6 +136,7 @@ private data class PreparedAccountVault(
     val blockedPeers: Set<UUID>,
     val peersNeedingRecovery: Set<UUID>,
     val snapshot: ChatSession.ReloadedSessionSnapshot,
+    val tzChangedWithQuietEnabled: Boolean = false,
 )
 
 private fun prepareAccountVaultData(
@@ -183,6 +185,12 @@ private fun prepareAccountVaultData(
         val loadedRecovery = store.transaction {
             store.ids("peer-recovery-needed").map(UUID::fromString).toSet()
         }
+        store.transaction { LocalRoutineStore.setSelfGuestInTransaction(store, session.isGuest) }
+        val tzTravel =
+            LocalRoutineStore.applyTimezoneTravel(
+                vault = store,
+                nowMs = session.effectiveServerNowMs,
+            )
         session.sessionRecords.write(session.profileCacheKey, value.json())
         val snapshot = session.readSessionSnapshot(history, store, loadedBlocked)
         return PreparedAccountVault(
@@ -202,6 +210,8 @@ private fun prepareAccountVaultData(
             blockedPeers = loadedBlocked,
             peersNeedingRecovery = loadedRecovery,
             snapshot = snapshot,
+            tzChangedWithQuietEnabled =
+                tzTravel.tzChanged && tzTravel.updatedSchedule.serverQuietWindowEnabled,
         )
     } catch (error: Throwable) {
         runCatching { groupSession?.close() }
@@ -246,6 +256,9 @@ private fun attachPreparedAccountVault(
         session.contacts = prepared.contacts
         session.blockedPeers = prepared.blockedPeers
         session.peersNeedingRecovery = prepared.peersNeedingRecovery
+        if (prepared.tzChangedWithQuietEnabled) {
+            session.pendingQuietWindowResync = true
+        }
     }
     session.profile = prepared.profile
     session.needsProfile = false
@@ -486,7 +499,11 @@ internal suspend fun ChatSession.applyServerProfile(response: JSONObject) {
     groupSession.serverProtocolVersion = protocolInt
     groupSession.remoteAvailable = protocolInt >= 1
     sessionVault?.let { store ->
-        vaultWork.run { writeCachedGroupProtocolVersion(store, protocolInt) }
+        val guestFlag = isGuest
+        vaultWork.run {
+            store.transaction { LocalRoutineStore.setSelfGuestInTransaction(store, guestFlag) }
+            writeCachedGroupProtocolVersion(store, protocolInt)
+        }
         hasCachedGroupProtocolVersion = true
     }
     if (isPushRegistrationExplicitlyFalse(response)) {
@@ -538,6 +555,12 @@ internal fun ChatSession.createGroupSession(
             onGroupLeft = { groupId ->
                 PushDelivery.clearGroup(appContext, userID, groupId)
                 MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
+                DeferredAlertScheduler.cancelForConversation(
+                    appContext,
+                    groupId,
+                    isGroup = true,
+                    accountUserId = userID,
+                )
             },
             blockedPeersProvider = { blockedPeers },
             uploadAttachment =
@@ -556,6 +579,7 @@ internal fun ChatSession.createGroupSession(
             appContext = appContext,
         )
         .apply {
+            accountUserId = userID
             onPeerRecoveryNeeded = { peerId ->
                 peersNeedingRecovery = peersNeedingRecovery + peerId
             }
@@ -630,7 +654,10 @@ internal suspend fun ChatSession.startSession() {
     } finally {
         busy = false
     }
-    if (ready) synchronize()
+    if (ready) {
+        reconcileTimezoneTravelAsync()
+        synchronize()
+    }
 }
 
 internal fun isActionableSessionError(error: Exception): Boolean =
@@ -685,7 +712,10 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
     } finally {
         busy = false
     }
-    if (ready) synchronize()
+    if (ready) {
+        reconcileTimezoneTravelAsync()
+        synchronize()
+    }
 }
 
 internal suspend fun ChatSession.changeProfileUsername(username: String): Boolean {

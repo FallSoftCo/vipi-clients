@@ -1707,4 +1707,22 @@
         <item quantity="many">%1$d رسالة جديدة</item>
         <item quantity="other">%1$d رسالة جديدة</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">الروتين اليومي</string>
+    <string name="etiquette_settings_daily_routine_detail">تصل الرسائل بخصوصية فورًا. الإشعارات فقط تنتظر حتى تبدأ نافذتك المفتوحة.</string>
+    <string name="etiquette_settings_pause_tonight">إيقاف الروتين مؤقتًا الليلة</string>
+    <string name="etiquette_settings_pause_detail">يسمح للتنبيهات الواردة بالرنين فورًا مؤقتًا دون تغيير روتينك الأسبوعي.</string>
+    <string name="etiquette_settings_routine_paused">الروتين متوقف مؤقتًا</string>
+    <string name="etiquette_settings_resumes_at">يُستأنف تلقائيًا في %1$s</string>
+    <string name="etiquette_settings_resume_action">استئناف</string>
+    <string name="etiquette_block_downtime">وقت الراحة</string>
+    <string name="etiquette_block_downtime_sub">يؤجل التنبيهات حتى الصباح</string>
+    <string name="etiquette_block_focus">التركيز</string>
+    <string name="etiquette_block_focus_sub">يؤجل التنبيهات أثناء التركيز في أيام العمل</string>
+    <string name="etiquette_block_open_window_sub">نافذة مفتوحة مقترحة للأصدقاء</string>
+    <string name="etiquette_block_starts">يبدأ</string>
+    <string name="etiquette_block_ends">ينتهي</string>
+    <string name="etiquette_block_time_to">إلى</string>
+    <string name="etiquette_time_picker_done">تم</string>
+    <string name="etiquette_settings_urgent_knock">السماح بالنداءات العاجلة من جهات VIP</string>
+    <string name="etiquette_settings_urgent_knock_detail">معطّل افتراضيًا. يسمح لجهات الاتصال المميزة كـ VIP بالرنين خلال ساعات الهدوء مع فترة تهدئة.</string>
 </resources>

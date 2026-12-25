@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.auth
 
 import co.fallsoft.vipi.chat.DraftChat
+import co.fallsoft.vipi.chat.EtiquetteHoldStore
+import co.fallsoft.vipi.chat.LocalRoutineStore
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.GroupsVaultKinds
 import co.fallsoft.vipi.crypto.VaultStore
@@ -19,6 +21,7 @@ internal object DeviceRecovery {
             "notification-previews",
             "auto-link-preview",
             "timezone-hint-global",
+            LocalRoutineStore.ID_SCHEDULE,
             "chat-usage-complete",
             "group-protocol-version",
         )
@@ -102,6 +105,9 @@ internal object DeviceRecovery {
                     "pending-claim",
                     "pending-recovery",
                     "receipt",
+                    EtiquetteHoldStore.KIND_HELD_ALERT,
+                    EtiquetteHoldStore.KIND_HELD_META,
+                    LocalRoutineStore.KIND_SENT,
                 ) + GroupsVaultKinds.ALL) vault.ids(kind).forEach {
                 vault.remove(kind, it)
             }

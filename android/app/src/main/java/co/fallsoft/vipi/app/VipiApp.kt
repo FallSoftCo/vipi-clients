@@ -195,6 +195,7 @@ private fun VipiAppContent(model: VipiModel) {
                         active.tryRecoverAuthentication(model.authentication)
                     } else {
                         launch { active.verifyServerPushRegistration() }
+                        launch { active.reconcileTimezoneTravelAsync() }
                         active.synchronize()
                     }
                 }

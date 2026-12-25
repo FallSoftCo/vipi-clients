@@ -1622,4 +1622,22 @@
     <plurals name="etiquette_deferred_messages_count">
         <item quantity="other">%1$d件の新しいメッセージ</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">毎日のルーティン</string>
+    <string name="etiquette_settings_daily_routine_detail">メッセージ自体はすぐに非公開で届きます。通知だけが次の開放時間まで待機します。</string>
+    <string name="etiquette_settings_pause_tonight">今夜はルーティンを一時停止</string>
+    <string name="etiquette_settings_pause_detail">毎週のルーティンを変更せず、一時的に着信通知をすぐ鳴らします。</string>
+    <string name="etiquette_settings_routine_paused">ルーティンを一時停止中</string>
+    <string name="etiquette_settings_resumes_at">%1$s に自動で再開されます</string>
+    <string name="etiquette_settings_resume_action">再開</string>
+    <string name="etiquette_block_downtime">休止時間</string>
+    <string name="etiquette_block_downtime_sub">朝まで通知を保留します</string>
+    <string name="etiquette_block_focus">集中タイム</string>
+    <string name="etiquette_block_focus_sub">平日の集中タイム中は通知を保留します</string>
+    <string name="etiquette_block_open_window_sub">友だちに表示される通知可能な時間帯</string>
+    <string name="etiquette_block_starts">開始</string>
+    <string name="etiquette_block_ends">終了</string>
+    <string name="etiquette_block_time_to">〜</string>
+    <string name="etiquette_time_picker_done">完了</string>
+    <string name="etiquette_settings_urgent_knock">VIPからの緊急ノックを許可</string>
+    <string name="etiquette_settings_urgent_knock_detail">初期状態はオフです。VIPに設定した相手からの緊急通知を、クールダウン付きで静かな時間帯でも鳴らせます。</string>
 </resources>

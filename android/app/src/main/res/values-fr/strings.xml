@@ -1639,4 +1639,22 @@
         <item quantity="one">%1$d nouveau message</item>
         <item quantity="other">%1$d nouveaux messages</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Routine quotidienne</string>
+    <string name="etiquette_settings_daily_routine_detail">Les messages arrivent toujours immédiatement en privé. Seules les notifications attendent votre créneau.</string>
+    <string name="etiquette_settings_pause_tonight">Mettre la routine en pause ce soir</string>
+    <string name="etiquette_settings_pause_detail">Laisse les alertes entrantes sonner immédiatement sans modifier votre routine hebdomadaire.</string>
+    <string name="etiquette_settings_routine_paused">Routine en pause</string>
+    <string name="etiquette_settings_resumes_at">Reprend automatiquement à %1$s</string>
+    <string name="etiquette_settings_resume_action">Reprendre</string>
+    <string name="etiquette_block_downtime">Temps calme</string>
+    <string name="etiquette_block_downtime_sub">Retient les alertes jusqu’au matin</string>
+    <string name="etiquette_block_focus">Concentration</string>
+    <string name="etiquette_block_focus_sub">Retient les alertes pendant la concentration en semaine</string>
+    <string name="etiquette_block_open_window_sub">Créneau ouvert suggéré aux amis</string>
+    <string name="etiquette_block_starts">Début</string>
+    <string name="etiquette_block_ends">Fin</string>
+    <string name="etiquette_block_time_to">à</string>
+    <string name="etiquette_time_picker_done">Terminé</string>
+    <string name="etiquette_settings_urgent_knock">Autoriser les rappels urgents des VIP</string>
+    <string name="etiquette_settings_urgent_knock_detail">Désactivé par défaut. Permet aux contacts marqués VIP de sonner pendant les heures calmes avec un délai entre deux appels.</string>
 </resources>

@@ -1622,4 +1622,22 @@
     <plurals name="etiquette_deferred_messages_count">
         <item quantity="other">새 메시지 %1$d개</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">일일 루틴</string>
+    <string name="etiquette_settings_daily_routine_detail">메시지는 계속 비공개로 즉시 도착하며 알림만 열린 시간까지 대기합니다.</string>
+    <string name="etiquette_settings_pause_tonight">오늘 밤 루틴 일시 중지</string>
+    <string name="etiquette_settings_pause_detail">주간 루틴을 바꾸지 않고 들어오는 알림이 즉시 울리도록 일시적으로 허용합니다.</string>
+    <string name="etiquette_settings_routine_paused">루틴 일시 중지됨</string>
+    <string name="etiquette_settings_resumes_at">%1$s에 자동으로 재개됩니다</string>
+    <string name="etiquette_settings_resume_action">재개</string>
+    <string name="etiquette_block_downtime">휴식 시간</string>
+    <string name="etiquette_block_downtime_sub">아침까지 알림을 보류합니다</string>
+    <string name="etiquette_block_focus">집중 시간</string>
+    <string name="etiquette_block_focus_sub">평일 집중 시간 동안 알림을 보류합니다</string>
+    <string name="etiquette_block_open_window_sub">친구에게 제안되는 알림 가능 시간</string>
+    <string name="etiquette_block_starts">시작</string>
+    <string name="etiquette_block_ends">종료</string>
+    <string name="etiquette_block_time_to">~</string>
+    <string name="etiquette_time_picker_done">완료</string>
+    <string name="etiquette_settings_urgent_knock">VIP의 긴급 노크 허용</string>
+    <string name="etiquette_settings_urgent_knock_detail">기본값은 꺼짐입니다. VIP로 지정한 연락처가 재사용 대기시간과 함께 조용한 시간대에도 알림을 울릴 수 있습니다.</string>
 </resources>

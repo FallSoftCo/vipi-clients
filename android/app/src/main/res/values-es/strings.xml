@@ -1639,4 +1639,22 @@
         <item quantity="one">%1$d mensaje nuevo</item>
         <item quantity="other">%1$d mensajes nuevos</item>
     </plurals>
+    <string name="etiquette_settings_daily_routine">Rutina diaria</string>
+    <string name="etiquette_settings_daily_routine_detail">Los mensajes siguen llegando al instante en privado. Solo las notificaciones esperan a que se abra tu ventana.</string>
+    <string name="etiquette_settings_pause_tonight">Pausar la rutina esta noche</string>
+    <string name="etiquette_settings_pause_detail">Permite que los avisos entrantes suenen de inmediato sin cambiar tu rutina semanal.</string>
+    <string name="etiquette_settings_routine_paused">Rutina en pausa</string>
+    <string name="etiquette_settings_resumes_at">Se reanuda automáticamente a las %1$s</string>
+    <string name="etiquette_settings_resume_action">Reanudar</string>
+    <string name="etiquette_block_downtime">Descanso</string>
+    <string name="etiquette_block_downtime_sub">Retiene los avisos hasta la mañana</string>
+    <string name="etiquette_block_focus">Enfoque</string>
+    <string name="etiquette_block_focus_sub">Retiene los avisos durante el enfoque entre semana</string>
+    <string name="etiquette_block_open_window_sub">Ventana disponible sugerida para amistades</string>
+    <string name="etiquette_block_starts">Empieza</string>
+    <string name="etiquette_block_ends">Termina</string>
+    <string name="etiquette_block_time_to">a</string>
+    <string name="etiquette_time_picker_done">Listo</string>
+    <string name="etiquette_settings_urgent_knock">Permitir avisos urgentes de contactos VIP</string>
+    <string name="etiquette_settings_urgent_knock_detail">Desactivado por defecto. Permite que los contactos marcados como VIP suenen durante horas tranquilas con un tiempo de espera.</string>
 </resources>
