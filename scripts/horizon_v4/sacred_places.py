@@ -1,0 +1,185 @@
+"""Sacred Places (#42–#46) for Horizon v4.5+ (lineless Monument Valley x Ghibli)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, shade
+
+
+def build_sacred_places() -> list[dict[str, Any]]:
+    return [
+        _village_church(),
+        _eastern_temple(),
+        _neighborhood_mosque(),
+        _heritage_synagogue(),
+        _hindu_mandir(),
+    ]
+
+
+def _village_church() -> dict[str, Any]:
+    b = BuildingCanvas("village_church", "Church", "sacred", ["rural", "suburban"], "global", "library")
+    # Tall Welsh-slate steeple spire with shaded right facet & gilded brass cross finial
+    b.poly([(81, 56), (100, 12), (115, 56)], grad=lin_grad(81, 12, 115, 56, "#586376", "#353E4D"))
+    b.poly([(100, 12), (115, 56), (124, 56), (106, 20)], shade("#2A303E", 0.34))
+    b.rect(98.9, 2.0, 2.2, 11.4, "#D9B058", rx=0.4)
+    b.rect(95.2, 5.2, 9.6, 2.2, "#D9B058", rx=0.4)
+    # Pitched Welsh-slate side nave roofs behind tower shoulders
+    b.poly([(30, 98), (76, 76), (76, 98)], grad=lin_grad(30, 76, 76, 98, "#566070", "#343D4B"))
+    b.poly([(124, 76), (168, 98), (124, 98)], shade("#343C4A", 0.30))
+    # Honey-limestone central bell tower + lower side nave wings
+    b.two_plane_wall(76, 56, 48, 18, GROUND_Y - 56, "#E6D8C2", texture="stone", plinth=False, seed=51)
+    b.two_plane_wall(34, 98, 42, 0, GROUND_Y - 98, "#DDD0B8", texture="stone", plinth=False, seed=53)
+    b.two_plane_wall(124, 98, 36, 16, GROUND_Y - 98, "#DDD0B8", texture="stone", plinth=False, seed=55)
+    # Crisp stone cornice moldings, corner pinnacle spirelets & water-table plinth course
+    b.cornice_dentils(73, 55, 70, 4.4, "#F2E6D2", hi="#FFFBF2", shadow_col="#2C2224", step=6.5, side_split_x=124)
+    for px in (77.5, 121.5):
+        b.poly([(px - 3.2, 54.0), (px, 43.0), (px + 3.2, 54.0)], "#EAE0CC" if px < 100 else "#D6C8B2")
+    b.rect(32, 162, 138, 10, "#B8A994")
+    b.rect(142, 162, 34, 10, "#948878")
+    b.rect(31, 161, 146, 2.0, "#F2E8D8", a=0.72)
+    # Louvered Gothic belfry lancet window on bell tower stage
+    b.arch(93, 66, 14, 15, "#3E3434")
+    b.arch(94.6, 67.6, 10.8, 12.2, "#4C403E")
+    for ly in (70.0, 73.2, 76.4):
+        b.rect(94.6, ly, 10.8, 1.3, "#2A2022")
+    # Glowing stained-glass radial rose window with razor-sharp tracery spokes in Blue Hour!
+    b.glow_halo(100, 99, 20.0, "#FFE6A0", "#E8883C", 0.50)
+    b.ellipse(100, 99, 12.0, 12.0, "#504054")
+    b.ellipse(100, 99, 9.6, 9.6, "#D88248")
+    b.ellipse(100, 99, 9.6, 9.6, grad=rad_grad(100, 99, 9.8, "#FFF4C0", "#E6723E", 0.96, 0.80), is_lit=True)
+    b.ellipse(100, 99, 4.8, 4.8, "#4E92A8", a=0.86)
+    b.ellipse(100, 99, 4.8, 4.8, "#FFE69C", a=0.72, is_lit=True)
+    for is_l in (False, True):
+        for ang_d in (0, 45, 90, 135):
+            dx_s, dy_s = math.cos(math.radians(ang_d)) * 9.2, math.sin(math.radians(ang_d)) * 9.2
+            b.beam(100 - dx_s, 99 - dy_s, 100 + dx_s, 99 + dy_s, 0.9, "#3E3036", a=0.88, is_lit=is_l)
+    # Tall pointed stained-glass nave lancets with leaded mullions
+    for wx in (47, 134):
+        b.cutout_window(
+            wx, 114, 14, 28, arched=True, mullions=False, day_tint="#4A6478",
+            lintel_col="#EFE4D2", sill_col="#EFE4D2",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.5, y + 1.4, 1.0, h - 2.0, "#3A2C2C", a=0.88, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.42, w - 1.2, 0.9, "#3A2C2C", a=0.86, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.72, w - 1.2, 0.9, "#3A2C2C", a=0.86, is_lit=l),
+            ],
+        )
+    # Deep recessed arched double oak church doors with iron strap hinges & stone doorstep
+    b.arch(86, 120, 28, 52, "#F0E4D2")
+    b.arch(88.8, 122.8, 22.4, 49.2, "#38241E")
+    b.rect(90.4, 134, 19.2, 34.4, "#5C3A28")
+    b.rect(99.4, 134, 1.2, 34.4, "#2C1B15")
+    for hy in (142, 158):
+        b.rect(90.4, hy, 5.8, 1.3, "#262024")
+        b.rect(103.8, hy, 5.8, 1.3, "#262024")
+    # Glowing amber gothic lancet transom pane inside arched door hood
+    b.arch(91.4, 125.0, 17.2, 9.0, grad=lin_grad(91, 125, 91, 134, "#FFF0B8", "#E8983E"), a=0.88, is_lit=True)
+    for is_l in (False, True):
+        b.rect(99.5, 125.2, 1.0, 8.8, "#38241E", is_lit=is_l)
+        b.rect(90.2, 133.6, 19.6, 1.6, "#38241E", is_lit=is_l)
+    b.rect(84, 168.4, 32, 3.6, "#E6DACA", rx=0.5)
+    b.brass_sconce(83.2, 132, 3.0)
+    b.brass_sconce(116.8, 132, 3.0)
+    # Slender dark-emerald churchyard cypress trees framing outer nave corners
+    for tx in (22, 178):
+        b.rect(tx - 1.2, 158, 2.4, 14, "#3A2C26")
+        b.path(f"M{tx:.1f},128.0Q{tx - 6.0:.1f},146.0,{tx - 3.8:.1f},160.0L{tx + 3.8:.1f},160.0Q{tx + 6.0:.1f},146.0,{tx:.1f},128.0Z", "#2B4C38")
+        b.path(f"M{tx:.1f},130.0Q{tx - 3.6:.1f},145.0,{tx - 2.2:.1f},158.0L{tx + 0.6:.1f},158.0Q{tx + 0.4:.1f},145.0,{tx:.1f},130.0Z", "#4D7C52", a=0.70)
+    return b.to_dict()
+
+
+def _eastern_temple() -> dict[str, Any]:
+    b = BuildingCanvas("eastern_temple", "Temple", "sacred", ["rural", "suburban"], "JP", "park")
+    # Two-tier sweeping terracotta-and-gilded upturned eaves
+    b.path("M42,68Q100,26,158,68Q126,62,100,62Q74,62,42,68Z", grad=lin_grad(42, 28, 158, 68, "#C86246", "#8C3E2C"))
+    b.rect(72, 34, 56, 4.5, "#D9AE54", rx=2.0)
+    b.rect(58, 66, 84, 26, lit("#D4503E"))
+    b.path("M20,104Q100,72,180,104Q140,98,100,98Q60,98,20,104Z", grad=lin_grad(20, 74, 180, 104, "#D46E4E", "#8A3A28"))
+    b.eaves_shadow(38, 104, 124, 7)
+    # Stone platform + vermilion lacquered columns
+    b.rect(34, 154, 132, 18, "#C4B8AA", rx=2.0)
+    for cx in (44, 70, 100, 130, 156):
+        b.rect(cx - 3.5, 102, 7.0, 54, "#C24634")
+    # Warm glowing inner sanctum with gilded lintel accent
+    b.rect(74, 114, 52, 40, "#462A28", rx=2.0)
+    b.rect(78, 118, 44, 36, grad=lin_grad(78, 118, 78, 154, "#FFE9A2", "#E68E3E"), a=0.84, is_lit=True)
+    b.rect(70, 112, 60, 4.2, "#D9AE54", rx=1.2)
+    b.chochin_lantern(57, 118, 8.0, 13.0)
+    b.chochin_lantern(143, 118, 8.0, 13.0)
+    b.foliage(22, 154, 14, 16, "#385842", "#588256", "#8EB47A")
+    return b.to_dict()
+
+
+def _neighborhood_mosque() -> dict[str, Any]:
+    b = BuildingCanvas("neighborhood_mosque", "Mosque", "sacred", ["urban", "suburban", "rural"], "global", "library")
+    # Graceful pencil minaret on left
+    b.rect(32, 54, 12, 118, lit("#F0E4D0"))
+    b.rect(30, 50, 16, 6, "#CBB692", rx=1.2)
+    b.poly([(32, 50), (38, 22), (44, 50)], "#4E8680")
+    b.ellipse(38, 20, 2.2, 2.2, "#D9AE52")
+    # Luminous ivory-ochre dome with pure gold crescent finial (no sky-blue mask dot!)
+    b.dome(108, 92, 42, 40, "#EFE2C8", ribs=True)
+    b.rect(107, 42, 2.0, 12, "#D9AE52")
+    b.path("M108,33C103,33,102,42,108,42C105,40.5,105.5,35,108,33Z", "#E2B854")
+    # Warm sandstone prayer hall + scalloped keyhole arches
+    b.two_plane_wall(54, 92, 92, 24, GROUND_Y - 92, "#EAD8BA", texture="plaster", seed=57)
+    b.rect(52, 88, 120, 6, lit("#D4B890"), rx=1.2)
+    b.eaves_shadow(54, 94, 116, 6)
+    for ax in (68, 96, 124):
+        b.arch(ax, 118, 20, 54, "#3A5A5E")
+        b.ellipse(ax + 10, 134, 8, 12, "#FFE59E", a=0.72, is_lit=True)
+    b.brass_sconce(106, 118, 3.4)
+    b.foliage(168, 158, 12, 13, "#4A6E4E", "#709866", "#A4C488")
+    return b.to_dict()
+
+
+def _heritage_synagogue() -> dict[str, Any]:
+    b = BuildingCanvas("heritage_synagogue", "Synagogue", "sacred", ["urban", "suburban"], "global", "library")
+    # Warm Jerusalem-limestone twin-arch facade
+    b.poly([(40, 74), (100, 44), (160, 74)], lit("#E6D4B2"))
+    b.two_plane_wall(40, 74, 96, 24, GROUND_Y - 74, "#EAD8B8", texture="stone", seed=59)
+    b.rect(36, 70, 126, 6, lit("#F2E4CC"), rx=1.2)
+    b.eaves_shadow(40, 76, 120, 6)
+    # Glowing circular stained-glass rosette window
+    b.ellipse(88, 96, 15, 15, "#5A4E68")
+    b.ellipse(88, 96, 12, 12, "#4F7CA8")
+    b.ellipse(88, 96, 12, 12, "#FFE088", a=0.82, is_lit=True)
+    # Crisp subtle six-point geometric lattice inside rosette
+    b.poly([(88, 86), (96.5, 101), (79.5, 101)], "#FAF2DC", a=0.78)
+    b.poly([(88, 106), (96.5, 91), (79.5, 91)], "#FAF2DC", a=0.78)
+    # Carved cedar twin arched portal
+    b.arch(60, 122, 24, 50, "#6E4832")
+    b.arch(92, 122, 24, 50, "#6E4832")
+    b.brass_sconce(88, 122, 3.6)
+    b.foliage(26, 156, 13, 14, "#406046", "#648C60", "#98B680")
+    return b.to_dict()
+
+
+def _hindu_mandir() -> dict[str, Any]:
+    b = BuildingCanvas("hindu_mandir", "Mandir", "sacred", ["rural", "urban", "suburban"], "IN", "park")
+    # Sculpted stepped warm sandstone shikhara spire
+    tiers = [
+        (68, 102, 64, 16, "#DF9E68"),
+        (74, 86, 52, 16, "#E6A872"),
+        (80, 70, 40, 16, "#D8925C"),
+        (86, 54, 28, 16, "#E2A26C"),
+        (91, 40, 18, 14, "#CC8450"),
+    ]
+    for tx, ty, tw, th, col in tiers:
+        b.rect(tx, ty, tw, th, grad=lin_grad(tx, ty, tx + tw, ty, lit(col), shade(col)), rx=3.0)
+        b.rect(tx + 4, ty + th - 3.5, tw - 8, 2.5, "#8E4E34", a=0.35)
+    # Amalaka crown & saffron pennant
+    b.ellipse(100, 36, 11, 5, "#D9AE52")
+    b.rect(99, 14, 2.0, 22, "#B88438")
+    b.poly([(101, 15), (120, 20), (101, 27)], "#E87A38")
+    # Mandapa columned sanctum pavilion base
+    b.two_plane_wall(40, 118, 96, 24, GROUND_Y - 118, "#E2B284", texture="stone", seed=61)
+    b.eaves_shadow(40, 118, 120, 6)
+    for cx in (48, 68, 108, 128):
+        b.rect(cx, 124, 6.5, 42, "#C88E60")
+    b.arch(80, 126, 24, 46, "#5C3028")
+    b.ellipse(92, 148, 10, 14, "#FFE69C", a=0.84, is_lit=True)
+    b.foliage(26, 158, 12, 12, "#466842", "#6C9458", "#A4C680", blossom="#F4B444")
+    return b.to_dict()
