@@ -328,24 +328,65 @@ def _marina_skyline_sail() -> dict[str, Any]:
 
 def _machu_picchu_terrace() -> dict[str, Any]:
     b = BuildingCanvas("machu_picchu_terrace", "Andean Terrace", "landmark", ["rural"], "PE", "park")
-    # Layered craggy misty Andean peaks behind terraces
-    b.path("M64,132Q92,76,112,56Q134,84,158,132Z", grad=lin_grad(64, 56, 158, 132, "#6E9082", "#4B685E"))
-    b.path("M110,124Q132,62,146,32Q156,42,164,58Q174,80,192,124Z", grad=lin_grad(110, 32, 192, 124, "#547664", "#344E46"))
-    # Soft drifting cloud mist ribbon separating peaks & citadel
-    b.ellipse(132, 102, 58, 10, "#EFEAE0", a=0.42)
-    # Stepped emerald-moss agricultural terraces
+    # Secondary misty Andean ridge peak grounded solidly behind left-center terraces
+    b.path("M20,172Q58,92,86,62Q112,88,144,172Z", grad=lin_grad(20, 62, 144, 172, "#6E9282", "#3A544B"))
+    # Iconic soaring Huayna Picchu granite spire grounded cleanly to y=172!
+    b.path("M92,172Q120,76,142,30Q154,38,164,58Q178,94,192,172Z", grad=lin_grad(92, 30, 192, 172, "#5D806C", "#2A403A"))
+    b.path("M142,30Q146,58,144,96L120,152L96,172Q122,76,142,30Z", "#7CA086", a=0.34)
+    b.path("M142,30Q154,38,164,58Q178,94,192,172L152,172Q148,88,142,30Z", "#243632", a=0.34)
+    # Soft billowing rounded Andean cloud wisps curling softly behind citadel (zero sharp leaf tips!)
+    b.ellipse(122, 86, 22, 5.5, "#F2ECE4", a=0.22)
+    b.ellipse(134, 83, 14, 4.5, "#F6F1EA", a=0.20)
+    b.ellipse(152, 74, 16, 4.2, "#F6F1EA", a=0.18)
+    # Five sweeping stepped curved Inca agricultural terraces (andenes) with dry-stone walls
     terraces = [
-        (24, 154, 152, 18, "#547A4E"),
-        (34, 138, 132, 18, "#628A56"),
-        (46, 122, 108, 18, "#729A62"),
-        (60, 108, 82, 16, "#82AA6E"),
+        (16, 158, 168, 14, "#4C7246"),
+        (26, 144, 148, 14, "#5A824F"),
+        (36, 130, 128, 14, "#689258"),
+        (46, 116, 108, 14, "#76A060"),
+        (56, 103, 88, 13, "#86AE6C"),
     ]
-    for tx, ty, tw, th, col in terraces:
-        b.rect(tx, ty, tw, th, col, rx=2.0)
-        b.rect(tx, ty + th - 6, tw, 6, "#9C9286")
-    # Granite citadel structures perched atop upper terrace
-    for sx, sw, sh in ((66, 20, 18), (94, 24, 22), (124, 16, 15)):
-        b.rect(sx, 108 - sh, sw, sh, "#CFC6BA")
-        b.poly([(sx - 2, 108 - sh), (sx + sw * 0.5, 108 - sh - 8), (sx + sw + 2, 108 - sh)], "#A69E92")
-        b.rect(sx + sw * 0.35, 108 - sh * 0.55, 4.5, 6.5, "#FFE598", a=0.72, is_lit=True)
+    for tidx, (tx, ty, tw, th, grass_col) in enumerate(terraces):
+        # Lush emerald grass terrace cap
+        b.rect(tx, ty, tw, th, grass_col, rx=1.4)
+        b.rect(tx, ty, tw, 2.2, "#9EC67E", a=0.58, rx=0.8)
+        # Weathered ashlar grey Inca dry-stone retaining wall with subtle masonry seams
+        wy = ty + 4.4
+        wh = th - 4.4
+        b.rect(tx + 0.4, wy, tw - 0.8, wh, "#9C9288")
+        b.rect(tx + tw * 0.65, wy, tw * 0.35 - 0.4, wh, "#766D66", a=0.45)
+        for sx in range(int(tx + 10), int(tx + tw - 8), 16):
+            b.rect(sx, wy + 1.0, 0.9, wh - 2.0, "#645C56", a=0.38)
+        # Cast shadow under grass lip
+        b.rect(tx + 0.4, wy, tw - 0.8, 1.8, "#3B3430", a=0.28)
+    # Central stepped granite Inca stairway spine ascending the terraces
+    for si in range(5):
+        sy = 160 - si * 13.5
+        sx = 94 - si * 1.4
+        b.rect(sx, sy, 12, 12, "#C2B8AC", rx=0.4)
+        b.rect(sx, sy + 3.0, 12, 1.2, "#7C746C", a=0.50)
+        b.rect(sx, sy + 7.0, 12, 1.2, "#7C746C", a=0.50)
+    # Authentic granite Inca citadel huts (wayrona) with trapezoidal windows & golden ichu-thatch roofs
+    for sx, sw, sh in ((62, 20, 16), (88, 26, 20), (120, 16, 13)):
+        hy = 103.0 - sh
+        # Ashlar grey Inca granite wall
+        b.rect(sx, hy, sw, sh, "#CFC6BA")
+        b.rect(sx + sw * 0.68, hy, sw * 0.32, sh, "#A49A90", a=0.65)
+        # Classic Inca trapezoidal doorway glowing warmly at Blue Hour
+        dw_b = 5.4 if sw >= 20 else 4.2
+        dw_t = dw_b * 0.68
+        dh = sh * 0.56
+        cx_d = sx + sw * 0.44
+        b.poly([(cx_d - dw_b * 0.5, 103.0), (cx_d - dw_t * 0.5, 103.0 - dh), (cx_d + dw_t * 0.5, 103.0 - dh), (cx_d + dw_b * 0.5, 103.0)], "#3E322C")
+        b.poly([(cx_d - dw_b * 0.36, 102.6), (cx_d - dw_t * 0.36, 103.4 - dh), (cx_d + dw_t * 0.36, 103.4 - dh), (cx_d + dw_b * 0.36, 102.6)], "#FFE6A0", a=0.82, is_lit=True)
+        # Peaked golden ichu-thatch pitched roof with overhanging eaves
+        b.poly([(sx - 2.6, hy + 1.0), (sx + sw * 0.5, hy - 9.0), (sx + sw + 2.6, hy + 1.0)],
+               grad=lin_grad(sx - 2.6, hy - 9.0, sx + sw + 2.6, hy + 1.0, "#C9A268", "#8C6A42"))
+        b.poly([(sx - 2.6, hy + 1.0), (sx + sw + 2.6, hy + 1.0), (sx + sw + 2.0, hy + 2.4), (sx - 2.0, hy + 2.4)], "#4A3A2C", a=0.35)
+    # Carved stepped Intihuatana ritual sun-stone perched cleanly on left upper ledge
+    b.rect(56, 98.4, 7.6, 4.6, "#B4AAA0", rx=0.5)
+    b.rect(58.4, 94.6, 2.8, 4.0, "#D4CABD", rx=0.4)
+    # Lush Andean moss scrub accents hugging lower terrace corners
+    b.foliage(26, 159, 9, 6, "#34543A", "#567F4E", "#8FB676", seed=36)
+    b.foliage(172, 160, 8, 5.5, "#2E4C34", "#4E7448", "#82A86C", seed=39)
     return b.to_dict()
