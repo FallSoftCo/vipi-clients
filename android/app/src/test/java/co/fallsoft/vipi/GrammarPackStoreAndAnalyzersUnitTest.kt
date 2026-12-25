@@ -714,6 +714,206 @@ class GrammarPackStoreAndAnalyzersUnitTest {
     }
 
     @Test
+    fun frenchAndPortugueseAdversarialNfdSurrogatesBoundaryAndLegacySchemaRegressions() {
+        val frBackend =
+            InMemoryGrammarSqlBackend(
+                lexByNorm =
+                    mapOf(
+                        "heros" to listOf(lexRow("héros", "noun", "m", "héros", "hero")),
+                        "heroine" to listOf(lexRow("héroïne", "noun", "f", "héroïne", "heroine")),
+                        "ami" to listOf(lexRow("ami", "noun", "m", "ami", "friend")),
+                        "ecole" to
+                            listOf(
+                                lexRow(
+                                    "école",
+                                    "noun",
+                                    "f",
+                                    "école",
+                                    "school",
+                                    etymo = "From Latin schola.",
+                                )
+                            ),
+                        "lent" to listOf(lexRow("lent", "adj", "m", "lent", "slow")),
+                    ),
+                phrases =
+                    listOf(
+                        listOf("fr:phr:ca_va", "ca va", "Ça va ?", "How's it going?", "Greeting"),
+                        listOf(
+                            "fr:phr:sil_vous_plait",
+                            "s'il vous plait",
+                            "s’il vous plaît",
+                            "please",
+                            "Polite request",
+                        ),
+                        listOf(
+                            "fr:phr:cest_parti",
+                            "c'est parti",
+                            "c’est parti !",
+                            "here we go!",
+                            "Idiom",
+                        ),
+                    ),
+                subjTriggers = listOf("bien que", "il faut que"),
+            )
+        FrGrammarAnalyzer(GrammarDbSupport("fr", frBackend)).use { fr ->
+            // 1. Static h-aspiré blocks liaison on "les héros" (without extra_json h_asp) while
+            // allowing "les héroïnes"
+            val hMsg = fr.explain("les héros et les héroïnes")
+            val lesToks = hMsg.tokens.filter { it.raw == "les" }
+            assertEquals(2, lesToks.size)
+            assertTrue(lesToks[0].chatNotes.none { "Liaison:" in it })
+            assertTrue(lesToks[1].chatNotes.any { "Liaison:" in it })
+
+            // 2. Word-boundary phrase & subjunctive trigger safety (no substring false positives)
+            assertTrue(fr.explain("Ça vaut dix euros.").phrases.isEmpty())
+            assertEquals(listOf("fr:phr:ca_va"), fr.explain("Ça va ?").phrases.map { it.phraseId })
+            assertEquals(
+                listOf("fr:phr:sil_vous_plait", "fr:phr:cest_parti"),
+                fr.explain("S'il vous plaît, c'est parti !").phrases.map { it.phraseId },
+            )
+            assertTrue(
+                fr.explain("Combien que tu veux").constructions.none {
+                    it.type == "subjunctive_trigger"
+                }
+            )
+
+            // 3. NFD combining diacritics + emoji surrogate pairs + U+2028 line separator + Unicode
+            // digits
+            val nfdText = "😀 A\u0300 l'e\u0301cole\u2028lenteme\u0301nt ٢ - -- ' ''"
+            val nfdMsg = fr.explain(nfdText)
+            for (tok in nfdMsg.tokens) {
+                assertEquals(tok.raw, nfdText.substring(tok.startUtf16, tok.endUtf16))
+            }
+            assertEquals("à", nfdMsg.tokens.first { it.raw == "A\u0300" }.primary?.lemma)
+            assertEquals("le", nfdMsg.tokens.first { it.raw == "l'" }.primary?.lemma)
+            assertEquals("école", nfdMsg.tokens.first { it.raw == "e\u0301cole" }.primary?.lemma)
+            val advTok = nfdMsg.tokens.first { it.raw == "lenteme\u0301nt" }
+            assertEquals("adv", advTok.primary?.pos)
+            assertEquals("lente", advTok.primary?.morphemes?.firstOrNull()?.form)
+            assertEquals("other", nfdMsg.tokens.first { it.raw == "٢" }.kind)
+
+            // 4. Adversarial 10k-char chained elisions must run linearly without StackOverflowError
+            val tenK = "l'".repeat(5_000) + "ami"
+            val tenKMsg = fr.explain(tenK)
+            assertEquals(5_001, tenKMsg.tokens.size)
+            assertEquals("ami", tenKMsg.tokens.last().primary?.lemma)
+        }
+
+        val ptBackend =
+            InMemoryGrammarSqlBackend(
+                lexByNorm =
+                    mapOf(
+                        "fazer" to listOf(lexRow("fazer", "verb", "", "fazer", "do / make")),
+                        "chegar" to listOf(lexRow("chegar", "verb", "", "chegar", "arrive")),
+                        "avisar" to listOf(lexRow("avisar", "verb", "", "avisar", "notify")),
+                        "estacao" to listOf(lexRow("estação", "noun", "f", "estação", "station")),
+                        "rapido" to listOf(lexRow("rápido", "adj", "m", "rápido", "fast")),
+                    ),
+                inflByNorm =
+                    mapOf(
+                        "fazer" to listOf(GrammarInflRow("fazer", "fazer", "verb", "V;NFIN")),
+                        "chegar" to
+                            listOf(
+                                GrammarInflRow("chegar", "chegar", "verb", "V;NFIN"),
+                                GrammarInflRow("chegar", "chegar", "verb", "V;SBJV;FUT;3;SG"),
+                            ),
+                        "avise" to
+                            listOf(GrammarInflRow("avise", "avisar", "verb", "V;SBJV;PRS;3;SG")),
+                    ),
+                futSubjTriggers = listOf("assim que", "logo que", "quando", "se"),
+            )
+        PtGrammarAnalyzer(GrammarDbSupport("pt", ptBackend)).use { pt ->
+            // Multi-word fut_subj_trigger across subject pronoun ("Assim que você chegar, avise.")
+            val futMsg = pt.explain("Assim que voce\u0302 chegar, avise.")
+            for (tok in futMsg.tokens) {
+                assertEquals(
+                    tok.raw,
+                    "Assim que voce\u0302 chegar, avise.".substring(tok.startUtf16, tok.endUtf16),
+                )
+            }
+            assertEquals(
+                "fut_subj",
+                futMsg.tokens.first { it.raw == "chegar" }.primary?.features?.get("mood"),
+            )
+            assertEquals(
+                "subj",
+                futMsg.tokens.first { it.raw == "avise" }.primary?.features?.get("mood"),
+            )
+            assertEquals(listOf("future_subjunctive"), futMsg.constructions.map { it.type })
+            assertEquals("Assim … chegar", futMsg.constructions.single().surface)
+
+            // NFD crase, NFD enclisis, NFD -mente, ordinal "1-o" non-enclisis, Unicode digit "٢"
+            val nfdPt = "😀 a\u0300 estac\u0327a\u0303o\u2028faze\u0302-lo rapidamente 1-o ٢"
+            val nfdPtMsg = pt.explain(nfdPt)
+            for (tok in nfdPtMsg.tokens) {
+                assertEquals(tok.raw, nfdPt.substring(tok.startUtf16, tok.endUtf16))
+            }
+            assertEquals("a + a", nfdPtMsg.tokens.first { it.raw == "a\u0300" }.primary?.lemma)
+            assertEquals(
+                "estação",
+                nfdPtMsg.tokens.first { it.raw == "estac\u0327a\u0303o" }.primary?.lemma,
+            )
+            assertEquals(
+                "fazer",
+                nfdPtMsg.tokens.first { it.raw == "faze\u0302-lo" }.primary?.lemma,
+            )
+            assertEquals(
+                null,
+                nfdPtMsg.tokens.first { it.raw == "1-o" }.primary?.features?.get("clitic"),
+            )
+            assertEquals("other", nfdPtMsg.tokens.first { it.raw == "٢" }.kind)
+
+            // Adversarial 10k-char hyphen chain must not trigger JVM Pattern StackOverflowError
+            val tenKHyphen = "a-".repeat(5_000) + "livro"
+            val tenKPtMsg = pt.explain(tenKHyphen)
+            assertEquals(1, tenKPtMsg.tokens.size)
+        }
+
+        // Legacy v6 SQLite schema without usage_notes column loads cleanly via PRAGMA fallback
+        val legacyDb = Files.createTempFile("vipi-legacy-v6-", ".sqlite").toFile()
+        try {
+            ProcessBuilder(
+                    "python3",
+                    "-c",
+                    """
+                    import sqlite3, sys
+                    con = sqlite3.connect(sys.argv[1])
+                    con.executescript('''
+                        CREATE TABLE concepts (concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT, level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT);
+                        CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT);
+                        CREATE TABLE concept_cross_lang (concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT);
+                        CREATE TABLE grammar_cards (card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT, title TEXT, explanation TEXT, example TEXT);
+                        CREATE TABLE chat_phrases (phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT);
+                        CREATE TABLE register_markers (marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT);
+                        CREATE TABLE morph_rules (kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER);
+                        CREATE TABLE lexicon (surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT, lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT, example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER);
+                        CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT);
+                        CREATE TABLE char_info (ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT, radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT);
+                        INSERT INTO lexicon VALUES ('Haus','haus','','noun','n','Haus','house','house','From Proto-Germanic husa.','','','{}',10);
+                    ''')
+                    con.commit()
+                    con.close()
+                    """
+                        .trimIndent(),
+                    legacyDb.absolutePath,
+                )
+                .start()
+                .also { check(it.waitFor() == 0) }
+            DeGrammarAnalyzer(GrammarDbSupport("de", PythonSqliteGrammarSqlBackend(legacyDb)))
+                .use { de ->
+                    val res = de.explain("Haus")
+                    assertEquals("house", res.tokens.single().primary?.shortGloss)
+                    assertEquals(
+                        "From Proto-Germanic husa.",
+                        res.tokens.single().primary?.extraNote,
+                    )
+                }
+        } finally {
+            legacyDb.delete()
+        }
+    }
+
+    @Test
     fun canonical66VectorsManifestAndLiveSqliteParityWhenDistPresent() {
         val repoRoot =
             listOf(File("../.."), File(".."), File(".")).firstOrNull {
@@ -961,6 +1161,7 @@ class GrammarPackStoreAndAnalyzersUnitTest {
         private val inflByNorm: Map<String, List<GrammarInflRow>> = emptyMap(),
         private val registerMarkers: List<List<String>> = emptyList(),
         private val cards: List<List<String>> = emptyList(),
+        private val phrases: List<List<String>> = emptyList(),
         private val subjTriggers: List<String> = emptyList(),
         private val futSubjTriggers: List<String> = emptyList(),
     ) : GrammarSqlBackend {
@@ -1001,6 +1202,7 @@ class GrammarPackStoreAndAnalyzersUnitTest {
                         futSubjTriggers.map { listOf(it) }
                     "FROM register_markers" in sql -> registerMarkers
                     "FROM grammar_cards" in sql -> cards
+                    "FROM chat_phrases" in sql -> phrases
                     else -> emptyList()
                 }
             return ListSqlCursor(rows)

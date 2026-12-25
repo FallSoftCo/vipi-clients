@@ -107,6 +107,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
     val futSubjTriggers: Set<String>
     val koParticles: List<Triple<String, String, String>>
     val sepPrefixes: Set<String>
+    private val hasUsageNotesColumn: Boolean
 
     private val lexCache =
         GrammarBoundedCache<String, List<GrammarLexRow>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
@@ -127,6 +128,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
         futSubjTriggers = loaded.futSubjTriggers
         koParticles = loaded.koParticles
         sepPrefixes = loaded.sepPrefixes
+        hasUsageNotesColumn = detectUsageNotesColumn(backend)
     }
 
     override fun close() {
@@ -138,8 +140,11 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
 
     fun queryLex(sql: String, args: Array<String>, cacheKey: String): List<GrammarLexRow> =
         lexCache.getOrPut(cacheKey) {
+            val effectiveSql =
+                if (hasUsageNotesColumn) sql
+                else sql.replace(", usage_notes", ", '' AS usage_notes")
             val out = mutableListOf<GrammarLexRow>()
-            backend.rawQuery(sql, args).use { c ->
+            backend.rawQuery(effectiveSql, args).use { c ->
                 while (c.moveToNext()) {
                     out +=
                         GrammarLexRow(
@@ -307,6 +312,20 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                 }
             }
             return out
+        }
+
+        private fun detectUsageNotesColumn(backend: GrammarSqlBackend): Boolean {
+            val cols = HashSet<String>()
+            try {
+                backend.rawQuery("PRAGMA table_info(lexicon)", null).use { c ->
+                    while (c.moveToNext()) {
+                        if (c.columnCount() > 1) cols += c.getString(1)
+                    }
+                }
+            } catch (_: Exception) {
+                return true
+            }
+            return cols.isEmpty() || "usage_notes" in cols
         }
 
         private fun loadAllMetadata(backend: GrammarSqlBackend, lang: String): LoadedMetadata {

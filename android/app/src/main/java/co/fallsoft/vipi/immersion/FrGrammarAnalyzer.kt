@@ -18,6 +18,7 @@ import co.fallsoft.vipi.immersion.FrGrammarRules.ELISION_PREFIX_RE
 import co.fallsoft.vipi.immersion.FrGrammarRules.EST_COMPASS_PREV
 import co.fallsoft.vipi.immersion.FrGrammarRules.ETRE_FORMS
 import co.fallsoft.vipi.immersion.FrGrammarRules.FR_LETTER_RE
+import co.fallsoft.vipi.immersion.FrGrammarRules.H_ASPIRE_NORMS
 import co.fallsoft.vipi.immersion.FrGrammarRules.IMP_ENCLITIC_RE
 import co.fallsoft.vipi.immersion.FrGrammarRules.INV_GLOSS_MAP
 import co.fallsoft.vipi.immersion.FrGrammarRules.INV_PRON_SUFFIX_RE
@@ -42,7 +43,6 @@ import co.fallsoft.vipi.immersion.FrGrammarRules.TU_COLLOQ_BLOCK_PREV
 import co.fallsoft.vipi.immersion.FrGrammarRules.TU_COLLOQ_NEXT
 import co.fallsoft.vipi.immersion.FrGrammarRules.VERB_LOOKALIKE_HINTS
 import co.fallsoft.vipi.immersion.FrGrammarRules.VOWEL_INITIAL_RE
-import co.fallsoft.vipi.immersion.FrGrammarRules.WS_RE
 import java.io.File
 import java.text.Normalizer
 import java.util.Locale
@@ -139,25 +139,34 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
     }
 
     private fun splitFrenchToken(chunk: String, startU16: Int): List<RawPiece> {
-        val normC = foldFr(chunk)
-        val totalLen = chunk.length
-        if (normC in KEEP_WHOLE_APOS || normC in KEEP_HYPHEN_COMPOUNDS) {
-            return listOf(RawPiece("word", chunk, startU16, startU16 + totalLen))
-        }
-        val mEl = ELISION_PREFIX_RE.find(chunk)
-        if (mEl != null && chunk.length > mEl.range.last + 1) {
-            val splitAt = mEl.range.last + 1
-            val pref = chunk.substring(0, splitAt)
-            val rest = chunk.substring(splitAt)
-            return listOf(RawPiece("word", pref, startU16, startU16 + pref.length)) +
-                splitFrenchToken(rest, startU16 + pref.length)
-        }
-        if ('-' in chunk && !chunk[0].isDigit()) {
-            splitHyphenatedVerb(chunk, normC, startU16)?.let {
-                return it
+        val out = mutableListOf<RawPiece>()
+        var rem = chunk
+        var curStart = startU16
+        while (rem.isNotEmpty()) {
+            val normC = foldFr(rem)
+            if (normC in KEEP_WHOLE_APOS || normC in KEEP_HYPHEN_COMPOUNDS) {
+                out += RawPiece("word", rem, curStart, curStart + rem.length)
+                return out
             }
+            val mEl = ELISION_PREFIX_RE.find(rem)
+            if (mEl != null && mEl.range.first == 0 && rem.length > mEl.range.last + 1) {
+                val splitAt = mEl.range.last + 1
+                val pref = rem.substring(0, splitAt)
+                out += RawPiece("word", pref, curStart, curStart + pref.length)
+                curStart += pref.length
+                rem = rem.substring(splitAt)
+                continue
+            }
+            if ('-' in rem && rem[0] !in '0'..'9') {
+                splitHyphenatedVerb(rem, normC, curStart)?.let {
+                    out += it
+                    return out
+                }
+            }
+            out += RawPiece("word", rem, curStart, curStart + rem.length)
+            return out
         }
-        return listOf(RawPiece("word", chunk, startU16, startU16 + totalLen))
+        return out
     }
 
     private fun splitHyphenatedVerb(chunk: String, normC: String, startU16: Int): List<RawPiece>? {
@@ -273,8 +282,9 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         frLex(norm).firstOrNull { it.usageNotes.isNotEmpty() }?.usageNotes.orEmpty()
 
     private fun analyzeWord(raw: String, prevRaw: String, nextRaw: String): UniversalEntry? {
-        val low = raw.lowercase(Locale.ROOT).replace('’', '\'')
-        val norm = foldFr(raw)
+        val rawNfc = Normalizer.normalize(raw, Normalizer.Form.NFC)
+        val low = rawNfc.lowercase(Locale.ROOT).replace('’', '\'')
+        val norm = foldFr(rawNfc)
         val prevN = foldFr(prevRaw)
         val nextN = foldFr(nextRaw)
         val nextIsVerb = looksLikeVerb(nextRaw)
@@ -291,7 +301,8 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         buildClosedOrAux(raw, low, prevRaw, prevN, nextN, nextIsVerb)?.let {
             return it
         }
-        return analyzeLexOrInfl(raw, low, norm, prevN) ?: analyzeProductiveFallback(raw, low, norm)
+        return analyzeLexOrInfl(raw, low, norm, prevN)
+            ?: analyzeProductiveFallback(raw, rawNfc, low, norm)
     }
 
     private fun buildInvertedTail(raw: String, low: String): UniversalEntry {
@@ -1034,7 +1045,8 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         val lemRows = frLex(foldFr(infl.lemma))
         val base = lemRows.firstOrNull { it.pos == infl.pos } ?: lemRows.firstOrNull()
         val short = base?.shortGloss ?: infl.lemma
-        val senses = base?.senses?.split(" | ")?.take(3) ?: listOf(infl.lemma)
+        val senses =
+            base?.senses?.split(" | ")?.filter(String::isNotEmpty)?.take(3) ?: listOf(infl.lemma)
         val ipa =
             if (
                 base != null && infl.surf.lowercase(Locale.ROOT) == base.surf.lowercase(Locale.ROOT)
@@ -1115,10 +1127,11 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun analyzeProductiveFallback(
         raw: String,
+        rawNfc: String,
         low: String,
         norm: String,
     ): UniversalEntry? {
-        if (norm.length >= 6 && norm.endsWith("ment")) {
+        if (norm.length >= 6 && norm.endsWith("ment") && rawNfc.length > 4) {
             val cands =
                 listOfNotNull(
                     norm.dropLast(4),
@@ -1137,7 +1150,7 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
                     "adv",
                     "-ment",
                     listOf(
-                        MorphemePiece(raw.dropLast(4), b.shortGloss, "adj"),
+                        MorphemePiece(rawNfc.dropLast(4), b.shortGloss, "adj"),
                         MorphemePiece("ment", "-ly", "suffix"),
                     ),
                     emptyMap(),
@@ -1154,17 +1167,18 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
                 return it
             }
         }
-        if (raw.isNotEmpty() && raw[0].isUpperCase()) {
+        if (rawNfc.isNotEmpty() && rawNfc[0].isUpperCase()) {
             val pc = listOfNotNull(support.cards["fr:pos:propn_num"])
+            val short = rawNfc.take(18)
             return UniversalEntry(
                 raw,
                 "",
-                raw.take(18),
+                short,
                 listOf("proper name ($raw)"),
                 raw,
                 "propn",
                 "name",
-                listOf(MorphemePiece(raw, raw.take(18), "propn")),
+                listOf(MorphemePiece(raw, short, "propn")),
                 emptyMap(),
                 emptyMap(),
                 emptyList(),
@@ -1244,15 +1258,16 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         }
 
         val wordIdxs = tokens.mapIndexedNotNull { i, t -> if (t.kind == "word") i else null }
-        val rawJoined = foldFr(WS_RE.replace(text, " "))
         val tokJoined = wordIdxs.joinToString(" ") { foldFr(tokens[it].raw) }
+        val paddedTok = " $tokJoined "
+        val compactTok = " ${tokJoined.replace("' ", "'")} "
         val phrases =
             support.phrases
-                .filter { it.pattern in rawJoined || " ${it.pattern} " in " $tokJoined " }
+                .filter { " ${it.pattern} " in paddedTok || " ${it.pattern} " in compactTok }
                 .map { UniversalPhrase(it.id, it.displayForm, it.meaning, it.explanation) }
 
         val (constructions, regStatus) =
-            detectConstructionsAndRegister(tokens, wordIdxs, rawJoined, tokJoined, regFlags)
+            detectConstructionsAndRegister(tokens, wordIdxs, paddedTok, compactTok, regFlags)
         return UniversalMessage(
             lang = "fr",
             isRtl = false,
@@ -1273,21 +1288,17 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
                 rawPieces += RawPiece("protected", seg, basePos, basePos + seg.length)
                 continue
             }
-            var pos = basePos
             for (m in RAW_CHUNK_RE.findAll(seg)) {
                 val v = m.value
-                val ul = v.length
-                if (v.isBlank()) {
-                    pos += ul
-                    continue
-                }
+                if (v.isBlank()) continue
+                val st = basePos + m.range.first
+                val en = st + v.length
                 when {
-                    PUNCT_RE.matches(v) -> rawPieces += RawPiece("punct", v, pos, pos + ul)
-                    FR_LETTER_RE.containsMatchIn(v) -> rawPieces += splitFrenchToken(v, pos)
-                    v.all(Char::isDigit) -> rawPieces += RawPiece("num_tok", v, pos, pos + ul)
-                    else -> rawPieces += RawPiece("other", v, pos, pos + ul)
+                    PUNCT_RE.matches(v) -> rawPieces += RawPiece("punct", v, st, en)
+                    FR_LETTER_RE.containsMatchIn(v) -> rawPieces += splitFrenchToken(v, st)
+                    v.all { it in '0'..'9' } -> rawPieces += RawPiece("num_tok", v, st, en)
+                    else -> rawPieces += RawPiece("other", v, st, en)
                 }
-                pos += ul
             }
         }
         return rawPieces
@@ -1353,24 +1364,23 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         }
         val cNotes = mutableListOf<String>()
         if (rm != null) cNotes += rm.note
-        val lowV = piece.raw.lowercase(Locale.ROOT).replace('’', '\'')
+        val lowV =
+            Normalizer.normalize(piece.raw, Normalizer.Form.NFC)
+                .lowercase(Locale.ROOT)
+                .replace('’', '\'')
         val liaison = LIAISON_TRIGGERS[lowV]
-        if (liaison != null && nextW.isNotEmpty() && VOWEL_INITIAL_RE.containsMatchIn(nextW)) {
-            val nxtLex = frLex(foldFr(nextW)).firstOrNull()
-            val hAsp =
-                nxtLex != null &&
-                    nxtLex.extraJson.startsWith("{") &&
-                    JSONObject(nxtLex.extraJson).optBoolean("h_asp", false)
-            if (!hAsp) {
-                val lNote =
-                    "Liaison: ${piece.raw}‿$nextW links across the word boundary as $liaison."
-                cNotes += lNote
-                if (prim != null) {
-                    val merged =
-                        if (prim.extraNote.isNotEmpty()) "$lNote ${prim.extraNote}".trim()
-                        else lNote
-                    prim = prim.copy(extraNote = merged)
-                }
+        if (
+            liaison != null &&
+                nextW.isNotEmpty() &&
+                VOWEL_INITIAL_RE.containsMatchIn(nextW) &&
+                !isHAspire(nextW)
+        ) {
+            val lNote = "Liaison: ${piece.raw}‿$nextW links across the word boundary as $liaison."
+            cNotes += lNote
+            if (prim != null) {
+                val merged =
+                    if (prim.extraNote.isNotEmpty()) "$lNote ${prim.extraNote}".trim() else lNote
+                prim = prim.copy(extraNote = merged)
             }
         }
         return UniversalToken(
@@ -1384,18 +1394,26 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
         )
     }
 
+    private fun isHAspire(nextW: String): Boolean {
+        val nextNorm = foldFr(nextW)
+        if (nextNorm in H_ASPIRE_NORMS) return true
+        val nxtLex = frLex(nextNorm).firstOrNull() ?: return false
+        return nxtLex.extraJson.startsWith("{") &&
+            JSONObject(nxtLex.extraJson).optBoolean("h_asp", false)
+    }
+
     private fun detectConstructionsAndRegister(
         tokens: List<UniversalToken>,
         wordIdxs: List<Int>,
-        rawJoined: String,
-        tokJoined: String,
+        paddedTok: String,
+        compactTok: String,
         regFlags: List<UniversalRegisterFlag>,
     ): Pair<List<ClauseBracket>, String> {
         val constrs = mutableListOf<ClauseBracket>()
         detectNegationBrackets(tokens, wordIdxs, constrs)
         detectCompoundPast(tokens, wordIdxs, constrs)
         detectCliticChain(tokens, wordIdxs, constrs)
-        detectSubjunctiveTrigger(tokens, wordIdxs, rawJoined, tokJoined, constrs)
+        detectSubjunctiveTrigger(tokens, wordIdxs, paddedTok, compactTok, constrs)
         val lemsSeen = wordIdxs.mapNotNullTo(HashSet()) { tokens[it].primary?.lemma }
         val hasColloqElision = wordIdxs.any {
             val sub = tokens[it].primary?.subpos
@@ -1592,12 +1610,12 @@ internal class FrGrammarAnalyzer internal constructor(private val support: Gramm
     private fun detectSubjunctiveTrigger(
         tokens: List<UniversalToken>,
         wordIdxs: List<Int>,
-        rawJoined: String,
-        tokJoined: String,
+        paddedTok: String,
+        compactTok: String,
         out: MutableList<ClauseBracket>,
     ) {
         for (trig in support.subjTriggers) {
-            if (trig !in rawJoined && " $trig " !in " $tokJoined ") continue
+            if (" $trig " !in paddedTok && " $trig " !in compactTok) continue
             val subjWi =
                 wordIdxs.firstOrNull { tokens[it].primary?.features?.get("mood") == "subj" } ?: -1
             val surf = if (subjWi >= 0) "$trig … ${tokens[subjWi].raw}" else trig

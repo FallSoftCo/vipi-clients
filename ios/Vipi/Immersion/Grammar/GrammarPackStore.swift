@@ -15,7 +15,7 @@ enum GrammarPackError: Error, Equatable, Sendable {
 }
 
 /// Dedicated UNAUTHENTICATED HTTPS downloader & local verified pack store for Vipi's offline
-/// 8-language grammar packs (`https://voices.mambovipi.app/grammar-v1/`).
+/// 10-language grammar packs (`https://voices.mambovipi.app/grammar-v1/`).
 /// Security: Strictly enforces the signed bundled SHA-256 / byte-length pins from
 /// `data/grammar/grammar-catalog-v1.json` (never trusts remote unauthenticated `catalog-v1.json`)
 /// and refuses all HTTP redirects (`redirectPolicy: .disallow`).
@@ -170,7 +170,7 @@ enum GrammarPackError: Error, Equatable, Sendable {
         }
         let remote = try GrammarCatalogParser.parse(data)
         try Self.verifyMatchesBundledPin(remote: remote, bundled: pinned)
-        return pinned
+        return remote
     }
 
     @discardableResult
@@ -270,11 +270,11 @@ enum GrammarPackError: Error, Equatable, Sendable {
     }
 
     private static func verifyMatchesBundledPin(remote: GrammarCatalog, bundled: GrammarCatalog) throws {
-        guard remote.packs.count == bundled.packs.count else {
+        guard !remote.packs.isEmpty, remote.packs.count <= bundled.packs.count else {
             throw GrammarPackError.checksumMismatch
         }
-        for pinned in bundled.packs {
-            guard let candidate = remote.pack(for: pinned.language),
+        for candidate in remote.packs {
+            guard let pinned = bundled.pack(for: candidate.language),
                 candidate.path == pinned.path,
                 candidate.runtimeData == pinned.runtimeData,
                 candidate.bytes == pinned.bytes,

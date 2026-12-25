@@ -46,10 +46,13 @@ final class PtGrammarAnalyzer {
     }
 
     private static let tokenRegex = try! NSRegularExpression(
-        pattern: #"[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*|[.,!?;:()\[\]"“”«»—–…]+|\s+|."#
+        pattern:
+            #"[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9\p{Mn}]*+(?:-[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9\p{Mn}]*+)*+|[.,!?;:()\[\]"“”«»—–…]+|\s+|."#,
+        options: [.dotMatchesLineSeparators]
     )
     private static let punctRegex = try! NSRegularExpression(pattern: #"^[.,!?;:()\[\]"“”«»—–…]+$"#)
     private static let ptLetterRegex = try! NSRegularExpression(pattern: #"[A-Za-zÀ-ÖØ-öø-ÿ]"#)
+    private static let clauseBreakChars: Set<Character> = [",", ";", ".", "!", "?", ":"]
 
     private static let par1sPres: Set<String> = ["V", "IND", "PRS", "1", "SG"]
     private static let par3sPres: Set<String> = ["V", "IND", "PRS", "3", "SG"]
@@ -600,15 +603,21 @@ final class PtGrammarAnalyzer {
     ) -> (UniversalToken, UniversalRegisterFlag?) {
         let prevW = wOrd > 0 ? rawPieces[wPieceIdxs[wOrd - 1]].raw : ""
         let nextW = (wOrd + 1 < wPieceIdxs.count) ? rawPieces[wPieceIdxs[wOrd + 1]].raw : ""
-        let winStart = max(0, wOrd - 3)
-        let windowBack = Array(wNorms[winStart..<wOrd])
-        let inFutSubj =
-            windowBack.contains { store.futSubjTriggers.contains($0) }
-            || (windowBack.count >= 2
-                && store.futSubjTriggers.contains("\(windowBack[windowBack.count - 2]) \(windowBack.last ?? "")"))
-        let inPersInf = windowBack.contains { Self.persInfTriggers.contains($0) }
+        let clauseBack = clauseBackNorms(
+            rawPieces: rawPieces, wPieceIdxs: wPieceIdxs, wNorms: wNorms, wOrd: wOrd, maxWords: 4
+        )
+        let shortBack = Array(clauseBack.suffix(3))
+        let hasBigramFutSubj =
+            clauseBack.count >= 2
+            && (0..<(clauseBack.count - 1)).contains {
+                store.futSubjTriggers.contains("\(clauseBack[$0]) \(clauseBack[$0 + 1])")
+            }
+        let inFutSubj = shortBack.contains { store.futSubjTriggers.contains($0) } || hasBigramFutSubj
+        let inPersInf = shortBack.contains { Self.persInfTriggers.contains($0) }
         let norm = Self.foldPt(piece.raw)
-        let rm = filterRegisterMarker(norm: norm, lowV: piece.raw.lowercased())
+        let rm = filterRegisterMarker(
+            norm: norm, lowV: piece.raw.precomposedStringWithCanonicalMapping.lowercased()
+        )
         let regFlag = rm.map {
             UniversalRegisterFlag(
                 surface: piece.raw, variety: $0.variety, localForm: $0.localForm,
@@ -805,9 +814,10 @@ final class PtGrammarAnalyzer {
         return Self.posDefaultCard[pos] ?? "pt:pos:noun"
     }
 
-    private func trySplitEnclisisMesoclisis(_ raw: String) -> UniversalEntry? {
-        guard raw.contains("-") else { return nil }
-        let parts = raw.lowercased().split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+    private func trySplitEnclisisMesoclisis(raw: String, rawNfc: String) -> UniversalEntry? {
+        guard rawNfc.contains("-") else { return nil }
+        let parts = rawNfc.lowercased().split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+        guard !parts[0].isEmpty, !Self.startsWithAsciiDigit(parts[0]) else { return nil }
         if parts.count == 3, Self.cliticGloss[parts[1]] != nil, Self.mesoEndings[parts[2]] != nil,
             let meso = tryMesoclisis(raw: raw, parts: parts)
         {
@@ -838,7 +848,7 @@ final class PtGrammarAnalyzer {
         let featVal = endMeta.code == "FUT" ? "fut" : "cond"
         return UniversalEntry(
             surface: raw, reading: "", shortGloss: short,
-            senses: base.map { GrammarTextHelpers.splitPipe($0.senses, limit: 2) } ?? [lem],
+            senses: base.map { Self.nonEmptySenses($0.senses, limit: 2) } ?? [lem],
             lemma: lem, pos: "verb", subpos: "mesoclisis (\(endMeta.label))",
             morphemes: [
                 MorphemePiece(form: vStem, gloss: short, role: "verb_stem"),
@@ -891,7 +901,7 @@ final class PtGrammarAnalyzer {
             + clitics.map { MorphemePiece(form: $0, gloss: Self.cliticGloss[$0] ?? $0, role: "clitic") }
         return UniversalEntry(
             surface: raw, reading: "", shortGloss: short,
-            senses: base.map { GrammarTextHelpers.splitPipe($0.senses, limit: 2) } ?? [lem],
+            senses: base.map { Self.nonEmptySenses($0.senses, limit: 2) } ?? [lem],
             lemma: lem, pos: "verb", subpos: "\(fLbl) + enclitic".trimmingCharacters(in: .whitespaces),
             morphemes: morphs, features: fDict, paradigm: ptParadigm(lem), chars: [],
             extraNote: noteAllo, cards: cards,
@@ -914,24 +924,27 @@ final class PtGrammarAnalyzer {
 
     private func analyzeWord(_ ctx: WordContext) -> UniversalEntry? {
         let raw = ctx.raw
-        let low = raw.lowercased().replacingOccurrences(of: "’", with: "'")
-        let norm = Self.foldPt(raw)
+        let rawNfc = raw.precomposedStringWithCanonicalMapping
+        let low = rawNfc.lowercased().replacingOccurrences(of: "’", with: "'")
+        let norm = Self.foldPt(rawNfc)
         let prevN = Self.foldPt(ctx.prevRaw)
         let nextN = Self.foldPt(ctx.nextRaw)
         let nextIsVerb = looksLikeVerb(ctx.nextRaw)
 
-        if raw.contains("-"), let enc = trySplitEnclisisMesoclisis(raw) { return enc }
+        if rawNfc.contains("-"), let enc = trySplitEnclisisMesoclisis(raw: raw, rawNfc: rawNfc) { return enc }
         if let ncc = analyzeNosContrOrColloq(raw: raw, low: low, prevN: prevN, nextIsVerb: nextIsVerb) { return ncc }
         if let fac = analyzeFutSubjArticleOrClosed(
             raw: raw, low: low, ctx: ctx, prevN: prevN, nextN: nextN, nextIsVerb: nextIsVerb
         ) {
             return fac
         }
-        if !ctx.isSentStart && raw.count >= 2 && (raw.first?.isUppercase ?? false) && raw != raw.uppercased() {
-            return buildMidSentencePropn(raw: raw, norm: norm)
+        if !ctx.isSentStart && rawNfc.count >= 2 && (rawNfc.first?.isUppercase ?? false)
+            && rawNfc != rawNfc.uppercased()
+        {
+            return buildMidSentencePropn(raw: raw, rawNfc: rawNfc, norm: norm)
         }
         return analyzeLexOrInfl(raw: raw, low: low, norm: norm, prevN: prevN, ctx: ctx)
-            ?? analyzeProductiveFallback(raw: raw, low: low, norm: norm)
+            ?? analyzeProductiveFallback(raw: raw, rawNfc: rawNfc, low: low, norm: norm)
     }
 
     private func analyzeNosContrOrColloq(
@@ -1140,13 +1153,13 @@ final class PtGrammarAnalyzer {
         }
     }
 
-    private func buildMidSentencePropn(raw: String, norm: String) -> UniversalEntry {
+    private func buildMidSentencePropn(raw: String, rawNfc: String, norm: String) -> UniversalEntry {
         let b = ptLex(norm).first { $0.pos == "propn" || ($0.surf.first?.isUppercase ?? false) }
         let pc = [store.cards["pt:pos:num_propn"]].compactMap { $0 }
-        let short = String((b?.shortGloss ?? raw).prefix(18))
+        let short = String((b?.shortGloss ?? rawNfc).prefix(18))
         return UniversalEntry(
             surface: raw, reading: "", shortGloss: short,
-            senses: b.map { GrammarTextHelpers.splitPipe($0.senses, limit: 2) } ?? ["proper name (\(raw))"],
+            senses: b.map { Self.nonEmptySenses($0.senses, limit: 2) } ?? ["proper name (\(raw))"],
             lemma: b?.lemma ?? raw, pos: "propn", subpos: "name",
             morphemes: [MorphemePiece(form: raw, gloss: short, role: "propn")],
             features: [:], paradigm: [:], chars: [], extraNote: "", cards: pc,
@@ -1214,7 +1227,7 @@ final class PtGrammarAnalyzer {
         let lemRows = ptLex(Self.foldPt(infl.lemma))
         let base = lemRows.first { $0.pos == infl.pos } ?? lemRows.first
         let short = base?.shortGloss ?? infl.lemma
-        let senses = base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [infl.lemma]
+        let senses = base.map { Self.nonEmptySenses($0.senses, limit: 3) } ?? [infl.lemma]
         let unote = base?.usageNotes ?? ""
         var (fDict, fCards, fLbl) = Self.humanPtFeats(
             infl.features, preferFutSubj: ctx.inFutSubjCtx, preferPersInf: ctx.inPersInfCtx
@@ -1269,7 +1282,7 @@ final class PtGrammarAnalyzer {
         let outPos = (lex.pos == "verb" && (lex.lemma == "ser" || lex.lemma == "estar")) ? "aux" : lex.pos
         return UniversalEntry(
             surface: raw, reading: "", shortGloss: lex.shortGloss,
-            senses: GrammarTextHelpers.splitPipe(lex.senses).filter { !$0.isEmpty },
+            senses: Self.nonEmptySenses(lex.senses, limit: 3),
             lemma: lex.lemma, pos: outPos, subpos: fLbl,
             morphemes: [MorphemePiece(form: raw, gloss: lex.shortGloss, role: lex.pos)],
             features: fDict, paradigm: lex.pos == "verb" ? ptParadigm(lex.lemma) : [:], chars: [],
@@ -1280,14 +1293,16 @@ final class PtGrammarAnalyzer {
         )
     }
 
-    private func analyzeProductiveFallback(raw: String, low: String, norm: String) -> UniversalEntry? {
-        if let md = tryMenteOrDimFallback(raw: raw, low: low, norm: norm) { return md }
+    private func analyzeProductiveFallback(
+        raw: String, rawNfc: String, low: String, norm: String
+    ) -> UniversalEntry? {
+        if let md = tryMenteOrDimFallback(raw: raw, rawNfc: rawNfc, low: low, norm: norm) { return md }
         if norm.count >= 4 && norm.hasSuffix("s"), let pl = tryPluralFallback(raw: raw, low: low, norm: norm) {
             return pl
         }
-        if let first = raw.first, first.isUppercase {
+        if let first = rawNfc.first, first.isUppercase {
             let pc = [store.cards["pt:pos:num_propn"]].compactMap { $0 }
-            let short = String(raw.prefix(18))
+            let short = String(rawNfc.prefix(18))
             return UniversalEntry(
                 surface: raw, reading: "", shortGloss: short, senses: ["proper name (\(raw))"],
                 lemma: raw, pos: "propn", subpos: "name",
@@ -1299,8 +1314,10 @@ final class PtGrammarAnalyzer {
         return nil
     }
 
-    private func tryMenteOrDimFallback(raw: String, low: String, norm: String) -> UniversalEntry? {
-        if norm.count >= 6 && norm.hasSuffix("mente") {
+    private func tryMenteOrDimFallback(
+        raw: String, rawNfc: String, low: String, norm: String
+    ) -> UniversalEntry? {
+        if norm.count >= 6 && norm.hasSuffix("mente") && rawNfc.count > 5 {
             let st = String(norm.dropLast(5))
             let cands = [st, st.hasSuffix("a") ? String(st.dropLast(1)) + "o" : ""]
             for cand in cands where cand.count >= 3 {
@@ -1311,7 +1328,7 @@ final class PtGrammarAnalyzer {
                     senses: ["adverb formed from \(b.lemma) (\(b.shortGloss)) + -mente"],
                     lemma: low, pos: "adv", subpos: "-mente",
                     morphemes: [
-                        MorphemePiece(form: String(raw.dropLast(5)), gloss: b.shortGloss, role: "adj"),
+                        MorphemePiece(form: String(rawNfc.dropLast(5)), gloss: b.shortGloss, role: "adj"),
                         MorphemePiece(form: "mente", gloss: "-ly", role: "suffix")
                     ],
                     features: [:], paradigm: [:], chars: [],
@@ -1358,7 +1375,7 @@ final class PtGrammarAnalyzer {
             let pc = enrichCardsPt([], low: low, lem: b.lemma, pos: b.pos)
             return UniversalEntry(
                 surface: raw, reading: "", shortGloss: b.shortGloss,
-                senses: GrammarTextHelpers.splitPipe(b.senses).filter { !$0.isEmpty },
+                senses: Self.nonEmptySenses(b.senses, limit: 3),
                 lemma: b.lemma, pos: b.pos, subpos: slbl,
                 morphemes: [MorphemePiece(form: raw, gloss: "\(b.shortGloss) (pl.)", role: b.pos)],
                 features: ["num": "pl"], paradigm: [:], chars: [], extraNote: "Plural (\(slbl)) of \(b.lemma).",
@@ -1449,9 +1466,7 @@ final class PtGrammarAnalyzer {
                         startIdx: trigWi, endIdx: wi
                     ))
             } else if p.features["mood"] == "fut_subj" {
-                let trigWi =
-                    (max(0, k - 3)..<k).map { wordIdxs[$0] }
-                    .first { store.futSubjTriggers.contains(Self.foldPt(tokens[$0].raw)) } ?? wi
+                let trigWi = findFutSubjTriggerIndex(tokens: tokens, wordIdxs: wordIdxs, k: k)
                 out.append(
                     ClauseBracket(
                         type: "future_subjunctive", shortLabel: "fut. subj.",
@@ -1463,6 +1478,49 @@ final class PtGrammarAnalyzer {
                     ))
             }
         }
+    }
+
+    private func clauseBackNorms(
+        rawPieces: [RawPiece], wPieceIdxs: [Int], wNorms: [String], wOrd: Int, maxWords: Int
+    ) -> [String] {
+        guard wOrd > 0 else { return [] }
+        var startOrd = wOrd
+        let minOrd = max(0, wOrd - maxWords)
+        for j in stride(from: wOrd - 1, through: minOrd, by: -1) {
+            let hasBreak = ((wPieceIdxs[j] + 1)..<wPieceIdxs[j + 1]).contains { pi in
+                rawPieces[pi].kind == "punct"
+                    && rawPieces[pi].raw.contains { Self.clauseBreakChars.contains($0) }
+            }
+            if hasBreak { break }
+            startOrd = j
+        }
+        return Array(wNorms[startOrd..<wOrd])
+    }
+
+    private func findFutSubjTriggerIndex(tokens: [UniversalToken], wordIdxs: [Int], k: Int) -> Int {
+        let wi = wordIdxs[k]
+        guard k > 0 else { return wi }
+        var clauseStart = k
+        let minK = max(0, k - 4)
+        for j in stride(from: k - 1, through: minK, by: -1) {
+            let hasBreak = ((wordIdxs[j] + 1)..<wordIdxs[j + 1]).contains { ti in
+                tokens[ti].kind == "punct"
+                    && tokens[ti].raw.contains { Self.clauseBreakChars.contains($0) }
+            }
+            if hasBreak { break }
+            clauseStart = j
+        }
+        if clauseStart < k - 1 {
+            for j in clauseStart..<(k - 1) {
+                let bigram = "\(Self.foldPt(tokens[wordIdxs[j]].raw)) \(Self.foldPt(tokens[wordIdxs[j + 1]].raw))"
+                if store.futSubjTriggers.contains(bigram) { return wordIdxs[j] }
+            }
+        }
+        for j in max(clauseStart, k - 3)..<k
+        where store.futSubjTriggers.contains(Self.foldPt(tokens[wordIdxs[j]].raw)) {
+            return wordIdxs[j]
+        }
+        return wi
     }
 
     private func detectPeriphrasticAndSubj(
@@ -1532,5 +1590,14 @@ final class PtGrammarAnalyzer {
 
     private static func isAsciiDigits(_ text: String) -> Bool {
         !text.isEmpty && text.unicodeScalars.allSatisfy { $0.value >= 0x30 && $0.value <= 0x39 }
+    }
+
+    private static func startsWithAsciiDigit(_ text: String) -> Bool {
+        guard let first = text.unicodeScalars.first else { return false }
+        return first.value >= 0x30 && first.value <= 0x39
+    }
+
+    private static func nonEmptySenses(_ raw: String, limit: Int) -> [String] {
+        Array(raw.components(separatedBy: " | ").filter { !$0.isEmpty }.prefix(limit))
     }
 }

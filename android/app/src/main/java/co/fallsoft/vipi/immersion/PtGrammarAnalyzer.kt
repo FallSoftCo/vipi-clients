@@ -6,6 +6,7 @@ import co.fallsoft.vipi.immersion.PtGrammarRules.A_PREP_NEXT
 import co.fallsoft.vipi.immersion.PtGrammarRules.A_PREP_PREV
 import co.fallsoft.vipi.immersion.PtGrammarRules.BR_PROCLISIS_CLITICS
 import co.fallsoft.vipi.immersion.PtGrammarRules.BR_PROCLISIS_PREV
+import co.fallsoft.vipi.immersion.PtGrammarRules.CLAUSE_BREAK_CHARS
 import co.fallsoft.vipi.immersion.PtGrammarRules.CLITIC_GLOSS
 import co.fallsoft.vipi.immersion.PtGrammarRules.CLOSED_LEX_POS
 import co.fallsoft.vipi.immersion.PtGrammarRules.CLOSED_STATIC
@@ -185,9 +186,10 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
         return POS_DEFAULT_CARD[pos] ?: "pt:pos:noun"
     }
 
-    private fun trySplitEnclisisMesoclisis(raw: String): UniversalEntry? {
-        if ('-' !in raw) return null
-        val parts = raw.lowercase(Locale.ROOT).split('-')
+    private fun trySplitEnclisisMesoclisis(raw: String, rawNfc: String): UniversalEntry? {
+        if ('-' !in rawNfc) return null
+        val parts = rawNfc.lowercase(Locale.ROOT).split('-')
+        if (parts[0].isEmpty() || parts[0][0] in '0'..'9') return null
         if (parts.size == 3 && parts[1] in CLITIC_GLOSS && parts[2] in MESO_ENDINGS) {
             tryMesoclisis(raw, parts)?.let {
                 return it
@@ -223,7 +225,7 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
             raw,
             "",
             short,
-            base?.senses?.split(" | ")?.take(2) ?: listOf(lem),
+            base?.senses?.split(" | ")?.filter(String::isNotEmpty)?.take(2) ?: listOf(lem),
             lem,
             "verb",
             "mesoclisis ($endLbl)",
@@ -282,7 +284,7 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
             raw,
             "",
             short,
-            base?.senses?.split(" | ")?.take(2) ?: listOf(lem),
+            base?.senses?.split(" | ")?.filter(String::isNotEmpty)?.take(2) ?: listOf(lem),
             lem,
             "verb",
             "$fLbl + enclitic".trim(),
@@ -315,14 +317,15 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun analyzeWord(ctx: WordContext): UniversalEntry? {
         val raw = ctx.raw
-        val low = raw.lowercase(Locale.ROOT).replace('’', '\'')
-        val norm = foldPt(raw)
+        val rawNfc = Normalizer.normalize(raw, Normalizer.Form.NFC)
+        val low = rawNfc.lowercase(Locale.ROOT).replace('’', '\'')
+        val norm = foldPt(rawNfc)
         val prevN = foldPt(ctx.prevRaw)
         val nextN = foldPt(ctx.nextRaw)
         val nextIsVerb = looksLikeVerb(ctx.nextRaw)
 
-        if ('-' in raw) {
-            trySplitEnclisisMesoclisis(raw)?.let {
+        if ('-' in rawNfc) {
+            trySplitEnclisisMesoclisis(raw, rawNfc)?.let {
                 return it
             }
         }
@@ -334,14 +337,14 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
         }
         if (
             !ctx.isSentStart &&
-                raw.length >= 2 &&
-                raw[0].isUpperCase() &&
-                raw != raw.uppercase(Locale.ROOT)
+                rawNfc.length >= 2 &&
+                rawNfc[0].isUpperCase() &&
+                rawNfc != rawNfc.uppercase(Locale.ROOT)
         ) {
-            return buildMidSentencePropn(raw, norm)
+            return buildMidSentencePropn(raw, rawNfc, norm)
         }
         return analyzeLexOrInfl(raw, low, norm, prevN, ctx)
-            ?: analyzeProductiveFallback(raw, low, norm)
+            ?: analyzeProductiveFallback(raw, rawNfc, low, norm)
     }
 
     private fun analyzeNosContrOrColloq(
@@ -533,7 +536,7 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
             low == "a" &&
                 (prevN in A_PREP_PREV ||
                     nextN in A_PREP_NEXT ||
-                    (nextRaw.isNotEmpty() && nextRaw.all(Char::isDigit)) ||
+                    (nextRaw.isNotEmpty() && nextRaw.all { it in '0'..'9' }) ||
                     nextIsInf)
         ) {
             val cl = listOfNotNull(support.cards["pt:prep:core"])
@@ -645,18 +648,19 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
         }
     }
 
-    private fun buildMidSentencePropn(raw: String, norm: String): UniversalEntry {
+    private fun buildMidSentencePropn(raw: String, rawNfc: String, norm: String): UniversalEntry {
         val b =
             ptLex(norm).firstOrNull {
                 it.pos == "propn" || (it.surf.isNotEmpty() && it.surf[0].isUpperCase())
             }
         val pc = listOfNotNull(support.cards["pt:pos:num_propn"])
-        val short = (b?.shortGloss ?: raw).take(18)
+        val short = (b?.shortGloss ?: rawNfc).take(18)
         return UniversalEntry(
             raw,
             "",
             short,
-            b?.senses?.split(" | ")?.take(2) ?: listOf("proper name ($raw)"),
+            b?.senses?.split(" | ")?.filter(String::isNotEmpty)?.take(2)
+                ?: listOf("proper name ($raw)"),
             b?.lemma ?: raw,
             "propn",
             "name",
@@ -751,7 +755,8 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
         val lemRows = ptLex(foldPt(infl.lemma))
         val base = lemRows.firstOrNull { it.pos == infl.pos } ?: lemRows.firstOrNull()
         val short = base?.shortGloss ?: infl.lemma
-        val senses = base?.senses?.split(" | ")?.take(3) ?: listOf(infl.lemma)
+        val senses =
+            base?.senses?.split(" | ")?.filter(String::isNotEmpty)?.take(3) ?: listOf(infl.lemma)
         val unote = base?.usageNotes.orEmpty()
         var (fDict, fCards, fLbl) = humanPtFeats(infl.features, ctx.inFutSubjCtx, ctx.inPersInfCtx)
         if (
@@ -843,10 +848,11 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun analyzeProductiveFallback(
         raw: String,
+        rawNfc: String,
         low: String,
         norm: String,
     ): UniversalEntry? {
-        tryMenteOrDimFallback(raw, low, norm)?.let {
+        tryMenteOrDimFallback(raw, rawNfc, low, norm)?.let {
             return it
         }
         if (norm.length >= 4 && norm.endsWith("s")) {
@@ -854,17 +860,18 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
                 return it
             }
         }
-        if (raw.isNotEmpty() && raw[0].isUpperCase()) {
+        if (rawNfc.isNotEmpty() && rawNfc[0].isUpperCase()) {
             val pc = listOfNotNull(support.cards["pt:pos:num_propn"])
+            val short = rawNfc.take(18)
             return UniversalEntry(
                 raw,
                 "",
-                raw.take(18),
+                short,
                 listOf("proper name ($raw)"),
                 raw,
                 "propn",
                 "name",
-                listOf(MorphemePiece(raw, raw.take(18), "propn")),
+                listOf(MorphemePiece(raw, short, "propn")),
                 emptyMap(),
                 emptyMap(),
                 emptyList(),
@@ -876,8 +883,13 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
         return null
     }
 
-    private fun tryMenteOrDimFallback(raw: String, low: String, norm: String): UniversalEntry? {
-        if (norm.length >= 6 && norm.endsWith("mente")) {
+    private fun tryMenteOrDimFallback(
+        raw: String,
+        rawNfc: String,
+        low: String,
+        norm: String,
+    ): UniversalEntry? {
+        if (norm.length >= 6 && norm.endsWith("mente") && rawNfc.length > 5) {
             val st = norm.dropLast(5)
             val cands = listOfNotNull(st, if (st.endsWith("a")) st.dropLast(1) + "o" else null)
             for (cand in cands) {
@@ -893,7 +905,7 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
                     "adv",
                     "-mente",
                     listOf(
-                        MorphemePiece(raw.dropLast(5), b.shortGloss, "adj"),
+                        MorphemePiece(rawNfc.dropLast(5), b.shortGloss, "adj"),
                         MorphemePiece("mente", "-ly", "suffix"),
                     ),
                     emptyMap(),
@@ -992,15 +1004,16 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
             val wOrd = pieceToOrd.getValue(pi)
             val prevW = if (wOrd > 0) rawPieces[wPieceIdxs[wOrd - 1]].raw else ""
             val nextW = if (wOrd + 1 < wPieceIdxs.size) rawPieces[wPieceIdxs[wOrd + 1]].raw else ""
-            val windowBack = wNorms.subList(maxOf(0, wOrd - 3), wOrd)
+            val clauseBack = clauseBackNorms(rawPieces, wPieceIdxs, wNorms, wOrd, maxWords = 4)
+            val shortBack = clauseBack.takeLast(3)
             val inFutSubj =
-                windowBack.any { it in support.futSubjTriggers } ||
-                    (windowBack.size >= 2 &&
-                        "${windowBack[windowBack.size - 2]} ${windowBack.last()}" in
-                            support.futSubjTriggers)
-            val inPersInf = windowBack.any { it in PERS_INF_TRIGGERS }
+                shortBack.any { it in support.futSubjTriggers } ||
+                    (0 until clauseBack.size - 1).any {
+                        "${clauseBack[it]} ${clauseBack[it + 1]}" in support.futSubjTriggers
+                    }
+            val inPersInf = shortBack.any { it in PERS_INF_TRIGGERS }
             val norm = foldPt(piece.raw)
-            val lowV = piece.raw.lowercase(Locale.ROOT)
+            val lowV = Normalizer.normalize(piece.raw, Normalizer.Form.NFC).lowercase(Locale.ROOT)
             val rm = filterPtRegisterMarker(norm, lowV)
             if (rm != null) regFlags += rm.copy(surface = piece.raw)
             val prevNonOther = tokens.lastOrNull { it.kind != "other" }
@@ -1059,22 +1072,17 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
                 rawPieces += RawPiece("protected", seg, basePos, basePos + seg.length)
                 continue
             }
-            var pos = basePos
             for (m in TOKEN_RE.findAll(seg)) {
                 val v = m.value
-                val ul = v.length
-                if (v.isBlank()) {
-                    pos += ul
-                    continue
-                }
+                if (v.isBlank()) continue
+                val st = basePos + m.range.first
+                val en = st + v.length
                 when {
-                    PUNCT_RE.matches(v) -> rawPieces += RawPiece("punct", v, pos, pos + ul)
-                    v.all(Char::isDigit) -> rawPieces += RawPiece("num_tok", v, pos, pos + ul)
-                    PT_LETTER_RE.containsMatchIn(v) ->
-                        rawPieces += RawPiece("word", v, pos, pos + ul)
-                    else -> rawPieces += RawPiece("other", v, pos, pos + ul)
+                    PUNCT_RE.matches(v) -> rawPieces += RawPiece("punct", v, st, en)
+                    v.all { it in '0'..'9' } -> rawPieces += RawPiece("num_tok", v, st, en)
+                    PT_LETTER_RE.containsMatchIn(v) -> rawPieces += RawPiece("word", v, st, en)
+                    else -> rawPieces += RawPiece("other", v, st, en)
                 }
-                pos += ul
             }
         }
         return rawPieces
@@ -1231,10 +1239,7 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
                         wi,
                     )
             } else if (p.features["mood"] == "fut_subj") {
-                val trigWi =
-                    (maxOf(0, k - 3) until k)
-                        .map { wordIdxs[it] }
-                        .firstOrNull { foldPt(tokens[it].raw) in support.futSubjTriggers } ?: wi
+                val trigWi = findFutSubjTriggerIndex(tokens, wordIdxs, k)
                 out +=
                     ClauseBracket(
                         "future_subjunctive",
@@ -1248,6 +1253,53 @@ internal class PtGrammarAnalyzer internal constructor(private val support: Gramm
                     )
             }
         }
+    }
+
+    private fun clauseBackNorms(
+        rawPieces: List<RawPiece>,
+        wPieceIdxs: List<Int>,
+        wNorms: List<String>,
+        wOrd: Int,
+        maxWords: Int,
+    ): List<String> {
+        var startOrd = wOrd
+        val minOrd = maxOf(0, wOrd - maxWords)
+        for (j in (wOrd - 1) downTo minOrd) {
+            val hasClauseBreak =
+                ((wPieceIdxs[j] + 1) until wPieceIdxs[j + 1]).any { pi ->
+                    rawPieces[pi].kind == "punct" &&
+                        rawPieces[pi].raw.any { it in CLAUSE_BREAK_CHARS }
+                }
+            if (hasClauseBreak) break
+            startOrd = j
+        }
+        return wNorms.subList(startOrd, wOrd)
+    }
+
+    private fun findFutSubjTriggerIndex(
+        tokens: List<UniversalToken>,
+        wordIdxs: List<Int>,
+        k: Int,
+    ): Int {
+        val wi = wordIdxs[k]
+        var clauseStart = k
+        val minK = maxOf(0, k - 4)
+        for (j in (k - 1) downTo minK) {
+            val hasBreak =
+                ((wordIdxs[j] + 1) until wordIdxs[j + 1]).any { ti ->
+                    tokens[ti].kind == "punct" && tokens[ti].raw.any { it in CLAUSE_BREAK_CHARS }
+                }
+            if (hasBreak) break
+            clauseStart = j
+        }
+        for (j in clauseStart until (k - 1)) {
+            val bigram = "${foldPt(tokens[wordIdxs[j]].raw)} ${foldPt(tokens[wordIdxs[j + 1]].raw)}"
+            if (bigram in support.futSubjTriggers) return wordIdxs[j]
+        }
+        for (j in maxOf(clauseStart, k - 3) until k) {
+            if (foldPt(tokens[wordIdxs[j]].raw) in support.futSubjTriggers) return wordIdxs[j]
+        }
+        return wi
     }
 
     private fun detectPeriphrasticAndSubj(

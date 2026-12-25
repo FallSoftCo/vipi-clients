@@ -49,7 +49,8 @@ final class FrGrammarAnalyzer {
 
     private static let rawChunkRegex = try! NSRegularExpression(
         pattern:
-            #"[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9]+(?:['’\-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9]+)*['’]?|[.,!?;:()\[\]"“”«»—–…]+|\s+|."#
+            #"[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9\p{Mn}]*+(?:['’\-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ0-9\p{Mn}]*+)*+['’]?|[.,!?;:()\[\]"“”«»—–…]+|\s+|."#,
+        options: [.dotMatchesLineSeparators]
     )
     private static let elisionPrefixRegex = try! NSRegularExpression(
         pattern: #"^(jusqu|lorsqu|puisqu|quoiqu|[ldqjncmst])['’](?=[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])"#,
@@ -57,12 +58,12 @@ final class FrGrammarAnalyzer {
     )
     private static let invPronSuffixRegex = try! NSRegularExpression(
         pattern:
-            #"^([A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]{2,})(-t-(?:il|elle|on)|-(?:je|tu|il|ils|elle|elles|on|nous|vous|ce|ci|là|la))$"#,
+            #"^([A-Za-zÀ-ÖØ-öø-ÿŒœÆæ][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ\p{Mn}]+)(-t-(?:il|elle|on)|-(?:je|tu|il|ils|elle|elles|on|nous|vous|ce|ci|là|la\p{Mn}*))$"#,
         options: [.caseInsensitive]
     )
     private static let impEncliticRegex = try! NSRegularExpression(
         pattern:
-            #"^([A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]{2,})(-(?:le|la|les|lui|leur))?(-(?:moi|toi|nous|vous|lui|leur|le|la|les|y|en))$"#,
+            #"^([A-Za-zÀ-ÖØ-öø-ÿŒœÆæ][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ\p{Mn}]+)(-(?:le|la|les|lui|leur))?(-(?:moi|toi|nous|vous|lui|leur|le|la|les|y|en))$"#,
         options: [.caseInsensitive]
     )
     private static let vowelInitialRegex = try! NSRegularExpression(
@@ -71,7 +72,6 @@ final class FrGrammarAnalyzer {
     )
     private static let punctRegex = try! NSRegularExpression(pattern: #"^[.,!?;:()\[\]"“”«»—–…]+$"#)
     private static let frLetterRegex = try! NSRegularExpression(pattern: #"[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]"#)
-    private static let wsRegex = try! NSRegularExpression(pattern: #"\s+"#)
 
     private static let paradigmTargets: [(String, String)] = [
         ("1s_pres", "V;IND;PRS;1;SG"), ("3s_pres", "V;IND;PRS;3;SG"),
@@ -214,6 +214,25 @@ final class FrGrammarAnalyzer {
         "je", "tu", "il", "elle", "on", "ils", "elles", "ne", "n'", "qui"
     ]
     private static let singleCliticTriggers: Set<String> = ["y", "en", "lui", "leur"]
+    private static let hAspireNorms: Set<String> = [
+        "ha", "hache", "haches", "haie", "haies", "haine", "haines", "hair", "hais", "hait",
+        "haissent", "haissez", "haissons", "hall", "halls", "halte", "haltes", "hamac", "hamacs",
+        "hamburger", "hamburgers", "hamster", "hamsters", "hanche", "hanches", "handball",
+        "handicap", "handicape", "handicapes", "handicaps", "hangar", "hangars", "hante", "hanter",
+        "harangue", "harcele", "harcelement", "harceler", "hardi", "hardie", "hardware", "hareng",
+        "harengs", "harem", "harems", "haricot", "haricots", "harpe", "harpes", "hasard", "hasards",
+        "hashtag", "hashtags", "hate", "hater", "hausse", "hausses", "hausser", "haut", "haute",
+        "hautement", "hautes", "hauteur", "hauteurs", "hauts", "havre", "he", "hein", "herisse",
+        "herisser", "herisson", "hernie", "heron", "herons", "heros", "hetre", "hetres", "heu",
+        "heurt", "heurte", "heurter", "heurts", "hibou", "hiboux", "hideuse", "hideux",
+        "hierarchie", "hierarchies", "hippie", "hippies", "hisse", "hisser", "hit", "hits", "hmm",
+        "ho", "hobbies", "hobby", "hobbys", "hockey", "holding", "hollandais", "hollandaise",
+        "hollande", "homard", "homards", "home", "hongrie", "hongrois", "hongroise", "honte",
+        "hontes", "honteuse", "honteux", "hop", "hoquet", "horde", "hordes", "hors", "hot",
+        "hotdog", "hotte", "hottes", "houblon", "houle", "hourra", "housse", "housses", "hublot",
+        "hublots", "huer", "huit", "huitieme", "hurle", "hurlement", "hurler", "husky", "hutte",
+        "huttes", "hyene", "hyenes"
+    ]
     private static let liaisonTriggers: [String: String] = [
         "les": "[lez‿]", "des": "[dez‿]", "ces": "[sez‿]", "mes": "[mez‿]",
         "tes": "[tez‿]", "ses": "[sez‿]", "aux": "[oz‿]", "nous": "[nuz‿]",
@@ -447,12 +466,11 @@ final class FrGrammarAnalyzer {
         }
 
         let wordIdxs = tokens.enumerated().compactMap { $0.element.kind == "word" ? $0.offset : nil }
-        let wsRange = NSRange(location: 0, length: (text as NSString).length)
-        let rawJoined = Self.foldFr(Self.wsRegex.stringByReplacingMatches(in: text, range: wsRange, withTemplate: " "))
         let tokJoined = wordIdxs.map { Self.foldFr(tokens[$0].raw) }.joined(separator: " ")
         let paddedTok = " \(tokJoined) "
+        let compactTok = " \(tokJoined.replacingOccurrences(of: "' ", with: "'")) "
         let phrases = store.phrases
-            .filter { rawJoined.contains($0.patternNorm) || paddedTok.contains(" \($0.patternNorm) ") }
+            .filter { paddedTok.contains(" \($0.patternNorm) ") || compactTok.contains(" \($0.patternNorm) ") }
             .map {
                 UniversalPhrase(
                     phraseId: $0.phraseId, displayForm: $0.displayForm,
@@ -460,8 +478,8 @@ final class FrGrammarAnalyzer {
                 )
             }
         let (constructions, regStatus) = detectConstructionsAndRegister(
-            tokens: tokens, wordIdxs: wordIdxs, rawJoined: rawJoined,
-            paddedTok: paddedTok, regFlags: regFlags
+            tokens: tokens, wordIdxs: wordIdxs, paddedTok: paddedTok,
+            compactTok: compactTok, regFlags: regFlags
         )
         return UniversalMessage(
             lang: "fr", isRtl: false, input: text, registerStatus: regStatus,
@@ -557,27 +575,37 @@ final class FrGrammarAnalyzer {
     }
 
     private func splitFrenchToken(_ chunk: String, startUtf16: Int) -> [RawPiece] {
-        let normC = Self.foldFr(chunk)
-        let ns = chunk as NSString
-        let totalU16 = ns.length
-        if Self.keepWholeApos.contains(normC) || Self.keepHyphenCompounds.contains(normC) {
-            return [RawPiece(kind: "word", raw: chunk, startUtf16: startUtf16, endUtf16: startUtf16 + totalU16)]
+        var out: [RawPiece] = []
+        var rem = chunk
+        var curStart = startUtf16
+        while !rem.isEmpty {
+            let normC = Self.foldFr(rem)
+            let ns = rem as NSString
+            let totalU16 = ns.length
+            if Self.keepWholeApos.contains(normC) || Self.keepHyphenCompounds.contains(normC) {
+                out.append(RawPiece(kind: "word", raw: rem, startUtf16: curStart, endUtf16: curStart + totalU16))
+                return out
+            }
+            if let mEl = Self.elisionPrefixRegex.firstMatch(in: rem, range: NSRange(location: 0, length: totalU16)),
+                mEl.range.location == 0 && NSMaxRange(mEl.range) < totalU16
+            {
+                let splitEnd = NSMaxRange(mEl.range)
+                let pref = ns.substring(with: NSRange(location: 0, length: splitEnd))
+                out.append(RawPiece(kind: "word", raw: pref, startUtf16: curStart, endUtf16: curStart + splitEnd))
+                curStart += splitEnd
+                rem = ns.substring(from: splitEnd)
+                continue
+            }
+            if rem.contains("-"), !Self.startsWithAsciiDigit(rem),
+                let pieces = splitHyphenatedVerb(rem, normC: normC, startUtf16: curStart)
+            {
+                out.append(contentsOf: pieces)
+                return out
+            }
+            out.append(RawPiece(kind: "word", raw: rem, startUtf16: curStart, endUtf16: curStart + totalU16))
+            return out
         }
-        if let mEl = Self.elisionPrefixRegex.firstMatch(in: chunk, range: NSRange(location: 0, length: totalU16)),
-            mEl.range.location == 0 && NSMaxRange(mEl.range) < totalU16
-        {
-            let splitEnd = NSMaxRange(mEl.range)
-            let pref = ns.substring(with: NSRange(location: 0, length: splitEnd))
-            let rest = ns.substring(from: splitEnd)
-            return [RawPiece(kind: "word", raw: pref, startUtf16: startUtf16, endUtf16: startUtf16 + splitEnd)]
-                + splitFrenchToken(rest, startUtf16: startUtf16 + splitEnd)
-        }
-        if chunk.contains("-"), let first = chunk.first, !first.isNumber,
-            let pieces = splitHyphenatedVerb(chunk, normC: normC, startUtf16: startUtf16)
-        {
-            return pieces
-        }
-        return [RawPiece(kind: "word", raw: chunk, startUtf16: startUtf16, endUtf16: startUtf16 + totalU16)]
+        return out
     }
 
     private func splitHyphenatedVerb(_ chunk: String, normC: String, startUtf16: Int) -> [RawPiece]? {
@@ -657,21 +685,18 @@ final class FrGrammarAnalyzer {
             )
         }
         var cNotes = rm.map { [$0.note] } ?? []
-        let lowV = piece.raw.lowercased().replacingOccurrences(of: "’", with: "'")
+        let lowV = piece.raw.precomposedStringWithCanonicalMapping.lowercased()
+            .replacingOccurrences(of: "’", with: "'")
         if let liaison = Self.liaisonTriggers[lowV], !nextW.isEmpty,
-            Self.containsMatch(nextW, regex: Self.vowelInitialRegex)
+            Self.containsMatch(nextW, regex: Self.vowelInitialRegex), !isHAspire(nextW)
         {
-            let nxtLex = frLex(Self.foldFr(nextW)).first
-            let hAsp = nxtLex.map { (GrammarTextHelpers.jsonDict($0.extraJson)["h_asp"] as? Bool) == true } ?? false
-            if !hAsp {
-                let lNote = "Liaison: \(piece.raw)‿\(nextW) links across the word boundary as \(liaison)."
-                cNotes.append(lNote)
-                if let existing = prim {
-                    let merged =
-                        existing.extraNote.isEmpty
-                        ? lNote : "\(lNote) \(existing.extraNote)".trimmingCharacters(in: .whitespaces)
-                    prim = Self.withExtraNote(existing, extraNote: merged)
-                }
+            let lNote = "Liaison: \(piece.raw)‿\(nextW) links across the word boundary as \(liaison)."
+            cNotes.append(lNote)
+            if let existing = prim {
+                let merged =
+                    existing.extraNote.isEmpty
+                    ? lNote : "\(lNote) \(existing.extraNote)".trimmingCharacters(in: .whitespaces)
+                prim = Self.withExtraNote(existing, extraNote: merged)
             }
         }
         return UniversalToken(
@@ -739,9 +764,17 @@ final class FrGrammarAnalyzer {
         return nil
     }
 
+    private func isHAspire(_ nextW: String) -> Bool {
+        let nextNorm = Self.foldFr(nextW)
+        if Self.hAspireNorms.contains(nextNorm) { return true }
+        guard let nxtLex = frLex(nextNorm).first else { return false }
+        return (GrammarTextHelpers.jsonDict(nxtLex.extraJson)["h_asp"] as? Bool) == true
+    }
+
     private func analyzeWord(raw: String, prevRaw: String, nextRaw: String) -> UniversalEntry? {
-        let low = raw.lowercased().replacingOccurrences(of: "’", with: "'")
-        let norm = Self.foldFr(raw)
+        let rawNfc = raw.precomposedStringWithCanonicalMapping
+        let low = rawNfc.lowercased().replacingOccurrences(of: "’", with: "'")
+        let norm = Self.foldFr(rawNfc)
         let prevN = Self.foldFr(prevRaw)
         let nextN = Self.foldFr(nextRaw)
         let nextIsVerb = looksLikeVerb(nextRaw)
@@ -762,7 +795,7 @@ final class FrGrammarAnalyzer {
             return closed
         }
         return analyzeLexOrInfl(raw: raw, low: low, norm: norm, prevN: prevN)
-            ?? analyzeProductiveFallback(raw: raw, low: low, norm: norm)
+            ?? analyzeProductiveFallback(raw: raw, rawNfc: rawNfc, low: low, norm: norm)
     }
 
     private func buildInvertedTail(raw: String, low: String) -> UniversalEntry {
@@ -1279,7 +1312,7 @@ final class FrGrammarAnalyzer {
         let lemRows = frLex(Self.foldFr(infl.lemma))
         let base = lemRows.first { $0.pos == infl.pos } ?? lemRows.first
         let short = base?.shortGloss ?? infl.lemma
-        let senses = base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [infl.lemma]
+        let senses = base.map { Self.nonEmptySenses($0.senses, limit: 3) } ?? [infl.lemma]
         let ipa =
             if let b = base, infl.surf.lowercased() == b.surf.lowercased() {
                 b.reading
@@ -1320,7 +1353,7 @@ final class FrGrammarAnalyzer {
         let cards = enrichCardsFr(initCards, norm: norm, lem: lex.lemma, pos: lex.pos)
         return UniversalEntry(
             surface: raw, reading: lex.reading, shortGloss: lex.shortGloss,
-            senses: GrammarTextHelpers.splitPipe(lex.senses).filter { !$0.isEmpty },
+            senses: Self.nonEmptySenses(lex.senses, limit: 3),
             lemma: lex.lemma, pos: lex.pos, subpos: fLbl,
             morphemes: [MorphemePiece(form: raw, gloss: lex.shortGloss, role: lex.pos)],
             features: fDict, paradigm: lex.pos == "verb" ? frParadigm(lex.lemma) : [:], chars: [],
@@ -1331,8 +1364,10 @@ final class FrGrammarAnalyzer {
         )
     }
 
-    private func analyzeProductiveFallback(raw: String, low: String, norm: String) -> UniversalEntry? {
-        if norm.count >= 6 && norm.hasSuffix("ment") {
+    private func analyzeProductiveFallback(
+        raw: String, rawNfc: String, low: String, norm: String
+    ) -> UniversalEntry? {
+        if norm.count >= 6 && norm.hasSuffix("ment") && rawNfc.count > 4 {
             let cands = [String(norm.dropLast(4)), norm.hasSuffix("ement") ? String(norm.dropLast(5)) : ""]
             for adjCand in cands where adjCand.count >= 3 {
                 guard let b = frLex(adjCand).first(where: { $0.pos == "adj" }) else { continue }
@@ -1342,7 +1377,7 @@ final class FrGrammarAnalyzer {
                     senses: ["manner adverb formed from \(b.lemma) (\(b.shortGloss)) + -ment"],
                     lemma: low, pos: "adv", subpos: "-ment",
                     morphemes: [
-                        MorphemePiece(form: String(raw.dropLast(4)), gloss: b.shortGloss, role: "adj"),
+                        MorphemePiece(form: String(rawNfc.dropLast(4)), gloss: b.shortGloss, role: "adj"),
                         MorphemePiece(form: "ment", gloss: "-ly", role: "suffix")
                     ],
                     features: [:], paradigm: [:], chars: [],
@@ -1352,9 +1387,9 @@ final class FrGrammarAnalyzer {
             }
         }
         if norm.count >= 4, let pl = tryPluralOrFemFallback(raw: raw, norm: norm) { return pl }
-        if let first = raw.first, first.isUppercase {
+        if let first = rawNfc.first, first.isUppercase {
             let pc = [store.cards["fr:pos:propn_num"]].compactMap { $0 }
-            let short = String(raw.prefix(18))
+            let short = String(rawNfc.prefix(18))
             return UniversalEntry(
                 surface: raw, reading: "", shortGloss: short, senses: ["proper name (\(raw))"],
                 lemma: raw, pos: "propn", subpos: "name",
@@ -1384,7 +1419,7 @@ final class FrGrammarAnalyzer {
             let pc = enrichCardsFr([], norm: norm, lem: b.lemma, pos: b.pos)
             return UniversalEntry(
                 surface: raw, reading: "", shortGloss: b.shortGloss,
-                senses: GrammarTextHelpers.splitPipe(b.senses).filter { !$0.isEmpty },
+                senses: Self.nonEmptySenses(b.senses, limit: 3),
                 lemma: b.lemma, pos: b.pos, subpos: slbl,
                 morphemes: [MorphemePiece(form: raw, gloss: "\(b.shortGloss) (\(slbl))", role: b.pos)],
                 features: fd, paradigm: [:], chars: [], extraNote: "Inflected form (\(slbl)) of \(b.lemma).",
@@ -1399,7 +1434,7 @@ final class FrGrammarAnalyzer {
     }
 
     private func detectConstructionsAndRegister(
-        tokens: [UniversalToken], wordIdxs: [Int], rawJoined: String, paddedTok: String,
+        tokens: [UniversalToken], wordIdxs: [Int], paddedTok: String, compactTok: String,
         regFlags: [UniversalRegisterFlag]
     ) -> ([ClauseBracket], String) {
         var constrs: [ClauseBracket] = []
@@ -1407,7 +1442,7 @@ final class FrGrammarAnalyzer {
         detectCompoundPast(tokens: tokens, wordIdxs: wordIdxs, into: &constrs)
         detectCliticChain(tokens: tokens, wordIdxs: wordIdxs, into: &constrs)
         detectSubjunctiveTrigger(
-            tokens: tokens, wordIdxs: wordIdxs, rawJoined: rawJoined, paddedTok: paddedTok, into: &constrs
+            tokens: tokens, wordIdxs: wordIdxs, paddedTok: paddedTok, compactTok: compactTok, into: &constrs
         )
         let lemsSeen = Set(wordIdxs.compactMap { tokens[$0].primary?.lemma })
         let hasColloqElision = wordIdxs.contains {
@@ -1579,10 +1614,11 @@ final class FrGrammarAnalyzer {
     }
 
     private func detectSubjunctiveTrigger(
-        tokens: [UniversalToken], wordIdxs: [Int], rawJoined: String, paddedTok: String,
+        tokens: [UniversalToken], wordIdxs: [Int], paddedTok: String, compactTok: String,
         into out: inout [ClauseBracket]
     ) {
-        for trig in store.subjTriggers where rawJoined.contains(trig) || paddedTok.contains(" \(trig) ") {
+        for trig in store.subjTriggers
+        where paddedTok.contains(" \(trig) ") || compactTok.contains(" \(trig) ") {
             let subjWi = wordIdxs.first { tokens[$0].primary?.features["mood"] == "subj" } ?? -1
             let surf = subjWi >= 0 ? "\(trig) … \(tokens[subjWi].raw)" : trig
             let tail = subjWi >= 0 ? " on “\(tokens[subjWi].raw)”." : "."
@@ -1604,6 +1640,15 @@ final class FrGrammarAnalyzer {
 
     private static func isAsciiDigits(_ text: String) -> Bool {
         !text.isEmpty && text.unicodeScalars.allSatisfy { $0.value >= 0x30 && $0.value <= 0x39 }
+    }
+
+    private static func startsWithAsciiDigit(_ text: String) -> Bool {
+        guard let first = text.unicodeScalars.first else { return false }
+        return first.value >= 0x30 && first.value <= 0x39
+    }
+
+    private static func nonEmptySenses(_ raw: String, limit: Int) -> [String] {
+        Array(raw.components(separatedBy: " | ").filter { !$0.isEmpty }.prefix(limit))
     }
 
     private static func withExtraNote(_ entry: UniversalEntry, extraNote: String) -> UniversalEntry {

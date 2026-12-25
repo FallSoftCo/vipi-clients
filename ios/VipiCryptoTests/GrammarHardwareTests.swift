@@ -251,8 +251,16 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
     func testLiveBunnyCdnDownloadExplainAndErasureForJapaneseAndArabic() async throws {
         let store = GrammarPackStore(storageRoot: tempRoot)
         XCTAssertEqual(store.redirectPolicy, .disallow)
+        let bundled = try XCTUnwrap(GrammarPackStore.loadBundledCatalog())
+        XCTAssertEqual(bundled.packCount, 10)
         let catalog = try await store.fetchCatalog(allowCellular: true)
-        XCTAssertEqual(catalog.packCount, 10)
+        XCTAssertTrue(
+            catalog.packCount == 8 || catalog.packCount == 10,
+            "Expected 8 (pre-fr/pt CDN upload) or 10 live CDN packs, got \(catalog.packCount)"
+        )
+        XCTAssertTrue(
+            Set(catalog.packs.map(\.language)).isSubset(of: Set(bundled.packs.map(\.language)))
+        )
 
         // 1. Live Japanese pack download + explain() + 8-language cross_lang check
         let jaURL = try await store.ensurePackInstalled("ja", allowCellular: true)
@@ -465,6 +473,45 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertFalse(loadedAfter, "removePack MUST close GrammarEngine.shared SQLite handle before unlinking")
         XCTAssertFalse(store.isInstalled("ja"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: installedJa.path))
+
+        // 4. Pre-upload subset remote catalog (8 packs without fr/pt) validates cleanly against 10-pack bundled pin,
+        //    while tapping ensurePackInstalled("fr") before CDN upload fails cleanly with HTTP 404 & zero partial files.
+        let subsetPacks = pinnedPacks.filter { $0.language != "fr" && $0.language != "pt" }
+        XCTAssertEqual(subsetPacks.count, 8)
+        let subsetRemoteCatalog = GrammarCatalog(
+            schema: pinnedCatalog.schema,
+            generatedAt: pinnedCatalog.generatedAt,
+            packCount: subsetPacks.count,
+            totalGzipBytes: subsetPacks.reduce(0) { $0 + $1.gzipBytes },
+            totalRawBytes: subsetPacks.reduce(0) { $0 + $1.bytes },
+            packs: subsetPacks
+        )
+        server.setRoute(
+            "/grammar-v1/catalog-v1.json",
+            contentType: "application/json",
+            body: try JSONEncoder().encode(subsetRemoteCatalog)
+        )
+        let verifiedSubset = try await store.fetchCatalog(allowCellular: true)
+        XCTAssertEqual(verifiedSubset.packCount, 8)
+
+        do {
+            _ = try await store.ensurePackInstalled("fr", allowCellular: true)
+            XCTFail("Expected HTTP 404 for pre-upload fr pack")
+        } catch let err as GrammarPackError {
+            XCTAssertEqual(err, .httpStatus(404))
+        }
+        XCTAssertFalse(store.isInstalled("fr"))
+        if case .failed = store.state(for: "fr") {
+            // Expected user-facing failure state
+        } else {
+            XCTFail("Expected .failed state after HTTP 404, got \(store.state(for: "fr"))")
+        }
+        let leftoverEntries =
+            (try? FileManager.default.contentsOfDirectory(atPath: storeRoot.path)) ?? []
+        XCTAssertTrue(
+            leftoverEntries.allSatisfy { !$0.hasPrefix(".staging-") },
+            "Expected zero leftover staging directories, got \(leftoverEntries)"
+        )
     }
 
     // MARK: - P1-7 / P1-8 / P2-3 / P2-4 / P2-5: UTF-16 Offsets, RTL FlowLayout, Markdown, Language & Gzip

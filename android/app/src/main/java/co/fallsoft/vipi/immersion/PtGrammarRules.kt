@@ -29,9 +29,13 @@ internal object PtGrammarRules {
     )
 
     val TOKEN_RE =
-        Regex("""[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*|[.,!?;:()\[\]"“”«»—–…]+|\s+|.""")
+        Regex(
+            """[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9\p{Mn}]*+(?:-[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9\p{Mn}]*+)*+|[.,!?;:()\[\]"“”«»—–…]+|\s+|.""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
     val PUNCT_RE = Regex("""^[.,!?;:()\[\]"“”«»—–…]+$""")
     val PT_LETTER_RE = Regex("""[A-Za-zÀ-ÖØ-öø-ÿ]""")
+    val CLAUSE_BREAK_CHARS = setOf(',', ';', '.', '!', '?', ':')
 
     val PAR_1S_PRES = listOf("V", "IND", "PRS", "1", "SG")
     val PAR_3S_PRES = listOf("V", "IND", "PRS", "3", "SG")

@@ -329,7 +329,8 @@ final class KoGrammarAnalyzer {
             morphemes: [MorphemePiece(form: raw, gloss: lbl.isEmpty ? g : "\(g) (\(lbl))", role: posOut)],
             features: fd, paradigm: paradigm, chars: koHanja(base?.extraJson), extraNote: note, cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: posOut, cards: cl, concepts: store.concepts, extra: ["ko:eomi_ending", "ko:speech_levels"])
+                pos: posOut, cards: cl, concepts: store.concepts, extra: ["ko:eomi_ending", "ko:speech_levels"]),
+            wiktUsageNotes: base?.usageNotes ?? "", wiktEtymology: base?.etymo ?? ""
         )
     }
 
@@ -489,7 +490,8 @@ final class KoGrammarAnalyzer {
                 cards: cl,
                 conceptIds: GrammarTextHelpers.collectConcepts(
                     pos: base.pos, cards: cl, concepts: store.concepts,
-                    extra: ["core:postposition", "ko:batchim_allomorph"])
+                    extra: ["core:postposition", "ko:batchim_allomorph"]),
+                wiktUsageNotes: base.usageNotes, wiktEtymology: base.etymo
             )
         }
         return nil

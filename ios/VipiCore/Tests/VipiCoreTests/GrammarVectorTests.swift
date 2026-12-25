@@ -422,6 +422,146 @@ final class GrammarVectorTests: XCTestCase {
             ptMsg.tokens.first { $0.raw == "livro" }?.primary?.extraNote,
             "From Latin liber."
         )
+
+        // Adversarial regression checks:
+        // 1. French static h-aspiré (without extra_json h_asp), phrase/subjunctive word boundaries,
+        //    NFD combining marks + emoji + U+2028 UTF-16 offsets, and 10k-char chained elisions.
+        let seedFrExtraSQL = """
+            INSERT INTO chat_phrases VALUES ('fr:phr:ca_va','ca va','Ça va ?','How is it going?','Greeting');
+            INSERT INTO chat_phrases VALUES ('fr:phr:sil_vous_plait','s''il vous plait','s’il vous plaît','please','Polite');
+            INSERT INTO chat_phrases VALUES ('fr:phr:cest_parti','c''est parti','c’est parti !','here we go','Idiom');
+            INSERT INTO morph_rules VALUES ('subj_trigger','bien que','','',1);
+            INSERT INTO lexicon VALUES ('héros','heros','/e.ʁo/','noun','m','héros','hero','hero','','','','{}',12,0,'');
+            INSERT INTO lexicon VALUES ('héroïne','heroine','','noun','f','héroïne','heroine','heroine','','','','{}',14,0,'');
+            INSERT INTO lexicon VALUES ('lent','lent','','adj','m','lent','slow','slow','','','','{}',25,0,'');
+            """
+        XCTAssertEqual(sqlite3_exec(db, seedFrExtraSQL, nil, nil, nil), SQLITE_OK)
+        await engine.closePack("fr")
+
+        let frHeroMsg = try await engine.explain(
+            text: "les héros et les héroïnes", language: "fr", databaseURL: frDB
+        )
+        let heroLes = frHeroMsg.tokens.filter { $0.raw == "les" }
+        XCTAssertEqual(heroLes.count, 2)
+        XCTAssertFalse(heroLes[0].chatNotes.contains { $0.contains("Liaison:") })
+        XCTAssertTrue(heroLes[1].chatNotes.contains { $0.contains("Liaison:") })
+
+        let frNoFalsePhrase = try await engine.explain(text: "Ça vaut dix euros.", language: "fr")
+        XCTAssertTrue(frNoFalsePhrase.phrases.isEmpty)
+        let frElidedPhrases = try await engine.explain(text: "S'il vous plaît, c'est parti !", language: "fr")
+        XCTAssertEqual(frElidedPhrases.phrases.map(\.phraseId), ["fr:phr:sil_vous_plait", "fr:phr:cest_parti"])
+        let frNoFalseSubj = try await engine.explain(text: "Combien que tu veux", language: "fr")
+        XCTAssertFalse(frNoFalseSubj.constructions.contains { $0.type == "subjunctive_trigger" })
+
+        let nfdFrText = "😀 A\u{0300} l'e\u{0301}cole\u{2028}lenteme\u{0301}nt ٢ - -- ' ''"
+        let nfdFrNS = nfdFrText as NSString
+        let nfdFrMsg = try await engine.explain(text: nfdFrText, language: "fr")
+        for tok in nfdFrMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(nfdFrNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "A\u{0300}" }?.primary?.lemma, "à")
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "e\u{0301}cole" }?.primary?.lemma, "école")
+        XCTAssertEqual(
+            nfdFrMsg.tokens.first { $0.raw == "lenteme\u{0301}nt" }?.primary?.morphemes.first?.form,
+            "lente"
+        )
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "٢" }?.kind, "other")
+
+        let tenKElision = String(repeating: "l'", count: 5_000) + "ami"
+        let tenKMsg = try await engine.explain(text: tenKElision, language: "fr")
+        XCTAssertEqual(tenKMsg.tokens.count, 5_001)
+        XCTAssertEqual(tenKMsg.tokens.last?.primary?.lemma, "ami")
+
+        // 2. Portuguese multi-word fut_subj_trigger ("assim que") across subject pronoun + NFD crase/enclisis
+        let seedPtExtraSQL = """
+            INSERT INTO morph_rules VALUES ('fut_subj_trigger','assim que','','',3);
+            INSERT INTO lexicon VALUES ('chegar','chegar','','verb','','chegar','arrive','arrive','','','','{}',12,0,'');
+            INSERT INTO lexicon VALUES ('avisar','avisar','','verb','','avisar','notify','notify','','','','{}',18,0,'');
+            INSERT INTO lexicon VALUES ('estação','estacao','','noun','f','estação','station','station','','','','{}',22,0,'');
+            INSERT INTO inflections VALUES ('chegar','chegar','chegar','verb','V;NFIN');
+            INSERT INTO inflections VALUES ('chegar','chegar','chegar','verb','V;SBJV;FUT;3;SG');
+            INSERT INTO inflections VALUES ('avise','avise','avisar','verb','V;SBJV;PRS;3;SG');
+            """
+        XCTAssertEqual(sqlite3_exec(ptHandle, seedPtExtraSQL, nil, nil, nil), SQLITE_OK)
+        await engine.closePack("pt")
+
+        let ptFutText = "Assim que voce\u{0302} chegar, avise."
+        let ptFutNS = ptFutText as NSString
+        let ptFutMsg = try await engine.explain(text: ptFutText, language: "pt", databaseURL: ptDB)
+        for tok in ptFutMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(ptFutNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(ptFutMsg.tokens.first { $0.raw == "chegar" }?.primary?.features["mood"], "fut_subj")
+        XCTAssertEqual(ptFutMsg.tokens.first { $0.raw == "avise" }?.primary?.features["mood"], "subj")
+        XCTAssertEqual(ptFutMsg.constructions.map(\.type), ["future_subjunctive"])
+        XCTAssertEqual(ptFutMsg.constructions.first?.surface, "Assim … chegar")
+
+        let nfdPtText = "😀 a\u{0300} estac\u{0327}a\u{0303}o\u{2028}faze\u{0302}-lo 1-o ٢"
+        let nfdPtNS = nfdPtText as NSString
+        let nfdPtMsg = try await engine.explain(text: nfdPtText, language: "pt")
+        for tok in nfdPtMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(nfdPtNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "a\u{0300}" }?.primary?.lemma, "a + a")
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "estac\u{0327}a\u{0303}o" }?.primary?.lemma, "estação")
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "faze\u{0302}-lo" }?.primary?.lemma, "fazer")
+        XCTAssertNil(nfdPtMsg.tokens.first { $0.raw == "1-o" }?.primary?.features["clitic"])
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "٢" }?.kind, "other")
+        let tenKHyphen = String(repeating: "a-", count: 5_000) + "livro"
+        let tenKPtMsg = try await engine.explain(text: tenKHyphen, language: "pt")
+        XCTAssertEqual(tenKPtMsg.tokens.count, 1)
+
+        // 3. Legacy v6 SQLite schema without usage_notes column loads cleanly without SQL prepare failure
+        let legacyDB = dir.appendingPathComponent("legacy-de.sqlite")
+        var legHandle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(legacyDB.path, &legHandle), SQLITE_OK)
+        defer { if let legHandle { sqlite3_close(legHandle) } }
+        let legacySQL = """
+            CREATE TABLE concepts (
+                concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT,
+                level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT
+            );
+            CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT);
+            CREATE TABLE concept_cross_lang (
+                concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT
+            );
+            CREATE TABLE grammar_cards (
+                card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT,
+                title TEXT, explanation TEXT, example TEXT
+            );
+            CREATE TABLE chat_phrases (
+                phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT
+            );
+            CREATE TABLE register_markers (
+                marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT
+            );
+            CREATE TABLE morph_rules (
+                kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER
+            );
+            CREATE TABLE lexicon (
+                surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT,
+                lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT,
+                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER
+            );
+            CREATE TABLE inflections (
+                surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT
+            );
+            CREATE TABLE char_info (
+                ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT,
+                radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT
+            );
+            INSERT INTO lexicon VALUES (
+                'Haus','haus','','noun','n','Haus','house','house',
+                'From Proto-Germanic husa.','','','{}',10
+            );
+            """
+        XCTAssertEqual(sqlite3_exec(legHandle, legacySQL, nil, nil, nil), SQLITE_OK)
+        let legMsg = try await engine.explain(text: "Haus", language: "de", databaseURL: legacyDB)
+        XCTAssertEqual(legMsg.tokens.first?.primary?.shortGloss, "house")
+        XCTAssertEqual(legMsg.tokens.first?.primary?.extraNote, "From Proto-Germanic husa.")
         await engine.closeAll()
     }
 

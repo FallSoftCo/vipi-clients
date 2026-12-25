@@ -457,6 +457,8 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
             note,
             cl,
             support.collectConcepts(posOut, cl, listOf("ko:eomi_ending", "ko:speech_levels")),
+            wiktUsageNotes = base?.usageNotes.orEmpty(),
+            wiktEtymology = base?.etymo.orEmpty(),
         )
     }
 
@@ -625,6 +627,8 @@ internal class KoGrammarAnalyzer internal constructor(private val support: Gramm
                     cl,
                     listOf("core:postposition", "ko:batchim_allomorph"),
                 ),
+                wiktUsageNotes = base.usageNotes,
+                wiktEtymology = base.etymo,
             )
         }
         return null

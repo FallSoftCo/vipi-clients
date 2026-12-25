@@ -470,15 +470,22 @@ enum VipiErrorCopy {
         return failure.status == 409 && failure.code == "purchase_sync_conflict"
     }
 
+    private static let authoritativeBillingRejectionCodes: Set<String> = [
+        "purchase_invalid",
+        "purchase_reference_corrupt",
+        "purchase_account_mismatch",
+        "purchase_environment_mismatch",
+        "entitlement_revoked",
+        "full_account_required",
+        "account_unavailable",
+        "purchases_unavailable"
+    ]
+
     static func isHardBillingPurchaseRejection(_ error: Error) -> Bool {
         guard let failure = error as? ServiceFailure else { return false }
-        return [400, 403, 409].contains(failure.status)
-            && [
-                "purchase_account_mismatch",
-                "purchase_environment_mismatch",
-                "purchase_invalid",
-                "account_unavailable",
-                "full_account_required"
-            ].contains(failure.code)
+        if authoritativeBillingRejectionCodes.contains(failure.code) {
+            return true
+        }
+        return failure.status == 400 || failure.status == 422
     }
 }

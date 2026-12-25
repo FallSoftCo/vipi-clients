@@ -254,6 +254,7 @@ final class GrammarV2PackStore {
     let koParticles: [(surface: String, gloss: String, cardId: String)]
     let jaParticles: Set<String>
     let sepPrefixes: Set<String>
+    private let hasUsageNotesColumn: Bool
 
     private let lexCache = GrammarLRUCache<String, [GrammarLexRow]>(capacity: 1024)
     private let inflCache = GrammarLRUCache<String, [GrammarInflRow]>(capacity: 1024)
@@ -387,12 +388,22 @@ final class GrammarV2PackStore {
         self.futSubjTriggers = loadedFutSubj
         self.koParticles = loadedKoParts
         self.sepPrefixes = loadedSepPrefixes
+        var lexCols = Set<String>()
+        db.forEachRow("PRAGMA table_info(lexicon)") { stmt in
+            if sqlite3_column_count(stmt) > 1 {
+                lexCols.insert(GrammarSQLiteConnection.columnText(stmt, 1))
+            }
+        }
+        self.hasUsageNotesColumn = lexCols.isEmpty || lexCols.contains("usage_notes")
     }
 
     func queryLex(_ sql: String, bindings: [String], cacheKey: String) -> [GrammarLexRow] {
         lexCache.getOrLoad(cacheKey) {
+            let effectiveSQL =
+                hasUsageNotesColumn
+                ? sql : sql.replacingOccurrences(of: ", usage_notes", with: ", '' AS usage_notes")
             var out: [GrammarLexRow] = []
-            db.forEachRow(sql, bindings: bindings) { stmt in
+            db.forEachRow(effectiveSQL, bindings: bindings) { stmt in
                 out.append(
                     GrammarLexRow(
                         surf: GrammarSQLiteConnection.columnText(stmt, 0),
