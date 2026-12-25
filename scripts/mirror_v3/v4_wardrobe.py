@@ -608,6 +608,88 @@ def _fit_chunky_sneakers(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
+def _fit_bucket_hat(s: SpeciesSpec) -> SpeciesFit:
+    """#06 Bucket Hat — washed sage-twill streetwear bucket hat seated flush per cranium & ears."""
+    cx = 128.0
+    is_frog = s.species_id == "tree_frog"
+    tall_ears = s.ear_style in ("fox_tall", "cat_pointed", "rabbit_tall", "fennec_giant", "corgi_wide", "shiba_tri")
+    cw_b = 20.5 if is_frog else s.head_rx_top * (0.88 if tall_ears else 0.96)
+    cw_t = cw_b * 0.80
+    brim_w = cw_b + (9.0 if is_frog else 15.0)
+    brim_y = s.head_top_y + (3.5 if is_frog else (19.0 if s.species_id == "barn_owl" else 22.0))
+    crown_h = 20.0 if is_frog else 27.5
+    top_y = brim_y - crown_h
+
+    hi, mid, lo = "#6E9A8A", "#4D7A6C", "#35584D"
+    dk = "#223932"
+    stitch = "#8AB3A4"
+
+    cast_d = (
+        f"{move(cx - brim_w + 5.0, brim_y + 4.0)} "
+        f"{quad(cx, brim_y - 2.0, cx + brim_w - 5.0, brim_y + 4.0)} "
+        f"{quad(cx, brim_y + 3.0, cx - brim_w + 5.0, brim_y + 4.0)} Z"
+    )
+    under_d = (
+        f"{move(cx - brim_w + 1.0, brim_y + 3.4)} {quad(cx, brim_y - 5.5, cx + brim_w - 1.0, brim_y + 3.4)} "
+        f"{quad(cx, brim_y + 5.8, cx - brim_w + 1.0, brim_y + 3.4)} Z"
+    )
+    crown_d = (
+        f"{move(cx - cw_b, brim_y - 1.5)} "
+        f"{cubic(cx - cw_b + 1.5, top_y + crown_h * 0.35, cx - cw_t - 1.0, top_y + 3.0, cx - cw_t, top_y + 1.5)} "
+        f"{quad(cx, top_y - 3.8, cx + cw_t, top_y + 1.5)} "
+        f"{cubic(cx + cw_t + 1.0, top_y + 3.0, cx + cw_b - 1.5, top_y + crown_h * 0.35, cx + cw_b, brim_y - 1.5)} "
+        f"{quad(cx, brim_y - 7.0, cx - cw_b, brim_y - 1.5)} Z"
+    )
+    top_oval = ellipse_d(cx - cw_t * 0.14, top_y + 0.8, cw_t * 0.82, 3.6 if is_frog else 4.8)
+    cr_sh = (
+        f"{move(cx + cw_t * 0.35, top_y + 2.0)} {line(cx + cw_t, top_y + 1.5)} "
+        f"{cubic(cx + cw_b - 1.0, top_y + crown_h * 0.4, cx + cw_b, brim_y - 4.0, cx + cw_b, brim_y - 1.5)} "
+        f"{quad(cx + cw_b * 0.52, brim_y - 5.2, cx + cw_b * 0.42, brim_y - 5.5)} Z"
+    )
+    band_d = (
+        f"{move(cx - cw_b - 0.5, brim_y - 2.0)} {quad(cx, brim_y - 8.2, cx + cw_b + 0.5, brim_y - 2.0)} "
+        f"{line(cx + cw_b + 1.2, brim_y + 0.8)} {quad(cx, brim_y - 4.8, cx - cw_b - 1.2, brim_y + 0.8)} Z"
+    )
+    brim_d = (
+        f"{move(cx - cw_b, brim_y - 2.2)} {quad(cx, brim_y - 8.0, cx + cw_b, brim_y - 2.2)} "
+        f"{cubic(cx + cw_b + 7.0, brim_y + 0.0, cx + brim_w + 1.5, brim_y + 3.0, cx + brim_w, brim_y + 4.8)} "
+        f"{quad(cx, brim_y - 2.0, cx - brim_w, brim_y + 4.8)} "
+        f"{cubic(cx - brim_w - 1.5, brim_y + 3.0, cx - cw_b - 7.0, brim_y + 0.0, cx - cw_b, brim_y - 2.2)} Z"
+    )
+    st1_d = (
+        f"{move(cx - brim_w + 4.0, brim_y + 1.6)} {quad(cx, brim_y - 4.6, cx + brim_w - 4.0, brim_y + 1.6)} "
+        f"{line(cx + brim_w - 3.6, brim_y + 2.6)} {quad(cx, brim_y - 3.4, cx - brim_w + 3.6, brim_y + 2.6)} Z"
+    )
+    st2_d = (
+        f"{move(cx - brim_w + 8.0, brim_y - 0.8)} {quad(cx, brim_y - 6.6, cx + brim_w - 8.0, brim_y - 0.8)} "
+        f"{line(cx + brim_w - 7.6, brim_y + 0.1)} {quad(cx, brim_y - 5.5, cx - brim_w + 7.6, brim_y + 0.1)} Z"
+    )
+    # Subtle brass-ringed side vent grommets (angled high on outer crown so they never read like eyes!)
+    gx = cx - cw_b * 0.62
+    gy = brim_y - crown_h * 0.44
+    eye_ring = f"{ellipse_d(gx, gy, 2.3, 2.3)} {ellipse_d(gx + 6.4, gy - 1.2, 2.1, 2.1)}"
+    eye_d = f"{ellipse_d(gx, gy, 1.3, 1.3)} {ellipse_d(gx + 6.4, gy - 1.2, 1.2, 1.2)}"
+    tag_d = rounded_rect_d(cx + cw_b * 0.28, brim_y - 9.8, 9.5, 4.8, 1.4)
+    return SpeciesFit(
+        z_offset=3,
+        paths=[
+            Prim(d=cast_d, fill="#2E1C28", opacity=0.18),
+            Prim(d=under_d, fill=dk, opacity=0.84),
+            Prim(d=crown_d, grad=lin_grad(cx - cw_b, top_y, cx + cw_b, brim_y, hi, mid, lo)),
+            Prim(d=top_oval, fill=stitch, opacity=0.24),
+            Prim(d=cr_sh, fill=dk, opacity=0.30),
+            Prim(d=band_d, fill=dk, opacity=0.45),
+            Prim(d=brim_d, grad=lin_grad(cx - brim_w, brim_y - 7, cx + brim_w, brim_y + 5, hi, mid, lo)),
+            Prim(d=st1_d, fill=stitch, opacity=0.36),
+            Prim(d=st2_d, fill=stitch, opacity=0.28),
+            Prim(d=eye_ring, fill="#BFA878", opacity=0.72),
+            Prim(d=eye_d, fill=dk),
+            Prim(d=tag_d, fill="#C9674E"),
+            Prim(d=rounded_rect_d(cx + cw_b * 0.28 + 1.6, brim_y - 8.5, 6.3, 2.2, 0.8), fill=CREAM_HI, opacity=0.78),
+        ],
+    )
+
+
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
@@ -675,10 +757,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.append(PartDef("wide_trousers", "Wide Trousers", "bottoms", "hips", (128, 274), trousers_fits["red_fox"].paths or [], base_z=38, biome="urban", species_fits=trousers_fits))
     sneaker_fits = {s.species_id: _fit_chunky_sneakers(s) for s in ALL_SPECIES}
     parts.append(PartDef("chunky_sneakers", "Chunky Sneakers", "shoes", "foot_l", (128, 308), sneaker_fits["red_fox"].paths or [], base_z=39, biome="urban", species_fits=sneaker_fits))
-    parts.append(PartDef("bucket_hat", "Bucket Hat", "headwear", "headwear", (128, 70), [
-        Prim(d=f"{move(cx - 42, 74)} {cubic(cx - 38, 44, cx + 38, 44, cx + 42, 74)} Z", grad=lin_grad(86, 44, 170, 74, "#5E8B7C", "#4D7A6C")),
-        Prim(d=f"{move(cx - 52, 82)} {quad(cx, 72, cx + 52, 82)} {quad(cx, 88, cx - 52, 82)} Z", fill="#3F665A"),
-    ], base_z=150, biome="urban"))
+    bucket_fits = {s.species_id: _fit_bucket_hat(s) for s in ALL_SPECIES}
+    parts.append(PartDef("bucket_hat", "Bucket Hat", "headwear", "headwear", (128, 72), bucket_fits["red_fox"].paths or [], base_z=150, biome="urban", species_fits=bucket_fits))
     parts.append(PartDef("crossbody_messenger", "Crossbody Messenger", "outfit_outer", "torso", (128, 210), [
         Prim(d=f"{move(cx - 28, 162)} {line(cx + 28, 232)}", stroke="#6E4634", sw=5.5),
         Prim(d=rounded_rect_d(cx + 12, 224, 30, 24, 6), fill="#8C5942"),
