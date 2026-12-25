@@ -74,26 +74,33 @@ GENERATED_OR_FETCHED_YML_PATHS = frozenset(
 # Every clean edge goes strictly from a higher layer to a lower layer:
 #   DebugQualification (6) -> App (5) -> Chat/Groups (4) -> Immersion (3d) ->
 #   Auth/Backup/Media/Notifications/Speech (3c) -> Pronunciation (3a) ->
-#   Transport (2) -> Crypto/Readings (1) -> UI (0, pure leaf; headless layers may not import UI)
+#   Horizon (2d) -> AloneTime (2c) -> MeBot (2b) ->
+#   Transport (2a) -> Crypto/Readings (1) -> UI (0, pure leaf; headless layers may not import UI)
 CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "UI": frozenset(),
     "Crypto": frozenset(),
     "Readings": frozenset(),
     "Transport": frozenset({"Crypto"}),
+    "MeBot": frozenset({"Crypto", "UI"}),
+    "AloneTime": frozenset({"MeBot", "Crypto", "UI"}),
+    "Horizon": frozenset({"AloneTime", "MeBot", "Crypto", "UI"}),
     "Pronunciation": frozenset({"Readings", "Transport", "Crypto"}),
     "Speech": frozenset({"Pronunciation", "Readings", "Transport", "Crypto"}),
     "Media": frozenset({"Transport", "Crypto", "UI"}),
     "Backup": frozenset({"Transport", "Crypto", "UI"}),
     "Notifications": frozenset({"Transport", "Crypto"}),
-    "Auth": frozenset({"Transport", "Crypto", "UI"}),
+    "Auth": frozenset({"AloneTime", "Horizon", "MeBot", "Transport", "Crypto", "UI"}),
     "Immersion": frozenset(
         {"Readings", "Pronunciation", "Speech", "Media", "Transport", "Crypto", "UI"}
     ),
     "Chat": frozenset(
         {
+            "AloneTime",
             "Auth",
             "Backup",
+            "Horizon",
             "Immersion",
+            "MeBot",
             "Media",
             "Notifications",
             "Pronunciation",
@@ -106,9 +113,12 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "Groups": frozenset(
         {
+            "AloneTime",
             "Auth",
             "Backup",
+            "Horizon",
             "Immersion",
+            "MeBot",
             "Media",
             "Notifications",
             "Pronunciation",
@@ -121,12 +131,15 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "App": frozenset(
         {
+            "AloneTime",
             "Auth",
             "Backup",
             "Chat",
             "Crypto",
             "Groups",
+            "Horizon",
             "Immersion",
+            "MeBot",
             "Media",
             "Notifications",
             "Pronunciation",
@@ -138,13 +151,16 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     ),
     "DebugQualification": frozenset(
         {
+            "AloneTime",
             "App",
             "Auth",
             "Backup",
             "Chat",
             "Crypto",
             "Groups",
+            "Horizon",
             "Immersion",
+            "MeBot",
             "Media",
             "Notifications",
             "Pronunciation",

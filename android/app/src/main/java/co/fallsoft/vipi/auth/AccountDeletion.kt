@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ContactAvatarCache
@@ -19,6 +20,7 @@ import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.immersion.StudioPhrasesStore
 import co.fallsoft.vipi.immersion.StudioVoiceStore
+import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceNotePlaybackController
@@ -546,6 +548,8 @@ internal class AccountDeletion(
             NativePronunciationStore.clearForAccountDeletion(context)
             StudioVoiceStore.clearForAccountDeletion(context)
             StudioPhrasesStore.clearForAccountDeletion(context)
+            MeSpaceStore.clearForAccountDeletion(context)
+            AloneTimeLocalStore.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)

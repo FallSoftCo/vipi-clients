@@ -246,6 +246,8 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
         CustomSoundStore.wipeAllCachedSoundFiles()
+        MeSpaceStore.wipeAllLocalData()
+        AloneTimeLocalStore.wipeAllLocalData()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {
