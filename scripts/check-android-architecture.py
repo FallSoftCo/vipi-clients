@@ -47,6 +47,7 @@ PURE_CORE_ONLY_PACKAGES = frozenset(
         "pronunciation",
         "quota",
         "sounds",
+        "walkieflow",
     }
 )
 
