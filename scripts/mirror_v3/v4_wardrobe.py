@@ -21,11 +21,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- RURAL (Wave 2 #08..#14) ---
     parts.extend(build_wave2_rural())
-    parts.append(PartDef("denim_overalls", "Denim Overalls", "outfit_base", "torso", (128, 210), rect_garment("#5B7898", "#465E7D", "#334761", hem_y=252, hw=34) + [
-        Prim(d=rounded_rect_d(cx - 18, 174, 36, 48, 6), fill="#526C8C"),
-        Prim(d=ellipse_d(cx - 12, 180, 3.0, 3.0), fill="#DFAE62"),
-        Prim(d=ellipse_d(cx + 12, 180, 3.0, 3.0), fill="#DFAE62"),
-    ], base_z=50, biome="rural"))
     parts.append(PartDef("plaid_flannel", "Plaid Flannel", "outfit_base", "torso", (128, 200), rect_garment("#C96254", "#9E4642", "#753132") + [
         Prim(d=rounded_rect_d(cx - 33, 182, 66, 6, 2), fill="#3E2735", opacity=0.35),
         Prim(d=rounded_rect_d(cx - 33, 210, 66, 6, 2), fill="#DFAE62", opacity=0.45),

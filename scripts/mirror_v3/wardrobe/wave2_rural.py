@@ -159,10 +159,91 @@ def fit_waxed_rain_slicker(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_denim_overalls(s: SpeciesSpec) -> SpeciesFit:
+    """#10 Denim Overalls — indigo workwear bib overalls over cream henley with copper clasps & rivets."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 4.4
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.8
+    hh = s.hip_hw + (6.0 if s.species_id in V4_IDS else 4.5)
+    hem_y = max(s.crotch_y + 8.0, 254.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = 266.0
+
+    tee_hi, tee_mid, tee_lo = "#F9F3E8", "#EDE2CE", "#D1C2AA"
+    den_hi, den_mid, den_lo, den_dk = "#6585A9", "#486382", "#31455D", "#223144"
+    stitch = "#DFAE62"
+    br_dk, br_hi = "#784C1C", "#F6D488"
+
+    bib_y = ny + 18.0
+    bib_hw = max(16.0, min(22.0, sh * 0.56))
+    wb_y = max(s.waist_y - 1.0, bib_y + 34.0)
+    # Curved lower denim overall skirt/hips merging neatly over jeans/trousers
+    hip_d = (
+        f"{move(cx - wh - 1.0, wb_y)} {line(cx + wh + 1.0, wb_y)} "
+        f"{cubic(cx + wh + 3.0, (wb_y + hem_y) * 0.55, cx + hh + 0.5, hem_y - 8.0, cx + hh, hem_y)} "
+        f"{quad(cx, hem_y + 6.0, cx - hh, hem_y)} "
+        f"{cubic(cx - hh - 0.5, hem_y - 8.0, cx - wh - 3.0, (wb_y + hem_y) * 0.55, cx - wh - 1.0, wb_y)} Z"
+    )
+    # Shoulder suspender straps wrapping smoothly from collar seam to bib corners (zero shoulder poke!)
+    st_top_o = min(bib_hw + 1.0, s.neck_hw + 2.5)
+    st_l = f"{move(cx - st_top_o, ny + 1.0)} {line(cx - st_top_o + 7.2, ny + 0.8)} {line(cx - bib_hw + 6.4, bib_y + 4.5)} {line(cx - bib_hw - 1.2, bib_y + 4.5)} Z"
+    st_r = f"{move(cx + st_top_o, ny + 1.0)} {line(cx + st_top_o - 7.2, ny + 0.8)} {line(cx + bib_hw - 6.4, bib_y + 4.5)} {line(cx + bib_hw + 1.2, bib_y + 4.5)} Z"
+    # Front bib chest panel + cast shadow onto cream tee
+    bib_d = rounded_rect_d(cx - bib_hw, bib_y, bib_hw * 2, wb_y - bib_y + 6.0, 5.5)
+    # Bib patch pocket with pen slot + ochre stitch lip
+    px, py, pw, ph = cx - 10.5, bib_y + 11.0, 21.0, 17.5
+    # Copper/brass clasps (bib corners) & rivets (pocket corners & hip corners)
+    clasp_d = f"{ellipse_d(cx - bib_hw + 3.2, bib_y + 4.2, 3.3, 3.3)} {ellipse_d(cx + bib_hw - 3.2, bib_y + 4.2, 3.3, 3.3)}"
+    clasp_hi = f"{ellipse_d(cx - bib_hw + 2.2, bib_y + 3.2, 1.2, 1.1)} {ellipse_d(cx + bib_hw - 4.2, bib_y + 3.2, 1.2, 1.1)}"
+    rivet_d = (
+        f"{ellipse_d(cx - wh + 3.5, wb_y + 5.5, 2.0, 2.0)} {ellipse_d(cx + wh - 3.5, wb_y + 5.5, 2.0, 2.0)} "
+        f"{ellipse_d(px + 2.2, py + 2.2, 1.4, 1.4)} {ellipse_d(px + pw - 2.2, py + 2.2, 1.4, 1.4)}"
+    )
+    # Curved ochre scoop pocket seam hints on lower hips
+    pk_l = f"{move(cx - wh + 1.5, wb_y + 12.0)} {quad(cx - wh + 12.0, wb_y + 14.0, cx - wh + 15.0, wb_y + 3.5)} {line(cx - wh + 13.0, wb_y + 3.5)} {quad(cx - wh + 10.5, wb_y + 12.0, cx - wh + 1.5, wb_y + 10.2)} Z"
+    pk_r = f"{move(cx + wh - 1.5, wb_y + 12.0)} {quad(cx + wh - 12.0, wb_y + 14.0, cx + wh - 15.0, wb_y + 3.5)} {line(cx + wh - 13.0, wb_y + 3.5)} {quad(cx + wh - 10.5, wb_y + 12.0, cx + wh - 1.5, wb_y + 10.2)} Z"
+
+    return SpeciesFit(
+        z_offset=4 if s.species_id in V4_IDS else None,
+        paths=[
+            *v4_wrist_paws(s),
+            *sleeve_pair(s, tee_hi, tee_mid, tee_lo, "#C5B49A", extra_w=2.8, length_ratio=0.79, cuff_h=6.0, cover_bird=False),
+            Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, tee_hi, tee_mid, tee_lo), bone_id="torso"),
+            # Cream henley collar rim + neck cast shadow
+            Prim(d=f"{move(cx - 14.0, ny - 0.5)} {quad(cx, ny + 11.0, cx + 14.0, ny - 0.5)} Z", fill="#5E4638", opacity=0.16, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - 1.8, ny + 6.0, 3.6, 13.0, 1.5), fill=tee_lo, bone_id="torso"),
+            # Denim straps + soft shadow under straps
+            Prim(d=st_l, fill=den_mid, bone_id="torso"),
+            Prim(d=st_r, fill=den_lo, bone_id="torso"),
+            # Denim bib + side shadow + lower overall hips
+            Prim(d=rounded_rect_d(cx - bib_hw - 1.0, bib_y + 2.0, bib_hw * 2 + 2.0, wb_y - bib_y + 5.0, 5.5), fill=den_dk, opacity=0.22, bone_id="torso"),
+            Prim(d=bib_d, grad=lin_grad(cx - bib_hw, bib_y, cx + bib_hw, wb_y + 4, den_hi, den_mid, den_lo), bone_id="torso"),
+            Prim(d=hip_d, grad=lin_grad(cx - hh, wb_y, cx + hh, hem_y, den_hi, den_mid, den_lo), bone_id="torso"),
+            Prim(d=f"{move(cx + hh * 0.44, wb_y + 4.0)} {cubic(cx + wh + 2, wb_y + 12, cx + hh, hem_y - 12, cx + hh, hem_y)} {quad(cx + hh * 0.58, hem_y + 4, cx + hh * 0.48, hem_y + 4)} {cubic(cx + hh * 0.56, hem_y - 12, cx + wh * 0.56, wb_y + 12, cx + hh * 0.44, wb_y + 4.0)} Z", fill=den_dk, opacity=0.28, bone_id="torso"),
+            # Waistband seam + ochre stitch lines
+            Prim(d=rounded_rect_d(cx - wh - 0.5, wb_y, (wh + 0.5) * 2, 6.2, 2.2), fill=den_lo, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - wh + 1.0, wb_y + 4.8, (wh - 1.0) * 2, 1.4, 0.7), fill=stitch, opacity=0.72, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - 1.1, wb_y + 7.5, 2.2, max(10.0, hem_y - wb_y - 6.0), 1.0), fill=den_dk, opacity=0.55, bone_id="torso"),
+            Prim(d=pk_l, fill=stitch, opacity=0.75, bone_id="torso"),
+            Prim(d=pk_r, fill=stitch, opacity=0.75, bone_id="torso"),
+            # Bib patch pocket + pen divider + ochre top edge
+            Prim(d=rounded_rect_d(px, py + 1.5, pw, ph, 3.0), fill=den_dk, opacity=0.35, bone_id="torso"),
+            Prim(d=rounded_rect_d(px, py, pw, ph - 1.2, 2.8), fill=den_mid, bone_id="torso"),
+            Prim(d=rounded_rect_d(px + 1.5, py + 1.4, pw - 3.0, 1.4, 0.7), fill=stitch, opacity=0.78, bone_id="torso"),
+            Prim(d=rounded_rect_d(px + 6.5, py + 2.6, 1.4, ph - 5.2, 0.7), fill=den_dk, opacity=0.52, bone_id="torso"),
+            # Hammered brass/copper hardware clasps & rivets
+            Prim(d=clasp_d, fill=br_dk, bone_id="torso"),
+            Prim(d=clasp_hi, fill=br_hi, bone_id="torso"),
+            Prim(d=rivet_d, fill=stitch, bone_id="torso"),
+        ],
+    )
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
         ("waxed_rain_slicker", "Waxed Rain Slicker", "outfit_outer", "torso", (128, 205), 54, fit_waxed_rain_slicker),
+        ("denim_overalls", "Denim Overalls", "outfit_base", "torso", (128, 210), 50, fit_denim_overalls),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:
