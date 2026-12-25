@@ -162,26 +162,75 @@ def _lisbon_azulejo_townhouse() -> dict[str, Any]:
 
 def _moroccan_courtyard_riad() -> dict[str, Any]:
     b = BuildingCanvas("moroccan_courtyard_riad", "Moroccan Riad", "regional", ["urban", "suburban"], "MA", "home")
-    b.two_plane_wall(36, 54, 96, 34, GROUND_Y - 54, "#DC9272", texture="plaster", seed=13)
-    # Stepped crenellated roof parapet
-    for cx in range(36, 132, 16):
-        b.rect(cx, 46, 10, 9, lit("#DC9272"), rx=1.0)
-    b.eaves_shadow(36, 54, 130, 7)
-    # Carved cedar upper mashrabiya balcony
-    b.rect(58, 74, 52, 22, "#7C4E38", rx=2.0)
-    for lx in range(62, 108, 5):
-        b.rect(lx, 77, 2.0, 16, "#4A2C22")
-    # Sculpted horseshoe keyhole arch doorway
-    b.arch(68, 112, 34, 60, "#4A3238")
-    b.ellipse(85, 132, 19, 17, "#4A3238")
-    b.ellipse(85, 132, 14, 13, grad=rad_grad(85, 130, 16, "#FFE6A0", "#C87842", 0.9, 0.85))
-    b.ellipse(85, 132, 14, 13, grad=rad_grad(85, 130, 18, "#FFF2B8", "#D97E3E", 0.95, 0.4), is_lit=True)
-    # Hanging brass lantern inside arch
-    b.rect(84.4, 116, 1.2, 10, "#382428")
-    b.poly([(85, 125), (89, 132), (81, 132)], "#D9A852")
-    b.ellipse(85, 133, 3.2, 4.0, "#FFEEA8", is_lit=True)
-    b.foliage(32, 152, 13, 18, "#3E6246", "#649062", "#9EBC84", blossom="#E87A84")
-    b.cutout_window(140, 82, 16, 22, arched=True)
+    # Rooftop peeking palm frond silhouette rising from inner courtyard garden
+    b.path("M118,52Q132,30,148,36Q134,40,124,52Z", "#3E6644")
+    b.path("M116,52Q118,28,134,26Q126,38,120,52Z", "#5C8A58")
+    b.path("M112,52Q98,32,88,42Q102,42,110,52Z", "#4E7A4E")
+    # Warm blush-terracotta tadelakt lime-plaster walls with shaded return wall
+    b.two_plane_wall(34, 54, 96, 36, GROUND_Y - 54, "#DE9270", texture="plaster", seed=13)
+    # Stepped Moroccan crenellated merlons with pointed caps & emerald qarmoud trim
+    for mx in range(36, 130, 15):
+        b.rect(mx, 46, 10.0, 9.0, lit("#DE9270", 0.10))
+        b.poly([(mx - 0.5, 46), (mx + 5.0, 41), (mx + 10.5, 46)], lit("#DE9270", 0.18))
+    b.rect(32, 53.0, 136, 3.0, "#3A7268", rx=0.5)
+    b.cornice_dentils(32, 55.5, 136, 5.4, "#BA6E54", "#F0B092", "#2C1822", step=6.5, side_split_x=130)
+    # Turquoise & gold geometric zellige mosaic frieze strip
+    for zx in range(40, 124, 9):
+        b.poly([(zx + 3.5, 62.5), (zx + 7, 65.5), (zx + 3.5, 68.5), (zx, 65.5)], "#387C78", a=0.72)
+        b.ellipse(zx + 3.5, 65.5, 1.3, 1.3, "#EFC45C", a=0.82)
+    # Projecting carved cedar mashrabiya lattice bay window on corbels (razor-sharp at night!)
+    for cx in (54, 68, 82, 96, 110):
+        b.rect(cx, 94.5, 3.6, 5.0, "#4E2E22")
+    b.rect(50, 71, 64, 24, "#5E3828", rx=1.4)
+    b.rect(48, 69.5, 68, 3.0, "#42261C", rx=0.8)
+    b.rect(54, 74, 56, 18, "#E8BA72", rx=0.8)
+    b.rect(54, 74, 56, 18, grad=lin_grad(54, 74, 54, 92, "#FFF2BE", "#E69238"), a=0.92, rx=0.8, is_lit=True)
+    for is_l in (False, True):
+        for lx in range(56, 110, 5):
+            b.rect(lx, 74, 1.8, 18, "#4A2C20", is_lit=is_l)
+        b.rect(54, 82.4, 56, 1.5, "#4A2C20", is_lit=is_l)
+    b.glow_halo(82, 83, 28, "#FFE28E", "#E88E38", 0.28)
+    # Ornate turquoise/cobalt/gold zellige mosaic alfiz portal frame
+    b.rect(57, 106, 50, 66, "#38746E", rx=1.4)
+    b.rect(60, 109, 44, 63, "#EED8BA", rx=0.8)
+    for ty in range(112, 166, 9):
+        for tx in (58.0, 102.0):
+            b.poly([(tx + 2.5, ty), (tx + 5.0, ty + 2.5), (tx + 2.5, ty + 5.0), (tx, ty + 2.5)], "#EFC45C", a=0.88)
+    # Sculpted Moroccan pointed horseshoe keyhole arch doorway
+    b.arch(65, 113, 34, 59, "#3F262C")
+    b.ellipse(82, 130, 18.5, 16.0, "#3F262C")
+    b.arch(69, 117, 26, 55, grad=lin_grad(82, 117, 82, 172, "#7C4630", "#3A2226"))
+    b.ellipse(82, 131, 14.5, 13.0, grad=rad_grad(82, 130, 18, "#FFE8A4", "#C8723E", 0.88, 0.72))
+    b.ellipse(82, 131, 14.5, 13.0, grad=rad_grad(82, 130, 22, "#FFF4C4", "#DE7E3C", 0.96, 0.30), is_lit=True)
+    # Carved cedar double doors partially recessed beneath golden arch
+    b.rect(69, 142, 26, 30, "#6E3E2A")
+    b.rect(81.3, 142, 1.4, 30, "#3A2018")
+    for nx in (74, 78, 86, 90):
+        for ny in (150, 158, 164):
+            b.ellipse(nx, ny, 0.9, 0.9, "#D8AE58")
+    # Hanging pierced-brass Moroccan lantern on chain (crisp silhouette BOTH day & night!)
+    for is_l in (False, True):
+        b.rect(81.4, 114, 1.2, 8.8, "#2E1C1E", is_lit=is_l)
+        b.poly([(82, 122.2), (86.4, 129.0), (77.6, 129.0)], "#B88430" if is_l else "#D8A84E", is_lit=is_l)
+        b.poly([(86.4, 129.0), (82, 136.0), (77.6, 129.0)], "#FFF0A8" if is_l else "#FFEEA8", is_lit=is_l)
+        b.poly([(82, 124.2), (84.4, 129.0), (82, 133.8), (79.6, 129.0)], "#FFF6CE", a=0.92, is_lit=is_l)
+    b.glow_halo(82, 129.5, 18, "#FFE69C", "#E88A38", 0.44)
+    # Carved marble threshold step
+    b.rect(62, 168.5, 40, 3.5, "#EAE2D6", rx=0.6)
+    # Shaded right facade: arched keyhole upper window & lower emerald zellige vent arch
+    b.cutout_window(140, 76, 16, 22, arched=True, day_tint="#3B4658", lintel_col="#386E66",
+                    sill_col="#C6B4A6", frame_col="#322024",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 3.0, 3.8, "#322024", il))
+    b.arch(142, 124, 12, 18, "#366862")
+    b.arch(144, 126, 8, 14, "#243C3E")
+    b.ellipse(148, 132, 2.6, 3.0, "#F2C672", a=0.72, is_lit=True)
+    # Glazed emerald terracotta amphorae flanking portal + potted bougainvillea
+    for px, pc in ((51, "#3A746E"), (113, "#B85E42")):
+        b.ellipse(px, 164.5, 4.6, 6.2, pc)
+        b.rect(px - 2.2, 155.5, 4.4, 4.0, pc, rx=0.6)
+        b.rect(px - 3.0, 154.5, 6.0, 1.6, lit(pc, 0.18), rx=0.5)
+    b.potted_plant(26, GROUND_Y, pot_w=12.0, pot_h=11.5, pot_col="#B85C42",
+                   deep_col="#365A3E", mid_col="#5C8A58", lit_col="#9AC07C", blossom="#E2648C", seed=151)
     return b.to_dict()
 
 
