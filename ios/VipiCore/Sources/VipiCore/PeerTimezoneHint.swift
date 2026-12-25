@@ -143,6 +143,7 @@ public struct PeerLocalTimeSnapshot: Equatable, Hashable, Sendable {
     public let peerMinute: Int
     public let isQuietHours: Bool
     public let formattedClock: String
+    public let localeIdentifier: String
 
     public init(
         peerTimeZoneID: String,
@@ -152,7 +153,8 @@ public struct PeerLocalTimeSnapshot: Equatable, Hashable, Sendable {
         peerHour24: Int,
         peerMinute: Int,
         isQuietHours: Bool,
-        formattedClock: String
+        formattedClock: String,
+        localeIdentifier: String = "en"
     ) {
         self.peerTimeZoneID = peerTimeZoneID
         self.peerOffsetSeconds = peerOffsetSeconds
@@ -162,13 +164,46 @@ public struct PeerLocalTimeSnapshot: Equatable, Hashable, Sendable {
         self.peerMinute = peerMinute
         self.isQuietHours = isQuietHours
         self.formattedClock = formattedClock
+        self.localeIdentifier = localeIdentifier
     }
 
-    /// Formats a calm whisper label such as `"11:40 PM for Maya"`.
-    public func whisperLabel(peerName: String) -> String {
+    /// Formats a calm localized whisper label across all 14 supported locales
+    /// (matching Android `peer_local_time_for_name` byte-for-byte).
+    public func whisperLabel(peerName: String, locale: Locale? = nil) -> String {
+        Self.formatWhisperLabel(
+            formattedClock: formattedClock,
+            peerName: peerName,
+            localeIdentifier: locale?.identifier ?? localeIdentifier
+        )
+    }
+
+    public static func formatWhisperLabel(
+        formattedClock: String,
+        peerName: String,
+        localeIdentifier: String
+    ) -> String {
         let trimmed = peerName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return formattedClock }
-        return "\(formattedClock) for \(trimmed)"
+        switch AmbientChromeLocale.canonicalCode(localeIdentifier) {
+        case "ar":
+            return "\(formattedClock) لـ \(trimmed)"
+        case "de":
+            return "\(formattedClock) für \(trimmed)"
+        case "es", "pt":
+            return "\(formattedClock) para \(trimmed)"
+        case "fr":
+            return "\(formattedClock) pour \(trimmed)"
+        case "it":
+            return "\(formattedClock) per \(trimmed)"
+        case "ja", "zh":
+            return "\(formattedClock)（\(trimmed)）"
+        case "ko":
+            return "\(formattedClock) (\(trimmed))"
+        case "sw":
+            return "\(formattedClock) kwa \(trimmed)"
+        default:
+            return "\(formattedClock) for \(trimmed)"
+        }
     }
 
     /// Compact signed hour offset relative to local time, e.g. `"+14h"`, `"-5h"`, `"+5.5h"`.
@@ -235,7 +270,8 @@ public enum PeerLocalTimePolicy: Sendable {
             peerHour24: hour,
             peerMinute: minute,
             isQuietHours: isQuietHour(hour),
-            formattedClock: clock
+            formattedClock: clock,
+            localeIdentifier: locale.identifier
         )
     }
 }
