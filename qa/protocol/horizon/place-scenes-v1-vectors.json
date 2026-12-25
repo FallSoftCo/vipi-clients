@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11107.9,
-    "canonical_json_sha256": "b8fe366607963b1a7ccde176d33c08d0ca5679cc2f130cbd147ec900e58ce373",
-    "gzip_bytes": 311021,
+    "avg_bytes_per_scene_gz": 11076.1,
+    "canonical_json_sha256": "b7a0c3e82f1ef8e8f133e24d2eb9b18fc9a6672b57995c6cda16ef242dbd1ebd",
+    "gzip_bytes": 321208,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1949804,
-    "scene_count": 28
+    "raw_json_bytes": 2027854,
+    "scene_count": 29
   },
   "scenes": [
     {
@@ -438,6 +438,21 @@
       },
       "name": "Lincoln Park",
       "total_primitives": 287
+    },
+    {
+      "id": "us/chicago/loop",
+      "layer_counts": {
+        "far_horizon": 24,
+        "ground_surface": 43,
+        "lit_night": 338,
+        "mid_architecture": 395,
+        "mid_landmark": 233,
+        "mid_water": 0,
+        "near_street": 25,
+        "sky_haze": 8
+      },
+      "name": "The Loop",
+      "total_primitives": 1066
     }
   ]
 }

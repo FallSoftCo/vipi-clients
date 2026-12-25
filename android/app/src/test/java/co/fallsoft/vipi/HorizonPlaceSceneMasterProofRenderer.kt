@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render029Loop() {
+        renderNamed(
+            id = "us/chicago/loop",
+            outName = "biome_029_loop_master_proof.png",
+            title = "029 · United States · Chicago · The Loop",
+            friendsSpec =
+                "tuxedo_cat:0.16:14:62:true,corgi:0.50:14:60:true,red_fox:0.78:14:62:false",
+            cropsSpec =
+                "gh:520:240:680:400:Crop A · CTA 'L' Train & Truss,twi:1320:20:540:540:Crop B · CHICAGO Blade Sign,gh:40:280:520:420:Crop C · Sullivan Cast-Iron Arcade,twi:1180:400:860:400:Crop D · Marquee & Wet Reflections",
+        )
+    }
+
+    @Test
     fun render028LincolnPark() {
         renderNamed(
             id = "us/chicago/lincoln_park",

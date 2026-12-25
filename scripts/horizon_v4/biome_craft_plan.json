@@ -1,16 +1,16 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 28,
-  "studio_crafted_count": 28,
+  "crafted_count": 29,
+  "studio_crafted_count": 29,
   "waves": {
-    "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
-    "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
-    "3": "Wave 3 — South America",
-    "4": "Wave 4 — Europe (Historic Cities, Alps, Fjords & Ruralities)",
-    "5": "Wave 5 — Africa & Middle East",
-    "6": "Wave 6 — Asia (East, Southeast & South Asia)",
-    "7": "Wave 7 — Oceania"
+    "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
+    "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
+    "3": "Wave 3 \u2014 South America",
+    "4": "Wave 4 \u2014 Europe (Historic Cities, Alps, Fjords & Ruralities)",
+    "5": "Wave 5 \u2014 Africa & Middle East",
+    "6": "Wave 6 \u2014 Asia (East, Southeast & South Asia)",
+    "7": "Wave 7 \u2014 Oceania"
   },
   "entries": [
     {
@@ -23,7 +23,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, café chairs"
+      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, caf\u00e9 chairs"
     },
     {
       "order": 2,
@@ -119,7 +119,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "Steep layered terracotta hill rooftops & belltower behind, hand-laid curved calçada cobblestone terrace, hanging terracotta flower baskets, striped café parasol & festoon lights"
+      "craftBrief": "Steep layered terracotta hill rooftops & belltower behind, hand-laid curved cal\u00e7ada cobblestone terrace, hanging terracotta flower baskets, striped caf\u00e9 parasol & festoon lights"
     },
     {
       "order": 10,
@@ -221,7 +221,7 @@
       "order": 18,
       "wave": 2,
       "id": "mx/cdmx/coyoacan",
-      "name": "Coyoacán",
+      "name": "Coyoac\u00e1n",
       "tier": 2,
       "parentId": "mx/cdmx",
       "baseBiome": "historic_old_town",
@@ -357,8 +357,8 @@
       "tier": 2,
       "parentId": "us/chicago",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "State & Lake Loop canyon w/ Willis Tower & Board of Trade crest, riveted steel elevated L viaduct w/ Pratt trusses & soffit lamps, 2-car silver CTA Blue Line train inside open canyon, Beaux-Arts CHICAGO Theatre w/ triumphal stained-glass window, marquee & crimson vertical blade sign, Sullivan terracotta cast-iron arcade, double-globe lamps, taxi, steam wisp & feathered rain-slick reflections."
     },
     {
       "order": 30,
@@ -969,7 +969,7 @@
       "order": 85,
       "wave": 3,
       "id": "co/medellin",
-      "name": "Medellín",
+      "name": "Medell\u00edn",
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
@@ -1156,7 +1156,7 @@
       "order": 102,
       "wave": 4,
       "id": "es/barcelona/gracia",
-      "name": "Gràcia",
+      "name": "Gr\u00e0cia",
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
@@ -1585,7 +1585,7 @@
       "order": 141,
       "wave": 4,
       "id": "no/western_fjords/flam",
-      "name": "Flåm",
+      "name": "Fl\u00e5m",
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
@@ -1629,7 +1629,7 @@
       "order": 145,
       "wave": 4,
       "id": "pt/lisbon/belem",
-      "name": "Belém",
+      "name": "Bel\u00e9m",
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "coastal_harbor",
@@ -1662,7 +1662,7 @@
       "order": 148,
       "wave": 4,
       "id": "tr/istanbul/beyoglu",
-      "name": "Beyoğlu",
+      "name": "Beyo\u011flu",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
@@ -1673,7 +1673,7 @@
       "order": 149,
       "wave": 4,
       "id": "tr/istanbul/karakoy",
-      "name": "Karaköy",
+      "name": "Karak\u00f6y",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "coastal_harbor",
@@ -1794,7 +1794,7 @@
       "order": 160,
       "wave": 5,
       "id": "ma/marrakech/gueliz",
-      "name": "Guéliz",
+      "name": "Gu\u00e9liz",
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",

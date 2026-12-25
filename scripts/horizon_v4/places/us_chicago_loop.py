@@ -1,0 +1,510 @@
+"""#029 The Loop, Chicago, Illinois, USA — v6.1 Master-Craft Lineless Gouache Scene.
+
+Monument Valley x Studio Ghibli x State & Lake Loop Canyon editorial craft:
+  - Golden-hour amber canyon glow with distant Willis Tower & Board of Trade Art Deco crown
+    receding down the State Street corridor between warm terracotta & limestone towers
+  - Unmistakable riveted dark-steel elevated 'L' viaduct with diagonal truss bracing,
+    H-columns, timber ties & warm glowing under-track soffit lamps
+  - Sleek corrugated silver CTA elevated train (3-car consist) gliding unobstructed across
+    the canyon with Blue/Brown route plaque, lit cabin interiors, twin headlights & tail glow
+  - Iconic Beaux-Arts CHICAGO Theatre rising on State & Lake: arched garlanded triumphal
+    window, copper cresting, cantilevered bulb-lit marquee & soaring crimson vertical blade
+    sign spelling CHICAGO in crisp lineless geometric letterforms
+  - Left Louis Sullivan-inspired oxblood terracotta & cast-iron arcade building + right
+    buff-limestone corner office, STATE/LAKE 'L' entrance signboard & double-globe lamps
+  - Rain-kissed State Street asphalt with crisp crosswalk bars & shimmering vertical
+    reflections of the marquee, blade sign, soffit lamps & vintage streetlamps!
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from horizon_v4.builder import _r, lin_grad, mix, rad_grad
+from horizon_v4.place_canvas import PLACE_GROUND_Y, PLACE_VB_W, PlaceSceneCanvas
+
+
+def _draw_sky_and_canyon_skyline(c: PlaceSceneCanvas) -> None:
+    # Warm golden canyon glow between dark Loop skyscrapers
+    c.rect(
+        "sky_haze",
+        0,
+        0,
+        PLACE_VB_W,
+        196,
+        grad=lin_grad(0, 0, 0, 196, "#DF8B68", "#FFE2B2", 0.0, 0.72),
+    )
+    c.cirrus_streak(416, 24, 210, 4.0, "#FFE4C8", 0.30)
+    c.cirrus_streak(760, 18, 170, 3.4, "#FCD2C6", 0.24)
+    c.cumulus_bank(418, 62, 188, 22, "#927EA2", "#CE8E98", "#FDE0B6", a=0.40, seed=3)
+
+    # ===== Deep Canyon Backdrop Towers receding down State Street =====
+    base_y = 228.0
+    for tx, tw, th, col in [
+        (286, 42, 162, "#5E6B84"),
+        (332, 36, 134, "#6A7690"),
+        (456, 38, 146, "#5C6880"),
+        (498, 44, 168, "#4E5B74"),
+        (544, 34, 140, "#626E88"),
+    ]:
+        c.rect("far_horizon", tx, base_y - th, tw, th, col, a=0.84)
+        c.rect("far_horizon", tx, base_y - th, 2.2, th, "#FCD8B6", a=0.34)
+        for wy in range(int(base_y - th + 10), int(base_y - 24), 10):
+            if (tx + wy) % 5 == 0:
+                continue
+            cols = max(2, int((tw - 6) // 8))
+            cw = (tw - 8) / cols
+            for ci in range(cols):
+                if (tx + wy + ci * 7) % 3 == 0:
+                    continue
+                c.rect(
+                    "lit_night",
+                    tx + 4 + ci * cw,
+                    wy,
+                    cw - 2.0,
+                    2.6,
+                    "#FFE094" if (ci + wy) % 2 == 0 else "#A8DCE8",
+                    a=0.58,
+                )
+
+    # Distant Willis Tower (bundled dark-bronze tubes + twin white antennas)
+    wx = 398.0
+    for dx, bw, bh in [(-18, 14, 128), (-6, 14, 174), (6, 14, 152), (16, 12, 114)]:
+        c.rect("far_horizon", wx + dx, base_y - bh, bw, bh, "#2F3440", a=0.90)
+        c.rect("far_horizon", wx + dx, base_y - bh, 1.8, bh, "#808698", a=0.38)
+    for ax in (wx - 3.0, wx + 4.5):
+        c.rect("far_horizon", ax - 1.0, base_y - 196, 2.0, 24, "#EBE4DC")
+        c.ellipse("lit_night", ax, base_y - 197, 2.0, 2.0, "#FF4E42")
+
+    # Distant Chicago Board of Trade Art Deco stepped limestone crown + Ceres silhouette
+    bx = 446.0
+    c.rect("far_horizon", bx - 16, base_y - 134, 32, 134, "#747A88", a=0.88)
+    c.rect("far_horizon", bx - 12, base_y - 148, 24, 14, "#848A98", a=0.88)
+    c.poly(
+        "far_horizon",
+        [(bx - 11, base_y - 148), (bx + 11, base_y - 148), (bx + 6, base_y - 158), (bx - 6, base_y - 158)],
+        "#525E70",
+    )
+    c.rect("far_horizon", bx - 1.4, base_y - 165, 2.8, 7.5, "#C8C0AE")
+
+
+def _draw_elevated_l_and_cta_train(c: PlaceSceneCanvas) -> None:
+    gy = c.ground_y
+    deck_y = 152.0
+    deck_h = 16.0
+
+    # ===== Riveted Dark-Steel Elevated 'L' Viaduct spanning the entire Loop =====
+    # Heavy H-columns anchored cleanly into sidewalk curbs (clear of marquee & friends)
+    for cx in (148.0, 326.0, 514.0, 912.0):
+        c.rect("mid_landmark", cx - 5.5, deck_y + deck_h - 1, 11, gy - (deck_y + deck_h) + 2, "#282D34")
+        c.rect("mid_landmark", cx - 5.5, deck_y + deck_h - 1, 2.4, gy - (deck_y + deck_h) + 2, "#545C66")
+        c.rect("mid_landmark", cx - 8.5, deck_y + deck_h - 2, 17, 6.5, "#343B44")
+        # Angled knee braces supporting steel box girder
+        c.beam("mid_landmark", cx - 5, deck_y + deck_h + 18, cx - 22, deck_y + deck_h, 3.0, "#343B44")
+        c.beam("mid_landmark", cx + 5, deck_y + deck_h + 18, cx + 22, deck_y + deck_h, 3.0, "#343B44")
+        # Concrete pier base plinth
+        c.rect("mid_landmark", cx - 7.5, gy - 8, 15, 9, "#6E6C68")
+
+    # Main riveted horizontal steel girder & upper rail guard
+    c.rect(
+        "mid_landmark",
+        0,
+        deck_y,
+        PLACE_VB_W,
+        deck_h,
+        grad=lin_grad(0, deck_y, 0, deck_y + deck_h, "#464E58", "#23282E"),
+    )
+    c.rect("mid_landmark", 0, deck_y - 2.0, PLACE_VB_W, 2.6, "#66707C")
+    c.rect("mid_landmark", 0, deck_y + deck_h - 2.0, PLACE_VB_W, 2.2, "#1A1E24")
+    # Diagonal Pratt truss cross-bracing bays & rivet ticks along girder
+    for tx in range(0, 960, 26):
+        c.beam("mid_landmark", tx, deck_y + 2, tx + 26, deck_y + deck_h - 2, 1.5, "#2C333B")
+        c.beam("mid_landmark", tx + 26, deck_y + 2, tx, deck_y + deck_h - 2, 1.5, "#3C444E")
+        c.rect("mid_landmark", tx + 1, deck_y + 3, 1.6, 1.6, "#6E7884", a=0.65)
+        c.rect("mid_landmark", tx + 13, deck_y + deck_h - 4.5, 1.6, 1.6, "#6E7884", a=0.65)
+
+    # Warm incandescent under-track soffit lamps lighting the damp canyon street ONLY
+    for lx in (306, 386, 466, 528):
+        c.rect("mid_landmark", lx - 3.2, deck_y + deck_h - 1, 6.4, 3.0, "#2E3238")
+        c.ellipse("mid_landmark", lx, deck_y + deck_h + 2.2, 2.6, 1.8, "#FFF2C8")
+        c.glow_halo(lx, deck_y + deck_h + 4, 22, "#FFD67E", "#E88234", 0.40)
+        c.poly(
+            "lit_night",
+            [(lx - 8, deck_y + deck_h + 2), (lx + 8, deck_y + deck_h + 2), (lx + 34, gy + 16), (lx - 34, gy + 16)],
+            grad=lin_grad(lx, deck_y + deck_h + 2, lx, gy + 16, "#FFDA82", "#FFDA82", 0.14, 0.0),
+        )
+
+    # ===== Sleek Corrugated Silver 2-Car CTA Elevated 'L' Train (100% unobstructed inside canyon!) =====
+    car_w = 126.0
+    car_h = 26.0
+    train_y = deck_y - car_h - 1.5
+    gap = 6.0
+    start_x = 286.0
+    for ci in range(2):
+        cx = start_x + ci * (car_w + gap)
+        # Bogies & wheels resting on railhead
+        for bx in (cx + 22, cx + car_w - 22):
+            c.rect("mid_landmark", bx - 12, train_y + car_h - 2, 24, 4.5, "#1E2228")
+            c.ellipse("mid_landmark", bx - 7, train_y + car_h + 1.2, 3.4, 3.4, "#3A404A")
+            c.ellipse("mid_landmark", bx + 7, train_y + car_h + 1.2, 3.4, 3.4, "#3A404A")
+        # Carbody brushed stainless steel gradient + rounded roof crown
+        c.rect(
+            "mid_landmark",
+            cx,
+            train_y,
+            car_w,
+            car_h,
+            grad=lin_grad(cx, train_y, cx, train_y + car_h, "#F0F2F4", "#9AA2AC"),
+            rx=2.8,
+        )
+        c.rect("mid_landmark", cx + 3, train_y - 2.6, car_w - 6, 3.6, "#CFD4DA", rx=1.8)
+        # Subtle stainless steel horizontal fluting ribs along lower skirt
+        for fy in (train_y + 16.5, train_y + 19.5, train_y + 22.5):
+            c.rect("mid_landmark", cx + 2, fy, car_w - 4, 1.0, "#7C848E", a=0.55)
+        # Chicago Blue Line route accent stripe & destination plaque
+        c.rect("mid_landmark", cx + 1, train_y + 13.5, car_w - 2, 2.2, "#00A1DE")
+        # Coupler accordion gangway between cars
+        if ci < 1:
+            c.rect("mid_landmark", cx + car_w, train_y + 3, gap, car_h - 4, "#2A2E34")
+        # Passenger windows + warm interior glow + tiny rider silhouettes
+        for wi in range(6):
+            wx_c = cx + 7 + wi * 18.8
+            if wi in (1, 4):
+                # Sliding stainless double door with twin narrow panes
+                c.rect("mid_landmark", wx_c - 1, train_y + 4.5, 13.0, 18.0, "#BDC4CC", rx=0.8)
+                c.rect("mid_landmark", wx_c + 5.0, train_y + 4.5, 1.0, 18.0, "#5E6670")
+                for dx_d in (wx_c + 0.9, wx_c + 7.0):
+                    c.rect("mid_landmark", dx_d, train_y + 6.2, 4.0, 6.2, "#323A46")
+                    c.rect("lit_night", dx_d + 0.4, train_y + 6.6, 3.2, 5.4, "#FFD982", a=0.92)
+            else:
+                c.rect("mid_landmark", wx_c, train_y + 5.2, 13.8, 7.6, "#2C3440", rx=1.2)
+                c.rect("lit_night", wx_c + 0.8, train_y + 5.8, 12.2, 6.4, "#FFDC88", a=0.95)
+                if (ci + wi) % 2 == 0:
+                    c.ellipse("lit_night", wx_c + 6.9, train_y + 9.2, 2.2, 2.1, "#4B3B3A", a=0.68)
+                    c.rect("lit_night", wx_c + 4.6, train_y + 10.6, 4.6, 2.0, "#4B3B3A", a=0.68)
+        # Front cab headlights + glowing blue route plaque on lead car (rightmost)
+        if ci == 1:
+            c.rect("mid_landmark", cx + car_w - 5.2, train_y + 1.5, 5.2, 22, "#242A32", rx=1.2)
+            c.rect("lit_night", cx + car_w - 4.6, train_y + 3.2, 3.8, 2.8, "#5CE0FF", a=0.95)
+            c.ellipse("lit_night", cx + car_w + 0.5, train_y + 19.0, 2.2, 2.2, "#FFF8DC")
+            c.glow_halo(cx + car_w + 4, train_y + 19.0, 14, "#FFF2B6", "#FFC662", 0.52)
+        if ci == 0:
+            c.ellipse("lit_night", cx - 0.5, train_y + 18.8, 2.2, 2.2, "#FF4A3E")
+            c.glow_halo(cx - 2, train_y + 18.8, 10, "#FF6454", "#C82824", 0.45)
+
+
+def _draw_chicago_letter(c: PlaceSceneCanvas, ch: str, cx: float, y: float, col: str) -> None:
+    """Crisp lineless geometric block letterforms for the vertical CHICAGO blade sign."""
+    w, h, t = 11.0, 11.0, 2.5
+    x = cx - w * 0.5
+    if ch == "C":
+        c.rect("mid_architecture", x, y, w, t, col)
+        c.rect("mid_architecture", x, y, t, h, col)
+        c.rect("mid_architecture", x, y + h - t, w, t, col)
+    elif ch == "H":
+        c.rect("mid_architecture", x, y, t, h, col)
+        c.rect("mid_architecture", x + w - t, y, t, h, col)
+        c.rect("mid_architecture", x, y + h * 0.5 - t * 0.5, w, t, col)
+    elif ch == "I":
+        c.rect("mid_architecture", cx - t * 0.6, y, t * 1.2, h, col)
+        c.rect("mid_architecture", cx - 4.0, y, 8.0, 1.8, col)
+        c.rect("mid_architecture", cx - 4.0, y + h - 1.8, 8.0, 1.8, col)
+    elif ch == "A":
+        c.poly("mid_architecture", [(cx - 1.2, y), (cx + 1.2, y), (x + w, y + h), (x + w - 2.6, y + h)], col)
+        c.poly("mid_architecture", [(cx - 1.2, y), (cx + 1.2, y), (x + 2.6, y + h), (x, y + h)], col)
+        c.rect("mid_architecture", x + 2.0, y + h * 0.58, w - 4.0, 2.0, col)
+    elif ch == "G":
+        c.rect("mid_architecture", x, y, w, t, col)
+        c.rect("mid_architecture", x, y, t, h, col)
+        c.rect("mid_architecture", x, y + h - t, w, t, col)
+        c.rect("mid_architecture", x + w - t, y + h * 0.48, t, h * 0.52, col)
+        c.rect("mid_architecture", cx - 0.5, y + h * 0.48, w * 0.55, 2.1, col)
+    elif ch == "O":
+        c.rect("mid_architecture", x, y, w, t, col)
+        c.rect("mid_architecture", x, y + h - t, w, t, col)
+        c.rect("mid_architecture", x, y, t, h, col)
+        c.rect("mid_architecture", x + w - t, y, t, h, col)
+
+
+def _draw_chicago_theatre_and_neighbors(c: PlaceSceneCanvas) -> None:
+    gy = c.ground_y
+
+    # ===== Left Block: Louis Sullivan-Inspired Oxblood Terracotta Department Store =====
+    lx, lw, lt = 0.0, 276.0, 32.0
+    c.rect(
+        "mid_architecture",
+        lx,
+        lt,
+        lw,
+        gy - lt,
+        grad=lin_grad(lx, lt, lx + lw, lt, "#A64F3C", "#7D392C"),
+    )
+    # Ornate projecting dark-bronze cornice with gilded dentils
+    c.cornice_dentils("mid_architecture", lx, lt, lw, 14, "#4C2924", "#D89A68", "#2B1616")
+    # Subtle offset masonry texture blocks
+    for i in range(18):
+        bx = 16 + ((i * 53) % 236)
+        by = 54 + ((i * 31) % 108)
+        c.rect("mid_architecture", bx, by, 18, 6.5, "#BA624C" if i % 2 == 0 else "#6E3126", a=0.22)
+    # Classic wide "Chicago windows" (central plate + narrow flanking vents) inside dark-green piers
+    for row in range(3):
+        wy = 58.0 + row * 38.0
+        for col_i in range(4):
+            wx_c = 18.0 + col_i * 62.0
+            c.rect("mid_architecture", wx_c - 2, wy - 2, 50, 26, "#4A221C")
+            c.rect("mid_architecture", wx_c, wy, 46, 22, "#2B3844")
+            c.rect("lit_night", wx_c + 1, wy + 1, 44, 20, "#FFCF78" if (row + col_i) % 3 != 0 else "#9ED4E0", a=0.72)
+            # Re-draw crisp vertical Chicago window mullions inside lit_night for sharp Blue Hour
+            for mx in (wx_c + 11, wx_c + 34):
+                c.rect("mid_architecture", mx, wy, 1.8, 22, "#283038")
+                c.rect("lit_night", mx, wy, 1.8, 22, "#283038", a=0.92)
+    # Ground-floor dark verdigris cast-iron arcade & warm glowing boutique display windows
+    c.rect("mid_architecture", 0, 174, lw, 58, "#2C423A")
+    c.rect("mid_architecture", 0, 170, lw, 5.5, "#4E6B5E")
+    for ai in range(3):
+        ax = 16 + ai * 84
+        c.arch_win("mid_architecture", ax, 182, 68, 48, "#232C32")
+        c.arch_win("lit_night", ax + 3, 186, 62, 42, "#FFD27C", a=0.80)
+        # Pendant lamps & display silhouettes inside arcade
+        for px_l in (ax + 20, ax + 48):
+            c.rect("mid_architecture", px_l - 0.6, 186, 1.2, 12, "#2A1F1D")
+            c.ellipse("mid_architecture", px_l, 198, 4.2, 2.6, "#FFF2C6")
+            c.rect("lit_night", px_l - 0.6, 186, 1.2, 12, "#2A1F1D", a=0.88)
+        c.scalloped_awning("mid_architecture", ax - 4, 176, 76, 10, 8, "#2E5448", "#EFE4CE", "#1B1618")
+
+    # ===== Center-Right Hero: Iconic Beaux-Arts CHICAGO Theatre (State & Lake!) =====
+    tx, tw, tt = 582.0, 232.0, 24.0
+    c.rect(
+        "mid_architecture",
+        tx,
+        tt,
+        tw,
+        gy - tt,
+        grad=lin_grad(tx, tt, tx + tw, tt, "#EFE2CC", "#CBB79A"),
+    )
+    # Patinated verdigris copper cresting & grand Beaux-Arts cornice
+    c.rect("mid_architecture", tx + 10, tt - 8, tw - 20, 8, "#4C7E76", rx=2.0)
+    c.cornice_dentils("mid_architecture", tx - 4, tt, tw + 8, 16, "#DFCFB6", "#FFF4DF", "#4A3A36")
+    # Fluted Corinthian limestone pilasters framing the grand triumphal arch + soft warm uplights
+    for px_p in (tx + 12, tx + 34, tx + tw - 48, tx + tw - 26):
+        c.rect("mid_architecture", px_p, tt + 18, 14, 142, "#E4D4BA")
+        c.rect("mid_architecture", px_p + 10, tt + 18, 4, 142, "#B8A286")
+        c.rect("mid_architecture", px_p - 2, tt + 16, 18, 7, "#C8A66E")
+        c.glow_halo(px_p + 7, tt + 152, 20, "#FFD888", "#E6923A", 0.22)
+    # Grand 6-story triumphal stained-glass arched window (signature CHICAGO Theatre icon!)
+    ax_c = tx + tw * 0.5
+    c.arch_win("mid_architecture", ax_c - 56, tt + 28, 112, 128, "#3B2624")
+    c.arch_win("mid_architecture", ax_c - 50, tt + 34, 100, 122, "#243040")
+    c.arch_win("lit_night", ax_c - 47, tt + 38, 94, 116, "#FFCE76", a=0.72)
+    # Inner stained-glass arch tracery & radial fanlight spokes
+    c.rect("mid_architecture", ax_c - 52, tt + 84, 104, 3.0, "#382624")
+    c.rect("mid_architecture", ax_c - 52, tt + 116, 104, 2.4, "#382624")
+    for sx in (-26, 0, 26):
+        c.rect("mid_architecture", ax_c + sx - 1.2, tt + 84, 2.4, 72, "#382624")
+        c.rect("lit_night", ax_c + sx - 1.2, tt + 84, 2.4, 72, "#382624", a=0.88)
+    for ang_dx in (-38, -20, 0, 20, 38):
+        c.beam("mid_architecture", ax_c, tt + 84, ax_c + ang_dx, tt + 46, 1.8, "#382624")
+        c.beam("lit_night", ax_c, tt + 84, ax_c + ang_dx, tt + 46, 1.8, "#382624", a=0.82)
+    # Warm terracotta wreath relief emblem at the crown of the triumphal arch
+    c.ellipse("mid_architecture", ax_c, tt + 24, 11, 7, "#B8523E")
+    c.ellipse("mid_architecture", ax_c, tt + 24, 6.2, 3.8, "#DFB868")
+
+    # Curved Cantilevered Crimson & Cream Marquee Canopy lined with warm chase bulbs!
+    my = 166.0
+    c.poly("mid_architecture", [(tx + 12, my + 24), (tx + tw - 12, my + 24), (tx + tw - 4, my + 32), (tx + 4, my + 32)], "#2C181C", a=0.45)
+    c.rect("mid_architecture", tx - 10, my, tw + 20, 24, "#9A2228", rx=3.2)
+    c.rect("mid_architecture", tx - 10, my, tw + 20, 4.0, "#E8C068")
+    c.rect("mid_architecture", tx - 4, my + 6.5, tw + 8, 11.5, "#FFF3D6", rx=1.4)
+    # Clean stylized marquee show-listing text lines (no noisy fake words)
+    c.rect("mid_architecture", tx + 32, my + 9.8, tw - 64, 2.0, "#7C2026")
+    c.rect("mid_architecture", tx + 54, my + 13.6, tw - 108, 1.6, "#342428")
+    # Glowing chase bulbs rimming marquee top & bottom
+    for bx_m in range(int(tx - 4), int(tx + tw + 10), 12):
+        c.ellipse("mid_architecture", bx_m, my + 2.2, 1.8, 1.8, "#FFF4C8")
+        c.ellipse("lit_night", bx_m, my + 23.0, 2.2, 2.2, "#FFF2B2")
+        if bx_m % 24 == 0:
+            c.glow_halo(bx_m, my + 23.0, 12, "#FFE498", "#E68232", 0.36)
+    # Bright glowing theater lobby foyer & brass doors under marquee
+    c.rect("mid_architecture", tx + 24, 190, tw - 48, 42, "#2C1C1C")
+    for di in range(4):
+        dx = tx + 38 + di * 40
+        c.rect("mid_architecture", dx, 196, 30, 36, "#4A2E26")
+        c.rect("lit_night", dx + 2, 198, 26, 32, "#FFE090", a=0.90)
+        c.rect("mid_architecture", dx + 14, 198, 2.0, 32, "#6E4A36")
+    # Brass ticket booth silhouette center-front
+    c.rect("mid_architecture", ax_c - 10, 200, 20, 32, "#C89E4C", rx=1.8)
+    c.rect("mid_architecture", ax_c - 7, 204, 14, 13, "#FFF0B8")
+    c.glow_halo(ax_c, 208, 26, "#FFE088", "#E0782C", 0.44)
+
+    # ===== SOARING ICONIC VERTICAL CRIMSON & GOLD `CHICAGO` BLADE SIGN! =====
+    sx, sy, sw, sh = 554.0, 24.0, 30.0, 138.0
+    # Soft outer crimson neon aura spilling into twilight sky
+    for gy_s in (sy + 26, sy + 72, sy + 118):
+        c.glow_halo(sx + sw * 0.5, gy_s, 36, "#FF7A56", "#B82228", 0.38)
+    # Iron mounting brackets anchoring blade sign to the Beaux-Arts corner
+    for by_b in (sy + 22, sy + 68, sy + 116):
+        c.rect("mid_architecture", sx + sw - 2, by_b, 14, 4.0, "#3A3236")
+    # Curved top finial & outer gilded gold border
+    c.rect("mid_architecture", sx, sy, sw, sh, "#A81E24", rx=3.6)
+    c.rect("mid_architecture", sx + 2.5, sy + 2.5, sw - 5.0, sh - 5.0, "#8C1820", rx=2.4)
+    c.rect("mid_architecture", sx - 1.5, sy, 3.0, sh, "#F0C868", rx=1.2)
+    c.rect("mid_architecture", sx + sw - 1.5, sy, 3.0, sh, "#F0C868", rx=1.2)
+    c.ellipse("mid_architecture", sx + sw * 0.5, sy + 1.0, sw * 0.52, 6.0, "#F0C868")
+    # Vertical spelled-out C-H-I-C-A-G-O in crisp warm glowing cream-gold block letters!
+    for idx, ch in enumerate("CHICAGO"):
+        ly = sy + 10.0 + idx * 17.5
+        _draw_chicago_letter(c, ch, sx + sw * 0.5, ly, "#FFF4CE")
+        # Duplicate subtle glowing halo strip for Blue Hour pop
+        c.ellipse("lit_night", sx + sw * 0.5, ly + 5.5, 8.5, 6.0, "#FFE28A", a=0.22)
+
+    # ===== Far Right Block: Buff-Limestone Beaux-Arts Office & STATE/LAKE Corner =====
+    rx, rw, rt = 824.0, 140.0, 42.0
+    c.rect(
+        "mid_architecture",
+        rx,
+        rt,
+        rw,
+        gy - rt,
+        grad=lin_grad(rx, rt, rx + rw, rt, "#CBBFA8", "#A29682"),
+    )
+    c.cornice_dentils("mid_architecture", rx - 2, rt, rw + 4, 12, "#B4A690", "#E8DCC8", "#3E3834")
+    for row in range(4):
+        wy = 66.0 + row * 28.0
+        for ci in range(4):
+            wx_r = rx + 14 + ci * 30
+            c.rect("mid_architecture", wx_r, wy, 20, 18, "#303A44")
+            if (row + ci) % 3 != 1:
+                c.rect("lit_night", wx_r + 1.2, wy + 1.2, 17.6, 15.6, "#FFD484" if (row + ci) % 2 == 0 else "#A8DCE8", a=0.72)
+    # Corner espresso awning + STATE/LAKE 'L' station plaque
+    c.scalloped_awning("mid_architecture", rx + 10, 178, 86, 10, 8, "#365B4E", "#EFE4CE", "#1B1618")
+    c.rect("mid_architecture", rx + 16, 192, 74, 38, "#2A3238")
+    c.rect("lit_night", rx + 19, 195, 68, 32, "#FFD278", a=0.76)
+
+
+def _draw_wet_street_and_props(c: PlaceSceneCanvas) -> None:
+    gy = c.ground_y
+    # ===== Rain-Kissed State Street Sidewalk Curb & Shimmering Charcoal Asphalt (ZERO brick grid!) =====
+    c.rect("ground_surface", 0, gy - 2, PLACE_VB_W, 18, grad=lin_grad(0, gy - 2, 0, gy + 16, "#888078", "#68625C"))
+    c.rect("ground_surface", 0, gy + 15, PLACE_VB_W, 4.0, "#4E4844")
+    # Crisp expansion joints along granite sidewalk
+    for jx in range(0, 960, 58):
+        c.rect("ground_surface", jx, gy - 2, 1.4, 17, "#4E4846", a=0.45)
+
+    # Damp charcoal-slate asphalt roadbed with subtle sunset sheen
+    c.rect(
+        "ground_surface",
+        0,
+        gy + 19,
+        PLACE_VB_W,
+        74,
+        grad=lin_grad(0, gy + 19, 0, gy + 93, "#2A2B32", "#1B1B22"),
+    )
+    # Perspective painted ivory State Street crosswalk bars receding gently across left-center
+    for ci in range(7):
+        bx = 104.0 + ci * 36.0
+        c.poly(
+            "ground_surface",
+            [(bx, gy + 36), (bx + 20, gy + 36), (bx + 28, gy + 66), (bx + 4, gy + 66)],
+            "#DAD4C8",
+            a=0.38,
+        )
+    # Subtle golden autumn leaves clinging to wet granite curb
+    for i in range(16):
+        lx = 36 + ((i * 73 + i * i * 11) % 880)
+        ly = gy + 2 + (i % 4) * 3.2
+        col = "#D4642E" if i % 2 == 0 else "#E8A638"
+        c.ellipse("ground_surface", lx, ly, 2.4, 1.0, col, a=0.72)
+
+    # Shimmering Vertical Rain-Slick Asphalt Reflections beneath CHICAGO Marquee, Blade Sign & 'L' Lamps!
+    # Soft feathered radial puddle washes so wet State Street gleams organically with ZERO oval rim!
+    c.ellipse(
+        "lit_night",
+        698,
+        gy + 46,
+        128,
+        28,
+        grad=rad_grad(698, gy + 46, 128, "#FFCF68", "#B82228", 0.24, 0.0),
+    )
+    c.ellipse(
+        "lit_night",
+        569,
+        gy + 48,
+        42,
+        28,
+        grad=rad_grad(569, gy + 48, 42, "#FF5A46", "#881822", 0.30, 0.0),
+    )
+    c.ellipse(
+        "lit_night",
+        386,
+        gy + 44,
+        96,
+        26,
+        grad=rad_grad(386, gy + 44, 96, "#FFE090", "#4A5A78", 0.20, 0.0),
+    )
+    for rx, rw, col, a0 in [
+        (569, 28, "#FF624A", 0.42),
+        (698, 142, "#FFDA82", 0.34),
+        (306, 36, "#FFD882", 0.26),
+        (386, 40, "#FFE096", 0.26),
+        (466, 36, "#FFD882", 0.22),
+        (858, 42, "#FFCF72", 0.24),
+    ]:
+        for row in range(6):
+            sy = gy + 23 + row * 9.5
+            jitter = ((row * 13 + rx) % 9) - 4
+            c.wave_glint("lit_night", rx + jitter, sy, rw * (1.0 - row * 0.06), 2.6, col, a0 * (1.0 - row * 0.12))
+
+    # Distant warm yellow taxi cab gliding cleanly through the State Street canyon left-center
+    tx_c = 342.0
+    c.rect("near_street", tx_c, gy - 3, 52, 14, "#EAB22E", rx=3.5)
+    c.poly("near_street", [(tx_c + 8, gy - 3), (tx_c + 15, gy - 11), (tx_c + 37, gy - 11), (tx_c + 44, gy - 3)], "#F2C242")
+    c.rect("near_street", tx_c + 14, gy - 9.5, 24, 5.8, "#2C3846", rx=1.0)
+    c.ellipse("near_street", tx_c + 12, gy + 11, 5.2, 5.2, "#1A1E24")
+    c.ellipse("near_street", tx_c + 40, gy + 11, 5.2, 5.2, "#1A1E24")
+    c.ellipse("lit_night", tx_c + 50, gy + 5, 2.2, 2.0, "#FFF4C8")
+    c.glow_halo(tx_c + 53, gy + 5, 16, "#FFE898", "#F0A838", 0.42)
+    c.ellipse("lit_night", tx_c + 1.5, gy + 5, 2.0, 1.8, "#FF4A3E")
+
+    # Subtle curling white Chicago Loop street steam wisp near canyon curb
+    c.cirrus_streak(482, gy - 16, 28, 7.0, "#EEF0F4", 0.24)
+    c.cirrus_streak(486, gy - 32, 34, 8.5, "#F2F4F8", 0.16)
+
+    # Classic Dark-Green Chicago Loop Cast-Iron Double-Globe Streetlamps (cleanly framing canyon!)
+    for lx in (286.0, 822.0):
+        c.rect("near_street", lx - 2.4, gy - 92, 4.8, 102, "#243A34")
+        c.rect("near_street", lx - 6.0, gy + 4, 12.0, 8.0, "#1E302B", rx=1.5)
+        c.rect("near_street", lx - 14.0, gy - 90, 28.0, 3.0, "#2B463E", rx=1.0)
+        for gx_o in (-11.0, 11.0):
+            c.ellipse("near_street", lx + gx_o, gy - 94, 5.4, 6.2, "#FFF4D0")
+            c.glow_halo(lx + gx_o, gy - 94, 24, "#FFE498", "#E88232", 0.48)
+
+    # Vintage green-and-ivory STATE/LAKE 'L' station hanging bracket sign on far right building
+    c.rect("near_street", 914, 174, 34, 10, "#1D4C3A", rx=1.6)
+    c.rect("near_street", 918, 178, 26, 2.0, "#EFE4CE")
+
+    # Sidewalk cast-iron planter box with layered autumn mum foliage tufts near far-right corner
+    c.rect("near_street", 914, gy - 6, 32, 14, "#3A3638", rx=1.2)
+    c.rect("near_street", 912, gy - 8, 36, 3.2, "#4C4648", rx=0.8)
+    for mx_p, my_p, mrx, mry, mcol in [
+        (922, gy - 11, 8.5, 5.5, "#6E3A26"),
+        (936, gy - 11, 8.5, 5.2, "#8A4428"),
+        (928, gy - 14, 9.5, 5.5, "#C85A2A"),
+        (920, gy - 13, 5.5, 3.8, "#E6A236"),
+        (938, gy - 13, 5.0, 3.5, "#E08E2C"),
+        (930, gy - 16, 4.5, 3.0, "#F6CA58"),
+    ]:
+        c.ellipse("near_street", mx_p, my_p, mrx, mry, mcol)
+
+
+def build_loop() -> dict[str, Any]:
+    c = PlaceSceneCanvas(
+        place_id="us/chicago/loop",
+        name="The Loop",
+        subtitle="State & Lake · 'L' Train · Chicago Theatre",
+        ground_y=PLACE_GROUND_Y,
+    )
+    _draw_sky_and_canyon_skyline(c)
+    _draw_elevated_l_and_cta_train(c)
+    _draw_chicago_theatre_and_neighbors(c)
+    _draw_wet_street_and_props(c)
+    return c.to_scene_dict()
