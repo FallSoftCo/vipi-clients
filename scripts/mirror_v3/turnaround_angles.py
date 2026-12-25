@@ -12,7 +12,7 @@ from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shif
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -157,7 +157,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             tp.append(Prim(d=tilted_ellipse_d(hx_t - 33, hy_t - 65, 9.0, 5.8, -18), fill="#3E2826"))
         elif sid == "tanuki":
             for ox, oy in ((-20, -18), (-28, -36), (-29, -52)):
-                tp.append(Prim(d=tilted_ellipse_d(hx_t + ox, hy_t + oy, 10.5, 4.0, -24), fill="#44302A"))
+                tp.append(Prim(d=tilted_ellipse_d(hx_t + ox, hy_t + oy, 9.6, 3.8, -24), fill="#44302A"))
+            tp.append(Prim(d=tilted_ellipse_d(hx_t - 32, hy_t - 64, 8.6, 5.4, -18), fill="#33221E"))
         elif sid == "snow_leopard":
             for ox, oy in ((-24, -14), (-36, -32), (-36, -52)):
                 tp.append(Prim(d=ellipse_d(hx_t + ox, hy_t + oy, 4.5, 3.4), fill="#59535C", opacity=0.72))
@@ -338,6 +339,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         h_prims.append(Prim(d=move(*iqpts[0]) + " " + " ".join(line(*p) for p in iqpts[1:]) + f" {line(cx - 8, 146)} Z", fill="#8A6650", opacity=0.45))
         h_prims.append(Prim(d=ellipse_d(cx + 10.0, s.eye_y + 8.0, 28.0, 24.5), grad=rad_grad(cx + 12.0, s.eye_y + 5.0, 30.0, (0.0, "#FFFBF4", 1.0), (0.82, "#F2E2CE", 1.0), (1.0, "#E4CEB4", 0.96))))
     elif sid == "tanuki":
+        h_prims.append(Prim(d=ellipse_d(cx + 12, s.nose_y + 7.0, 24.0, 15.5), fill=s.fur_secondary, opacity=0.92))
         h_prims.append(Prim(d=tilted_ellipse_d(cx - 4, s.eye_y + 1, 13.5, 11.0, -8), fill="#44302A", opacity=0.92))
         h_prims.append(Prim(d=tilted_ellipse_d(cx + 24, s.eye_y + 1, 10.8, 9.8, 8), fill="#44302A", opacity=0.92))
     elif sid == "snow_leopard":
@@ -528,6 +530,17 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         add("tail", "tail", [
             Prim(d=f"{move(108, 238)} {line(82, 266)} {quad(96, 272, 114, 254)} Z", fill="#2F384A"),
         ], z=25)
+    elif sid == "tanuki":
+        # Bushy dark-ringed Tanuki tail with espresso velvet tip in pure side-profile!
+        d_tail_t = f"{move(108, 224)} {cubic(62, 218, 50, 174, 74, 152)} {cubic(90, 168, 94, 206, 114, 216)} Z"
+        tp_t = [
+            Prim(d=d_tail_t, grad=lin_grad(54, 152, 110, 224, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18")),
+            Prim(d=tilted_ellipse_d(88, 208, 9.5, 3.8, -22), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(80, 190, 9.8, 3.8, -20), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(77, 172, 9.2, 3.8, -16), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(74, 158, 8.2, 5.2, -16), fill="#33221E"),
+        ]
+        add("tail", "tail", tp_t, z=25)
     elif sid in ("red_fox", "red_panda"):
         d_tail = f"{move(108, 224)} {cubic(60, 218, 48, 174, 72, 152)} {cubic(88, 168, 92, 206, 114, 216)} Z"
         tp = [Prim(d=d_tail, grad=lin_grad(52, 152, 110, 224, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18"))]
@@ -677,6 +690,11 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         # Golden-apricot emperor ear-neck glow hugging crisp white cheek mask!
         hp.append(Prim(d=tilted_ellipse_d(139, s.eye_y + 11, 20.0, 23.0, -10), grad=lin_grad(132, s.eye_y - 10, 154, s.eye_y + 34, "#FFE68F", "#F2A84B", "#D97F36")))
         hp.append(Prim(d=tilted_ellipse_d(146, s.eye_y + 9, 17.5, 20.5, -8), fill="#FFFBF2"))
+    elif sid == "tanuki":
+        # Signature cream tanuki cheek/muzzle framing + espresso bandit mask + rosy blush!
+        hp.append(Prim(d=ellipse_d(148, s.nose_y + 6.5, 21.5, 14.5), grad=lin_grad(128, s.nose_y - 8, 170, s.chin_y, "#FFFDF8", s.fur_secondary, "#DFCEB8")))
+        hp.append(Prim(d=tilted_ellipse_d(143, s.eye_y + 1.0, 13.5, 10.6, -6), fill="#44302A", opacity=0.92))
+        hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
     add("head", "head", hp, z=60)
 
     # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
@@ -978,6 +996,17 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         add("tail", "tail", [
             Prim(d=f"{move(cx - 11, ty_b - 4)} {quad(cx, ty_b + 24, cx + 11, ty_b - 4)} Z", fill="#2F384A"),
         ], z=64)
+    elif sid == "tanuki":
+        # Dynamic diagonal S-curved bushy ringed Tanuki tail with dark espresso tip!
+        ty_b = s.hip_y - 2.0
+        tp_b = [
+            Prim(d=f"{move(cx - 4, ty_b)} {cubic(cx + 24, ty_b - 2, cx + 48, ty_b - 26, cx + 40, ty_b - 66)} {cubic(cx + 34, ty_b - 76, cx + 20, ty_b - 62, cx + 10, ty_b - 36)} {quad(cx, ty_b - 14, cx - 4, ty_b)} Z", grad=lin_grad(cx, ty_b - 72, cx + 44, ty_b, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.20")),
+            Prim(d=tilted_ellipse_d(cx + 18, ty_b - 19, 8.8, 3.8, -32), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(cx + 28, ty_b - 35, 9.6, 3.8, -20), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(cx + 33, ty_b - 51, 8.6, 3.6, -10), fill="#44302A"),
+            Prim(d=tilted_ellipse_d(cx + 33, ty_b - 64, 7.6, 5.2, -14), fill="#33221E"),
+        ]
+        add("tail", "tail", tp_b, z=64)
     elif sid == "shiba_inu":
         # HERO foreground plump curled Shiba donut/cinnabon tail centered on lower back!
         ty_b = s.hip_y - 10.0
