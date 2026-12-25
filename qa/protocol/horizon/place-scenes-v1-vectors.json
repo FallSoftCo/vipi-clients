@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12339.1,
-    "canonical_json_sha256": "01d368bdd9f279aa2ab93762d9f400bf8c68b106f274637db0ebc8a32e9558cc",
-    "gzip_bytes": 259122,
+    "avg_bytes_per_scene_gz": 12191.0,
+    "canonical_json_sha256": "22bae287d1ea7a918582b83e307890912b8cca08e01d42af425dfbfc0e505669",
+    "gzip_bytes": 268201,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1642838,
-    "scene_count": 21
+    "raw_json_bytes": 1687901,
+    "scene_count": 22
   },
   "scenes": [
     {
@@ -333,6 +333,21 @@
       },
       "name": "Jalatlaco",
       "total_primitives": 780
+    },
+    {
+      "id": "us/austin",
+      "layer_counts": {
+        "far_horizon": 58,
+        "ground_surface": 70,
+        "lit_night": 152,
+        "mid_architecture": 0,
+        "mid_landmark": 38,
+        "mid_water": 50,
+        "near_street": 88,
+        "sky_haze": 10
+      },
+      "name": "Austin",
+      "total_primitives": 466
     }
   ]
 }
