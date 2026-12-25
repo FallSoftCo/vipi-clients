@@ -260,30 +260,105 @@ def _corner_bookshop() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _vinyl_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    """Edison pendants, tilted LP album jackets on wooden display racks & studio speakers."""
+    b.pendant_lamp(x + w * 0.25, y + 1.5, 5.0, "#242A36", is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.75, y + 1.5, 5.0, "#242A36", is_lit=is_lit)
+    sy = y + h * 0.80
+    b.rect(x + 2.0, sy, w - 4.0, 2.2, "#463024", is_lit=is_lit)
+    covers = (("#C85648", "#F4D084"), ("#3B6C8A", "#E8E0CC"), ("#E0A63E", "#38282C"), ("#5E8C68", "#F6E8CC"))
+    dark_covers = (("#7E322C", "#B88C48"), ("#244254", "#989288"), ("#946824", "#241A1C"), ("#385640", "#A69884"))
+    for i in range(4):
+        cx = x + 3.2 + i * 9.8
+        bg, acc = dark_covers[i] if is_lit else covers[i]
+        b.rect(cx, sy - 11.2, 8.2, 11.0, bg, rx=0.5, is_lit=is_lit)
+        if i % 2 == 0:
+            b.ellipse(cx + 4.1, sy - 5.6, 2.4, 2.4, acc, a=0.88, is_lit=is_lit)
+        else:
+            b.rect(cx + 1.0, sy - 8.4, 6.2, 2.2, acc, a=0.85, is_lit=is_lit)
+
+
+def _vinyl_loft_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.28, y + 1.5, 4.0, "#242A36", is_lit=is_lit)
+    # Minimal bookshelf / speaker pair silhouette
+    b.rect(x + w - 9.0, y + h - 10.0, 5.8, 9.0, "#2C2E3C", rx=0.6, is_lit=is_lit)
+    b.ellipse(x + w - 6.1, y + h - 5.0, 1.8, 1.8, "#5A586E", is_lit=is_lit)
+    b.rect(x + 3.0, y + h - 6.0, 10.0, 1.8, "#4A3428", is_lit=is_lit)
+
+
 def _vinyl_record_store() -> dict[str, Any]:
     b = BuildingCanvas("vinyl_record_store", "Vinyl Shop", "common", ["urban", "suburban"], "global", "cafe_bakery")
-    b.rect(42, 58, 88, 12, lit("#D99E44"), rx=2.0)
-    b.rect(130, 58, 34, 12, shade("#B57F32"))
-    b.two_plane_wall(42, 70, 88, 34, GROUND_Y - 70, "#E0AC4F", texture="brick", seed=8)
-    b.eaves_shadow(42, 70, 122, 7)
-    # Listening booth indigo upper windows
-    b.cutout_window(52, 82, 28, 24, day_tint="#9AC0CA")
-    b.cutout_window(90, 82, 28, 24, day_tint="#9AC0CA")
-    # Giant vinyl disc motif + tonearm framed over entrance
-    b.ellipse(84, 112, 14, 14, "#28222C")
-    b.ellipse(84, 112, 10.5, 10.5, "#3E3548", a=0.72)
-    b.ellipse(84, 112, 4.5, 4.5, "#C85648")
-    b.ellipse(84, 112, 1.4, 1.4, "#FFF5E4")
-    b.poly([(96, 98), (99, 99), (92, 116), (90, 115)], "#EAE2D0")
-    b.rect(48, 126, 36, 32, deep("#364662"), rx=2.0)
-    b.cutout_window(48, 126, 36, 32, mullions=False)
-    for si, sc in enumerate(("#C85648", "#3B6C8A", "#E6B44C", "#5E8C68")):
-        b.rect(52 + si * 7.5, 144, 6.2, 10, sc, a=0.82, rx=0.6)
-    b.rect(92, 126, 26, 46, "#364662", rx=2.0)
-    b.cutout_window(96, 132, 18, 20, mullions=False, night_halo=False)
-    b.rect(138, 104, 18, 28, shade("#364662"), rx=2.0)
-    b.ellipse(147, 116, 6, 6, "#E6A64C", a=0.8)
-    b.brass_sconce(126, 122, 3.6)
+    # Rooftop brick stairwell bulkhead & metal vent stack
+    b.rect(104, 42, 22, 14, shade("#B87E36"), rx=0.8)
+    b.rect(102, 40, 26, 3.0, "#384256", rx=0.6)
+    b.rect(52, 43, 4.5, 13, "#4A4856")
+    b.rect(50, 41, 8.5, 2.5, "#6C6A78", rx=0.6)
+    # Warm mustard-ochre weathered brick corner building with shaded return wall
+    b.two_plane_wall(36, 58, 92, 38, GROUND_Y - 58, "#DCA44A", texture="brick", seed=8)
+    # Heavy projecting deep-indigo cornice with dentils & cast facade shadow
+    b.cornice_dentils(33, 54, 138, 7.0, "#2B394E", "#6C829C", "#241822", step=6.5, side_split_x=128)
+    # Rusted copper downspout on corner seam
+    b.rect(126.5, 62, 2.4, 106, "#4A464C")
+    b.rect(126.5, 62, 0.9, 106, "#7A7478", a=0.62)
+    # Upper listening loft windows with brick lintels, sills, speakers & Edison pendants
+    b.cutout_window(46, 68, 28, 21, day_tint="#445C78", lintel_col="#8C5E26",
+                    sill_col="#E4D4BE", frame_col="#262C38", flowerbox=True, interior=_vinyl_loft_interior)
+    b.cutout_window(86, 68, 28, 21, day_tint="#445C78", lintel_col="#8C5E26",
+                    sill_col="#E4D4BE", frame_col="#262C38", interior=_vinyl_loft_interior)
+    # Wrought-iron Juliet balcony railing hugging the right upper window sill
+    b.rect(84, 85, 32, 1.4, "#262834")
+    b.rect(84, 91.5, 32, 1.6, "#262834")
+    for rx in range(86, 116, 5):
+        b.rect(rx, 85, 1.1, 6.8, "#262834")
+    # Mid-facade stone beltcourse
+    b.rect(35, 93.5, 132, 2.4, "#DFCEB6", a=0.80)
+    # Deep indigo & brass fascia signboard behind full unclipped LP disc
+    b.rect(40, 97, 86, 13.5, "#221822", a=0.30, rx=1.8)
+    b.rect(39, 96, 86, 13.0, "#24344C", rx=1.6)
+    b.rect(41, 98, 82, 9.0, "#1D2B40", rx=1.0)
+    b.rect(41, 98, 82, 1.0, "#E4B85A", a=0.85)
+    for gx, gw in ((46, 8), (56, 10), (97, 9), (108, 9)):
+        b.rect(gx, 101.2, gw, 2.4, "#F2CF78", rx=0.7, a=0.88)
+        b.rect(gx, 101.2, gw, 2.4, "#FFF2C0", rx=0.7, a=0.92, is_lit=True)
+    # Iconic 3D-shaded giant vinyl LP disc + groove arc + coral label + tonearm (cleanly unclipped!)
+    b.ellipse(83, 102.5, 11.2, 11.2, "#221C26", a=0.32)
+    b.ellipse(82, 101.5, 10.8, 10.8, "#1E1A24")
+    b.ellipse(82, 101.5, 8.2, 8.2, "#363042", a=0.82)
+    b.ellipse(82, 101.5, 5.8, 5.8, "#221D2A")
+    b.poly([(75, 96.5), (78.5, 93.5), (84.5, 106.0), (81.0, 108.5)], "#FFFFFF", a=0.14)
+    b.ellipse(82, 101.5, 3.6, 3.6, "#D25846")
+    b.ellipse(82, 101.5, 1.2, 1.2, "#FFF6E4")
+    b.beam(92.5, 93.5, 87.0, 104.5, 1.6, "#E8E2D4")
+    b.ellipse(92.8, 93.2, 1.9, 1.9, "#C4BAB0")
+    b.glow_halo(82, 101.5, 18, "#FFE28E", "#E88E38", 0.30)
+    # Compact scalloped cobalt-indigo & warm-cream storefront awning
+    b.striped_awning(33, 131, 114.5, 123.0, "#2F4E78", "#FFF3DC", stripes=7, shadow_depth=5.5)
+    # Wide showcase window packed with colorful LP album sleeves & twin Edison pendants
+    b.cutout_window(42, 127, 45, 31, mullions=True, day_tint="#3B4C62",
+                    sill_col="#DFCEB6", frame_col="#222C3C", interior=_vinyl_window_interior)
+    b.rect(41, 160, 47, 9, "#24344C", rx=0.8)
+    # Deep indigo recessed entrance door with glowing glass pane & brass handle
+    b.panel_door(95, 126, 23, 46, "#2E4668", arched=False, transom=True, step_col="#DFCEB6")
+    b.brass_sconce(91.5, 127, 3.0)
+    b.brass_sconce(121.5, 127, 3.0)
+    # Side facade: upper studio window + glowing framed LP poster display box
+    b.cutout_window(139, 71, 17, 20, day_tint="#34465A", lintel_col="#6E4A20",
+                    sill_col="#BAA892", frame_col="#202630", interior=_vinyl_loft_interior)
+    b.rect(136, 108, 22, 28, "#223044", rx=1.4)
+    b.rect(138.5, 110.5, 17, 23, "#D25A48", rx=0.8)
+    b.ellipse(147, 121.5, 6.2, 6.2, "#1E1A24")
+    b.ellipse(147, 121.5, 2.2, 2.2, "#F2CA6E")
+    b.ellipse(147, 121.5, 11, 11, grad=rad_grad(147, 121.5, 11, "#FFE498", "#E88E38", 0.34, 0.0), is_lit=True)
+    # Street-level wooden LP flip-bin crate on left + sculpted potted olive plant on right
+    b.rect(16, 151, 21, 3.0, "#462C1E")
+    for idx, sc in enumerate(("#C85648", "#3B6C8A", "#E6B44C", "#5E8C68")):
+        b.beam(19.0 + idx * 4.4, 153, 21.0 + idx * 4.4, 145.5, 3.6, sc)
+    b.rect(16, 152, 21, 10, "#7C5234", rx=0.8)
+    b.rect(16, 152, 21, 1.6, "#9C6E48")
+    b.rect(18, 162, 2.0, 10.0, "#4E3422")
+    b.rect(33, 162, 2.0, 10.0, "#4E3422")
+    b.potted_plant(168, GROUND_Y, pot_w=12.0, pot_h=11.0, pot_col="#A85C46",
+                   deep_col="#3A5844", mid_col="#5F8660", lit_col="#9CBC84", seed=33)
     return b.to_dict()
 
 
