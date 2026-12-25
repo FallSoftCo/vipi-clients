@@ -112,29 +112,111 @@ def _cozy_cinema() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _spoked_wheel(b: BuildingCanvas, cx: float, cy: float, r: float, rim_col: str = "#2A3632", hub_col: str = "#C85A44", is_lit: bool = False) -> None:
+    """Crisp bicycle wheel with tire ring, rim gap & 6 radial spokes (never a bullseye target!)."""
+    b.ellipse(cx, cy, r, r, rim_col, is_lit=is_lit)
+    b.ellipse(cx, cy, r * 0.72, r * 0.72, "#E4DDD0" if not is_lit else "#F8E0A0", a=0.92, is_lit=is_lit)
+    sp_col = "#36443E"
+    for k in range(3):
+        dx, dy = (r * 0.72) * (1.0 if k == 0 else 0.5), (0.0 if k == 0 else (r * 0.62) * (1.0 if k == 1 else -1.0))
+        b.beam(cx - dx, cy - dy, cx + dx, cy + dy, max(0.7, r * 0.10), sp_col, a=0.85, is_lit=is_lit)
+    b.ellipse(cx, cy, max(1.1, r * 0.22), max(1.1, r * 0.22), hub_col, is_lit=is_lit)
+
+
+def _bike_silhouette(b: BuildingCanvas, x0: float, y_base: float, scale: float, frame_col: str, is_lit: bool = False, basket: bool = False) -> None:
+    """Complete diamond-frame commuter bicycle w/ spoked wheels, saddle, bars & optional basket."""
+    s = scale
+    wr = 6.8 * s
+    wl, wr_x = x0, x0 + 18.0 * s
+    wy = y_base - wr
+    _spoked_wheel(b, wl, wy, wr, "#283230", frame_col, is_lit=is_lit)
+    _spoked_wheel(b, wr_x, wy, wr, "#283230", frame_col, is_lit=is_lit)
+    # Diamond steel frame tubes
+    b.beam(wl, wy, wl + 7.2 * s, wy - 8.2 * s, 1.4 * s, frame_col, is_lit=is_lit)
+    b.beam(wl + 7.2 * s, wy - 8.2 * s, wr_x - 2.6 * s, wy - 8.2 * s, 1.4 * s, frame_col, is_lit=is_lit)
+    b.beam(wl, wy, wl + 9.0 * s, wy - 0.8 * s, 1.2 * s, frame_col, is_lit=is_lit)
+    b.beam(wl + 9.0 * s, wy - 0.8 * s, wl + 6.8 * s, wy - 10.6 * s, 1.3 * s, frame_col, is_lit=is_lit)
+    b.beam(wr_x, wy, wr_x - 3.2 * s, wy - 11.4 * s, 1.3 * s, frame_col, is_lit=is_lit)
+    b.beam(wl + 9.0 * s, wy - 0.8 * s, wr_x - 2.6 * s, wy - 8.2 * s, 1.3 * s, frame_col, is_lit=is_lit)
+    # Leather saddle & handlebars
+    b.rect(wl + 4.4 * s, wy - 11.6 * s, 5.0 * s, 1.7 * s, "#5E3C2A", rx=0.7 * s, is_lit=is_lit)
+    b.rect(wr_x - 5.2 * s, wy - 12.6 * s, 4.4 * s, 1.5 * s, "#323C3A", rx=0.6 * s, is_lit=is_lit)
+    if basket:
+        b.rect(wr_x - 1.4 * s, wy - 12.4 * s, 5.4 * s, 4.4 * s, "#B88450", rx=0.6 * s, is_lit=is_lit)
+        b.rect(wr_x - 1.4 * s, wy - 10.4 * s, 5.4 * s, 0.8 * s, "#7E5632", is_lit=is_lit)
+
+
+def _bike_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.27, y + 2.5, 4.8, "#283430", is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.73, y + 2.5, 4.8, "#283430", is_lit=is_lit)
+    # Workshop display bench + showcase commuter bike inside window
+    b.rect(x + 2.0, y + h - 4.0, w - 4.0, 3.0, "#4E3A2E", is_lit=is_lit)
+    _bike_silhouette(b, x + 13.0, y + h - 3.8, 1.0, "#8E382E" if is_lit else "#C85A44", is_lit=is_lit)
+    # Spare hanging wheel tucked cleanly inside upper-left glass quadrant
+    _spoked_wheel(b, x + 12.2, y + h * 0.32, 4.6, "#323E3A", "#C89A48", is_lit=is_lit)
+
+
 def _bicycle_workshop() -> dict[str, Any]:
     b = BuildingCanvas("bicycle_workshop", "Bike Shop", "common", ["suburban", "urban"], "global", "office")
-    b.poly([(36, 72), (82, 48), (128, 72)], lit("#4F6E62"))
-    b.poly([(82, 48), (154, 48), (168, 72), (128, 72)], shade("#385048"))
-    b.two_plane_wall(40, 72, 92, 34, GROUND_Y - 72, "#92B29C", texture="brick", seed=20)
-    b.eaves_shadow(40, 72, 126, 8)
-    b.arch(48, 108, 50, 64, "#3A4E48")
-    b.cutout_window(52, 114, 42, 42, arched=True, day_tint="#E6F2EC")
-    b.arch(106, 124, 20, 48, "#6E4A3A")
-    # Hanging wheel sign
-    b.rect(128, 86, 18, 2.2, "#384440")
-    b.ellipse(144, 98, 9, 9, "#323E3A")
-    b.ellipse(144, 98, 6.2, 6.2, "#F2EAE0")
-    b.ellipse(144, 98, 2.0, 2.0, "#C85C46")
-    # Parked full bicycle silhouette leaning by the shop wall
-    for wx in (22, 40):
-        b.ellipse(wx, 163, 7.8, 7.8, "#323E3A")
-        b.ellipse(wx, 163, 5.5, 5.5, "#E8E2D8")
-        b.ellipse(wx, 163, 1.4, 1.4, "#C85C46")
-    b.poly([(22, 163), (30, 152), (38, 152), (40, 163), (38, 163), (36, 154), (31, 154), (24, 163)], "#C85C46")
-    b.rect(28, 149, 6, 2.0, "#384440", rx=1.0)
-    b.rect(36, 146, 5, 2.0, "#384440", rx=1.0)
-    b.brass_sconce(103, 118, 3.5)
+    # Small brick roof vent chimney
+    b.roof_chimney(132, 32, 11.0, 28.0, "#7E5042", with_steam=False)
+    # Slate-green pitched gable roof with shingle courses & shaded right slope
+    b.poly([(82, 42), (156, 42), (172, 72), (132, 72)], grad=lin_grad(82, 42, 172, 72, "#466258", "#2E423B"))
+    b.tile_roof_courses(82, 156, 42, 132, 172, 72, "#3B524A", rows=3)
+    b.poly([(28, 72), (82, 40), (136, 72), (126, 72), (82, 48), (38, 72)], "#58786A")
+    b.poly([(36, 72), (82, 46), (128, 72)], "#8EAD98")
+    # Cute arched loft dormer window in front gable
+    b.ellipse(82, 62, 8.2, 8.2, "#384E46")
+    b.ellipse(82, 62, 6.2, 6.2, "#3E5462")
+    b.ellipse(82, 62, 6.2, 6.2, grad=rad_grad(82, 62, 6.4, "#FFF4C0", "#E89A42", 0.94, 0.72), is_lit=True)
+    for is_l in (False, True):
+        b.rect(81.4, 55.8, 1.2, 12.4, "#2A3A34", is_lit=is_l)
+        b.rect(75.8, 61.4, 12.4, 1.2, "#2A3A34", is_lit=is_l)
+    # Weathered sage-green brick workshop facade with shaded return wall
+    b.two_plane_wall(36, 72, 94, 38, GROUND_Y - 72, "#8EAF9A", texture="brick", seed=20)
+    b.eaves_shadow(36, 72, 132, 7)
+    # Exposed dark timber tie-beam & rafter tails
+    b.rect(34, 71.0, 96, 3.0, "#384E46", rx=0.5)
+    for rx in range(40, 128, 12):
+        b.rect(rx, 73.6, 3.2, 3.6, "#2C3E38", rx=0.4)
+    # Rusted copper downspout on corner seam
+    b.rect(128.5, 74, 2.2, 94, "#424844")
+    # Deep forest-slate fascia signboard with vintage brass border & spoked wheel center
+    b.rect(42, 81, 82, 12.8, "#24342E", rx=1.4)
+    b.rect(44, 82.6, 78, 9.6, "#1E2C27", rx=0.9)
+    b.rect(44, 82.6, 78, 1.0, "#DFB460", a=0.85)
+    _spoked_wheel(b, 83, 87.4, 4.0, "#E4C06E", "#C85A44", is_lit=False)
+    for gx, gw in ((50, 11), (63, 12), (91, 11), (105, 11)):
+        b.rect(gx, 86.2, gw, 2.2, "#F2DFB4", rx=0.6, a=0.88)
+        b.rect(gx, 86.2, gw, 2.2, "#FFF2C0", rx=0.6, a=0.90, is_lit=True)
+    # Wide arched repair shop showcase window with suspended wheel & commuter bike
+    b.cutout_window(43, 102, 50, 50, arched=True, day_tint="#445A62",
+                    lintel_col="#3B564C", sill_col="#DFD4C2", frame_col="#283632",
+                    interior=_bike_window_interior)
+    b.rect(42, 155, 52, 14, "#365046", rx=0.8)
+    b.rect(45, 157.5, 46, 9, "#2A3F38", rx=0.6)
+    # Recessed walnut arched entrance door with glowing glass pane
+    b.panel_door(101, 118, 22, 54, "#6B4636", arched=True, transom=True, step_col="#DCD0BE")
+    b.brass_sconce(97.5, 118, 3.0)
+    # Wrought-iron hanging spoked bicycle wheel sign on LEFT wall
+    b.rect(18.0, 90, 18.0, 1.8, "#2A3430")
+    b.beam(29.0, 91.0, 35.8, 97.5, 1.3, "#2A3430")
+    b.rect(21.9, 91.0, 1.2, 3.0, "#2A3430")
+    _spoked_wheel(b, 22.5, 100.5, 7.6, "#2A3632", "#C85A44", is_lit=False)
+    # Shaded right facade: upper shuttered loft window + lower glowing workshop window
+    b.cutout_window(140, 82, 16, 18, day_tint="#364C58", lintel_col="#344B42",
+                    sill_col="#B8C2BA", frame_col="#24302C", shutters="#B65644",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.8, "#24302C", il))
+    b.cutout_window(138, 116, 20, 28, arched=True, day_tint="#3A505A", lintel_col="#344B42",
+                    sill_col="#B8C2BA", frame_col="#24302C",
+                    interior=lambda c, x, y, w, h, il: (
+                        c.pendant_lamp(x + w * 0.30, y + 3.0, 4.4, "#24302C", il),
+                        _spoked_wheel(c, x + w * 0.72, y + h - 7.0, 4.5, "#2A3430", "#C89A48", is_lit=il),
+                    ))
+    # Street-level parked commuter bicycle with woven wicker basket + terracotta planter
+    _bike_silhouette(b, 18, GROUND_Y, 1.0, "#C85A44", basket=True)
+    b.potted_plant(168, GROUND_Y, pot_w=12.0, pot_h=11.0, pot_col="#B66248",
+                   deep_col="#365840", mid_col="#5D8C58", lit_col="#9EC280", blossom="#F4D084", seed=81)
     return b.to_dict()
 
 
