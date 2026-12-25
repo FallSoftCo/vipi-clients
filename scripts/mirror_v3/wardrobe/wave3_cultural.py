@@ -138,10 +138,69 @@ def fit_quilted_vest(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_linen_tunic(s: SpeciesSpec) -> SpeciesFit:
+    """#17 Linen Tunic — breezy slub-linen tunic with mandarin collar, wooden buttons & tie belt."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 4.4
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.4
+    hh = s.hip_hw + (6.8 if s.species_id in V4_IDS else 5.4)
+    hem_y = max(s.crotch_y + 18.0, 266.0)
+    if s.species_id == "octopus":
+        hem_y = 258.0
+    elif s.species_id == "atlantic_puffin":
+        hem_y = 274.0
+
+    hi, mid, lo, dk = "#FCF7EE", "#EDE1CC", "#D2C0A4", "#AD987A"
+    belt_hi, belt_lo = "#C8B292", "#9A8364"
+    wd_dk, wd_hi = "#6B4632", "#C99672"
+    belt_y = max(s.waist_y - 2.0, ny + 44.0)
+
+    # Relaxed linen sleeves + rolled cuff band
+    col_d = f"{move(cx - s.neck_hw - 2.0, ny - 1.5)} {quad(cx, ny + 3.8, cx + s.neck_hw + 2.0, ny - 1.5)} {line(cx + s.neck_hw + 3.0, ny + 7.5)} {quad(cx, ny + 12.8, cx - s.neck_hw - 3.0, ny + 7.5)} Z"
+    # Hanging tie belt tails + knot (off-center left for editorial flow!)
+    kx = cx - 9.0
+    tails_d = (
+        f"{move(kx - 2.5, belt_y + 5.0)} {quad(kx - 8.5, belt_y + 19.0, kx - 5.5, belt_y + 28.0)} {line(kx - 0.8, belt_y + 26.8)} {quad(kx - 3.0, belt_y + 18.0, kx + 1.0, belt_y + 5.5)} Z "
+        f"{move(kx + 1.0, belt_y + 5.0)} {quad(kx + 5.5, belt_y + 17.0, kx + 8.5, belt_y + 25.0)} {line(kx + 12.5, belt_y + 23.0)} {quad(kx + 9.0, belt_y + 15.0, kx + 4.0, belt_y + 5.0)} Z"
+    )
+    # Soft vertical linen drape folds below waist belt
+    folds_d = (
+        f"{move(cx - 16.0, belt_y + 7.0)} {line(cx - 21.0, hem_y + 2.0)} {line(cx - 15.5, hem_y + 3.0)} {line(cx - 12.0, belt_y + 7.0)} Z "
+        f"{move(cx + 12.0, belt_y + 7.0)} {line(cx + 17.0, hem_y + 2.0)} {line(cx + 22.0, hem_y + 1.5)} {line(cx + 16.0, belt_y + 7.0)} Z"
+    )
+    b_ys = (ny + 16.0, ny + 25.5, ny + 35.0)
+    return SpeciesFit(
+        z_offset=4 if s.species_id in V4_IDS else None,
+        paths=[
+            *wrist_paws(s),
+            *sleeve_pair(s, hi, mid, lo, dk, extra_w=3.0, length_ratio=0.77, cuff_h=6.4, cover_bird=False),
+            Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
+            Prim(d=f"{move(cx + hh * 0.44, s.shoulder_y + 14)} {cubic(cx + wh + 1, s.waist_y, cx + hh - 1, hem_y - 24, cx + hh - 1, hem_y - 5)} {quad(cx + hh * 0.60, hem_y + 3, cx + hh * 0.48, hem_y + 4)} {cubic(cx + hh * 0.60, hem_y - 24, cx + wh * 0.60, s.waist_y, cx + hh * 0.44, s.shoulder_y + 14)} Z", fill=dk, opacity=0.22, bone_id="torso"),
+            Prim(d=folds_d, fill=dk, opacity=0.20, bone_id="torso"),
+            # Subtle center hem split + slub weave flecks (0 strokes!)
+            Prim(d=f"{move(cx - 2.0, hem_y + 5.5)} {line(cx, hem_y - 8.5)} {line(cx + 2.0, hem_y + 5.5)} Z", fill="#5E4A3E", opacity=0.35, bone_id="torso"),
+            Prim(d=f"{rounded_rect_d(cx - 19.0, ny + 28.0, 11.0, 1.8, 0.9)} {rounded_rect_d(cx + 9.0, ny + 38.0, 10.0, 1.8, 0.9)} {rounded_rect_d(cx - 14.0, belt_y + 18.0, 12.0, 1.8, 0.9)}", fill=hi, opacity=0.58, bone_id="torso"),
+            # Half-placket + walnut buttons
+            Prim(d=rounded_rect_d(cx - 4.2, ny + 9.0, 8.4, 32.0, 2.0), fill=lo, opacity=0.65, bone_id="torso"),
+            Prim(d=" ".join(ellipse_d(cx, y, 2.5, 2.5) for y in b_ys), fill=wd_dk, bone_id="torso"),
+            Prim(d=" ".join(ellipse_d(cx - 0.7, y - 0.7, 0.9, 0.8) for y in b_ys), fill=wd_hi, bone_id="torso"),
+            # Mandarin stand collar + chin shadow
+            Prim(d=col_d, grad=lin_grad(cx - s.neck_hw, ny - 2, cx + s.neck_hw, ny + 12, "#F2E7D5", "#C4B193"), bone_id="torso"),
+            Prim(d=f"{move(cx - s.neck_hw, ny - 1.4)} {quad(cx, ny + 4.8, cx + s.neck_hw, ny - 1.4)} Z", fill="#4A3230", opacity=0.14, bone_id="torso"),
+            # Waist tie belt snugly cinched into tunic silhouette
+            Prim(d=rounded_rect_d(cx - wh + 0.5, belt_y + 3.0, (wh - 0.5) * 2, 6.0, 2.6), fill=dk, opacity=0.28, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - wh + 0.5, belt_y, (wh - 0.5) * 2, 7.2, 3.0), grad=lin_grad(cx - wh, belt_y, cx + wh, belt_y + 7, belt_hi, belt_lo), bone_id="torso"),
+            Prim(d=tails_d, grad=lin_grad(kx - 8, belt_y + 5, kx + 12, belt_y + 28, belt_hi, belt_lo), bone_id="torso"),
+            Prim(d=rounded_rect_d(kx - 4.5, belt_y - 0.8, 9.6, 8.8, 3.2), fill=belt_lo, bone_id="torso"),
+        ],
+    )
+
+
 def build_wave3_cultural() -> list[PartDef]:
     specs = [
         ("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), 50, "suburban", fit_cozy_cardigan),
         ("quilted_vest", "Quilted Vest", "outfit_outer", "torso", (128, 200), 54, "suburban", fit_quilted_vest),
+        ("linen_tunic", "Linen Tunic", "outfit_base", "torso", (128, 205), 50, "suburban", fit_linen_tunic),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
