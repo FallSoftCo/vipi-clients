@@ -1996,4 +1996,20 @@
     <string name="floor0_plans_play_title">パーティーゲームとサプライズ</string>
     <string name="floor0_plans_avatar_gift_cta">アバターパックを贈る</string>
     <string name="floor0_composer_placeholder">メッセージ…</string>
+    <string name="keyboard_a11y_deck_label">Vipi 多言語キーボード</string>
+    <string name="keyboard_a11y_shift_lower">シフトキー</string>
+    <string name="keyboard_a11y_shift_active">シフト有効</string>
+    <string name="keyboard_a11y_caps_lock">Caps Lock 有効</string>
+    <string name="keyboard_a11y_backspace">バックスペース</string>
+    <string name="keyboard_a11y_numbers_layer">数字キー</string>
+    <string name="keyboard_a11y_symbols_layer">記号キー</string>
+    <string name="keyboard_a11y_letters_layer">文字キー</string>
+    <string name="keyboard_a11y_emoji_layer">絵文字キー</string>
+    <string name="keyboard_a11y_language_toggle">キーボード言語を切り替え（%1$s）</string>
+    <string name="keyboard_a11y_phonetic_hints_on">キーの発音ガイドがオン</string>
+    <string name="keyboard_a11y_phonetic_hints_off">キーの発音ガイドがオフ</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s、読み %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">%1$s のアクセント候補</string>
+    <string name="keyboard_lens_show_original">入力したテキストを表示</string>
+    <string name="keyboard_phonetic_hints_pill">発音ガイド</string>
 </resources>

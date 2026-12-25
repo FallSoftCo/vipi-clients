@@ -2013,4 +2013,20 @@
     <string name="floor0_plans_play_title">Michezo na Mishangao</string>
     <string name="floor0_plans_avatar_gift_cta">Zawadia kifurushi cha avatar</string>
     <string name="floor0_composer_placeholder">Ujumbe…</string>
+    <string name="keyboard_a11y_deck_label">Kibodi ya lugha nyingi ya Vipi</string>
+    <string name="keyboard_a11y_shift_lower">Kitufe cha herufi kubwa</string>
+    <string name="keyboard_a11y_shift_active">Herufi kubwa imewashwa</string>
+    <string name="keyboard_a11y_caps_lock">Kufuli ya herufi kubwa</string>
+    <string name="keyboard_a11y_backspace">Futa herufi</string>
+    <string name="keyboard_a11y_numbers_layer">Nambari za kibodi</string>
+    <string name="keyboard_a11y_symbols_layer">Alama za kibodi</string>
+    <string name="keyboard_a11y_letters_layer">Herufi za kibodi</string>
+    <string name="keyboard_a11y_emoji_layer">Emoji za kibodi</string>
+    <string name="keyboard_a11y_language_toggle">Badilisha lugha ya kibodi, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">Vidokezo vya matamshi kwenye vitufe vimewashwa</string>
+    <string name="keyboard_a11y_phonetic_hints_off">Vidokezo vya matamshi kwenye vitufe vimezimwa</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, matamshi %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">Chaguo za lafudhi kwa %1$s</string>
+    <string name="keyboard_lens_show_original">Onyesha maandishi uliyoandika</string>
+    <string name="keyboard_phonetic_hints_pill">Vidokezo vya matamshi</string>
 </resources>

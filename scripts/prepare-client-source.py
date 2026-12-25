@@ -66,6 +66,7 @@ FILES = (
     "qa/protocol/groups-v2-vectors-v1.json",
     "qa/protocol/immersion-quota-vectors-v1.json",
     "qa/protocol/keyboard-autocorrect-vectors-v1.json",
+    "qa/protocol/keyboard-wave1-layouts-v1.json",
     "qa/protocol/me-bot-intents-v1.json",
     "qa/protocol/media-radio-vectors-v1.json",
     "qa/protocol/mirror-avatar-vectors-v1.json",

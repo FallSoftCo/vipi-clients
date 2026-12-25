@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "wave1_languages": [
+    "en",
+    "es",
+    "fr",
+    "de",
+    "it",
+    "pt",
+    "sw",
+    "ru",
+    "el",
+    "ar",
+    "he",
+    "ko"
+  ],
+  "layout_expectations": [
+    {
+      "language": "en",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "sample_diacritic_key": "e",
+      "expected_diacritics_prefix": ["é", "è", "ê", "ë"]
+    },
+    {
+      "language": "es",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "required_primary_key": "ñ",
+      "sample_diacritic_key": "a",
+      "expected_diacritics_prefix": ["á", "à", "ä", "â"]
+    },
+    {
+      "language": "fr",
+      "layout_id": "azerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "sample_diacritic_key": "e",
+      "expected_diacritics_prefix": ["é", "è", "ê", "ë"]
+    },
+    {
+      "language": "de",
+      "layout_id": "qwertz",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "ü"],
+      "required_primary_key": "ö",
+      "sample_diacritic_key": "s",
+      "expected_diacritics_prefix": ["ß", "ś", "š"]
+    },
+    {
+      "language": "it",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "sample_diacritic_key": "e",
+      "expected_diacritics_prefix": ["è", "é", "ê", "ë"]
+    },
+    {
+      "language": "pt",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "required_primary_key": "ç",
+      "sample_diacritic_key": "a",
+      "expected_diacritics_prefix": ["ã", "á", "à", "â"]
+    },
+    {
+      "language": "sw",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": false,
+      "phonetic_hints_default_on": false,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      "sample_diacritic_key": "n",
+      "expected_diacritics_prefix": ["ng'", "ñ"]
+    },
+    {
+      "language": "ru",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": true,
+      "phonetic_hints_default_on": true,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["й", "ц", "у", "к", "е", "н", "г", "ш", "щ", "з", "х"],
+      "sample_hint_key": "ш",
+      "expected_hint": "sh",
+      "sample_diacritic_key": "е",
+      "expected_diacritics_prefix": ["ё"]
+    },
+    {
+      "language": "el",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": true,
+      "phonetic_hints_default_on": true,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["ς", "ε", "ρ", "τ", "υ", "θ", "ι", "ο", "π"],
+      "sample_hint_key": "θ",
+      "expected_hint": "th",
+      "sample_diacritic_key": "α",
+      "expected_diacritics_prefix": ["ά"]
+    },
+    {
+      "language": "ar",
+      "layout_id": "qwerty",
+      "is_rtl": true,
+      "is_non_latin": true,
+      "phonetic_hints_default_on": true,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"],
+      "sample_hint_key": "ش",
+      "expected_hint": "sh",
+      "sample_diacritic_key": "ا",
+      "expected_diacritics_prefix": ["أ", "إ", "آ", "ٱ"]
+    },
+    {
+      "language": "he",
+      "layout_id": "qwerty",
+      "is_rtl": true,
+      "is_non_latin": true,
+      "phonetic_hints_default_on": true,
+      "uses_hangul_automaton": false,
+      "row0_sample": ["'", "ק", "ר", "א", "ט", "ו", "ן", "ם", "פ"],
+      "sample_hint_key": "ש",
+      "expected_hint": "sh",
+      "sample_diacritic_key": "ש",
+      "expected_diacritics_prefix": ["שׁ", "שׂ"]
+    },
+    {
+      "language": "ko",
+      "layout_id": "qwerty",
+      "is_rtl": false,
+      "is_non_latin": true,
+      "phonetic_hints_default_on": true,
+      "uses_hangul_automaton": true,
+      "row0_sample": ["ㅂ", "ㅈ", "ㄷ", "ㄱ", "ㅅ", "ㅛ", "ㅕ", "ㅑ", "ㅐ", "ㅔ"],
+      "sample_hint_key": "ㅂ",
+      "expected_hint": "b/p",
+      "sample_diacritic_key": "ㅂ",
+      "expected_diacritics_prefix": ["ㅃ"]
+    }
+  ],
+  "hangul_composition_cases": [
+    {
+      "id": "annyeong",
+      "jamo_sequence": ["ㅇ", "ㅏ", "ㄴ", "ㄴ", "ㅕ", "ㅇ"],
+      "expected_text": "안녕",
+      "backspace_steps": ["안녀", "안ㄴ", "안"]
+    },
+    {
+      "id": "haneul_liaison_split",
+      "jamo_sequence": ["ㅎ", "ㅏ", "ㄴ", "ㅡ", "ㄹ"],
+      "expected_text": "하늘",
+      "backspace_steps": ["하느", "하ㄴ", "하"]
+    },
+    {
+      "id": "compound_vowel_gwail",
+      "jamo_sequence": ["ㄱ", "ㅗ", "ㅏ", "ㅇ", "ㅣ", "ㄹ"],
+      "expected_text": "과일",
+      "backspace_steps": ["과이", "과ㅇ", "과"]
+    },
+    {
+      "id": "compound_jongseong_dalgi",
+      "jamo_sequence": ["ㄷ", "ㅏ", "ㄹ", "ㄱ", "ㅣ"],
+      "expected_text": "달기",
+      "backspace_steps": ["달ㄱ", "달"]
+    },
+    {
+      "id": "single_syllable_stepback_dalk",
+      "jamo_sequence": ["ㄷ", "ㅏ", "ㄹ", "ㄱ"],
+      "expected_text": "닭",
+      "backspace_steps": ["달", "다", "ㄷ", ""]
+    }
+  ],
+  "security_bypass_cases": [
+    {
+      "id": "chat_composer_builtin",
+      "semantic_type": "chat_composer",
+      "secure_entry": false,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "ko",
+      "draft_before_cursor": "안녕 ",
+      "expected_route": "VIPI_BUILTIN_KEYBOARD",
+      "expected_yield_to_os": false,
+      "expected_strip_count": 1
+    },
+    {
+      "id": "password_bypass",
+      "semantic_type": "password",
+      "secure_entry": true,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    },
+    {
+      "id": "otp_bypass",
+      "semantic_type": "one_time_code",
+      "secure_entry": false,
+      "autofill_hint": true,
+      "hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    },
+    {
+      "id": "url_field_bypass",
+      "semantic_type": "url",
+      "secure_entry": false,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "es",
+      "draft_before_cursor": "https://vipi.app",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    },
+    {
+      "id": "email_field_bypass",
+      "semantic_type": "email_address",
+      "secure_entry": false,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "fr",
+      "draft_before_cursor": "maya@vipi.app",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    },
+    {
+      "id": "username_handle_bypass",
+      "semantic_type": "username",
+      "secure_entry": false,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "en",
+      "draft_before_cursor": "@mayalin",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    },
+    {
+      "id": "omnibar_handle_query_bypass",
+      "semantic_type": "search_omnibar",
+      "secure_entry": false,
+      "autofill_hint": false,
+      "hardware_keyboard": false,
+      "active_language": "ar",
+      "draft_before_cursor": "@noor",
+      "expected_route": "OS_SYSTEM_KEYBOARD",
+      "expected_yield_to_os": true,
+      "expected_strip_count": 0
+    }
+  ]
+}

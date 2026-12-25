@@ -2013,4 +2013,20 @@
     <string name="floor0_plans_play_title">Jeux à plusieurs et surprises</string>
     <string name="floor0_plans_avatar_gift_cta">Offrir un pack d\'avatar</string>
     <string name="floor0_composer_placeholder">Message…</string>
+    <string name="keyboard_a11y_deck_label">Clavier multilingue Vipi</string>
+    <string name="keyboard_a11y_shift_lower">Majuscule</string>
+    <string name="keyboard_a11y_shift_active">Majuscule activée</string>
+    <string name="keyboard_a11y_caps_lock">Verrouillage des majuscules</string>
+    <string name="keyboard_a11y_backspace">Effacer le caractère</string>
+    <string name="keyboard_a11y_numbers_layer">Clavier numérique</string>
+    <string name="keyboard_a11y_symbols_layer">Clavier de symboles</string>
+    <string name="keyboard_a11y_letters_layer">Clavier de lettres</string>
+    <string name="keyboard_a11y_emoji_layer">Clavier émojis</string>
+    <string name="keyboard_a11y_language_toggle">Changer la langue du clavier, %1$s</string>
+    <string name="keyboard_a11y_phonetic_hints_on">Repères phonétiques sur les touches activés</string>
+    <string name="keyboard_a11y_phonetic_hints_off">Repères phonétiques sur les touches désactivés</string>
+    <string name="keyboard_a11y_key_with_hint">%1$s, son %2$s</string>
+    <string name="keyboard_a11y_diacritic_variants">Variantes accentuées pour %1$s</string>
+    <string name="keyboard_lens_show_original">Afficher le texte saisi</string>
+    <string name="keyboard_phonetic_hints_pill">Repères phonétiques</string>
 </resources>
