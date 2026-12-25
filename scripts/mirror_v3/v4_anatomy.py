@@ -163,9 +163,15 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=cups, fill="#F3D6CC", opacity=0.90),
         ]
     if sid == "raccoon":
-        tp = [Prim(d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z", fill=s.fur_primary)]
-        for ox, oy in ((-44, -20), (-52, -38), (-54, -56)):
-            tp.append(Prim(d=tilted_ellipse_d(cx + ox, hy + oy, 11.5, 4.4, -24), fill="#3B3540"))
+        tp = [
+            Prim(
+                d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z",
+                grad=lin_grad(cx - 72, hy - 70, cx - 16, hy, "#A8A4AA", s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+        ]
+        for ox, oy, rx_r in ((-44, -20, 11.8), (-52, -38, 11.4), (-51, -55, 9.4)):
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox, hy + oy, rx_r, 4.8, -24), fill="#3B3540"))
+        tp.append(Prim(d=tilted_ellipse_d(cx - 47, hy - 62, 6.8, 4.4, -14), fill="#3B3540"))
         return tp
     if sid == "pangolin":
         tp = [

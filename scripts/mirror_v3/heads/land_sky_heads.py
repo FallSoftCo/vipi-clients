@@ -187,23 +187,32 @@ def add_land_sky_head_layers(
                 eyes.extend(_eye(cx + 14, 116, 5.8, 0.90, blush=(cx + 5, 130, 6.2)))
 
     elif sid == "raccoon":
-        # Wide furry cheek tufts + round ears + sharp pointed triangular snout + synced bandit mask!
+        # Wide furry cheek tufts + cream-rimmed round ears + crisp brow crescents + synced bandit mask!
         for side in (-1, 1):
             if is_p and side > 0:
                 continue
             sc = 0.76 if (is_3q and side > 0) else 1.0
             ex = cx + side * (28.0 if (is_f or is_b) else (22.0 if side > 0 else 24.0))
-            back.append(Prim(d=ellipse_d(ex, 78, 11 * sc, 13 * sc), fill=shift_hex(s.fur_primary, -0.12)))
+            back.append(Prim(d=ellipse_d(ex, 77, 12.2 * sc, 14.2 * sc), fill="#EFE9DE"))
+            back.append(Prim(d=ellipse_d(ex, 78, 10.6 * sc, 12.6 * sc), fill=shift_hex(s.fur_primary, -0.14)))
             back.append(Prim(d=ellipse_d(ex, 79, 6.2 * sc, 7.6 * sc), fill=s.inner_ear))
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 30, 70, cx + 44, 96, cx + 56, 124)} {cubic(cx + 48, 146, cx + 26, 158, cx, 158)} {cubic(cx - 26, 158, cx - 48, 146, cx - 56, 124)} {cubic(cx - 44, 96, cx - 30, 70, cx, 70)} Z", grad=_head_grad(s, cx - 54, 70, cx + 54, 158)))
+            if is_b:
+                mark.append(Prim(d=ellipse_d(cx - 8, 86, 18.0, 7.5), fill=shift_hex(s.fur_primary, 0.24), opacity=0.30))
+                mark.append(Prim(d=tilted_ellipse_d(cx, 106, 5.2, 26.0, 0), fill="#3B3540", opacity=0.36))
+                mark.append(Prim(d=f"{move(cx - 28, 152)} {quad(cx, 160, cx + 28, 152)} {line(cx + 24, 157)} {quad(cx, 163, cx - 24, 157)} Z", fill="#352233", opacity=0.18))
             if is_f:
+                # Cream cheek & brow crescents framing the crisp charcoal bandit eye mask
+                mark.append(Prim(d=tilted_ellipse_d(cx, 92, 4.2, 16.0, 0), fill="#3B3540", opacity=0.45))
                 for ex in (cx - 20, cx + 20):
+                    mark.append(Prim(d=tilted_ellipse_d(ex, 102, 12.6, 5.4, -10 if ex < cx else 10), fill="#F2ECE0", opacity=0.88))
                     mark.append(Prim(d=tilted_ellipse_d(ex, 114, 15.0, 11.2, -9 if ex < cx else 9), fill="#3B3540", opacity=0.94))
                 eyes.extend(_eye(cx - 20, 114, 6.4))
                 eyes.extend(_eye(cx + 20, 114, 6.4))
                 muzzle.append(Prim(d=f"{move(cx - 14, 130)} {quad(cx, 122, cx + 14, 130)} {quad(cx + 10, 148, cx, 152)} {quad(cx - 10, 148, cx - 14, 130)} Z", fill=s.fur_secondary))
                 muzzle.append(Prim(d=ellipse_d(cx, 128, 5.2, 3.8), fill=s.nose_color))
+                muzzle.append(Prim(d=ellipse_d(cx - 1.6, 126.6, 1.8, 1.1), fill="#FFFFFF", opacity=0.48))
         else:
             ext = 56.0 if is_p else 44.0
             # Sharp pointed triangular procyonid snout + furry back cheek tuft!
@@ -211,18 +220,22 @@ def add_land_sky_head_layers(
                 d=f"{move(cx - 12, 72)} {cubic(cx + 16, 72, cx + 30, 96, cx + ext, 124)} {cubic(cx + ext + 2, 132, cx + ext - 12, 148, cx + 16, 156)} {cubic(cx - 8, 160, cx - 32, 148, cx - 44, 126)} {cubic(cx - 38, 100, cx - 30, 74, cx - 12, 72)} Z",
                 grad=_head_grad(s, cx - 42, 72, cx + ext, 158),
             ))
-            # Sculpted bandit eye mask tightly synced to eye positions!
+            # Sculpted cream brow crescents + bandit eye mask tightly synced to eye positions!
             if is_3q:
+                mark.append(Prim(d=tilted_ellipse_d(cx - 2, 102, 12.2, 5.0, -8), fill="#F2ECE0", opacity=0.88))
+                mark.append(Prim(d=tilted_ellipse_d(cx + 22, 102, 8.8, 4.4, 8), fill="#F2ECE0", opacity=0.84))
                 mark.append(Prim(d=tilted_ellipse_d(cx - 2, 114, 14.5, 11.0, -8), fill="#3B3540", opacity=0.94))
                 mark.append(Prim(d=tilted_ellipse_d(cx + 22, 114, 10.6, 10.0, 8), fill="#3B3540", opacity=0.94))
                 eyes.extend(_eye(cx - 2, 114, 6.4))
                 eyes.extend(_eye(cx + 22, 114, 5.8, 0.72))
             else:
+                mark.append(Prim(d=tilted_ellipse_d(cx + 18, 102, 11.6, 4.8, -4), fill="#F2ECE0", opacity=0.88))
                 mark.append(Prim(d=tilted_ellipse_d(cx + 18, 114, 14.0, 10.4, -4), fill="#3B3540", opacity=0.94))
                 eyes.extend(_eye(cx + 18, 114, 6.4, 0.90))
             tx = cx + ext
             muzzle.append(Prim(d=f"{move(tx - 24, 130)} {cubic(tx - 16, 122, tx - 6, 120, tx + 2, 126)} {quad(tx - 6, 144, tx - 24, 146)} Z", fill=s.fur_secondary))
             muzzle.append(Prim(d=ellipse_d(tx - 1, 126, 5.0, 3.8), fill=s.nose_color))
+            muzzle.append(Prim(d=ellipse_d(tx - 2.4, 124.6, 1.7, 1.0), fill="#FFFFFF", opacity=0.48))
     elif sid == "pangolin":
         # Long narrow DOWNWARD-TAPERED conical snout + thick layered artichoke scales!
         if is_f or is_b:
