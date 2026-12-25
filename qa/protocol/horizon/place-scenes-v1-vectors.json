@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 13899.8,
-    "canonical_json_sha256": "0d09543d1ed5627057081a336bdd10d7b5fb7020e65eaa5b5b934f956f59044e",
-    "gzip_bytes": 166797,
+    "avg_bytes_per_scene_gz": 13542.5,
+    "canonical_json_sha256": "fd7776efa39501450e43a8be908351aab60ebb942d6263e277818f505bd74861",
+    "gzip_bytes": 176052,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1092819,
-    "scene_count": 12
+    "raw_json_bytes": 1168504,
+    "scene_count": 13
   },
   "scenes": [
     {
@@ -198,6 +198,21 @@
       },
       "name": "Mile End",
       "total_primitives": 932
+    },
+    {
+      "id": "ca/montreal/old_port",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 160,
+        "lit_night": 110,
+        "mid_architecture": 534,
+        "mid_landmark": 79,
+        "mid_water": 13,
+        "near_street": 56,
+        "sky_haze": 9
+      },
+      "name": "Old Montreal",
+      "total_primitives": 962
     }
   ]
 }

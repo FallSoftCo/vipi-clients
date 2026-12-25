@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render013OldPort() {
+        renderNamed(
+            id = "ca/montreal/old_port",
+            outName = "biome_013_old_port_master_proof.png",
+            title = "013 · Canada · Montreal · Old Port",
+            friendsSpec =
+                "red_fox:0.20:18:62:true,corgi:0.38:18:62:true,barn_owl:0.84:18:60:false",
+            cropsSpec =
+                "gh:880:30:740:520:Crop A · Notre-Dame & Clock Tower,twi:20:140:640:520:Crop B · Place Jacques-Cartier,gh:600:80:460:460:Crop C · Grande Roue & Ferry,twi:700:320:880:420:Crop D · Cobblestones & Twin Lamps",
+        )
+    }
+
+    @Test
     fun render012MileEnd() {
         renderNamed(
             id = "ca/montreal/mile_end",
