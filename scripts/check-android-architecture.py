@@ -25,6 +25,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
         "groups",
         "immersion",
         "media",
+        "mirror",
         "notifications",
         "readings",
         "speech",
@@ -35,25 +36,26 @@ ALLOWED_SUBSYSTEMS = frozenset(
 
 # Pure JVM :core packages that do not correspond to an :app subsystem directory.
 PURE_CORE_ONLY_PACKAGES = frozenset(
-    {"core", "etiquette", "mirror", "pronunciation", "quota", "sounds"}
+    {"core", "etiquette", "pronunciation", "quota", "sounds"}
 )
 
-# Strictly acyclic layered DAG across ALL 14 Android :app subsystems (zero blind spots, zero cycle allow-lists).
+# Strictly acyclic layered DAG across ALL 15 Android :app subsystems (zero blind spots, zero cycle allow-lists).
 # Clean edges strictly follow:
 #   debug (6) -> app (5) -> chat/groups (4) -> immersion (3d) ->
-#   auth/backup/media/notifications/speech (3c) -> transport (2) -> crypto/readings (1) -> ui (0)
+#   auth/backup/media/notifications/speech (3c) -> transport (2) -> crypto/mirror/readings (1) -> ui (0)
 CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "ui": frozenset(),
     "crypto": frozenset(),
+    "mirror": frozenset({"crypto", "ui"}),
     "readings": frozenset(),
     "transport": frozenset({"crypto"}),
     "speech": frozenset({"readings", "transport", "crypto"}),
     "media": frozenset({"transport", "crypto", "ui"}),
     "backup": frozenset({"transport", "crypto", "ui"}),
     "notifications": frozenset({"transport", "crypto"}),
-    "auth": frozenset({"transport", "crypto", "ui"}),
+    "auth": frozenset({"transport", "crypto", "mirror", "ui"}),
     "immersion": frozenset(
-        {"readings", "speech", "media", "transport", "crypto", "ui"}
+        {"readings", "speech", "media", "mirror", "transport", "crypto", "ui"}
     ),
     "chat": frozenset(
         {
@@ -61,6 +63,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "backup",
             "immersion",
             "media",
+            "mirror",
             "notifications",
             "speech",
             "transport",
@@ -75,6 +78,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "backup",
             "immersion",
             "media",
+            "mirror",
             "notifications",
             "speech",
             "transport",
@@ -92,6 +96,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "groups",
             "immersion",
             "media",
+            "mirror",
             "notifications",
             "readings",
             "speech",
@@ -109,6 +114,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "groups",
             "immersion",
             "media",
+            "mirror",
             "notifications",
             "readings",
             "speech",

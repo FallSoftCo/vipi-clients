@@ -370,7 +370,7 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ax: 128.0,
                 ay: 184.0,
                 fillStroke(
-                    "M 78 210 C 80 170 98 158 128 158 C 158 158 176 170 178 210 Z",
+                    "M 78 214 C 80 172 98 158 128 158 C 158 158 176 172 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
                     "fur_primary"
                 )
             )
@@ -453,7 +453,7 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ax: 128.0,
                 ay: 168.0,
                 fillStroke(
-                    "M 82 166 C 60 172 58 198 76 208 L 180 208 C 198 198 196 172 174 166 Z",
+                    "M 82 166 C 60 174 58 198 74 211 C 90 222 108 227 128 227 C 148 227 166 222 182 211 C 198 198 196 174 174 166 Z",
                     "fur_primary"
                 )
             )
@@ -798,8 +798,13 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "eyes",
                 "eyes",
                 fillStroke(
-                    "M 102 114 C 107 114 110 118 110 122 C 110 126 107 130 102 130 C 97 130 94 126 94 122 C 94 118 97 114 102 114 Z M 154 114 C 159 114 162 118 162 122 C 162 126 159 130 154 130 C 149 130 146 126 146 122 C 146 118 149 114 154 114 Z",
+                    "M 102 113 C 107.5 113 111 117.5 111 122 C 111 126.5 107.5 131 102 131 C 96.5 131 93 126.5 93 122 C 93 117.5 96.5 113 102 113 Z M 154 113 C 159.5 113 163 117.5 163 122 C 163 126.5 159.5 131 154 131 C 148.5 131 145 126.5 145 122 C 145 117.5 148.5 113 154 113 Z",
                     "eye",
+                    stroke: nil
+                ),
+                fillStroke(
+                    "M 104.5 116 C 106.5 116 108 117.5 108 119.5 C 108 121.5 106.5 123 104.5 123 C 102.5 123 101 121.5 101 119.5 C 101 117.5 102.5 116 104.5 116 Z M 156.5 116 C 158.5 116 160 117.5 160 119.5 C 160 121.5 158.5 123 156.5 123 C 154.5 123 153 121.5 153 119.5 C 153 117.5 154.5 116 156.5 116 Z",
+                    "#FFFDF8",
                     stroke: nil
                 )
             ),
@@ -825,6 +830,11 @@ public enum MirrorStarterAnimalPack: Sendable {
                 fillStroke(
                     "M 102 112 C 109 112 114 117 114 123 C 114 129 109 134 102 134 C 95 134 90 129 90 123 C 90 117 95 112 102 112 Z M 154 112 C 161 112 166 117 166 123 C 166 129 161 134 154 134 C 147 134 142 129 142 123 C 142 117 147 112 154 112 Z",
                     "eye",
+                    stroke: nil
+                ),
+                fillStroke(
+                    "M 105 115.5 C 107.2 115.5 109 117.3 109 119.5 C 109 121.7 107.2 123.5 105 123.5 C 102.8 123.5 101 121.7 101 119.5 C 101 117.3 102.8 115.5 105 115.5 Z M 157 115.5 C 159.2 115.5 161 117.3 161 119.5 C 161 121.7 159.2 123.5 157 123.5 C 154.8 123.5 153 121.7 153 119.5 C 153 117.3 154.8 115.5 157 115.5 Z",
+                    "#FFFDF8",
                     stroke: nil
                 )
             ),
@@ -942,10 +952,10 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "outfit_base",
                 "torso",
                 fillStroke(
-                    "M 78 210 C 80 172 98 160 128 160 C 158 160 176 172 178 210 Z",
+                    "M 78 214 C 80 173 98 160 128 160 C 158 160 176 173 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
                     "accent_primary"
                 ),
-                fillStroke("M 106 164 Q 128 176 150 164", nil, stroke: "accent_secondary", sw: 3.2)
+                fillStroke("M 104 164 Q 128 178 152 164", nil, stroke: "accent_secondary", sw: 3.2)
             ),
             part(
                 "hoodie",
@@ -954,10 +964,15 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "torso",
                 masks: ["tuck_collar"],
                 fillStroke(
-                    "M 76 210 C 78 170 96 158 128 158 C 160 158 178 170 180 210 Z",
+                    "M 76 213 C 78 171 96 158 128 158 C 160 158 178 171 180 213 C 164 223 147 228 128 228 C 109 228 92 223 76 213 Z",
                     "accent_primary"
                 ),
-                fillStroke("M 116 168 L 116 190 M 140 168 L 140 190", nil, stroke: "accent_secondary", sw: 2.6)
+                fillStroke(
+                    "M 98 163 Q 128 176 158 163 M 116 171 L 116 196 M 140 171 L 140 196",
+                    nil,
+                    stroke: "accent_secondary",
+                    sw: 2.6
+                )
             ),
             part(
                 "kimono_collar",
@@ -965,10 +980,10 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "outfit_base",
                 "torso",
                 fillStroke(
-                    "M 78 210 C 80 172 98 160 128 160 C 158 160 176 172 178 210 Z",
+                    "M 78 214 C 80 173 98 160 128 160 C 158 160 176 173 178 214 C 163 223 146 228 128 228 C 110 228 93 223 78 214 Z",
                     "accent_primary"
                 ),
-                fillStroke("M 104 162 L 134 210 M 152 162 L 122 200", nil, stroke: "accent_secondary", sw: 3.4)
+                fillStroke("M 104 162 L 138 227 M 152 162 L 121 204", nil, stroke: "accent_secondary", sw: 3.4)
             )
         ]
     }
@@ -984,10 +999,10 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ay: 68.0,
                 masks: ["crop_top_hair"],
                 fillStroke(
-                    "M 76 82 C 78 52 114 42 152 46 C 180 50 190 66 182 82 Q 128 72 76 82 Z",
+                    "M 74 82 C 74 52 112 40 154 45 C 182 49 192 67 182 82 Q 128 73 74 82 Z",
                     "accent_primary"
                 ),
-                fillStroke("M 128 45 Q 132 36 138 38", nil, sw: 3.0)
+                fillStroke("M 128 43 Q 132 35 138 37", nil, sw: 3.0)
             ),
             part(
                 "beanie",
@@ -1013,10 +1028,11 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ay: 96.0,
                 masks: ["crop_top_hair", "tuck_collar"],
                 fillStroke(
-                    "M 128 52 C 174 52 194 86 190 144 C 186 174 164 186 128 186 C 92 186 70 174 66 144 C 62 86 82 52 128 52 M 128 78 C 98 78 82 100 84 130 C 86 154 104 166 128 166 C 152 166 170 154 172 130 C 174 100 158 78 128 78 Z",
+                    "M 128 50 C 180 50 198 78 192 142 C 188 176 164 190 128 190 C 92 190 68 176 64 142 C 58 78 76 50 128 50 M 128 78 C 98 78 82 100 84 130 C 86 154 104 166 128 166 C 152 166 170 154 172 130 C 174 100 158 78 128 78 Z",
                     "accent_primary",
                     rule: .evenodd
-                )
+                ),
+                fillStroke("M 78 158 Q 128 180 178 158", nil, stroke: "accent_secondary", sw: 2.4, opacity: 0.85)
             ),
             part(
                 "sunhat",
@@ -1027,7 +1043,12 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ay: 68.0,
                 masks: ["crop_top_hair"],
                 fillStroke("M 54 84 Q 128 66 202 84 Q 128 96 54 84 Z", "accent_secondary", sw: 2.8),
-                fillStroke("M 86 78 C 88 50 108 44 128 44 C 148 44 168 50 170 78 Z", "accent_secondary", sw: 2.8)
+                fillStroke("M 86 78 C 88 50 108 44 128 44 C 148 44 168 50 170 78 Z", "accent_secondary", sw: 2.8),
+                fillStroke(
+                    "M 86 78 Q 128 71 170 78 L 169 70 Q 128 64 87 70 Z",
+                    "accent_primary",
+                    sw: 2.4
+                )
             ),
             part(
                 "turban",
@@ -1053,10 +1074,11 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "Steaming Ceramic Matcha Cup",
                 "prop_hand",
                 "prop_right",
-                ax: 176.0,
-                ay: 162.0,
-                fillStroke("M 160 156 L 190 156 L 186 182 Q 175 188 164 182 Z", "accent_secondary", sw: 2.6),
-                fillStroke("M 170 148 Q 166 138 172 130 M 180 148 Q 184 138 178 130", nil, sw: 2.0, opacity: 0.75)
+                ax: 180.0,
+                ay: 164.0,
+                fillStroke("M 166 158 L 196 158 L 192 184 Q 181 190 170 184 Z", "accent_secondary", sw: 2.6),
+                fillStroke("M 168 166 L 194 166 L 193 174 L 169 174 Z", "accent_primary", sw: 2.0),
+                fillStroke("M 177 150 Q 174 141 179 133 M 187 150 Q 190 141 185 133", nil, sw: 2.0, opacity: 0.78)
             ),
             part(
                 "headphones",
@@ -1066,9 +1088,13 @@ public enum MirrorStarterAnimalPack: Sendable {
                 ax: 128.0,
                 ay: 118.0,
                 fillStroke(
-                    "M 68 124 C 66 74 96 56 128 56 C 160 56 190 74 188 124", nil, stroke: "accent_primary", sw: 4.2),
+                    "M 68 122 C 64 68 94 48 128 48 C 162 48 192 68 188 122",
+                    nil,
+                    stroke: "accent_primary",
+                    sw: 4.4
+                ),
                 fillStroke(
-                    "M 62 114 L 74 114 L 74 140 L 62 140 Z M 182 114 L 194 114 L 194 140 L 182 140 Z",
+                    "M 68 108 C 73 108 76 112 76 118 L 76 132 C 76 138 73 142 68 142 C 63 142 60 138 60 132 L 60 118 C 60 112 63 108 68 108 Z M 188 108 C 193 108 196 112 196 118 L 196 132 C 196 138 193 142 188 142 C 183 142 180 138 180 132 L 180 118 C 180 112 183 108 188 108 Z",
                     "accent_primary",
                     sw: 2.6
                 )
@@ -1078,12 +1104,24 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "Warm Twilight Paper Lantern",
                 "prop_hand",
                 "prop_right",
-                ax: 180.0,
+                ax: 186.0,
                 ay: 156.0,
                 fillStroke(
-                    "M 180 132 L 180 144 M 180 144 C 194 144 196 172 180 174 C 164 172 166 144 180 144 Z",
+                    "M 186 144 C 202 144 204 174 186 176 C 168 174 170 144 186 144 Z",
                     "accent_secondary",
                     sw: 2.6
+                ),
+                fillStroke(
+                    "M 186 131 L 186 144 M 179 144 L 193 144 M 180 176 L 192 176 M 186 176 L 186 186",
+                    "accent_primary",
+                    sw: 2.4
+                ),
+                fillStroke(
+                    "M 173 155 Q 186 159 199 155 M 173 165 Q 186 169 199 165",
+                    nil,
+                    stroke: "accent_primary",
+                    sw: 1.6,
+                    opacity: 0.65
                 )
             ),
             part(
@@ -1091,10 +1129,10 @@ public enum MirrorStarterAnimalPack: Sendable {
                 "Sleepy Crescent Moon Charm",
                 "prop_hand",
                 "prop_left",
-                ax: 74.0,
-                ay: 148.0,
+                ax: 60.0,
+                ay: 128.0,
                 fillStroke(
-                    "M 82 130 C 64 132 58 154 74 166 C 82 170 90 168 94 164 C 80 164 74 148 82 130 Z",
+                    "M 64 110 C 46 113 42 135 58 145 C 65 149 72 147 76 143 C 62 143 56 127 64 110 Z",
                     "accent_secondary",
                     sw: 2.4
                 )

@@ -2658,7 +2658,7 @@
   "schema": "vipi-mirror-avatar-vectors-v1",
   "starter_catalog_audit": {
     "bone_count": 17,
-    "canonical_json_sha256": "99897554612fd24b0b0f0cf0bae24dde4469ba425a2b447d8b62a538a1875303",
+    "canonical_json_sha256": "f40dc892dbfc34c1ba2df6585fd14dfa22d3237fd807265c4aa9925ca3a93c08",
     "clip_count": 7,
     "max_gzip_bytes": 40960,
     "part_count": 61,

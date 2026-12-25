@@ -546,6 +546,7 @@ internal class AccountDeletion(
             NativePronunciationStore.clearForAccountDeletion(context)
             StudioVoiceStore.clearForAccountDeletion(context)
             StudioPhrasesStore.clearForAccountDeletion(context)
+            co.fallsoft.vipi.mirror.MirrorLocalVault.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)

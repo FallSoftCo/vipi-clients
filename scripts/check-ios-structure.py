@@ -78,6 +78,7 @@ GENERATED_OR_FETCHED_YML_PATHS = frozenset(
 CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "UI": frozenset(),
     "Crypto": frozenset(),
+    "Mirror": frozenset({"Crypto", "UI"}),
     "Readings": frozenset(),
     "Transport": frozenset({"Crypto"}),
     "Pronunciation": frozenset({"Readings", "Transport", "Crypto"}),
@@ -85,9 +86,9 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "Media": frozenset({"Transport", "Crypto", "UI"}),
     "Backup": frozenset({"Transport", "Crypto", "UI"}),
     "Notifications": frozenset({"Transport", "Crypto"}),
-    "Auth": frozenset({"Transport", "Crypto", "UI"}),
+    "Auth": frozenset({"Transport", "Crypto", "Mirror", "UI"}),
     "Immersion": frozenset(
-        {"Readings", "Pronunciation", "Speech", "Media", "Transport", "Crypto", "UI"}
+        {"Readings", "Pronunciation", "Speech", "Media", "Mirror", "Transport", "Crypto", "UI"}
     ),
     "Chat": frozenset(
         {
@@ -95,6 +96,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Backup",
             "Immersion",
             "Media",
+            "Mirror",
             "Notifications",
             "Pronunciation",
             "Speech",
@@ -110,6 +112,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Backup",
             "Immersion",
             "Media",
+            "Mirror",
             "Notifications",
             "Pronunciation",
             "Speech",
@@ -128,6 +131,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Groups",
             "Immersion",
             "Media",
+            "Mirror",
             "Notifications",
             "Pronunciation",
             "Readings",
@@ -146,6 +150,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Groups",
             "Immersion",
             "Media",
+            "Mirror",
             "Notifications",
             "Pronunciation",
             "Readings",

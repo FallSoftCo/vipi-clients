@@ -556,6 +556,9 @@ internal constructor(
                     runCleanupStep("studio_phrases_switch") {
                         co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
                     }
+                    runCleanupStep("mirror_vault_switch") {
+                        co.fallsoft.vipi.mirror.MirrorLocalVault.clearForAccountSwitch(ctx)
+                    }
                 }
                 erasedSpeech = true
             }
@@ -1090,6 +1093,9 @@ internal constructor(
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
             runCleanupStep("studio_phrases") {
                 co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
+            }
+            runCleanupStep("mirror_vault") {
+                co.fallsoft.vipi.mirror.MirrorLocalVault.clearForAccountSwitch(ctx)
             }
             runCleanupStep("grammar_packs") {
                 co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(ctx)
