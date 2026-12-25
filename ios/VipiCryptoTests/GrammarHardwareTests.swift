@@ -474,10 +474,11 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertFalse(store.isInstalled("ja"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: installedJa.path))
 
-        // 4. Pre-upload subset remote catalog (8 packs without fr/pt) validates cleanly against 10-pack bundled pin,
+        // 4. Pre-upload subset remote catalog (14 packs without fr/pt) validates cleanly against 16-pack bundled pin,
         //    while tapping ensurePackInstalled("fr") before CDN upload fails cleanly with HTTP 404 & zero partial files.
+        XCTAssertEqual(pinnedPacks.count, 16)
         let subsetPacks = pinnedPacks.filter { $0.language != "fr" && $0.language != "pt" }
-        XCTAssertEqual(subsetPacks.count, 8)
+        XCTAssertEqual(subsetPacks.count, pinnedPacks.count - 2)
         let subsetRemoteCatalog = GrammarCatalog(
             schema: pinnedCatalog.schema,
             generatedAt: pinnedCatalog.generatedAt,
@@ -492,7 +493,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
             body: try JSONEncoder().encode(subsetRemoteCatalog)
         )
         let verifiedSubset = try await store.fetchCatalog(allowCellular: true)
-        XCTAssertEqual(verifiedSubset.packCount, 8)
+        XCTAssertEqual(verifiedSubset.packCount, pinnedPacks.count - 2)
 
         do {
             _ = try await store.ensurePackInstalled("fr", allowCellular: true)
