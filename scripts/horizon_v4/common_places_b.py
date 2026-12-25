@@ -6,30 +6,109 @@ from typing import Any
 
 from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, scallop_path, shade
 
+def _cinema_poster(b: BuildingCanvas, x: float, y: float, w: float, h: float, variant: int) -> None:
+    """Miniature illustrated movie-poster vitrine glowing softly in Blue Hour."""
+    b.rect(x - 1.4, y - 1.4, w + 2.8, h + 2.8, "#3B282E", rx=1.4)
+    b.rect(x - 0.5, y - 0.5, w + 1.0, h + 1.0, "#C89C4E", rx=1.0)
+    if variant == 0:
+        b.rect(x, y, w, h, grad=lin_grad(x, y, x, y + h, "#2D4264", "#D88258"), rx=0.6)
+        b.ellipse(x + w * 0.52, y + h * 0.34, 3.6, 3.6, "#FCE6A2")
+        b.poly([(x, y + h), (x + w * 0.36, y + h * 0.58), (x + w * 0.72, y + h)], "#222E42")
+        b.poly([(x + w * 0.32, y + h), (x + w * 0.78, y + h * 0.50), (x + w, y + h)], "#182234")
+    else:
+        b.rect(x, y, w, h, grad=lin_grad(x, y, x, y + h, "#5E2A3C", "#E8AE62"), rx=0.6)
+        b.poly([(x + w * 0.14, y + h), (x + w * 0.50, y + h * 0.24), (x + w * 0.86, y + h)], "#FFF2C4", a=0.22)
+        b.rect(x + w * 0.18, y + h * 0.58, 3.4, h * 0.42, "#2A1824")
+        b.rect(x + w * 0.46, y + h * 0.44, 3.6, h * 0.56, "#2A1824")
+        b.rect(x + w * 0.72, y + h * 0.64, 3.2, h * 0.36, "#2A1824")
+    b.rect(x + 2.0, y + h - 4.2, w - 4.0, 1.4, "#FFF2D0", a=0.82)
+    b.glow_halo(x + w * 0.5, y + h * 0.5, w * 1.15, "#FFE29A", "#E88E38", 0.24)
+
+
+def _cinema_lobby_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.30, y + 2.8, 3.8, "#3A2226", is_lit=is_lit)
+    # Velvet burgundy side curtain drapes framing warm lobby glow
+    curt = "#5A1E2A" if is_lit else "#8C3040"
+    b.poly([(x + 0.8, y + 1.0), (x + 5.6, y + 1.0), (x + 3.2, y + h - 1.0), (x + 0.8, y + h - 1.0)], curt, is_lit=is_lit)
+    b.poly([(x + w - 0.8, y + 1.0), (x + w - 5.6, y + 1.0), (x + w - 3.2, y + h - 1.0), (x + w - 0.8, y + h - 1.0)], curt, is_lit=is_lit)
+    # Rounded brass ticket counter sill inside window
+    b.rect(x + 2.0, y + h - 3.0, w - 4.0, 2.4, "#4A2E26", is_lit=is_lit)
+
+
 def _cozy_cinema() -> dict[str, Any]:
     b = BuildingCanvas("cozy_cinema", "Cinema", "common", ["urban", "suburban"], "global", "cafe_bakery")
-    # Art Deco stepped coral-cream crown
-    b.rect(72, 30, 56, 20, lit("#C85E54"), rx=3.0)
-    b.rect(58, 46, 84, 16, lit("#EEDCC4"), rx=2.0)
-    b.two_plane_wall(36, 62, 94, 36, GROUND_Y - 62, "#F0DFC8", texture="stone", seed=18)
-    for fx in (46, 62, 106, 122):
-        b.rect(fx, 62, 3.2, 34, "#D6B89C")
-    b.rect(74, 68, 20, 26, "#C85E54", rx=10.0)
-    b.rect(78, 72, 12, 18, "#FFF2C8", rx=6.0, is_lit=True)
-    # Sculpted marquee canopy with warm bulb row
-    b.poly([(24, 100), (140, 100), (134, 118), (30, 118)], "#C85E54")
-    b.rect(28, 104, 108, 10, "#FFF4D8", rx=2.0)
-    b.rect(28, 104, 108, 10, "#FFF0B8", a=0.85, rx=2.0, is_lit=True)
-    for bx in range(34, 134, 12):
-        b.ellipse(bx, 117, 2.2, 2.2, "#FFE596", is_lit=True)
-    b.eaves_shadow(34, 118, 98, 7)
-    # Velvet poster vitrines & rounded ticket booth
-    for vx, vc in ((42, "#5E728E"), (106, "#8C4E5A")):
-        b.rect(vx, 128, 18, 28, deep("#3E2E36"), rx=2.0)
-        b.rect(vx + 2.5, 131, 13, 22, vc, rx=1.2)
-    b.arch(70, 128, 26, 44, "#9E4644")
-    b.cutout_window(74, 134, 18, 18, arched=True, mullions=False)
-    b.cutout_window(138, 122, 18, 28, arched=True)
+    # Stepped Art Deco ziggurat crown with brass speedlines & spire finial
+    b.rect(81.5, 22, 2.6, 12, "#D8AE58")
+    b.ellipse(82.8, 21.5, 2.2, 2.2, "#FCE296")
+    b.ellipse(82.8, 21.5, 7.5, 7.5, grad=rad_grad(82.8, 21.5, 7.5, "#FFE89A", "#E88E38", 0.56, 0.0), is_lit=True)
+    b.rect(64, 32, 38, 13, lit("#C4584E"), rx=1.8)
+    b.rect(64, 35.5, 38, 1.5, "#E4B85E")
+    b.rect(50, 43, 66, 15, "#E6D2B8", rx=1.5)
+    b.rect(116, 43, 18, 15, shade("#C8B49E"))
+    b.rect(50, 46, 66, 2.0, "#C4584E")
+    b.rect(50, 50, 66, 1.2, "#D8AE58")
+    # Warm limestone Art Deco facade with shaded right return wall
+    b.two_plane_wall(34, 58, 98, 36, GROUND_Y - 58, "#EFE0C8", texture="stone", seed=18)
+    b.cornice_dentils(31, 55, 138, 6.2, "#B84F46", "#E89886", "#2E1A22", step=6.5, side_split_x=132)
+    # Fluted Art Deco vertical pilasters with coral-and-brass capitals
+    for fx in (42, 56, 104, 118):
+        b.rect(fx, 63, 4.0, 34, "#D6C0A6")
+        b.rect(fx + 0.8, 63, 1.2, 34, "#F8ECE0", a=0.65)
+        b.rect(fx - 0.6, 63, 5.2, 2.6, "#C4584E")
+    # Center glowing Art Deco sunburst arched medallion window
+    b.arch(69, 66, 28, 32, "#B84E46")
+    b.arch(72.5, 69.5, 21, 28, "#3C4E62")
+    b.arch(72.5, 69.5, 21, 28, grad=lin_grad(72, 69, 72, 97, "#FFF4C0", "#E8983E"), a=0.92, is_lit=True)
+    for is_l in (False, True):
+        b.rect(82.3, 70, 1.4, 27, "#5C2A2C", is_lit=is_l)
+        b.beam(83, 86, 74, 76, 1.2, "#5C2A2C", is_lit=is_l)
+        b.beam(83, 86, 92, 76, 1.2, "#5C2A2C", is_lit=is_l)
+        b.rect(72.5, 85, 21, 1.3, "#5C2A2C", is_lit=is_l)
+    b.glow_halo(83, 83, 22, "#FFE28E", "#E88E38", 0.36)
+    # Sculpted projecting marquee canopy with title letter-bars & chased bulb lights
+    b.poly([(22, 97), (144, 97), (138, 117), (28, 117)], "#2E1A22", a=0.28)
+    b.poly([(20, 96), (142, 96), (136, 115), (26, 115)], "#BE4E46")
+    b.rect(20, 96, 122, 2.4, "#E89B86")
+    b.rect(27, 100.5, 108, 10.5, "#FFF4DA", rx=1.4)
+    b.rect(27, 100.5, 108, 10.5, "#FFECAC", a=0.90, rx=1.4, is_lit=True)
+    # Vintage changeable marquee movie-title letter dashes (readable day & night!)
+    for is_l in (False, True):
+        mc = "#442228"
+        for gx, gw in ((34, 12), (49, 8), (60, 16), (80, 10), (93, 14), (110, 10), (123, 6)):
+            b.rect(gx, 102.8, gw, 2.0, mc, rx=0.4, is_lit=is_l)
+        for gx, gw in ((42, 10), (55, 14), (72, 12), (87, 8), (98, 16)):
+            b.rect(gx, 106.8, gw, 1.8, "#8E3234", rx=0.4, is_lit=is_l)
+    for bx in range(33, 132, 8):
+        b.ellipse(bx, 114.0, 1.4, 1.4, "#FFEAA0")
+        b.ellipse(bx, 114.0, 2.0, 2.0, "#FFF4C4", is_lit=True)
+    b.glow_halo(82, 115, 38, "#FFE088", "#E88E38", 0.30)
+    b.eaves_shadow(34, 115, 98, 7.5)
+    # Left & Right illuminated brass poster vitrines with mini movie artwork
+    _cinema_poster(b, 41, 125, 18, 28, 0)
+    _cinema_poster(b, 107, 125, 18, 28, 1)
+    # Central arched crimson lobby doorway / ticket booth with velvet drapes
+    b.arch(68, 124, 30, 48, "#7D3232")
+    b.cutout_window(71, 128, 24, 24, arched=True, mullions=True, day_tint="#443848",
+                    frame_col="#3E2226", sill_col="#D8C296", interior=_cinema_lobby_interior)
+    b.rect(71, 155, 24, 12.5, "#6E282A", rx=0.8)
+    b.rect(74, 157, 18, 8.5, "#8E3636", rx=0.6)
+    b.rect(65, 168.5, 36, 3.5, "#DFCEB6", rx=0.6)
+    b.rect(72, 168.5, 22, 3.5, "#A8363A")
+    # Twin brass stanchion posts flanking cinema entrance
+    for sx in (64, 102):
+        b.rect(sx - 1.1, 156, 2.2, 15.5, "#C89B4C")
+        b.ellipse(sx, 155.5, 2.1, 2.1, "#EED07E")
+    # Shaded right facade: arched stairwell & lower window
+    b.cutout_window(140, 72, 18, 24, arched=True, day_tint="#3C4E62", lintel_col="#8C403A",
+                    sill_col="#BFAEA0", frame_col="#322226",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 3.0, 4.0, "#322226", il))
+    b.cutout_window(140, 124, 18, 26, arched=True, day_tint="#3E4E62", lintel_col="#8C403A",
+                    sill_col="#BFAEA0", frame_col="#322226", interior=_cinema_lobby_interior)
+    # Flanking potted terracotta urns
+    b.potted_plant(24, GROUND_Y, pot_w=11.0, pot_h=11.0, pot_col="#A85242",
+                   deep_col="#34563E", mid_col="#5A8658", lit_col="#9AC07C", seed=71)
+    b.potted_plant(170, GROUND_Y, pot_w=11.0, pot_h=11.0, pot_col="#9E4A3C",
+                   deep_col="#30503A", mid_col="#547E52", lit_col="#92B87A", seed=73)
     return b.to_dict()
 
 
