@@ -143,30 +143,120 @@ def _neighborhood_bakery() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _bookshop_bow_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    """Twin Edison pendants flanking mullions, 3 packed bookshelves with varied & leaning spines."""
+    b.pendant_lamp(x + w * 0.27, y + 3.0, 4.4, "#2E2424", is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.73, y + 3.0, 4.4, "#2E2424", is_lit=is_lit)
+    spine_cols = ("#C24D44", "#D8A448", "#588C6E", "#5A7298", "#8A5678", "#C87A52")
+    dark_spines = ("#7A2D2A", "#8A6228", "#345646", "#344662", "#58344C", "#7E4832")
+    for r_idx, sy in enumerate((y + h * 0.44, y + h * 0.68, y + h * 0.90)):
+        b.rect(x + 2.0, sy, w - 4.0, 2.0, "#4E3024", is_lit=is_lit)
+        bx = x + 3.2
+        k = 0
+        while bx < x + w - 6.0:
+            bw = 3.2 + ((r_idx + k) % 3) * 0.9
+            bh = 6.2 + ((k * 3 + r_idx) % 3) * 1.9
+            col = dark_spines[(k + r_idx) % 6] if is_lit else spine_cols[(k + r_idx) % 6]
+            if k == 4 and r_idx == 1:
+                b.beam(bx, sy, bx + 3.2, sy - bh + 1.0, bw * 0.85, col, is_lit=is_lit)
+                bx += bw + 2.6
+            else:
+                b.rect(bx, sy - bh, bw, bh, col, rx=0.4, is_lit=is_lit)
+                if r_idx >= 1 and k % 2 == 0:
+                    b.rect(bx + 0.4, sy - bh + 1.8, bw - 0.8, 0.8, "#F2D492", a=0.48 if is_lit else 0.62, is_lit=is_lit)
+                bx += bw + 0.8
+            k += 1
+
+
+def _open_book_glyph(b: BuildingCanvas, cx: float, cy: float, s: float = 1.0, col: str = "#F2CA74", is_lit: bool = False) -> None:
+    d_l = f"M{cx:.1f},{cy + 2.4 * s:.1f}Q{cx - 3.6 * s:.1f},{cy + 0.8 * s:.1f},{cx - 6.6 * s:.1f},{cy + 1.8 * s:.1f}L{cx - 6.6 * s:.1f},{cy - 3.0 * s:.1f}Q{cx - 3.6 * s:.1f},{cy - 4.0 * s:.1f},{cx:.1f},{cy - 2.0 * s:.1f}Z"
+    d_r = f"M{cx:.1f},{cy + 2.4 * s:.1f}Q{cx + 3.6 * s:.1f},{cy + 0.8 * s:.1f},{cx + 6.6 * s:.1f},{cy + 1.8 * s:.1f}L{cx + 6.6 * s:.1f},{cy - 3.0 * s:.1f}Q{cx + 3.6 * s:.1f},{cy - 4.0 * s:.1f},{cx:.1f},{cy - 2.0 * s:.1f}Z"
+    b.path(d_l, col, is_lit=is_lit)
+    b.path(d_r, lit(col, 0.16), is_lit=is_lit)
+    b.rect(cx - 0.5 * s, cy - 2.2 * s, 1.0 * s, 4.8 * s, "#3A2820", is_lit=is_lit)
+
+
 def _corner_bookshop() -> dict[str, Any]:
     b = BuildingCanvas("corner_bookshop", "Bookshop", "common", ["suburban", "urban"], "global", "library")
-    b.poly([(36, 70), (50, 42), (126, 42), (126, 70)], lit("#644C4A"))
-    b.poly([(126, 42), (154, 42), (168, 70), (126, 70)], shade("#463438"))
-    b.two_plane_wall(40, 70, 88, 36, GROUND_Y - 70, "#3D6654", texture="wood", seed=5)
-    b.eaves_shadow(40, 70, 124, 8)
-    b.rect(48, 78, 72, 12, "#2C4B3E", rx=2.0)
-    b.rect(58, 83, 52, 2.2, "#E4C06E")
-    # Bow window filled with colorful book spines
-    b.arch(48, 102, 46, 52, deep("#2A4438"))
-    b.cutout_window(51, 108, 40, 40, arched=True, flowerbox=True)
-    spine_cols = ["#C2524A", "#D9A84C", "#5E8C72", "#6A7C9E", "#8A5E7A"]
-    for sy in (122, 134, 144):
-        b.rect(54, sy, 34, 1.8, "#6E4432", a=0.7)
-        for bi in range(6):
-            b.rect(56 + bi * 5.2, sy - 6 - (bi % 2) * 2.5, 4.0, 6 + (bi % 2) * 2.5, spine_cols[(bi + int(sy)) % 5], a=0.8)
-    b.arch(100, 118, 22, 54, deep("#684232"))
-    b.cutout_window(104, 124, 14, 16, arched=True, mullions=False, night_halo=False)
-    # Hanging brass book sign bracket
-    b.rect(126, 94, 16, 2.4, "#3A2C2E")
-    b.rect(134, 96, 14, 14, "#D6A856", rx=2.0)
-    b.rect(137, 99, 8, 8, "#3D6654", rx=1.0)
-    b.cutout_window(136, 122, 18, 24)
-    b.foliage(36, 160, 12, 11, blossom="#F0CFA0")
+    # Brick chimney with twin clay pots & wispy smoke
+    b.roof_chimney(46, 26, 11.5, 30.0, "#8E4C42", with_steam=True)
+    # Steep slate mansard roof with shingle courses & ridge molding
+    b.poly([(32, 70), (46, 40), (128, 40), (126, 70)], grad=lin_grad(32, 40, 126, 70, "#5C4D58", "#3E323C"))
+    b.tile_roof_courses(46, 128, 40, 32, 126, 70, "#4E404C", rows=3)
+    b.poly([(126, 70), (128, 40), (156, 40), (170, 70)], grad=lin_grad(126, 40, 170, 70, "#3A2F3A", "#261F28"))
+    b.tile_roof_courses(128, 156, 40, 126, 170, 70, "#322834", rows=3)
+    b.rect(45, 38.5, 112, 3.0, "#332934", rx=1.0)
+    b.rect(45, 38.5, 84, 1.3, "#786470", rx=0.6)
+    # Arched reading-loft dormer window glowing warmly above eaves
+    b.arch(78, 35, 26, 33, "#3A5A4A")
+    b.arch(80, 37, 22, 31, "#2A4438")
+    b.cutout_window(83, 42, 16, 20, arched=True, day_tint="#3E5064", frame_col="#2C2220",
+                    sill_col="#CBBAA4", interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 3.2, 3.8, "#2C2220", il))
+    # Deep heritage forest-green timber facade with sunlit vertical boards & plinth
+    b.two_plane_wall(36, 70, 92, 38, GROUND_Y - 70, "#3D6654", texture="wood", seed=5)
+    # Heritage carved cornice dentils casting crisp plum shadow
+    b.cornice_dentils(33, 66, 138, 6.8, "#2C4B3E", "#7CA08C", "#1E2E26", step=6.5, side_split_x=128)
+    # Fluted framing pilasters flanking storefront bays
+    for px, pw in ((37, 5.0), (121.5, 5.0)):
+        b.rect(px, 74, pw, 94, "#2D4D3F")
+        b.rect(px + 1.0, 74, 1.2, 94, "#5A846E", a=0.55)
+    # Gilded antiquarian fascia signboard with open-book centerpiece
+    b.rect(44, 77, 76, 15, "#1C2E26", a=0.35, rx=1.8)
+    b.rect(43, 76, 76, 14, "#243E33", rx=1.6)
+    b.rect(45, 78, 72, 10, "#1D332A", rx=1.0)
+    b.rect(45, 78, 72, 1.0, "#E2B962", a=0.86)
+    b.rect(45, 87, 72, 1.0, "#C49644", a=0.72)
+    _open_book_glyph(b, 81, 83.2, 0.95, "#EFC66C", is_lit=False)
+    _open_book_glyph(b, 81, 83.2, 0.95, "#FFF0B8", is_lit=True)
+    for gx, gw in ((50, 10), (62, 8), (92, 9), (103, 9)):
+        b.rect(gx, 81.8, gw, 2.4, "#EBC672", rx=0.6, a=0.88)
+        b.rect(gx, 81.8, gw, 2.4, "#FFF2C0", rx=0.6, a=0.92, is_lit=True)
+    b.glow_halo(81, 83, 20, "#FFE28E", "#E89238", 0.30)
+    # Dark green transom header trim above bow window
+    b.rect(45, 95, 74, 3.0, "#233C31")
+    # Hero arched bow window packed with multi-height colorful books & pendant lamp
+    b.cutout_window(46, 104, 44, 52, arched=True, flowerbox=False, day_tint="#3C4E62",
+                    lintel_col="#233C31", sill_col="#D8C8B0", frame_col="#28201E",
+                    interior=_bookshop_bow_interior)
+    # Lower timber wainscoting panel beneath bow window
+    b.rect(45, 159, 46, 10, "#284438", rx=0.8)
+    b.rect(48, 161, 40, 6, "#1F362C", rx=0.6)
+    # Recessed walnut arched door with glowing upper pane & brass knob
+    b.panel_door(96, 118, 22, 54, "#5E392B", arched=True, transom=True, step_col="#D8C8B0")
+    b.brass_sconce(93, 116, 3.2)
+    # Shaded right facade: upper shuttered study window + tall reading nook window
+    b.cutout_window(141, 80, 17, 21, day_tint="#34465A", lintel_col="#21382E",
+                    sill_col="#B8AA98", frame_col="#241E1C", shutters="#6E3E34",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.28, y + 1.5, 4.2, "#281E1C", il))
+    b.cutout_window(138, 118, 22, 34, arched=True, day_tint="#36485C", lintel_col="#21382E",
+                    sill_col="#B8AA98", frame_col="#241E1C",
+                    interior=lambda c, x, y, w, h, il: (
+                        c.rect(x + 2, y + h * 0.55, w - 4, 1.8, "#4A2E22", is_lit=il),
+                        c.rect(x + 3.5, y + h * 0.55 - 7, 3.4, 7, "#8C3A34" if il else "#C24D44", is_lit=il),
+                        c.rect(x + 7.5, y + h * 0.55 - 8.5, 3.6, 8.5, "#4E6884" if not il else "#2E4054", is_lit=il),
+                        c.rect(x + 12.0, y + h * 0.55 - 6, 3.8, 6, "#B88A3E" if not il else "#785426", is_lit=il),
+                        c.pendant_lamp(x + w * 0.30, y + 3.0, 4.6, "#241E1C", il),
+                    ))
+    # Hanging wrought-iron open-book bracket sign projecting cleanly on LEFT wall
+    b.rect(17.5, 92, 18.5, 1.8, "#2A2424")
+    b.beam(28.0, 93.0, 35.8, 100.0, 1.4, "#2A2424")
+    b.rect(20.0, 93.6, 1.1, 3.2, "#2A2424")
+    b.rect(27.5, 93.6, 1.1, 3.2, "#2A2424")
+    b.rect(17.0, 96.8, 14.0, 12.0, "#A87E3C", rx=1.4)
+    b.rect(18.6, 98.4, 10.8, 8.8, "#203B30", rx=0.8)
+    _open_book_glyph(b, 24.0, 103.0, 0.62, "#F2CA74", is_lit=False)
+    _open_book_glyph(b, 24.0, 103.0, 0.62, "#FFF2C0", is_lit=True)
+    # Street-level vintage bargain book cart with bottom shelf & leaning books
+    b.rect(16, 152, 23, 6.2, "#6E4430", rx=0.8)
+    b.rect(17.5, 165, 20, 2.2, "#5A3826")
+    b.rect(18.5, 158, 2.2, 14.0, "#4E3022")
+    b.rect(34.8, 158, 2.2, 14.0, "#4E3022")
+    b.rect(21.5, 161.2, 10.0, 3.8, "#B88A40", rx=0.5)
+    for idx, (bc, bh) in enumerate((("#C24D44", 7.8), ("#D8A448", 6.2), ("#588C6E", 8.2))):
+        b.rect(18.2 + idx * 4.5, 152 - bh, 3.9, bh, bc, rx=0.4)
+    b.beam(32.5, 152, 35.8, 146.0, 3.4, "#5A7298")
+    b.potted_plant(168, GROUND_Y, pot_w=12.0, pot_h=11.0, pot_col="#B45E44",
+                   deep_col="#34563E", mid_col="#5A8656", lit_col="#9AC07C", blossom="#F4D098", seed=21)
     return b.to_dict()
 
 
