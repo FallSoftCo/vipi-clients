@@ -133,7 +133,8 @@ struct ShareHostHomeModifier: ViewModifier {
     private var rosterSyncKey: String {
         let user = chat?.userID ?? ""
         let chatRev = chat?.revision ?? 0
-        let counts = "\(chat?.contacts.count ?? 0)-\(chat?.blockedPeers.count ?? 0)"
+        let counts =
+            "\(chat?.contacts.count ?? 0)-\(chat?.blockedPeers.count ?? 0)-\(chat?.changedIdentities.count ?? 0)"
         let reqCounts = "\(chat?.pendingRequestPeers.count ?? 0)-\(chat?.acceptedPeers.count ?? 0)"
         let grp = "\(groupSession?.revision ?? 0)-\(groupSession?.groups.count ?? 0)"
         let isGuest =
@@ -159,13 +160,21 @@ struct ShareHostHomeModifier: ViewModifier {
             }
             .task(id: handoffTaskKey) {
                 guard let handoff = state.shareCoordinator.pendingConversationHandoff,
-                    let chat, !chat.closed, chat.profile != nil
+                    let chat, !chat.closed, let account = chat.profile?.id
                 else { return }
                 switch handoff.target {
                 case .friend(let peer):
-                    if path != [.friend(peer)] { path = [.friend(peer)] }
+                    if ShareHostCoordinator.canSendToFriend(peer: peer, account: account, chat: chat),
+                        path != [.friend(peer)]
+                    {
+                        path = [.friend(peer)]
+                    }
                 case .group(let groupID):
-                    if path != [.group(groupID)] { path = [.group(groupID)] }
+                    if ShareHostCoordinator.canSendToGroup(groupID: groupID, groups: groupSession),
+                        path != [.group(groupID)]
+                    {
+                        path = [.group(groupID)]
+                    }
                 }
                 await state.shareCoordinator.completeConversationHandoff(handoff, chat: chat, groups: groupSession)
             }
@@ -261,6 +270,18 @@ private struct ShareTranslateGrammarSheet: View {
         _immersion = State(initialValue: translationServices.makeOwner())
     }
 
+    private var resolvedGrammar: (text: String, language: GrammarLanguage)? {
+        let cached = immersion.cachedTranslation(route.text, messageID: "share-\(route.shareID)")
+        return GrammarLanguageDetector.resolveTarget(
+            rawText: route.text,
+            cachedPracticeText: cached?.practiceText,
+            cachedPracticeLanguage: cached?.practiceLanguage,
+            cachedInputLanguage: cached?.inputLanguage,
+            targetLanguage: targetLanguage,
+            knownLanguage: knownLanguage
+        )
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -294,19 +315,26 @@ private struct ShareTranslateGrammarSheet: View {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(VipiDesign.outline.opacity(0.45), lineWidth: 1))
 
-                    if showInlineGrammar {
-                        GrammarZoomInlineView(
-                            text: route.text, language: targetLanguage, messageID: "share-\(route.shareID)",
-                            speech: speech, onExpandFull: { showFullGrammar = true },
-                            onCollapse: { showInlineGrammar = false })
-                    } else {
-                        Button {
-                            showInlineGrammar = true
-                        } label: {
-                            Label("Explore grammar & concepts", systemImage: "text.magnifyingglass")
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                    if let resolved = resolvedGrammar {
+                        if showInlineGrammar {
+                            GrammarZoomInlineView(
+                                text: resolved.text,
+                                language: resolved.language.rawValue,
+                                messageID: "share-\(route.shareID)",
+                                speech: speech,
+                                allowCellularDownloads: state.allowCellularDownloads,
+                                onExpandFull: { showFullGrammar = true },
+                                onCollapse: { showInlineGrammar = false }
+                            )
+                        } else {
+                            Button {
+                                showInlineGrammar = true
+                            } label: {
+                                Label("Explore grammar & concepts", systemImage: "text.magnifyingglass")
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.bordered)
                         }
-                        .buttonStyle(.bordered)
                     }
                 }
                 .padding(16)
@@ -321,10 +349,15 @@ private struct ShareTranslateGrammarSheet: View {
             }
         }
         .sheet(isPresented: $showFullGrammar) {
-            GrammarSheetView(
-                text: route.text, language: targetLanguage,
-                messageID: "share-\(route.shareID)", speech: speech
-            ) { showFullGrammar = false }
+            if let resolved = resolvedGrammar {
+                GrammarSheetView(
+                    text: resolved.text,
+                    language: resolved.language.rawValue,
+                    messageID: "share-\(route.shareID)",
+                    speech: speech,
+                    allowCellularDownloads: state.allowCellularDownloads
+                ) { showFullGrammar = false }
+            }
         }
         .task {
             await immersion.configure(pair: .init(source: knownLanguage, target: targetLanguage), mode: immersionMode)

@@ -41,6 +41,7 @@ import VipiCore
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
             LegacyUpgradeCleanup.scheduleLaunchCleanup()
             ShareInboxStore.sweepExpiredShares()
+            ShareInboxStore.sweepDocumentsInbox()
         }
         #if DEBUG
         if MainThreadHangWatchdog.shouldAutoStart {
@@ -119,7 +120,9 @@ import VipiCore
                     state.shareCoordinator.reset()
                     ShareRosterExporter.resetSyncCache()
                     ShareInboxStore.wipeAll()
+                    ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
+                    Task { await GrammarEngine.shared.closeAll() }
                 }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -135,7 +138,13 @@ import VipiCore
                     }
                     #endif
                     recoverInvitation()
-                    state.drainNextPendingShare(deletionActive: deletion.active)
+                    let isSignedIn = state.isAuthenticated || state.guestMode
+                    let isGuest = (state.guestMode && !state.isAuthenticated) || authentication.isGuest
+                    state.drainNextPendingShare(
+                        deletionActive: deletion.active,
+                        isSignedIn: isSignedIn,
+                        isGuest: isGuest
+                    )
                     if !QualificationLaunch.shouldIgnoreAuthSessionChange,
                         !Self.hasDebugLaunchArg,
                         !Self.isRunningXCTest
@@ -174,10 +183,29 @@ import VipiCore
                     await BergamotTranslationEngine.shared.evictAll()
                     await LocalPhotoVision.shared.handleMemoryWarning()
                     await ChatMediaDrawerThumbnailCache.shared.reset()
+                    await GrammarEngine.shared.closeAll()
                 }
             }
             .onOpenURL { url in
-                if state.acceptIncomingShareURL(url, deletionActive: deletion.active) {
+                let isSignedIn = state.isAuthenticated || state.guestMode
+                let isGuest = (state.guestMode && !state.isAuthenticated) || authentication.isGuest
+                if url.isFileURL {
+                    Task {
+                        _ = await state.handleIncomingFileURL(
+                            url,
+                            deletionActive: deletion.active,
+                            isSignedIn: isSignedIn,
+                            isGuest: isGuest
+                        )
+                    }
+                    return
+                }
+                if state.acceptIncomingShareURL(
+                    url,
+                    deletionActive: deletion.active,
+                    isSignedIn: isSignedIn,
+                    isGuest: isGuest
+                ) {
                     return
                 }
                 if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {
@@ -201,8 +229,10 @@ import VipiCore
                     state.shareCoordinator.reset()
                     ShareRosterExporter.resetSyncCache()
                     ShareInboxStore.wipeAll()
+                    ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
                     PushNotifications.shared.clearInboxPresentation()
+                    Task { await GrammarEngine.shared.closeAll() }
                 } else if previous {
                     state.resetForFreshStart()
                 }

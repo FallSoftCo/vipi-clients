@@ -662,7 +662,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             try vault.put("group-history", historyKey, Data(msgKey.utf8))
             try ChatMediaDrawerStore.indexGroupFieldsInTransaction(
                 vault, groupID: roster.id, messageID: message.id, timestampMs: message.createdAt,
-                senderID: message.sender, text: message.text, features: message.features)
+                senderID: message.sender, text: message.text,
+                attachments: message.attachments ?? [], features: message.features)
             try updatePreferencesOnIncomingInTransaction(
                 vault, groupKey: groupKey, roster: roster, message: message,
                 isNewMessage: !wasExisting, encoder: encoder)

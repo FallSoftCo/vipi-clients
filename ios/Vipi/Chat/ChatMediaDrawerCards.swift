@@ -13,6 +13,7 @@ extension DrawerBucket {
         case .articles: String(localized: "Links")
         case .photos: String(localized: "Photos")
         case .voice: String(localized: "Voice")
+        case .files: String(localized: "Files")
         }
     }
 
@@ -25,6 +26,7 @@ extension DrawerBucket {
         case .articles: "globe"
         case .photos: "photo"
         case .voice: "waveform"
+        case .files: "doc.fill"
         }
     }
 
@@ -37,6 +39,7 @@ extension DrawerBucket {
         case .articles: VipiDesign.accent
         case .photos: VipiDesign.accent
         case .voice: VipiDesign.accent
+        case .files: VipiDesign.accent
         }
     }
 
@@ -258,6 +261,7 @@ struct DrawerJumpToChatButton: View {
 struct DrawerPhotoGridTile: View {
     let entry: DrawerIndexEntry
     let vault: MessageVault
+    var ref: ConversationRef? = nil
     let onOpen: () -> Void
     let onJumpToChat: () -> Void
 
@@ -313,11 +317,15 @@ struct DrawerPhotoGridTile: View {
             .accessibilityIdentifier("drawer-jump-\(entry.id)")
         }
         .task(id: entry.id) {
-            thumbnail = await Self.loadLocalThumbnail(entry: entry, vault: vault)
+            thumbnail = await Self.loadLocalThumbnail(entry: entry, vault: vault, ref: ref)
         }
     }
 
-    static func loadLocalThumbnail(entry: DrawerIndexEntry, vault: MessageVault) async -> CGImage? {
+    static func loadLocalThumbnail(
+        entry: DrawerIndexEntry,
+        vault: MessageVault,
+        ref: ConversationRef? = nil
+    ) async -> CGImage? {
         guard let attachmentID = entry.attachmentID else { return nil }
         let account = vault.account
         let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
@@ -326,7 +334,7 @@ struct DrawerPhotoGridTile: View {
         }
         guard
             let manifest = ChatMediaDrawerStore.attachmentManifest(
-                vault, messageID: entry.messageID, attachmentID: attachmentID),
+                vault, ref: ref, messageID: entry.messageID, attachmentID: attachmentID),
             let repository = try? AttachmentRepository(account: account)
         else { return nil }
         guard let image = await repository.cachedThumbnailImage(manifest, maxPixelSize: 320) else {
@@ -342,6 +350,7 @@ struct DrawerPhotoGridTile: View {
 struct DrawerPhotoListCard: View {
     let entry: DrawerIndexEntry
     let vault: MessageVault
+    var ref: ConversationRef? = nil
     let senderName: String
     let onOpen: () -> Void
     let onJumpToChat: () -> Void
@@ -400,7 +409,7 @@ struct DrawerPhotoListCard: View {
                 .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
         )
         .task(id: entry.id) {
-            thumbnail = await DrawerPhotoGridTile.loadLocalThumbnail(entry: entry, vault: vault)
+            thumbnail = await DrawerPhotoGridTile.loadLocalThumbnail(entry: entry, vault: vault, ref: ref)
         }
     }
 }
@@ -482,5 +491,97 @@ struct DrawerVoiceCard: View {
             cachedTranscript = VoiceTranscriptCache.load(attachmentID: attachmentID, vault: vault)?.fullText
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
+    }
+}
+
+/// Encrypted file drawer card showing sanitized filename, `MIME · size` badge, optional caption,
+/// safe tap-to-decrypt `QuickLook` preview, and 1-tap Jump to Chat.
+struct DrawerFileCard: View {
+    let entry: DrawerIndexEntry
+    let senderName: String
+    let canOpen: Bool
+    let onOpen: () -> Void
+    let onJumpToChat: () -> Void
+
+    private var dateText: String {
+        Date(timeIntervalSince1970: Double(entry.timestampMs) / 1000)
+            .formatted(date: .abbreviated, time: .omitted)
+    }
+
+    private var badgeSubtitle: String {
+        let parts = [entry.serviceLabel, entry.subtype].compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.joined(separator: " · ")
+    }
+
+    private var fileSymbol: String {
+        let mime = entry.serviceLabel.lowercased()
+        if mime == "application/pdf" { return "doc.richtext.fill" }
+        if mime.contains("zip") || mime.contains("archive") { return "doc.zipper" }
+        if mime.hasPrefix("text/") { return "doc.text.fill" }
+        if mime.hasPrefix("image/") { return "photo.on.rectangle" }
+        return "doc.fill"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: onOpen) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: fileSymbol)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(VipiDesign.accent)
+                        .frame(width: 40, height: 40)
+                        .background(VipiDesign.subdued, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: entry.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        if !badgeSubtitle.isEmpty {
+                            Text(verbatim: badgeSubtitle)
+                                .font(.caption)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+
+                        if let snippet = entry.snippet, !snippet.isEmpty {
+                            Text(verbatim: snippet)
+                                .font(.caption)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canOpen)
+            .accessibilityLabel(Text(verbatim: "\(entry.title), \(badgeSubtitle)"))
+            .accessibilityIdentifier("drawer-file-\(entry.id)")
+
+            HStack(spacing: 8) {
+                Text(verbatim: "\(senderName) · \(dateText)")
+                    .font(.caption2)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+
+                DrawerJumpToChatButton(entryID: entry.id, action: onJumpToChat)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+        )
     }
 }

@@ -415,6 +415,13 @@ final class GrammarV2PackStore {
             return found
         }
     }
+
+    func clearCachesAndClose() {
+        lexCache.removeAll()
+        inflCache.removeAll()
+        charCache.removeAll()
+        db.close()
+    }
 }
 
 // MARK: - Bounded Streaming Gzip File Decompressor (zlib)
@@ -453,6 +460,8 @@ public enum GrammarGzip {
         let chunkSize = 65_536
         var outBuffer = [UInt8](repeating: 0, count: chunkSize)
         var totalWritten: Int64 = 0
+        var sawCompletedMember = false
+        var atMemberBoundary = false
 
         while let input = try reader.read(upToCount: chunkSize), !input.isEmpty {
             try Task.checkCancellation()
@@ -460,29 +469,48 @@ public enum GrammarGzip {
                 guard let base = rawIn.bindMemory(to: Bytef.self).baseAddress else { return }
                 stream.next_in = UnsafeMutablePointer(mutating: base)
                 stream.avail_in = uInt(input.count)
-                while stream.avail_in > 0 && status != Z_STREAM_END {
-                    let produced: Int = outBuffer.withUnsafeMutableBytes { rawOut in
-                        stream.next_out = rawOut.bindMemory(to: Bytef.self).baseAddress
-                        stream.avail_out = uInt(chunkSize)
-                        status = inflate(&stream, Z_NO_FLUSH)
-                        return chunkSize - Int(stream.avail_out)
-                    }
-                    guard status == Z_OK || status == Z_STREAM_END else {
-                        throw GrammarError.invalidGzipStream
-                    }
-                    if produced > 0 {
-                        let next = Int64(produced)
-                        guard next <= maxOutputBytes - totalWritten else {
-                            throw GrammarError.sizeExceeded(actual: totalWritten + next, maxBytes: maxOutputBytes)
+                while stream.avail_in > 0 {
+                    if atMemberBoundary {
+                        guard inflateReset(&stream) == Z_OK else {
+                            throw GrammarError.invalidGzipStream
                         }
-                        try writer.write(contentsOf: outBuffer[0..<produced])
-                        totalWritten += next
+                        status = Z_OK
+                        atMemberBoundary = false
+                    }
+                    var keepDraining = true
+                    while keepDraining {
+                        let produced: Int = outBuffer.withUnsafeMutableBytes { rawOut in
+                            stream.next_out = rawOut.bindMemory(to: Bytef.self).baseAddress
+                            stream.avail_out = uInt(chunkSize)
+                            status = inflate(&stream, Z_NO_FLUSH)
+                            return chunkSize - Int(stream.avail_out)
+                        }
+                        guard status == Z_OK || status == Z_STREAM_END else {
+                            throw GrammarError.invalidGzipStream
+                        }
+                        if produced > 0 {
+                            let next = Int64(produced)
+                            guard next <= maxOutputBytes - totalWritten else {
+                                throw GrammarError.sizeExceeded(
+                                    actual: totalWritten + next,
+                                    maxBytes: maxOutputBytes
+                                )
+                            }
+                            try writer.write(contentsOf: outBuffer[0..<produced])
+                            totalWritten += next
+                        }
+                        if status == Z_STREAM_END {
+                            sawCompletedMember = true
+                            atMemberBoundary = true
+                            keepDraining = false
+                        } else {
+                            keepDraining = produced == chunkSize
+                        }
                     }
                 }
             }
-            if status == Z_STREAM_END { break }
         }
-        guard status == Z_STREAM_END else {
+        guard sawCompletedMember && atMemberBoundary else {
             throw GrammarError.invalidGzipStream
         }
         try writer.synchronize()

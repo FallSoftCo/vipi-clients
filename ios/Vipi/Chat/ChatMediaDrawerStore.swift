@@ -14,8 +14,64 @@ struct DrawerCategoryCounts: Codable, Equatable, Sendable {
     var articles: Int = 0
     var photos: Int = 0
     var voice: Int = 0
+    var files: Int = 0
     var backfillCursor: String? = nil
     var backfillDone: Bool = false
+
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case music
+        case video
+        case social
+        case places
+        case articles
+        case photos
+        case voice
+        case files
+        case backfillCursor
+        case backfillDone
+    }
+
+    init(
+        version: Int = 1,
+        music: Int = 0,
+        video: Int = 0,
+        social: Int = 0,
+        places: Int = 0,
+        articles: Int = 0,
+        photos: Int = 0,
+        voice: Int = 0,
+        files: Int = 0,
+        backfillCursor: String? = nil,
+        backfillDone: Bool = false
+    ) {
+        self.version = version
+        self.music = music
+        self.video = video
+        self.social = social
+        self.places = places
+        self.articles = articles
+        self.photos = photos
+        self.voice = voice
+        self.files = files
+        self.backfillCursor = backfillCursor
+        self.backfillDone = backfillDone
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        music = try c.decodeIfPresent(Int.self, forKey: .music) ?? 0
+        video = try c.decodeIfPresent(Int.self, forKey: .video) ?? 0
+        social = try c.decodeIfPresent(Int.self, forKey: .social) ?? 0
+        places = try c.decodeIfPresent(Int.self, forKey: .places) ?? 0
+        articles = try c.decodeIfPresent(Int.self, forKey: .articles) ?? 0
+        photos = try c.decodeIfPresent(Int.self, forKey: .photos) ?? 0
+        voice = try c.decodeIfPresent(Int.self, forKey: .voice) ?? 0
+        files = try c.decodeIfPresent(Int.self, forKey: .files) ?? 0
+        backfillCursor = try c.decodeIfPresent(String.self, forKey: .backfillCursor)
+        backfillDone = try c.decodeIfPresent(Bool.self, forKey: .backfillDone) ?? false
+    }
 
     subscript(_ bucket: DrawerBucket) -> Int {
         get {
@@ -27,6 +83,7 @@ struct DrawerCategoryCounts: Codable, Equatable, Sendable {
             case .articles: articles
             case .photos: photos
             case .voice: voice
+            case .files: files
             }
         }
         set {
@@ -39,12 +96,13 @@ struct DrawerCategoryCounts: Codable, Equatable, Sendable {
             case .articles: articles = clamped
             case .photos: photos = clamped
             case .voice: voice = clamped
+            case .files: files = clamped
             }
         }
     }
 
     var totalCount: Int {
-        music + video + social + places + articles + photos + voice
+        music + video + social + places + articles + photos + voice + files
     }
 
     var populatedBuckets: [DrawerBucket] {
@@ -285,12 +343,64 @@ enum ChatMediaDrawerStore {
             timestampMs: message.createdAt,
             senderID: message.sender,
             text: message.text,
-            attachments: [],
+            attachments: message.attachments ?? [],
             features: message.features)
     }
     #endif
 
     // MARK: - Pointer Extraction
+
+    private static func makeAttachmentEntry(
+        attachment: AttachmentManifest,
+        messageID: UUID,
+        itemIndex: Int,
+        timestampMs: Int64,
+        outgoing: Bool,
+        senderID: UUID?,
+        captionSnippet: String?
+    ) -> DrawerIndexEntry {
+        switch attachment.kind {
+        case .photo:
+            return DrawerIndexEntry(
+                messageID: messageID, itemIndex: itemIndex, timestampMs: timestampMs, outgoing: outgoing,
+                senderID: senderID, bucket: .photos, url: nil, host: nil, serviceLabel: "Photo",
+                subtype: nil, title: captionSnippet ?? "Photo", snippet: nil, attachmentID: attachment.id,
+                attachmentKind: AttachmentKind.photo.rawValue, durationMs: nil,
+                width: attachment.width, height: attachment.height)
+        case .video:
+            let durationText = formatDuration(ms: attachment.durationMillis)
+            return DrawerIndexEntry(
+                messageID: messageID, itemIndex: itemIndex, timestampMs: timestampMs, outgoing: outgoing,
+                senderID: senderID, bucket: .video, url: nil, host: nil,
+                serviceLabel: String(localized: "Video"), subtype: durationText,
+                title: captionSnippet ?? Self.videoFallbackTitle(durationText), snippet: nil,
+                attachmentID: attachment.id, attachmentKind: AttachmentKind.video.rawValue,
+                durationMs: attachment.durationMillis, width: attachment.width, height: attachment.height)
+        case .voice:
+            let durationText = formatDuration(ms: attachment.durationMillis)
+            return DrawerIndexEntry(
+                messageID: messageID, itemIndex: itemIndex, timestampMs: timestampMs, outgoing: outgoing,
+                senderID: senderID, bucket: .voice, url: nil, host: nil, serviceLabel: "Voice",
+                subtype: durationText, title: Self.voiceFallbackTitle(durationText), snippet: nil,
+                attachmentID: attachment.id, attachmentKind: AttachmentKind.voice.rawValue,
+                durationMs: attachment.durationMillis, width: nil, height: nil)
+        case .file:
+            let cleanName = ShareTargetCore.sanitizeFilename(attachment.filename, fallback: "attachment.bin")
+            let cleanMime = Self.sanitizeDrawerMime(attachment.contentType)
+            let sizeText = ByteCountFormatter.string(
+                fromByteCount: Int64(max(0, attachment.original.plaintextBytes)),
+                countStyle: .file
+            )
+            let fileSnippet =
+                (captionSnippet == cleanName || captionSnippet == attachment.filename) ? nil : captionSnippet
+            return DrawerIndexEntry(
+                messageID: messageID, itemIndex: itemIndex, timestampMs: timestampMs, outgoing: outgoing,
+                senderID: senderID, bucket: .files, url: nil, host: nil, serviceLabel: cleanMime,
+                subtype: sizeText, title: cleanName, snippet: fileSnippet, attachmentID: attachment.id,
+                attachmentKind: AttachmentKind.file.rawValue, durationMs: nil,
+                width: attachment.width, height: attachment.height)
+        }
+    }
 
     static func extractEntries(
         messageID: UUID,
@@ -307,77 +417,18 @@ enum ChatMediaDrawerStore {
         let captionSnippet = boundedSnippet(from: text, excludingURL: nil, attachments: attachments)
 
         for attachment in attachments {
-            switch attachment.kind {
-            case .photo:
-                entries.append(
-                    DrawerIndexEntry(
-                        messageID: messageID,
-                        itemIndex: nextIndex,
-                        timestampMs: timestampMs,
-                        outgoing: outgoing,
-                        senderID: senderID,
-                        bucket: .photos,
-                        url: nil,
-                        host: nil,
-                        serviceLabel: "Photo",
-                        subtype: nil,
-                        title: captionSnippet ?? "Photo",
-                        snippet: nil,
-                        attachmentID: attachment.id,
-                        attachmentKind: AttachmentKind.photo.rawValue,
-                        durationMs: nil,
-                        width: attachment.width,
-                        height: attachment.height))
-                nextIndex += 1
-            case .video:
-                let durationText = formatDuration(ms: attachment.durationMillis)
-                let fallbackTitle = Self.videoFallbackTitle(durationText)
-                entries.append(
-                    DrawerIndexEntry(
-                        messageID: messageID,
-                        itemIndex: nextIndex,
-                        timestampMs: timestampMs,
-                        outgoing: outgoing,
-                        senderID: senderID,
-                        bucket: .video,
-                        url: nil,
-                        host: nil,
-                        serviceLabel: String(localized: "Video"),
-                        subtype: durationText,
-                        title: captionSnippet ?? fallbackTitle,
-                        snippet: nil,
-                        attachmentID: attachment.id,
-                        attachmentKind: AttachmentKind.video.rawValue,
-                        durationMs: attachment.durationMillis,
-                        width: attachment.width,
-                        height: attachment.height))
-                nextIndex += 1
-            case .voice:
-                let durationText = formatDuration(ms: attachment.durationMillis)
-                let title = Self.voiceFallbackTitle(durationText)
-                entries.append(
-                    DrawerIndexEntry(
-                        messageID: messageID,
-                        itemIndex: nextIndex,
-                        timestampMs: timestampMs,
-                        outgoing: outgoing,
-                        senderID: senderID,
-                        bucket: .voice,
-                        url: nil,
-                        host: nil,
-                        serviceLabel: "Voice",
-                        subtype: durationText,
-                        title: title,
-                        snippet: nil,
-                        attachmentID: attachment.id,
-                        attachmentKind: AttachmentKind.voice.rawValue,
-                        durationMs: attachment.durationMillis,
-                        width: nil,
-                        height: nil))
-                nextIndex += 1
-            case .file:
-                continue
-            }
+            entries.append(
+                makeAttachmentEntry(
+                    attachment: attachment,
+                    messageID: messageID,
+                    itemIndex: nextIndex,
+                    timestampMs: timestampMs,
+                    outgoing: outgoing,
+                    senderID: senderID,
+                    captionSnippet: captionSnippet
+                )
+            )
+            nextIndex += 1
         }
 
         var seenURLs = Set<String>()
@@ -563,5 +614,16 @@ enum ChatMediaDrawerStore {
 
     private static func voiceFallbackTitle(_ duration: String?) -> String {
         duration.map { String(localized: "Voice · \($0)") } ?? String(localized: "Voice note")
+    }
+
+    private static func sanitizeDrawerMime(_ rawContentType: String) -> String {
+        let head = rawContentType.split(separator: ";", maxSplits: 1).first.map(String.init) ?? ""
+        let cleaned = String(
+            head.trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+                .unicodeScalars
+                .filter { $0.value >= 0x21 && $0.value <= 0x7E }
+        )
+        return cleaned.isEmpty ? "application/octet-stream" : cleaned
     }
 }

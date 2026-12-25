@@ -8,6 +8,7 @@ struct GrammarSheetView: View {
     let language: String
     let messageID: String
     var speech: SpeechPlayback? = nil
+    var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
     let onDismiss: () -> Void
 
     @State private var analysis: UniversalMessage?
@@ -20,8 +21,9 @@ struct GrammarSheetView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var packStore = GrammarPackStore.shared
 
-    private var canonicalLang: String { GrammarLanguage.resolve(language)?.rawValue ?? language }
-    private var isRTL: Bool { GrammarLanguage.resolve(language)?.isRTL ?? false }
+    private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
+    private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
+    private var isRTL: Bool { resolvedLanguage?.isRTL ?? false }
     private var activeConcept: ConceptNode? { conceptStack.last }
     private var activeBracket: ClauseBracket? {
         guard let id = selectedBracketID else { return nil }
@@ -31,7 +33,14 @@ struct GrammarSheetView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if !packStore.isInstalled(canonicalLang) {
+                if resolvedLanguage == nil {
+                    Spacer()
+                    Text("Couldn’t analyze this message offline.")
+                        .font(.subheadline)
+                        .foregroundStyle(VipiPalette.color(.secondary))
+                        .padding()
+                    Spacer()
+                } else if !packStore.isInstalled(canonicalLang) {
                     Spacer()
                     downloadCard
                     Spacer()
@@ -81,7 +90,7 @@ struct GrammarSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    if let speech {
+                    if let speech, resolvedLanguage != nil {
                         Button {
                             speech.cycleTap(message: messageID, spans: [(text, canonicalLang)])
                         } label: {
@@ -173,7 +182,8 @@ struct GrammarSheetView: View {
     private func downloadCTA(sizeText: String) -> some View {
         Button {
             let lang = canonicalLang
-            Task { _ = try? await packStore.ensurePackInstalled(lang) }
+            let allowCellular = allowCellularDownloads
+            Task { _ = try? await packStore.ensurePackInstalled(lang, allowCellular: allowCellular) }
         } label: {
             Text(
                 sizeText.isEmpty
@@ -191,7 +201,7 @@ struct GrammarSheetView: View {
 
     private func stickySentenceRail(_ message: UniversalMessage) -> some View {
         let conceptHits = Set(activeConcept.flatMap { message.conceptOccurrences[$0.conceptId] } ?? [])
-        return GrammarFlowLayout(spacing: 6, lineSpacing: 8) {
+        return GrammarFlowLayout(spacing: 6, lineSpacing: 8, isRTL: isRTL) {
             ForEach(Array(message.tokens.enumerated()), id: \.offset) { idx, token in
                 if token.kind == "word" {
                     let isSelected = idx == selectedTokenIndex && activeConcept == nil && inspectedLemmaToken == nil
@@ -296,9 +306,7 @@ struct GrammarSheetView: View {
                 Text(phrase.meaning)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.ink))
-                Text(phrase.explanation)
-                    .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                linkedProse(phrase.explanation, baseFont: .caption, baseColor: VipiPalette.color(.secondary))
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -314,9 +322,7 @@ struct GrammarSheetView: View {
             Text(bracket.surface)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(VipiPalette.color(.practiceInk))
-            Text(bracket.explanation)
-                .font(.subheadline)
-                .foregroundStyle(VipiPalette.color(.secondary))
+            linkedProse(bracket.explanation, baseFont: .subheadline, baseColor: VipiPalette.color(.secondary))
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -385,7 +391,7 @@ struct GrammarSheetView: View {
         .font(.caption)
         .foregroundStyle(VipiPalette.color(.secondary))
         if !entry.morphemes.isEmpty {
-            GrammarFlowLayout(spacing: 6, lineSpacing: 6) {
+            GrammarFlowLayout(spacing: 6, lineSpacing: 6, isRTL: isRTL) {
                 ForEach(Array(entry.morphemes.enumerated()), id: \.offset) { _, piece in
                     VStack(spacing: 2) {
                         Text(piece.form).font(.subheadline.weight(.semibold)).foregroundStyle(VipiPalette.color(.ink))
@@ -395,6 +401,7 @@ struct GrammarSheetView: View {
                     .background(VipiPalette.color(.subdued), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
         }
         if !entry.senses.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
@@ -410,7 +417,7 @@ struct GrammarSheetView: View {
                 Text(String(format: String(localized: "Root family (%@)"), entry.root))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.secondary))
-                GrammarFlowLayout(spacing: 6, lineSpacing: 6) {
+                GrammarFlowLayout(spacing: 6, lineSpacing: 6, isRTL: isRTL) {
                     ForEach(entry.rootSiblings, id: \.lemma) { sib in
                         Button {
                             Task { await openSibling(sib.lemma) }
@@ -425,6 +432,7 @@ struct GrammarSheetView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
             }
         }
         if !entry.chars.isEmpty {
@@ -494,9 +502,7 @@ struct GrammarSheetView: View {
                 .foregroundStyle(VipiPalette.color(.ink))
             linkedProse(concept.plainDef)
             if !concept.example.isEmpty {
-                Text(concept.example)
-                    .font(.subheadline)
-                    .foregroundStyle(VipiPalette.color(.practiceInk))
+                linkedProse(concept.example, baseFont: .subheadline, baseColor: VipiPalette.color(.practiceInk))
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
@@ -529,29 +535,76 @@ struct GrammarSheetView: View {
         .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func linkedProse(_ text: String) -> some View {
-        let parts = parseGrammarProse(text)
-        return GrammarFlowLayout(spacing: 4, lineSpacing: 4) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                switch part {
-                case .text(let chunk):
-                    Text(chunk)
-                        .font(.subheadline)
-                        .foregroundStyle(VipiPalette.color(.ink))
-                case .link(let cid, let label):
-                    Button {
-                        Task { await pushConcept(cid) }
-                    } label: {
-                        Text(label)
-                            .font(.subheadline.weight(.semibold))
-                            .underline()
-                            .foregroundStyle(VipiPalette.color(.action))
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
+    static func buildStyledAttributedProse(
+        _ text: String,
+        baseFont: Font = .subheadline,
+        baseColor: Color = VipiPalette.color(.ink),
+        linkColor: Color = VipiPalette.color(.action)
+    ) -> AttributedString {
+        var result = AttributedString()
+        for span in parseGrammarInlineMarkdown(text) {
+            switch span {
+            case .plain(let value):
+                var attr = AttributedString(value)
+                attr.font = baseFont
+                attr.foregroundColor = baseColor
+                result.append(attr)
+            case .bold(let value):
+                var attr = AttributedString(value)
+                attr.font = baseFont.bold()
+                attr.foregroundColor = baseColor
+                result.append(attr)
+            case .italic(let value):
+                var attr = AttributedString(value)
+                attr.font = baseFont.italic()
+                attr.foregroundColor = baseColor
+                result.append(attr)
+            case .boldItalic(let value):
+                var attr = AttributedString(value)
+                attr.font = baseFont.bold().italic()
+                attr.foregroundColor = baseColor
+                result.append(attr)
+            case .code(let value):
+                var attr = AttributedString(value)
+                attr.font = .system(.footnote, design: .monospaced)
+                attr.foregroundColor = baseColor
+                result.append(attr)
+            case .conceptLink(let cid, let label):
+                var attr = AttributedString(label)
+                attr.font = baseFont.weight(.semibold)
+                attr.foregroundColor = linkColor
+                attr.underlineStyle = .single
+                attr.link = GrammarConceptURL.makeURL(conceptId: cid)
+                result.append(attr)
             }
         }
+        return result
+    }
+
+    private func linkedProse(
+        _ text: String,
+        baseFont: Font = .subheadline,
+        baseColor: Color = VipiPalette.color(.ink)
+    ) -> some View {
+        let attributed = Self.buildStyledAttributedProse(
+            text,
+            baseFont: baseFont,
+            baseColor: baseColor,
+            linkColor: VipiPalette.color(.action)
+        )
+        return Text(attributed)
+            .tint(VipiPalette.color(.action))
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(
+                \.openURL,
+                OpenURLAction { url in
+                    if let cid = GrammarConceptURL.parseConceptID(from: url) {
+                        Task { await pushConcept(cid) }
+                        return .handled
+                    }
+                    return .discarded
+                }
+            )
     }
 
     private var breadcrumbBar: some View {
@@ -582,7 +635,7 @@ struct GrammarSheetView: View {
     }
 
     private var attributionFooter: some View {
-        Text(GrammarLanguage.resolve(canonicalLang)?.attribution ?? "")
+        Text(resolvedLanguage?.attribution ?? "")
             .font(.caption2)
             .foregroundStyle(VipiPalette.color(.secondary))
             .padding(.top, 8)
@@ -590,7 +643,7 @@ struct GrammarSheetView: View {
     }
 
     private func loadAnalysis() async {
-        guard let dbURL = packStore.databaseURL(for: canonicalLang) else { return }
+        guard resolvedLanguage != nil, let dbURL = packStore.databaseURL(for: canonicalLang) else { return }
         analysisError = nil
         do {
             let result = try await GrammarEngine.shared.explain(

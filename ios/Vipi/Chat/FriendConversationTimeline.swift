@@ -211,83 +211,8 @@ extension FriendConversationView {
                                 }
                                 VStack(alignment: .leading, spacing: 6) {
                                     linkDecoration(item)
-                                    ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
-                                        if isMessageRequest {
-                                            MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
-                                        } else {
-                                            photoAttachmentButton(item: item, photo: photo)
-                                        }
-                                    }
-                                    ForEach(
-                                        item.attachments.filter {
-                                            $0.kind == .voice || $0.kind == .video
-                                                || (isMessageRequest && $0.kind == .file)
-                                        }, id: \.id
-                                    ) { attachment in
-                                        if isMessageRequest {
-                                            MessageRequestMediaPlaceholder(
-                                                kind: attachment.kind, onAccept: acceptMessageRequest)
-                                        } else {
-                                            MediaPlaybackButton(
-                                                manifest: attachment, available: chat.canViewPhoto(peer: peer),
-                                                vault: chat.vault,
-                                                autoAdvance: attachment.kind == .voice ? ui.voiceAutoAdvance : nil,
-                                                messageID: item.id,
-                                                senderName: authorName(
-                                                    item.outgoing ? (chat.profile?.id ?? peer) : peer),
-                                                onVoiceFinished: attachment.kind == .voice
-                                                    ? { rate in
-                                                        handleVoiceNoteFinished(attachmentID: attachment.id, rate: rate)
-                                                    }
-                                                    : nil
-                                            ) {
-                                                ui.speech.stop()
-                                                return try await chat.openMedia(attachment, peer: peer)
-                                            }
-                                        }
-                                    }
-                                    let allowStructuredCards =
-                                        !isMessageRequest && chat.isTrustedLive(peer) && !blocked
-                                    let hasStructuredCard =
-                                        allowStructuredCards
-                                        && (item.paymentRequest != nil || item.collabObj != nil
-                                            || (item.callMe != nil && item.callMe?.action == .request))
-                                    if hasStructuredCard {
-                                        directCollabAttachmentCards(item)
-                                            .padding(.horizontal, 6).padding(.top, 6)
-                                    } else if !item.hasMediaOnlyPlaceholder {
-                                        if ui.overlayRegistry.inlineGrammarMessageID == item.id {
-                                            let cached = ui.immersion.cachedTranslation(
-                                                item.text, messageID: item.id.uuidString)
-                                            let gText = cached?.practiceText ?? item.text
-                                            let gLang = cached?.practiceLanguage ?? languageSelection.target
-                                            GrammarZoomInlineView(
-                                                text: gText,
-                                                language: gLang,
-                                                messageID: item.id.uuidString,
-                                                speech: ui.speech,
-                                                onExpandFull: {
-                                                    ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                                                        id: item.id, text: gText, language: gLang, speech: ui.speech)
-                                                },
-                                                onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
-                                            )
-                                            .padding(.horizontal, 6).padding(.top, 6)
-                                        } else {
-                                            ConversationImmersionText(
-                                                text: item.text, id: item.id.uuidString, immersion: ui.immersion,
-                                                speech: ui.speech,
-                                                paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
-                                                metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
-                                                onTranslationSetup: { pair in
-                                                    requestDirectTranslationPairs([pair])
-                                                },
-                                                onReport: !item.outgoing && item.state != "imported"
-                                                    ? { ui.reporting = HumanReportSelection(message: item) } : nil,
-                                                playback: ui.autoplay,
-                                                accessibilityMessageContext: messageAccessibilityContext(item))
-                                        }
-                                    }
+                                    directAttachmentsSection(item)
+                                    directMessageBodyContent(item)
                                 }
                                 Group {
                                     if isMessageRequest {
@@ -685,6 +610,113 @@ extension FriendConversationView {
             ?? cached.presentation.speech(source: state.knownLanguage, target: state.targetLanguage)
             .map(\.text).joined()
     }
+    func resolvedDirectGrammar(_ item: ChatItem) -> (text: String, language: GrammarLanguage)? {
+        let cached = ui.immersion.cachedTranslation(item.text, messageID: item.id.uuidString)
+        return GrammarLanguageDetector.resolveTarget(
+            rawText: item.text,
+            cachedPracticeText: cached?.practiceText,
+            cachedPracticeLanguage: cached?.practiceLanguage,
+            cachedInputLanguage: cached?.inputLanguage,
+            targetLanguage: languageSelection.target,
+            knownLanguage: state.knownLanguage
+        )
+    }
+
+    @ViewBuilder func directAttachmentsSection(_ item: ChatItem) -> some View {
+        ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
+            if isMessageRequest {
+                MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
+            } else {
+                photoAttachmentButton(item: item, photo: photo)
+            }
+        }
+        ForEach(item.attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) { attachment in
+            if isMessageRequest {
+                MessageRequestMediaPlaceholder(kind: attachment.kind, onAccept: acceptMessageRequest)
+            } else {
+                MediaPlaybackButton(
+                    manifest: attachment,
+                    available: chat.canViewPhoto(peer: peer),
+                    vault: chat.vault,
+                    autoAdvance: attachment.kind == .voice ? ui.voiceAutoAdvance : nil,
+                    messageID: item.id,
+                    senderName: authorName(item.outgoing ? (chat.profile?.id ?? peer) : peer),
+                    onVoiceFinished: attachment.kind == .voice
+                        ? { rate in handleVoiceNoteFinished(attachmentID: attachment.id, rate: rate) }
+                        : nil
+                ) {
+                    ui.speech.stop()
+                    return try await chat.openMedia(attachment, peer: peer)
+                }
+            }
+        }
+        ForEach(item.attachments.filter { $0.kind == .file }, id: \.id) { fileAttachment in
+            if isMessageRequest {
+                MessageRequestMediaPlaceholder(kind: .file, onAccept: acceptMessageRequest)
+            } else {
+                EncryptedFileAttachmentButton(
+                    manifest: fileAttachment,
+                    available: chat.canViewPhoto(peer: peer),
+                    outgoing: item.outgoing
+                ) {
+                    ui.speech.stop()
+                    return try await chat.openMedia(fileAttachment, peer: peer)
+                }
+                .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    @ViewBuilder func directMessageBodyContent(_ item: ChatItem) -> some View {
+        let allowStructuredCards = !isMessageRequest && chat.isTrustedLive(peer) && !blocked
+        let hasStructuredCard =
+            allowStructuredCards
+            && (item.paymentRequest != nil || item.collabObj != nil
+                || (item.callMe != nil && item.callMe?.action == .request))
+        if hasStructuredCard {
+            directCollabAttachmentCards(item)
+                .padding(.horizontal, 6).padding(.top, 6)
+        } else if !item.hasMediaOnlyPlaceholder {
+            if ui.overlayRegistry.inlineGrammarMessageID == item.id,
+                let resolved = resolvedDirectGrammar(item)
+            {
+                let gText = resolved.text
+                let gLang = resolved.language.rawValue
+                GrammarZoomInlineView(
+                    text: gText,
+                    language: gLang,
+                    messageID: item.id.uuidString,
+                    speech: ui.speech,
+                    allowCellularDownloads: state.allowCellularDownloads,
+                    onExpandFull: {
+                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                            id: item.id,
+                            text: gText,
+                            language: gLang,
+                            speech: ui.speech,
+                            allowCellularDownloads: state.allowCellularDownloads
+                        )
+                    },
+                    onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
+                )
+                .padding(.horizontal, 6).padding(.top, 6)
+            } else {
+                ConversationImmersionText(
+                    text: item.text, id: item.id.uuidString, immersion: ui.immersion,
+                    speech: ui.speech,
+                    paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
+                    metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
+                    onTranslationSetup: { pair in
+                        requestDirectTranslationPairs([pair])
+                    },
+                    onReport: !item.outgoing && item.state != "imported"
+                        ? { ui.reporting = HumanReportSelection(message: item) } : nil,
+                    playback: ui.autoplay,
+                    accessibilityMessageContext: messageAccessibilityContext(item))
+            }
+        }
+    }
+
     func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
         ui.reactionsSnapshot[item.id] ?? []
     }
@@ -706,8 +738,7 @@ extension FriendConversationView {
                     && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? { ui.collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
                 onGrammar: !isMessageRequest && !item.hasMediaOnlyPlaceholder
-                    && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    && GrammarLanguage.resolve(languageSelection.target) != nil
+                    && resolvedDirectGrammar(item) != nil
                     ? { ui.overlayRegistry.inlineGrammarMessageID = item.id } : nil,
                 overlayRegistry: ui.overlayRegistry,
                 reply: { startReply(item) },

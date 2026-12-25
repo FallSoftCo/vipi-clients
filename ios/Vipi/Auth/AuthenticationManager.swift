@@ -819,6 +819,7 @@ import WorkOS
         AttachmentRepository.sweepTemporaryFiles()
         HistoryBackupStore.sweepStagedBackupsOnLaunch()
         ShareInboxStore.wipeAll()
+        ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
         wipeClipHandoff()
         ConversationImmersion.evictActiveMemoryCaches()
@@ -829,6 +830,7 @@ import WorkOS
             await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
             await LocalPhotoVision.shared.evictStaleForEpoch()
             await DeferredAlertScheduler.cancelAll()
+            await GrammarEngine.shared.closeAll()
         }
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

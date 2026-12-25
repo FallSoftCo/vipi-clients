@@ -16,10 +16,13 @@ enum GrammarPackError: Error, Equatable, Sendable {
 
 /// Dedicated UNAUTHENTICATED HTTPS downloader & local verified pack store for Vipi's offline
 /// 8-language grammar packs (`https://voices.mambovipi.app/grammar-v1/`).
-/// Modeled directly on `BergamotPackStore` using `VerifiedFileDownloader` (no `URLSession.shared`
-/// and no raw `URLSessionConfiguration` outside allowlist).
+/// Security: Strictly enforces the signed bundled SHA-256 / byte-length pins from
+/// `data/grammar/grammar-catalog-v1.json` (never trusts remote unauthenticated `catalog-v1.json`)
+/// and refuses all HTTP redirects (`redirectPolicy: .disallow`).
 @MainActor @Observable final class GrammarPackStore {
     static let shared = GrammarPackStore()
+
+    private final class BundleToken {}
 
     enum DownloadState: Equatable {
         case idle
@@ -51,11 +54,16 @@ enum GrammarPackError: Error, Equatable, Sendable {
     private var inFlightTasks: [String: Task<URL, Error>] = [:]
     private var generations: [String: UInt64] = [:]
 
+    var redirectPolicy: VerifiedFileDownloader.RedirectPolicy {
+        downloader.redirectPolicy
+    }
+
     init(
         baseURL: URL = URL(string: GrammarCatalogParser.defaultCdnBaseURL)!,
         storageRoot: URL? = nil,
         allowLoopbackHTTP: Bool = false,
-        requestTimeout: TimeInterval = 30
+        requestTimeout: TimeInterval = 30,
+        bundledCatalogOverride: GrammarCatalog? = nil
     ) {
         self.baseURL = baseURL
         self.storageRoot = storageRoot ?? Self.defaultStorageRoot()
@@ -63,12 +71,12 @@ enum GrammarPackError: Error, Equatable, Sendable {
         self.downloader = VerifiedFileDownloader(
             allowedOrigin: baseURL,
             allowLoopbackHTTP: allowLoopbackHTTP,
-            redirectPolicy: .sameOrigin(maxRedirects: 5),
+            redirectPolicy: .disallow,
             queueLabel: "co.fallsoft.vipi.grammar-cdn",
             requestTimeout: requestTimeout,
             resourceTimeout: max(300, requestTimeout * 10)
         )
-        self.bundledCatalog = Self.loadBundledCatalog()
+        self.bundledCatalog = bundledCatalogOverride ?? Self.loadBundledCatalog()
         refreshInstalledLanguages()
     }
 
@@ -79,11 +87,17 @@ enum GrammarPackError: Error, Equatable, Sendable {
         return appSupport.appendingPathComponent("VipiGrammar", isDirectory: true)
     }
 
-    private static func loadBundledCatalog() -> GrammarCatalog? {
-        guard let url = Bundle.main.url(forResource: "grammar-catalog-v1", withExtension: "json"),
-            let data = try? Data(contentsOf: url)
-        else { return nil }
-        return try? GrammarCatalogParser.parse(data)
+    static func loadBundledCatalog() -> GrammarCatalog? {
+        let candidates = [Bundle.main, Bundle(for: BundleToken.self)]
+        for bundle in candidates {
+            if let url = bundle.url(forResource: "grammar-catalog-v1", withExtension: "json"),
+                let data = try? Data(contentsOf: url),
+                let parsed = try? GrammarCatalogParser.parse(data)
+            {
+                return parsed
+            }
+        }
+        return nil
     }
 
     func supports(_ code: String) -> Bool {
@@ -106,21 +120,19 @@ enum GrammarPackError: Error, Equatable, Sendable {
     }
 
     func isInstalled(_ code: String) -> Bool {
-        guard let lang = GrammarLanguage.resolve(code) else { return false }
-        let dir = languageDirectory(for: lang.rawValue)
-        guard let receipt = readReceipt(in: dir), receipt.language == lang.rawValue else { return false }
-        let dbURL = dir.appendingPathComponent(receipt.runtimeData)
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: dbURL.path),
-            let size = (attrs[.size] as? NSNumber)?.int64Value,
-            size == receipt.bytes
-        else { return false }
-        return true
+        databaseURL(for: code) != nil
     }
 
     func databaseURL(for code: String) -> URL? {
         guard let lang = GrammarLanguage.resolve(code) else { return nil }
         let dir = languageDirectory(for: lang.rawValue)
         guard let receipt = readReceipt(in: dir), receipt.language == lang.rawValue else { return nil }
+        if let pinned = bundledCatalog?.pack(for: lang.rawValue) {
+            guard receipt.bytes == pinned.bytes,
+                receipt.sha256.lowercased() == pinned.sha256.lowercased(),
+                receipt.runtimeData == pinned.runtimeData
+            else { return nil }
+        }
         let dbURL = dir.appendingPathComponent(receipt.runtimeData)
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: dbURL.path),
             let size = (attrs[.size] as? NSNumber)?.int64Value,
@@ -137,7 +149,10 @@ enum GrammarPackError: Error, Equatable, Sendable {
         installedLanguages = found
     }
 
+    /// Fetches remote `catalog-v1.json` for diagnostic/CDN parity verification and strictly
+    /// verifies every pack against the signed `bundledCatalog` SHA-256 and byte-length pins.
     func fetchCatalog(allowCellular: Bool = true) async throws -> GrammarCatalog {
+        let pinned = try requireBundledCatalog()
         let url = try resolvedURL(relativePath: GrammarCatalogParser.defaultCatalogPath)
         let data: Data
         do {
@@ -153,7 +168,9 @@ enum GrammarPackError: Error, Equatable, Sendable {
         } catch let failure as VerifiedFileDownloader.Failure {
             throw Self.mapError(failure)
         }
-        return try GrammarCatalogParser.parse(data)
+        let remote = try GrammarCatalogParser.parse(data)
+        try Self.verifyMatchesBundledPin(remote: remote, bundled: pinned)
+        return pinned
     }
 
     @discardableResult
@@ -204,22 +221,25 @@ enum GrammarPackError: Error, Equatable, Sendable {
         return try await task.value
     }
 
-    /// Removes one language pack and bumps its generation token so stale downloads cannot resurrect it.
-    func removePack(_ code: String) throws {
+    /// Closes any open `GrammarEngine` SQLite handle & LRU caches for `code`, bumps its generation
+    /// token so stale downloads cannot resurrect it, and removes the pack directory on disk.
+    func removePack(_ code: String) async throws {
         guard let lang = GrammarLanguage.resolve(code) else { return }
         let key = lang.rawValue
         generations[key, default: 0] &+= 1
         inFlightTasks.removeValue(forKey: key)?.cancel()
         states[key] = .idle
         installedLanguages.remove(key)
+        await GrammarEngine.shared.closePack(key)
         let dir = languageDirectory(for: key)
         if FileManager.default.fileExists(atPath: dir.path) {
             try FileManager.default.removeItem(at: dir)
         }
     }
 
-    /// Atomically removes all downloaded grammar packs during full local account erasure.
-    func resetForAccountDeletion() {
+    /// Closes all open `GrammarEngine` SQLite handles & in-memory caches FIRST, then removes
+    /// `storageRoot` during full local account erasure.
+    func resetForAccountDeletion() async {
         for key in GrammarLanguage.allCases.map(\.rawValue) {
             generations[key, default: 0] &+= 1
         }
@@ -228,7 +248,7 @@ enum GrammarPackError: Error, Equatable, Sendable {
         for task in tasks { task.cancel() }
         states.removeAll()
         installedLanguages.removeAll()
-        Task { await GrammarEngine.shared.closeAll() }
+        await GrammarEngine.shared.closeAll()
         if FileManager.default.fileExists(atPath: storageRoot.path) {
             try? FileManager.default.removeItem(at: storageRoot)
         }
@@ -242,21 +262,37 @@ enum GrammarPackError: Error, Equatable, Sendable {
         return try await installFromSpec(spec, languageCode: key, generation: gen, allowCellular: allowCellular)
     }
 
+    private func requireBundledCatalog() throws -> GrammarCatalog {
+        guard let bundledCatalog else {
+            throw GrammarPackError.invalidPack("Missing signed bundled grammar catalog")
+        }
+        return bundledCatalog
+    }
+
+    private static func verifyMatchesBundledPin(remote: GrammarCatalog, bundled: GrammarCatalog) throws {
+        guard remote.packs.count == bundled.packs.count else {
+            throw GrammarPackError.checksumMismatch
+        }
+        for pinned in bundled.packs {
+            guard let candidate = remote.pack(for: pinned.language),
+                candidate.path == pinned.path,
+                candidate.runtimeData == pinned.runtimeData,
+                candidate.bytes == pinned.bytes,
+                candidate.gzipBytes == pinned.gzipBytes,
+                candidate.sha256.caseInsensitiveCompare(pinned.sha256) == .orderedSame,
+                candidate.gzipSha256.caseInsensitiveCompare(pinned.gzipSha256) == .orderedSame
+            else {
+                throw GrammarPackError.checksumMismatch
+            }
+        }
+    }
+
     private func performDownloadAndInstall(
         languageCode: String,
         generation: UInt64,
         allowCellular: Bool
     ) async throws -> URL {
-        let catalog: GrammarCatalog
-        do {
-            catalog = try await fetchCatalog(allowCellular: allowCellular)
-        } catch {
-            if let bundled = bundledCatalog, !allowLoopbackHTTP {
-                catalog = bundled
-            } else {
-                throw error
-            }
-        }
+        let catalog = try requireBundledCatalog()
         try ensureGenerationCurrent(languageCode, expected: generation)
         guard let spec = catalog.pack(for: languageCode) else {
             throw GrammarPackError.unsupportedLanguage(languageCode)
@@ -342,6 +378,7 @@ enum GrammarPackError: Error, Equatable, Sendable {
         applyProtectionAndExcludeBackup(rawURL)
         applyProtectionAndExcludeBackup(receiptURL)
 
+        await GrammarEngine.shared.closePack(languageCode)
         let finalDir = languageDirectory(for: languageCode)
         let committed = try VerifiedFileDownloader.publishAtomically(from: stagingDir, to: finalDir)
         applyProtectionAndExcludeBackup(committed)

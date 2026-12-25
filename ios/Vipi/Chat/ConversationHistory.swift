@@ -49,10 +49,21 @@ struct ChatItem: Identifiable, Sendable {
         guard let items = attachments, !items.isEmpty else { return false }
         return items.allSatisfy { $0.kind == .video } && videoTitles.contains(text)
     }
+    static func isFileOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
+        guard let items = attachments, !items.isEmpty, items.allSatisfy({ $0.kind == .file }) else {
+            return false
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let rawName = items[0].filename.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sanitizedName = ShareTargetCore.sanitizeFilename(rawName)
+        return trimmed == rawName || trimmed == sanitizedName
+    }
     static func isMediaOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         isVoiceOnlyPlaceholder(text: text, attachments: attachments)
             || isPhotoOnlyPlaceholder(text: text, attachments: attachments)
             || isVideoOnlyPlaceholder(text: text, attachments: attachments)
+            || isFileOnlyPlaceholder(text: text, attachments: attachments)
     }
     var hasVoiceOnlyPlaceholder: Bool {
         Self.isVoiceOnlyPlaceholder(text: text, attachments: attachments)
@@ -62,6 +73,9 @@ struct ChatItem: Identifiable, Sendable {
     }
     var hasVideoOnlyPlaceholder: Bool {
         Self.isVideoOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasFileOnlyPlaceholder: Bool {
+        Self.isFileOnlyPlaceholder(text: text, attachments: attachments)
     }
     var hasMediaOnlyPlaceholder: Bool {
         Self.isMediaOnlyPlaceholder(text: text, attachments: attachments)

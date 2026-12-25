@@ -4,8 +4,9 @@ final class JaGrammarAnalyzer {
     private let store: GrammarV2PackStore
 
     private static let tokenRegex = try! NSRegularExpression(
-        pattern:
-            #"[。、！？「」『』（）【】《》：；・…,.!?;:()\[\]"'\-]+|\s+|[A-Za-z0-9]+|[\u3040-\u30FF\u3400-\u9FFF々〆〤]+|[\uD800-\uDBFF][\uDC00-\uDFFF]|."#
+        pattern: #"[。、！？「」『』（）【】《》：；・…,.!?;:()\[\]"'\-]+|\s+|[A-Za-z0-9]+"#
+            + #"|[\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF\U00020000-\U000323AF々〆〤]+"#
+            + #"|[\uD800-\uDBFF][\uDC00-\uDFFF]|."#
     )
     private static let punctRegex = try! NSRegularExpression(
         pattern: #"^[。、！？「」『』（）【】《》：；・…,.!?;:()\[\]"'\-]+$"#
@@ -169,6 +170,10 @@ final class JaGrammarAnalyzer {
     ) {
         let chars = Array(chunk)
         let n = chars.count
+        var utf16Offsets = Array(repeating: 0, count: n + 1)
+        for k in 0..<n {
+            utf16Offsets[k + 1] = utf16Offsets[k] + chars[k].utf16.count
+        }
         var dpScore = Array(repeating: -1e18, count: n + 1)
         var dpPrev = Array(repeating: -1, count: n + 1)
         var dpEntry = Array<UniversalEntry?>(repeating: nil, count: n + 1)
@@ -203,7 +208,7 @@ final class JaGrammarAnalyzer {
         var cur = n
         while cur > 0 {
             let p = dpPrev[cur] >= 0 ? dpPrev[cur] : (cur - 1)
-            segs.append((String(chars[p..<cur]), dpEntry[cur], baseUtf16 + p))
+            segs.append((String(chars[p..<cur]), dpEntry[cur], baseUtf16 + utf16Offsets[p]))
             cur = p
         }
         segs.reverse()
@@ -419,7 +424,8 @@ final class JaGrammarAnalyzer {
     }
 
     private func jaLex(_ surf: String) -> [GrammarLexRow] {
-        store.queryLex(
+        let lookup = surf.precomposedStringWithCanonicalMapping
+        return store.queryLex(
             """
             SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
             FROM lexicon WHERE surf = ? OR surf_norm = ?
@@ -431,8 +437,8 @@ final class JaGrammarAnalyzer {
                    WHEN surf = 'な' AND pos IN ('part','aux') THEN 0 WHEN surf = 'で' AND pos IN ('part','aux') THEN 0 ELSE 1 END,
               freq_rank ASC LIMIT 6
             """,
-            bindings: [surf, Self.kataToHira(surf), surf],
-            cacheKey: "ja:\(surf)"
+            bindings: [lookup, Self.kataToHira(lookup), lookup],
+            cacheKey: "ja:\(lookup)"
         )
     }
 
@@ -487,25 +493,32 @@ final class JaGrammarAnalyzer {
 
     private static func isKanji(_ c: Character) -> Bool {
         guard let v = c.unicodeScalars.first?.value, c.unicodeScalars.count == 1 else { return false }
-        return (0x4E00...0x9FFF).contains(v)
+        return (0x3400...0x4DBF).contains(v)
+            || (0x4E00...0x9FFF).contains(v)
+            || (0xF900...0xFAFF).contains(v)
+            || (0x20000...0x323AF).contains(v)
     }
 
     private static func isHiragana(_ c: Character) -> Bool {
-        guard let v = c.unicodeScalars.first?.value, c.unicodeScalars.count == 1 else { return false }
+        guard let v = c.unicodeScalars.first?.value else { return false }
         return (0x3041...0x3096).contains(v)
     }
 
     private static func isKatakanaScalar(_ s: Unicode.Scalar) -> Bool {
-        (0x30A0...0x30FF).contains(s.value) || s == "ー"
+        (0x30A0...0x30FF).contains(s.value) || s == "ー" || s.value == 0x3099 || s.value == 0x309A
     }
 
     private static func isKatakanaOrLong(_ s: String) -> Bool {
-        guard s.unicodeScalars.count == 1, let first = s.unicodeScalars.first else { return false }
-        return isKatakanaScalar(first)
+        guard let first = s.unicodeScalars.first else { return false }
+        return (0x30A0...0x30FF).contains(first.value) || first == "ー"
     }
 
     private static func isJapaneseScalar(_ s: Unicode.Scalar) -> Bool {
         let v = s.value
-        return (0x3040...0x30FF).contains(v) || (0x3400...0x9FFF).contains(v) || s == "々" || s == "〆" || s == "〤"
+        return (0x3040...0x30FF).contains(v)
+            || (0x3400...0x9FFF).contains(v)
+            || (0xF900...0xFAFF).contains(v)
+            || (0x20000...0x323AF).contains(v)
+            || s == "々" || s == "〆" || s == "〤"
     }
 }

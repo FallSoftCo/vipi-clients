@@ -285,15 +285,29 @@ extension ChatMediaDrawerStore {
         return results
     }
 
-    /// Resolves a direct message's `AttachmentManifest` in O(1) by primary key `messageID`.
+    private struct GroupAttachmentProbe: Decodable {
+        let attachments: [AttachmentManifest]?
+    }
+
+    /// Resolves a 1:1 or Groups v2 message's `AttachmentManifest` in O(1) by primary key `messageID`.
     static func attachmentManifest(
         _ vault: MessageVault,
+        ref: ConversationRef? = nil,
         messageID: UUID,
         attachmentID: String
     ) -> AttachmentManifest? {
         let msgKey = messageID.uuidString.lowercased()
         let decoder = JSONDecoder()
-        return try? vault.transaction {
+        return try? vault.readTransaction {
+            if case .group(let groupID) = ref {
+                let rowKey = "\(groupID.uuidString.lowercased())/\(msgKey)"
+                if let bytes = try vault.get("group-message", rowKey),
+                    let stored = try? decoder.decode(GroupAttachmentProbe.self, from: bytes),
+                    let found = stored.attachments?.first(where: { $0.id == attachmentID })
+                {
+                    return found
+                }
+            }
             for kind in ["incoming", "outgoing"] {
                 if let bytes = try vault.get(kind, msgKey),
                     let stored = try? decoder.decode(StoredChat.self, from: bytes),

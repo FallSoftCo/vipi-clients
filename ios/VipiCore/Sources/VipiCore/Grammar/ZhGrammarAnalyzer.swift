@@ -4,7 +4,8 @@ final class ZhGrammarAnalyzer {
     private let store: GrammarV2PackStore
 
     private static let tokenRegex = try! NSRegularExpression(
-        pattern: #"[\u4E00-\u9FFF]+|[。，！？；：、“”‘’（）《》【】—…,.!?;:()\[\]"'\-]+|\s+|[A-Za-z0-9]+|."#
+        pattern: #"[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\U00020000-\U000323AF]+"#
+            + #"|[。，！？；：、“”‘’（）《》【】—…,.!?;:()\[\]"'\-]+|\s+|[A-Za-z0-9]+|."#
     )
     private static let punctRegex = try! NSRegularExpression(
         pattern: #"^[。，！？；：、“”‘’（）《》【】—…,.!?;:()\[\]"'\-]+$"#
@@ -63,7 +64,7 @@ final class ZhGrammarAnalyzer {
                     tokens.append(UniversalToken(kind: "punct", raw: v, startUtf16: pos, endUtf16: pos + len))
                 } else if GrammarTextHelpers.matchesEntire(v, regex: Self.asciiRegex) {
                     tokens.append(emitAsciiToken(v, pos: pos, len: len, flags: &flags))
-                } else if v.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) {
+                } else if v.unicodeScalars.contains(where: Self.isHanScalar) {
                     segmentHanChunk(v, baseUtf16: pos, into: &tokens, flags: &flags)
                 } else {
                     tokens.append(UniversalToken(kind: "other", raw: v, startUtf16: pos, endUtf16: pos + len))
@@ -117,6 +118,10 @@ final class ZhGrammarAnalyzer {
     ) {
         let chars = Array(chunk)
         let n = chars.count
+        var utf16Offsets = Array(repeating: 0, count: n + 1)
+        for k in 0..<n {
+            utf16Offsets[k + 1] = utf16Offsets[k] + chars[k].utf16.count
+        }
         var dpScore = Array(repeating: -1e18, count: n + 1)
         var dpPrev = Array(repeating: -1, count: n + 1)
         var dpEntry = Array<UniversalEntry?>(repeating: nil, count: n + 1)
@@ -151,7 +156,7 @@ final class ZhGrammarAnalyzer {
         var cur = n
         while cur > 0 {
             let p = dpPrev[cur] >= 0 ? dpPrev[cur] : (cur - 1)
-            segs.append((String(chars[p..<cur]), dpEntry[cur], baseUtf16 + p))
+            segs.append((String(chars[p..<cur]), dpEntry[cur], baseUtf16 + utf16Offsets[p]))
             cur = p
         }
         segs.reverse()
@@ -198,7 +203,7 @@ final class ZhGrammarAnalyzer {
         ).trimmingCharacters(in: .whitespaces)
         let finalGloss = cleanShort.isEmpty ? top.shortGloss : cleanShort
         let finalPos = posEff.isEmpty ? "word" : posEff
-        let chars = sub.unicodeScalars.filter { (0x4E00...0x9FFF).contains($0.value) }.compactMap {
+        let chars = sub.unicodeScalars.filter(Self.isHanScalar).compactMap {
             store.queryChar(String($0))
         }
         return UniversalEntry(
@@ -277,5 +282,13 @@ final class ZhGrammarAnalyzer {
             bindings: [surf],
             cacheKey: "zh:\(surf)"
         )
+    }
+
+    private static func isHanScalar(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return (0x3400...0x4DBF).contains(v)
+            || (0x4E00...0x9FFF).contains(v)
+            || (0xF900...0xFAFF).contains(v)
+            || (0x20000...0x323AF).contains(v)
     }
 }

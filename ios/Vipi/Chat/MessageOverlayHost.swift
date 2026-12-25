@@ -378,6 +378,7 @@ struct WhatsAppMessageOverlayHost: View {
                 language: target.language,
                 messageID: target.id.uuidString,
                 speech: target.speech,
+                allowCellularDownloads: target.allowCellularDownloads,
                 onDismiss: { registry.grammarSheet = nil }
             )
         }

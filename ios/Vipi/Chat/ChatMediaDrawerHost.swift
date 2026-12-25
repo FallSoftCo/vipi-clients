@@ -242,7 +242,14 @@ struct GroupMediaDrawerSummaryLink: View {
                     guard let senderID = entry.senderID else { return String(localized: "Group member") }
                     return memberDisplayName(senderID)
                 },
-                canOpenAttachment: false,
+                canOpenAttachment: chat.canOpenGroupMedia(groupID: groupID),
+                loadPhoto: { manifest in
+                    try await chat.viewGroupPhoto(manifest, groupID: groupID)
+                },
+                openMedia: { manifest in
+                    speech.stop()
+                    return try await chat.openGroupMedia(manifest, groupID: groupID)
+                },
                 collabContext: collabContext,
                 onJumpToMessage: { messageID, _ in
                     onJumpToMessage(messageID)

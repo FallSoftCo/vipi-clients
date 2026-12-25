@@ -57,7 +57,7 @@ enum ConversationSearch {
             case .video: serviceNames.append("video")
             case .social: serviceNames.append("social")
             case .articles: serviceNames.append("link")
-            case .photos, .voice: break
+            case .photos, .voice, .files: break
             }
         }
 

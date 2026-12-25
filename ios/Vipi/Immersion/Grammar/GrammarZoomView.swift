@@ -1,3 +1,4 @@
+import NaturalLanguage
 import SwiftUI
 import VipiCore
 
@@ -7,65 +8,237 @@ struct GrammarSheetTarget: Identifiable, Equatable {
     let text: String
     let language: String
     let speech: SpeechPlayback?
+    var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
 
     static func == (lhs: GrammarSheetTarget, rhs: GrammarSheetTarget) -> Bool {
         lhs.id == rhs.id && lhs.text == rhs.text && lhs.language == rhs.language
+            && lhs.allowCellularDownloads == rhs.allowCellularDownloads
     }
 }
 
-/// Pure SwiftUI wrapping flow layout (zero inner scroll) honoring RTL/LTR layout direction.
+/// Language-aware resolver ensuring chat actions and `ShareTranslateGrammarSheet` detect which
+/// of the 8 offline grammar packs (`ar, de, es, ja, ko, ru, tr, zh`) matches the text or its
+/// translated practice output instead of failing silently when `targetLanguage` is unsupported (e.g. `"fr"`).
+enum GrammarLanguageDetector {
+    private static let nonRussianCyrillicCodes: Set<String> = ["uk", "bg", "sr", "be", "mk"]
+    private static let nonArabicScriptCodes: Set<String> = ["fa", "ur", "ug", "ps", "ckb"]
+    private static let turkishDistinctChars = Set("ğĞıİşŞ")
+    private static let spanishDistinctChars = Set("¿¡ñÑ")
+
+    /// Detects if `text` itself is written in one of the 8 offline grammar pack languages.
+    static func detectTextLanguage(_ text: String, preferred: GrammarLanguage? = nil) -> GrammarLanguage? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return nil }
+
+        var hasHangul = false
+        var hasKana = false
+        var hasHan = false
+        var hasArabic = false
+        var hasCyrillic = false
+        for scalar in trimmed.unicodeScalars {
+            switch ScriptKind.of(scalar) {
+            case .hangul: hasHangul = true
+            case .kana: hasKana = true
+            case .han: hasHan = true
+            case .arabic: hasArabic = true
+            case .cyrillic: hasCyrillic = true
+            default: break
+            }
+        }
+        if hasHangul { return .ko }
+        if hasKana { return .ja }
+        if hasHan {
+            if preferred == .ja {
+                let recognizer = NLLanguageRecognizer()
+                recognizer.processString(trimmed)
+                if recognizer.dominantLanguage == .japanese { return .ja }
+            }
+            return .zh
+        }
+        if hasArabic {
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(trimmed)
+            if let dom = recognizer.dominantLanguage?.rawValue,
+                nonArabicScriptCodes.contains(LocalLanguageCatalog.canonicalCode(dom))
+            {
+                return nil
+            }
+            return .ar
+        }
+        if hasCyrillic {
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(trimmed)
+            if let dom = recognizer.dominantLanguage?.rawValue,
+                nonRussianCyrillicCodes.contains(LocalLanguageCatalog.canonicalCode(dom))
+            {
+                return nil
+            }
+            return .ru
+        }
+
+        if trimmed.contains(where: { turkishDistinctChars.contains($0) }) { return .tr }
+        if trimmed.contains("ß") || trimmed.contains("ẞ") { return .de }
+        if trimmed.contains(where: { spanishDistinctChars.contains($0) }) { return .es }
+
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        let hyps = recognizer.languageHypotheses(withMaximum: 4)
+        if let dom = recognizer.dominantLanguage {
+            let code = LocalLanguageCatalog.canonicalCode(dom.rawValue)
+            let score = hyps[dom] ?? 0
+            if let supported = GrammarLanguage.resolve(code), score >= 0.45 {
+                return supported
+            }
+            if score >= 0.60 {
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private static func isConfidentlyUnsupportedLanguage(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+        let unsupportedScripts: Set<ScriptKind> = [
+            .devanagari, .bengali, .gujarati, .kannada, .malayalam, .tamil,
+            .telugu, .greek, .hebrew, .georgian, .thai
+        ]
+        for scalar in trimmed.unicodeScalars {
+            if let kind = ScriptKind.of(scalar), unsupportedScripts.contains(kind) {
+                return true
+            }
+        }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        guard let dom = recognizer.dominantLanguage else { return false }
+        let code = LocalLanguageCatalog.canonicalCode(dom.rawValue)
+        guard GrammarLanguage.resolve(code) == nil else { return false }
+        let score = recognizer.languageHypotheses(withMaximum: 3)[dom] ?? 0
+        return score >= 0.60
+    }
+
+    /// Resolves the best `(text, GrammarLanguage)` pair for a chat message or shared text snippet.
+    /// Returns `nil` when neither the text nor the translated practice output belongs to the 8 supported packs.
+    static func resolveTarget(
+        rawText: String,
+        cachedPracticeText: String? = nil,
+        cachedPracticeLanguage: String? = nil,
+        cachedInputLanguage: String? = nil,
+        targetLanguage: String,
+        knownLanguage: String
+    ) -> (text: String, language: GrammarLanguage)? {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if let pText = cachedPracticeText?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !pText.isEmpty,
+            let pLang = cachedPracticeLanguage.flatMap(GrammarLanguage.resolve)
+        {
+            return (pText, pLang)
+        }
+        if let inLang = cachedInputLanguage.flatMap(GrammarLanguage.resolve) {
+            return (rawText, inLang)
+        }
+        let preferred = GrammarLanguage.resolve(targetLanguage) ?? GrammarLanguage.resolve(knownLanguage)
+        if let detected = detectTextLanguage(trimmed, preferred: preferred) {
+            return (rawText, detected)
+        }
+        if let tLang = GrammarLanguage.resolve(targetLanguage), !isConfidentlyUnsupportedLanguage(trimmed) {
+            return (rawText, tLang)
+        }
+        return nil
+    }
+}
+
+/// Pure SwiftUI wrapping flow layout (zero inner scroll) honoring explicit RTL/LTR physical coordinates.
 struct GrammarFlowLayout: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 8
+    var isRTL: Bool = false
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var rowHeight: CGFloat = 0
+    static func computePlacements(
+        sizes: [CGSize],
+        in bounds: CGRect,
+        spacing: CGFloat = 6,
+        lineSpacing: CGFloat = 8,
+        isRTL: Bool = false
+    ) -> (totalSize: CGSize, origins: [CGPoint]) {
+        guard !sizes.isEmpty else {
+            return (.zero, [])
+        }
+        let maxWidth = bounds.width.isFinite && bounds.width > 0 ? bounds.width : .greatestFiniteMagnitude
+        var rows: [[(index: Int, size: CGSize)]] = [[]]
+        var currentWidth: CGFloat = 0
         var maxRowWidth: CGFloat = 0
 
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > maxWidth {
-                maxRowWidth = max(maxRowWidth, x - spacing)
-                x = 0
-                y += rowHeight + lineSpacing
-                rowHeight = 0
-            }
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-        }
-        maxRowWidth = max(maxRowWidth, max(0, x - spacing))
-        return CGSize(width: min(maxWidth, maxRowWidth), height: y + rowHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var rows: [[(LayoutSubviews.Element, CGSize)]] = [[]]
-        var currentWidth: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if currentWidth > 0 && currentWidth + size.width > bounds.width {
+        for (index, size) in sizes.enumerated() {
+            if currentWidth > 0 && currentWidth + size.width > maxWidth {
+                maxRowWidth = max(maxRowWidth, max(0, currentWidth - spacing))
                 rows.append([])
                 currentWidth = 0
             }
-            rows[rows.count - 1].append((subview, size))
+            rows[rows.count - 1].append((index, size))
             currentWidth += size.width + spacing
         }
+        maxRowWidth = max(maxRowWidth, max(0, currentWidth - spacing))
 
+        var origins = Array(repeating: CGPoint.zero, count: sizes.count)
         var y = bounds.minY
-        for row in rows {
-            let rowHeight = row.map { $0.1.height }.max() ?? 0
-            var x = bounds.minX
-            for (subview, size) in row {
-                subview.place(
-                    at: CGPoint(x: x, y: y + (rowHeight - size.height) * 0.5),
-                    proposal: ProposedViewSize(size)
-                )
-                x += size.width + spacing
+        var totalHeight: CGFloat = 0
+
+        for (rowIdx, row) in rows.enumerated() {
+            let rowHeight = row.map(\.size.height).max() ?? 0
+            if isRTL {
+                var x = bounds.maxX
+                for item in row {
+                    x -= item.size.width
+                    origins[item.index] = CGPoint(x: x, y: y + (rowHeight - item.size.height) * 0.5)
+                    x -= spacing
+                }
+            } else {
+                var x = bounds.minX
+                for item in row {
+                    origins[item.index] = CGPoint(x: x, y: y + (rowHeight - item.size.height) * 0.5)
+                    x += item.size.width + spacing
+                }
             }
             y += rowHeight + lineSpacing
+            totalHeight += rowHeight + (rowIdx > 0 ? lineSpacing : 0)
+        }
+
+        let fittedWidth = maxWidth.isFinite ? min(maxWidth, maxRowWidth) : maxRowWidth
+        return (CGSize(width: fittedWidth, height: totalHeight), origins)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = proposal.width ?? .greatestFiniteMagnitude
+        let probeBounds = CGRect(x: 0, y: 0, width: width, height: 0)
+        return Self.computePlacements(
+            sizes: sizes,
+            in: probeBounds,
+            spacing: spacing,
+            lineSpacing: lineSpacing,
+            isRTL: isRTL
+        ).totalSize
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let origins = Self.computePlacements(
+            sizes: sizes,
+            in: bounds,
+            spacing: spacing,
+            lineSpacing: lineSpacing,
+            isRTL: isRTL
+        ).origins
+        let physicalTopLeft = UnitPoint(x: 0, y: 0)
+        for (idx, subview) in subviews.enumerated() where idx < origins.count {
+            subview.place(
+                at: origins[idx],
+                anchor: physicalTopLeft,
+                proposal: ProposedViewSize(sizes[idx])
+            )
         }
     }
 }
@@ -79,6 +252,7 @@ struct GrammarZoomInlineView: View {
     let language: String
     let messageID: String
     var speech: SpeechPlayback? = nil
+    var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
     let onExpandFull: () -> Void
     let onCollapse: () -> Void
 
@@ -86,14 +260,19 @@ struct GrammarZoomInlineView: View {
     @State private var analysisError: String?
     @State private var packStore = GrammarPackStore.shared
 
-    private var canonicalLang: String { GrammarLanguage.resolve(language)?.rawValue ?? language }
-    private var isRTL: Bool { GrammarLanguage.resolve(language)?.isRTL ?? false }
+    private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
+    private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
+    private var isRTL: Bool { resolvedLanguage?.isRTL ?? false }
     private var downloadState: GrammarPackStore.DownloadState { packStore.state(for: canonicalLang) }
 
     var body: some View {
         VStack(alignment: isRTL ? .trailing : .leading, spacing: 8) {
             headerBar
-            if !packStore.isInstalled(canonicalLang) {
+            if resolvedLanguage == nil {
+                Text("Couldn’t analyze this message offline.")
+                    .font(.caption)
+                    .foregroundStyle(VipiPalette.color(.secondary))
+            } else if !packStore.isInstalled(canonicalLang) {
                 packDownloadPrompt
             } else if let analysis {
                 inlineTokensBody(analysis)
@@ -127,15 +306,17 @@ struct GrammarZoomInlineView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(VipiPalette.color(.action))
             Spacer(minLength: 4)
-            Button(action: onExpandFull) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.ink))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+            if resolvedLanguage != nil {
+                Button(action: onExpandFull) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiPalette.color(.ink))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open full grammar breakdown")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open full grammar breakdown")
             Button(action: onCollapse) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
@@ -182,7 +363,8 @@ struct GrammarZoomInlineView: View {
     private func downloadButton(sizeText: String) -> some View {
         Button {
             let lang = canonicalLang
-            Task { _ = try? await packStore.ensurePackInstalled(lang) }
+            let allowCellular = allowCellularDownloads
+            Task { _ = try? await packStore.ensurePackInstalled(lang, allowCellular: allowCellular) }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill")
@@ -204,11 +386,12 @@ struct GrammarZoomInlineView: View {
     @ViewBuilder private func inlineTokensBody(_ message: UniversalMessage) -> some View {
         let wordTokens = message.tokens.filter { $0.kind == "word" }
         let shown = Array(wordTokens.prefix(Self.maxInlineWords))
-        GrammarFlowLayout(spacing: 6, lineSpacing: 8) {
+        GrammarFlowLayout(spacing: 6, lineSpacing: 8, isRTL: isRTL) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, token in
                 inlineChip(token)
             }
         }
+        .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
         if wordTokens.count > Self.maxInlineWords {
             Button(action: onExpandFull) {
                 Text(String(format: String(localized: "Full breakdown (%lld words)"), wordTokens.count))
@@ -258,7 +441,7 @@ struct GrammarZoomInlineView: View {
     }
 
     private func loadAnalysisIfReady() async {
-        guard let dbURL = packStore.databaseURL(for: canonicalLang) else {
+        guard resolvedLanguage != nil, let dbURL = packStore.databaseURL(for: canonicalLang) else {
             analysis = nil
             analysisError = nil
             return

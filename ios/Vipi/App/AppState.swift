@@ -159,30 +159,147 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         ShareRosterExporter.resetSyncCache()
         invitations.cancel()
         ShareInboxStore.wipeAll()
+        ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
+        Task { await GrammarEngine.shared.closeAll() }
     }
 
-    func drainNextPendingShare(deletionActive: Bool) {
+    func drainNextPendingShare(
+        deletionActive: Bool,
+        isSignedIn: Bool? = nil,
+        isGuest: Bool? = nil,
+        containerURL: URL? = ShareInboxStore.defaultContainerURL()
+    ) {
         guard !deletionActive else {
             pendingShare = nil
-            ShareInboxStore.wipeAll()
+            ShareInboxStore.wipeAll(containerURL: containerURL)
+            ShareInboxStore.sweepDocumentsInbox()
             return
         }
-        ShareInboxStore.sweepExpiredShares()
-        if pendingShare == nil {
-            pendingShare = ShareInboxStore.loadPendingShares().first
-        }
+        ShareInboxStore.sweepExpiredShares(containerURL: containerURL)
+        guard pendingShare == nil, !shareCoordinator.hasActivePresentation else { return }
+        guard let next = ShareInboxStore.loadPendingShares(containerURL: containerURL).first else { return }
+        presentOrExecuteCommittedShare(
+            next,
+            isSignedIn: isSignedIn ?? (isAuthenticated || guestMode),
+            isGuest: isGuest ?? (guestMode && !isAuthenticated),
+            containerURL: containerURL
+        )
     }
 
-    @discardableResult func acceptIncomingShareURL(_ url: URL, deletionActive: Bool) -> Bool {
+    @discardableResult
+    func acceptIncomingShareURL(
+        _ url: URL,
+        deletionActive: Bool,
+        isSignedIn: Bool? = nil,
+        isGuest: Bool? = nil,
+        containerURL: URL? = ShareInboxStore.defaultContainerURL()
+    ) -> Bool {
         guard let shareID = ShareInboxStore.parseIncomingShareID(from: url) else { return false }
         if deletionActive {
-            ShareInboxStore.deleteShare(id: shareID)
+            ShareInboxStore.deleteShare(id: shareID, containerURL: containerURL)
             return true
         }
-        ShareInboxStore.sweepExpiredShares()
-        pendingShare = ShareInboxStore.loadShare(id: shareID)
+        ShareInboxStore.sweepExpiredShares(containerURL: containerURL)
+        if pendingShare?.id == shareID || shareCoordinator.isHandlingShare(shareID) {
+            return true
+        }
+        guard let manifest = ShareInboxStore.loadShare(id: shareID, containerURL: containerURL) else {
+            return true
+        }
+        presentOrExecuteCommittedShare(
+            manifest,
+            isSignedIn: isSignedIn ?? (isAuthenticated || guestMode),
+            isGuest: isGuest ?? (guestMode && !isAuthenticated),
+            containerURL: containerURL
+        )
         return true
+    }
+
+    /// Handles `CFBundleDocumentTypes` `"Open in Vipi"` `file://` URLs by validating & copying
+    /// through `ShareExtensionStager.stageLocalFileURL` and unconditionally deleting the system
+    /// `Documents/Inbox/` copy inside `defer`.
+    @discardableResult
+    func handleIncomingFileURL(
+        _ url: URL,
+        deletionActive: Bool,
+        isSignedIn: Bool,
+        isGuest: Bool,
+        containerURL: URL? = ShareInboxStore.defaultContainerURL(),
+        documentsDirectory: URL? = ShareInboxStore.defaultDocumentsDirectory()
+    ) async -> Bool {
+        guard url.isFileURL else { return false }
+        defer {
+            if ShareInboxStore.isInsideDocumentsInbox(url, documentsDirectory: documentsDirectory) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        guard !deletionActive else { return true }
+        let snapshot = ShareTargetsSnapshot(
+            isSignedIn: isSignedIn,
+            isGuest: isGuest,
+            updatedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+            targets: ShareInboxStore.loadTrustedTargets(containerURL: containerURL)
+        )
+        do {
+            let outcome = try await ShareExtensionStager.stageLocalFileURL(
+                url,
+                snapshot: snapshot,
+                containerURL: containerURL
+            )
+            switch outcome {
+            case .staged(let manifest):
+                presentOrExecuteCommittedShare(
+                    manifest,
+                    isSignedIn: isSignedIn,
+                    isGuest: isGuest,
+                    containerURL: containerURL
+                )
+            case .rejected(let reason):
+                shareCoordinator.presentRejectionNotice(for: reason)
+            }
+        } catch {
+            shareCoordinator.presentRejectionNotice(for: "unsupported")
+        }
+        return true
+    }
+
+    private func presentOrExecuteCommittedShare(
+        _ manifest: StagedShareManifest,
+        isSignedIn: Bool,
+        isGuest: Bool,
+        containerURL: URL?
+    ) {
+        if let rawTargetID = manifest.selectedTargetID?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !rawTargetID.isEmpty,
+            let resolvedTarget = Self.resolveCommittedTarget(id: rawTargetID, containerURL: containerURL)
+        {
+            pendingShare = nil
+            shareCoordinator.execute(
+                manifest: manifest,
+                target: resolvedTarget,
+                destination: manifest.destination,
+                etiquette: manifest.etiquette,
+                isSignedIn: isSignedIn,
+                isGuest: isGuest
+            )
+            return
+        }
+        pendingShare = manifest
+    }
+
+    private static func resolveCommittedTarget(id: String, containerURL: URL?) -> ShareTargetEntry? {
+        if id.caseInsensitiveCompare("me") == .orderedSame {
+            return ShareTargetEntry(
+                id: "me",
+                displayName: String(localized: "Me"),
+                handle: nil,
+                isGroup: false,
+                isMe: true
+            )
+        }
+        let trusted = ShareInboxStore.loadTrustedTargets(containerURL: containerURL)
+        return trusted.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
     }
 
     init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {

@@ -138,6 +138,22 @@ public struct GrammarCatalog: Codable, Equatable, Sendable {
     public let totalRawBytes: Int64
     public let packs: [GrammarPackSpec]
 
+    public init(
+        schema: String,
+        generatedAt: String,
+        packCount: Int,
+        totalGzipBytes: Int64,
+        totalRawBytes: Int64,
+        packs: [GrammarPackSpec]
+    ) {
+        self.schema = schema
+        self.generatedAt = generatedAt
+        self.packCount = packCount
+        self.totalGzipBytes = totalGzipBytes
+        self.totalRawBytes = totalRawBytes
+        self.packs = packs
+    }
+
     enum CodingKeys: String, CodingKey {
         case schema
         case generatedAt = "generated_at"
@@ -744,4 +760,178 @@ public func parseGrammarProse(_ text: String) -> [GrammarProsePart] {
         out.append(.text(ns.substring(with: NSRange(location: pos, length: total - pos))))
     }
     return out
+}
+
+/// Inline typography span parsed from offline grammar card / concept prose
+/// (`**bold**`, `*italic*`, `***bold-italic***`, `` `code` ``, and `[[concept_id|label]]`).
+public enum GrammarInlineSpan: Equatable, Sendable {
+    case plain(String)
+    case bold(String)
+    case italic(String)
+    case boldItalic(String)
+    case code(String)
+    case conceptLink(conceptId: String, label: String)
+}
+
+/// Lossless custom URL codec for inline `[[concept_id|label]]` taps inside SwiftUI `AttributedString`.
+public enum GrammarConceptURL {
+    public static let scheme = "vipi-concept"
+
+    public static func makeURL(conceptId: String) -> URL? {
+        let trimmed = conceptId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+            trimmed.unicodeScalars.allSatisfy({
+                let v = $0.value
+                return (v >= 0x30 && v <= 0x39)
+                    || (v >= 0x61 && v <= 0x7A)
+                    || (v >= 0x41 && v <= 0x5A)
+                    || v == 0x3A || v == 0x5F || v == 0x2D
+            })
+        else { return nil }
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = ""
+        components.path = "/" + trimmed
+        return components.url
+    }
+
+    public static func parseConceptID(from url: URL) -> String? {
+        guard url.scheme?.lowercased() == scheme else { return nil }
+        let raw = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !raw.isEmpty else { return nil }
+        return raw
+    }
+}
+
+public func parseGrammarInlineMarkdown(_ text: String) -> [GrammarInlineSpan] {
+    guard !text.isEmpty else { return [] }
+    var spans: [GrammarInlineSpan] = []
+    for part in parseGrammarProse(text) {
+        switch part {
+        case .link(let cid, let label):
+            let cleanLabel = stripInlineAsterisks(label)
+            spans.append(.conceptLink(conceptId: cid, label: cleanLabel.isEmpty ? label : cleanLabel))
+        case .text(let chunk):
+            appendMarkdownSpans(from: chunk, into: &spans)
+        }
+    }
+    return spans
+}
+
+private func stripInlineAsterisks(_ label: String) -> String {
+    var result = ""
+    for span in parsePlainChunkMarkdown(label) {
+        switch span {
+        case .plain(let s), .bold(let s), .italic(let s), .boldItalic(let s), .code(let s):
+            result.append(s)
+        case .conceptLink(_, let s):
+            result.append(s)
+        }
+    }
+    return result
+}
+
+private func appendMarkdownSpans(from chunk: String, into out: inout [GrammarInlineSpan]) {
+    for span in parsePlainChunkMarkdown(chunk) {
+        if case .plain(let text) = span, case .plain(let prev)? = out.last {
+            out[out.count - 1] = .plain(prev + text)
+        } else {
+            out.append(span)
+        }
+    }
+}
+
+private func parsePlainChunkMarkdown(_ chunk: String) -> [GrammarInlineSpan] {
+    let chars = Array(chunk)
+    let n = chars.count
+    var out: [GrammarInlineSpan] = []
+    var plain = ""
+    var i = 0
+
+    func flushPlain() {
+        if !plain.isEmpty {
+            out.append(.plain(plain))
+            plain.removeAll(keepingCapacity: true)
+        }
+    }
+
+    while i < n {
+        if chars[i] == "`", let close = findClosingDelimiter(chars, from: i + 1, delimiter: ["`"]) {
+            if close > i + 1 {
+                flushPlain()
+                out.append(.code(String(chars[(i + 1)..<close])))
+                i = close + 1
+                continue
+            }
+        }
+        if i + 2 < n && chars[i] == "*" && chars[i + 1] == "*" && chars[i + 2] == "*",
+            let close = findClosingDelimiter(chars, from: i + 3, delimiter: ["*", "*", "*"]),
+            close > i + 3
+        {
+            flushPlain()
+            out.append(.boldItalic(String(chars[(i + 3)..<close])))
+            i = close + 3
+            continue
+        }
+        if i + 1 < n && chars[i] == "*" && chars[i + 1] == "*",
+            let close = findClosingDelimiter(chars, from: i + 2, delimiter: ["*", "*"]),
+            close > i + 2
+        {
+            flushPlain()
+            out.append(.bold(String(chars[(i + 2)..<close])))
+            i = close + 2
+            continue
+        }
+        if chars[i] == "*",
+            i + 1 < n && !chars[i + 1].isWhitespace && chars[i + 1] != "*",
+            let close = findSingleItalicClosing(chars, from: i + 1),
+            close > i + 1
+        {
+            flushPlain()
+            out.append(.italic(String(chars[(i + 1)..<close])))
+            i = close + 1
+            continue
+        }
+        plain.append(chars[i])
+        i += 1
+    }
+    flushPlain()
+    return out
+}
+
+private func findClosingDelimiter(_ chars: [Character], from start: Int, delimiter: [Character]) -> Int? {
+    let dLen = delimiter.count
+    guard dLen > 0, start + dLen <= chars.count else { return nil }
+    var idx = start
+    while idx + dLen <= chars.count {
+        if chars[idx] == "\n" { return nil }
+        var matched = true
+        for k in 0..<dLen where chars[idx + k] != delimiter[k] {
+            matched = false
+            break
+        }
+        if matched { return idx }
+        idx += 1
+    }
+    return nil
+}
+
+private func findSingleItalicClosing(_ chars: [Character], from start: Int) -> Int? {
+    var idx = start
+    while idx < chars.count {
+        if chars[idx] == "\n" { return nil }
+        if chars[idx] == "*" {
+            let nextIsStar = (idx + 1 < chars.count && chars[idx + 1] == "*")
+            let prevIsSpace = (idx > start && chars[idx - 1].isWhitespace)
+            if !nextIsStar && !prevIsSpace {
+                return idx
+            }
+            if nextIsStar {
+                idx += 2
+                continue
+            }
+        }
+        idx += 1
+    }
+    return nil
 }

@@ -9,12 +9,13 @@ public enum DrawerBucket: String, CaseIterable, Codable, Hashable, Sendable {
     case articles
     case photos
     case voice
+    case files
 
     public var isLinkBucket: Bool {
         switch self {
         case .music, .video, .social, .places, .articles:
             return true
-        case .photos, .voice:
+        case .photos, .voice, .files:
             return false
         }
     }
