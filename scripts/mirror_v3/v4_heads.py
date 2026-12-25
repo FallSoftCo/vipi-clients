@@ -433,24 +433,34 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 6, 116, 5.8, 0.90))
 
     elif sid == "atlantic_puffin":
-        # Crisp white facial disk + deep bold parrot-like striped beak with yellow rictal rosette!
+        # Crisp white facial disk + kohl eye-streaks + perspective-coherent striped puffin beak!
         head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 34, 66, cx + 44, 96, cx + 42, 126)} {cubic(cx + 38, 148, cx + 22, 158, cx, 158)} {cubic(cx - 22, 158, cx - 38, 148, cx - 42, 126)} {cubic(cx - 44, 96, cx - 34, 66, cx, 66)} Z", grad=_head_grad(s, cx - 42, 66, cx + 42, 158)))
-        if is_f:
+        if is_b:
+            mark.append(Prim(d=ellipse_d(cx - 8, 84, 18.0, 9.0), fill="#56637D", opacity=0.36))
+            mark.append(Prim(d=ellipse_d(cx, 152, 22.0, 4.2), fill="#212938", opacity=0.20))
+        elif is_f:
             mark.append(Prim(d=ellipse_d(cx, 118, 30, 26), fill="#F7F2E8"))
+            # Iconic subtle dark puffin kohl eye-streaks!
+            for side in (-1, 1):
+                mark.append(Prim(d=f"{move(cx + side * 14, 108)} {line(cx + side * 27, 105)} {line(cx + side * 26, 111)} Z", fill="#3A455B", opacity=0.72))
             eyes.extend(_eye(cx - 17, 110, 6.2))
             eyes.extend(_eye(cx + 17, 110, 6.2))
-            muzzle.append(Prim(d=f"{move(cx - 13, 118)} {cubic(cx + 4, 112, cx + 24, 118, cx + 20, 134)} {line(cx - 13, 136)} Z", fill="#C95E44"))
-            muzzle.append(Prim(d=f"{move(cx - 13, 118)} {line(cx - 4, 116)} {line(cx - 4, 135)} {line(cx - 13, 136)} Z", fill="#475975"))
-            muzzle.append(Prim(d=f"{move(cx + 4, 116)} {line(cx + 4, 135)}", stroke="#F2E7D5", sw=2.4))
-            muzzle.append(Prim(d=ellipse_d(cx - 12, 130, 3.8, 5.2), fill="#E5BE52"))
+            # Symmetrical FRONT-facing diamond/wedge striped puffin beak (zero sideways tilt!)
+            muzzle.append(Prim(d=f"{move(cx, 114)} {cubic(cx + 12, 115, cx + 16, 126, cx, 138)} {cubic(cx - 16, 126, cx - 12, 115, cx, 114)} Z", fill="#C95E44"))
+            muzzle.append(Prim(d=f"{move(cx - 11, 117)} {quad(cx, 114, cx + 11, 117)} {quad(cx, 122, cx - 11, 117)} Z", fill="#475975"))
+            muzzle.append(Prim(d=f"{move(cx - 8, 124)} {quad(cx, 120, cx + 8, 124)} {quad(cx, 126.5, cx - 8, 124)} Z", fill="#F2E7D5", opacity=0.92))
+            for side in (-1, 1):
+                muzzle.append(Prim(d=ellipse_d(cx + side * 10.5, 127.0, 3.0, 4.4), fill="#E5BE52"))
         elif is_3q or is_p:
-            # Flush cream facial disk right up to the beak base!
+            # Flush cream facial disk right up to the beak base + iconic trailing eye-streak!
             if is_3q:
                 mark.append(Prim(d=ellipse_d(cx + 15, 117, 28, 25), fill="#F7F2E8"))
+                mark.append(Prim(d=f"{move(cx - 3, 108)} {line(cx - 14, 106)} {line(cx - 13, 111)} Z", fill="#3A455B", opacity=0.72))
                 eyes.extend(_eye(cx - 1, 108, 6.2))
                 eyes.extend(_eye(cx + 22, 108, 5.8, 0.72))
             else:
                 mark.append(Prim(d=f"{move(cx - 2, 92)} {cubic(cx + 24, 88, cx + 44, 102, cx + 43, 122)} {cubic(cx + 40, 142, cx + 16, 146, cx - 2, 136)} {cubic(cx - 12, 122, cx - 12, 102, cx - 2, 92)} Z", fill="#F7F2E8"))
+                mark.append(Prim(d=f"{move(cx + 12, 108)} {line(cx, 106)} {line(cx + 1, 111)} Z", fill="#3A455B", opacity=0.72))
                 eyes.extend(_eye(cx + 14, 108, 6.2, 0.90))
             bx = cx + (32.0 if is_p else 22.0)
             btip = bx + (34.0 if is_p else 28.0)
