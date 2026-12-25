@@ -49,8 +49,8 @@ final class Wave3GrammarVectorTests: XCTestCase {
     func testWave3BundledCatalogPinsAndLiveCdnSubsetCompatibility() throws {
         let catalogURL = Self.repoRoot.appendingPathComponent("data/grammar/grammar-catalog-v1.json")
         let bundled = try GrammarCatalogParser.parse(try Data(contentsOf: catalogURL))
-        XCTAssertEqual(bundled.packCount, 39)
-        XCTAssertEqual(bundled.packs.count, 39)
+        XCTAssertEqual(bundled.packCount, 52)
+        XCTAssertEqual(bundled.packs.count, 52)
 
         for spec in Self.wave3Specs {
             let entry = try XCTUnwrap(bundled.pack(for: spec.lang), "Missing Wave 3 catalog pin for \(spec.lang)")

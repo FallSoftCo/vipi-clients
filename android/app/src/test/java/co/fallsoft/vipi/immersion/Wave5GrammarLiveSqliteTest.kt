@@ -119,9 +119,9 @@ class Wave5GrammarLiveSqliteTest {
         val catalogFile = File(repoRoot, "data/grammar/grammar-catalog-v1.json")
         assertTrue("Missing bundled grammar catalog", catalogFile.isFile)
         val catalog = GrammarCatalog.parse(catalogFile.readText(Charsets.UTF_8))
-        assertEquals(39, catalog.packs.size)
-        assertEquals(378_883_699L, catalog.totalGzipBytes)
-        assertEquals(1_277_923_328L, catalog.totalRawBytes)
+        assertEquals(52, catalog.packs.size)
+        assertEquals(443_778_197L, catalog.totalGzipBytes)
+        assertEquals(1_494_450_176L, catalog.totalRawBytes)
         assertTrue(catalog.packs.values.all { it.zeroGplLgplNc })
 
         var manifestVectorTotal = 0

@@ -32,10 +32,12 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(39, catalog.packs.size)
+        assertEquals(52, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         assertEquals(catalog.specFor("nb"), catalog.specFor("no"))
         assertEquals(catalog.specFor("nb"), catalog.specFor("nb-NO"))
+        assertEquals(catalog.specFor("id"), catalog.specFor("in"))
+        assertEquals(catalog.specFor("tl"), catalog.specFor("fil"))
 
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val spec = catalog.specFor(lang)
@@ -310,6 +312,110 @@ class GrammarCatalogUnitTest {
         assertEquals(
             "sw",
             GrammarLanguageDetection.detectForMessage("Ninakupenda sana rafiki.", "sw-KE", "en"),
+        )
+        assertEquals(
+            "vi",
+            GrammarLanguageDetection.detectForMessage(
+                "Xin chào bạn, hôm nay bạn có khỏe không?",
+                null,
+                "en",
+            ),
+        )
+        assertEquals(
+            "be",
+            GrammarLanguageDetection.detectForMessage(
+                "Прывітанне, сябра! Сёння цёпла і ўтульна.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "mk",
+            GrammarLanguageDetection.detectForMessage(
+                "Добар ден, ќе дојдам утре со книгата.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "az",
+            GrammarLanguageDetection.detectForMessage(
+                "Salam, mən evdə kitab oxuyuram.",
+                null,
+                "en",
+            ),
+        )
+        assertEquals(
+            "cy",
+            GrammarLanguageDetection.detectForMessage(
+                "Mae'r dŵr yn oer heddiw yn fy nhŷ.",
+                null,
+                "en",
+            ),
+        )
+        assertEquals(
+            "id",
+            GrammarLanguageDetection.detectForMessage(
+                "Saya sedang membaca buku di rumah.",
+                "id-ID",
+                "en",
+            ),
+        )
+        assertEquals(
+            "ms",
+            GrammarLanguageDetection.detectForMessage(
+                "Saya hendak pergi ke pejabat esok.",
+                "ms-MY",
+                "en",
+            ),
+        )
+        assertEquals(
+            "tl",
+            GrammarLanguageDetection.detectForMessage(
+                "Kumain na ba kayo sa bahay?",
+                "fil-PH",
+                "en",
+            ),
+        )
+        assertEquals(
+            "af",
+            GrammarLanguageDetection.detectForMessage(
+                "Ek het nie die boek gelees nie.",
+                "af-ZA",
+                "en",
+            ),
+        )
+        assertEquals(
+            "eu",
+            GrammarLanguageDetection.detectForMessage(
+                "Nik liburua irakurri dut gaur.",
+                "eu-ES",
+                "en",
+            ),
+        )
+        assertEquals(
+            "bs",
+            GrammarLanguageDetection.detectForMessage(
+                "Doći ću sutra u Sarajevo.",
+                "bs-BA",
+                "en",
+            ),
+        )
+        assertEquals(
+            "gl",
+            GrammarLanguageDetection.detectForMessage(
+                "Mañá vou pola rúa coa miña amiga.",
+                null,
+                "gl",
+            ),
+        )
+        assertEquals(
+            "ga",
+            GrammarLanguageDetection.detectForMessage(
+                "Tá an leabhar agam sa bhaile.",
+                "ga-IE",
+                "en",
+            ),
         )
     }
 

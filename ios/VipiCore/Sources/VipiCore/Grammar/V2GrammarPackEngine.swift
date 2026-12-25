@@ -92,12 +92,16 @@ final class V2GrammarPackHelper {
     let paradigmCache = GrammarLRUCache<String, [String: String]>(capacity: 1024)
     private let inflFreqCache = GrammarLRUCache<String, [GrammarInflRow]>(capacity: 1024)
     private let hasIsColloquialColumn: Bool
+    private let hasUsageNotesColumn: Bool
+    private let hasReadingNormColumn: Bool
     private let hasWordFreqTable: Bool
 
     init(store: GrammarV2PackStore, isRtl: Bool) {
         self.store = store
         self.isRtl = isRtl
         self.hasIsColloquialColumn = Self.detectColumn(db: store.db, table: "lexicon", column: "is_colloquial")
+        self.hasUsageNotesColumn = Self.detectColumn(db: store.db, table: "lexicon", column: "usage_notes")
+        self.hasReadingNormColumn = Self.detectColumn(db: store.db, table: "lexicon", column: "reading_norm")
         self.hasWordFreqTable = store.db.hasTable("word_freq")
     }
 
@@ -207,6 +211,72 @@ final class V2GrammarPackHelper {
             LIMIT 10
             """
         return store.queryLex(sql, bindings: [norm], cacheKey: "w5:\(lang):\(norm)")
+    }
+
+    func queryLexSea(_ norm: String) -> [GrammarLexRow] {
+        let usageOrder = hasUsageNotesColumn ? "CASE WHEN usage_notes != '' THEN 0 ELSE 1 END, " : ""
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY
+              \(usageOrder)CASE WHEN pos IN ('noun','verb','adj') THEN 0 ELSE 1 END,
+              freq_rank ASC
+            LIMIT 8
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "sea:\(lang):\(norm)")
+    }
+
+    func queryLexByReadingNorm(_ norm: String) -> [GrammarLexRow] {
+        guard hasReadingNormColumn else { return [] }
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE reading_norm = ?
+            ORDER BY freq_rank ASC
+            LIMIT 5
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "rn:\(lang):\(norm)")
+    }
+
+    func queryLexWave6(_ norm: String, closedFreqCap: Int = 0) -> [GrammarLexRow] {
+        let closedOrder =
+            closedFreqCap > 0
+            ? "CASE WHEN pos IN ('prep','conj','pron','det','part') AND freq_rank <= \(closedFreqCap) THEN 0 ELSE 1 END, "
+            : ""
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY
+              CASE WHEN short_gloss LIKE 'letter %' OR short_gloss LIKE 'The % letter%' THEN 2 ELSE 0 END,
+              \(closedOrder)freq_rank ASC
+            LIMIT 10
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "w6:\(lang):\(closedFreqCap):\(norm)")
+    }
+
+    func loadSingleWordKnownRoots(includeInflectionLemmas: Bool = false) -> Set<String> {
+        var out = Set<String>()
+        out.reserveCapacity(4096)
+        store.db.forEachRow("SELECT DISTINCT surf_norm FROM lexicon WHERE surf_norm NOT LIKE '% %'") { stmt in
+            let v = GrammarSQLiteConnection.columnText(stmt, 0)
+            if !v.isEmpty { out.insert(v) }
+        }
+        if includeInflectionLemmas {
+            store.db.forEachRow("SELECT DISTINCT lemma FROM inflections") { stmt in
+                let v = GrammarSQLiteConnection.columnText(stmt, 0).lowercased()
+                if !v.isEmpty { out.insert(v) }
+            }
+        }
+        return out
+    }
+
+    func loadMultiWordLexiconNorms() -> Set<String> {
+        var out = Set<String>()
+        out.reserveCapacity(2048)
+        store.db.forEachRow("SELECT DISTINCT surf_norm FROM lexicon WHERE surf_norm LIKE '% %'") { stmt in
+            let v = GrammarSQLiteConnection.columnText(stmt, 0)
+            if !v.isEmpty { out.insert(v) }
+        }
+        return out
     }
 
     func queryInflByFreq(_ norm: String, limit: Int = 18) -> [GrammarInflRow] {

@@ -1,0 +1,922 @@
+{
+  "schema": "vipi-mk-grammar-vectors-v1",
+  "language": "mk",
+  "vectors": [
+    {
+      "name": "mk_three_way_deictic_articles",
+      "input": "Човекот ја чита книгата во градот, книгава во градов е супер, а куќана во градон е стара!",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "postposed_article_neutral_mk",
+        "clitic_doubling_mk",
+        "postposed_article_neutral_mk",
+        "postposed_article_neutral_mk",
+        "postposed_article_proximal_mk",
+        "postposed_article_proximal_mk",
+        "postposed_article_distal_mk",
+        "postposed_article_distal_mk"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Човекот",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "човек",
+          "pos": "noun",
+          "short_gloss": "person",
+          "reading": "chovekot"
+        },
+        {
+          "kind": "word",
+          "raw": "ја",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "таа",
+          "pos": "pron",
+          "short_gloss": "her / it (f. acc. clitic!)",
+          "reading": "ja"
+        },
+        {
+          "kind": "word",
+          "raw": "чита",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "чита",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "čita"
+        },
+        {
+          "kind": "word",
+          "raw": "книгата",
+          "start_utf16": 16,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "knigata"
+        },
+        {
+          "kind": "word",
+          "raw": "во",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "во",
+          "pos": "prep",
+          "short_gloss": "in / into (Macedonian!)",
+          "reading": "vo"
+        },
+        {
+          "kind": "word",
+          "raw": "градот",
+          "start_utf16": 27,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "град",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "gradot"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "книгава",
+          "start_utf16": 35,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "knigava"
+        },
+        {
+          "kind": "word",
+          "raw": "во",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "во",
+          "pos": "prep",
+          "short_gloss": "in / into (Macedonian!)",
+          "reading": "vo"
+        },
+        {
+          "kind": "word",
+          "raw": "градов",
+          "start_utf16": 46,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "град",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "gradov"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 53,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "сум",
+          "pos": "aux",
+          "short_gloss": "is (3sg)",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "супер",
+          "start_utf16": 55,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "супер",
+          "pos": "adv",
+          "short_gloss": "super / awesome!",
+          "reading": "super"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 60,
+          "end_utf16": 61
+        },
+        {
+          "kind": "word",
+          "raw": "а",
+          "start_utf16": 62,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "а",
+          "pos": "conj",
+          "short_gloss": "and / whereas",
+          "reading": "a"
+        },
+        {
+          "kind": "word",
+          "raw": "куќана",
+          "start_utf16": 64,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "куќа",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "kukjana"
+        },
+        {
+          "kind": "word",
+          "raw": "во",
+          "start_utf16": 71,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "во",
+          "pos": "prep",
+          "short_gloss": "in / into (Macedonian!)",
+          "reading": "vo"
+        },
+        {
+          "kind": "word",
+          "raw": "градон",
+          "start_utf16": 74,
+          "end_utf16": 80,
+          "resolved": true,
+          "lemma": "град",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": "gradon"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 81,
+          "end_utf16": 82,
+          "resolved": true,
+          "lemma": "сум",
+          "pos": "aux",
+          "short_gloss": "is (3sg)",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "стара",
+          "start_utf16": 83,
+          "end_utf16": 88,
+          "resolved": true,
+          "lemma": "стар",
+          "pos": "adj",
+          "short_gloss": "old",
+          "reading": "stara"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 88,
+          "end_utf16": 89
+        }
+      ]
+    },
+    {
+      "name": "mk_clitic_doubling_na",
+      "input": "Му ја дадов книгата на Марко и го видов пријателот во Скопје.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "clitic_doubling_mk",
+        "clitic_doubling_mk",
+        "postposed_article_neutral_mk",
+        "postposed_article_proximal_mk",
+        "postposed_article_neutral_mk"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Му",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "тој",
+          "pos": "pron",
+          "short_gloss": "to him (dat. clitic!)",
+          "reading": "mu"
+        },
+        {
+          "kind": "word",
+          "raw": "ја",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "таа",
+          "pos": "pron",
+          "short_gloss": "her / it (f. acc. clitic!)",
+          "reading": "ja"
+        },
+        {
+          "kind": "word",
+          "raw": "дадов",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "даде",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": "dadov"
+        },
+        {
+          "kind": "word",
+          "raw": "книгата",
+          "start_utf16": 12,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "knigata"
+        },
+        {
+          "kind": "word",
+          "raw": "на",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "на",
+          "pos": "prep",
+          "short_gloss": "of / to / on / at",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "Марко",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "марка",
+          "pos": "noun",
+          "short_gloss": "brand",
+          "reading": "marko"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 29,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "го",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "тој",
+          "pos": "pron",
+          "short_gloss": "him / it (acc. clitic!)",
+          "reading": "go"
+        },
+        {
+          "kind": "word",
+          "raw": "видов",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "вид",
+          "pos": "noun",
+          "short_gloss": "sight",
+          "reading": "vidov"
+        },
+        {
+          "kind": "word",
+          "raw": "пријателот",
+          "start_utf16": 40,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "пријател",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "prijatelot"
+        },
+        {
+          "kind": "word",
+          "raw": "во",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "во",
+          "pos": "prep",
+          "short_gloss": "in / into (Macedonian!)",
+          "reading": "vo"
+        },
+        {
+          "kind": "word",
+          "raw": "Скопје",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "Скопје",
+          "pos": "propn",
+          "short_gloss": "Skopje",
+          "reading": "Skópje"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "mk_evidential_and_ima_perfect",
+      "input": "Тој дошол вчера и рекол дека сѐ е добро; веќе имам прочитано многу книги.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "ima_perfect_mk",
+        "renarrated_evidential_mk"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Тој",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "тој",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": "toj"
+        },
+        {
+          "kind": "word",
+          "raw": "дошол",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "дојде",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "doshol"
+        },
+        {
+          "kind": "word",
+          "raw": "вчера",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "вчера",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "vchera"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 16,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "рекол",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "рече",
+          "pos": "verb",
+          "short_gloss": "say",
+          "reading": "rekol"
+        },
+        {
+          "kind": "word",
+          "raw": "дека",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "дека",
+          "pos": "conj_sub",
+          "short_gloss": "that (factual, MK!)",
+          "reading": "deka"
+        },
+        {
+          "kind": "word",
+          "raw": "сѐ",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "сѐ",
+          "pos": "pron",
+          "short_gloss": "everything / all",
+          "reading": "se"
+        },
+        {
+          "kind": "word",
+          "raw": "е",
+          "start_utf16": 32,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "сум",
+          "pos": "aux",
+          "short_gloss": "is (3sg)",
+          "reading": "e"
+        },
+        {
+          "kind": "word",
+          "raw": "добро",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "добро",
+          "pos": "adv",
+          "short_gloss": "well / okay / good",
+          "reading": "dobro"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "веќе",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "веќе",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": "vekje"
+        },
+        {
+          "kind": "word",
+          "raw": "имам",
+          "start_utf16": 46,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "има",
+          "pos": "verb",
+          "short_gloss": "I have (also има-perf.)",
+          "reading": "imam"
+        },
+        {
+          "kind": "word",
+          "raw": "прочитано",
+          "start_utf16": 51,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "прочита",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "prochitano"
+        },
+        {
+          "kind": "word",
+          "raw": "многу",
+          "start_utf16": 61,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "многу",
+          "pos": "adv",
+          "short_gloss": "very / much / many",
+          "reading": "mnogu"
+        },
+        {
+          "kind": "word",
+          "raw": "книги",
+          "start_utf16": 67,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "книга",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "knigi"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 72,
+          "end_utf16": 73
+        }
+      ]
+    },
+    {
+      "name": "mk_da_subj_ke_future_neg",
+      "input": "Сакам да одам во Скопје; утре ќе дојдам навреме и нема да задоцнам.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "da_subjunctive_mk",
+        "future_ke_mk",
+        "neg_future_nema_da_mk"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Сакам",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "сака",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": "sakam"
+        },
+        {
+          "kind": "word",
+          "raw": "да",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "aux",
+          "short_gloss": "to (subjunctive) / yes",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "одам",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "оди",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "odam"
+        },
+        {
+          "kind": "word",
+          "raw": "во",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "во",
+          "pos": "prep",
+          "short_gloss": "in / into (Macedonian!)",
+          "reading": "vo"
+        },
+        {
+          "kind": "word",
+          "raw": "Скопје",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "Скопје",
+          "pos": "propn",
+          "short_gloss": "Skopje",
+          "reading": "Skópje"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "утре",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "утре",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "utre"
+        },
+        {
+          "kind": "word",
+          "raw": "ќе",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "ќе",
+          "pos": "aux",
+          "short_gloss": "will (invariant future!)",
+          "reading": "kje"
+        },
+        {
+          "kind": "word",
+          "raw": "дојдам",
+          "start_utf16": 33,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "дојде",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "dojdam"
+        },
+        {
+          "kind": "word",
+          "raw": "навреме",
+          "start_utf16": 40,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "навреме",
+          "pos": "adv",
+          "short_gloss": "on time",
+          "reading": "navreme"
+        },
+        {
+          "kind": "word",
+          "raw": "и",
+          "start_utf16": 48,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "и",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "i"
+        },
+        {
+          "kind": "word",
+          "raw": "нема",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "нема",
+          "pos": "verb",
+          "short_gloss": "there isn’t / won’t",
+          "reading": "nema"
+        },
+        {
+          "kind": "word",
+          "raw": "да",
+          "start_utf16": 55,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "да",
+          "pos": "aux",
+          "short_gloss": "to (subjunctive) / yes",
+          "reading": "da"
+        },
+        {
+          "kind": "word",
+          "raw": "задоцнам",
+          "start_utf16": 58,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "задоцни",
+          "pos": "verb",
+          "short_gloss": "be late (1sg pfv.)",
+          "reading": "zadocnam"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 66,
+          "end_utf16": 67
+        }
+      ]
+    },
+    {
+      "name": "mk_colloquial_chat_url",
+      "input": "Здраво, пријателе! Како си? Фала многу, добро, нема проблем, супер, ајде https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "mk:phr:nema_problem",
+        "mk:phr:fala_mnogu",
+        "mk:phr:kako_si"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Здраво",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "здраво",
+          "pos": "intj",
+          "short_gloss": "hi / hello!",
+          "reading": "zdravo"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "пријателе",
+          "start_utf16": 8,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "пријател",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "prijatele"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "Како",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "како",
+          "pos": "adv",
+          "short_gloss": "how / as",
+          "reading": "kako"
+        },
+        {
+          "kind": "word",
+          "raw": "си",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "сум",
+          "pos": "aux",
+          "short_gloss": "are (2sg) / refl.dat",
+          "reading": "si"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "Фала",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "фала",
+          "pos": "intj",
+          "short_gloss": "thanks! (colloq.)",
+          "reading": "fala"
+        },
+        {
+          "kind": "word",
+          "raw": "многу",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "многу",
+          "pos": "adv",
+          "short_gloss": "very / much / many",
+          "reading": "mnogu"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "добро",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "добро",
+          "pos": "adv",
+          "short_gloss": "well / okay / good",
+          "reading": "dobro"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 45,
+          "end_utf16": 46
+        },
+        {
+          "kind": "word",
+          "raw": "нема",
+          "start_utf16": 47,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "нема",
+          "pos": "verb",
+          "short_gloss": "there isn’t / won’t",
+          "reading": "nema"
+        },
+        {
+          "kind": "word",
+          "raw": "проблем",
+          "start_utf16": 52,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "проблем",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": "próblem"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 59,
+          "end_utf16": 60
+        },
+        {
+          "kind": "word",
+          "raw": "супер",
+          "start_utf16": 61,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "супер",
+          "pos": "adv",
+          "short_gloss": "super / awesome!",
+          "reading": "super"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 66,
+          "end_utf16": 67
+        },
+        {
+          "kind": "word",
+          "raw": "ајде",
+          "start_utf16": 68,
+          "end_utf16": 72,
+          "resolved": true,
+          "lemma": "ајде",
+          "pos": "intj",
+          "short_gloss": "come on! / let’s go!",
+          "reading": "ajde"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 73,
+          "end_utf16": 94
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 95,
+          "end_utf16": 99
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 100,
+          "end_utf16": 102
+        }
+      ]
+    }
+  ]
+}

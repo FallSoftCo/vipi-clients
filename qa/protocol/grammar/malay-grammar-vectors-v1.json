@@ -1,0 +1,1045 @@
+{
+  "schema": "vipi-malay-grammar-vectors-v1",
+  "language": "ms",
+  "vectors": [
+    {
+      "name": "ms_distinct_lexicon_imbuhan",
+      "input": "Abang sedang memandu kereta baharu ke pejabat dan mereka bercakap dalam bahasa Melayu.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "imbuhan_meN",
+        "imbuhan_meN"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Abang",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "abang",
+          "pos": "noun",
+          "short_gloss": "An older brother or ma",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sedang",
+          "start_utf16": 6,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "sedang",
+          "pos": "aux",
+          "short_gloss": "currently ~ing",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "memandu",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "pandu",
+          "pos": "verb",
+          "short_gloss": "Formal active of pandu",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kereta",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "kereta",
+          "pos": "noun",
+          "short_gloss": "automobile",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "baharu",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "baharu",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ke",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ke",
+          "pos": "prep",
+          "short_gloss": "to / toward",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pejabat",
+          "start_utf16": 38,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "pejabat",
+          "pos": "noun",
+          "short_gloss": "office",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dan",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "dan",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mereka",
+          "start_utf16": 50,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "mereka",
+          "pos": "pron",
+          "short_gloss": "they / them",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bercakap",
+          "start_utf16": 57,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "cakap",
+          "pos": "verb",
+          "short_gloss": "speak:",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dalam",
+          "start_utf16": 66,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "dalam",
+          "pos": "prep",
+          "short_gloss": "in / inside",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bahasa",
+          "start_utf16": 72,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "bahasa",
+          "pos": "noun",
+          "short_gloss": "language",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Melayu",
+          "start_utf16": 79,
+          "end_utf16": 85,
+          "resolved": true,
+          "lemma": "layu",
+          "pos": "verb",
+          "short_gloss": "Malay",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 85,
+          "end_utf16": 86
+        }
+      ]
+    },
+    {
+      "name": "ms_clitics_lah_kah_tah_adakah",
+      "input": "Adakah awak lapang esok? Bolehkah kita berjumpa? Jemputlah masuk, keretanya di hadapan.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "clitic_lah_kah_tah",
+        "clitic_lah_kah_tah"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Adakah",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "adakah",
+          "pos": "part_interrog",
+          "short_gloss": "yes/no Q opener (formal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "awak",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "awak",
+          "pos": "pron",
+          "short_gloss": "you (polite everyday Malay)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lapang",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "lapang",
+          "pos": "adj",
+          "short_gloss": "spacious",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "esok",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "esok",
+          "pos": "noun",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "Bolehkah",
+          "start_utf16": 25,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "boleh",
+          "pos": "aux",
+          "short_gloss": "bolehkah",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kita",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "kita",
+          "pos": "pron",
+          "short_gloss": "we / us (inclusive!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "berjumpa",
+          "start_utf16": 39,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "jumpa",
+          "pos": "verb",
+          "short_gloss": "berjumpa",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 47,
+          "end_utf16": 48
+        },
+        {
+          "kind": "word",
+          "raw": "Jemputlah",
+          "start_utf16": 49,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "jemput",
+          "pos": "noun",
+          "short_gloss": "jemputlah",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "masuk",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "masuk",
+          "pos": "verb",
+          "short_gloss": "enter",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 64,
+          "end_utf16": 65
+        },
+        {
+          "kind": "word",
+          "raw": "keretanya",
+          "start_utf16": 66,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "kereta",
+          "pos": "noun",
+          "short_gloss": "keretanya",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "di",
+          "start_utf16": 76,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "di",
+          "pos": "prep",
+          "short_gloss": "at / in / on (static)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hadapan",
+          "start_utf16": 79,
+          "end_utf16": 86,
+          "resolved": true,
+          "lemma": "hadap",
+          "pos": "noun",
+          "short_gloss": "next",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 86,
+          "end_utf16": 87
+        }
+      ]
+    },
+    {
+      "name": "ms_penjodoh_bilangan_dari_daripada",
+      "input": "Kakak membeli sebuah buku dan dua biji epal; surat ini daripada kawan dari Pulau Pinang.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "imbuhan_meN",
+        "penjodoh_bilangan",
+        "penjodoh_bilangan"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kakak",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "kakak",
+          "pos": "noun",
+          "short_gloss": "older sister",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "membeli",
+          "start_utf16": 6,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "bel",
+          "pos": "verb",
+          "short_gloss": "membeli",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sebuah",
+          "start_utf16": 14,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "buah",
+          "pos": "classifier",
+          "short_gloss": "sebuah",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "buku",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "buku",
+          "pos": "noun",
+          "short_gloss": "a lumpy joint",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dan",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "dan",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dua",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "dua",
+          "pos": "num",
+          "short_gloss": "two",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "biji",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "biji",
+          "pos": "classifier",
+          "short_gloss": "round fruits/eggs/cups",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "epal",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "epal",
+          "pos": "noun",
+          "short_gloss": "apple",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "surat",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "surat",
+          "pos": "noun",
+          "short_gloss": "document",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ini",
+          "start_utf16": 51,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ini",
+          "pos": "det",
+          "short_gloss": "this (post-nominal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "daripada",
+          "start_utf16": 55,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "daripada",
+          "pos": "prep",
+          "short_gloss": "from (person/source) · than",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kawan",
+          "start_utf16": 64,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "kawan",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dari",
+          "start_utf16": 70,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "dari",
+          "pos": "prep",
+          "short_gloss": "from (place / time / dir)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Pulau",
+          "start_utf16": 75,
+          "end_utf16": 80,
+          "resolved": true,
+          "lemma": "pulau",
+          "pos": "noun",
+          "short_gloss": "island",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Pinang",
+          "start_utf16": 81,
+          "end_utf16": 87,
+          "resolved": true,
+          "lemma": "pinang",
+          "pos": "noun",
+          "short_gloss": "areca nut",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 87,
+          "end_utf16": 88
+        }
+      ]
+    },
+    {
+      "name": "ms_kata_ganda_separa_penuh",
+      "input": "Tetamu lelaki itu membawa buah-buahan segar yang sangat sedap dan seronok.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "kata_ganda_separa",
+        "kata_ganda_separa",
+        "imbuhan_meN",
+        "kata_ganda_penuh"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tetamu",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "tamu",
+          "pos": "noun",
+          "short_gloss": "guest",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lelaki",
+          "start_utf16": 7,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "laki",
+          "pos": "noun",
+          "short_gloss": "male )",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "itu",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "itu",
+          "pos": "det",
+          "short_gloss": "that / the (post-nominal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "membawa",
+          "start_utf16": 18,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "bawa",
+          "pos": "verb",
+          "short_gloss": "membawa",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "buah-buahan",
+          "start_utf16": 26,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "buah",
+          "pos": "noun",
+          "short_gloss": "fruit",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "segar",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "segar",
+          "pos": "adj",
+          "short_gloss": "healthy",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yang",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "yang",
+          "pos": "pron_rel",
+          "short_gloss": "who / which / the ~ one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sangat",
+          "start_utf16": 49,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "sangat",
+          "pos": "adv",
+          "short_gloss": "very",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sedap",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "sedap",
+          "pos": "adj",
+          "short_gloss": "delicious",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dan",
+          "start_utf16": 62,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "dan",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "seronok",
+          "start_utf16": 66,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "seronok",
+          "pos": "adj",
+          "short_gloss": "pleasant",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 73,
+          "end_utf16": 74
+        }
+      ]
+    },
+    {
+      "name": "ms_passive_di_vs_kena_percuma",
+      "input": "Surat rasmi itu dihantar pagi tadi, masuk percuma tetapi adik kena bangun awal.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "kena_passive_or_modal"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Surat",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "surat",
+          "pos": "noun",
+          "short_gloss": "document",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rasmi",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "rasmi",
+          "pos": "adj",
+          "short_gloss": "official",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "itu",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "itu",
+          "pos": "det",
+          "short_gloss": "that / the (post-nominal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dihantar",
+          "start_utf16": 16,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "hantar",
+          "pos": "verb",
+          "short_gloss": "dihantar",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pagi",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "pagi",
+          "pos": "noun",
+          "short_gloss": "morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tadi",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "tadi",
+          "pos": "adv",
+          "short_gloss": "earlier",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "masuk",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "masuk",
+          "pos": "verb",
+          "short_gloss": "enter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "percuma",
+          "start_utf16": 42,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "percuma",
+          "pos": "adj",
+          "short_gloss": "Obtainable without pay",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tetapi",
+          "start_utf16": 50,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "tetapi",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "adik",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "adik",
+          "pos": "noun",
+          "short_gloss": "sibling  person who sh",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kena",
+          "start_utf16": 62,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "kena",
+          "pos": "aux",
+          "short_gloss": "got ~ed (passive) / have to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bangun",
+          "start_utf16": 67,
+          "end_utf16": 73,
+          "resolved": true,
+          "lemma": "bangun",
+          "pos": "verb",
+          "short_gloss": "wake up",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "awal",
+          "start_utf16": 74,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "awal",
+          "pos": "noun",
+          "short_gloss": "beginning",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 78,
+          "end_utf16": 79
+        }
+      ]
+    },
+    {
+      "name": "ms_colloquial_malaysian_chat_url",
+      "input": "Weh jom lepak kat kedai! Takpe ok je lah, dah makan ke? Esok hujan kot https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ms:phr:dah_makan",
+        "ms:phr:ok_je"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Weh",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "hai",
+          "pos": "intj",
+          "short_gloss": "hey bro / friend!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jom",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "mari",
+          "pos": "intj",
+          "short_gloss": "let’s! / come on!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lepak",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "lepak",
+          "pos": "verb",
+          "short_gloss": "hang out / chill",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kat",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "di",
+          "pos": "prep",
+          "short_gloss": "at / in (spoken Malay)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kedai",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "kedai",
+          "pos": "noun",
+          "short_gloss": "shop",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "Takpe",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "tidak mengapa",
+          "pos": "intj",
+          "short_gloss": "no worries! / it’s fine",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ok",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "baik",
+          "pos": "intj",
+          "short_gloss": "okay",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "sahaja",
+          "pos": "adv",
+          "short_gloss": "just / only (spoken)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lah",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "lah",
+          "pos": "part",
+          "short_gloss": "warm emphasis / softener",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 40,
+          "end_utf16": 41
+        },
+        {
+          "kind": "word",
+          "raw": "dah",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "sudah",
+          "pos": "aux",
+          "short_gloss": "already (spoken Malay)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "makan",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "makan",
+          "pos": "verb",
+          "short_gloss": "eat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ke",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "ke",
+          "pos": "prep",
+          "short_gloss": "to / toward",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 54,
+          "end_utf16": 55
+        },
+        {
+          "kind": "word",
+          "raw": "Esok",
+          "start_utf16": 56,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "esok",
+          "pos": "noun",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hujan",
+          "start_utf16": 61,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "hujan",
+          "pos": "noun",
+          "short_gloss": "rain",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kot",
+          "start_utf16": 67,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "mungkin",
+          "pos": "part",
+          "short_gloss": "maybe / I guess",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 71,
+          "end_utf16": 92
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 93,
+          "end_utf16": 97
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 98,
+          "end_utf16": 100
+        }
+      ]
+    }
+  ]
+}

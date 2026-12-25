@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package, verify, and publish all 39 Vipi Offline Grammar SQLite packs to BunnyCDN.
+"""Package, verify, and publish all 52 Vipi Offline Grammar SQLite packs to BunnyCDN.
 
 Publishes strictly additively under `grammar-v1/` on Bunny Storage (`voices.mambovipi.app`),
 never touching existing `/v1/`, `/studio-v1/`, or `/models/bergamot/v1/` files.
@@ -44,8 +44,13 @@ DEFAULT_DIST_DIR = Path("/home/ai/.gemini/antigravity-cli/scratch/vipi-grammar-l
 DEFAULT_REPO_CATALOG = ROOT / "data/grammar/grammar-catalog-v1.json"
 
 PACK_PROVENANCES = [
+    "afrikaans-grammar-v1.provenance.json",
     "albanian-grammar-v1.provenance.json",
     "arabic-grammar-msa-v1.provenance.json",
+    "azerbaijani-grammar-v1.provenance.json",
+    "basque-grammar-v1.provenance.json",
+    "belarusian-grammar-v1.provenance.json",
+    "bosnian-grammar-v1.provenance.json",
     "bulgarian-grammar-v1.provenance.json",
     "catalan-grammar-v1.provenance.json",
     "chinese-grammar-v1.provenance.json",
@@ -57,17 +62,22 @@ PACK_PROVENANCES = [
     "estonian-grammar-v1.provenance.json",
     "finnish-grammar-v1.provenance.json",
     "french-grammar-v1.provenance.json",
+    "galician-grammar-v1.provenance.json",
     "german-grammar-v1.provenance.json",
     "greek-grammar-v1.provenance.json",
     "hebrew-grammar-v1.provenance.json",
     "hindi-grammar-v1.provenance.json",
     "hungarian-grammar-v1.provenance.json",
     "icelandic-grammar-v1.provenance.json",
+    "indonesian-grammar-v1.provenance.json",
+    "irish-grammar-v1.provenance.json",
     "italian-grammar-v1.provenance.json",
     "japanese-grammar-v1.provenance.json",
     "korean-grammar-v1.provenance.json",
     "latvian-grammar-v1.provenance.json",
     "lithuanian-grammar-v1.provenance.json",
+    "macedonian-grammar-v1.provenance.json",
+    "malay-grammar-v1.provenance.json",
     "norwegian-grammar-v1.provenance.json",
     "persian-grammar-v1.provenance.json",
     "polish-grammar-v1.provenance.json",
@@ -80,9 +90,12 @@ PACK_PROVENANCES = [
     "spanish-grammar-v1.provenance.json",
     "swahili-grammar-v1.provenance.json",
     "swedish-grammar-v1.provenance.json",
+    "tagalog-grammar-v1.provenance.json",
     "turkish-grammar-v1.provenance.json",
     "ukrainian-grammar-v1.provenance.json",
     "urdu-grammar-v1.provenance.json",
+    "vietnamese-grammar-v1.provenance.json",
+    "welsh-grammar-v1.provenance.json",
 ]
 
 

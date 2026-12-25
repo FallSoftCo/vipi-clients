@@ -1,0 +1,1028 @@
+{
+  "schema": "vipi-gl-grammar-vectors-v1",
+  "language": "gl",
+  "vectors": [
+    {
+      "name": "gl_contractions_enclitics",
+      "input": "Vou á estación polo centro cun amigo no tren; díxome todo onte, faino agora e quero darlle o libro.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "contraction_gl",
+        "contraction_gl",
+        "contraction_gl",
+        "contraction_gl",
+        "enclitic_verb_gl",
+        "enclitic_verb_gl",
+        "enclitic_verb_gl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Vou",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ir",
+          "pos": "verb",
+          "short_gloss": "go / am going to (1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "á",
+          "start_utf16": 4,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "contraction",
+          "short_gloss": "to the (f.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "estación",
+          "start_utf16": 6,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "estación",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "polo",
+          "start_utf16": 15,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "por",
+          "pos": "contraction",
+          "short_gloss": "by/through the (m.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "centro",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "centro",
+          "pos": "noun",
+          "short_gloss": "centre",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cun",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "con",
+          "pos": "contraction",
+          "short_gloss": "with a (m.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amigo",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "amigo",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "no",
+          "start_utf16": 37,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "contraction",
+          "short_gloss": "in/on the (m.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tren",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "tren",
+          "pos": "noun",
+          "short_gloss": "fishing tackle",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 44,
+          "end_utf16": 45
+        },
+        {
+          "kind": "word",
+          "raw": "díxome",
+          "start_utf16": 46,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "dicir",
+          "pos": "verb",
+          "short_gloss": "told me",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "todo",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "todo",
+          "pos": "det",
+          "short_gloss": "all / everything",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "onte",
+          "start_utf16": 58,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "onte",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 62,
+          "end_utf16": 63
+        },
+        {
+          "kind": "word",
+          "raw": "faino",
+          "start_utf16": 64,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "facer",
+          "pos": "verb",
+          "short_gloss": "does it / do it!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agora",
+          "start_utf16": 70,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "agora",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 76,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "quero",
+          "start_utf16": 78,
+          "end_utf16": 83,
+          "resolved": true,
+          "lemma": "querer",
+          "pos": "verb",
+          "short_gloss": "desire",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "darlle",
+          "start_utf16": 84,
+          "end_utf16": 90,
+          "resolved": true,
+          "lemma": "dar",
+          "pos": "verb",
+          "short_gloss": "to give him/her",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 91,
+          "end_utf16": 92,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "det",
+          "short_gloss": "the (m.sg) / him·it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "libro",
+          "start_utf16": 93,
+          "end_utf16": 98,
+          "resolved": true,
+          "lemma": "libro",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 98,
+          "end_utf16": 99
+        }
+      ]
+    },
+    {
+      "name": "gl_personal_infinitive_pluperfect",
+      "input": "É mellor falarmos mañá antes de chegaren eles; cando cheguei, el xa marchara e fixera a cea.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "personal_infinitive_gl",
+        "personal_infinitive_gl",
+        "synthetic_pluperfect_gl",
+        "synthetic_pluperfect_gl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "É",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "ser",
+          "pos": "aux",
+          "short_gloss": "is (3sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mellor",
+          "start_utf16": 2,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "mellor",
+          "pos": "adj",
+          "short_gloss": "better / best",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "falarmos",
+          "start_utf16": 9,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "falar",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mañá",
+          "start_utf16": 18,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "mañá",
+          "pos": "adv",
+          "short_gloss": "tomorrow / morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "antes",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "antes",
+          "pos": "adv",
+          "short_gloss": "before",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "de",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "de",
+          "pos": "prep",
+          "short_gloss": "of / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "chegaren",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "chegar",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "eles",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "pron",
+          "short_gloss": "they (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 45,
+          "end_utf16": 46
+        },
+        {
+          "kind": "word",
+          "raw": "cando",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "cando",
+          "pos": "conj_sub",
+          "short_gloss": "when",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cheguei",
+          "start_utf16": 53,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "chegar",
+          "pos": "verb",
+          "short_gloss": "arrive",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 60,
+          "end_utf16": 61
+        },
+        {
+          "kind": "word",
+          "raw": "el",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "xa",
+          "start_utf16": 65,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "xa",
+          "pos": "adv",
+          "short_gloss": "already / now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "marchara",
+          "start_utf16": 68,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "marchar",
+          "pos": "verb",
+          "short_gloss": "leave",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 77,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fixera",
+          "start_utf16": 79,
+          "end_utf16": 85,
+          "resolved": true,
+          "lemma": "facer",
+          "pos": "verb",
+          "short_gloss": "had done (pluperf.!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 86,
+          "end_utf16": 87,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "det",
+          "short_gloss": "the (f.sg) / to (prep.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cea",
+          "start_utf16": 88,
+          "end_utf16": 91,
+          "resolved": true,
+          "lemma": "cea",
+          "pos": "noun",
+          "short_gloss": "dinner",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 91,
+          "end_utf16": 92
+        }
+      ]
+    },
+    {
+      "name": "gl_solidarity_dative_che_te",
+      "input": "Non che sei que dicir, pero vinte onte na rúa e deiche o libro novo!",
+      "register_status": "standard",
+      "phrases": [
+        "gl:phr:non_che_sei"
+      ],
+      "constructions": [
+        "solidarity_dative_gl",
+        "enclitic_verb_gl",
+        "contraction_gl",
+        "enclitic_verb_gl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Non",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "non",
+          "pos": "adv",
+          "short_gloss": "not / no (+ proclisis!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "che",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ti",
+          "pos": "pron",
+          "short_gloss": "solidarity dative (mate/you know!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sei",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "saber",
+          "pos": "verb",
+          "short_gloss": "I know (1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / which / what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dicir",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "dicir",
+          "pos": "verb",
+          "short_gloss": "say",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "pero",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "pero",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vinte",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "ver",
+          "pos": "verb",
+          "short_gloss": "I saw you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "onte",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "onte",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "contraction",
+          "short_gloss": "in/on the (f.sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rúa",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "rúa",
+          "pos": "noun",
+          "short_gloss": "street",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 46,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "deiche",
+          "start_utf16": 48,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "dar",
+          "pos": "verb",
+          "short_gloss": "I gave to you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 55,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "o",
+          "pos": "det",
+          "short_gloss": "the (m.sg) / him·it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "libro",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "libro",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "novo",
+          "start_utf16": 63,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "novo",
+          "pos": "noun",
+          "short_gloss": "the young people",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 67,
+          "end_utf16": 68
+        }
+      ]
+    },
+    {
+      "name": "gl_estar_a_prog_subj",
+      "input": "Agora estou a traballar e espero que veñas mañá se puidese ficar.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "estar_a_prog_gl"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Agora",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "agora",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "estou",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "estar",
+          "pos": "aux",
+          "short_gloss": "am (state/loc 1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 12,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "prep",
+          "short_gloss": "to / -ing (estar a)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "traballar",
+          "start_utf16": 14,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "traballar",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "e",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "e",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "espero",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "esperar",
+          "pos": "verb",
+          "short_gloss": "wait",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / which / what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "veñas",
+          "start_utf16": 37,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "vir",
+          "pos": "verb",
+          "short_gloss": "you come (2sg subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mañá",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "mañá",
+          "pos": "adv",
+          "short_gloss": "tomorrow / morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 48,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "conj_sub",
+          "short_gloss": "if / refl. clitic",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "puidese",
+          "start_utf16": 51,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "poder",
+          "pos": "verb",
+          "short_gloss": "could (impf. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ficar",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "ficar",
+          "pos": "verb",
+          "short_gloss": "remain",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "gl_colloquial_chat_url",
+      "input": "Ola, boas! Que tal? Moitas grazas, moi ben, sen problema, que morriña, mecachis https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "gl:phr:moitas_grazas",
+        "gl:phr:sen_problema",
+        "gl:phr:que_tal",
+        "gl:phr:moi_ben"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ola",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ola",
+          "pos": "intj",
+          "short_gloss": "hi / hello!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "boas",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "bo",
+          "pos": "intj",
+          "short_gloss": "hey there! / good (f.pl)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 9,
+          "end_utf16": 10
+        },
+        {
+          "kind": "word",
+          "raw": "Que",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / which / what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tal",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "tal",
+          "pos": "pron",
+          "short_gloss": "such (Que tal?)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "Moitas",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "moito",
+          "pos": "adj",
+          "short_gloss": "much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "grazas",
+          "start_utf16": 27,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "grazas",
+          "pos": "intj",
+          "short_gloss": "thanks / thank you!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "moi",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "moi",
+          "pos": "adv",
+          "short_gloss": "very",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ben",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ben",
+          "pos": "adv",
+          "short_gloss": "well / fine / okay",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 42,
+          "end_utf16": 43
+        },
+        {
+          "kind": "word",
+          "raw": "sen",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "sen",
+          "pos": "prep",
+          "short_gloss": "without",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "problema",
+          "start_utf16": 48,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "problema",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 56,
+          "end_utf16": 57
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 58,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / which / what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "morriña",
+          "start_utf16": 62,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "morriña",
+          "pos": "noun",
+          "short_gloss": "Galician longing / homesickness",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 69,
+          "end_utf16": 70
+        },
+        {
+          "kind": "word",
+          "raw": "mecachis",
+          "start_utf16": 71,
+          "end_utf16": 79,
+          "resolved": true,
+          "lemma": "mecachis",
+          "pos": "intj",
+          "short_gloss": "darn! / goodness!",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 80,
+          "end_utf16": 101
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 102,
+          "end_utf16": 106
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 107,
+          "end_utf16": 109
+        }
+      ]
+    }
+  ]
+}

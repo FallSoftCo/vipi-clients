@@ -1,0 +1,817 @@
+{
+  "schema": "vipi-az-grammar-vectors-v1",
+  "language": "az",
+  "vectors": [
+    {
+      "name": "az_schwa_harmony_six_cases",
+      "input": "Bu gözəl şəhərdə dostumun evi Bakının mərkəzindədir və kitabları məktəbdən aldım.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "genitive_possessive_az",
+        "genitive_possessive_az"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Bu",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "bu",
+          "pos": "det",
+          "short_gloss": "this",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gözəl",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "gözəl",
+          "pos": "adj",
+          "short_gloss": "beautiful",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "şəhərdə",
+          "start_utf16": 9,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "şəhər",
+          "pos": "noun",
+          "short_gloss": "city",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dostumun",
+          "start_utf16": 17,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "dost",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "evi",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ev",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bakının",
+          "start_utf16": 30,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "Bakı",
+          "pos": "propn",
+          "short_gloss": "Baku",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mərkəzindədir",
+          "start_utf16": 38,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "mərkəzi",
+          "pos": "adj",
+          "short_gloss": "central",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "və",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "və",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kitabları",
+          "start_utf16": 55,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "kitab",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "məktəbdən",
+          "start_utf16": 65,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "məktəb",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aldım",
+          "start_utf16": 75,
+          "end_utf16": 80,
+          "resolved": true,
+          "lemma": "almaq",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 80,
+          "end_utf16": 81
+        }
+      ]
+    },
+    {
+      "name": "az_softening_prog_question",
+      "input": "Yağış yağır və mən Bakıda yaşayıram; sən sabah bizimlə gəlirsənmi?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive_ir_az",
+        "progressive_ir_az",
+        "progressive_ir_az",
+        "suffixed_question_mi_az"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Yağış",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "yağış",
+          "pos": "noun",
+          "short_gloss": "rain",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yağır",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "yağmaq",
+          "pos": "verb",
+          "short_gloss": "rain",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "və",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "və",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mən",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "mən",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bakıda",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "Bakı",
+          "pos": "propn",
+          "short_gloss": "Baku",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yaşayıram",
+          "start_utf16": 26,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "yaşamaq",
+          "pos": "verb",
+          "short_gloss": "live",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "sən",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "sən",
+          "pos": "pron",
+          "short_gloss": "you (sg.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sabah",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "sabah",
+          "pos": "adv",
+          "short_gloss": "tomorrow / morning",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bizimlə",
+          "start_utf16": 47,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "biz",
+          "pos": "pron",
+          "short_gloss": "with us",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gəlirsənmi",
+          "start_utf16": 55,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "gəlmək",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 65,
+          "end_utf16": 66
+        }
+      ]
+    },
+    {
+      "name": "az_evidential_mis_ib_vs_di",
+      "input": "Qız dünən yoldaşına məktub yazdı; mən artıq gəlmişəm və qonaq da Bakıya çatıb.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "evidential_perfect_az",
+        "evidential_perfect_az"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Qız",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "qız",
+          "pos": "noun",
+          "short_gloss": "girl",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dünən",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "dünən",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yoldaşına",
+          "start_utf16": 10,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "yoldaş",
+          "pos": "noun",
+          "short_gloss": "comrade",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "məktub",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "məktub",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yazdı",
+          "start_utf16": 27,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "yazmaq",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "mən",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "mən",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "artıq",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "artıq",
+          "pos": "adv",
+          "short_gloss": "already / anymore",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gəlmişəm",
+          "start_utf16": 44,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "gəlmək",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "və",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "və",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "qonaq",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "qonaq",
+          "pos": "noun",
+          "short_gloss": "guest",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "da",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "da",
+          "pos": "part",
+          "short_gloss": "also / too",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Bakıya",
+          "start_utf16": 65,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "Bakı",
+          "pos": "propn",
+          "short_gloss": "Baku",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "çatıb",
+          "start_utf16": 72,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "çatmaq",
+          "pos": "verb",
+          "short_gloss": "reach",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 77,
+          "end_utf16": 78
+        }
+      ]
+    },
+    {
+      "name": "az_neg_mir_deyil_postp",
+      "input": "İşdən sonra dostum ilə sənin üçün çörəyi aldım, amma bu çətin deyil və bilmirəm.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "postposition_az",
+        "postposition_az",
+        "postposition_az",
+        "progressive_ir_az"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "İşdən",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "iş",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sonra",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "sonra",
+          "pos": "prep",
+          "short_gloss": "after",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dostum",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "dost",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ilə",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ilə",
+          "pos": "prep",
+          "short_gloss": "with / by",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sənin",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "sən",
+          "pos": "pron",
+          "short_gloss": "your / of you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "üçün",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "üçün",
+          "pos": "prep",
+          "short_gloss": "for / in order to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "çörəyi",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "çörək",
+          "pos": "noun",
+          "short_gloss": "bread",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aldım",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "almaq",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 46,
+          "end_utf16": 47
+        },
+        {
+          "kind": "word",
+          "raw": "amma",
+          "start_utf16": 48,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "amma",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bu",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "bu",
+          "pos": "det",
+          "short_gloss": "this",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "çətin",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "çətin",
+          "pos": "adj",
+          "short_gloss": "difficult",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "deyil",
+          "start_utf16": 62,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "deyil",
+          "pos": "aux",
+          "short_gloss": "is not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "və",
+          "start_utf16": 68,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "və",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bilmirəm",
+          "start_utf16": 71,
+          "end_utf16": 79,
+          "resolved": true,
+          "lemma": "bilmək",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 79,
+          "end_utf16": 80
+        }
+      ]
+    },
+    {
+      "name": "az_baku_colloquial_chat_url",
+      "input": "Salam, necəsən? Hə, yaxşı, çox sağ ol, problem yoxdur, sağ ol https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "az:phr:problem_yoxdur",
+        "az:phr:cox_sag_ol",
+        "az:phr:necesen",
+        "az:phr:sag_ol"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Salam",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "salam",
+          "pos": "intj",
+          "short_gloss": "hello! / peace!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "necəsən",
+          "start_utf16": 7,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "necə",
+          "pos": "adv",
+          "short_gloss": "how are you? (2sg)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "Hə",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "hə",
+          "pos": "intj",
+          "short_gloss": "yes / yeah (casual)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "yaxşı",
+          "start_utf16": 20,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "yaxşı",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "çox",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "çox",
+          "pos": "adv",
+          "short_gloss": "very / much",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sağ",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "sağ",
+          "pos": "noun",
+          "short_gloss": "right side",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ol",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ol",
+          "pos": "pron",
+          "short_gloss": "obsolete form of o",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "problem",
+          "start_utf16": 39,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "problem",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "yoxdur",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "yox",
+          "pos": "adj",
+          "short_gloss": "there is not",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 53,
+          "end_utf16": 54
+        },
+        {
+          "kind": "word",
+          "raw": "sağ",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "sağ",
+          "pos": "noun",
+          "short_gloss": "right side",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ol",
+          "start_utf16": 59,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "ol",
+          "pos": "pron",
+          "short_gloss": "obsolete form of o",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 62,
+          "end_utf16": 83
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 84,
+          "end_utf16": 88
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 89,
+          "end_utf16": 91
+        }
+      ]
+    }
+  ]
+}

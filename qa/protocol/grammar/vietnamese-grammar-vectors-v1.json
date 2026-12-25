@@ -1,0 +1,923 @@
+{
+  "schema": "vipi-vietnamese-grammar-vectors-v1",
+  "language": "vi",
+  "vectors": [
+    {
+      "name": "vi_compounds_kinship_polite",
+      "input": "Em cảm ơn anh nhiều ạ! Các học sinh đang nói chuyện rất vui vẻ.",
+      "register_status": "polite",
+      "phrases": [
+        "vi:phr:cam_on"
+      ],
+      "constructions": [
+        "kinship_pronoun",
+        "compound_word",
+        "kinship_pronoun",
+        "compound_word",
+        "aspect_particle",
+        "compound_word",
+        "compound_word"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Em",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "em",
+          "pos": "pron",
+          "short_gloss": "I / you (younger sibling/peer)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "cảm ơn",
+          "start_utf16": 3,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "cảm ơn",
+          "pos": "verb",
+          "short_gloss": "alternative form of cá",
+          "reading": "hỏi · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "anh",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "anh",
+          "pos": "pron",
+          "short_gloss": "you / I (older brother/male)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "nhiều",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "nhiều",
+          "pos": "det",
+          "short_gloss": "many",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "ạ",
+          "start_utf16": 20,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ạ",
+          "pos": "part",
+          "short_gloss": "polite respect SFP",
+          "reading": "nặng"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "Các",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "các",
+          "pos": "det",
+          "short_gloss": "plural (all group)",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "học sinh",
+          "start_utf16": 27,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "học sinh",
+          "pos": "noun",
+          "short_gloss": "a student",
+          "reading": "nặng · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "đang",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "đang",
+          "pos": "adv",
+          "short_gloss": "currently ~ing",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "nói chuyện",
+          "start_utf16": 41,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "nói chuyện",
+          "pos": "verb",
+          "short_gloss": "talk",
+          "reading": "sắc · nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "rất",
+          "start_utf16": 52,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "rất",
+          "pos": "adv",
+          "short_gloss": "very (pre-adj)",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "vui vẻ",
+          "start_utf16": 56,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "vui vẻ",
+          "pos": "adj",
+          "short_gloss": "happy",
+          "reading": "ngang · hỏi"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "vi_classifiers_aspect_da_dang_se",
+      "input": "Tôi vừa mua hai quyển sách mới và tối nay sẽ đọc một quyển.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "aspect_particle",
+        "classifier_phrase",
+        "aspect_particle",
+        "aspect_particle"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tôi",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "tôi",
+          "pos": "pron",
+          "short_gloss": "I / me (polite neutral)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "vừa",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "vừa",
+          "pos": "adv",
+          "short_gloss": "just moments ago",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "mua",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "mua",
+          "pos": "verb",
+          "short_gloss": "buy",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "hai",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "hai",
+          "pos": "num",
+          "short_gloss": "two (2)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "quyển",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "quyển",
+          "pos": "classifier",
+          "short_gloss": "bound book",
+          "reading": "hỏi"
+        },
+        {
+          "kind": "word",
+          "raw": "sách",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "sách",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "mới",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "mới",
+          "pos": "adv",
+          "short_gloss": "just now / new",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "và",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "và",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "tối",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "tối",
+          "pos": "adj",
+          "short_gloss": "dark",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "nay",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "nay",
+          "pos": "adj",
+          "short_gloss": "that is today",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "sẽ",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "sẽ",
+          "pos": "adv",
+          "short_gloss": "will (future)",
+          "reading": "ngã"
+        },
+        {
+          "kind": "word",
+          "raw": "đọc",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "đọc",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "một",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "một",
+          "pos": "num",
+          "short_gloss": "one (1)",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "quyển",
+          "start_utf16": 53,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "quyển",
+          "pos": "classifier",
+          "short_gloss": "bound book",
+          "reading": "hỏi"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "vi_passive_bi_vs_duoc_modal",
+      "input": "Hôm qua xe bị hỏng nhưng hôm nay em được cô giáo khen và nói tiếng Việt được.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "compound_word",
+        "passive_adversative_bi",
+        "compound_word",
+        "kinship_pronoun",
+        "passive_benefactive_duoc",
+        "compound_word",
+        "compound_word",
+        "postverbal_modal_duoc"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hôm qua",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "hôm qua",
+          "pos": "noun",
+          "short_gloss": "yesterday",
+          "reading": "ngang · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "xe",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "xe",
+          "pos": "noun",
+          "short_gloss": "wheeled vehicle",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "bị",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "bị",
+          "pos": "aux",
+          "short_gloss": "passive (unwanted)",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "hỏng",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "hỏng",
+          "pos": "adj",
+          "short_gloss": "broken",
+          "reading": "hỏi"
+        },
+        {
+          "kind": "word",
+          "raw": "nhưng",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "nhưng",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "hôm nay",
+          "start_utf16": 25,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "hôm nay",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "ngang · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "em",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "em",
+          "pos": "pron",
+          "short_gloss": "I / you (younger sibling/peer)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "được",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "được",
+          "pos": "aux",
+          "short_gloss": "got to / can / okay",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "cô giáo",
+          "start_utf16": 41,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "cô giáo",
+          "pos": "noun",
+          "short_gloss": "female teacher",
+          "reading": "ngang · sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "khen",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "khen",
+          "pos": "verb",
+          "short_gloss": "praise",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "và",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "và",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "nói",
+          "start_utf16": 57,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "nói",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "tiếng Việt",
+          "start_utf16": 61,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "tiếng việt",
+          "pos": "noun",
+          "short_gloss": "the Vietnamese languag",
+          "reading": "sắc · nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "được",
+          "start_utf16": 72,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "được",
+          "pos": "adv",
+          "short_gloss": "can / able to",
+          "reading": "nặng"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    },
+    {
+      "name": "vi_final_particles_inclusive_we",
+      "input": "Ngày mai chúng ta đi uống cà phê ở Hà Nội nhé, bạn đã ăn tối chưa?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "compound_word",
+        "kinship_pronoun",
+        "compound_word",
+        "compound_word",
+        "kinship_pronoun",
+        "aspect_particle",
+        "compound_word",
+        "clause_final_question"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ngày mai",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "ngày mai",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "huyền · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "chúng ta",
+          "start_utf16": 9,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "chúng ta",
+          "pos": "pron",
+          "short_gloss": "we / us (inclusive!)",
+          "reading": "sắc · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "đi",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "đi",
+          "pos": "verb",
+          "short_gloss": "go / friendly imp. SFP",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "uống",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "uống",
+          "pos": "verb",
+          "short_gloss": "drink",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "cà phê",
+          "start_utf16": 26,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "cà phê",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": "huyền · ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "ở",
+          "start_utf16": 33,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ở",
+          "pos": "prep",
+          "short_gloss": "at / in / live",
+          "reading": "hỏi"
+        },
+        {
+          "kind": "word",
+          "raw": "Hà Nội",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "hà nội",
+          "pos": "propn",
+          "short_gloss": "Hà Nội",
+          "reading": "huyền · nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "nhé",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "nhé",
+          "pos": "part",
+          "short_gloss": "okay? / let’s! (warm)",
+          "reading": "sắc"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 45,
+          "end_utf16": 46
+        },
+        {
+          "kind": "word",
+          "raw": "bạn",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "bạn",
+          "pos": "pron",
+          "short_gloss": "you / friend (peer)",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "đã",
+          "start_utf16": 51,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "đã",
+          "pos": "adv",
+          "short_gloss": "already / past",
+          "reading": "ngã"
+        },
+        {
+          "kind": "word",
+          "raw": "ăn tối",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "ăn tối",
+          "pos": "verb",
+          "short_gloss": "have dinner",
+          "reading": "ngang · sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "chưa",
+          "start_utf16": 61,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "chưa",
+          "pos": "adv",
+          "short_gloss": "not yet / yet?",
+          "reading": "ngang"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 65,
+          "end_utf16": 66
+        }
+      ]
+    },
+    {
+      "name": "vi_diacritic_free_chat_folding",
+      "input": "cam on ban nhieu, khong sao dau",
+      "register_status": "standard",
+      "phrases": [
+        "vi:phr:khong_sao",
+        "vi:phr:cam_on"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "cam",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "cam",
+          "pos": "noun",
+          "short_gloss": "orange",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "on",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "noun",
+          "short_gloss": "on",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "ban",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "ban",
+          "pos": "noun",
+          "short_gloss": "branch of administrati",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "nhieu",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "nhiều",
+          "pos": "det",
+          "short_gloss": "many",
+          "reading": "huyền"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "khong",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "khong",
+          "pos": "noun",
+          "short_gloss": "khong",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "sao",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "sao",
+          "pos": "pron",
+          "short_gloss": "why / how?",
+          "reading": "ngang"
+        },
+        {
+          "kind": "word",
+          "raw": "dau",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "đâu",
+          "pos": "adv",
+          "short_gloss": "where",
+          "reading": "ngang"
+        }
+      ]
+    },
+    {
+      "name": "vi_teencode_chat_url",
+      "input": "mik rảnh ko? làm đc j ntn nhắn vs mik nha https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "postverbal_modal_duoc"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "mik",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "mình",
+          "pos": "pron",
+          "short_gloss": "I / we (friendly)",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "rảnh",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "rảnh",
+          "pos": "adj",
+          "short_gloss": "free",
+          "reading": "hỏi"
+        },
+        {
+          "kind": "word",
+          "raw": "ko",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "không",
+          "pos": "adv",
+          "short_gloss": "not / no / Q?",
+          "reading": "ngang"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 11,
+          "end_utf16": 12
+        },
+        {
+          "kind": "word",
+          "raw": "làm",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "làm",
+          "pos": "verb",
+          "short_gloss": "do / make / work as",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "đc",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "được",
+          "pos": "aux",
+          "short_gloss": "can / okay / got to",
+          "reading": "nặng"
+        },
+        {
+          "kind": "word",
+          "raw": "j",
+          "start_utf16": 20,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "gì",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "ntn",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "như thế nào",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": "ngang · sắc · huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "nhắn",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "nhắn",
+          "pos": "verb",
+          "short_gloss": "send word",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "vs",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "với",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": "sắc"
+        },
+        {
+          "kind": "word",
+          "raw": "mik",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "mình",
+          "pos": "pron",
+          "short_gloss": "I / we (friendly)",
+          "reading": "huyền"
+        },
+        {
+          "kind": "word",
+          "raw": "nha",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "nha",
+          "pos": "part",
+          "short_gloss": "okay? (warm South)",
+          "reading": "ngang"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 42,
+          "end_utf16": 63
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 64,
+          "end_utf16": 68
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 69,
+          "end_utf16": 71
+        }
+      ]
+    }
+  ]
+}

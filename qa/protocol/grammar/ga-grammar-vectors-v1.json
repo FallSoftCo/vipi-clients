@@ -1,0 +1,909 @@
+{
+  "schema": "vipi-ga-grammar-vectors-v1",
+  "language": "ga",
+  "vectors": [
+    {
+      "name": "ga_lenition_seimhiu_recovery",
+      "input": "Chonaic an bhean mo mháthair agus bhris sí an cupán sa bhaile.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "lenition_seimhiu_ga",
+        "lenition_seimhiu_ga",
+        "lenition_seimhiu_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Chonaic",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "feic",
+          "pos": "verb",
+          "short_gloss": "saw (past)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "an",
+          "pos": "det",
+          "short_gloss": "the (sg.) / Q (+urú)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bhean",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "bean",
+          "pos": "noun",
+          "short_gloss": "woman",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mo",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "mo",
+          "pos": "det",
+          "short_gloss": "my (+ séimhiú!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mháthair",
+          "start_utf16": 20,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "máthair",
+          "pos": "noun",
+          "short_gloss": "mother",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agus",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "agus",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bhris",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "bris",
+          "pos": "verb",
+          "short_gloss": "break",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sí",
+          "start_utf16": 40,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "sí",
+          "pos": "pron",
+          "short_gloss": "she / it (subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "an",
+          "pos": "det",
+          "short_gloss": "the (sg.) / Q (+urú)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cupán",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "cupán",
+          "pos": "noun",
+          "short_gloss": "cup",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sa",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in the (i+an, +len.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bhaile",
+          "start_utf16": 55,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "baile",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 61,
+          "end_utf16": 62
+        }
+      ]
+    },
+    {
+      "name": "ga_eclipsis_uru_recovery",
+      "input": "An bhfuil tú i mBaile Átha Cliath lenár gcat i gCorcaigh inniu?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "eclipsis_uru_ga",
+        "eclipsis_uru_ga",
+        "eclipsis_uru_ga",
+        "eclipsis_uru_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "An",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "an",
+          "pos": "part",
+          "short_gloss": "question particle (+urú)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bhfuil",
+          "start_utf16": 3,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "bí",
+          "pos": "verb",
+          "short_gloss": "is/are (dep. urú!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tú",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "tú",
+          "pos": "pron",
+          "short_gloss": "you (sg. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 13,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in (+ urú eclipsis!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mBaile",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "Baile",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Átha",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "áth",
+          "pos": "noun",
+          "short_gloss": "of ford (gen., Átha Cliath)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Cliath",
+          "start_utf16": 27,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "cliath",
+          "pos": "noun",
+          "short_gloss": "of hurdles (Átha Cliath)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lenár",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "prep",
+          "short_gloss": "with our (+urú)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gcat",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "cat",
+          "pos": "noun",
+          "short_gloss": "cat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 45,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in (+ urú eclipsis!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gCorcaigh",
+          "start_utf16": 47,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "Corcaigh",
+          "pos": "propn",
+          "short_gloss": "Cork",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "inniu",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "inniu",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 62,
+          "end_utf16": 63
+        }
+      ]
+    },
+    {
+      "name": "ga_prepositional_pronouns_is_vs_ta",
+      "input": "Is múinteoir í agus is maith liom caife; tá leabhar agam agus tá mé ag obair.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ga:phr:is_maith_liom"
+      ],
+      "constructions": [
+        "copula_is_ga",
+        "copula_is_ga",
+        "prepositional_pronoun_ga",
+        "prepositional_pronoun_ga",
+        "progressive_ag_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Is",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "is",
+          "pos": "aux",
+          "short_gloss": "is / are (copula)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "múinteoir",
+          "start_utf16": 3,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "múinteoir",
+          "pos": "noun",
+          "short_gloss": "teacher",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "í",
+          "start_utf16": 13,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "í",
+          "pos": "pron",
+          "short_gloss": "her / it (obj./cop.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agus",
+          "start_utf16": 15,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "agus",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "is",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "is",
+          "pos": "aux",
+          "short_gloss": "is / are (copula)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "maith",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "maith",
+          "pos": "adj",
+          "short_gloss": "good / well",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "liom",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "prep",
+          "short_gloss": "with me",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "caife",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "caife",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "tá",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "bí",
+          "pos": "verb",
+          "short_gloss": "is / are (substantive)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leabhar",
+          "start_utf16": 44,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "leabhar",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agam",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ag",
+          "pos": "prep",
+          "short_gloss": "at me (I have)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agus",
+          "start_utf16": 57,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "agus",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tá",
+          "start_utf16": 62,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "bí",
+          "pos": "verb",
+          "short_gloss": "is / are (substantive)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mé",
+          "start_utf16": 65,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "mé",
+          "pos": "pron",
+          "short_gloss": "I / me",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ag",
+          "start_utf16": 68,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "ag",
+          "pos": "prep",
+          "short_gloss": "at / -ing (prog.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "obair",
+          "start_utf16": 71,
+          "end_utf16": 76,
+          "resolved": true,
+          "lemma": "obair",
+          "pos": "noun",
+          "short_gloss": "verbal noun of oibri",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 76,
+          "end_utf16": 77
+        }
+      ]
+    },
+    {
+      "name": "ga_optative_vocative_broad_slender",
+      "input": "Dia duit, a chara! Go raibh maith agat agus go n-éirí leat inniu.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ga:phr:go_raibh_maith_agat",
+        "ga:phr:dia_duit"
+      ],
+      "constructions": [
+        "prepositional_pronoun_ga",
+        "lenition_seimhiu_ga",
+        "optative_subjunctive_ga",
+        "prepositional_pronoun_ga",
+        "optative_subjunctive_ga",
+        "eclipsis_uru_ga",
+        "prepositional_pronoun_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dia",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "Dia",
+          "pos": "noun",
+          "short_gloss": "God (Dia duit!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "duit",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "do",
+          "pos": "prep",
+          "short_gloss": "to/for you",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 10,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "part",
+          "short_gloss": "vocative / possessive (+len.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "chara",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "cara",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "Go",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "go",
+          "pos": "part",
+          "short_gloss": "adv. / that (+urú) / may",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "raibh",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "bí",
+          "pos": "verb",
+          "short_gloss": "was / may be (dep./subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "maith",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "maith",
+          "pos": "adj",
+          "short_gloss": "good / well",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agat",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ag",
+          "pos": "prep",
+          "short_gloss": "at you (you have)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "agus",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "agus",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "go",
+          "start_utf16": 44,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "go",
+          "pos": "part",
+          "short_gloss": "adv. / that (+urú) / may",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n-éirí",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "éirí",
+          "pos": "noun",
+          "short_gloss": "verbal noun of éirig",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leat",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "prep",
+          "short_gloss": "with you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "inniu",
+          "start_utf16": 59,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "inniu",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "ga_colloquial_chat_url",
+      "input": "Dia duit! Conas atá tú? Ceart go leor, cad é an craic, slán leat https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ga:phr:ceart_go_leor",
+        "ga:phr:conas_ata_tu",
+        "ga:phr:slan_leat",
+        "ga:phr:dia_duit",
+        "ga:phr:cad_e_an_craic"
+      ],
+      "constructions": [
+        "prepositional_pronoun_ga",
+        "prepositional_pronoun_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dia",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "Dia",
+          "pos": "noun",
+          "short_gloss": "God (Dia duit!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "duit",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "do",
+          "pos": "prep",
+          "short_gloss": "to/for you",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "Conas",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "conas",
+          "pos": "adv",
+          "short_gloss": "how",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "atá",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "bí",
+          "pos": "verb",
+          "short_gloss": "that is / who is (rel.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tú",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "tú",
+          "pos": "pron",
+          "short_gloss": "you (sg. subj.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "Ceart",
+          "start_utf16": 24,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ceart",
+          "pos": "adj",
+          "short_gloss": "right / correct / okay",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "go",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "go",
+          "pos": "part",
+          "short_gloss": "adv. / that (+urú) / may",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leor",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "leor",
+          "pos": "adv",
+          "short_gloss": "enough (go leor)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "cad",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "cad",
+          "pos": "pron",
+          "short_gloss": "what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "é",
+          "start_utf16": 43,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "é",
+          "pos": "pron",
+          "short_gloss": "him / it (obj./cop.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "an",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "an",
+          "pos": "det",
+          "short_gloss": "the (sg.) / Q (+urú)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "craic",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "craic",
+          "pos": "noun",
+          "short_gloss": "fun / banter / news",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 53,
+          "end_utf16": 54
+        },
+        {
+          "kind": "word",
+          "raw": "slán",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "slán",
+          "pos": "intj",
+          "short_gloss": "goodbye / safe / healthy",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leat",
+          "start_utf16": 60,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "prep",
+          "short_gloss": "with you",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 65,
+          "end_utf16": 86
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 87,
+          "end_utf16": 91
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 92,
+          "end_utf16": 94
+        }
+      ]
+    }
+  ]
+}
