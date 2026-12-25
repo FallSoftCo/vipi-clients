@@ -62,9 +62,62 @@ def fit_dastar_turban(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_cat_eye_glasses(s: SpeciesSpec) -> SpeciesFit:
+    """#23 Cat-Eye Glasses — sculpted burgundy acetate EVENODD frames, tinted lenses & gold corner rivets."""
+    cx = 128.0
+    ey = s.eye_y
+    edx = s.eye_dx
+    rw = max(12.2, min(15.2, 13.0 * s.eye_scale))
+    rh = max(10.0, min(12.8, 10.6 * s.eye_scale))
+    hi, mid, lo = "#A64A64", "#742942", "#4B172B"
+    gold = "#F2CA74"
+
+    def eye_frame(side: int) -> tuple[str, str, str, tuple[float, float]]:
+        ex = cx + side * edx
+        # Outer swooping cat-eye brow horn -> lower cheek arc
+        o_x0, o_x1 = ex - side * (rw - 0.5), ex + side * (rw + 6.6)
+        o_xm = ex + side * 1.5
+        outer = (
+            f"{move(o_x0, ey - 1.5)} "
+            f"{cubic(ex - side * rw * 0.4, ey - rh - 1.6, ex + side * rw * 0.65, ey - rh - 1.8, o_x1, ey - rh * 0.90)} "
+            f"{cubic(ex + side * (rw + 3.4), ey + 1.8, ex + side * rw * 0.9, ey + rh + 1.8, o_xm, ey + rh + 1.4)} "
+            f"{cubic(ex - side * rw * 0.85, ey + rh + 1.4, o_x0, ey + 4.5, o_x0, ey - 1.5)} Z"
+        )
+        i_x0, i_x1 = ex - side * (rw - 3.2), ex + side * (rw - 1.2)
+        inner = (
+            f"{move(i_x0, ey - 0.5)} "
+            f"{cubic(ex - side * rw * 0.35, ey - rh + 2.6, ex + side * rw * 0.65, ey - rh + 1.8, i_x1, ey - rh * 0.35)} "
+            f"{cubic(ex + side * (rw - 1.8), ey + 3.0, ex + side * rw * 0.75, ey + rh - 1.8, ex, ey + rh - 1.8)} "
+            f"{cubic(ex - side * rw * 0.72, ey + rh - 1.8, i_x0, ey + 4.0, i_x0, ey - 0.5)} Z"
+        )
+        glint = f"{move(ex - 5.5, ey + 1.5)} {line(ex - 1.5, ey - 5.8)} {line(ex + 1.4, ey - 5.8)} {line(ex - 2.6, ey + 1.5)} Z"
+        rivet = (ex + side * (rw + 2.0), ey - rh * 0.62)
+        return outer + " " + inner, inner, glint, rivet
+
+    fl, il, gl, rl = eye_frame(-1)
+    fr, ir, gr, rr = eye_frame(1)
+    b_top = ey - (3.8 if s.species_id == "tree_frog" else 5.2)
+    bx0, bx1 = cx - edx + rw - 1.5, cx + edx - rw + 1.5
+    bridge_d = (
+        f"{move(bx0, ey - 1.6)} {quad(cx, b_top, bx1, ey - 1.6)} "
+        f"{line(bx1, ey + 1.0)} {quad(cx, b_top + 2.8, bx0, ey + 1.0)} Z"
+    )
+    return SpeciesFit(paths=[
+        Prim(d=il, fill="#EAF2F8", opacity=0.22),
+        Prim(d=ir, fill="#EAF2F8", opacity=0.22),
+        Prim(d=gl, fill="#FFFFFF", opacity=0.45),
+        Prim(d=gr, fill="#FFFFFF", opacity=0.45),
+        Prim(d=bridge_d, grad=lin_grad(bx0, b_top, bx1, ey + 2, hi, lo)),
+        Prim(d=fl, fill_rule="evenodd", grad=lin_grad(cx - edx - rw, ey - rh, cx - edx + rw, ey + rh, hi, mid, lo)),
+        Prim(d=fr, fill_rule="evenodd", grad=lin_grad(cx + edx - rw, ey - rh, cx + edx + rw, ey + rh, hi, mid, lo)),
+        Prim(d=f"{ellipse_d(rl[0], rl[1], 1.5, 1.5)} {ellipse_d(rr[0], rr[1], 1.5, 1.5)}", fill=gold),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
+        ("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), 130, "urban", fit_cat_eye_glasses),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:

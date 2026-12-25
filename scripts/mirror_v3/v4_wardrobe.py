@@ -32,11 +32,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- CULTURAL & PROPS (Wave 4 #22..#28) ---
     parts.extend(build_wave4_props())
-    parts.append(PartDef("cat_eye_glasses", "Cat-Eye Glasses", "glasses", "glasses", (128, 114), [
-        Prim(d=f"{move(92, 110)} {quad(108, 102, 122, 114)} {quad(108, 128, 94, 118)} Z", stroke="#873852", sw=2.4),
-        Prim(d=f"{move(164, 110)} {quad(148, 102, 134, 114)} {quad(148, 128, 162, 118)} Z", stroke="#873852", sw=2.4),
-        Prim(d=f"{move(122, 114)} {quad(128, 110, 134, 114)}", stroke="#873852", sw=2.2),
-    ], base_z=130, biome="urban"))
     parts.append(PartDef("acoustic_guitar", "Acoustic Guitar", "prop_hand", "torso", (156, 224), [
         Prim(d=f"{move(146, 174)} {line(180, 214)}", stroke="#57392E", sw=5.5),
         Prim(d=tilted_ellipse_d(172, 222, 16, 22, -26), grad=lin_grad(158, 202, 188, 242, "#DF9B56", "#B36A34")),
