@@ -70,6 +70,24 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "val effectiveZ = candidate.effectiveZ(fit?.zOffset)",
         "val effectiveZ = candidate.effectiveZ(null)",
     ),
+    (
+        "M11_ignore_view_angle_parts",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "val baseSlots = angleParts ?: species.defaultParts",
+        "val baseSlots = species.defaultParts",
+    ),
+    (
+        "M12_break_angle_fallback_flag",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "val usedAngleFallback = effAngle != MirrorViewAngle.FRONT && angleParts == null",
+        "val usedAngleFallback = false",
+    ),
+    (
+        "M13_disable_mirror_horizontal",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "val mirrorHorizontal = !usedAngleFallback && viewAngle.isMirroredHorizontal",
+        "val mirrorHorizontal = false",
+    ),
 ]
 
 

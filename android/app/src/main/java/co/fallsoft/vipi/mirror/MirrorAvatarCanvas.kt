@@ -353,6 +353,7 @@ data class MirrorAvatarStageOptions(
     val facingLeft: Boolean = false,
     val borderless: Boolean = false,
     val framing: MirrorFraming = MirrorFraming.PORTRAIT,
+    val viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
 )
 
 /**
@@ -449,6 +450,7 @@ fun MirrorAvatarCanvas(
                     elapsedMs,
                     effectiveReduceMotion,
                     stageOptions.framing,
+                    stageOptions.viewAngle,
                 ) {
                     MirrorLayerGraph.compileScene(
                         identity = activeIdentity,
@@ -458,6 +460,7 @@ fun MirrorAvatarCanvas(
                         timeMs = elapsedMs,
                         reduceMotion = effectiveReduceMotion,
                         framing = stageOptions.framing,
+                        viewAngle = stageOptions.viewAngle,
                     )
                 }
             Box(modifier = a11yMod, contentAlignment = Alignment.BottomEnd) {
@@ -558,6 +561,7 @@ internal fun MirrorCompiledSceneCanvas(
         val crop = scene.portraitCrop
         val isFullBody = scene.framing == MirrorFraming.FULL_BODY
 
+        val flipHorizontal = facingLeft != scene.mirrorHorizontal
         if (isFullBody) {
             val vbW = scene.viewBoxWidth.toFloat().coerceAtLeast(1f)
             val vbH = scene.viewBoxHeight.toFloat().coerceAtLeast(1f)
@@ -567,7 +571,7 @@ internal fun MirrorCompiledSceneCanvas(
             withTransform({
                 translate(left = offsetX, top = offsetY)
                 scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero)
-                if (facingLeft) {
+                if (flipHorizontal) {
                     scale(scaleX = -1f, scaleY = 1f, pivot = Offset(vbW * 0.5f, vbH * 0.5f))
                 }
             }) {
@@ -588,7 +592,7 @@ internal fun MirrorCompiledSceneCanvas(
             translate(left = offsetX, top = offsetY)
             scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero)
             if (!borderless) clipPath(outerClipPath)
-            if (facingLeft) {
+            if (flipHorizontal) {
                 scale(
                     scaleX = -1f,
                     scaleY = 1f,

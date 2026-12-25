@@ -17,9 +17,9 @@ public enum MirrorPolicy: Sendable {
   public static let opticalCenterY: Double = 128.0
   public static let safePortraitRadius: Double = 104.0
   public static let outerMaskRadius: Double = 120.0
-  public static let maxStarterV3GzipBytes: Int = 153_600
+  public static let maxStarterV3GzipBytes: Int = 163_840
   public static let corePackV3Sha256: String =
-    "e8d2703ffcbff056f22843feb904f306fa6fb55adc884f282026c6ffdb6f78e6"
+    "65791853b3bf33f58cf571029e01aea4cd78cd9e556a273110b51e69d85067ae"
 
   public static let minCoordinate: Double = -512.0
   public static let maxCoordinate: Double = 768.0
@@ -443,6 +443,28 @@ public enum MirrorFraming: String, Codable, Sendable, CaseIterable {
   case fullBody = "full_body"
 
   public static func fromWireName(_ raw: String) -> MirrorFraming? {
+    Self(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+  }
+}
+
+/// First-class camera perspective for Mirror v3.1 multi-angle scenes so head, torso, clothing,
+/// and shoes share one coherent camera direction.
+public enum MirrorViewAngle: String, Codable, Sendable, CaseIterable {
+  case front
+  case threeQuarterRight = "three_quarter_right"
+  case threeQuarterLeft = "three_quarter_left"
+  case profileRight = "profile_right"
+  case back
+
+  public var isMirroredHorizontal: Bool {
+    self == .threeQuarterLeft
+  }
+
+  public func effectiveAngle() -> MirrorViewAngle {
+    self == .threeQuarterLeft ? .threeQuarterRight : self
+  }
+
+  public static func fromWireName(_ raw: String) -> MirrorViewAngle? {
     Self(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
   }
 }
@@ -1053,6 +1075,10 @@ public struct MirrorCompiledScene: Equatable, Sendable {
   public let viewBoxHeight: Double
   public let portraitCrop: MirrorPortraitCrop?
   public let appliedSpeciesFitSlots: [String: String]
+  public let viewAngle: MirrorViewAngle
+  public let resolvedViewAngle: MirrorViewAngle
+  public let mirrorHorizontal: Bool
+  public let usedAngleFallback: Bool
 
   public init(
     valid: Bool,
@@ -1069,7 +1095,11 @@ public struct MirrorCompiledScene: Equatable, Sendable {
     viewBoxWidth: Double = MirrorPolicy.viewboxSize,
     viewBoxHeight: Double = MirrorPolicy.viewboxSize,
     portraitCrop: MirrorPortraitCrop? = nil,
-    appliedSpeciesFitSlots: [String: String] = [:]
+    appliedSpeciesFitSlots: [String: String] = [:],
+    viewAngle: MirrorViewAngle = .front,
+    resolvedViewAngle: MirrorViewAngle = .front,
+    mirrorHorizontal: Bool = false,
+    usedAngleFallback: Bool = false
   ) {
     self.valid = valid
     self.errorReason = errorReason
@@ -1086,6 +1116,10 @@ public struct MirrorCompiledScene: Equatable, Sendable {
     self.viewBoxHeight = viewBoxHeight
     self.portraitCrop = portraitCrop
     self.appliedSpeciesFitSlots = appliedSpeciesFitSlots
+    self.viewAngle = viewAngle
+    self.resolvedViewAngle = resolvedViewAngle
+    self.mirrorHorizontal = mirrorHorizontal
+    self.usedAngleFallback = usedAngleFallback
   }
 }
 
@@ -1098,6 +1132,7 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
   public let fullBody: Bool
   public let portraitCrop: MirrorPortraitCrop?
   public let bonePivots: [String: MirrorPoint]
+  public let defaultPartsByAngle: [String: [String: String]]
 
   public init(
     speciesId: String,
@@ -1107,7 +1142,8 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
     speciesClass: String = "mammal",
     fullBody: Bool = false,
     portraitCrop: MirrorPortraitCrop? = nil,
-    bonePivots: [String: MirrorPoint] = [:]
+    bonePivots: [String: MirrorPoint] = [:],
+    defaultPartsByAngle: [String: [String: String]] = [:]
   ) {
     self.speciesId = speciesId
     self.displayName = displayName
@@ -1117,6 +1153,7 @@ public struct MirrorSpeciesProfile: Equatable, Sendable {
     self.fullBody = fullBody
     self.portraitCrop = portraitCrop
     self.bonePivots = bonePivots
+    self.defaultPartsByAngle = defaultPartsByAngle
   }
 }
 

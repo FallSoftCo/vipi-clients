@@ -139,6 +139,12 @@ public enum MirrorV3CatalogCodec: Sendable {
           if let pt = decodePt(bv) { pivots[bk] = pt }
         }
       }
+      var byAngle: [String: [String: String]] = [:]
+      if let rawAngles = m["defaultPartsByAngle"] as? [String: Any] {
+        for (ang, rawMap) in rawAngles {
+          if let map = rawMap as? [String: String] { byAngle[ang] = map }
+        }
+      }
       out[sid] = MirrorSpeciesProfile(
         speciesId: sid,
         displayName: displayName,
@@ -147,7 +153,8 @@ public enum MirrorV3CatalogCodec: Sendable {
         speciesClass: (m["speciesClass"] as? String) ?? "mammal",
         fullBody: (m["fullBody"] as? Bool) ?? false,
         portraitCrop: crop,
-        bonePivots: pivots
+        bonePivots: pivots,
+        defaultPartsByAngle: byAngle
       )
     }
     return out

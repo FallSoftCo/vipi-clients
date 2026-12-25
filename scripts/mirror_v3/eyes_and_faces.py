@@ -35,9 +35,8 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             d=f"{move(cx - rx - 2.2, cy - 2.0)} {quad(cx, cy - ry - 1.5, cx + rx + 2.2, cy - 1.6)}",
             stroke=INK_LIGHT, sw=2.6,
         ))
-        # Gentle bottom highlight + single warm catchlight
-        out.append(Prim(d=ellipse_d(cx - 2.3 * s, cy - 1.3 * s, 1.8 * s, 1.5 * s), fill=CREAM_HI, opacity=0.92))
-        out.append(Prim(d=ellipse_d(cx + 2.1 * s, cy + 1.4 * s, 0.9 * s, 0.8 * s), fill=CREAM_HI, opacity=0.65))
+        # Calm editorial single light speck (zero twin-bubble anime sparkles!)
+        out.append(Prim(d=ellipse_d(cx - 2.0 * s, cy - 1.2 * s, 1.5 * s, 1.3 * s), fill=CREAM_HI, opacity=0.82))
         return out
 
     if st == "owl_disc":
@@ -58,9 +57,8 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             d=f"{move(cx - r * 0.62, cy + r * 0.35)} {quad(cx, cy + r * 0.82, cx + r * 0.62, cy + r * 0.35)}",
             stroke="#FCE5A2", sw=1.8, opacity=0.72,
         ))
-        # Double catchlight
-        out.append(Prim(d=tilted_ellipse_d(cx - 3.6 * s, cy - 3.8 * s, 3.0 * s, 2.3 * s, -22), fill=CREAM_HI))
-        out.append(Prim(d=ellipse_d(cx + 3.2 * s, cy + 2.8 * s, 1.4 * s, 1.4 * s), fill=CREAM_HI, opacity=0.88))
+        # Single refined editorial light speck
+        out.append(Prim(d=ellipse_d(cx - 3.0 * s, cy - 3.0 * s, 2.2 * s, 1.9 * s), fill=CREAM_HI, opacity=0.86))
         return out
 
     if st == "frog_perched":
@@ -72,8 +70,7 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             stroke=INK_LIGHT, sw=2.1,
         ))
         out.append(Prim(d=ellipse_d(cx, cy + 0.5, 5.4 * s, 5.6 * s), fill="#2B1C25"))
-        out.append(Prim(d=tilted_ellipse_d(cx - 2.3 * s, cy - 2.4 * s, 2.4 * s, 1.9 * s, -24), fill=CREAM_HI))
-        out.append(Prim(d=ellipse_d(cx + 2.2 * s, cy + 2.2 * s, 1.1 * s, 1.1 * s), fill=CREAM_HI, opacity=0.82))
+        out.append(Prim(d=ellipse_d(cx - 1.9 * s, cy - 2.0 * s, 1.8 * s, 1.6 * s), fill=CREAM_HI, opacity=0.84))
         return out
 
     if st == "cat_bright":
@@ -90,9 +87,8 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             d=f"{move(cx - side * (rx * 0.95), cy - 1.5)} {quad(cx, cy - ry - 1.5, cx + side * (rx * 1.18), cy - 5.2)}",
             stroke=INK_LIGHT, sw=2.7,
         ))
-        # Double catchlights
-        out.append(Prim(d=tilted_ellipse_d(cx - 2.5 * s, cy - 2.6 * s, 2.3 * s, 1.8 * s, -22), fill=CREAM_HI))
-        out.append(Prim(d=ellipse_d(cx + 2.3 * s, cy + 2.6 * s, 1.1 * s, 1.1 * s), fill=CREAM_HI, opacity=0.88))
+        # Single refined editorial speck
+        out.append(Prim(d=ellipse_d(cx - 2.0 * s, cy - 2.2 * s, 1.8 * s, 1.6 * s), fill=CREAM_HI, opacity=0.86))
         return out
 
     if st == "avian_sharp":
@@ -105,8 +101,7 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             grad=rad_grad(cx - 1.5, cy - 2, r, (0.0, "#4E3E52", 1.0), (0.65, "#241925", 1.0), (1.0, "#1A121C", 1.0)),
             stroke=INK_LIGHT, sw=1.7,
         ))
-        out.append(Prim(d=tilted_ellipse_d(cx - 2.2 * s, cy - 2.2 * s, 2.1 * s, 1.7 * s, -20), fill=CREAM_HI))
-        out.append(Prim(d=ellipse_d(cx + 2.0 * s, cy + 2.0 * s, 0.95 * s, 0.95 * s), fill=CREAM_HI, opacity=0.80))
+        out.append(Prim(d=ellipse_d(cx - 1.8 * s, cy - 1.8 * s, 1.6 * s, 1.4 * s), fill=CREAM_HI, opacity=0.84))
         return out
 
     if st == "almond_warm":
@@ -128,9 +123,8 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
             d=f"{move(cx - rx - 0.8, cy - 1.2)} {quad(cx, cy - ry - 2.0, cx + rx + side * 1.8, cy - 2.6)}",
             stroke=INK_LIGHT, sw=2.6,
         ))
-        # Catchlights
-        out.append(Prim(d=tilted_ellipse_d(cx - 2.2 * s, cy - 2.5 * s, 2.3 * s, 1.8 * s, -22), fill=CREAM_HI))
-        out.append(Prim(d=ellipse_d(cx + 2.2 * s, cy + 2.3 * s, 1.05 * s, 1.05 * s), fill=CREAM_HI, opacity=0.86))
+        # Single calm painterly catchlight
+        out.append(Prim(d=ellipse_d(cx - 1.9 * s, cy - 2.1 * s, 1.8 * s, 1.5 * s), fill=CREAM_HI, opacity=0.84))
         return out
 
     # Default: dewy_round (Rabbit, Bear, Red Panda, Otter, Hedgehog, Tanuki, Koala, Fennec)
@@ -147,8 +141,7 @@ def _single_eye(spec: SpeciesSpec, cx: float, cy: float, side: int) -> list[Prim
         d=f"{move(cx - rx - 0.6, cy - 1.2)} {quad(cx, cy - ry - 1.3, cx + rx + side * 1.2, cy - 1.6)}",
         stroke=INK_LIGHT, sw=2.1,
     ))
-    out.append(Prim(d=tilted_ellipse_d(cx - 2.3 * s, cy - 2.6 * s, 2.4 * s, 1.9 * s, -22), fill=CREAM_HI))
-    out.append(Prim(d=ellipse_d(cx + 2.2 * s, cy + 2.3 * s, 1.1 * s, 1.1 * s), fill=CREAM_HI, opacity=0.82))
+    out.append(Prim(d=ellipse_d(cx - 1.9 * s, cy - 2.1 * s, 1.8 * s, 1.5 * s), fill=CREAM_HI, opacity=0.84))
     return out
 
 
@@ -270,13 +263,12 @@ def build_muzzle_and_mouth_parts() -> list[PartDef]:
                 stroke="#F29B4B", sw=2.1,
             ))
         elif s.species_id == "raven":
-            # Sharp corvid editorial beak
+            # Crisp slate-highlighted corvid beak so it reads vividly on dark plumage!
             prims.append(Prim(
-                d=f"{move(128, ny - 7.5)} {cubic(139, ny - 3.0, 141, ny + 3.0, 128, ny + 13.5)} {cubic(115, ny + 3.0, 117, ny - 3.0, 128, ny - 7.5)} Z",
-                grad=lin_grad(121, ny - 6, 136, ny + 12, "#59546E", "#2B2738"),
-                stroke=INK_LIGHT, sw=2.0,
+                d=f"{move(128, ny - 7.5)} {cubic(139, ny - 3.0, 141, ny + 3.0, 128, ny + 14.0)} {cubic(115, ny + 3.0, 117, ny - 3.0, 128, ny - 7.5)} Z",
+                grad=lin_grad(121, ny - 6, 136, ny + 12, "#8782A6", "#585370", "#383449"),
             ))
-            prims.append(Prim(d=f"{move(128, ny - 5.5)} {line(128, ny + 9.5)}", stroke="#837D9C", sw=1.1, opacity=0.52))
+            prims.append(Prim(d=f"{move(128, ny - 5.5)} {line(128, ny + 10.0)}", stroke="#C4C0DA", sw=1.5, opacity=0.72))
         elif s.species_id == "capybara":
             # Iconic broad rectangular-oval soft snout!
             prims.append(Prim(

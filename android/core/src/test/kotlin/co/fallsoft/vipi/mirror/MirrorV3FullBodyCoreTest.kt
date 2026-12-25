@@ -310,9 +310,70 @@ class MirrorV3FullBodyCoreTest {
                 activeClips = listOf(MirrorActiveClipInstance(clipId = "walking_stroll")),
                 timeMs = 500L,
                 framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
             )
         assertTrue(walkScene.valid)
+        assertEquals(MirrorViewAngle.THREE_QUARTER_RIGHT, walkScene.resolvedViewAngle)
+        assertFalse(walkScene.mirrorHorizontal)
         assertTrue(walkScene.layers.any { it.partId == "pose_stride_2" })
         assertFalse(walkScene.layers.any { it.slot == "shoes" || it.slot == "bottoms" })
+
+        // Celebrate pose must swap in front-facing pose_celebrate_legs!
+        val celebrateScene =
+            MirrorLayerGraph.compileScene(
+                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_panda"),
+                catalog = cat,
+                activeClips = listOf(MirrorActiveClipInstance(clipId = "celebrate")),
+                timeMs = 260L,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertTrue(celebrateScene.valid)
+        assertTrue(celebrateScene.layers.any { it.partId == "pose_celebrate_legs" })
+        assertFalse(celebrateScene.layers.any { it.slot == "shoes" || it.slot == "bottoms" })
+    }
+
+    @Test
+    fun viewAngleTurnaroundMirrorAndFallbackMatchVectors() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        val cases = vectors.arr("view_angle_cases")
+        assertTrue(cases.size >= 8)
+        for (raw in cases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val sid = c.str("species_id")
+            val angle =
+                requireNotNull(MirrorViewAngle.fromWireName(c.str("view_angle"))) {
+                    "Unknown viewAngle in $name"
+                }
+            val expectedResolved =
+                requireNotNull(MirrorViewAngle.fromWireName(c.str("expected_resolved_angle")))
+            val expectedMirror = c.entries["expected_mirror_horizontal"]?.asBoolOrNull() ?: false
+            val expectedFallback = c.entries["expected_used_fallback"]?.asBoolOrNull() ?: false
+            val scene =
+                MirrorLayerGraph.compileScene(
+                    identity = MirrorIdentityDescriptor(revision = 1L, speciesId = sid),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = angle,
+                )
+            assertTrue("valid '$name': ${scene.errorReason}", scene.valid)
+            assertEquals("angle '$name'", angle, scene.viewAngle)
+            assertEquals("resolved '$name'", expectedResolved, scene.resolvedViewAngle)
+            assertEquals("mirror '$name'", expectedMirror, scene.mirrorHorizontal)
+            assertEquals("fallback '$name'", expectedFallback, scene.usedAngleFallback)
+            assertEquals(
+                "head '$name'",
+                c.str("expected_head_part_id"),
+                scene.layers.first { it.slot == "head" }.partId,
+            )
+            val expBottoms = c.entries["expected_bottoms_part_id"]?.asStringOrNull()
+            if (expBottoms != null) {
+                assertEquals(
+                    "bottoms '$name'",
+                    expBottoms,
+                    scene.layers.first { it.slot == "bottoms" }.partId,
+                )
+            }
+        }
     }
 }

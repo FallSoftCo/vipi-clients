@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tapered_limb_d, tilted_ellipse_d
-from .pose_frames import draw_shoe_3q_right
+from .pose_frames import draw_shoe_front
 from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, rad_grad, soft_shadow
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
@@ -121,7 +121,7 @@ def _fit_glasses(s: SpeciesSpec) -> SpeciesFit:
     rx = 128.0 + s.eye_dx
     ey = s.eye_y
     r = max(11.5, min(16.0, 12.6 * s.eye_scale))
-    glass_col = "#9B7B4D" if s.species_id in ("raven", "tuxedo_cat") else "#4A3238"
+    glass_col = "#C8A05E" if s.species_id in ("raven", "tuxedo_cat") else "#4A3238"
     if s.species_id == "tree_frog":
         r = 12.2
         return SpeciesFit(paths=[
@@ -401,27 +401,25 @@ def _fit_jeans(s: SpeciesSpec) -> SpeciesFit:
 def _fit_sneakers(s: SpeciesSpec) -> SpeciesFit:
     if s.species_id in ("emperor_penguin", "tree_frog"):
         return SpeciesFit(hidden=True)
-    # Unified 3/4 RIGHT studio sneakers: back foot slightly higher & recessed, front foot foreground!
+    # True FRONT-VIEW sneakers matching the front-facing head, torso, and stance!
     prims: list[Prim] = []
-    prims.extend(draw_shoe_3q_right(
-        cx=128.0 - s.leg_dx + 0.5,
-        sole_y=314.5,
-        rx=s.foot_rx + 1.5,
-        h=12.5,
-        pitch_deg=0.0,
+    prims.extend(draw_shoe_front(
+        cx=128.0 - s.leg_dx - 1.5,
+        sole_y=318.0,
+        rx=s.foot_rx * 0.88,
+        h=13.5,
         upper_role="accent_primary",
         bone_id="foot_l",
-        scale=0.95,
+        tilt_deg=0.0,
     ))
-    prims.extend(draw_shoe_3q_right(
-        cx=128.0 + s.leg_dx + 3.5,
+    prims.extend(draw_shoe_front(
+        cx=128.0 + s.leg_dx + 1.5,
         sole_y=318.0,
-        rx=s.foot_rx + 1.8,
-        h=13.0,
-        pitch_deg=0.0,
+        rx=s.foot_rx * 0.88,
+        h=13.5,
         upper_role="accent_primary",
         bone_id="foot_r",
-        scale=1.0,
+        tilt_deg=0.0,
     ))
     return SpeciesFit(paths=prims)
 

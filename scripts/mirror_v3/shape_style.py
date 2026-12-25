@@ -2,9 +2,25 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .schema import INK_LIGHT, shift_hex
+
+_NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_GRADIENT_LIFT_SLOTS = frozenset({
+    "head", "torso", "outfit_base", "outfit_outer", "scarf", "headwear",
+    "bottoms", "ears_front", "tail", "arm_l", "arm_r", "hand_l", "hand_r",
+})
+
+
+def _path_bbox(d: str) -> tuple[float, float, float, float] | None:
+    nums = [float(x) for x in _NUM_RE.findall(d)]
+    if len(nums) < 4:
+        return None
+    xs = nums[0::2]
+    ys = nums[1::2]
+    return min(xs), min(ys), max(xs), max(ys)
 
 # Slots where heavy outlines are stripped completely in favor of crisp tonal value planes & shadows!
 LINELESS_SLOTS = frozenset({
@@ -41,18 +57,43 @@ BACK_PLANE_SLOTS = frozenset({"leg_l", "foot_l", "arm_l", "hand_l", "ears_back"}
 
 
 def _dim_paint(ref: str, shift: float) -> str:
-    if ref.startswith("#") and len(ref) == 7:
-        return shift_hex(ref, shift)
     if ":" in ref:
         base, suf = ref.split(":", 1)
         if suf.startswith(("+", "-")):
             try:
                 cur = float(suf)
+                if base.startswith("#") and len(base) == 7:
+                    return shift_hex(base, max(-0.75, min(0.75, cur + shift)))
                 nxt = max(-0.75, min(0.75, cur + shift))
                 return f"{base}:{nxt:+.2f}".rstrip("0").rstrip(".") if abs(nxt) > 0.01 else base
             except ValueError:
                 pass
+    if ref.startswith("#") and len(ref) == 7:
+        return shift_hex(ref, shift)
     return f"{ref}:{shift:+.2f}"
+
+
+def _sanitize_paint(ref: str) -> str:
+    """Fold any chained `:a:b` shifts on either `#RRGGBB` or role names into a valid single token."""
+    if ":" not in ref:
+        return ref
+    parts = ref.split(":")
+    base = parts[0]
+    total = 0.0
+    for suf in parts[1:]:
+        if suf.startswith(("+", "-")):
+            try:
+                total += float(suf)
+            except ValueError:
+                return ref
+        else:
+            return ref
+    total = max(-0.75, min(0.75, total))
+    if base.startswith("#") and len(base) == 7:
+        return shift_hex(base, total)
+    if abs(total) <= 0.01:
+        return base
+    return f"{base}:{total:+.2f}".rstrip("0").rstrip(".")
 
 
 def _convert_prim(prim: dict[str, Any], slot: str, is_back: bool) -> dict[str, Any]:
@@ -125,6 +166,42 @@ def _convert_prim(prim: dict[str, Any], slot: str, is_back: bool) -> dict[str, A
                 for s in g["stops"]
             ]
             out["fillGradient"] = g
+
+    # 5. Subtle Duolingo-grade sculptural directional gradient on major flat-filled forms!
+    if (
+        slot in _GRADIENT_LIFT_SLOTS
+        and out.get("fillRole")
+        and not out.get("fillGradient")
+        and float(out.get("opacity", 1.0)) >= 0.90
+        and out["fillRole"] not in ("#FFFFFF", "#FFFBF4", "#FFFBF5", "#FFFBF3", "#FFF8EE")
+    ):
+        bb = _path_bbox(out["d"])
+        if bb is not None:
+            x0, y0, x1, y1 = bb
+            if (x1 - x0) * (y1 - y0) >= 1200.0:
+                base = out.pop("fillRole")
+                out["fillGradient"] = {
+                    "kind": "linear",
+                    "x0": round(x0, 1),
+                    "y0": round(y0, 1),
+                    "x1": round(x1, 1),
+                    "y1": round(y1, 1),
+                    "stops": [
+                        {"o": 0.0, "c": _dim_paint(base, 0.12)},
+                        {"o": 0.54, "c": _sanitize_paint(base)},
+                        {"o": 1.0, "c": _dim_paint(base, -0.12)},
+                    ],
+                }
+
+    # 6. Guarantee zero malformed `#RRGGBB:+/-0.xx` paint tokens anywhere in output!
+    if out.get("fillRole"):
+        out["fillRole"] = _sanitize_paint(out["fillRole"])
+    if out.get("strokeRole"):
+        out["strokeRole"] = _sanitize_paint(out["strokeRole"])
+    if out.get("fillGradient"):
+        g = dict(out["fillGradient"])
+        g["stops"] = [{**s, "c": _sanitize_paint(s["c"])} for s in g["stops"]]
+        out["fillGradient"] = g
 
     return out
 

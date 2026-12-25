@@ -182,21 +182,28 @@ def build_all_clips() -> list[dict[str, Any]]:
             [_slot_track("eyeState", [(0, "eyes_dreamy")])],
             static_hero_ms=1200,
         ),
-        # 8. Celebrate jump!
+        # 8. Celebrate jump! — FRONT-view joyful jump with pre-baked front-facing legs & shoes!
         _clip(
             "celebrate",
             900,
             [
                 _track("hips", "ty", [_kf(0, 2.0), _kf(260, -14.0, "springSoft"), _kf(560, 1.5), _kf(900, 2.0)]),
-                _track("hips", "scaleY", [_kf(0, 0.94), _kf(260, 1.05, "springSoft"), _kf(560, 0.96), _kf(900, 1.0)]),
+                _track("hips", "scaleY", [_kf(0, 0.96), _kf(260, 1.04, "springSoft"), _kf(560, 0.97), _kf(900, 1.0)]),
                 _track("arm_l", "rotationDeg", [_kf(0, 20.0), _kf(260, 128.0, "springSoft"), _kf(600, 110.0), _kf(900, 20.0)]),
                 _track("arm_r", "rotationDeg", [_kf(0, -20.0), _kf(260, -128.0, "springSoft"), _kf(600, -110.0), _kf(900, -20.0)]),
-                _track("leg_l", "rotationDeg", [_kf(0, 0), _kf(260, 16.0, "springSoft"), _kf(600, 0), _kf(900, 0)]),
-                _track("leg_r", "rotationDeg", [_kf(0, 0), _kf(260, -16.0, "springSoft"), _kf(600, 0), _kf(900, 0)]),
                 _track("head", "rotationDeg", [_kf(0, -3.0), _kf(260, 5.0, "springSoft"), _kf(900, -3.0)]),
                 _track("tail", "rotationDeg", [_kf(0, -14.0), _kf(225, 16.0), _kf(450, -14.0), _kf(675, 16.0), _kf(900, -14.0)]),
             ],
-            [_slot_track("eyeState", [(0, "eyes_happy_arc")])],
+            [
+                _slot_track("eyeState", [(0, "eyes_happy_arc")]),
+                _slot_track("leg_l", [(0, "none")]),
+                _slot_track("leg_r", [(0, "none")]),
+                _slot_track("foot_l", [(0, "none")]),
+                _slot_track("foot_r", [(0, "none")]),
+                _slot_track("bottoms", [(0, "none")]),
+                _slot_track("shoes", [(0, "none")]),
+                _slot_track("pose_legs", [(0, "pose_celebrate_legs")]),
+            ],
             static_hero_ms=260,
         ),
     ]

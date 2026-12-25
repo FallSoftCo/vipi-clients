@@ -26,9 +26,9 @@ object MirrorPolicy {
     const val OPTICAL_CENTER_Y: Double = 128.0
     const val SAFE_PORTRAIT_RADIUS: Double = 104.0
     const val OUTER_MASK_RADIUS: Double = 120.0
-    const val MAX_STARTER_V3_GZIP_BYTES: Int = 153_600
+    const val MAX_STARTER_V3_GZIP_BYTES: Int = 163_840
     const val CORE_PACK_V3_SHA256: String =
-        "e8d2703ffcbff056f22843feb904f306fa6fb55adc884f282026c6ffdb6f78e6"
+        "65791853b3bf33f58cf571029e01aea4cd78cd9e556a273110b51e69d85067ae"
 
     const val MIN_COORDINATE: Double = -512.0
     const val MAX_COORDINATE: Double = 768.0
@@ -429,6 +429,30 @@ enum class MirrorFraming(val wireName: String) {
     }
 }
 
+/**
+ * First-class camera perspective for Mirror v3.1 multi-angle scenes so head, torso, clothing, and
+ * shoes share one coherent camera direction.
+ */
+enum class MirrorViewAngle(val wireName: String) {
+    FRONT("front"),
+    THREE_QUARTER_RIGHT("three_quarter_right"),
+    THREE_QUARTER_LEFT("three_quarter_left"),
+    PROFILE_RIGHT("profile_right"),
+    BACK("back");
+
+    val isMirroredHorizontal: Boolean
+        get() = this == THREE_QUARTER_LEFT
+
+    fun effectiveAngle(): MirrorViewAngle =
+        if (this == THREE_QUARTER_LEFT) THREE_QUARTER_RIGHT else this
+
+    companion object {
+        fun fromWireName(raw: String): MirrorViewAngle? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
 data class MirrorPortraitCrop(
     val centerX: Double = 128.0,
     val centerY: Double = 116.0,
@@ -739,6 +763,10 @@ data class MirrorCompiledScene(
     val viewBoxHeight: Double = MirrorPolicy.VIEWBOX_SIZE,
     val portraitCrop: MirrorPortraitCrop? = null,
     val appliedSpeciesFitSlots: Map<String, String> = emptyMap(),
+    val viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
+    val resolvedViewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
+    val mirrorHorizontal: Boolean = false,
+    val usedAngleFallback: Boolean = false,
 )
 
 data class MirrorSpeciesProfile(
@@ -750,6 +778,7 @@ data class MirrorSpeciesProfile(
     val fullBody: Boolean = false,
     val portraitCrop: MirrorPortraitCrop? = null,
     val bonePivots: Map<String, MirrorPoint> = emptyMap(),
+    val defaultPartsByAngle: Map<String, Map<String, String>> = emptyMap(),
 )
 
 data class MirrorCatalog(

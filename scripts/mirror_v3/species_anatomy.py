@@ -464,14 +464,18 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
         ))
 
     elif sid == "raven":
-        # Iridescent cool indigo-teal feather sheen highlights along crown & cheeks
+        # Iridescent cool slate-indigo crown sheen + soft face mask so eyes & beak POP clearly!
         prims.append(Prim(
             d=f"{move(cx - 28, s.head_top_y + 20)} {quad(cx - 10, s.head_top_y + 6, cx + 14, s.head_top_y + 12)}",
-            stroke="#7B88B8", sw=3.0, opacity=0.58,
+            stroke="#8B98C8", sw=3.0, opacity=0.68,
         ))
         prims.append(Prim(
-            d=f"{move(cx - 32, ey + 18)} {quad(cx - 22, ey + 24, cx - 10, ey + 22)}",
-            stroke="#5D7496", sw=2.4, opacity=0.45,
+            d=ellipse_d(cx, ey + 2.0, 31.0, 21.0),
+            fill="#4B486B", opacity=0.58,
+        ))
+        prims.append(Prim(
+            d=f"{move(cx - 32, ey + 22)} {quad(cx - 22, ey + 28, cx - 10, ey + 25)}",
+            stroke="#6C82A8", sw=2.4, opacity=0.55,
         ))
 
     elif sid == "tree_frog":
@@ -678,42 +682,39 @@ def _build_leg_prims(s: SpeciesSpec, side: int) -> list[Prim]:
 
 
 def _build_foot_prims(s: SpeciesSpec, side: int) -> list[Prim]:
-    # Unified 3/4 RIGHT studio camera: back foot (side=-1) slightly higher & recessed, both angled RIGHT!
-    is_back = side < 0
-    fx = 128.0 + side * s.leg_dx + (0.5 if is_back else 3.5)
-    fy = 309.0 if is_back else 312.5
-    rx = s.foot_rx * (0.94 if is_back else 1.0)
-    ry = s.foot_ry * (0.92 if is_back else 1.0)
+    # True FRONT-VIEW bare feet matching the front-facing body & stance!
+    fx = 128.0 + side * (s.leg_dx + 1.5)
+    fy = 311.5
+    rx = s.foot_rx * 0.90
+    ry = s.foot_ry
 
     if s.species_id == "emperor_penguin":
         return [
             Prim(
-                d=ellipse_d(fx + 2.0, fy + 1.0, rx, ry),
-                grad=lin_grad(fx, fy - ry, fx, fy + ry, "#F6A954", "#DD7A32"),
-                stroke=INK_LIGHT, sw=2.1,
+                d=ellipse_d(fx, fy + 1.0, rx, ry),
+                grad=lin_grad(fx, fy - ry, fx, fy + ry, "#F8B25D", "#DF7E34"),
             ),
             Prim(
-                d=f"{move(fx + 2.0, fy + 1)} {line(fx + 4.5, fy + 6.5)} {move(fx + 7.5, fy)} {line(fx + 10.5, fy + 5.0)}",
-                stroke=INK_LIGHT, sw=1.4, opacity=0.62,
+                d=f"{move(fx - 3.5, fy + 1)} {line(fx - 4.5, fy + 6.5)} {move(fx + 3.5, fy + 1)} {line(fx + 4.5, fy + 6.5)}",
+                stroke=INK_LIGHT, sw=1.35, opacity=0.48,
             ),
         ]
     if s.species_id == "tree_frog":
         toes = [
-            Prim(d=ellipse_d(fx + dx, fy + dy, 4.8, 4.0), fill="#E8926E", stroke=INK_LIGHT, sw=1.8)
-            for dx, dy in ((4.0, 2.5), (10.0, 1.0), (13.5, -1.5))
+            Prim(d=ellipse_d(fx + dx, fy + dy, 4.6, 4.0), fill="#E8926E")
+            for dx, dy in ((-7.0, 1.5), (0.0, 2.5), (7.0, 1.5))
         ]
-        return [Prim(d=ellipse_d(fx + 1.5, fy, rx * 0.9, ry), fill=s.fur_primary, stroke=INK_LIGHT, sw=2.0)] + toes
+        return [Prim(d=ellipse_d(fx, fy, rx * 0.88, ry), fill=s.fur_primary)] + toes
 
     col = s.paw_color or s.fur_primary
     return [
         Prim(
-            d=ellipse_d(fx + 2.0, fy, rx, ry),
+            d=ellipse_d(fx, fy, rx, ry),
             grad=lin_grad(fx, fy - ry, fx, fy + ry, f"{col}:+0.14", col, f"{col}:-0.16"),
-            stroke=INK_LIGHT, sw=2.2,
         ),
         Prim(
-            d=f"{move(fx + 4.0, fy + 1.0)} {line(fx + 5.0, fy + ry - 1.5)} {move(fx + 9.0, fy)} {line(fx + 10.0, fy + ry - 2.0)}",
-            stroke=INK_LIGHT, sw=1.3, opacity=0.58,
+            d=f"{move(fx - 3.6, fy + 1.0)} {line(fx - 3.6, fy + ry - 1.5)} {move(fx + 3.6, fy + 1.0)} {line(fx + 3.6, fy + ry - 1.5)}",
+            stroke=INK_LIGHT, sw=1.25, opacity=0.35,
         ),
     ]
 

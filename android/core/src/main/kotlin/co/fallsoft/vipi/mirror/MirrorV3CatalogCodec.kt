@@ -36,7 +36,9 @@ object MirrorV3CatalogCodec {
         if (expectedSha256 != null && MirrorPackCodec.sha256Hex(rawJson) != expectedSha256) {
             return null
         }
-        val root = (CollabJsonValue.parse(rawJson) as? CollabJsonValue.Obj)?.entries ?: return null
+        val root =
+            (CollabJsonValue.parse(rawJson, maxChars = 4_194_304) as? CollabJsonValue.Obj)?.entries
+                ?: return null
         if (root["format"]?.asStringOrNull() != "vipi-mirror-core-pack-v3") return null
         val skeleton = decodeSkeleton(root["skeleton"]) ?: return null
         val clipMasks = decodeClipMasks(root["clipMasks"]) ?: return null
@@ -112,6 +114,10 @@ object MirrorV3CatalogCodec {
             (m["bonePivots"] as? CollabJsonValue.Obj)?.entries?.forEach { (bk, bv) ->
                 decodePt(bv)?.let { pivots[bk] = it }
             }
+            val byAngle = LinkedHashMap<String, Map<String, String>>()
+            (m["defaultPartsByAngle"] as? CollabJsonValue.Obj)?.entries?.forEach { (ang, rawMap) ->
+                decodeStrMap(rawMap)?.let { byAngle[ang] = it }
+            }
             out[sid] =
                 MirrorSpeciesProfile(
                     speciesId = sid,
@@ -122,6 +128,7 @@ object MirrorV3CatalogCodec {
                     fullBody = fullBody,
                     portraitCrop = crop,
                     bonePivots = pivots,
+                    defaultPartsByAngle = byAngle,
                 )
         }
         return out

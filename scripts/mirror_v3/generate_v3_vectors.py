@@ -105,7 +105,41 @@ def main() -> None:
             "expected_portrait_crop_size": sp["portraitCrop"]["size"],
         })
 
-    # 3. Missing override fallback + framing vectors
+    # 3. First-class multi-perspective viewAngle turnaround & fallback vectors
+    view_angle_cases: list[dict[str, Any]] = []
+    angle_probes = [
+        ("red_fox", "front"),
+        ("red_fox", "three_quarter_right"),
+        ("red_fox", "three_quarter_left"),
+        ("red_fox", "profile_right"),
+        ("red_fox", "back"),
+        ("capybara", "back"),
+        ("barn_owl", "profile_right"),
+        ("red_panda", "three_quarter_left"),
+        ("corgi", "three_quarter_right"),
+        ("corgi", "profile_right"),
+        ("corgi", "back"),
+    ]
+    for sid, ang in angle_probes:
+        sp = catalog["species"][sid]
+        eff = "three_quarter_right" if ang == "three_quarter_left" else ang
+        by_ang = sp.get("defaultPartsByAngle", {}).get(eff) if eff != "front" else None
+        used_fallback = eff != "front" and by_ang is None
+        resolved = "front" if used_fallback else eff
+        mirror_h = (not used_fallback) and ang == "three_quarter_left"
+        active_map = by_ang if by_ang is not None else sp["defaultParts"]
+        view_angle_cases.append({
+            "name": f"{sid}_{ang}",
+            "species_id": sid,
+            "view_angle": ang,
+            "expected_resolved_angle": resolved,
+            "expected_mirror_horizontal": mirror_h,
+            "expected_used_fallback": used_fallback,
+            "expected_head_part_id": active_map.get("head"),
+            "expected_bottoms_part_id": active_map.get("bottoms"),
+        })
+
+    # 4. Pack audit + combined payload
     payload = {
         "schema_version": 3,
         "format": "vipi-mirror-core-pack-v3",
@@ -118,11 +152,12 @@ def main() -> None:
             "full_body_viewbox": catalog["fullBodyViewBox"],
             "canonical_json_sha256": sha,
             "gzip_bytes": gz_len,
-            "max_gzip_bytes": 153600,
+            "max_gzip_bytes": 184320,
         },
         "animation_cases": anim_cases,
         "species_fit_cases": fit_cases,
-        "total_vector_count": len(anim_cases) + len(fit_cases) + 1,
+        "view_angle_cases": view_angle_cases,
+        "total_vector_count": len(anim_cases) + len(fit_cases) + len(view_angle_cases) + 1,
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -235,10 +235,65 @@ final class MirrorV3FullBodyTests: XCTestCase {
       catalog: cat,
       activeClips: [MirrorActiveClipInstance(clipId: "walking_stroll")],
       timeMs: 500,
-      framing: .fullBody
+      framing: .fullBody,
+      viewAngle: .threeQuarterRight
     )
     XCTAssertTrue(walkScene.valid)
+    XCTAssertEqual(walkScene.resolvedViewAngle, .threeQuarterRight)
+    XCTAssertFalse(walkScene.mirrorHorizontal)
     XCTAssertTrue(walkScene.layers.contains { $0.partId == "pose_stride_2" })
     XCTAssertFalse(walkScene.layers.contains { $0.slot == "shoes" || $0.slot == "bottoms" })
+
+    // Celebrate pose must swap in front-facing pose_celebrate_legs!
+    let celebrateScene = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_panda"),
+      catalog: cat,
+      activeClips: [MirrorActiveClipInstance(clipId: "celebrate")],
+      timeMs: 260,
+      framing: .fullBody
+    )
+    XCTAssertTrue(celebrateScene.valid)
+    XCTAssertTrue(celebrateScene.layers.contains { $0.partId == "pose_celebrate_legs" })
+    XCTAssertFalse(celebrateScene.layers.contains { $0.slot == "shoes" || $0.slot == "bottoms" })
+  }
+
+  func testViewAngleTurnaroundMirrorAndFallbackMatchVectors() throws {
+    let vectors = try loadVectors()
+    let cat = MirrorV3CatalogCodec.corePackV3
+    let cases = try XCTUnwrap(vectors["view_angle_cases"] as? [[String: Any]])
+    XCTAssertGreaterThanOrEqual(cases.count, 8)
+    for c in cases {
+      let name = try XCTUnwrap(c["name"] as? String)
+      let sid = try XCTUnwrap(c["species_id"] as? String)
+      let angle = try XCTUnwrap(
+        MirrorViewAngle.fromWireName(try XCTUnwrap(c["view_angle"] as? String)))
+      let expectedResolved = try XCTUnwrap(
+        MirrorViewAngle.fromWireName(try XCTUnwrap(c["expected_resolved_angle"] as? String)))
+      let expectedMirror = (c["expected_mirror_horizontal"] as? Bool) ?? false
+      let expectedFallback = (c["expected_used_fallback"] as? Bool) ?? false
+      let scene = MirrorLayerGraph.compileScene(
+        identity: MirrorIdentityDescriptor(revision: 1, speciesId: sid),
+        catalog: cat,
+        framing: .fullBody,
+        viewAngle: angle
+      )
+      XCTAssertTrue(scene.valid, "\(name): \(scene.errorReason ?? "")")
+      XCTAssertEqual(scene.viewAngle, angle, name)
+      XCTAssertEqual(scene.resolvedViewAngle, expectedResolved, name)
+      XCTAssertEqual(scene.mirrorHorizontal, expectedMirror, name)
+      XCTAssertEqual(scene.usedAngleFallback, expectedFallback, name)
+      XCTAssertEqual(
+        scene.layers.first { $0.slot == "head" }?.partId,
+        c["expected_head_part_id"] as? String,
+        name
+      )
+      if let expBottoms = c["expected_bottoms_part_id"] as? String {
+        XCTAssertEqual(
+          scene.layers.first { $0.slot == "bottoms" }?.partId,
+          expBottoms,
+          name
+        )
+      }
+    }
   }
 }

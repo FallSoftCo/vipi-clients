@@ -27,6 +27,12 @@ from scripts.mirror_v3.pose_frames import build_all_pose_parts
 from scripts.mirror_v3.shape_style import apply_shape_first_style
 from scripts.mirror_v3.species_anatomy import build_species_parts
 from scripts.mirror_v3.species_registry import SPECIES_LIST
+from scripts.mirror_v3.turnaround_angles import (
+    FLAGSHIP_TURNAROUND_IDS,
+    build_back_parts,
+    build_profile_right_parts,
+    build_three_quarter_parts,
+)
 from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 
 
@@ -73,9 +79,26 @@ def build_catalog_dict() -> dict[str, Any]:
         if s.default_prop:
             default_parts["prop_hand"] = s.default_prop
 
+        # Separated multi-perspective angle maps (`three_quarter_right` for ALL 18; `profile_right` + `back` for 4 flagships!)
+        angle_maps: dict[str, dict[str, str]] = {}
+        tq_parts, tq_slots = build_three_quarter_parts(s)
+        for p in tq_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps["three_quarter_right"] = dict(sorted(tq_slots.items()))
+        if s.species_id in FLAGSHIP_TURNAROUND_IDS:
+            pr_parts, pr_slots = build_profile_right_parts(s)
+            for p in pr_parts:
+                all_parts[p.part_id] = p.to_obj()
+            angle_maps["profile_right"] = dict(sorted(pr_slots.items()))
+            bk_parts, bk_slots = build_back_parts(s)
+            for p in bk_parts:
+                all_parts[p.part_id] = p.to_obj()
+            angle_maps["back"] = dict(sorted(bk_slots.items()))
+
         species_obj[s.species_id] = {
             "bonePivots": s.bone_pivots(),
             "defaultParts": dict(sorted(default_parts.items())),
+            "defaultPartsByAngle": angle_maps,
             "defaultTints": {
                 "accent_primary": s.accent_primary,
                 "accent_secondary": s.accent_secondary,

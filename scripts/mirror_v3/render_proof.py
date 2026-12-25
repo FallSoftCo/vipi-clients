@@ -306,6 +306,7 @@ def render_character(
     clip_id: str | None = None,
     time_ms: float = 0.0,
     include_bg: bool = False,
+    view_angle: str = "front",  # "front" | "three_quarter_right" | "three_quarter_left" | "profile_right" | "back"
 ) -> Image.Image:
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
     ctx = cairo.Context(surface)
@@ -315,8 +316,12 @@ def render_character(
     parts_by_id = {p["partId"]: p for p in catalog["parts"]}
     tints = dict(species["defaultTints"])
 
+    mirror_h = view_angle == "three_quarter_left"
+    eff_angle = "three_quarter_right" if mirror_h else view_angle
+    angle_map = species.get("defaultPartsByAngle", {}).get(eff_angle)
+
     world_bones, rig_overrides = eval_rig(catalog, species, clip_id, time_ms)
-    slots = dict(species["defaultParts"])
+    slots = dict(angle_map if angle_map is not None else species["defaultParts"])
     if slot_overrides:
         for k, v in slot_overrides.items():
             if v is None:
@@ -338,7 +343,6 @@ def render_character(
         ctx.save()
         ctx.arc(cx_out, cy_out, r_med, 0, math.tau)
         ctx.clip()
-        # Soft medallion backdrop gradient
         bg_hex = tints.get("bg", "#FBE1C8")
         br, bg, bb = hex_to_rgb(bg_hex)
         hr, hg, hb = hex_to_rgb(shift_hex(bg_hex, 0.35))
@@ -351,6 +355,9 @@ def render_character(
         ctx.paint()
         ctx.translate(cx_out - float(crop["centerX"]) * scale, cy_out - float(crop["centerY"]) * scale)
         ctx.scale(scale, scale)
+        if mirror_h:
+            ctx.translate(256.0, 0.0)
+            ctx.scale(-1.0, 1.0)
         slots.pop("bg_shape", None)
         slots.pop("shadow_ground", None)
     else:
@@ -360,6 +367,9 @@ def render_character(
         ctx.save()
         ctx.translate(ox, oy)
         ctx.scale(scale, scale)
+        if mirror_h:
+            ctx.translate(256.0, 0.0)
+            ctx.scale(-1.0, 1.0)
         if not include_bg:
             slots.pop("bg_shape", None)
 
@@ -548,7 +558,17 @@ def generate_wardrobe_fit_proof(catalog: dict[str, Any]) -> Path:
         x0 = pad + i * (cw + pad)
         draw.rounded_rectangle((x0, y_row2, x0 + cw, y_row2 + ch), radius=18, fill="#F1E8DF")
         ovr = None if cid != "wave_hi" else {"prop_hand": None}
-        img = render_character(catalog, sid, cw, ch, framing="full_body", slot_overrides=ovr, clip_id=cid, time_ms=t_ms)
+        img = render_character(
+            catalog,
+            sid,
+            cw,
+            ch,
+            framing="full_body",
+            slot_overrides=ovr,
+            clip_id=cid,
+            time_ms=t_ms,
+            view_angle="three_quarter_right" if cid == "walking_stroll" else "front",
+        )
         canvas.alpha_composite(img, (x0, y_row2))
         draw.text((x0 + 4, y_row2 + ch + 10), label, font=f_name, fill="#33202E")
 
@@ -582,7 +602,17 @@ def generate_animation_perspective_proof(catalog: dict[str, Any]) -> Path:
     for i, (sid, cid, t_ms, title, ovr) in enumerate(row1):
         x0 = pad + i * (cw + pad)
         draw.rounded_rectangle((x0, y1, x0 + cw, y1 + ch), radius=18, fill="#F3EAE0")
-        img = render_character(catalog, sid, cw, ch, framing="full_body", slot_overrides=ovr, clip_id=cid, time_ms=t_ms)
+        img = render_character(
+            catalog,
+            sid,
+            cw,
+            ch,
+            framing="full_body",
+            slot_overrides=ovr,
+            clip_id=cid,
+            time_ms=t_ms,
+            view_angle="three_quarter_right" if cid == "walking_stroll" else "front",
+        )
         canvas.alpha_composite(img, (x0, y1))
         draw.text((x0 + 4, y1 + ch + 10), title, font=f_name, fill="#33202E")
 
@@ -590,22 +620,97 @@ def generate_animation_perspective_proof(catalog: dict[str, Any]) -> Path:
     draw.text((pad, y_sec2), "Three-Quarter Walk Cycle & Reading", font=f_sec, fill="#33202E")
     y2 = y_sec2 + 34
     row2 = [
-        ("red_fox", "walking_stroll", 0, "Contact R"),
-        ("red_fox", "walking_stroll", 250, "Passing A"),
-        ("red_fox", "walking_stroll", 500, "Contact L"),
-        ("red_fox", "walking_stroll", 750, "Passing B"),
-        ("red_panda", "reading_book", 1000, "Reading"),
+        ("red_fox", "walking_stroll", 0, "Contact R", "three_quarter_right"),
+        ("red_fox", "walking_stroll", 250, "Passing A", "three_quarter_right"),
+        ("red_fox", "walking_stroll", 500, "Contact L", "three_quarter_right"),
+        ("red_fox", "walking_stroll", 750, "Passing B", "three_quarter_right"),
+        ("red_panda", "reading_book", 1000, "Reading", "front"),
     ]
-    for i, (sid, cid, t_ms, title) in enumerate(row2):
+    for i, (sid, cid, t_ms, title, ang) in enumerate(row2):
         x0 = pad + i * (cw + pad)
         draw.rounded_rectangle((x0, y2, x0 + cw, y2 + ch), radius=18, fill="#EEE5DC")
-        img = render_character(catalog, sid, cw, ch, framing="full_body", clip_id=cid, time_ms=t_ms)
+        img = render_character(catalog, sid, cw, ch, framing="full_body", clip_id=cid, time_ms=t_ms, view_angle=ang)
         canvas.alpha_composite(img, (x0, y2))
         draw.text((x0 + 4, y2 + ch + 10), title, font=f_name, fill="#33202E")
 
     out = OUT_DIR / "mirror_v3_animation_perspective_proof.png"
     canvas.convert("RGB").save(out)
     return out
+
+
+def generate_turnaround_proof(catalog: dict[str, Any]) -> Path:
+    flagships = ["red_fox", "capybara", "barn_owl", "red_panda"]
+    angles = [
+        ("front", "Front"),
+        ("three_quarter_right", "3/4 Right"),
+        ("three_quarter_left", "3/4 Left"),
+        ("profile_right", "Profile Right"),
+        ("back", "Back"),
+    ]
+    cw, ch = 264, 350
+    pad = 20
+    header_h = 84
+    row_label_h = 34
+    W = len(angles) * cw + (len(angles) + 1) * pad
+    H = header_h + len(flagships) * (ch + row_label_h + pad) + pad
+    canvas = Image.new("RGBA", (W, H), "#F8F2EC")
+    draw = ImageDraw.Draw(canvas)
+    f_title = load_font(30, bold=True)
+    f_col = load_font(17, bold=True)
+    f_name = load_font(18, bold=True)
+
+    draw.text((pad, 22), "Mirror v3.1 — Five-Angle Turnaround", font=f_title, fill="#33202E")
+    for j, (_, col_name) in enumerate(angles):
+        draw.text((pad + j * (cw + pad) + 6, 58), col_name, font=f_col, fill="#6E535D")
+
+    for i, sid in enumerate(flagships):
+        sp = catalog["species"][sid]
+        y0 = header_h + i * (ch + row_label_h + pad)
+        bg_soft = shift_hex(sp["defaultTints"]["bg"], 0.45)
+        for j, (ang, _) in enumerate(angles):
+            x0 = pad + j * (cw + pad)
+            draw.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=18, fill=bg_soft)
+            img = render_character(catalog, sid, cw, ch, framing="full_body", view_angle=ang)
+            canvas.alpha_composite(img, (x0, y0))
+        draw.text((pad + 4, y0 + ch + 6), sp["displayName"], font=f_name, fill="#33202E")
+
+    out = OUT_DIR / "mirror_v3_perspectives_turnaround_proof.png"
+    canvas.convert("RGB").save(out)
+    return out
+
+
+def generate_species_audit_grids(catalog: dict[str, Any]) -> tuple[Path, Path]:
+    sids = sorted(catalog["species"].keys())
+    out_paths: list[Path] = []
+    for batch_idx, chunk in enumerate((sids[:9], sids[9:])):
+        cw, ch = 220, 292
+        pad = 16
+        cols = 3  # 3 species per row x (Front + 3/4R pair!)
+        rows = 3
+        pair_w = cw * 2 + 8
+        W = cols * pair_w + (cols + 1) * pad
+        H = 66 + rows * (ch + 32 + pad) + pad
+        canvas = Image.new("RGBA", (W, H), "#F8F2EC")
+        draw = ImageDraw.Draw(canvas)
+        f_title = load_font(26, bold=True)
+        f_name = load_font(16, bold=True)
+        draw.text((pad, 20), f"Species Audit {batch_idx * 9 + 1}–{batch_idx * 9 + len(chunk)} (Front + 3/4 Right)", font=f_title, fill="#33202E")
+        for idx, sid in enumerate(chunk):
+            c, r = idx % cols, idx // cols
+            x0 = pad + c * (pair_w + pad)
+            y0 = 66 + r * (ch + 32 + pad)
+            sp = catalog["species"][sid]
+            bg_soft = shift_hex(sp["defaultTints"]["bg"], 0.45)
+            for k, ang in enumerate(("front", "three_quarter_right")):
+                px = x0 + k * (cw + 8)
+                draw.rounded_rectangle((px, y0, px + cw, y0 + ch), radius=14, fill=bg_soft)
+                img = render_character(catalog, sid, cw, ch, framing="full_body", view_angle=ang)
+                canvas.alpha_composite(img, (px, y0))
+            draw.text((x0 + 4, y0 + ch + 6), f"{sp['displayName']}", font=f_name, fill="#33202E")
+        out = OUT_DIR / f"mirror_v3_audit_grid_{batch_idx + 1}.png"
+        canvas.convert("RGB").save(out)
+        out_paths.append(out)
+    return out_paths[0], out_paths[1]
 
 
 def main() -> None:
@@ -615,7 +720,9 @@ def main() -> None:
     p2 = generate_species_sheet(catalog)
     p3 = generate_wardrobe_fit_proof(catalog)
     p4 = generate_animation_perspective_proof(catalog)
-    print(f"Rendered:\n  {p1}\n  {p2}\n  {p3}\n  {p4}")
+    p5 = generate_turnaround_proof(catalog)
+    a1, a2 = generate_species_audit_grids(catalog)
+    print(f"Rendered:\n  {p1}\n  {p2}\n  {p3}\n  {p4}\n  {p5}\n  {a1}\n  {a2}")
 
 
 if __name__ == "__main__":

@@ -59,25 +59,19 @@ object MirrorLayerGraph {
         timeMs: Long = 0L,
         reduceMotion: Boolean = false,
         framing: MirrorFraming = MirrorFraming.PORTRAIT,
+        viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): MirrorCompiledScene {
         val species =
             catalog.species[identity.speciesId]
-                ?: return failedScene(identity, appearance, "unknown_species", framing = framing)
-
-        val effectiveCatalog =
-            if (species.bonePivots.isEmpty()) {
-                catalog
-            } else {
-                catalog.copy(
-                    skeleton =
-                        catalog.skeleton.map { bone ->
-                            species.bonePivots[bone.boneId]?.let { overridePivot ->
-                                bone.copy(pivot = overridePivot)
-                            } ?: bone
-                        }
+                ?: return failedScene(
+                    identity,
+                    appearance,
+                    "unknown_species",
+                    framing = framing,
+                    viewAngle = viewAngle,
                 )
-            }
 
+        val effectiveCatalog = applySpeciesBonePivots(catalog, species)
         val rig =
             MirrorAnimationRig.evaluateRig(
                 identity = identity,
@@ -88,22 +82,18 @@ object MirrorLayerGraph {
                 reduceMotion = reduceMotion,
             )
         if (!rig.valid) {
-            return MirrorCompiledScene(
-                valid = false,
-                errorReason = rig.errorReason,
-                speciesId = identity.speciesId,
-                mode = identity.mode,
-                appearance = appearance,
-                layers = emptyList(),
-                activeClipMaskIds = emptyList(),
-                degradedSlots = emptyList(),
-                usedFallbackSlots = emptyMap(),
-                rig = rig,
+            return failedScene(
+                identity,
+                appearance,
+                rig.errorReason ?: "invalid_rig",
+                rig,
                 framing = framing,
+                viewAngle = viewAngle,
             )
         }
 
-        val resolvedSlots = mergeSlotSelections(species, identity, rig.slotPartOverrides)
+        val angleSel = resolveAngleSelection(species, viewAngle)
+        val resolvedSlots = mergeSlotSelections(angleSel.baseSlots, identity, rig.slotPartOverrides)
         val selection =
             resolvePartsForSlots(
                 resolvedSlots,
@@ -112,7 +102,14 @@ object MirrorLayerGraph {
                 species.speciesId,
             )
         if (selection.hardError != null) {
-            return failedScene(identity, appearance, selection.hardError, rig, framing = framing)
+            return failedScene(
+                identity,
+                appearance,
+                selection.hardError,
+                rig,
+                framing = framing,
+                viewAngle = viewAngle,
+            )
         }
 
         val tintPalette = buildTintPalette(species, identity, appearance)
@@ -124,6 +121,7 @@ object MirrorLayerGraph {
                 maskResolution.errorReason,
                 rig,
                 framing = framing,
+                viewAngle = viewAngle,
             )
         }
 
@@ -142,15 +140,7 @@ object MirrorLayerGraph {
                 masksBySlot = maskResolution.masksByTargetSlot,
                 hiddenBones = hiddenBones,
             )
-
-        val vb =
-            if (framing == MirrorFraming.FULL_BODY && species.fullBody) {
-                effectiveCatalog.fullBodyViewBox
-                    ?: (MirrorPolicy.FULL_BODY_VIEWBOX_WIDTH to
-                        MirrorPolicy.FULL_BODY_VIEWBOX_HEIGHT)
-            } else {
-                MirrorPolicy.VIEWBOX_SIZE to MirrorPolicy.VIEWBOX_SIZE
-            }
+        val vb = resolveViewBox(effectiveCatalog, species, framing)
 
         return MirrorCompiledScene(
             valid = true,
@@ -168,16 +158,74 @@ object MirrorLayerGraph {
             viewBoxHeight = vb.second,
             portraitCrop = species.portraitCrop,
             appliedSpeciesFitSlots = selection.appliedSpeciesFits,
+            viewAngle = viewAngle,
+            resolvedViewAngle = angleSel.resolvedAngle,
+            mirrorHorizontal = angleSel.mirrorHorizontal,
+            usedAngleFallback = angleSel.usedFallback,
         )
     }
 
-    private fun mergeSlotSelections(
+    private data class AngleSelection(
+        val baseSlots: Map<String, String>,
+        val resolvedAngle: MirrorViewAngle,
+        val mirrorHorizontal: Boolean,
+        val usedFallback: Boolean,
+    )
+
+    private fun resolveAngleSelection(
         species: MirrorSpeciesProfile,
+        viewAngle: MirrorViewAngle,
+    ): AngleSelection {
+        val effAngle = viewAngle.effectiveAngle()
+        val angleParts =
+            if (effAngle == MirrorViewAngle.FRONT) {
+                null
+            } else {
+                species.defaultPartsByAngle[effAngle.wireName]
+            }
+        val usedAngleFallback = effAngle != MirrorViewAngle.FRONT && angleParts == null
+        val resolvedAngle = if (usedAngleFallback) MirrorViewAngle.FRONT else effAngle
+        val mirrorHorizontal = !usedAngleFallback && viewAngle.isMirroredHorizontal
+        val baseSlots = angleParts ?: species.defaultParts
+        return AngleSelection(baseSlots, resolvedAngle, mirrorHorizontal, usedAngleFallback)
+    }
+
+    private fun applySpeciesBonePivots(
+        catalog: MirrorCatalog,
+        species: MirrorSpeciesProfile,
+    ): MirrorCatalog =
+        if (species.bonePivots.isEmpty()) {
+            catalog
+        } else {
+            catalog.copy(
+                skeleton =
+                    catalog.skeleton.map { bone ->
+                        species.bonePivots[bone.boneId]?.let { overridePivot ->
+                            bone.copy(pivot = overridePivot)
+                        } ?: bone
+                    }
+            )
+        }
+
+    private fun resolveViewBox(
+        catalog: MirrorCatalog,
+        species: MirrorSpeciesProfile,
+        framing: MirrorFraming,
+    ): Pair<Double, Double> =
+        if (framing == MirrorFraming.FULL_BODY && species.fullBody) {
+            catalog.fullBodyViewBox
+                ?: (MirrorPolicy.FULL_BODY_VIEWBOX_WIDTH to MirrorPolicy.FULL_BODY_VIEWBOX_HEIGHT)
+        } else {
+            MirrorPolicy.VIEWBOX_SIZE to MirrorPolicy.VIEWBOX_SIZE
+        }
+
+    private fun mergeSlotSelections(
+        baseSlots: Map<String, String>,
         identity: MirrorIdentityDescriptor,
         rigOverrides: Map<String, String>,
     ): Map<String, String> {
         val merged = LinkedHashMap<String, String>()
-        for ((slot, partId) in species.defaultParts) {
+        for ((slot, partId) in baseSlots) {
             merged[slot] = partId
         }
         for ((slot, partId) in identity.parts) {
@@ -592,6 +640,7 @@ object MirrorLayerGraph {
                 slotPartOverrides = emptyMap(),
             ),
         framing: MirrorFraming = MirrorFraming.PORTRAIT,
+        viewAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): MirrorCompiledScene =
         MirrorCompiledScene(
             valid = false,
@@ -605,5 +654,8 @@ object MirrorLayerGraph {
             usedFallbackSlots = emptyMap(),
             rig = rig,
             framing = framing,
+            viewAngle = viewAngle,
+            resolvedViewAngle = viewAngle.effectiveAngle(),
+            mirrorHorizontal = viewAngle.isMirroredHorizontal,
         )
 }

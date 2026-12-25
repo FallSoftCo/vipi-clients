@@ -472,47 +472,54 @@
       "expected_bones": {
         "arm_l": [
           -0.615661,
-          0.827411,
+          0.819531,
           -0.788011,
-          -0.646445,
+          -0.640288,
           300.25604,
-          190.833112
+          190.977558
         ],
         "arm_r": [
           -0.615661,
-          -0.827411,
+          -0.819531,
           0.788011,
-          -0.646445,
+          -0.640288,
           113.353298,
-          402.650402
+          400.777541
         ],
         "hips": [
           1.0,
           0.0,
           -0.0,
-          1.05,
+          1.04,
           0.0,
-          -25.0
+          -22.8
         ],
         "leg_l": [
-          0.961262,
-          0.289419,
-          -0.275637,
-          1.009325,
-          70.511025,
-          -47.79761
+          1.0,
+          0.0,
+          -0.0,
+          1.04,
+          0.0,
+          -22.8
         ],
         "leg_r": [
-          0.961262,
-          -0.289419,
-          0.275637,
-          1.009325,
-          -60.594019,
-          26.293711
+          1.0,
+          0.0,
+          -0.0,
+          1.04,
+          0.0,
+          -22.8
         ]
       },
       "expected_slot_overrides": {
-        "eyes": "eyes_happy_arc"
+        "bottoms": "none",
+        "eyes": "eyes_happy_arc",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_celebrate_legs",
+        "shoes": "none"
       },
       "name": "red_panda_celebrate_260ms",
       "species_id": "red_panda",
@@ -671,15 +678,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "e8d2703ffcbff056f22843feb904f306fa6fb55adc884f282026c6ffdb6f78e6",
+    "canonical_json_sha256": "65791853b3bf33f58cf571029e01aea4cd78cd9e556a273110b51e69d85067ae",
     "clip_count": 8,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 108084,
-    "max_gzip_bytes": 153600,
-    "part_count": 296,
+    "gzip_bytes": 150407,
+    "max_gzip_bytes": 184320,
+    "part_count": 589,
     "species_count": 18,
     "species_ids": [
       "barn_owl",
@@ -890,5 +897,117 @@
       "species_id": "corgi"
     }
   ],
-  "total_vector_count": 23
+  "total_vector_count": 34,
+  "view_angle_cases": [
+    {
+      "expected_bottoms_part_id": "jeans_cuffed",
+      "expected_head_part_id": "head_red_fox",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "front",
+      "expected_used_fallback": false,
+      "name": "red_fox_front",
+      "species_id": "red_fox",
+      "view_angle": "front"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_red_fox_3q",
+      "expected_head_part_id": "head_red_fox_3q",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "three_quarter_right",
+      "expected_used_fallback": false,
+      "name": "red_fox_three_quarter_right",
+      "species_id": "red_fox",
+      "view_angle": "three_quarter_right"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_red_fox_3q",
+      "expected_head_part_id": "head_red_fox_3q",
+      "expected_mirror_horizontal": true,
+      "expected_resolved_angle": "three_quarter_right",
+      "expected_used_fallback": false,
+      "name": "red_fox_three_quarter_left",
+      "species_id": "red_fox",
+      "view_angle": "three_quarter_left"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_red_fox_prof",
+      "expected_head_part_id": "head_red_fox_prof",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "profile_right",
+      "expected_used_fallback": false,
+      "name": "red_fox_profile_right",
+      "species_id": "red_fox",
+      "view_angle": "profile_right"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_red_fox_back",
+      "expected_head_part_id": "head_red_fox_back",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "back",
+      "expected_used_fallback": false,
+      "name": "red_fox_back",
+      "species_id": "red_fox",
+      "view_angle": "back"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_capybara_back",
+      "expected_head_part_id": "head_capybara_back",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "back",
+      "expected_used_fallback": false,
+      "name": "capybara_back",
+      "species_id": "capybara",
+      "view_angle": "back"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_barn_owl_prof",
+      "expected_head_part_id": "head_barn_owl_prof",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "profile_right",
+      "expected_used_fallback": false,
+      "name": "barn_owl_profile_right",
+      "species_id": "barn_owl",
+      "view_angle": "profile_right"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_red_panda_3q",
+      "expected_head_part_id": "head_red_panda_3q",
+      "expected_mirror_horizontal": true,
+      "expected_resolved_angle": "three_quarter_right",
+      "expected_used_fallback": false,
+      "name": "red_panda_three_quarter_left",
+      "species_id": "red_panda",
+      "view_angle": "three_quarter_left"
+    },
+    {
+      "expected_bottoms_part_id": "bottoms_corgi_3q",
+      "expected_head_part_id": "head_corgi_3q",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "three_quarter_right",
+      "expected_used_fallback": false,
+      "name": "corgi_three_quarter_right",
+      "species_id": "corgi",
+      "view_angle": "three_quarter_right"
+    },
+    {
+      "expected_bottoms_part_id": "jeans_cuffed",
+      "expected_head_part_id": "head_corgi",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "front",
+      "expected_used_fallback": true,
+      "name": "corgi_profile_right",
+      "species_id": "corgi",
+      "view_angle": "profile_right"
+    },
+    {
+      "expected_bottoms_part_id": "jeans_cuffed",
+      "expected_head_part_id": "head_corgi",
+      "expected_mirror_horizontal": false,
+      "expected_resolved_angle": "front",
+      "expected_used_fallback": true,
+      "name": "corgi_back",
+      "species_id": "corgi",
+      "view_angle": "back"
+    }
+  ]
 }

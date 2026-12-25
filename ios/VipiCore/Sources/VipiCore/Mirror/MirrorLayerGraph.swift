@@ -34,30 +34,19 @@ public enum MirrorLayerGraph: Sendable {
     customBones: [MirrorBoneDefinition] = [],
     timeMs: Int64 = 0,
     reduceMotion: Bool = false,
-    framing: MirrorFraming = .portrait
+    framing: MirrorFraming = .portrait,
+    viewAngle: MirrorViewAngle = .front
   ) -> MirrorCompiledScene {
     guard let species = catalog.species[identity.speciesId] else {
       return failedScene(
-        identity: identity, appearance: appearance, reason: "unknown_species", framing: framing)
-    }
-    let effectiveCatalog: MirrorCatalog
-    if species.bonePivots.isEmpty {
-      effectiveCatalog = catalog
-    } else {
-      let nextSkel = catalog.skeleton.map { bone in
-        species.bonePivots[bone.boneId].map {
-          MirrorBoneDefinition(boneId: bone.boneId, parentBoneId: bone.parentBoneId, pivot: $0)
-        } ?? bone
-      }
-      effectiveCatalog = MirrorCatalog(
-        species: catalog.species,
-        parts: catalog.parts,
-        clips: catalog.clips,
-        skeleton: nextSkel,
-        clipMasks: catalog.clipMasks,
-        fullBodyViewBox: catalog.fullBodyViewBox
+        identity: identity,
+        appearance: appearance,
+        reason: "unknown_species",
+        framing: framing,
+        viewAngle: viewAngle
       )
     }
+    let effectiveCatalog = applySpeciesBonePivots(catalog: catalog, species: species)
     let rig = MirrorAnimationRig.evaluateRig(
       identity: identity,
       catalog: effectiveCatalog,
@@ -67,22 +56,18 @@ public enum MirrorLayerGraph: Sendable {
       reduceMotion: reduceMotion
     )
     if !rig.valid {
-      return MirrorCompiledScene(
-        valid: false,
-        errorReason: rig.errorReason,
-        speciesId: identity.speciesId,
-        mode: identity.mode,
+      return failedScene(
+        identity: identity,
         appearance: appearance,
-        layers: [],
-        activeClipMaskIds: [],
-        degradedSlots: [],
-        usedFallbackSlots: [:],
+        reason: rig.errorReason ?? "invalid_rig",
         rig: rig,
-        framing: framing
+        framing: framing,
+        viewAngle: viewAngle
       )
     }
+    let angleSel = resolveAngleSelection(species: species, viewAngle: viewAngle)
     let mergedSlots = mergeSlotSelections(
-      species: species,
+      baseSlots: angleSel.baseSlots,
       identity: identity,
       rigOverrides: rig.slotPartOverrides
     )
@@ -94,14 +79,26 @@ public enum MirrorLayerGraph: Sendable {
     )
     if let hardErr = selection.hardError {
       return failedScene(
-        identity: identity, appearance: appearance, reason: hardErr, rig: rig, framing: framing)
+        identity: identity,
+        appearance: appearance,
+        reason: hardErr,
+        rig: rig,
+        framing: framing,
+        viewAngle: viewAngle
+      )
     }
     let tintPalette = buildTintPalette(species: species, identity: identity, appearance: appearance)
     let maskRes = resolveActiveClipMasks(
       equipped: selection.equipped, clipMasks: effectiveCatalog.clipMasks)
     if let maskErr = maskRes.errorReason {
       return failedScene(
-        identity: identity, appearance: appearance, reason: maskErr, rig: rig, framing: framing)
+        identity: identity,
+        appearance: appearance,
+        reason: maskErr,
+        rig: rig,
+        framing: framing,
+        viewAngle: viewAngle
+      )
     }
     let hiddenBones = Set(
       ["arm_l", "arm_r", "leg_l", "leg_r", "foot_l", "foot_r"].filter {
@@ -115,12 +112,7 @@ public enum MirrorLayerGraph: Sendable {
       masksBySlot: maskRes.masksByTargetSlot,
       hiddenBones: hiddenBones
     )
-    let vb: (Double, Double) =
-      (framing == .fullBody && species.fullBody)
-      ? (effectiveCatalog.fullBodyViewBox ?? (
-        MirrorPolicy.fullBodyViewboxWidth, MirrorPolicy.fullBodyViewboxHeight
-      ))
-      : (MirrorPolicy.viewboxSize, MirrorPolicy.viewboxSize)
+    let vb = resolveViewBox(catalog: effectiveCatalog, species: species, framing: framing)
     return MirrorCompiledScene(
       valid: true,
       errorReason: nil,
@@ -136,16 +128,78 @@ public enum MirrorLayerGraph: Sendable {
       viewBoxWidth: vb.0,
       viewBoxHeight: vb.1,
       portraitCrop: species.portraitCrop,
-      appliedSpeciesFitSlots: selection.appliedSpeciesFits
+      appliedSpeciesFitSlots: selection.appliedSpeciesFits,
+      viewAngle: viewAngle,
+      resolvedViewAngle: angleSel.resolvedAngle,
+      mirrorHorizontal: angleSel.mirrorHorizontal,
+      usedAngleFallback: angleSel.usedFallback
     )
   }
 
-  private static func mergeSlotSelections(
+  private struct AngleSelection {
+    let baseSlots: [String: String]
+    let resolvedAngle: MirrorViewAngle
+    let mirrorHorizontal: Bool
+    let usedFallback: Bool
+  }
+
+  private static func resolveAngleSelection(
     species: MirrorSpeciesProfile,
+    viewAngle: MirrorViewAngle
+  ) -> AngleSelection {
+    let effAngle = viewAngle.effectiveAngle()
+    let angleParts: [String: String]? =
+      effAngle == .front ? nil : species.defaultPartsByAngle[effAngle.rawValue]
+    let usedFallback = effAngle != .front && angleParts == nil
+    let resolvedAngle: MirrorViewAngle = usedFallback ? .front : effAngle
+    let mirrorHorizontal = !usedFallback && viewAngle.isMirroredHorizontal
+    let baseSlots = angleParts ?? species.defaultParts
+    return AngleSelection(
+      baseSlots: baseSlots,
+      resolvedAngle: resolvedAngle,
+      mirrorHorizontal: mirrorHorizontal,
+      usedFallback: usedFallback
+    )
+  }
+
+  private static func applySpeciesBonePivots(
+    catalog: MirrorCatalog,
+    species: MirrorSpeciesProfile
+  ) -> MirrorCatalog {
+    guard !species.bonePivots.isEmpty else { return catalog }
+    let nextSkel = catalog.skeleton.map { bone in
+      species.bonePivots[bone.boneId].map {
+        MirrorBoneDefinition(boneId: bone.boneId, parentBoneId: bone.parentBoneId, pivot: $0)
+      } ?? bone
+    }
+    return MirrorCatalog(
+      species: catalog.species,
+      parts: catalog.parts,
+      clips: catalog.clips,
+      skeleton: nextSkel,
+      clipMasks: catalog.clipMasks,
+      fullBodyViewBox: catalog.fullBodyViewBox
+    )
+  }
+
+  private static func resolveViewBox(
+    catalog: MirrorCatalog,
+    species: MirrorSpeciesProfile,
+    framing: MirrorFraming
+  ) -> (Double, Double) {
+    if framing == .fullBody && species.fullBody {
+      return catalog.fullBodyViewBox
+        ?? (MirrorPolicy.fullBodyViewboxWidth, MirrorPolicy.fullBodyViewboxHeight)
+    }
+    return (MirrorPolicy.viewboxSize, MirrorPolicy.viewboxSize)
+  }
+
+  private static func mergeSlotSelections(
+    baseSlots: [String: String],
     identity: MirrorIdentityDescriptor,
     rigOverrides: [String: String]
   ) -> [String: String] {
-    var merged = species.defaultParts
+    var merged = baseSlots
     for (slot, partId) in identity.parts {
       if partId == MirrorPolicy.removedPartSentinel {
         merged.removeValue(forKey: slot)
@@ -544,7 +598,8 @@ public enum MirrorLayerGraph: Sendable {
     appearance: MirrorAppearance,
     reason: String,
     rig: MirrorRigEvaluationResult? = nil,
-    framing: MirrorFraming = .portrait
+    framing: MirrorFraming = .portrait,
+    viewAngle: MirrorViewAngle = .front
   ) -> MirrorCompiledScene {
     let fallbackRig =
       rig
@@ -568,7 +623,10 @@ public enum MirrorLayerGraph: Sendable {
       degradedSlots: [],
       usedFallbackSlots: [:],
       rig: fallbackRig,
-      framing: framing
+      framing: framing,
+      viewAngle: viewAngle,
+      resolvedViewAngle: viewAngle.effectiveAngle(),
+      mirrorHorizontal: viewAngle.isMirroredHorizontal
     )
   }
 }
