@@ -12,11 +12,16 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
         let store = NeuralVoiceStore.shared
         let pronunciationStore = NativePronunciationStore.shared
         let studioStore = StudioVoiceStore.shared.store
+        let phrasesStore = StudioPhrasesStore.shared.store
         let _ = store.revision
         let _ = pronunciationStore.revision
         let _ = studioStore.revision
+        let _ = phrasesStore.revision
         content
-            .task(id: "\(target)-\(store.revision)-\(pronunciationStore.revision)-\(studioStore.revision)") {
+            .task(
+                id:
+                    "\(target)-\(store.revision)-\(pronunciationStore.revision)-\(studioStore.revision)-\(phrasesStore.revision)"
+            ) {
                 let code = LocalLanguageCatalog.canonicalCode(target)
                 let storage = store.storage
                 let installed = await Task.detached(priority: .utility) {

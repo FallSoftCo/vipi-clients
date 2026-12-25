@@ -33,6 +33,7 @@ extension NativePronunciationStore {
         bucketCounts = bucketCounts.filter { installed.contains($0.key) }
         bucketUrlTemplates = bucketUrlTemplates.filter { installed.contains($0.key) }
         resolvedCompanionStudio()?.clearTransientCache()
+        resolvedCompanionStudioPhrases()?.wipeAllForLifecycleReset()
         bumpRevision()
     }
 
@@ -53,6 +54,48 @@ extension NativePronunciationStore {
         bucketCounts.removeAll()
         bucketUrlTemplates.removeAll()
         storage.clearAllBloomFilters()
+        offlineOnly = false
+        clearOfflineOnlyPreference()
+        bumpRevision()
+    }
+
+    /// Atomically cancels all downloads/fetches and wipes BOTH Core Packs (`StudioPhrasePacks/`)
+    /// AND Stage-2 buckets (`StudioPhraseBuckets/`) on account deletion, sign-out, or switch.
+    func wipeAllForLifecycleReset() {
+        for (code, task) in activeCoreDownloads {
+            _ = bumpDownloadEpoch(for: code)
+            task.cancel()
+        }
+        activeCoreDownloads.removeAll()
+        automaticCoreDownloads.removeAll()
+        let active = Array(inFlightBucketFetches.values)
+        inFlightBucketFetches.removeAll()
+        for entry in active {
+            entry.underlying?.cancel()
+            entry.finish(with: nil)
+        }
+        for task in inFlightBloomRehydrations.values {
+            task.cancel()
+        }
+        inFlightBloomRehydrations.removeAll()
+        for task in inFlightCoreRefreshes.values {
+            task.cancel()
+        }
+        inFlightCoreRefreshes.removeAll()
+        bloomRehydrateBackoffUntil.removeAll()
+        bloomRehydrateFailureCount.removeAll()
+        coreReaders.removeAll()
+        hydratedLanguages.removeAll()
+        for code in Array(corePackStates.keys) {
+            setCorePackState(.idle, for: code)
+        }
+        bloomFilters.removeAll()
+        bucketReaders.removeAll()
+        bucketReaderOrder.removeAll()
+        bucketCounts.removeAll()
+        bucketUrlTemplates.removeAll()
+        cachedCatalog = nil
+        storage.wipeAllDiskData()
         offlineOnly = false
         clearOfflineOnlyPreference()
         bumpRevision()

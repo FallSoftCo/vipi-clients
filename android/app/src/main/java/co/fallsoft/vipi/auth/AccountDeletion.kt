@@ -17,6 +17,7 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
+import co.fallsoft.vipi.immersion.StudioPhrasesStore
 import co.fallsoft.vipi.immersion.StudioVoiceStore
 import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
@@ -537,6 +538,7 @@ internal class AccountDeletion(
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(context)
             NativePronunciationStore.clearForAccountDeletion(context)
             StudioVoiceStore.clearForAccountDeletion(context)
+            StudioPhrasesStore.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)

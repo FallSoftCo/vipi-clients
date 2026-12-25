@@ -250,6 +250,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {
             StudioVoiceStore.shared.resetForAccountDeletion()
+            StudioPhrasesStore.shared.resetForAccountDeletion()
             await GrammarPackStore.shared.resetForAccountDeletion()
             UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
         } else {

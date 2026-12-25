@@ -224,6 +224,142 @@ final class StudioVoiceVpackTests: XCTestCase {
         XCTAssertFalse(wrongVersion.isStudioCatalog)
     }
 
+    func testStudioPhrasesCatalogEligibilityRoutingAndCyclePrioritization() throws {
+        XCTAssertEqual(
+            PronunciationCatalogParser.studioPhrasesCatalogPath,
+            "studio-phrases-v1/catalog-v1.json"
+        )
+        XCTAssertEqual(
+            PronunciationCatalogParser.studioPhrasesCatalogUrl,
+            "https://voices.mambovipi.app/studio-phrases-v1/catalog-v1.json"
+        )
+
+        let sha = String(repeating: "b", count: 64)
+        let phrasesJSON = """
+            {
+              "schema_version": 1,
+              "pack_kind": "studio_tts",
+              "vpack_version": 2,
+              "source_id": "gemini_3_8_flash_tts",
+              "license_id": 7,
+              "cdn_base_url": "https://voices.mambovipi.app",
+              "languages": [{
+                "lang": "en",
+                "pack_rev": 1,
+                "core_pack": {
+                  "path": "studio-phrases-v1/en/en-core-v1-7e8bc63d.vpack",
+                  "bytes": 19495721,
+                  "sha256": "\(sha)",
+                  "terms": 5000,
+                  "clips": 5000,
+                  "speakers": 1
+                },
+                "buckets": {
+                  "num_buckets": 64,
+                  "emitted_buckets": 64,
+                  "terms": 5000,
+                  "clips": 10000,
+                  "url_template": "studio-phrases-v1/en/b/{bucket_hex}.vpack"
+                },
+                "bloom": {
+                  "path": "studio-phrases-v1/en/bloom-v1-b1cfb4bb.bin",
+                  "bytes": 6297,
+                  "sha256": "\(sha)"
+                }
+              }]
+            }
+            """
+        let parsed = try PronunciationCatalogParser.parse(phrasesJSON)
+        XCTAssertTrue(parsed.isStudioCatalog)
+        XCTAssertTrue(parsed.isStudioPhrasesCatalog)
+        let en = try XCTUnwrap(parsed.entry(for: "en"))
+        XCTAssertEqual(en.buckets.numBuckets, 64)
+
+        let enKey = PronunciationTextNormalizer.normalize("Have you seen it?", language: "en")
+        XCTAssertEqual(enKey, "have you seen it")
+        let enHex = VpackBucketKey.bucketHex(language: "en", canonicalKey: enKey, bucketCount: en.buckets.numBuckets)
+        XCTAssertEqual(enHex, "00")
+        XCTAssertEqual(try en.buckets.resolveBucketPath(bucketHex: enHex), "studio-phrases-v1/en/b/00.vpack")
+
+        let esKey = PronunciationTextNormalizer.normalize("¿Eso está muy bien?", language: "es")
+        XCTAssertEqual(esKey, "eso está muy bien")
+        XCTAssertEqual(VpackBucketKey.bucketHex(language: "es", canonicalKey: esKey, bucketCount: 64), "00")
+
+        let wordsJSON = phrasesJSON.replacingOccurrences(of: "studio-phrases-v1/", with: "studio-v1/")
+        let parsedWords = try PronunciationCatalogParser.parse(wordsJSON)
+        XCTAssertTrue(parsedWords.isStudioCatalog)
+        XCTAssertFalse(parsedWords.isStudioPhrasesCatalog)
+
+        XCTAssertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("", language: "en"))
+        XCTAssertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("???", language: "en"))
+        XCTAssertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("hola", language: "es"))
+        XCTAssertFalse(PronunciationTextNormalizer.isEligibleStudioPhrase("hello!", language: "en"))
+        XCTAssertTrue(PronunciationTextNormalizer.isEligibleStudioPhrase("¿Cómo estás?", language: "es"))
+        XCTAssertTrue(PronunciationTextNormalizer.isEligibleStudioPhrase("Have you seen it?", language: "en"))
+        XCTAssertTrue(
+            PronunciationTextNormalizer.isEligibleStudioPhrase("Can you think of something better?", language: "en")
+        )
+        XCTAssertFalse(
+            PronunciationTextNormalizer.isEligibleStudioPhrase(
+                "Can you think of something much better?", language: "en")
+        )
+
+        let phraseCaps = PronunciationCapabilities(
+            hasHumanPhrase: false,
+            totalWordCount: 4,
+            matchedHumanWordCount: 4,
+            anchorWordAccent: "en-US",
+            anchorWordSpeaker: "human1",
+            hasNeuralTts: true,
+            hasStudioPhrase: true,
+            studioPhraseAccent: "en-US",
+            studioPhraseSpeaker: "despina",
+            alternateStudioPhraseAccent: "en-US",
+            alternateStudioPhraseSpeaker: "algieba",
+            matchedStudioWordCount: 0,
+            matchedMixedWordCount: 4
+        )
+        let phraseSteps = PronunciationPlaybackCyclePolicy.availableDecisions(for: phraseCaps)
+        XCTAssertEqual(
+            phraseSteps.map(\.mode),
+            [
+                .studioVoiceNormal,
+                .studioVoiceSlow,
+                .humanWordsNormal,
+                .humanSlow,
+                .neuralTtsNormal,
+                .neuralTtsSlow
+            ]
+        )
+        XCTAssertTrue(phraseSteps[0].usesWholePhraseClip)
+        XCTAssertEqual(phraseSteps[0].speakerLabel, "despina")
+        XCTAssertFalse(phraseSteps[0].preferAlternateAccent)
+        XCTAssertTrue(phraseSteps[1].usesWholePhraseClip)
+        XCTAssertEqual(phraseSteps[1].speakerLabel, "algieba")
+        XCTAssertTrue(phraseSteps[1].preferAlternateAccent)
+        XCTAssertFalse(phraseSteps[2].usesWholePhraseClip)
+
+        let humanPhraseCaps = PronunciationCapabilities(
+            hasHumanPhrase: true,
+            humanPhraseAccent: "en-GB",
+            humanPhraseSpeaker: "alice",
+            totalWordCount: 4,
+            matchedHumanWordCount: 4,
+            anchorWordAccent: "en-US",
+            anchorWordSpeaker: "human1",
+            hasNeuralTts: true,
+            hasStudioPhrase: true,
+            studioPhraseAccent: "en-US",
+            studioPhraseSpeaker: "despina",
+            alternateStudioPhraseAccent: "en-US",
+            alternateStudioPhraseSpeaker: "algieba",
+            matchedStudioWordCount: 0,
+            matchedMixedWordCount: 4
+        )
+        let humanFirstSteps = PronunciationPlaybackCyclePolicy.availableDecisions(for: humanPhraseCaps)
+        XCTAssertEqual(humanFirstSteps.first?.mode, .humanPhraseNormal)
+    }
+
     private func buildVpack(version: UInt16, licenseId: UInt8, packKind: VpackPackKind) -> Data {
         var pool = Data()
         func intern(_ s: String) -> (Int, Int) {

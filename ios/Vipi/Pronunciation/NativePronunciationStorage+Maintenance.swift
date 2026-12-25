@@ -335,6 +335,26 @@ extension NativePronunciationStorage {
         }
     }
 
+    /// Atomically wipes BOTH the isolated Core Pack directory (`StudioPhrasePacks/`) AND the
+    /// Stage-2 bucket directory (`StudioPhraseBuckets/`), invalidating any in-flight writes.
+    func wipeAllDiskData() {
+        lock.lock()
+        defer { lock.unlock() }
+        erasureGeneration &+= 1
+        pendingFlushWorkItem?.cancel()
+        pendingFlushWorkItem = nil
+        cachedLRUIndex = nil
+        cachedPackMetadata = nil
+        lruDirty = false
+        let fm = FileManager.default
+        if let coreRoot = try? corePacksDirectory(), fm.fileExists(atPath: coreRoot.path) {
+            try? fm.removeItem(at: coreRoot)
+        }
+        if let bucketRoot = try? bucketCacheDirectory(), fm.fileExists(atPath: bucketRoot.path) {
+            try? fm.removeItem(at: bucketRoot)
+        }
+    }
+
     /// Completely removes one language's Stage 1 Core Pack, persistent Bloom filter, cached Stage 2
     /// bucket directory (`PronunciationBuckets/{lang}/`), and LRU/metadata entries.
     func removeLanguageData(language: String) throws {

@@ -93,6 +93,27 @@ data class VpackCatalogManifest(
                 licenseId == VpackLicense.STUDIO_VOICE.id
 
     /**
+     * `true` only for disjoint Studio Phrases catalogs (`studio-phrases-v1/`, `studio_tts`,
+     * `.vpack` v2, license 7).
+     */
+    val isStudioPhrasesCatalog: Boolean
+        get() =
+            isStudioCatalog &&
+                orderedLanguages.isNotEmpty() &&
+                orderedLanguages.all { entry ->
+                    entry.corePack.path.startsWith(
+                        PronunciationCatalogParser.STUDIO_PHRASES_PATH_PREFIX
+                    ) &&
+                        entry.buckets.urlTemplate.startsWith(
+                            PronunciationCatalogParser.STUDIO_PHRASES_PATH_PREFIX
+                        ) &&
+                        (entry.bloom == null ||
+                            entry.bloom.path.startsWith(
+                                PronunciationCatalogParser.STUDIO_PHRASES_PATH_PREFIX
+                            ))
+                }
+
+    /**
      * Looks up a language entry using canonical primary language subtag (e.g. `"es-MX"` -> `"es"`).
      */
     fun entry(forLanguage: String): VpackCatalogEntry? {
@@ -119,8 +140,11 @@ object PronunciationCatalogParser {
     const val SCHEMA_VERSION = 1
     const val DEFAULT_CATALOG_PATH = "v1/catalog-v1.json"
     const val STUDIO_CATALOG_PATH = "studio-v1/catalog-v1.json"
+    const val STUDIO_PHRASES_CATALOG_PATH = "studio-phrases-v1/catalog-v1.json"
+    const val STUDIO_PHRASES_PATH_PREFIX = "studio-phrases-v1/"
     const val STUDIO_PACK_KIND = "studio_tts"
     const val DEFAULT_CDN_BASE_URL = "https://voices.mambovipi.app"
+    const val STUDIO_PHRASES_CATALOG_URL = "$DEFAULT_CDN_BASE_URL/$STUDIO_PHRASES_CATALOG_PATH"
     const val MAX_CATALOG_BYTES = 512 * 1024
     const val MIN_CORE_PACK_BYTES = 64L
     const val MAX_CORE_PACK_BYTES = 25_000_000L

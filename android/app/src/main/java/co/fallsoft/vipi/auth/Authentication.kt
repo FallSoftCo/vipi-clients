@@ -553,6 +553,9 @@ internal constructor(
                         CustomSoundChannelManager.wipeAllDynamicChannels(ctx)
                     }
                     runCleanupStep("custom_sound_files") { CustomSoundStore.wipeAllLocalFiles(ctx) }
+                    runCleanupStep("studio_phrases_switch") {
+                        co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
+                    }
                 }
                 erasedSpeech = true
             }
@@ -1081,6 +1084,9 @@ internal constructor(
             HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
+            runCleanupStep("studio_phrases") {
+                co.fallsoft.vipi.immersion.StudioPhrasesStore.clearForAccountSwitch(ctx)
+            }
             runCleanupStep("grammar_packs") {
                 co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(ctx)
             }
