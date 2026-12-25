@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.max
 
@@ -529,7 +530,7 @@ internal object ArabicGrammarScoring {
         if (c.cas in setOf("n", "a", "g")) add("feat:cas:${c.cas}")
         if (c.stt in setOf("d", "i", "c")) add("feat:stt:${c.stt}")
         if (c.num in setOf("d", "p")) add("feat:num:${c.num}")
-        if (c.udPos.isNotEmpty()) add("ud_pos:${c.udPos.uppercase()}")
+        if (c.udPos.isNotEmpty()) add("ud_pos:${c.udPos.uppercase(Locale.ROOT)}")
     }
 
     private fun normPatternKey(patAbs: String): String =

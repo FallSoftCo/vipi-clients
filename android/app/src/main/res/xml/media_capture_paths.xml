@@ -1,1 +1,4 @@
-<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="capture" path="media-capture/" /></paths>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="capture" path="media-capture/" />
+    <cache-path name="shared-file-view" path="shared-file-view/" />
+</paths>

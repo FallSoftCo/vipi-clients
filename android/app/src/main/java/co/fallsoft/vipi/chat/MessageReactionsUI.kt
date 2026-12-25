@@ -641,12 +641,15 @@ internal fun ChatGrammarOverlayHost(
     speech: co.fallsoft.vipi.speech.ConversationSpeech?,
     target: String,
     audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+    allowCellularDownloads: Boolean =
+        co.fallsoft.vipi.immersion.LocalAllowCellularGrammarDownloads.current,
 ) {
     co.fallsoft.vipi.immersion.GrammarOverlayHost(
         target = gestures.actions.grammarTarget,
         onDismiss = { gestures.actions.grammarTarget = null },
         conversationSpeech = speech,
         conversationTarget = target,
+        allowCellularDownloads = allowCellularDownloads,
         onBeforeSpeak = {
             if (audio != null && (audio.enabled || audio.manualMessage != null)) {
                 audio.stopPlayback()
@@ -661,9 +664,11 @@ internal fun MessageReactionOverlayHostWithGrammar(
     speech: co.fallsoft.vipi.speech.ConversationSpeech?,
     target: String,
     audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+    allowCellularDownloads: Boolean =
+        co.fallsoft.vipi.immersion.LocalAllowCellularGrammarDownloads.current,
 ) {
     MessageReactionOverlayHost(gestures)
-    ChatGrammarOverlayHost(gestures, speech, target, audio)
+    ChatGrammarOverlayHost(gestures, speech, target, audio, allowCellularDownloads)
 }
 
 @Composable

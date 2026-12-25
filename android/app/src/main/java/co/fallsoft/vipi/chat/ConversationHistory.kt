@@ -94,10 +94,20 @@ internal fun isVideoOnlyPlaceholder(text: String, attachments: List<AttachmentMa
         attachments.all { it.kind == AttachmentKind.VIDEO } &&
         text in generatedVideoTitles
 
+internal fun isFileOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
+    attachments.isNotEmpty() &&
+        attachments.all { it.kind == AttachmentKind.FILE } &&
+        (text == "File" ||
+            attachments.any {
+                it.filename == text ||
+                    co.fallsoft.vipi.media.ShareTargetCore.sanitizeFilename(it.filename) == text
+            })
+
 internal fun isMediaOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
     isVoiceOnlyPlaceholder(text, attachments) ||
         isPhotoOnlyPlaceholder(text, attachments) ||
-        isVideoOnlyPlaceholder(text, attachments)
+        isVideoOnlyPlaceholder(text, attachments) ||
+        isFileOnlyPlaceholder(text, attachments)
 
 internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
     get() = isVoiceOnlyPlaceholder(text, attachments)
@@ -107,6 +117,9 @@ internal val ChatItem.hasPhotoOnlyPlaceholder: Boolean
 
 internal val ChatItem.hasVideoOnlyPlaceholder: Boolean
     get() = isVideoOnlyPlaceholder(text, attachments)
+
+internal val ChatItem.hasFileOnlyPlaceholder: Boolean
+    get() = isFileOnlyPlaceholder(text, attachments)
 
 internal val ChatItem.hasMediaOnlyPlaceholder: Boolean
     get() = isMediaOnlyPlaceholder(text, attachments)

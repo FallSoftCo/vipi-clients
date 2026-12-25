@@ -43,12 +43,15 @@ class ShareLiveRoutingUnitTest {
     }
 
     @Test
-    fun trustedRosterFiltersOutBlockedPendingSelfAndV1GroupsWhilePinningMeFirst() {
+    fun trustedRosterFiltersOutBlockedPendingRecoveryUnacceptedLiveReqSelfAndV1GroupsWhilePinningMeFirst() {
         val ownId = UUID.randomUUID()
         val recentTrustedId = UUID.randomUUID()
         val alphaTrustedId = UUID.randomUUID()
+        val unacceptedContactId = UUID.randomUUID()
         val blockedId = UUID.randomUUID()
         val pendingId = UUID.randomUUID()
+        val recoveryId = UUID.randomUUID()
+        val liveRequestId = UUID.randomUUID()
         val v2GroupId = UUID.randomUUID()
         val v1GroupId = UUID.randomUUID()
         val departedV2GroupId = UUID.randomUUID()
@@ -58,8 +61,11 @@ class ShareLiveRoutingUnitTest {
                 ownId to ChatProfile(ownId, "self", "Self"),
                 recentTrustedId to ChatProfile(recentTrustedId, "zoe", "Zoe"),
                 alphaTrustedId to ChatProfile(alphaTrustedId, "alice", "Alice"),
+                unacceptedContactId to ChatProfile(unacceptedContactId, " directory", "Unaccepted"),
                 blockedId to ChatProfile(blockedId, "mallory", "Mallory"),
                 pendingId to ChatProfile(pendingId, "stranger", "Stranger"),
+                recoveryId to ChatProfile(recoveryId, "rotated", "RotatedKey"),
+                liveRequestId to ChatProfile(liveRequestId, "requester", "LiveRequester"),
             )
         val selfMember = GroupMember(ownId, "Self", "self", GroupRole.OWNER, 1, null)
         val activeGroups =
@@ -93,15 +99,28 @@ class ShareLiveRoutingUnitTest {
                 ),
             )
 
+        val acceptedPeers =
+            setOf(
+                ownId,
+                recentTrustedId,
+                alphaTrustedId,
+                blockedId,
+                pendingId,
+                recoveryId,
+                liveRequestId,
+            )
         val targets =
             ShareDirectShortcuts.buildTrustedTargets(
                 meLabel = "Me",
                 ownId = ownId,
                 contacts = contacts,
-                acceptedThreadPeerIds = listOf(recentTrustedId),
+                acceptedThreadPeerIds = listOf(recentTrustedId, unacceptedContactId),
+                acceptedPeers = acceptedPeers,
                 blockedPeers = setOf(blockedId),
                 pendingRequestPeers = setOf(pendingId),
                 activeGroups = activeGroups,
+                peersNeedingRecovery = setOf(recoveryId),
+                isMessageRequestLive = { it == pendingId || it == liveRequestId },
             )
 
         assertEquals(4, targets.size)
@@ -118,8 +137,11 @@ class ShareLiveRoutingUnitTest {
 
         val exportedIds = targets.map { it.id }.toSet()
         assertFalse(ownId.toString() in exportedIds)
+        assertFalse(unacceptedContactId.toString() in exportedIds)
         assertFalse(blockedId.toString() in exportedIds)
         assertFalse(pendingId.toString() in exportedIds)
+        assertFalse(recoveryId.toString() in exportedIds)
+        assertFalse(liveRequestId.toString() in exportedIds)
         assertFalse(v1GroupId.toString() in exportedIds)
         assertFalse(departedV2GroupId.toString() in exportedIds)
 
@@ -133,7 +155,8 @@ class ShareLiveRoutingUnitTest {
 
     @Test
     fun directShareShortcutIdRoundTripsAndPreselectsMatchingTrustedTargetOnly() {
-        val aliceId = UUID.randomUUID().toString()
+        val aliceUuid = UUID.randomUUID()
+        val aliceId = aliceUuid.toString()
         val blockedId = UUID.randomUUID().toString()
         val shortcut = ShareDirectShortcuts.shortcutIdFor(aliceId)
         assertEquals("share-target-$aliceId", shortcut)
@@ -150,12 +173,9 @@ class ShareLiveRoutingUnitTest {
             ShareDirectShortcuts.buildTrustedTargets(
                 meLabel = "Me",
                 ownId = UUID.randomUUID(),
-                contacts =
-                    mapOf(
-                        UUID.fromString(aliceId) to
-                            ChatProfile(UUID.fromString(aliceId), "alice", "Alice")
-                    ),
+                contacts = mapOf(aliceUuid to ChatProfile(aliceUuid, "alice", "Alice")),
                 acceptedThreadPeerIds = emptyList(),
+                acceptedPeers = setOf(aliceUuid),
                 blockedPeers = emptySet(),
                 pendingRequestPeers = emptySet(),
                 activeGroups = emptyList(),
@@ -220,9 +240,46 @@ class ShareLiveRoutingUnitTest {
                 declaredFilename = "doc.pdf",
                 declaredMime = "application/pdf",
             )
+        // Create real existing target files outside <shareId>/ AND a real symlink + nested file
+        // inside <shareId>/ so path-containment assertions are strictly non-tautological (M08).
+        ShareInboxStorage.exportTrustedTargets(
+            tempDir,
+            listOf(
+                co.fallsoft.vipi.media.ShareTargetEntry(
+                    id = ShareReceiveActivity.TARGET_ME_ID,
+                    displayName = "Me",
+                    handle = null,
+                    isGroup = false,
+                    isMe = true,
+                )
+            ),
+        )
+        val targetsFile = File(ShareInboxStorage.inboxDir(tempDir), "share-targets.json")
+        assertTrue(targetsFile.isFile)
+        val outsideSecret = File(tempDir, "outside-secret.txt").apply { writeText("secret") }
+        assertTrue(outsideSecret.isFile)
+
+        val stagedDir = File(ShareInboxStorage.inboxDir(tempDir), staged.id)
+        val symlinkInsideShare = File(stagedDir, "evil-symlink.bin")
+        Files.createSymbolicLink(symlinkInsideShare.toPath(), targetsFile.toPath())
+        assertTrue(Files.isSymbolicLink(symlinkInsideShare.toPath()))
+        assertTrue(symlinkInsideShare.isFile)
+
+        val nestedInsideShare =
+            File(stagedDir, "sub/nested.bin").apply {
+                parentFile?.mkdirs()
+                writeText("nested")
+            }
+        assertTrue(nestedInsideShare.isFile)
+
         val itemPath = requireNotNull(staged.items.single().relativePath)
         assertNotNull(ShareInboxStorage.resolveStagedFile(tempDir, staged.id, itemPath))
-        assertNull(ShareInboxStorage.resolveStagedFile(tempDir, staged.id, "../manifest.json"))
+        assertNull(ShareInboxStorage.resolveStagedFile(tempDir, staged.id, "../share-targets.json"))
+        assertNull(
+            ShareInboxStorage.resolveStagedFile(tempDir, staged.id, "../../outside-secret.txt")
+        )
+        assertNull(ShareInboxStorage.resolveStagedFile(tempDir, staged.id, "evil-symlink.bin"))
+        assertNull(ShareInboxStorage.resolveStagedFile(tempDir, staged.id, "sub/nested.bin"))
         assertNull(ShareInboxStorage.resolveStagedFile(tempDir, "../evil", itemPath))
     }
 }

@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.immersion.BrowserImmersionMode
+import co.fallsoft.vipi.immersion.GrammarCatalog
+import co.fallsoft.vipi.immersion.GrammarLanguageDetection
 import co.fallsoft.vipi.immersion.GrammarOverlayHost
 import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.immersion.HybridLocalTranslation
@@ -99,8 +101,10 @@ internal fun ShareRosterSyncEffect(model: VipiModel) {
         session?.ready,
         session?.revision,
         session?.contacts?.size,
+        session?.acceptedPeers?.size,
         session?.blockedPeers?.size,
         session?.pendingRequestPeers?.size,
+        session?.peersNeedingRecovery?.size,
         groups,
         groups?.revision,
         groups?.groups?.size,
@@ -152,6 +156,7 @@ internal fun ShareHostOverlayHost(model: VipiModel) {
                 overlay = overlay,
                 knownLanguage = model.knownLanguage,
                 targetLanguage = model.targetLanguage,
+                allowCellularDownloads = model.allowCellularDownloads,
                 onDismiss = { host.dismissOverlay() },
             )
         is ShareHostOverlay.OcrPhoto ->
@@ -201,6 +206,7 @@ private fun ShareTranslateGrammarOverlay(
     overlay: ShareHostOverlay.TranslateGrammar,
     knownLanguage: String,
     targetLanguage: String,
+    allowCellularDownloads: Boolean,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -249,12 +255,14 @@ private fun ShareTranslateGrammarOverlay(
     }
 
     if (grammarOpen) {
-        val grammarLang =
-            if (detectedLang == canonicalLanguageTag(targetLanguage)) targetLanguage
-            else targetLanguage
-        val grammarText =
-            if (detectedLang == canonicalLanguageTag(targetLanguage)) overlay.text
-            else translatedText?.takeIf { it.isNotBlank() } ?: overlay.text
+        val (grammarText, grammarLang) =
+            resolveShareGrammarTarget(
+                sourceText = overlay.text,
+                translatedText = translatedText,
+                detectedLang = detectedLang,
+                knownLanguage = knownLanguage,
+                targetLanguage = targetLanguage,
+            )
         GrammarOverlayHost(
             target =
                 GrammarSheetTarget(
@@ -263,6 +271,7 @@ private fun ShareTranslateGrammarOverlay(
                     language = grammarLang,
                 ),
             onDismiss = { grammarOpen = false },
+            allowCellularDownloads = allowCellularDownloads,
         )
         return
     }
@@ -333,7 +342,7 @@ private fun ShareOcrPhotoOverlay(
         placeholder = null,
         senderName = overlay.filename,
         timestampLabel = stringResource(R.string.share_action_ocr),
-        caption = null,
+        caption = overlay.caption,
         open = { withContext(Dispatchers.IO) { decodeStagedPhotoBitmap(overlay.imageFile) } },
         headerSecondaryAction = { PhotoTextHeaderToggle(textController) },
         viewportOverlay = { loadedBitmap, viewportState ->
@@ -549,13 +558,19 @@ private fun ShareWayfindSheet(
         ) {
             Button(
                 onClick = {
-                    val launched = runCatching {
-                        val intent =
-                            Intent(Intent.ACTION_VIEW, Uri.parse(overlay.locationUri))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent)
-                    }
-                        .isSuccess
+                    val safeUri = ShareHostCoordinator.safeWayfindUri(overlay.safeExternalUri)
+                    val launched =
+                        if (safeUri != null) {
+                            runCatching {
+                                val intent =
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(safeUri))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            }
+                                .isSuccess
+                        } else {
+                            false
+                        }
                     if (!launched) {
                         copyTextToClipboard(context, overlay.locationUri)
                     }
@@ -689,4 +704,38 @@ private fun decodeStagedPhotoBitmap(file: File, maxDimension: Int = 2048): Bitma
 private fun copyTextToClipboard(context: Context, text: String) {
     val manager = context.getSystemService(ClipboardManager::class.java) ?: return
     manager.setPrimaryClip(ClipData.newPlainText("Vipi", text))
+}
+
+internal fun resolveShareGrammarTarget(
+    sourceText: String,
+    translatedText: String?,
+    detectedLang: String?,
+    knownLanguage: String,
+    targetLanguage: String,
+): Pair<String, String> {
+    val normTarget = canonicalLanguageTag(targetLanguage)
+    val normKnown = canonicalLanguageTag(knownLanguage)
+    val normDetected = detectedLang?.let(::canonicalLanguageTag)
+    if (normDetected == normTarget) {
+        return sourceText to normTarget
+    }
+    if (
+        normDetected != null &&
+            normDetected != normKnown &&
+            normDetected in GrammarCatalog.FLAGSHIP_LANGUAGES
+    ) {
+        return sourceText to normDetected
+    }
+    val cleanTranslated = translatedText?.takeIf { it.isNotBlank() }
+    return if (cleanTranslated != null) {
+        cleanTranslated to
+            GrammarLanguageDetection.detectForMessage(cleanTranslated, normTarget, normKnown)
+    } else {
+        sourceText to
+            GrammarLanguageDetection.detectForMessage(
+                sourceText,
+                normDetected ?: normTarget,
+                normKnown,
+            )
+    }
 }

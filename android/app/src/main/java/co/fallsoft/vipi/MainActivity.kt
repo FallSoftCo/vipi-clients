@@ -17,9 +17,11 @@ import co.fallsoft.vipi.chat.LocalAvatarChat
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.debug.PersistenceProbe
 import co.fallsoft.vipi.media.CallSessionState
+import co.fallsoft.vipi.media.ShareInboxStorage
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.ui.VipiTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -39,6 +41,8 @@ class MainActivity : ComponentActivity() {
         // configuration-change recreation); new deliveries arrive via onNewIntent.
         // Queue plain Intents (never Activity-capturing lambdas) in VipiModel while hydrating.
         if (savedInstanceState == null) {
+            val noBackupDir = applicationContext.noBackupFilesDir
+            lifecycleScope.launch(Dispatchers.IO) { ShareInboxStorage.sweepExpired(noBackupDir) }
             dispatchOrQueueCallback(intent)
         }
         lifecycleScope.launch {

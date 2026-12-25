@@ -6,13 +6,15 @@ import kotlin.math.max
 import org.json.JSONObject
 
 /** Offline Japanese (`ja`) grammar analyzer backed by `vipi-grammar-db-2`. */
-internal class JaGrammarAnalyzer(dbFile: File) : GrammarPackEngine {
+internal class JaGrammarAnalyzer internal constructor(private val support: GrammarDbSupport) :
+    GrammarPackEngine {
+    constructor(dbFile: File) : this(GrammarDbSupport("ja", dbFile))
+
     override val lang = "ja"
     override val isRtl = false
     override val attribution =
         "JMdict & KANJIDIC2 (EDRDG, CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
 
-    private val support = GrammarDbSupport("ja", dbFile)
     override val concepts: Map<String, ConceptNode>
         get() = support.concepts
 

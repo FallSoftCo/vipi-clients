@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.media
 
+import co.fallsoft.vipi.immersion.ImmersionBrowserUrlPolicy
 import java.net.URI
 import java.util.Locale
 
@@ -179,6 +180,14 @@ object ShareTargetCore {
             "pif",
             "cpl",
             "lnk",
+            "html",
+            "htm",
+            "xhtml",
+            "shtml",
+            "svg",
+            "svgz",
+            "mht",
+            "mhtml",
         )
 
     private val EXTENSION_TO_MIME =
@@ -189,9 +198,15 @@ object ShareTargetCore {
             "jpeg" to "image/jpeg",
             "webp" to "image/webp",
             "gif" to "image/gif",
+            "heic" to "image/heic",
+            "heif" to "image/heif",
+            "avif" to "image/avif",
             "mp4" to "video/mp4",
             "m4v" to "video/mp4",
             "mov" to "video/quicktime",
+            "3gp" to "video/3gpp",
+            "3g2" to "video/3gpp2",
+            "3ga" to "audio/3gpp",
             "ogg" to "audio/ogg",
             "opus" to "audio/ogg",
             "m4a" to "audio/mp4",
@@ -273,11 +288,14 @@ object ShareTargetCore {
         val isDangerous = executableMagic || activeMarkup || executableExt
         val expectedMime = ext?.let { EXTENSION_TO_MIME[it] }
         val isZipContainerMatch = sniffed == "application/zip" && ext in ZIP_CONTAINER_EXTENSIONS
+        val isHeifContainerMatch =
+            (sniffed == "image/heic" || sniffed == "image/heif") && (ext == "heic" || ext == "heif")
         val spoofed =
             expectedMime != null &&
                 sniffed != null &&
                 expectedMime != sniffed &&
-                !isZipContainerMatch
+                !isZipContainerMatch &&
+                !isHeifContainerMatch
         val effectiveMime =
             resolveEffectiveMime(sniffed, expectedMime, declaredMime, ext, isDangerous)
         return MagicByteInspection(
@@ -309,11 +327,11 @@ object ShareTargetCore {
     fun classifyTextOrUrl(raw: String): SharePayloadKind {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return SharePayloadKind.TEXT
+        if (trimmed.any { it.isWhitespace() }) return SharePayloadKind.TEXT
         if (trimmed.lowercase(Locale.ROOT).startsWith("geo:")) {
             return if (isGeoCoordinateUri(trimmed)) SharePayloadKind.LOCATION
             else SharePayloadKind.TEXT
         }
-        if (trimmed.any { it.isWhitespace() }) return SharePayloadKind.TEXT
         val uri = parseHttpUri(trimmed) ?: return SharePayloadKind.TEXT
         val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
         val path = uri.path?.lowercase(Locale.ROOT).orEmpty()
@@ -430,9 +448,36 @@ object ShareTargetCore {
         return lat in -90.0..90.0 && lon in -180.0..180.0
     }
 
+    private val GOOGLE_MAP_TLDS =
+        setOf(
+            "com",
+            "co.jp",
+            "co.uk",
+            "co.kr",
+            "co.in",
+            "com.au",
+            "com.br",
+            "com.mx",
+            "com.tw",
+            "com.hk",
+            "com.sg",
+            "ca",
+            "de",
+            "fr",
+            "es",
+            "it",
+            "nl",
+            "se",
+            "ch",
+            "at",
+            "be",
+            "pl",
+            "pt",
+            "ie",
+        )
+
     private fun parseHttpUri(raw: String): URI? {
-        val lower = raw.lowercase(Locale.ROOT)
-        if (!lower.startsWith("https://") && !lower.startsWith("http://")) return null
+        if (!ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(raw)) return null
         return try {
             URI(raw).takeIf { !it.host.isNullOrBlank() }
         } catch (_: IllegalArgumentException) {
@@ -440,15 +485,28 @@ object ShareTargetCore {
         }
     }
 
-    private fun isMapHostOrPath(host: String, path: String): Boolean =
-        host == "maps.apple.com" ||
+    private fun isGoogleMapDomain(host: String, prefix: String): Boolean {
+        if (!host.startsWith(prefix)) return false
+        return host.removePrefix(prefix) in GOOGLE_MAP_TLDS
+    }
+
+    private fun hasPathSegmentPrefix(path: String, segment: String): Boolean =
+        path == "/$segment" || path.startsWith("/$segment/")
+
+    private fun isMapHostOrPath(host: String, path: String): Boolean {
+        val cleanGoogleHost = host.removePrefix("www.")
+        return host == "maps.apple.com" ||
             host == "maps.app.goo.gl" ||
-            host.startsWith("maps.google.") ||
-            (host.contains("google.") && path.startsWith("/maps")) ||
-            (host == "goo.gl" && path.startsWith("/maps")) ||
-            host.endsWith("openstreetmap.org") ||
+            isGoogleMapDomain(host, "maps.google.") ||
+            (isGoogleMapDomain(cleanGoogleHost, "google.") && hasPathSegmentPrefix(path, "maps")) ||
+            ((host == "goo.gl" || host == "www.goo.gl") && hasPathSegmentPrefix(path, "maps")) ||
+            host == "openstreetmap.org" ||
+            host == "www.openstreetmap.org" ||
             host == "osm.org" ||
-            (host.endsWith("waze.com") && path.startsWith("/ul"))
+            host == "www.osm.org" ||
+            ((host == "waze.com" || host == "www.waze.com" || host == "ul.waze.com") &&
+                hasPathSegmentPrefix(path, "ul"))
+    }
 
     private fun sniffContainerMime(header: ByteArray, ext: String?): String? {
         if (header.isEmpty()) return null
@@ -461,24 +519,75 @@ object ShareTargetCore {
         return if (ext == "vipihistory") "application/x-vipi-history" else null
     }
 
-    private fun sniffExecutableOrActive(header: ByteArray): String? {
+    private fun sniffExecutableOrActive(header: ByteArray): String? =
+        sniffBinaryExecutable(header) ?: sniffActiveMarkup(header)
+
+    private fun sniffBinaryExecutable(header: ByteArray): String? {
         if (startsWith(header, 0x4D, 0x5A)) return "application/x-dosexec"
         if (startsWith(header, 0x7F, 0x45, 0x4C, 0x46)) return "application/x-elf"
         if (isMachO(header)) return "application/x-mach-binary"
         if (startsWith(header, 0x23, 0x21)) return "application/x-shellscript"
         if (startsWith(header, 0x64, 0x65, 0x78, 0x0A)) return "application/vnd.android.dex"
         if (startsWith(header, 0x00, 0x61, 0x73, 0x6D)) return "application/wasm"
-        val ascii =
-            header.take(256).toByteArray().decodeToString().trimStart().lowercase(Locale.ROOT)
+        return null
+    }
+
+    private fun sniffActiveMarkup(header: ByteArray): String? {
+        val window =
+            if (header.size <= ShareTargetPolicy.MAX_MAGIC_HEADER_BYTES) header
+            else header.copyOf(ShareTargetPolicy.MAX_MAGIC_HEADER_BYTES)
+        val ascii = stripLeadingBomAndComments(decodeMarkupWindow(window))
         return when {
-            ascii.startsWith("<!doctype html") ||
-                ascii.startsWith("<html") ||
-                ascii.startsWith("<script") -> "text/html"
-            ascii.startsWith("<svg") -> "image/svg+xml"
-            ascii.startsWith("<?xml") && ascii.contains("<svg") -> "image/svg+xml"
-            ascii.startsWith("<?xml") && ascii.contains("<html") -> "text/html"
+            ascii.startsWith("<!doctype svg") || ascii.startsWith("<svg") -> "image/svg+xml"
+            isDirectHtmlTagPrefix(ascii) -> "text/html"
+            ascii.startsWith("<?xml") -> sniffXmlPrologMarkup(ascii)
             else -> null
         }
+    }
+
+    private fun isDirectHtmlTagPrefix(ascii: String): Boolean =
+        ascii.startsWith("<!doctype html") ||
+            ascii.startsWith("<html") ||
+            ascii.startsWith("<head") ||
+            ascii.startsWith("<body") ||
+            ascii.startsWith("<script") ||
+            ascii.startsWith("<iframe") ||
+            ascii.startsWith("<img")
+
+    private fun sniffXmlPrologMarkup(ascii: String): String? =
+        when {
+            ascii.contains("<svg") || ascii.contains("<!doctype svg") -> "image/svg+xml"
+            ascii.contains("<html") ||
+                ascii.contains("<!doctype html") ||
+                ascii.contains("<body") ||
+                ascii.contains("<script") ||
+                ascii.contains("<iframe") -> "text/html"
+            else -> null
+        }
+
+    private fun decodeMarkupWindow(window: ByteArray): String =
+        when {
+            startsWith(window, 0xEF, 0xBB, 0xBF) ->
+                window.copyOfRange(3, window.size).decodeToString()
+            startsWith(window, 0xFF, 0xFE) -> {
+                val evenLen = (window.size - 2) and -2
+                if (evenLen <= 0) "" else String(window, 2, evenLen, Charsets.UTF_16LE)
+            }
+            startsWith(window, 0xFE, 0xFF) -> {
+                val evenLen = (window.size - 2) and -2
+                if (evenLen <= 0) "" else String(window, 2, evenLen, Charsets.UTF_16BE)
+            }
+            else -> window.decodeToString()
+        }
+
+    private fun stripLeadingBomAndComments(decoded: String): String {
+        var rest = decoded.lowercase(Locale.ROOT).trimStart { it.isWhitespace() || it == '\uFEFF' }
+        while (rest.startsWith("<!--")) {
+            val endComment = rest.indexOf("-->", startIndex = 4)
+            if (endComment < 0) break
+            rest = rest.substring(endComment + 3).trimStart { it.isWhitespace() || it == '\uFEFF' }
+        }
+        return rest
     }
 
     private fun isMachO(header: ByteArray): Boolean =
@@ -510,12 +619,15 @@ object ShareTargetCore {
 
     private fun sniffFtypBrand(header: ByteArray): String {
         val brand = String(header, 8, 4, Charsets.US_ASCII)
-        return when (brand) {
-            "qt  " -> "video/quicktime"
-            "M4A ",
-            "M4B ",
-            "M4P ",
-            "mp4a" -> "audio/mp4"
+        return when {
+            brand == "heic" || brand == "heix" || brand == "hevc" || brand == "hevx" -> "image/heic"
+            brand == "mif1" || brand == "msf1" -> "image/heif"
+            brand == "avif" || brand == "avis" -> "image/avif"
+            brand == "qt  " -> "video/quicktime"
+            brand == "M4A " || brand == "M4B " || brand == "M4P " || brand == "mp4a" -> "audio/mp4"
+            brand == "3ga " -> "audio/3gpp"
+            brand.startsWith("3g2") -> "video/3gpp2"
+            brand.startsWith("3g") -> "video/3gpp"
             else -> "video/mp4"
         }
     }

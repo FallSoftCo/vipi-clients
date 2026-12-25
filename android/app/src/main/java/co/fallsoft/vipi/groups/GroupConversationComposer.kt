@@ -90,6 +90,9 @@ import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.EncryptedFileAttachmentCard
 import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -118,6 +121,9 @@ private fun GroupMessageBodyContent(
     audio: ConversationAutoplay,
 ) {
     val topPadding = if (message.features.reply != null) 6.dp else 8.dp
+    if (message.hasFileOnlyPlaceholder) {
+        return
+    }
     if (message.hasMediaOnlyPlaceholder) {
         Row(
             modifier =
@@ -431,6 +437,13 @@ internal fun GroupMessageRow(
                                 onOpenPlan = { plans?.openExisting(it) },
                             )
                         }
+                        GroupFileAttachmentCards(
+                            chat = chat,
+                            session = session,
+                            groupID = groupID,
+                            message = message,
+                            onActionError = onActionError,
+                        )
                         GroupMessageBodyContent(
                             message = message,
                             name = name,
@@ -927,3 +940,39 @@ private fun registerGroupGrammar(
         translation,
         message.renderID,
     )
+
+@Composable
+private fun GroupFileAttachmentCards(
+    chat: ChatSession?,
+    session: GroupsSession,
+    groupID: UUID,
+    message: GroupMessage,
+    onActionError: (Boolean) -> Unit,
+) {
+    val fileAttachments = message.attachments.filter { it.kind == AttachmentKind.FILE }
+    if (fileAttachments.isEmpty()) return
+    val appCtx = LocalContext.current.applicationContext
+    val groupAttachmentRepo =
+        remember(appCtx, session.account) { AttachmentRepository(appCtx, session.account) }
+    val fileOpenEnabled =
+        chat != null &&
+            chat.ready &&
+            !chat.needsReauthentication &&
+            message.sender !in chat.blockedPeers &&
+            session.isActive(groupID)
+    for (fileAttachment in fileAttachments) {
+        EncryptedFileAttachmentCard(
+            attachment = fileAttachment,
+            enabled = fileOpenEnabled,
+            onOpenFailed = { onActionError(true) },
+        ) {
+            requireNotNull(chat)
+                .openGroupMedia(
+                    groupId = groupID,
+                    senderId = message.sender,
+                    attachment = fileAttachment,
+                    repository = groupAttachmentRepo,
+                )
+        }
+    }
+}

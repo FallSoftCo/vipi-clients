@@ -197,7 +197,8 @@ public enum ShareTargetCore {
     private static let executableExtensions: Set<String> = [
         "exe", "dll", "bat", "cmd", "com", "msi", "ps1", "sh", "bash", "zsh",
         "apk", "dex", "so", "dylib", "app", "dmg", "pkg", "deb", "rpm", "jar",
-        "class", "js", "mjs", "cjs", "vbs", "wsf", "hta", "scr", "pif", "cpl", "lnk"
+        "class", "js", "mjs", "cjs", "vbs", "wsf", "hta", "scr", "pif", "cpl", "lnk",
+        "html", "htm", "xhtml", "shtml", "svg", "svgz", "mht", "mhtml"
     ]
 
     private static let extensionToMime: [String: String] = [
@@ -207,9 +208,15 @@ public enum ShareTargetCore {
         "jpeg": "image/jpeg",
         "webp": "image/webp",
         "gif": "image/gif",
+        "heic": "image/heic",
+        "heif": "image/heif",
+        "avif": "image/avif",
         "mp4": "video/mp4",
         "m4v": "video/mp4",
         "mov": "video/quicktime",
+        "3gp": "video/3gpp",
+        "3g2": "video/3gpp2",
+        "3ga": "audio/3gpp",
         "ogg": "audio/ogg",
         "opus": "audio/ogg",
         "m4a": "audio/mp4",
@@ -295,11 +302,15 @@ public enum ShareTargetCore {
         let expectedMime = ext.flatMap { extensionToMime[$0] }
         let isZipContainerMatch =
             sniffed == "application/zip" && ext.map { zipContainerExtensions.contains($0) } == true
+        let isHeifContainerMatch =
+            (sniffed == "image/heic" || sniffed == "image/heif")
+            && (ext == "heic" || ext == "heif")
         let spoofed =
             expectedMime != nil
             && sniffed != nil
             && expectedMime != sniffed
             && !isZipContainerMatch
+            && !isHeifContainerMatch
         let effective = resolveEffectiveMime(
             sniffed: sniffed,
             expectedMime: expectedMime,
@@ -335,14 +346,13 @@ public enum ShareTargetCore {
     public static func classifyTextOrURL(_ raw: String) -> SharePayloadKind {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .text }
-        if trimmed.lowercased().hasPrefix("geo:") {
-            return isGeoCoordinateURI(trimmed) ? .location : .text
-        }
         guard !trimmed.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) }) else {
             return .text
         }
-        let lower = trimmed.lowercased()
-        guard lower.hasPrefix("https://") || lower.hasPrefix("http://"),
+        if trimmed.lowercased().hasPrefix("geo:") {
+            return isGeoCoordinateURI(trimmed) ? .location : .text
+        }
+        guard ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(trimmed),
             let components = URLComponents(string: trimmed),
             let host = components.host?.lowercased(), !host.isEmpty
         else { return .text }
@@ -444,15 +454,35 @@ public enum ShareTargetCore {
         return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
     }
 
+    private static let googleMapTLDs: Set<String> = [
+        "com", "co.jp", "co.uk", "co.kr", "co.in", "com.au", "com.br", "com.mx",
+        "com.tw", "com.hk", "com.sg", "ca", "de", "fr", "es", "it", "nl", "se",
+        "ch", "at", "be", "pl", "pt", "ie"
+    ]
+
+    private static func isGoogleMapDomain(_ host: String, prefix: String) -> Bool {
+        guard host.hasPrefix(prefix) else { return false }
+        let tld = String(host.dropFirst(prefix.count))
+        return googleMapTLDs.contains(tld)
+    }
+
+    private static func hasPathSegmentPrefix(_ path: String, _ segment: String) -> Bool {
+        path == "/\(segment)" || path.hasPrefix("/\(segment)/")
+    }
+
     private static func isMapHostOrPath(host: String, path: String) -> Bool {
-        host == "maps.apple.com"
+        let cleanGoogleHost = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return host == "maps.apple.com"
             || host == "maps.app.goo.gl"
-            || host.hasPrefix("maps.google.")
-            || (host.contains("google.") && path.hasPrefix("/maps"))
-            || (host == "goo.gl" && path.hasPrefix("/maps"))
-            || host.hasSuffix("openstreetmap.org")
+            || isGoogleMapDomain(host, prefix: "maps.google.")
+            || (isGoogleMapDomain(cleanGoogleHost, prefix: "google.") && hasPathSegmentPrefix(path, "maps"))
+            || ((host == "goo.gl" || host == "www.goo.gl") && hasPathSegmentPrefix(path, "maps"))
+            || host == "openstreetmap.org"
+            || host == "www.openstreetmap.org"
             || host == "osm.org"
-            || (host.hasSuffix("waze.com") && path.hasPrefix("/ul"))
+            || host == "www.osm.org"
+            || ((host == "waze.com" || host == "www.waze.com" || host == "ul.waze.com")
+                && hasPathSegmentPrefix(path, "ul"))
     }
 
     private static func sniffContainerMime(bytes: [UInt8], ext: String?) -> String? {
@@ -469,17 +499,78 @@ public enum ShareTargetCore {
         if startsWith(bytes, [0x23, 0x21]) { return "application/x-shellscript" }
         if startsWith(bytes, [0x64, 0x65, 0x78, 0x0A]) { return "application/vnd.android.dex" }
         if startsWith(bytes, [0x00, 0x61, 0x73, 0x6D]) { return "application/wasm" }
-        let prefixBytes = bytes.prefix(256)
-        let ascii = String(decoding: prefixBytes, as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-        if ascii.hasPrefix("<!doctype html") || ascii.hasPrefix("<html") || ascii.hasPrefix("<script") {
+        let window = Array(bytes.prefix(ShareTargetPolicy.maxMagicHeaderBytes))
+        let ascii = stripLeadingBomAndComments(decodeMarkupWindow(window))
+        if ascii.hasPrefix("<!doctype svg") || ascii.hasPrefix("<svg") {
+            return "image/svg+xml"
+        }
+        if ascii.hasPrefix("<!doctype html")
+            || ascii.hasPrefix("<html")
+            || ascii.hasPrefix("<head")
+            || ascii.hasPrefix("<body")
+            || ascii.hasPrefix("<script")
+            || ascii.hasPrefix("<iframe")
+            || ascii.hasPrefix("<img")
+        {
             return "text/html"
         }
-        if ascii.hasPrefix("<svg") { return "image/svg+xml" }
-        if ascii.hasPrefix("<?xml") && ascii.contains("<svg") { return "image/svg+xml" }
-        if ascii.hasPrefix("<?xml") && ascii.contains("<html") { return "text/html" }
+        if ascii.hasPrefix("<?xml") && (ascii.contains("<svg") || ascii.contains("<!doctype svg")) {
+            return "image/svg+xml"
+        }
+        if ascii.hasPrefix("<?xml")
+            && (ascii.contains("<html")
+                || ascii.contains("<!doctype html")
+                || ascii.contains("<body")
+                || ascii.contains("<script")
+                || ascii.contains("<iframe"))
+        {
+            return "text/html"
+        }
         return nil
+    }
+
+    private static func decodeMarkupWindow(_ window: [UInt8]) -> String {
+        if startsWith(window, [0xEF, 0xBB, 0xBF]) {
+            return String(decoding: window.dropFirst(3), as: UTF8.self)
+        }
+        if startsWith(window, [0xFF, 0xFE]) {
+            let count = (window.count - 2) / 2
+            guard count > 0 else { return "" }
+            var units: [UInt16] = []
+            units.reserveCapacity(count)
+            for idx in 0..<count {
+                let lo = UInt16(window[2 + idx * 2])
+                let hi = UInt16(window[2 + idx * 2 + 1]) << 8
+                units.append(lo | hi)
+            }
+            return String(decoding: units, as: UTF16.self)
+        }
+        if startsWith(window, [0xFE, 0xFF]) {
+            let count = (window.count - 2) / 2
+            guard count > 0 else { return "" }
+            var units: [UInt16] = []
+            units.reserveCapacity(count)
+            for idx in 0..<count {
+                let hi = UInt16(window[2 + idx * 2]) << 8
+                let lo = UInt16(window[2 + idx * 2 + 1])
+                units.append(hi | lo)
+            }
+            return String(decoding: units, as: UTF16.self)
+        }
+        return String(decoding: window, as: UTF8.self)
+    }
+
+    private static func stripLeadingBomAndComments(_ decoded: String) -> String {
+        let bomAndWs = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+        var rest = decoded.lowercased().trimmingCharacters(in: bomAndWs)
+        while rest.hasPrefix("<!--") {
+            let afterOpen = rest.index(rest.startIndex, offsetBy: 4)
+            guard let endRange = rest.range(of: "-->", range: afterOpen..<rest.endIndex) else {
+                break
+            }
+            rest = String(rest[endRange.upperBound...]).trimmingCharacters(in: bomAndWs)
+        }
+        return rest
     }
 
     private static func isMachO(_ bytes: [UInt8]) -> Bool {
@@ -512,9 +603,16 @@ public enum ShareTargetCore {
     private static func sniffFtypBrand(_ bytes: [UInt8]) -> String {
         let brand = String(decoding: bytes[8..<12], as: UTF8.self)
         switch brand {
+        case "heic", "heix", "hevc", "hevx": return "image/heic"
+        case "mif1", "msf1": return "image/heif"
+        case "avif", "avis": return "image/avif"
         case "qt  ": return "video/quicktime"
         case "M4A ", "M4B ", "M4P ", "mp4a": return "audio/mp4"
-        default: return "video/mp4"
+        case "3ga ": return "audio/3gpp"
+        default:
+            if brand.hasPrefix("3g2") { return "video/3gpp2" }
+            if brand.hasPrefix("3g") { return "video/3gpp" }
+            return "video/mp4"
         }
     }
 

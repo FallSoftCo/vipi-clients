@@ -114,8 +114,12 @@ internal object ShareInboxStorage {
     private const val INBOX_DIR_NAME = "share-inbox"
     private const val MANIFEST_NAME = "manifest.json"
     private const val TARGETS_NAME = "share-targets.json"
+    internal const val SAFE_VIEW_DIR_NAME = "shared-file-view"
+    private const val MAX_SAFE_VIEW_SLOTS = 8
     private const val EXTRA_DIRECT_SHARE_TARGET_ID = "co.fallsoft.vipi.extra.DIRECT_SHARE_TARGET_ID"
     private val SHARE_ID_PATTERN = Regex("^[a-f0-9-]{36}$")
+
+    fun hasStreamUris(intent: Intent): Boolean = extractStreamUris(intent).isNotEmpty()
 
     fun inboxDir(noBackupFilesDir: File): File = File(noBackupFilesDir, INBOX_DIR_NAME)
 
@@ -255,10 +259,12 @@ internal object ShareInboxStorage {
                     rejectedReason = null,
                 )
         } else {
+            val captionHint = sharedText?.trim()?.takeIf { it.isNotEmpty() }
+            var captionAttached = false
             val capped = uris.take(ShareTargetPolicy.MAX_ITEMS)
             truncatedCount = (uris.size - capped.size).coerceAtLeast(0)
             capped.forEachIndexed { index, uri ->
-                val result =
+                val rawResult =
                     stageSingleStream(
                         resolver = context.contentResolver,
                         shareDir = rootDir,
@@ -266,6 +272,20 @@ internal object ShareInboxStorage {
                         uri = uri,
                         fallbackMime = declaredMime,
                     )
+                val result =
+                    if (
+                        !captionAttached &&
+                            captionHint != null &&
+                            rawResult.rejectedReason == null &&
+                            rawResult.descriptor.textOrUrl == null
+                    ) {
+                        captionAttached = true
+                        rawResult.copy(
+                            descriptor = rawResult.descriptor.copy(textOrUrl = captionHint)
+                        )
+                    } else {
+                        rawResult
+                    }
                 if (result.rejectedReason != null) rejectedCount++
                 staged += result
             }
@@ -507,6 +527,16 @@ internal object ShareInboxStorage {
     }
 
     private fun extractAudioDurationMs(file: File): Long? {
+        if (MediaContainerBounds.looksLikeIsoBmff(file)) {
+            try {
+                MediaContainerBounds.validateIsoBmffBounds(
+                    file = file,
+                    maxBytes = ShareTargetPolicy.MAX_FILE_BYTES,
+                )
+            } catch (_: Exception) {
+                return null
+            }
+        }
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.path)
@@ -564,7 +594,9 @@ internal object ShareInboxStorage {
         var removed = 0
         base.listFiles()?.forEach { child ->
             if (!child.isDirectory) {
-                child.delete()
+                if (child.name != TARGETS_NAME) {
+                    child.delete()
+                }
                 return@forEach
             }
             val manifest = File(child, MANIFEST_NAME)
@@ -594,22 +626,79 @@ internal object ShareInboxStorage {
         if (base.exists()) base.deleteRecursively()
     }
 
+    /**
+     * Copies a verified decrypted file into `cacheDir/shared-file-view/<manifest-id>/<sanitized>`
+     * (covered by `@xml/media_capture_paths`, never exposing `noBackupFilesDir`), re-verifying
+     * magic bytes and executable extensions before external viewer handoff.
+     */
+    fun stageDecryptedFileForView(
+        cacheDir: File,
+        decryptedFile: File,
+        manifest: AttachmentManifest,
+    ): File {
+        require(decryptedFile.isFile) { "Missing decrypted attachment" }
+        val sanitizedName = ShareTargetCore.sanitizeFilename(manifest.filename)
+        require(!ShareTargetCore.isExecutableExtension(sanitizedName)) {
+            "Refusing to open executable attachment"
+        }
+        val header = readHeaderBytes(decryptedFile)
+        val inspection =
+            ShareTargetCore.inspectMagicBytes(header, sanitizedName, manifest.contentType)
+        require(!inspection.rejected) { "Refusing to open unsafe attachment" }
+
+        val viewRoot = File(cacheDir, SAFE_VIEW_DIR_NAME)
+        ensurePrivateDir(viewRoot)
+        pruneSafeViewSlots(viewRoot, keepSlotName = manifest.id.toString())
+
+        val slotDir = File(viewRoot, manifest.id.toString())
+        ensurePrivateDir(slotDir)
+        val target = File(slotDir, sanitizedName)
+        if (decryptedFile.canonicalPath != target.canonicalPath) {
+            target.setWritable(true, true)
+            decryptedFile.inputStream().use { input ->
+                copyStreamBounded(input, target, ShareTargetPolicy.MAX_FILE_BYTES)
+            }
+        }
+        target.setWritable(false, true)
+        return target
+    }
+
+    private fun pruneSafeViewSlots(viewRoot: File, keepSlotName: String) {
+        val slots =
+            viewRoot
+                .listFiles()
+                ?.filter { it.name != keepSlotName }
+                ?.sortedBy { it.lastModified() }
+                .orEmpty()
+        val excess = (slots.size - (MAX_SAFE_VIEW_SLOTS - 1)).coerceAtLeast(0)
+        for (i in 0 until excess) {
+            slots[i].deleteRecursively()
+        }
+    }
+
     /** Hands a decrypted generic file strictly to an external OS viewer (never auto-executed). */
     fun buildSafeViewIntent(
         context: Context,
         decryptedFile: File,
         manifest: AttachmentManifest,
     ): Intent {
+        val safeFile = stageDecryptedFileForView(context.cacheDir, decryptedFile, manifest)
+        val inspection =
+            ShareTargetCore.inspectMagicBytes(
+                readHeaderBytes(safeFile),
+                safeFile.name,
+                manifest.contentType,
+            )
+        require(!inspection.rejected) { "Refusing to open unsafe attachment" }
         val uri =
             FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.captures",
-                decryptedFile,
+                safeFile,
             )
         return Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, manifest.contentType)
+            .setDataAndType(uri, inspection.effectiveMime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun ensurePrivateDir(dir: File) {

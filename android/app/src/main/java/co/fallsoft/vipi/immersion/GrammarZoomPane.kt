@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiPalette
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -399,7 +400,7 @@ private fun GrammarFullHeader(
         }
         Spacer(Modifier.weight(1f))
         Text(
-            lang.uppercase(),
+            lang.uppercase(Locale.ROOT),
             color = palette.secondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -991,7 +992,7 @@ private fun GrammarConceptBody(
         cross.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
-                    row.lang.uppercase(),
+                    row.lang.uppercase(Locale.ROOT),
                     color = if (row.lang == engine.lang) palette.action else palette.secondary,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
