@@ -287,12 +287,14 @@ def read_image(
     result = subprocess.run(
         ["git", "-C", str(repo_root), "show", spec],
         capture_output=True,
-        text=True,
         check=False,
     )
-    if result.returncode != 0:
+    if result.returncode != 0 or b"\x00" in result.stdout:
         return None
-    return result.stdout
+    try:
+        return result.stdout.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
 
 
 def read_post_image(
