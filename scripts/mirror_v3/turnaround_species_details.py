@@ -1,0 +1,110 @@
+"""Modular per-species turnaround detail builders for Mirror Wave 3 (#13–#18).
+
+Kept separate from ``turnaround_angles.py`` so both files stay well below
+the repository's 600 soft / 950 hard Python LOC guidelines.
+"""
+
+from __future__ import annotations
+
+import math
+
+from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
+from .negspace_jaws import two_plane_split_beak
+from .schema import CREAM_HI, INK_LIGHT, Prim, lin_grad, rad_grad
+from .shape_style import _dim_paint as _tint
+from .species_registry import SpeciesSpec
+
+
+def add_3q_head_details(s: SpeciesSpec, cx: float, ht: float, h_prims: list[Prim]) -> None:
+    """Append Wave 3 species-specific 3/4 RIGHT head markings."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        # Plush cream muzzle cushion beneath rosette-dappled icy forehead!
+        h_prims.append(Prim(
+            d=f"{move(cx + 8, s.nose_y - 10)} {cubic(cx + 28, s.nose_y - 8, cx + s.head_rx_cheek * 0.86, s.head_y_cheek + 4, cx + 12, s.chin_y - 1)} {cubic(cx - 18, s.chin_y - 1, cx - s.head_rx_cheek * 0.78, s.head_y_cheek + 4, cx + 8, s.nose_y - 10)} Z",
+            fill="#F4F2EE", opacity=0.90,
+        ))
+
+
+def build_3q_eyes_override(s: SpeciesSpec, near_ex: float, far_ex: float, ey: float) -> list[Prim] | None:
+    """Return bespoke 3/4 RIGHT eyes for Wave 3 species with signature irises."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        prims: list[Prim] = []
+        for ex, sc in ((near_ex, 1.0), (far_ex, 0.84)):
+            er = 8.4 * s.eye_scale * sc
+            prims.append(Prim(d=ellipse_d(ex, ey, er, er * 1.02), grad=rad_grad(ex, ey - 1.0, er, (0.0, "#A0D4E2", 1.0), (0.64, "#5A96A8", 1.0), (1.0, "#2F5666", 1.0))))
+            prims.append(Prim(d=ellipse_d(ex + 0.5, ey, er * 0.48, er * 0.72), fill="#241822"))
+            prims.append(Prim(d=ellipse_d(ex - er * 0.25, ey - er * 0.25, er * 0.24, er * 0.21), fill=CREAM_HI, opacity=0.90))
+        return prims
+    return None
+
+
+def build_profile_tail_parts(s: SpeciesSpec) -> list[Prim] | None:
+    """Return bespoke side-profile RIGHT tail primitives for Wave 3 species."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        d_tail = f"{move(108, 224)} {cubic(58, 218, 44, 174, 70, 150)} {cubic(88, 166, 92, 206, 114, 216)} Z"
+        tp = [Prim(d=d_tail, grad=lin_grad(48, 150, 110, 224, "#F2F0EC", "fur_primary", "fur_primary:-0.16"))]
+        for ox, oy in ((82, 206), (70, 186), (70, 166)):
+            tp.append(Prim(d=ellipse_d(ox, oy, 4.8, 3.6), fill="#59535C", opacity=0.72))
+        tp.append(Prim(d=ellipse_d(73, 155, 3.2, 2.5), fill="#4E4852", opacity=0.78))
+        return tp
+    return None
+
+
+def add_profile_head_details(s: SpeciesSpec, ht: float, hp: list[Prim]) -> None:
+    """Append Wave 3 species-specific side-profile RIGHT head markings."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        hp.append(Prim(
+            d=f"{move(124, s.nose_y - 12)} {cubic(138, s.nose_y - 15, 157, s.nose_y - 9, 167, s.nose_y)} {cubic(169, s.nose_y + 11, 162, s.chin_y - 0.5, 144, s.chin_y - 0.5)} {cubic(128, s.chin_y - 0.5, 117, s.chin_y - 6, 124, s.nose_y - 12)} Z",
+            grad=lin_grad(120, s.nose_y - 14, 168, s.chin_y, "#FAF8F4", "#ECEAE4", "#D0CCC6"),
+        ))
+        for ox, oy, rx_r, ry_r in ((108, 92, 4.0, 2.8), (126, 82, 3.8, 2.6), (144, 90, 3.4, 2.4), (104, 122, 3.8, 2.8)):
+            hp.append(Prim(d=ellipse_d(ox, oy, rx_r, ry_r), fill="#5A555E", opacity=0.62))
+        hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#E5989B", 0.36), (1.0, "#F2C0C0", 0.0))))
+
+
+def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
+    """Return bespoke side-profile RIGHT eyes for Wave 3 species."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        er = 8.4 * s.eye_scale
+        return [
+            Prim(d=ellipse_d(144, ey, er, er * 1.02), grad=rad_grad(144, ey - 1.0, er, (0.0, "#A0D4E2", 1.0), (0.64, "#5A96A8", 1.0), (1.0, "#2F5666", 1.0))),
+            Prim(d=ellipse_d(145, ey, er * 0.44, er * 0.72), fill="#241822"),
+            Prim(d=ellipse_d(141.8, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.90),
+        ]
+    return None
+
+
+def add_back_head_details(s: SpeciesSpec, cx: float, bh_prims: list[Prim]) -> None:
+    """Append Wave 3 species-specific rear head markings."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        # Organic asymmetrical snow-leopard rosette clusters across rear skull (never grid polka dots!)
+        for ox, oy, rx_r, ry_r, ang in (
+            (-22, 92, 4.4, 3.0, -18), (6, 86, 4.0, 2.8, 12), (24, 96, 3.6, 2.6, 24),
+            (-12, 108, 4.8, 3.1, -10), (16, 112, 4.2, 2.9, 16), (-28, 122, 3.5, 2.6, -24),
+            (-2, 128, 4.5, 3.2, 8), (22, 130, 3.8, 2.6, -14), (-16, 140, 3.4, 2.4, 10),
+        ):
+            bh_prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx_r, ry_r, ang), fill="#5A555E", opacity=0.52))
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.58, 5.0), fill="#504A54", opacity=0.14))
+
+
+def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
+    """Return bespoke HERO foreground rear tail primitives for Wave 3 species."""
+    sid = s.species_id
+    if sid == "snow_leopard":
+        ty_b = s.hip_y - 2.0
+        tp = [
+            Prim(
+                d=f"{move(cx - 4, ty_b)} {cubic(cx + 26, ty_b - 2, cx + 52, ty_b - 28, cx + 42, ty_b - 68)} {cubic(cx + 36, ty_b - 78, cx + 22, ty_b - 62, cx + 10, ty_b - 36)} {quad(cx, ty_b - 14, cx - 4, ty_b)} Z",
+                grad=lin_grad(cx, ty_b - 74, cx + 48, ty_b, "#F2F0EC", "fur_primary", "fur_primary:-0.18"),
+            ),
+        ]
+        for ox, oy, rx_r, ry_r in ((18, -18, 4.4, 3.3), (30, -34, 4.8, 3.5), (34, -50, 4.2, 3.2), (32, -64, 3.5, 2.6)):
+            tp.append(Prim(d=ellipse_d(cx + ox, ty_b + oy, rx_r, ry_r), fill="#59535C", opacity=0.72))
+        return tp
+    return None

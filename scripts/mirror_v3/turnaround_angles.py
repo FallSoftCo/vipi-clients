@@ -11,8 +11,17 @@ from .pose_frames import draw_shoe_3q_right, draw_shoe_back
 from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shift_hex, soft_shadow
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
+from .turnaround_species_details import (
+    add_3q_head_details,
+    add_back_head_details,
+    add_profile_head_details,
+    build_3q_eyes_override,
+    build_back_tail_parts,
+    build_profile_eyes_override,
+    build_profile_tail_parts,
+)
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -358,13 +367,17 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         h_prims.append(Prim(d=tilted_ellipse_d(cx + 14, s.eye_y + 10, 17.5, 21.5, -8), fill="#FFFBF2"))
     elif sid == "raven":
         h_prims.append(Prim(d=ellipse_d(cx + 10, s.eye_y + 4, 30, 22), fill="#5B567E", opacity=0.78))
+    add_3q_head_details(s, cx, ht, h_prims)
     add("head", "head", h_prims, z=60)
 
     # 3/4 RIGHT Eyes (near eye larger, far eye shifted right & foreshortened 0.82x!)
     ey = s.eye_y
     near_ex, far_ex = (cx - 6.0, cx + 22.0) if sid == "tree_frog" else (cx - 4.0, cx + 24.0)
     e_prims: list[Prim] = []
-    if sid == "tree_frog":
+    override_3q = build_3q_eyes_override(s, near_ex, far_ex, ey)
+    if override_3q is not None:
+        e_prims.extend(override_3q)
+    elif sid == "tree_frog":
         for ex, sc in ((near_ex, 1.0), (far_ex, 0.88)):
             er = 9.0 * sc
             e_prims.append(Prim(d=ellipse_d(ex, ey, er, er * 0.96), fill="#EFE0A4"))
@@ -552,6 +565,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
                 tp.append(Prim(d=tilted_ellipse_d(106 + ox, 222 + oy, 11, 4, -22), fill="#F2CAA0"))
             tp.append(Prim(d=tilted_ellipse_d(72.5, 158.0, 9.2, 5.8, -18), fill="#3E2826"))
         add("tail", "tail", tp, z=25)
+    else:
+        w3_tail = build_profile_tail_parts(s)
+        if w3_tail is not None:
+            add("tail", "tail", w3_tail, z=25)
 
     # Overlapping side-profile legs & shoes facing pure RIGHT (webbed orange feet for penguin!)
     if sid == "emperor_penguin":
@@ -695,11 +712,15 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         hp.append(Prim(d=ellipse_d(148, s.nose_y + 6.5, 21.5, 14.5), grad=lin_grad(128, s.nose_y - 8, 170, s.chin_y, "#FFFDF8", s.fur_secondary, "#DFCEB8")))
         hp.append(Prim(d=tilted_ellipse_d(143, s.eye_y + 1.0, 13.5, 10.6, -6), fill="#44302A", opacity=0.92))
         hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
+    add_profile_head_details(s, ht, hp)
     add("head", "head", hp, z=60)
 
     # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
     ey = s.eye_y
-    if sid == "capybara":
+    override_prof = build_profile_eyes_override(s, ey)
+    if override_prof is not None:
+        add("eyes", "eyes", override_prof, z=90)
+    elif sid == "capybara":
         add("eyes", "eyes", [
             Prim(d=ellipse_d(142, ey, 7.2, 4.9), fill=INK_LIGHT),
             Prim(d=f"{move(134, ey - 1.6)} {quad(142, ey - 6.8, 150, ey - 1.6)}", stroke=INK_LIGHT, sw=2.3),
@@ -933,6 +954,7 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         for row_y, xs in ((108, (-24, -8, 8, 24)), (124, (-30, -14, 0, 14, 30)), (140, (-20, -6, 6, 20))):
             for ox in xs:
                 bh_prims.append(Prim(d=f"{move(cx + ox - 5, row_y)} {line(cx + ox, row_y - 7)} {line(cx + ox + 5, row_y)} Z", fill="#9E795E", opacity=0.42))
+    add_back_head_details(s, cx, bh_prims)
     add("head", "head", bh_prims, z=60)
 
     if s.default_headwear == "beret_guava":
@@ -1026,4 +1048,8 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             Prim(d=tilted_ellipse_d(cx + 33, ty_b - 64, 7.6, 5.2, -14), fill="#3E2826"),
         ]
         add("tail", "tail", tp, z=64)
+    else:
+        w3_btail = build_back_tail_parts(s, cx)
+        if w3_btail is not None:
+            add("tail", "tail", w3_btail, z=64)
     return parts, slots
