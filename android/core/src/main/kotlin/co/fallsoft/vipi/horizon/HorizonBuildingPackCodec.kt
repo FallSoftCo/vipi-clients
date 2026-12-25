@@ -11,7 +11,10 @@ import kotlin.math.roundToInt
 enum class HorizonBuildingCategory(val wireName: String) {
     COMMON("common"),
     REGIONAL("regional"),
-    LANDMARK("landmark");
+    LANDMARK("landmark"),
+    CIVIC("civic"),
+    SACRED("sacred"),
+    WORKPLACE("workplace");
 
     companion object {
         fun fromWire(value: String?): HorizonBuildingCategory? = entries.firstOrNull {
@@ -27,6 +30,62 @@ enum class HorizonStreetscapeDensity(val wireName: String) {
 
     companion object {
         fun fromWire(value: String?): HorizonStreetscapeDensity? = entries.firstOrNull {
+            it.wireName == value
+        }
+    }
+}
+
+/**
+ * Pure cross-platform biomechanical / settlement archetype driving REAL density, spacing, elevation
+ * tiers, depth layers, terrain plane, flora, and parallax background variety across the Living
+ * Horizon (`+0.5`).
+ */
+data class HorizonBiomeProfile(
+    val defaultDensity: HorizonStreetscapeDensity,
+    val minStructures: Int,
+    val maxStructures: Int,
+    val depthLayers: Int,
+    val elevationJitterPt: Float,
+    val hasWaterfront: Boolean,
+    val spacingScale: Float,
+)
+
+enum class HorizonWorldBiome(val wireName: String, val profile: HorizonBiomeProfile) {
+    ALPINE_MOUNTAIN(
+        "alpine_mountain",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.RURAL, 2, 3, 2, 16f, true, 1.35f),
+    ),
+    COASTAL_HARBOR(
+        "coastal_harbor",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.SUBURBAN, 3, 4, 1, 0f, true, 1.05f),
+    ),
+    DESERT_OASIS(
+        "desert_oasis",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.RURAL, 3, 4, 1, 4f, true, 1.18f),
+    ),
+    RURAL_COUNTRYSIDE(
+        "rural_countryside",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.RURAL, 2, 2, 1, 6f, false, 1.55f),
+    ),
+    SUBURBAN_NEIGHBORHOOD(
+        "suburban_neighborhood",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.SUBURBAN, 4, 4, 1, 2f, false, 1.05f),
+    ),
+    HISTORIC_OLD_TOWN(
+        "historic_old_town",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.URBAN, 5, 6, 1, 3f, false, 0.72f),
+    ),
+    DENSE_METROPOLIS(
+        "dense_metropolis",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.URBAN, 6, 8, 2, 0f, false, 0.62f),
+    ),
+    TROPICAL_RAINFOREST_VILLAGE(
+        "tropical_rainforest_village",
+        HorizonBiomeProfile(HorizonStreetscapeDensity.RURAL, 3, 4, 2, 8f, true, 1.15f),
+    );
+
+    companion object {
+        fun fromWire(value: String?): HorizonWorldBiome? = entries.firstOrNull {
             it.wireName == value
         }
     }
@@ -124,7 +183,7 @@ object HorizonBuildingPackCodec {
     const val RESOURCE_PATH: String = "/horizon/buildings-pack-v1.json.gz"
     const val MAX_PACK_GZIP_BYTES: Int = 112_640
     const val PACK_V1_SHA256: String =
-        "7d3387c295728ab30df0c4b280f9df27df35aaeffdb3820b5fb8ef1184250952"
+        "d2de60955da7dcd08ff95cd6a1df413d0160a6b74a398e00cb3f1138ad46e9d0"
 
     val BUILDINGS_PACK_V1: HorizonBuildingPack by lazy {
         val gz =

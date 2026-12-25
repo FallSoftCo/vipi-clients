@@ -34,6 +34,9 @@ final class HorizonBuildingPackV1Tests: XCTestCase {
         XCTAssertEqual(pack.byCategory(.common).count, cats["common"])
         XCTAssertEqual(pack.byCategory(.regional).count, cats["regional"])
         XCTAssertEqual(pack.byCategory(.landmark).count, cats["landmark"])
+        XCTAssertEqual(pack.byCategory(.civic).count, cats["civic"])
+        XCTAssertEqual(pack.byCategory(.sacred).count, cats["sacred"])
+        XCTAssertEqual(pack.byCategory(.workplace).count, cats["workplace"])
 
         let biomes = try XCTUnwrap(audit["biome_counts"] as? [String: Int])
         XCTAssertEqual(pack.forBiome(.rural).count, biomes["rural"])
@@ -128,5 +131,28 @@ final class HorizonBuildingPackV1Tests: XCTestCase {
 
         XCTAssertEqual(HorizonTimezonePanorama.localMinuteOfDay(utcMinutes: 30, utcOffsetMinutes: -60), 1410)
         XCTAssertEqual(HorizonTimezonePanorama.localMinuteOfDay(utcMinutes: 1439, utcOffsetMinutes: 1), 0)
+
+        XCTAssertEqual(HorizonWorldBiome.allCases.count, 8)
+        for biome in HorizonWorldBiome.allCases {
+            XCTAssertEqual(HorizonWorldBiome(rawValue: biome.rawValue), biome)
+            XCTAssertGreaterThanOrEqual(biome.profile.maxStructures, biome.profile.minStructures)
+            XCTAssertGreaterThanOrEqual(biome.profile.depthLayers, 1)
+            XCTAssertGreaterThan(biome.profile.spacingScale, 0.3)
+        }
+        XCTAssertNil(HorizonWorldBiome(rawValue: "moon_base"))
+        XCTAssertLessThan(
+            HorizonWorldBiome.ruralCountryside.profile.maxStructures,
+            HorizonWorldBiome.historicOldTown.profile.minStructures)
+        XCTAssertGreaterThanOrEqual(
+            HorizonWorldBiome.denseMetropolis.profile.maxStructures,
+            HorizonWorldBiome.suburbanNeighborhood.profile.maxStructures * 2)
+        XCTAssertLessThan(
+            HorizonWorldBiome.denseMetropolis.profile.spacingScale,
+            HorizonWorldBiome.ruralCountryside.profile.spacingScale)
+        XCTAssertTrue(HorizonWorldBiome.coastalHarbor.profile.hasWaterfront)
+        XCTAssertTrue(HorizonWorldBiome.desertOasis.profile.hasWaterfront)
+        XCTAssertTrue(HorizonWorldBiome.tropicalRainforestVillage.profile.hasWaterfront)
+        XCTAssertGreaterThan(HorizonWorldBiome.alpineMountain.profile.elevationJitterPt, 10)
+        XCTAssertEqual(HorizonWorldBiome.denseMetropolis.profile.depthLayers, 2)
     }
 }

@@ -69,6 +69,18 @@ class HorizonBuildingPackV1CoreTest {
             cats.long("landmark").toInt(),
             pack.byCategory(HorizonBuildingCategory.LANDMARK).size,
         )
+        assertEquals(
+            cats.long("civic").toInt(),
+            pack.byCategory(HorizonBuildingCategory.CIVIC).size,
+        )
+        assertEquals(
+            cats.long("sacred").toInt(),
+            pack.byCategory(HorizonBuildingCategory.SACRED).size,
+        )
+        assertEquals(
+            cats.long("workplace").toInt(),
+            pack.byCategory(HorizonBuildingCategory.WORKPLACE).size,
+        )
         val biomes = audit.obj("biome_counts")
         assertEquals(
             biomes.long("rural").toInt(),
@@ -184,5 +196,32 @@ class HorizonBuildingPackV1CoreTest {
             assertEquals(c, HorizonBuildingCategory.fromWire(c.wireName))
         }
         assertNull(HorizonBuildingCategory.fromWire("castle"))
+
+        // 8 distinct world biome profiles & ordering invariants
+        assertEquals(8, HorizonWorldBiome.entries.size)
+        for (biome in HorizonWorldBiome.entries) {
+            assertEquals(biome, HorizonWorldBiome.fromWire(biome.wireName))
+            assertTrue(biome.profile.minStructures in 1..biome.profile.maxStructures)
+            assertTrue(biome.profile.depthLayers >= 1)
+            assertTrue(biome.profile.spacingScale > 0.3f)
+        }
+        assertNull(HorizonWorldBiome.fromWire("moon_base"))
+        assertTrue(
+            HorizonWorldBiome.RURAL_COUNTRYSIDE.profile.maxStructures <
+                HorizonWorldBiome.HISTORIC_OLD_TOWN.profile.minStructures
+        )
+        assertTrue(
+            HorizonWorldBiome.DENSE_METROPOLIS.profile.maxStructures >=
+                HorizonWorldBiome.SUBURBAN_NEIGHBORHOOD.profile.maxStructures * 2
+        )
+        assertTrue(
+            HorizonWorldBiome.DENSE_METROPOLIS.profile.spacingScale <
+                HorizonWorldBiome.RURAL_COUNTRYSIDE.profile.spacingScale
+        )
+        assertTrue(HorizonWorldBiome.COASTAL_HARBOR.profile.hasWaterfront)
+        assertTrue(HorizonWorldBiome.DESERT_OASIS.profile.hasWaterfront)
+        assertTrue(HorizonWorldBiome.TROPICAL_RAINFOREST_VILLAGE.profile.hasWaterfront)
+        assertTrue(HorizonWorldBiome.ALPINE_MOUNTAIN.profile.elevationJitterPt > 10f)
+        assertEquals(2, HorizonWorldBiome.DENSE_METROPOLIS.profile.depthLayers)
     }
 }

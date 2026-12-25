@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from horizon_v4.civic_and_workplaces import build_civic_and_workplaces  # noqa: E402
 from horizon_v4.common_places import build_common_places  # noqa: E402
 from horizon_v4.landmarks import build_landmarks  # noqa: E402
 from horizon_v4.regional_places import build_regional_places  # noqa: E402
@@ -36,7 +37,12 @@ def _local_night_glow(local_minute: int) -> float:
 
 
 def main() -> int:
-    buildings = build_common_places() + build_regional_places() + build_landmarks()
+    buildings = (
+        build_common_places()
+        + build_regional_places()
+        + build_landmarks()
+        + build_civic_and_workplaces()
+    )
     ids = [b["id"] for b in buildings]
     assert len(ids) == len(set(ids)), "Duplicate building id detected!"
 
@@ -64,7 +70,7 @@ def main() -> int:
 
     cat_counts = {
         c: sum(1 for b in buildings if b["category"] == c)
-        for c in ("common", "regional", "landmark")
+        for c in ("common", "regional", "landmark", "civic", "sacred", "workplace")
     }
     biome_counts = {
         bm: sum(1 for b in buildings if bm in b["biomes"])
