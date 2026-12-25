@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render031Denver() {
+        renderNamed(
+            id = "us/denver",
+            outName = "biome_031_denver_master_proof.png",
+            title = "031 · United States · Denver",
+            friendsSpec = "red_fox:0.19:18:62:true,alpaca:0.49:18:64:true,corgi:0.76:18:60:false",
+            cropsSpec =
+                "gh:460:80:660:480:Crop A · Union Station & Neon Sign,twi:1500:40:720:500:Crop B · Cash Register & Capitol Dome,gh:60:40:540:440:Crop C · Front Range & PTFE Canopy,twi:600:420:640:340:Crop D · Wynkoop Fountain & Glow",
+        )
+    }
+
+    @Test
     fun render030WickerPark() {
         renderNamed(
             id = "us/chicago/wicker_park",

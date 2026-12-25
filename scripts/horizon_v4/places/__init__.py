@@ -31,6 +31,7 @@ from horizon_v4.places.us_chicago import build_chicago
 from horizon_v4.places.us_chicago_lincoln_park import build_lincoln_park
 from horizon_v4.places.us_chicago_loop import build_loop
 from horizon_v4.places.us_chicago_wicker_park import build_wicker_park
+from horizon_v4.places.us_denver import build_denver
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -67,4 +68,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_lincoln_park,
     build_loop,
     build_wicker_park,
+    build_denver,
 ]
