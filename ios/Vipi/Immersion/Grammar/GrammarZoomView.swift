@@ -221,7 +221,19 @@ enum GrammarLanguageDetector {
         return nil
     }
 
-    private static func isConfidentlyUnsupportedLanguage(_ text: String) -> Bool {
+    /// Supported Latin-script packs that Apple's `NLLanguageRecognizer` does not natively model,
+    /// so closed-world Latin guesses (e.g. Indonesian/Malay for Swahili) must not veto an explicit
+    /// supported `targetLanguage` unless the text carries an unsupported script or Vietnamese tones.
+    private static let nlRecognizerUnsupportedLatinTargets: Set<GrammarLanguage> = [
+        .sw, .sq, .et, .lt, .lv, .sl, .sr, .`is`
+    ]
+    private static let vietnameseToneDistinctChars = Set(
+        "ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữựảạẻẽẹỉĩịỏọủũụỷỹỵơưƠƯ"
+    )
+
+    private static func isConfidentlyUnsupportedLanguage(
+        _ text: String, targetLanguage: GrammarLanguage? = nil
+    ) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
         let unsupportedScripts: Set<ScriptKind> = [
@@ -232,6 +244,12 @@ enum GrammarLanguageDetector {
             if let kind = ScriptKind.of(scalar), unsupportedScripts.contains(kind) {
                 return true
             }
+        }
+        if trimmed.contains(where: { vietnameseToneDistinctChars.contains($0) }) {
+            return true
+        }
+        if let targetLanguage, nlRecognizerUnsupportedLatinTargets.contains(targetLanguage) {
+            return false
         }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
@@ -268,7 +286,9 @@ enum GrammarLanguageDetector {
         if let detected = detectTextLanguage(trimmed, preferred: preferred) {
             return (rawText, detected)
         }
-        if let tLang = GrammarLanguage.resolve(targetLanguage), !isConfidentlyUnsupportedLanguage(trimmed) {
+        if let tLang = GrammarLanguage.resolve(targetLanguage),
+            !isConfidentlyUnsupportedLanguage(trimmed, targetLanguage: tLang)
+        {
             return (rawText, tLang)
         }
         return nil

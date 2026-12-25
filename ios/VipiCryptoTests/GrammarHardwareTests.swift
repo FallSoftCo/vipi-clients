@@ -647,6 +647,20 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
             )?.language,
             .sw
         )
+        XCTAssertNil(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Xin chào bạn, hôm nay bạn có khỏe không?",
+                targetLanguage: "sw",
+                knownLanguage: "en"
+            )
+        )
+        XCTAssertNil(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "สวัสดีครับ วันนี้สบายดีไหม",
+                targetLanguage: "sw",
+                knownLanguage: "en"
+            )
+        )
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "Goedemorgen vriend, hoe gaat het vandaag met jou?",
