@@ -72,6 +72,13 @@ def build_profile_tail_parts(s: SpeciesSpec) -> list[Prim] | None:
             Prim(d=f"{move(106, 240)} {line(74, 272)} {quad(90, 278, 112, 256)} Z", fill="#353149"),
             Prim(d=f"{move(106, 242)} {line(82, 266)} {quad(92, 270, 109, 252)} Z", fill="#5B567E", opacity=0.45),
         ]
+    if sid == "fennec_fox":
+        # Lush bushy sandy desert-fox tail with dark espresso tip!
+        d_tail = f"{move(108, 224)} {cubic(60, 218, 48, 174, 72, 152)} {cubic(88, 168, 92, 206, 114, 216)} Z"
+        return [
+            Prim(d=d_tail, grad=lin_grad(52, 152, 110, 224, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.16")),
+            Prim(d=f"{move(61, 174)} {cubic(59, 159, 66, 152, 72, 151)} {cubic(82, 158, 84, 172, 79, 180)} {quad(70, 172, 61, 174)} Z", fill="#3E2A2A"),
+        ]
     return None
 
 
@@ -106,6 +113,13 @@ def add_profile_head_details(s: SpeciesSpec, ht: float, hp: list[Prim]) -> None:
         hp.append(Prim(d=f"{move(112, 68)} {quad(108, 50, 121, 58)} {quad(124, 46, 132, 60)} {quad(138, 52, 135, 68)} Z", fill="#474166"))
         hp.append(Prim(d=ellipse_d(144, s.eye_y + 4, 24.0, 21.0), fill="#5B567E", opacity=0.68))
         hp.append(Prim(d=ellipse_d(132, s.eye_y + 15.0, 8.0, 4.6), grad=rad_grad(132, s.eye_y + 15.0, 8.8, (0.0, "#C97F84", 0.34), (1.0, "#E5A8AC", 0.0))))
+    elif sid == "fennec_fox":
+        # Lush arched cream fennec cheek-ruff + rosy desert blush!
+        hp.append(Prim(
+            d=f"{move(120, s.eye_y + 10)} {cubic(134, s.eye_y + 7, 150, s.nose_y - 11, 169, s.nose_y - 3)} {cubic(171, s.nose_y + 12, 163, s.chin_y - 1, 144, s.chin_y - 1)} {cubic(126, s.chin_y - 1, 111, s.chin_y - 7, 120, s.eye_y + 10)} Z",
+            grad=lin_grad(116, s.eye_y + 8, 169, s.chin_y, "#FFFDF8", s.fur_secondary, "#E4D3BA"),
+        ))
+        hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
 
 
 def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
@@ -156,6 +170,9 @@ def add_back_head_details(s: SpeciesSpec, cx: float, bh_prims: list[Prim]) -> No
         # Subtle iridescent indigo-teal sheen across back of corvid skull!
         bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 20, s.head_rx_cheek * 0.48, 12.0), fill="#66628E", opacity=0.40))
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.56, 5.0), fill="#221E30", opacity=0.22))
+    elif sid == "fennec_fox":
+        bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, s.head_rx_cheek * 0.44, 10.0), fill="fur_primary:+0.18", opacity=0.26))
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.58, 5.0), fill="#8B6B46", opacity=0.14))
 
 
 def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
@@ -185,5 +202,12 @@ def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:
         return [
             Prim(d=f"{move(cx - 12, ty_b - 4)} {line(cx - 16, ty_b + 26)} {quad(cx, ty_b + 34, cx + 16, ty_b + 26)} {line(cx + 12, ty_b - 4)} Z", fill="#353149"),
             Prim(d=f"{move(cx - 5, ty_b - 2)} {line(cx - 4, ty_b + 28)} {quad(cx, ty_b + 32, cx + 4, ty_b + 28)} {line(cx + 5, ty_b - 2)} Z", fill="#5B567E", opacity=0.52),
+        ]
+    if sid == "fennec_fox":
+        # Dynamic diagonal S-curved bushy desert-fox tail with dark espresso tip!
+        ty_b = s.hip_y - 2.0
+        return [
+            Prim(d=f"{move(cx - 2, ty_b)} {cubic(cx + 26, ty_b - 4, cx + 52, ty_b - 28, cx + 42, ty_b - 68)} {cubic(cx + 36, ty_b - 76, cx + 22, ty_b - 60, cx + 12, ty_b - 36)} {quad(cx + 2, ty_b - 14, cx - 2, ty_b)} Z", grad=lin_grad(cx, ty_b - 72, cx + 46, ty_b, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.18")),
+            Prim(d=f"{move(cx + 24, ty_b - 52)} {cubic(cx + 29, ty_b - 66, cx + 37, ty_b - 73, cx + 42, ty_b - 68)} {cubic(cx + 47, ty_b - 58, cx + 44, ty_b - 48, cx + 36, ty_b - 44)} {quad(cx + 30, ty_b - 50, cx + 24, ty_b - 52)} Z", fill="#3E2A2A"),
         ]
     return None
