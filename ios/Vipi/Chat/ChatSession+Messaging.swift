@@ -458,6 +458,59 @@ extension ChatSession {
         !isGuestAccount && ready && !closed && !needsReauthentication && !needsDeviceReplacement
             && !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
     }
+    func canOpenGroupMedia(groupID: UUID) -> Bool {
+        guard !isGuestAccount, ready, !closed, !needsReauthentication, !needsDeviceReplacement,
+            mediaTransport != nil,
+            let groups, !groups.closed,
+            let group = groups.snapshot(groupID),
+            groups.isActive(groupID),
+            group.role(for: groups.account) != nil
+        else { return false }
+        return true
+    }
+    func openGroupMedia(_ manifest: AttachmentManifest, groupID: UUID) async throws -> URL {
+        guard canOpenGroupMedia(groupID: groupID),
+            let account = profile?.id,
+            let device = core?.device,
+            let bytes = mediaTransport,
+            let memberCount = groups?.snapshot(groupID)?.members.count
+        else { throw CancellationError() }
+        let url = try await AttachmentRepository(account: account).openForGroup(
+            manifest,
+            memberCount: memberCount,
+            userRequestedFull: true,
+            bytes: bytes,
+            device: device
+        )
+        guard !Task.isCancelled,
+            canOpenGroupMedia(groupID: groupID),
+            profile?.id == account,
+            core?.device.id == device.id
+        else {
+            try? FileManager.default.removeItem(at: url)
+            throw CancellationError()
+        }
+        return url
+    }
+    func viewGroupPhoto(_ manifest: AttachmentManifest, groupID: UUID) async throws -> CGImage {
+        guard canOpenGroupMedia(groupID: groupID),
+            let account = profile?.id,
+            let device = core?.device,
+            let bytes = mediaTransport
+        else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
+        let repository = try AttachmentRepository(account: account)
+        let image = try await repository.viewPhoto(manifest, bytes: bytes, device: device)
+        try Task.checkCancellation()
+        guard canOpenGroupMedia(groupID: groupID), profile?.id == account, core?.device.id == device.id else {
+            throw CancellationError()
+        }
+        if await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) == nil {
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+        }
+        return image
+    }
     func viewPhoto(_ manifest: AttachmentManifest, peer: UUID) async throws -> CGImage {
         guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device,
             let bytes = mediaTransport

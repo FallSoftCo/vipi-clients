@@ -2,11 +2,13 @@ import Foundation
 import VipiCore
 
 /// Manages the dedicated zero-vault-key App Group (`group.co.fallsoft.vipi.share`) shared with
-/// `VipiShareExtension`. Stores ONLY sanitized `share-targets.json` and transient `inbox/<id>/`
-/// payloads — never message history, Signal keys, or SQLite vault files.
+/// `VipiShareExtension` plus transient `Documents/Inbox/` cleanup for `CFBundleDocumentTypes`.
+/// Stores ONLY sanitized `share-targets.json` and transient `inbox/<id>/` payloads — never
+/// message history, Signal keys, or SQLite vault files.
 enum ShareInboxStore {
     private static let inboxDirName = "inbox"
     private static let targetsFileName = "share-targets.json"
+    private static let documentsInboxDirName = "Inbox"
     private static let shareIDPattern = "^[a-f0-9-]{36}$"
 
     static func defaultContainerURL() -> URL? {
@@ -60,9 +62,14 @@ enum ShareInboxStore {
             try fm.createDirectory(
                 at: container,
                 withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700]
+                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete]
             )
         }
+        var mutableContainer = container
+        var containerValues = URLResourceValues()
+        containerValues.isExcludedFromBackup = true
+        try? mutableContainer.setResourceValues(containerValues)
+
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let snapshot = ShareTargetsSnapshot(
             isSignedIn: isSignedIn,
@@ -89,7 +96,7 @@ enum ShareInboxStore {
             } else {
                 try fm.moveItem(at: temp, to: dest)
             }
-            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: dest.path)
+            try ShareExtensionStager.applyFileSecurity(dest, isDirectory: false)
         } catch {
             try? fm.removeItem(at: temp)
             throw error
@@ -107,7 +114,12 @@ enum ShareInboxStore {
         loadSnapshot(containerURL: containerURL)?.targets ?? []
     }
 
-    static func loadPendingShares(containerURL: URL? = defaultContainerURL()) -> [StagedShareManifest] {
+    /// Loads strictly committed (`committed == true`), non-expired shares from `inbox/`.
+    /// Uncommitted staging folders from cancelled or in-flight Share Extension sessions are ignored.
+    static func loadPendingShares(
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        containerURL: URL? = defaultContainerURL()
+    ) -> [StagedShareManifest] {
         guard let container = containerURL else { return [] }
         let fm = FileManager.default
         let inbox = container.appendingPathComponent(inboxDirName, isDirectory: true)
@@ -116,18 +128,31 @@ enum ShareInboxStore {
         for dir in dirs {
             let manifestURL = dir.appendingPathComponent("manifest.json")
             guard let data = try? Data(contentsOf: manifestURL),
-                let manifest = try? JSONDecoder().decode(StagedShareManifest.self, from: data)
+                let persisted = try? JSONDecoder().decode(PersistedStagedShareManifest.self, from: data),
+                persisted.committed,
+                !ShareTargetCore.isStagedShareExpired(createdAtMs: persisted.createdAtMs, nowMs: nowMs)
             else { continue }
-            results.append(manifest)
+            results.append(persisted.manifest)
         }
         return results.sorted { $0.createdAtMs < $1.createdAtMs }
     }
 
-    static func loadShare(id: String, containerURL: URL? = defaultContainerURL()) -> StagedShareManifest? {
+    /// Loads a single staged share by ID; returns `nil` when `requireCommitted` is `true` and the
+    /// manifest has not been committed by a destination tap.
+    static func loadShare(
+        id: String,
+        requireCommitted: Bool = true,
+        containerURL: URL? = defaultContainerURL()
+    ) -> StagedShareManifest? {
         guard let dir = stagedDirectoryURL(id: id, containerURL: containerURL) else { return nil }
         let manifestURL = dir.appendingPathComponent("manifest.json")
-        guard let data = try? Data(contentsOf: manifestURL) else { return nil }
-        return try? JSONDecoder().decode(StagedShareManifest.self, from: data)
+        guard let data = try? Data(contentsOf: manifestURL),
+            let persisted = try? JSONDecoder().decode(PersistedStagedShareManifest.self, from: data)
+        else { return nil }
+        if requireCommitted && !persisted.committed {
+            return nil
+        }
+        return persisted.manifest
     }
 
     static func deleteShare(id: String, containerURL: URL? = defaultContainerURL()) {
@@ -138,6 +163,7 @@ enum ShareInboxStore {
     @discardableResult
     static func sweepExpiredShares(
         nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        uncommittedMaxAgeMs: Int64 = ShareExtensionStager.uncommittedOrphanMaxAgeMs,
         containerURL: URL? = defaultContainerURL()
     ) -> Int {
         guard let container = containerURL else { return 0 }
@@ -148,13 +174,19 @@ enum ShareInboxStore {
         for dir in dirs {
             let manifestURL = dir.appendingPathComponent("manifest.json")
             guard let data = try? Data(contentsOf: manifestURL),
-                let manifest = try? JSONDecoder().decode(StagedShareManifest.self, from: data)
+                let persisted = try? JSONDecoder().decode(PersistedStagedShareManifest.self, from: data)
             else {
                 try? fm.removeItem(at: dir)
                 removed += 1
                 continue
             }
-            if ShareTargetCore.isStagedShareExpired(createdAtMs: manifest.createdAtMs, nowMs: nowMs) {
+            let expired = ShareTargetCore.isStagedShareExpired(createdAtMs: persisted.createdAtMs, nowMs: nowMs)
+            let ageMs =
+                nowMs >= persisted.createdAtMs
+                ? (nowMs - persisted.createdAtMs)
+                : (persisted.createdAtMs - nowMs)
+            let orphanedUncommitted = !persisted.committed && ageMs >= uncommittedMaxAgeMs
+            if expired || orphanedUncommitted {
                 try? fm.removeItem(at: dir)
                 removed += 1
             }
@@ -170,11 +202,54 @@ enum ShareInboxStore {
         if fm.fileExists(atPath: inbox.path) { try? fm.removeItem(at: inbox) }
         if fm.fileExists(atPath: targets.path) { try? fm.removeItem(at: targets) }
     }
+
+    // MARK: - Documents/Inbox Cleanup ("Open in Vipi" CFBundleDocumentTypes)
+
+    static func defaultDocumentsDirectory() -> URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+    }
+
+    static func isInsideDocumentsInbox(
+        _ url: URL,
+        documentsDirectory: URL? = defaultDocumentsDirectory()
+    ) -> Bool {
+        guard url.isFileURL else { return false }
+        let resolved = url.resolvingSymlinksInPath().standardizedFileURL
+        if let docs = documentsDirectory {
+            let inboxPath =
+                docs.appendingPathComponent(documentsInboxDirName, isDirectory: true)
+                .resolvingSymlinksInPath().standardizedFileURL.path + "/"
+            if resolved.path.hasPrefix(inboxPath) {
+                return true
+            }
+        }
+        let parent = resolved.deletingLastPathComponent()
+        let grandParent = parent.deletingLastPathComponent()
+        return parent.lastPathComponent == documentsInboxDirName && grandParent.lastPathComponent == "Documents"
+    }
+
+    @discardableResult
+    static func sweepDocumentsInbox(documentsDirectory: URL? = defaultDocumentsDirectory()) -> Int {
+        guard let docs = documentsDirectory else { return 0 }
+        let fm = FileManager.default
+        let inbox = docs.appendingPathComponent(documentsInboxDirName, isDirectory: true)
+        guard fm.fileExists(atPath: inbox.path),
+            let items = try? fm.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil)
+        else { return 0 }
+        var removed = 0
+        for item in items {
+            if (try? fm.removeItem(at: item)) != nil {
+                removed += 1
+            }
+        }
+        try? fm.removeItem(at: inbox)
+        return removed
+    }
 }
 
-/// Exports strictly trusted friends (never pending message requests or blocked peers) and active
-/// Groups v2 (plus `"Me"` pinned first) to `group.co.fallsoft.vipi.share/share-targets.json`
-/// and donates `INSendMessageIntent` Direct Share contacts.
+/// Exports strictly trusted friends (never pending message requests, blocked peers, or unreviewed
+/// identity changes) and active Groups v2 (plus `"Me"` pinned first) to
+/// `group.co.fallsoft.vipi.share/share-targets.json` and donates `INSendMessageIntent` contacts.
 @MainActor enum ShareRosterExporter {
     private struct SyncSignature: Equatable {
         let isSignedIn: Bool
@@ -196,6 +271,7 @@ enum ShareInboxStore {
         acceptedPeers: Set<UUID>,
         pendingRequestPeers: Set<UUID>,
         blockedPeers: Set<UUID>,
+        changedIdentities: Set<UUID> = [],
         groups: [GroupSnapshot],
         isGuestAccount: Bool,
         meDisplayName: String = String(localized: "Me")
@@ -219,7 +295,8 @@ enum ShareInboxStore {
             let peer = thread.peer
             guard peer != accountID,
                 !blockedPeers.contains(peer),
-                !pendingRequestPeers.contains(peer)
+                !pendingRequestPeers.contains(peer),
+                !changedIdentities.contains(peer)
             else { continue }
             let id = peer.uuidString.lowercased()
             guard seenIDs.insert(id).inserted else { continue }
@@ -245,6 +322,7 @@ enum ShareInboxStore {
                     && acceptedPeers.contains(person.id)
                     && !blockedPeers.contains(person.id)
                     && !pendingRequestPeers.contains(person.id)
+                    && !changedIdentities.contains(person.id)
                     && !seenIDs.contains(person.id.uuidString.lowercased())
             }
             .sorted { $0.display_name.localizedStandardCompare($1.display_name) == .orderedAscending }
@@ -312,6 +390,7 @@ enum ShareInboxStore {
                 acceptedPeers: chat.acceptedPeers,
                 pendingRequestPeers: chat.pendingRequestPeers,
                 blockedPeers: chat.blockedPeers,
+                changedIdentities: chat.changedIdentities,
                 groups: groups?.groups ?? [],
                 isGuestAccount: effectiveGuest
             )

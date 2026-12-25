@@ -508,7 +508,14 @@ extension GroupConversationView {
                     guard let senderID = entry.senderID else { return String(localized: "Group member") }
                     return authorName(senderID)
                 },
-                canOpenAttachment: false,
+                canOpenAttachment: chat.canOpenGroupMedia(groupID: groupID),
+                loadPhoto: { manifest in
+                    try await chat.viewGroupPhoto(manifest, groupID: groupID)
+                },
+                openMedia: { manifest in
+                    ui.speech.stop()
+                    return try await chat.openGroupMedia(manifest, groupID: groupID)
+                },
                 collabContext: groupCollabContext,
                 onJumpToMessage: { messageID, _ in
                     withVipiAnimation(

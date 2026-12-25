@@ -317,6 +317,7 @@ targets:
     sources:
       - path: VipiShareExtension
         excludes: [Info.plist, VipiShareExtension.entitlements, PrivacyInfo.xcprivacy]
+      - path: Vipi/App/ShareExtensionStager.swift
       - path: VipiShareExtension/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:

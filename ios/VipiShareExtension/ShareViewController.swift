@@ -3,16 +3,45 @@ import Intents
 import ObjectiveC
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 import VipiCore
+
+/// Tracks uncommitted staged share directories inside `VipiShareExtension` so tapping `"Cancel"`,
+/// staging rejection, interactive swipe-dismissal, or controller teardown immediately deletes
+/// `inbox/<shareID>/` and never leaves uncommitted plaintext bytes behind.
+@MainActor private final class UncommittedShareTracker {
+    private var stagedShareID: String?
+    private var isCommitted = false
+
+    func recordStaged(id: String) {
+        if let prior = stagedShareID, prior != id, !isCommitted {
+            ShareExtensionStager.deleteStagedShare(id: prior)
+        }
+        stagedShareID = id
+        isCommitted = false
+    }
+
+    func markCommitted(id: String) {
+        if stagedShareID == id {
+            isCommitted = true
+        }
+    }
+
+    func cleanupIfUncommitted() {
+        guard !isCommitted, let id = stagedShareID else { return }
+        stagedShareID = nil
+        ShareExtensionStager.deleteStagedShare(id: id)
+    }
+}
 
 /// Ownership: Zero-vault-key Share Extension (`com.apple.share-services`).
 /// Threading: Streams shared payloads strictly off `@MainActor` in 64 KiB chunks into
-/// `group.co.fallsoft.vipi.share/inbox/<share-id>/` with pre-created `0o600` files so
-/// 4K videos never blow Apple's ~120 MB extension Jetsam limit (`KB-IOS-I14.4`).
-/// Security: Never holds Signal keys, `MessageVault`, or Keychain access groups.
+/// `group.co.fallsoft.vipi.share/inbox/<share-id>/` with `0o600` + `FileProtectionType.complete`
+/// + `isExcludedFromBackup` so 4K videos never blow Apple's ~120 MB extension Jetsam limit.
+/// Security: Never holds Signal keys, `MessageVault`, or Keychain access groups; deletes
+/// uncommitted staging directories immediately on cancel, rejection, or dismissal.
 @MainActor final class ShareViewController: UIViewController {
     private var hostingController: UIHostingController<ShareExtensionRootView>?
+    private let tracker = UncommittedShareTracker()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -24,11 +53,13 @@ import VipiCore
         }()
         let rootView = ShareExtensionRootView(
             preselectedTargetID: preselectedTargetID,
+            tracker: tracker,
             itemsProvider: { [weak self] in
                 guard let self else { return [] }
                 return (self.extensionContext?.inputItems as? [NSExtensionItem]) ?? []
             },
             onCancel: { [weak self] in
+                self?.tracker.cleanupIfUncommitted()
                 self?.extensionContext?.cancelRequest(
                     withError: NSError(domain: "co.fallsoft.vipi.share", code: NSUserCancelledError)
                 )
@@ -63,6 +94,11 @@ import VipiCore
         hostingController = host
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        tracker.cleanupIfUncommitted()
+    }
+
     private func attemptOpenHostApp(url: URL, completion: @escaping @Sendable (Bool) -> Void) {
         let selector = NSSelectorFromString("openURL:options:completionHandler:")
         var responder: UIResponder? = self
@@ -90,275 +126,20 @@ import VipiCore
     }
 }
 
-private enum ShareExtensionStager {
-    static let inboxDirName = "inbox"
-    static let targetsFileName = "share-targets.json"
-
-    static func containerURL() -> URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ShareTargetPolicy.shareAppGroupID)
-    }
-
-    static func loadSnapshot() -> ShareTargetsSnapshot {
-        guard let url = containerURL()?.appendingPathComponent(targetsFileName),
-            let data = try? Data(contentsOf: url),
-            let snapshot = try? JSONDecoder().decode(ShareTargetsSnapshot.self, from: data)
-        else {
-            return ShareTargetsSnapshot(
-                isSignedIn: false,
-                isGuest: false,
-                updatedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
-                targets: []
-            )
-        }
-        return snapshot
-    }
-
-    static func sweepExpired(in container: URL, nowMs: Int64) {
-        let fm = FileManager.default
-        let inbox = container.appendingPathComponent(inboxDirName, isDirectory: true)
-        guard let entries = try? fm.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil) else { return }
-        for dir in entries {
-            let manifestURL = dir.appendingPathComponent("manifest.json")
-            guard let data = try? Data(contentsOf: manifestURL),
-                let manifest = try? JSONDecoder().decode(StagedShareManifest.self, from: data)
-            else {
-                try? fm.removeItem(at: dir)
-                continue
-            }
-            if ShareTargetCore.isStagedShareExpired(createdAtMs: manifest.createdAtMs, nowMs: nowMs) {
-                try? fm.removeItem(at: dir)
-            }
-        }
-    }
-
-    static func copyFileChunked(from source: URL, to destination: URL, maxBytes: Int64) throws -> Int64 {
-        let fm = FileManager.default
-        guard
-            fm.createFile(
-                atPath: destination.path,
-                contents: nil,
-                attributes: [.posixPermissions: 0o600]
-            )
-        else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        let input = try FileHandle(forReadingFrom: source)
-        let output = try FileHandle(forWritingTo: destination)
-        defer {
-            try? input.close()
-            try? output.close()
-        }
-        var total: Int64 = 0
-        while let chunk = try input.read(upToCount: ShareTargetPolicy.chunkBytes), !chunk.isEmpty {
-            total += Int64(chunk.count)
-            guard total <= maxBytes else {
-                try? fm.removeItem(at: destination)
-                throw CocoaError(.fileWriteOutOfSpace)
-            }
-            try output.write(contentsOf: chunk)
-        }
-        guard total > 0 else {
-            try? fm.removeItem(at: destination)
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        try output.synchronize()
-        return total
-    }
-
-    static func readHeaderBytes(from file: URL, maxBytes: Int = ShareTargetPolicy.maxMagicHeaderBytes) -> Data {
-        guard let handle = try? FileHandle(forReadingFrom: file) else { return Data() }
-        defer { try? handle.close() }
-        return (try? handle.read(upToCount: maxBytes)) ?? Data()
-    }
-
-    static func persistManifest(_ manifest: StagedShareManifest, in shareDir: URL) throws {
-        let data = try JSONEncoder().encode(manifest)
-        let temp = shareDir.appendingPathComponent("manifest.json.tmp")
-        let dest = shareDir.appendingPathComponent("manifest.json")
-        let fm = FileManager.default
-        guard fm.createFile(atPath: temp.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        try data.write(to: temp, options: [])
-        if fm.fileExists(atPath: dest.path) {
-            _ = try fm.replaceItemAt(dest, withItemAt: temp)
-        } else {
-            try fm.moveItem(at: temp, to: dest)
-        }
-    }
-
-    static func payloadKind(filename: String, mime: String) -> SharePayloadKind {
-        let lower = filename.lowercased()
-        if lower.hasSuffix(".vipihistory") { return .historyBackup }
-        if lower.hasSuffix(".vipiavatarpack") { return .avatarPack }
-        if mime.hasPrefix("image/") { return .image }
-        if mime.hasPrefix("video/") { return .video }
-        if mime.hasPrefix("audio/") { return .audio }
-        return .file
-    }
-
-    static func loadFirstFileItem(
-        provider: NSItemProvider,
-        typeID: String,
-        shareDir: URL,
-        index: Int
-    ) async -> StagedShareItem? {
-        await withCheckedContinuation { continuation in
-            provider.loadFileRepresentation(forTypeIdentifier: typeID) { tempURL, _ in
-                guard let tempURL else {
-                    continuation.resume(returning: nil)
-                    return
-                }
-                let rawName = tempURL.lastPathComponent
-                let sanitized = ShareTargetCore.sanitizeFilename(rawName)
-                let relative = "item-\(index).bin"
-                let destination = shareDir.appendingPathComponent(relative)
-                guard
-                    let size = try? copyFileChunked(
-                        from: tempURL,
-                        to: destination,
-                        maxBytes: ShareTargetPolicy.maxFileBytes
-                    )
-                else {
-                    continuation.resume(returning: nil)
-                    return
-                }
-                let header = readHeaderBytes(from: destination)
-                let declaredMime = UTType(typeID)?.preferredMIMEType
-                let inspection = ShareTargetCore.inspectMagicBytes(
-                    header: header,
-                    declaredFilename: sanitized,
-                    declaredMime: declaredMime
-                )
-                guard !inspection.rejected else {
-                    try? FileManager.default.removeItem(at: destination)
-                    continuation.resume(returning: nil)
-                    return
-                }
-                let kind = payloadKind(filename: sanitized, mime: inspection.effectiveMime)
-                let desc = ShareItemDescriptor(
-                    kind: kind,
-                    mimeType: inspection.effectiveMime,
-                    filename: sanitized,
-                    sizeBytes: size
-                )
-                continuation.resume(
-                    returning: StagedShareItem(
-                        relativePath: relative,
-                        descriptor: desc,
-                        spoofedExtension: inspection.spoofedExtension
-                    )
-                )
-            }
-        }
-    }
-
-    static func loadTextOrURL(provider: NSItemProvider) async -> StagedShareItem? {
-        if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-            let item = await withCheckedContinuation { (continuation: CheckedContinuation<URL?, Never>) in
-                provider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { value, _ in
-                    continuation.resume(returning: value as? URL)
-                }
-            }
-            if let url = item {
-                let raw = url.absoluteString
-                let kind = ShareTargetCore.classifyTextOrURL(raw)
-                return StagedShareItem(
-                    relativePath: nil,
-                    descriptor: ShareItemDescriptor(
-                        kind: kind,
-                        mimeType: "text/uri-list",
-                        filename: "link.url",
-                        sizeBytes: Int64(raw.utf8.count),
-                        textOrURL: raw
-                    )
-                )
-            }
-        }
-        if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-            let text = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
-                provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { value, _ in
-                    continuation.resume(returning: value as? String)
-                }
-            }
-            if let text, !text.isEmpty {
-                let kind = ShareTargetCore.classifyTextOrURL(text)
-                return StagedShareItem(
-                    relativePath: nil,
-                    descriptor: ShareItemDescriptor(
-                        kind: kind,
-                        mimeType: "text/plain",
-                        filename: "shared.txt",
-                        sizeBytes: Int64(text.utf8.count),
-                        textOrURL: text
-                    )
-                )
-            }
-        }
-        return nil
-    }
-
-    static func stage(
-        items: [NSExtensionItem], preselectedTargetID: String? = nil
-    ) async throws -> StagedShareManifest {
-        guard let container = containerURL() else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-        sweepExpired(in: container, nowMs: nowMs)
-        let shareID = UUID().uuidString.lowercased()
-        let shareDir = container.appendingPathComponent(inboxDirName, isDirectory: true)
-            .appendingPathComponent(shareID, isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: shareDir,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-
-        let allProviders = items.flatMap { $0.attachments ?? [] }
-        let capped = Array(allProviders.prefix(ShareTargetPolicy.maxItems))
-        let truncated = max(0, allProviders.count - capped.count)
-        var staged: [StagedShareItem] = []
-
-        for (index, provider) in capped.enumerated() {
-            if let textItem = await loadTextOrURL(provider: provider) {
-                staged.append(textItem)
-                continue
-            }
-            guard let typeID = provider.registeredTypeIdentifiers.first else { continue }
-            if let fileItem = await loadFirstFileItem(
-                provider: provider,
-                typeID: typeID,
-                shareDir: shareDir,
-                index: index
-            ) {
-                staged.append(fileItem)
-            }
-        }
-
-        let manifest = StagedShareManifest(
-            id: shareID,
-            createdAtMs: nowMs,
-            selectedTargetID: preselectedTargetID,
-            items: staged,
-            truncatedCount: truncated
-        )
-        try persistManifest(manifest, in: shareDir)
-        return manifest
-    }
-}
-
 private struct ShareExtensionRootView: View {
     let preselectedTargetID: String?
+    let tracker: UncommittedShareTracker
     let itemsProvider: @MainActor () -> [NSExtensionItem]
     let onCancel: @MainActor () -> Void
     let onComplete: @MainActor (String, Bool) -> Void
 
     @State private var snapshot = ShareExtensionStager.loadSnapshot()
     @State private var manifest: StagedShareManifest?
+    @State private var rejectedReason: String?
     @State private var failed = false
     @State private var queuedNotice = false
     @State private var etiquette: ShareEtiquetteMode = .sendNow
+    @State private var selectedDestination: ShareRouteDestination?
 
     private var resolvedPreselectedTargetID: String? {
         guard let raw = preselectedTargetID?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
@@ -376,6 +157,10 @@ private struct ShareExtensionRootView: View {
         )
     }
 
+    private var effectiveRejection: String? {
+        rejectedReason ?? (manifest != nil ? routing.rejectedReason : nil)
+    }
+
     var body: some View {
         VStack {
             Spacer()
@@ -389,13 +174,22 @@ private struct ShareExtensionRootView: View {
             .padding(.bottom, 12)
         }
         .task {
+            let latestSnapshot = ShareExtensionStager.loadSnapshot()
+            snapshot = latestSnapshot
             let inputItems = itemsProvider()
             do {
-                let staged = try await ShareExtensionStager.stage(
+                let outcome = try await ShareExtensionStager.stage(
                     items: inputItems,
+                    snapshot: latestSnapshot,
                     preselectedTargetID: resolvedPreselectedTargetID
                 )
-                manifest = staged
+                switch outcome {
+                case .staged(let staged):
+                    tracker.recordStaged(id: staged.id)
+                    manifest = staged
+                case .rejected(let reason):
+                    rejectedReason = reason
+                }
             } catch {
                 failed = true
             }
@@ -417,23 +211,51 @@ private struct ShareExtensionRootView: View {
         } else if failed {
             Text("Couldn’t read the shared item. Try again.")
                 .font(.subheadline)
+        } else if let reason = effectiveRejection {
+            rejectionView(for: reason)
         } else if manifest == nil {
             ProgressView("Preparing…")
-        } else if routing.rejectedReason == "signed_out" {
-            Text("Sign in to Vipi to share items.")
-                .font(.subheadline)
-        } else if routing.rejectedReason == "guest_media_not_allowed" {
-            Text("Save your account to share files or media.")
-                .font(.subheadline)
-        } else if routing.rejectedReason == "file_too_large" {
-            Text("Files must be 32 MB or smaller.")
-                .font(.subheadline)
         } else if let current = manifest, !current.items.isEmpty {
+            if routing.availableDestinations.count > 1 {
+                destinationChips
+            }
             etiquettePicker
             targetButtons(for: current)
         } else {
             Text("This file type can’t be shared to Vipi.")
                 .font(.subheadline)
+        }
+    }
+
+    @ViewBuilder private func rejectionView(for reason: String) -> some View {
+        switch reason {
+        case "signed_out":
+            Text("Sign in to Vipi to share items.")
+                .font(.subheadline)
+        case "guest_media_not_allowed":
+            Text("Save your account to share files or media.")
+                .font(.subheadline)
+        case "file_too_large":
+            Text("Files must be 32 MB or smaller.")
+                .font(.subheadline)
+        default:
+            Text("This file type can’t be shared to Vipi.")
+                .font(.subheadline)
+        }
+    }
+
+    private var destinationChips: some View {
+        let active = selectedDestination ?? routing.primaryDestination
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(routing.availableDestinations, id: \.self) { dest in
+                    Button(Self.destinationTitle(dest)) {
+                        selectedDestination = dest
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(active == dest ? .accentColor : .secondary)
+                }
+            }
         }
     }
 
@@ -464,7 +286,7 @@ private struct ShareExtensionRootView: View {
                 ForEach(choices) { target in
                     let isPreselected = target.id == highlightedID
                     Button {
-                        dispatch(current, targetID: target.id)
+                        dispatch(current, target: target)
                     } label: {
                         HStack {
                             Text(target.displayName)
@@ -488,22 +310,44 @@ private struct ShareExtensionRootView: View {
         .frame(maxHeight: 220)
     }
 
-    private func dispatch(_ current: StagedShareManifest, targetID: String) {
-        let updated = StagedShareManifest(
-            id: current.id,
-            createdAtMs: current.createdAtMs,
-            selectedTargetID: targetID,
-            etiquette: etiquette,
-            destination: routing.primaryDestination,
-            items: current.items,
-            truncatedCount: current.truncatedCount
-        )
-        if let container = ShareExtensionStager.containerURL() {
-            let shareDir = container.appendingPathComponent(ShareExtensionStager.inboxDirName, isDirectory: true)
-                .appendingPathComponent(current.id, isDirectory: true)
-            try? ShareExtensionStager.persistManifest(updated, in: shareDir)
+    private func resolvedDestination(for target: ShareTargetEntry) -> ShareRouteDestination? {
+        if let selectedDestination { return selectedDestination }
+        if !target.isMe {
+            if routing.availableDestinations.contains(.chatMedia) { return .chatMedia }
+            if routing.availableDestinations.contains(.voiceMessage) { return .voiceMessage }
         }
-        queuedNotice = true
-        onComplete(current.id, true)
+        return routing.primaryDestination
+    }
+
+    private func dispatch(_ current: StagedShareManifest, target: ShareTargetEntry) {
+        do {
+            _ = try ShareExtensionStager.commitShare(
+                current,
+                targetID: target.id,
+                etiquette: etiquette,
+                destination: resolvedDestination(for: target)
+            )
+            tracker.markCommitted(id: current.id)
+            queuedNotice = true
+            onComplete(current.id, true)
+        } catch {
+            tracker.cleanupIfUncommitted()
+            failed = true
+        }
+    }
+
+    private static func destinationTitle(_ destination: ShareRouteDestination) -> LocalizedStringKey {
+        switch destination {
+        case .immersionBrowser: "Open in Browser"
+        case .translateGrammar: "Translate / Grammar"
+        case .ocrPhoto: "Read Text (OCR)"
+        case .chatMedia: "Send media"
+        case .voiceMessage: "Send voice note"
+        case .customSoundCandidate: "Use as sound"
+        case .wayfind: "Wayfind"
+        case .encryptedFile: "Send encrypted file"
+        case .importHistory: "Import backup"
+        case .importAvatarPack: "Import avatar pack"
+        }
     }
 }

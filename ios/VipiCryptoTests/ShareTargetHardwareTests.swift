@@ -7,16 +7,17 @@ import XCTest
 @testable import Vipi
 
 @MainActor final class ShareTargetHardwareTests: XCTestCase {
-    private func makeTempDir(_ prefix: String) throws -> URL {
+    func makeTempDir(_ prefix: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(prefix)-\(UUID().uuidString.lowercased())", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
 
-    private func stageManifest(
+    func stageManifest(
         in container: URL,
         manifest: StagedShareManifest,
+        committed: Bool = true,
         files: [String: Data] = [:]
     ) throws -> URL {
         let fm = FileManager.default
@@ -30,14 +31,12 @@ import XCTest
             let fileURL = shareDir.appendingPathComponent(name)
             XCTAssertTrue(fm.createFile(atPath: fileURL.path, contents: bytes, attributes: [.posixPermissions: 0o600]))
         }
-        let manifestData = try JSONEncoder().encode(manifest)
-        let manifestURL = shareDir.appendingPathComponent("manifest.json")
-        XCTAssertTrue(
-            fm.createFile(atPath: manifestURL.path, contents: manifestData, attributes: [.posixPermissions: 0o600]))
+        try ShareExtensionStager.persistManifest(manifest, committed: committed, in: shareDir)
+        XCTAssertTrue(fm.fileExists(atPath: shareDir.appendingPathComponent("manifest.json").path))
         return shareDir
     }
 
-    private func writeJPEGWithExifGPS(to url: URL) throws {
+    func writeJPEGWithExifGPS(to url: URL) throws {
         let pixels = Data(repeating: 140, count: 64 * 48 * 4)
         let provider = try XCTUnwrap(CGDataProvider(data: pixels as CFData))
         let image = try XCTUnwrap(

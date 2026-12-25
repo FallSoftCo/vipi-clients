@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import Security
 import UserNotifications
+import VipiCore
 
 struct DeletionRecord: Codable {
     enum Phase: String, Codable { case prepared, requested, completed }
@@ -248,8 +249,10 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {
             StudioVoiceStore.shared.resetForAccountDeletion()
-            GrammarPackStore.shared.resetForAccountDeletion()
+            await GrammarPackStore.shared.resetForAccountDeletion()
             UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+        } else {
+            await GrammarEngine.shared.closeAll()
         }
         UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
         UserDefaults.standard.removeObject(forKey: "invitationUsername")
@@ -267,6 +270,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         }
         ClipInvitationHandoff.wipeAll()
         ShareInboxStore.wipeAll()
+        ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
         AttachmentRepository.sweepTemporaryFiles()
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())

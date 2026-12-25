@@ -88,7 +88,7 @@ public actor GrammarEngine {
                 .de(let store, _, _),
                 .ru(let store, _, _),
                 .tr(let store, _, _):
-                store.db.close()
+                store.clearCachesAndClose()
             }
         }
     }

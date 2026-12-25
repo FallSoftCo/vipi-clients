@@ -11,6 +11,9 @@ extension GroupMessage {
     var hasVideoOnlyPlaceholder: Bool {
         ChatItem.isVideoOnlyPlaceholder(text: text, attachments: attachments)
     }
+    var hasFileOnlyPlaceholder: Bool {
+        ChatItem.isFileOnlyPlaceholder(text: text, attachments: attachments)
+    }
     var hasMediaOnlyPlaceholder: Bool {
         ChatItem.isMediaOnlyPlaceholder(text: text, attachments: attachments)
     }
@@ -62,8 +65,7 @@ extension GroupConversationView {
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
             onGrammar: message.delivery != .withheld && !message.hasMediaOnlyPlaceholder
-                && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && GrammarLanguage.resolve(languageSelection.target) != nil
+                && resolvedGroupGrammar(message) != nil
                 ? { ui.overlayRegistry.inlineGrammarMessageID = message.id } : nil,
             overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
@@ -374,23 +376,88 @@ extension GroupConversationView {
         }
     }
 
+    func resolvedGroupGrammar(_ message: GroupMessage) -> (text: String, language: GrammarLanguage)? {
+        let cached = ui.immersion.cachedTranslation(message.text, messageID: message.renderID)
+        return GrammarLanguageDetector.resolveTarget(
+            rawText: message.text,
+            cachedPracticeText: cached?.practiceText,
+            cachedPracticeLanguage: cached?.practiceLanguage,
+            cachedInputLanguage: cached?.inputLanguage,
+            targetLanguage: languageSelection.target,
+            knownLanguage: state.knownLanguage
+        )
+    }
+
+    @ViewBuilder
+    private func groupAttachmentsSection(_ message: GroupMessage, outgoing: Bool) -> some View {
+        let attachments = message.attachments ?? []
+        let mediaAvailable = chat.canOpenGroupMedia(groupID: groupID)
+        ForEach(attachments.filter { $0.kind == .photo }, id: \.id) { photo in
+            GroupPhotoAttachmentButton(
+                photo: photo,
+                available: mediaAvailable,
+                outgoing: outgoing,
+                senderName: sender(message),
+                timestamp: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
+                caption: message.hasPhotoOnlyPlaceholder ? nil : message.text
+            ) {
+                try await chat.viewGroupPhoto(photo, groupID: groupID)
+            }
+            .padding(.horizontal, 6)
+        }
+        ForEach(attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) { attachment in
+            MediaPlaybackButton(
+                manifest: attachment,
+                available: mediaAvailable,
+                vault: groups.store.vault,
+                messageID: message.id,
+                senderName: sender(message)
+            ) {
+                ui.speech.stop()
+                return try await chat.openGroupMedia(attachment, groupID: groupID)
+            }
+        }
+        ForEach(attachments.filter { $0.kind == .file }, id: \.id) { fileAttachment in
+            EncryptedFileAttachmentButton(
+                manifest: fileAttachment,
+                available: mediaAvailable,
+                outgoing: outgoing
+            ) {
+                ui.speech.stop()
+                return try await chat.openGroupMedia(fileAttachment, groupID: groupID)
+            }
+            .padding(.horizontal, 6)
+        }
+    }
+
     @ViewBuilder
     private func messageBodyContent(_ message: GroupMessage, outgoing: Bool, canReport: Bool) -> some View {
+        let hasAttachments = !(message.attachments ?? []).isEmpty
+        if hasAttachments {
+            groupAttachmentsSection(message, outgoing: outgoing)
+        }
         if message.collabObj != nil {
             groupCollabAttachmentCard(message)
         } else if !message.hasMediaOnlyPlaceholder {
-            if ui.overlayRegistry.inlineGrammarMessageID == message.id {
-                let cached = ui.immersion.cachedTranslation(message.text, messageID: message.renderID)
-                let gText = cached?.practiceText ?? message.text
-                let gLang = cached?.practiceLanguage ?? languageSelection.target
+            if ui.overlayRegistry.inlineGrammarMessageID == message.id,
+                let resolved = resolvedGroupGrammar(message)
+            {
+                let gText = resolved.text
+                let gLang = resolved.language.rawValue
                 GrammarZoomInlineView(
                     text: gText,
                     language: gLang,
                     messageID: message.renderID,
                     speech: ui.speech,
+                    allowCellularDownloads: state.allowCellularDownloads,
                     onExpandFull: {
                         ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: message.id, text: gText, language: gLang, speech: ui.speech)
+                            id: message.id,
+                            text: gText,
+                            language: gLang,
+                            speech: ui.speech,
+                            allowCellularDownloads: state.allowCellularDownloads
+                        )
                     },
                     onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
                 )
@@ -413,7 +480,7 @@ extension GroupConversationView {
                 )
                 .environment(\.vipiOutgoingMessage, outgoing)
             }
-        } else {
+        } else if !hasAttachments {
             HStack(spacing: 6) {
                 Image(
                     systemName: message.hasVoiceOnlyPlaceholder
@@ -461,5 +528,58 @@ extension GroupConversationView {
             return "\(base) · \(etiquetteNote)"
         }
         return base
+    }
+}
+
+private struct GroupPhotoAttachmentButton: View {
+    let photo: AttachmentManifest
+    let available: Bool
+    let outgoing: Bool
+    let senderName: String
+    let timestamp: Date
+    let caption: String?
+    let load: () async throws -> CGImage
+
+    @State private var showingFull = false
+
+    var body: some View {
+        Button {
+            showingFull = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "photo")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(outgoing ? VipiDesign.messageInk(true) : VipiDesign.accent)
+                Text("Photo")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.messageInk(outgoing))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .background(
+                (outgoing ? Color.black.opacity(0.10) : VipiDesign.canvas.opacity(0.65)),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(VipiDesign.bubbleBorder.opacity(0.75), lineWidth: 0.75)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!available)
+        .fullScreenCover(isPresented: $showingFull) {
+            FullScreenPhotoViewer(
+                load: load,
+                senderName: senderName,
+                timestamp: timestamp,
+                caption: caption
+            ) {
+                EmptyView()
+            } viewportOverlay: { _, _ in
+                EmptyView()
+            }
+        }
     }
 }

@@ -252,6 +252,7 @@ struct ChatMediaDrawerView: View {
     @State private var model: ChatMediaDrawerModel
     @State private var activePhoto: DrawerAttachmentPresentation?
     @State private var activeMedia: DrawerAttachmentPresentation?
+    @State private var activeFile: DrawerAttachmentPresentation?
 
     init(
         vault: MessageVault,
@@ -353,6 +354,14 @@ struct ChatMediaDrawerView: View {
                     manifest: item.manifest,
                     isVideo: item.manifest.kind == .video,
                     openMedia: { try await openMedia(item.manifest) }
+                )
+            }
+        }
+        .sheet(item: $activeFile) { item in
+            if let openMedia {
+                SafeEncryptedFilePreviewSheet(
+                    manifest: item.manifest,
+                    load: { try await openMedia(item.manifest) }
                 )
             }
         }
@@ -574,6 +583,7 @@ struct ChatMediaDrawerView: View {
                 DrawerPhotoGridTile(
                     entry: entry,
                     vault: vault,
+                    ref: ref,
                     onOpen: { openPhotoEntry(entry) },
                     onJumpToChat: { onJumpToMessage(entry.messageID, entry.timestampMs) }
                 )
@@ -590,6 +600,7 @@ struct ChatMediaDrawerView: View {
                     DrawerPhotoListCard(
                         entry: entry,
                         vault: vault,
+                        ref: ref,
                         senderName: senderName(entry),
                         onOpen: { openPhotoEntry(entry) },
                         onJumpToChat: { onJumpToMessage(entry.messageID, entry.timestampMs) }
@@ -601,6 +612,14 @@ struct ChatMediaDrawerView: View {
                         senderName: senderName(entry),
                         canPlay: canOpenAttachment && openMedia != nil,
                         onPlay: { openMediaEntry(entry) },
+                        onJumpToChat: { onJumpToMessage(entry.messageID, entry.timestampMs) }
+                    )
+                case .files:
+                    DrawerFileCard(
+                        entry: entry,
+                        senderName: senderName(entry),
+                        canOpen: canOpenAttachment && openMedia != nil,
+                        onOpen: { openFileEntry(entry) },
                         onJumpToChat: { onJumpToMessage(entry.messageID, entry.timestampMs) }
                     )
                 default:
@@ -654,9 +673,12 @@ struct ChatMediaDrawerView: View {
 
     private func openEntry(_ entry: DrawerIndexEntry) {
         if entry.isAttachment {
-            if entry.bucket == .photos {
+            switch entry.bucket {
+            case .photos:
                 openPhotoEntry(entry)
-            } else {
+            case .files:
+                openFileEntry(entry)
+            default:
                 openMediaEntry(entry)
             }
             return
@@ -675,7 +697,7 @@ struct ChatMediaDrawerView: View {
         guard isTrusted, canOpenAttachment, loadPhoto != nil,
             let attachmentID = entry.attachmentID,
             let manifest = ChatMediaDrawerStore.attachmentManifest(
-                vault, messageID: entry.messageID, attachmentID: attachmentID)
+                vault, ref: ref, messageID: entry.messageID, attachmentID: attachmentID)
         else { return }
         activePhoto = DrawerAttachmentPresentation(id: entry.id, entry: entry, manifest: manifest)
     }
@@ -684,8 +706,17 @@ struct ChatMediaDrawerView: View {
         guard isTrusted, canOpenAttachment, openMedia != nil,
             let attachmentID = entry.attachmentID,
             let manifest = ChatMediaDrawerStore.attachmentManifest(
-                vault, messageID: entry.messageID, attachmentID: attachmentID)
+                vault, ref: ref, messageID: entry.messageID, attachmentID: attachmentID)
         else { return }
         activeMedia = DrawerAttachmentPresentation(id: entry.id, entry: entry, manifest: manifest)
+    }
+
+    private func openFileEntry(_ entry: DrawerIndexEntry) {
+        guard isTrusted, canOpenAttachment, openMedia != nil,
+            let attachmentID = entry.attachmentID,
+            let manifest = ChatMediaDrawerStore.attachmentManifest(
+                vault, ref: ref, messageID: entry.messageID, attachmentID: attachmentID)
+        else { return }
+        activeFile = DrawerAttachmentPresentation(id: entry.id, entry: entry, manifest: manifest)
     }
 }

@@ -21,10 +21,12 @@ final class VerifiedFileDownloader: @unchecked Sendable {
         case checksumMismatch
     }
 
-    enum RedirectPolicy: Sendable {
+    enum RedirectPolicy: Equatable, Sendable {
         case refuseAll
         case sameOrigin(maxRedirects: Int = 5)
         case httpsOnly(allowedHosts: Set<String>? = nil, maxRedirects: Int = 5)
+
+        static let disallow: RedirectPolicy = .refuseAll
     }
 
     struct RequestOptions: Sendable {
