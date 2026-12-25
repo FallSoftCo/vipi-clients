@@ -201,7 +201,16 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=ellipse_d(cx - 49, hy + 43, 6.2, 9.5), grad=rad_grad(cx - 51, hy + 40, 10.0, (0.0, shift_hex(s.fur_primary, 0.12), 0.96), (1.0, shift_hex(s.fur_primary, -0.26), 0.98))),
         ]
     if sid == "flamingo":
-        return [Prim(d=ellipse_d(cx - 22, hy - 4, 16, 12), fill=shift_hex(s.fur_primary, 0.14))]
+        return [
+            Prim(
+                d=f"{move(cx - 18, hy - 14)} {cubic(cx - 48, hy - 12, cx - 64, hy + 2, cx - 54, hy + 14)} {cubic(cx - 44, hy + 22, cx - 28, hy + 14, cx - 16, hy + 2)} Z",
+                grad=lin_grad(cx - 60, hy - 14, cx - 16, hy + 18, shift_hex(s.fur_primary, 0.20), s.fur_primary, shift_hex(s.fur_primary, -0.22)),
+            ),
+            Prim(
+                d=f"{move(cx - 32, hy - 4)} {cubic(cx - 50, hy - 2, cx - 60, hy + 6, cx - 52, hy + 12)} {cubic(cx - 42, hy + 14, cx - 32, hy + 8, cx - 26, hy + 2)} Z",
+                fill=shift_hex(s.fur_primary, 0.26), opacity=0.72,
+            ),
+        ]
     return []
 
 

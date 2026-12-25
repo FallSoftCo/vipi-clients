@@ -75,23 +75,32 @@ def add_land_sky_head_layers(
                 eyes.extend(_eye(cx + 15.0, 108, 7.0, 0.90, blush=(cx + 7, 124, 7.0)))
 
     elif sid == "flamingo":
-        # Graceful small rounded cranium + unmistakably SHARPLY BENT downward filter-feeder bill!
+        # Graceful small rounded cranium + symmetrical front bill + bent two-mandible split filter bill + crest sheen!
+        crest_hi = shift_hex(s.fur_primary, 0.24)
+        crest_lo = shift_hex(s.fur_primary, -0.20)
         head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 30, 66, cx + 38, 94, cx + 36, 124)} {cubic(cx + 34, 144, cx + 18, 154, cx, 154)} {cubic(cx - 18, 154, cx - 34, 144, cx - 36, 124)} {cubic(cx - 38, 94, cx - 30, 66, cx, 66)} Z", grad=_head_grad(s, cx - 36, 66, cx + 36, 154)))
+        # Delicate salmon-coral crown tuft & sunlit sheen across all angles
+        back.append(Prim(d=f"{move(cx - 8, 70)} {quad(cx - 4, 52, cx + 3, 60)} {quad(cx + 8, 54, cx + 9, 70)} Z", fill=crest_lo, opacity=0.86))
+        mark.append(Prim(d=ellipse_d(cx - 8, 82, 16.0, 6.8), fill=crest_hi, opacity=0.34))
+        if is_b:
+            for ox, oy, rx_f, ry_f in ((-12, 102, 6.0, 10.5), (0, 96, 6.8, 12.0), (12, 102, 6.0, 10.5)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_f, ry_f), fill=crest_lo, opacity=0.32))
+            mark.append(Prim(d=f"{move(cx - 24, 148)} {quad(cx, 156, cx + 24, 148)} {line(cx + 21, 153)} {quad(cx, 159, cx - 21, 153)} Z", fill="#352233", opacity=0.18))
         if is_f:
             mark.append(Prim(d=ellipse_d(cx, 122, 22, 14), fill="#F7DCE0", opacity=0.72))
-            eyes.extend(_eye(cx - 16, 108, 6.0))
-            eyes.extend(_eye(cx + 16, 108, 6.0))
-            # Gently curved downward tapered flamingo bill (never a blunt square block!)
-            muzzle.append(Prim(d=f"{move(cx - 6, 118)} {cubic(cx + 8, 116, cx + 16, 122, cx + 12, 142)} {cubic(cx + 4, 134, cx - 2, 128, cx - 6, 126)} Z", fill="#F2D4D6"))
-            muzzle.append(Prim(d=f"{move(cx + 4, 126)} {cubic(cx + 12, 126, cx + 14, 134, cx + 12, 142)} {cubic(cx + 6, 136, cx + 2, 130, cx + 4, 126)} Z", fill="#32202E"))
+            eyes.extend(_eye(cx - 16, 108, 6.0, blush=(cx - 24, 121, 6.4)))
+            eyes.extend(_eye(cx + 16, 108, 6.0, blush=(cx + 24, 121, 6.4)))
+            # Symmetrical front-facing tapered blush-pink & jet-ink hooked flamingo bill!
+            muzzle.append(Prim(d=f"{move(cx - 10, 118)} {quad(cx, 112, cx + 10, 118)} {cubic(cx + 11, 130, cx + 6, 141, cx, 147)} {cubic(cx - 6, 141, cx - 11, 130, cx - 10, 118)} Z", grad=lin_grad(cx - 10, 115, cx + 10, 140, "#FCECEE", "#EFC6CA")))
+            muzzle.append(Prim(d=f"{move(cx - 8.2, 129)} {quad(cx, 127, cx + 8.2, 129)} {cubic(cx + 7.2, 138, cx + 3.4, 144, cx, 147)} {cubic(cx - 3.4, 144, cx - 7.2, 138, cx - 8.2, 129)} Z", fill="#32202E"))
         elif is_3q or is_p:
             if is_3q:
                 mark.append(Prim(d=ellipse_d(cx + 12, 122, 20, 14), fill="#F7DCE0", opacity=0.72))
-                eyes.extend(_eye(cx - 1, 108, 6.0))
+                eyes.extend(_eye(cx - 1, 108, 6.0, blush=(cx - 10, 121, 6.0)))
                 eyes.extend(_eye(cx + 20, 108, 5.6, 0.72))
             else:
                 mark.append(Prim(d=ellipse_d(cx + 20, 122, 18, 13), fill="#F7DCE0", opacity=0.72))
-                eyes.extend(_eye(cx + 12, 108, 6.0, 0.90))
+                eyes.extend(_eye(cx + 12, 108, 6.0, 0.90, blush=(cx + 3, 121, 6.0)))
             bx = cx + (30.0 if is_p else 22.0)
             knee_x = bx + (22.0 if is_p else 18.0)
             # Two-plane split kinked flamingo bill with REAL negative-space slit!
