@@ -1721,4 +1721,38 @@
     <string name="quota_trend_prompt_body">Puoi continuare a chattare gratis per sempre, oppure sbloccare l’immersione quotidiana illimitata su chat, foto e pagine con un unico piano annuale.</string>
     <string name="quota_trend_see_unlimited">Vedi illimitata</string>
     <string name="quota_trend_dont_ask_again">Non chiedere più</string>
+
+    <!-- Floor +0.5 Living Horizon & Transient Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">Orizzonte vivo, cielo sereno</string>
+    <string name="horizon_canvas_live_a11y">Orizzonte vivo, %1$d amici presenti</string>
+    <string name="horizon_sanctuary_a11y">Cielo santuario del Tempo per sé</string>
+    <string name="horizon_sun_lamp_a11y">Lampada solare, routine alle %1$s. Trascina o regola per spostare la tua routine.</string>
+    <string name="horizon_moon_lamp_a11y">Lampada lunare, routine silenziosa alle %1$s. Trascina o regola per spostare la tua routine.</string>
+    <string name="horizon_lamp_action_earlier">Anticipa la routine di 30 minuti</string>
+    <string name="horizon_lamp_action_later">Posticipa la routine di 30 minuti</string>
+    <string name="horizon_peer_orb_a11y">%1$s presso %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s presso %2$s, walkie attivo</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d nuove trasmissioni in attesa</string>
+    <string name="horizon_held_pebble_a11y">%1$d avvisi silenziosi trattenuti. Tocca per sbirciare</string>
+    <string name="horizon_wayfinder_shimmer_a11y">Tragitto in ritardo di %1$d minuti. Tocca per Wayfinder</string>
+    <string name="horizon_place_home">Casa</string>
+    <string name="horizon_place_office">Studio e lavoro</string>
+    <string name="horizon_place_cafe">Caffè e panetteria</string>
+    <string name="horizon_place_park">Parco</string>
+    <string name="horizon_place_library">Biblioteca</string>
+    <string name="horizon_place_gym">Palestra e piscina</string>
+    <string name="horizon_place_transit">Trasporti</string>
+    <string name="horizon_place_market">Mercato</string>
+    <string name="horizon_place_airport">Viaggio</string>
+    <string name="horizon_place_sleeping">A riposo</string>
+    <string name="horizon_parcel_badge_unwrap">Scarta</string>
+    <string name="horizon_parcel_badge_a11y">Pacco del primo venerdì: %1$s. Tocca due volte per scartare</string>
+    <string name="horizon_parcel_try_subtitle">%1$d novità rapide da provare · meno di 60 sec</string>
+    <string name="horizon_parcel_card_step">%1$d di %2$d</string>
+    <string name="horizon_parcel_try_action">Provalo qui</string>
+    <string name="horizon_parcel_tried_badge">Provato</string>
+    <string name="horizon_parcel_dismiss_later">Archivia per dopo</string>
+    <string name="horizon_parcel_next_card">Scheda successiva</string>
+    <string name="horizon_parcel_done_action">Fine</string>
+    <string name="horizon_parcel_archived_note">Archiviato silenziosamente in Io e Atlante</string>
 </resources>

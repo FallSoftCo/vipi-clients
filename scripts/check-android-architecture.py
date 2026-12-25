@@ -23,6 +23,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
         "crypto",
         "debug",
         "groups",
+        "horizon",
         "immersion",
         "media",
         "notifications",
@@ -39,7 +40,6 @@ PURE_CORE_ONLY_PACKAGES = frozenset(
         "alonetime",
         "core",
         "etiquette",
-        "horizon",
         "mebot",
         "mediaradio",
         "mirror",
@@ -66,10 +66,12 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "immersion": frozenset(
         {"readings", "speech", "media", "transport", "crypto", "ui"}
     ),
+    "horizon": frozenset({"ui"}),
     "chat": frozenset(
         {
             "auth",
             "backup",
+            "horizon",
             "immersion",
             "media",
             "notifications",
@@ -84,6 +86,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
         {
             "auth",
             "backup",
+            "horizon",
             "immersion",
             "media",
             "notifications",
@@ -101,6 +104,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "chat",
             "crypto",
             "groups",
+            "horizon",
             "immersion",
             "media",
             "notifications",
@@ -118,6 +122,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "chat",
             "crypto",
             "groups",
+            "horizon",
             "immersion",
             "media",
             "notifications",

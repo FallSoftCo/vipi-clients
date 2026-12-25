@@ -1704,4 +1704,38 @@
     <string name="quota_trend_prompt_body">채팅은 평생 무료로 이용할 수 있으며, 연간 플랜 하나로 채팅·사진·웹페이지의 일일 이머전을 무제한으로 열 수 있습니다.</string>
     <string name="quota_trend_see_unlimited">무제한 보기</string>
     <string name="quota_trend_dont_ask_again">다시 묻지 않기</string>
+
+    <!-- Floor +0.5 Living Horizon & Transient Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">살아있는 수평선, 고요한 하늘</string>
+    <string name="horizon_canvas_live_a11y">살아있는 수평선, 주변 친구 %1$d명</string>
+    <string name="horizon_sanctuary_a11y">나만의 시간 안식처 하늘</string>
+    <string name="horizon_sun_lamp_a11y">태양 램프, 루틴 %1$s. 드래그하거나 조절하여 루틴을 변경하세요.</string>
+    <string name="horizon_moon_lamp_a11y">달 램프, 조용한 루틴 %1$s. 드래그하거나 조절하여 루틴을 변경하세요.</string>
+    <string name="horizon_lamp_action_earlier">루틴 30분 앞당기기</string>
+    <string name="horizon_lamp_action_later">루틴 30분 늦추기</string>
+    <string name="horizon_peer_orb_a11y">%1$s · %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s · %2$s, 무전 가능</string>
+    <string name="horizon_broadcast_cluster_a11y">새 브로드캐스트 %1$d개 대기 중</string>
+    <string name="horizon_held_pebble_a11y">보류된 조용한 알림 %1$d개. 탭하여 미리 보기</string>
+    <string name="horizon_wayfinder_shimmer_a11y">이동 경로 %1$d분 지연. 탭하여 Wayfinder 열기</string>
+    <string name="horizon_place_home">집</string>
+    <string name="horizon_place_office">스튜디오 및 직장</string>
+    <string name="horizon_place_cafe">카페 및 베이커리</string>
+    <string name="horizon_place_park">공원</string>
+    <string name="horizon_place_library">도서관</string>
+    <string name="horizon_place_gym">피트니스 및 수영장</string>
+    <string name="horizon_place_transit">대중교통</string>
+    <string name="horizon_place_market">마켓</string>
+    <string name="horizon_place_airport">여행</string>
+    <string name="horizon_place_sleeping">휴식 중</string>
+    <string name="horizon_parcel_badge_unwrap">열어보기</string>
+    <string name="horizon_parcel_badge_a11y">첫째 금요일 꾸러미: %1$s. 두 번 탭하여 열기</string>
+    <string name="horizon_parcel_try_subtitle">빠르게 체험하는 %1$d가지 · 60초 이내</string>
+    <string name="horizon_parcel_card_step">%1$d / %2$d</string>
+    <string name="horizon_parcel_try_action">여기서 체험하기</string>
+    <string name="horizon_parcel_tried_badge">체험 완료</string>
+    <string name="horizon_parcel_dismiss_later">나중을 위해 보관</string>
+    <string name="horizon_parcel_next_card">다음 카드</string>
+    <string name="horizon_parcel_done_action">완료</string>
+    <string name="horizon_parcel_archived_note">‘나’와 Atlas에 조용히 보관됨</string>
 </resources>

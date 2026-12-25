@@ -1721,4 +1721,38 @@
     <string name="quota_trend_prompt_body">Du kannst dauerhaft kostenlos chatten oder mit einem Jahresplan unbegrenzte tägliche Immersion in Chats, Fotos und Webseiten freischalten.</string>
     <string name="quota_trend_see_unlimited">Unbegrenzt ansehen</string>
     <string name="quota_trend_dont_ask_again">Nicht mehr fragen</string>
+
+    <!-- Floor +0.5 Living Horizon & Transient Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">Lebendiger Horizont, ruhiger Himmel</string>
+    <string name="horizon_canvas_live_a11y">Lebendiger Horizont, %1$d Freunde in der Nähe</string>
+    <string name="horizon_sanctuary_a11y">Ruhezeit-Zufluchtshimmel</string>
+    <string name="horizon_sun_lamp_a11y">Sonnenlampe, Routine um %1$s. Ziehen oder anpassen, um deine Routine zu verschieben.</string>
+    <string name="horizon_moon_lamp_a11y">Mondlampe, Ruhezeit um %1$s. Ziehen oder anpassen, um deine Routine zu verschieben.</string>
+    <string name="horizon_lamp_action_earlier">Routine 30 Minuten vorverlegen</string>
+    <string name="horizon_lamp_action_later">Routine 30 Minuten nach hinten verschieben</string>
+    <string name="horizon_peer_orb_a11y">%1$s bei %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s bei %2$s, Walkie bereit</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d neue Broadcasts warten</string>
+    <string name="horizon_held_pebble_a11y">%1$d zurückgehaltene stille Hinweise. Tippen zum Ansehen</string>
+    <string name="horizon_wayfinder_shimmer_a11y">Arbeitsweg %1$d Minuten verzögert. Für Wayfinder tippen</string>
+    <string name="horizon_place_home">Zuhause</string>
+    <string name="horizon_place_office">Studio &amp; Arbeit</string>
+    <string name="horizon_place_cafe">Café &amp; Bäckerei</string>
+    <string name="horizon_place_park">Park</string>
+    <string name="horizon_place_library">Bibliothek</string>
+    <string name="horizon_place_gym">Sport &amp; Schwimmbad</string>
+    <string name="horizon_place_transit">Unterwegs</string>
+    <string name="horizon_place_market">Markt</string>
+    <string name="horizon_place_airport">Reise</string>
+    <string name="horizon_place_sleeping">Ruhend</string>
+    <string name="horizon_parcel_badge_unwrap">Auspacken</string>
+    <string name="horizon_parcel_badge_a11y">Erster-Freitag-Paket: %1$s. Doppeltippen zum Auspacken</string>
+    <string name="horizon_parcel_try_subtitle">%1$d kurze Dinge zum Ausprobieren · unter 60 Sek.</string>
+    <string name="horizon_parcel_card_step">%1$d von %2$d</string>
+    <string name="horizon_parcel_try_action">Hier ausprobieren</string>
+    <string name="horizon_parcel_tried_badge">Ausprobiert</string>
+    <string name="horizon_parcel_dismiss_later">Für später archivieren</string>
+    <string name="horizon_parcel_next_card">Nächste Karte</string>
+    <string name="horizon_parcel_done_action">Fertig</string>
+    <string name="horizon_parcel_archived_note">Still in „Ich“ und im Atlas archiviert</string>
 </resources>

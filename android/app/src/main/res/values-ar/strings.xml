@@ -1789,4 +1789,38 @@
     <string name="quota_trend_prompt_body">يمكنك مواصلة الدردشة مجاناً للأبد، أو فتح انغماس يومي غير محدود عبر الدردشات والصور والصفحات بخطة سنوية واحدة.</string>
     <string name="quota_trend_see_unlimited">عرض غير المحدود</string>
     <string name="quota_trend_dont_ask_again">عدم السؤال مجدداً</string>
+
+    <!-- Floor +0.5 Living Horizon & Transient Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">الأفق الحي، سماء هادئة</string>
+    <string name="horizon_canvas_live_a11y">الأفق الحي، %1$d من الأصدقاء بالجوار</string>
+    <string name="horizon_sanctuary_a11y">سماء ملاذ وقت الخلوة</string>
+    <string name="horizon_sun_lamp_a11y">مصباح الشمس، الروتين عند %1$s. اسحب أو اضبط لتغيير روتينك.</string>
+    <string name="horizon_moon_lamp_a11y">مصباح القمر، روتين هادئ عند %1$s. اسحب أو اضبط لتغيير روتينك.</string>
+    <string name="horizon_lamp_action_earlier">تقديم الروتين 30 دقيقة</string>
+    <string name="horizon_lamp_action_later">تأخير الروتين 30 دقيقة</string>
+    <string name="horizon_peer_orb_a11y">%1$s في %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s في %2$s، جاهز للحديث الفوري</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d من الرسائل الجماعية الجديدة بانتظارك</string>
+    <string name="horizon_held_pebble_a11y">%1$d من التنبيهات المؤجلة بهدوء. انقر لإلقاء نظرة</string>
+    <string name="horizon_wayfinder_shimmer_a11y">تأخر التنقل %1$d دقيقة. انقر لفتح Wayfinder</string>
+    <string name="horizon_place_home">المنزل</string>
+    <string name="horizon_place_office">العمل والاستوديو</string>
+    <string name="horizon_place_cafe">مقهى ومخبز</string>
+    <string name="horizon_place_park">الحديقة</string>
+    <string name="horizon_place_library">المكتبة</string>
+    <string name="horizon_place_gym">النادي الرياضي</string>
+    <string name="horizon_place_transit">المواصلات</string>
+    <string name="horizon_place_market">السوق</string>
+    <string name="horizon_place_airport">السفر</string>
+    <string name="horizon_place_sleeping">في راحة</string>
+    <string name="horizon_parcel_badge_unwrap">افتح</string>
+    <string name="horizon_parcel_badge_a11y">طرد الجمعة الأولى: %1$s. انقر مرتين للفتح</string>
+    <string name="horizon_parcel_try_subtitle">%1$d أشياء سريعة لتجربتها · أقل من 60 ثانية</string>
+    <string name="horizon_parcel_card_step">%1$d من %2$d</string>
+    <string name="horizon_parcel_try_action">جرّبها هنا</string>
+    <string name="horizon_parcel_tried_badge">تمت التجربة</string>
+    <string name="horizon_parcel_dismiss_later">أرشفة لوقت لاحق</string>
+    <string name="horizon_parcel_next_card">البطاقة التالية</string>
+    <string name="horizon_parcel_done_action">تم</string>
+    <string name="horizon_parcel_archived_note">تمت الأرشفة بهدوء في «أنا» والأطلس</string>
 </resources>

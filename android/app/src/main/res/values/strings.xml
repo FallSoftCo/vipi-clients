@@ -1801,4 +1801,38 @@
     <string name="quota_trend_prompt_body">You can keep chatting free forever, or unlock unlimited daily immersion across chats, photos, and pages with one annual plan.</string>
     <string name="quota_trend_see_unlimited">See unlimited</string>
     <string name="quota_trend_dont_ask_again">Don’t ask again</string>
+
+    <!-- Floor +0.5 Living Horizon & Transient Parcel Unwrap -->
+    <string name="horizon_canvas_calm_a11y">Living Horizon, quiet sky</string>
+    <string name="horizon_canvas_live_a11y">Living Horizon, %1$d friends around</string>
+    <string name="horizon_sanctuary_a11y">Alone Time sanctuary sky</string>
+    <string name="horizon_sun_lamp_a11y">Sun lamp, routine at %1$s. Drag or adjust to shift your routine.</string>
+    <string name="horizon_moon_lamp_a11y">Moon lamp, quiet routine at %1$s. Drag or adjust to shift your routine.</string>
+    <string name="horizon_lamp_action_earlier">Shift routine 30 minutes earlier</string>
+    <string name="horizon_lamp_action_later">Shift routine 30 minutes later</string>
+    <string name="horizon_peer_orb_a11y">%1$s at %2$s</string>
+    <string name="horizon_peer_walkie_ready_a11y">%1$s at %2$s, walkie ready</string>
+    <string name="horizon_broadcast_cluster_a11y">%1$d new broadcasts waiting</string>
+    <string name="horizon_held_pebble_a11y">%1$d held quiet alerts. Tap to peek</string>
+    <string name="horizon_wayfinder_shimmer_a11y">Commute delayed %1$d minutes. Tap for Wayfinder</string>
+    <string name="horizon_place_home">Home</string>
+    <string name="horizon_place_office">Studio &amp; Work</string>
+    <string name="horizon_place_cafe">Café &amp; Bakery</string>
+    <string name="horizon_place_park">Park</string>
+    <string name="horizon_place_library">Library</string>
+    <string name="horizon_place_gym">Gym &amp; Pool</string>
+    <string name="horizon_place_transit">Transit</string>
+    <string name="horizon_place_market">Market</string>
+    <string name="horizon_place_airport">Travel</string>
+    <string name="horizon_place_sleeping">Resting</string>
+    <string name="horizon_parcel_badge_unwrap">Unwrap</string>
+    <string name="horizon_parcel_badge_a11y">First-Friday Parcel: %1$s. Double-tap to unwrap</string>
+    <string name="horizon_parcel_try_subtitle">%1$d quick things to try · under 60 sec</string>
+    <string name="horizon_parcel_card_step">%1$d of %2$d</string>
+    <string name="horizon_parcel_try_action">Try it here</string>
+    <string name="horizon_parcel_tried_badge">Tried</string>
+    <string name="horizon_parcel_dismiss_later">Archive for later</string>
+    <string name="horizon_parcel_next_card">Next card</string>
+    <string name="horizon_parcel_done_action">Done</string>
+    <string name="horizon_parcel_archived_note">Archived quietly in Me and Atlas</string>
 </resources>
