@@ -610,7 +610,7 @@ struct MirrorCompiledSceneCanvasView: View {
         }
     }
 
-    static func drawLayer(_ layer: MirrorCompiledLayer, into parentContext: GraphicsContext) {
+    nonisolated static func drawLayer(_ layer: MirrorCompiledLayer, into parentContext: GraphicsContext) {
         var layerCtx = parentContext
         layerCtx.concatenate(MirrorVectorGraphics.toCGAffineTransform(layer.worldTransform))
 
