@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12795.0,
-    "canonical_json_sha256": "9c0623ab8189d8480f0201b562e5df7c5b7830085debc1c11a9b7547417ba099",
-    "gzip_bytes": 217515,
+    "avg_bytes_per_scene_gz": 12761.5,
+    "canonical_json_sha256": "afccdcfa636b92a63092a2ccf6631bfea6d9f3c4ebff1bb424bf2a221e40423c",
+    "gzip_bytes": 229707,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1424641,
-    "scene_count": 17
+    "raw_json_bytes": 1478868,
+    "scene_count": 18
   },
   "scenes": [
     {
@@ -273,6 +273,21 @@
       },
       "name": "Mexico City",
       "total_primitives": 747
+    },
+    {
+      "id": "mx/cdmx/coyoacan",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 152,
+        "lit_night": 66,
+        "mid_architecture": 229,
+        "mid_landmark": 14,
+        "mid_water": 0,
+        "near_street": 131,
+        "sky_haze": 9
+      },
+      "name": "Coyoac\u00e1n",
+      "total_primitives": 607
     }
   ]
 }
