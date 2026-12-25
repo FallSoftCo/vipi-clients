@@ -376,17 +376,18 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             prims.append(Prim(d=ellipse_d(cx + ox, oy, 2.0, 2.8), fill="#7A5236", opacity=0.45))
 
     elif sid == "tuxedo_cat":
-        # Crisp symmetrical tuxedo white snout/chin blaze + tiny nose-bridge diamond!
+        # Crisp symmetrical tuxedo white snout/chin blaze + tiny nose-bridge diamond + sunlit crown sheen!
         prims.append(Prim(
             d=(
-                f"{move(cx, ey - 2)} "
-                f"{cubic(cx + 7, ey + 10, cx + 22, ey + 14, cx + 24, s.head_y_jaw - 2)} "
+                f"{move(cx, ey - 5)} "
+                f"{cubic(cx + 8, ey + 9, cx + 23, ey + 13, cx + 25, s.head_y_jaw - 2)} "
                 f"{cubic(cx + 22, s.chin_y - 1, cx + 10, s.chin_y - 1, cx, s.chin_y - 1)} "
-                f"{cubic(cx - 10, s.chin_y - 1, cx - 22, s.chin_y - 1, cx - 24, s.head_y_jaw - 2)} "
-                f"{cubic(cx - 22, ey + 14, cx - 7, ey + 10, cx, ey - 2)} Z"
+                f"{cubic(cx - 10, s.chin_y - 1, cx - 22, s.chin_y - 1, cx - 25, s.head_y_jaw - 2)} "
+                f"{cubic(cx - 23, ey + 13, cx - 8, ey + 9, cx, ey - 5)} Z"
             ),
             fill=s.fur_secondary,
         ))
+        prims.append(Prim(d=ellipse_d(cx, s.chin_y - 3.0, 16.0, 3.4), fill="#9A94A0", opacity=0.14))
 
     elif sid == "red_panda":
         # Signature cream cheeks + warm chestnut teardrop eye masks!
@@ -536,8 +537,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
             prims.append(Prim(d=ellipse_d(hx + ox, hy + oy, 4.5, 3.5), fill="#59535C", opacity=0.68))
 
     elif sid == "tuxedo_cat":
+        # Slender curved dark S-curve cat tail with charming white tuxedo tip!
         d = f"{move(hx + 2, hy)} {cubic(hx - 32, hy + 6, hx - 48, hy - 24, hx - 34, hy - 58)} {cubic(hx - 28, hy - 70, hx - 16, hy - 64, hx - 22, hy - 50)} {cubic(hx - 32, hy - 24, hx - 18, hy - 6, hx + 6, hy - 8)} Z"
-        prims.append(Prim(d=d, fill=s.fur_primary, stroke=INK_LIGHT, sw=2.2))
+        prims.append(Prim(d=d, grad=lin_grad(hx - 44, hy - 66, hx + 4, hy, "#534F63", s.fur_primary, "#262332")))
+        prims.append(Prim(d=ellipse_d(hx - 27, hy - 57, 7.2, 8.2), fill=s.fur_secondary))
 
     elif sid == "shiba_inu":
         # Cheerful curled Shiba donut tail!
