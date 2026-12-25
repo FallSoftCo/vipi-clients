@@ -20,18 +20,55 @@ def build_landmarks_b() -> list[dict[str, Any]]:
 
 def _colosseum_arches() -> dict[str, Any]:
     b = BuildingCanvas("colosseum_arches", "Colosseum", "landmark", ["urban"], "IT", "park")
-    # Iconic asymmetric ruined travertine amphitheater silhouette
-    b.path("M26,172L26,88L128,88L158,108L174,118L174,172Z", grad=lin_grad(26, 88, 174, 172, "#E8D2B2", "#B29678"))
-    b.eaves_shadow(26, 88, 102, 5)
-    # Three stacked tiers of sunlit inner vaults
-    for row_y, count in ((98, 6), (122, 8), (146, 8)):
+    # Warm exposed Roman brick & tufa inner arena wall visible along ruined diagonal break
+    b.path("M28,172L28,74L114,74L130,86L146,104L170,122L170,172Z", grad=lin_grad(28, 74, 170, 172, "#C48A68", "#8A5E4B"))
+    # Outer iconic stepped travertine marble amphitheater shell curving from bright left to shaded right
+    b.path(
+        "M20,172L20,66L114,66L116,90L138,94L142,118L162,122L166,144L178,146L178,172Z",
+        grad=lin_grad(20, 66, 178, 172, "#F2DFBE", "#B49474"),
+    )
+    # Recessed lower travertine Roman cobblestone podium & shadow lip
+    b.rect(18, 166, 162, 6.0, "#8E7866", rx=0.6)
+    b.rect(18, 165.0, 162, 1.6, "#DFCCB2", a=0.72)
+    # Upper 4th-story attic wall (x=20..114, y=66..90) with square windows & velarium mast corbels
+    b.rect(20, 66, 94, 2.8, "#F8EBD0")
+    b.rect(20, 68.8, 94, 2.4, "#5A4236", a=0.32)
+    for wx in range(28, 108, 13):
+        b.rect(wx, 75, 5.2, 6.2, "#4B3830", rx=0.5)
+        b.rect(wx - 2.6, 70.6, 1.8, 3.0, "#D8C2A2", rx=0.4)
+        b.rect(wx + 6.0, 70.6, 1.8, 3.0, "#D8C2A2", rx=0.4)
+    # Horizontal projecting travertine cornice bands & drop shadows between all 3 arcade tiers
+    for cy, cw in ((90, 96), (116, 122), (142, 146)):
+        b.rect(20, cy, cw, 3.2, "#F8EAD0")
+        b.rect(20, cy + 3.2, cw, 2.2, "#3D2A24", a=0.30)
+    # Three stacked tiers of deeply vaulted Roman arcades with engaged half-columns & uplight!
+    tiers = [
+        (95.0, 7, 114.0),   # 3rd story (Corinthian)
+        (121.0, 9, 138.0),  # 2nd story (Ionic)
+        (147.0, 10, 162.0), # 1st story (Doric)
+    ]
+    for row_y, count, max_x in tiers:
         for i in range(count):
-            ax = 34 + i * 16.5
-            if ax > 162:
+            ax = 27.0 + i * 14.2
+            if ax + 9.2 > max_x + 12.0:
                 continue
-            b.arch(ax, row_y, 11, 18, "#6E5242")
-            b.arch(ax + 1.5, row_y + 2, 8, 15, "#FFE2A2", a=0.55, is_lit=True)
-    b.foliage(164, 158, 14, 14, "#405E46", "#648A5E", "#98B680")
+            # Deep shaded vaulted arch recess
+            b.arch(ax, row_y, 9.2, 19.0, "#5E4337")
+            b.arch(ax + 1.2, row_y + 1.6, 6.8, 17.4, "#3F2B24")
+            # Warm golden Roman floodlight rising softly from arch floor in Blue Hour
+            b.arch(ax + 1.2, row_y + 2.0, 6.8, 16.8, grad=lin_grad(ax, row_y + 2.0, ax, row_y + 19.0, "#D98E44", "#FFE8A8", 0.28, 0.86), is_lit=True)
+            # Engaged travertine half-column pilaster flanking each arch
+            b.rect(ax - 3.2, row_y - 1.0, 2.6, 20.6, "#EDE0C6", a=0.80)
+            b.rect(ax - 3.6, row_y - 1.4, 3.4, 1.8, "#F8EAD0", rx=0.3)
+    # Ruined brick arches peeking on far right diagonal break
+    for rx, ry in ((144, 106), (156, 128)):
+        b.arch(rx, ry, 7.6, 12.0, "#523830", a=0.80)
+    # Flanking iconic Roman umbrella stone pine (left, clear of lit arches!) & slender cypresses (right)
+    b.rect(10.0, 134, 2.8, 38, "#4A342A")
+    b.foliage(11.4, 129, 11.5, 8.5, "#2D4A36", "#4B724A", "#82A86C", seed=31)
+    for tx in (177, 185):
+        b.rect(tx - 1.0, 158, 2.0, 14, "#3A2C26")
+        b.path(f"M{tx:.1f},134.0Q{tx - 5.2:.1f},149.0,{tx - 3.2:.1f},160.0L{tx + 3.2:.1f},160.0Q{tx + 5.2:.1f},149.0,{tx:.1f},134.0Z", "#2B4A34")
     return b.to_dict()
 
 
