@@ -342,7 +342,15 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             grad=lin_grad(cx - 32, ey + 10, cx + 32, s.chin_y, "fur_secondary:+0.14", "fur_secondary", "fur_secondary:-0.06"),
             opacity=0.96,
         ))
-        if sid == "corgi":
+        if sid == "red_fox":
+            # Subtle sunlit russet cheek-ruff wedges + warm under-chin ambient occlusion!
+            for side in (-1, 1):
+                prims.append(Prim(
+                    d=f"{move(cx + side * 34, s.head_y_cheek - 14)} {quad(cx + side * 52, s.head_y_cheek - 2, cx + side * 42, s.head_y_cheek + 6)} {quad(cx + side * 50, s.head_y_cheek + 12, cx + side * 32, s.head_y_jaw)} Z",
+                    fill="fur_primary:+0.10", opacity=0.92,
+                ))
+            prims.append(Prim(d=ellipse_d(cx, s.chin_y - 3.5, 22.0, 4.2), fill="#7A3A28", opacity=0.14))
+        elif sid == "corgi":
             # Cute narrow white blaze between eyes!
             prims.append(Prim(
                 d=f"{move(cx, s.head_top_y + 14)} {cubic(cx + 8, ey - 8, cx + 10, ey + 14, cx, s.nose_y + 2)} {cubic(cx - 10, ey + 14, cx - 8, ey - 8, cx, s.head_top_y + 14)} Z",
@@ -497,11 +505,12 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
     prims: list[Prim] = []
 
     if sid == "red_fox":
-        d = f"{move(hx, hy)} {cubic(hx - 40, hy - 14, hx - 54, hy - 58, hx - 26, hy - 78)} {cubic(hx - 6, hy - 68, hx - 8, hy - 26, hx + 8, hy - 12)} Z"
-        prims.append(Prim(d=d, grad=lin_grad(hx - 50, hy - 76, hx + 6, hy - 4, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.20"), stroke=INK_LIGHT, sw=2.3, shadow=soft_shadow(0, 3, 5, 0.14)))
-        # Lush cream fox tail tip!
-        tip_d = f"{move(hx - 40, hy - 48)} {cubic(hx - 42, hy - 64, hx - 35, hy - 74, hx - 26, hy - 78)} {cubic(hx - 14, hy - 70, hx - 12, hy - 56, hx - 18, hy - 44)} {quad(hx - 30, hy - 52, hx - 40, hy - 48)} Z"
-        prims.append(Prim(d=tip_d, fill=s.fur_secondary, stroke=INK_LIGHT, sw=1.8))
+        d = f"{move(hx, hy)} {cubic(hx - 42, hy - 10, hx - 58, hy - 56, hx - 26, hy - 80)} {cubic(hx - 4, hy - 70, hx - 6, hy - 24, hx + 8, hy - 12)} Z"
+        prims.append(Prim(d=d, grad=lin_grad(hx - 52, hy - 78, hx + 6, hy - 4, "fur_primary:+0.20", "fur_primary", "fur_primary:-0.22")))
+        # Plush scalloped cream fox tail tip + subtle under-tail warmth shadow!
+        tip_d = f"{move(hx - 42, hy - 48)} {cubic(hx - 45, hy - 64, hx - 36, hy - 75, hx - 26, hy - 80)} {cubic(hx - 14, hy - 72, hx - 10, hy - 56, hx - 17, hy - 44)} {quad(hx - 23, hy - 53, hx - 29, hy - 46)} {quad(hx - 35, hy - 54, hx - 42, hy - 48)} Z"
+        prims.append(Prim(d=tip_d, grad=lin_grad(hx - 42, hy - 78, hx - 12, hy - 44, "#FFFBF4", s.fur_secondary, "#DFCEB8")))
+        prims.append(Prim(d=f"{move(hx - 8, hy - 14)} {cubic(hx - 28, hy - 26, hx - 36, hy - 44, hx - 36, hy - 48)} {cubic(hx - 22, hy - 42, hx - 12, hy - 28, hx + 4, hy - 14)} Z", fill="#6E2E22", opacity=0.20))
 
     elif sid == "red_panda":
         d = f"{move(hx, hy + 4)} {cubic(hx - 46, hy + 6, hx - 56, hy - 38, hx - 36, hy - 68)} {cubic(hx - 16, hy - 74, hx - 6, hy - 46, hx + 6, hy - 12)} Z"
