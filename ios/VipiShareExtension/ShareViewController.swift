@@ -1,4 +1,5 @@
 import Foundation
+import Intents
 import ObjectiveC
 import SwiftUI
 import UIKit
@@ -16,7 +17,13 @@ import VipiCore
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
+        let preselectedTargetID: String? = {
+            guard let intent = extensionContext?.intent as? INSendMessageIntent else { return nil }
+            let raw = intent.conversationIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (raw?.isEmpty == false) ? raw : nil
+        }()
         let rootView = ShareExtensionRootView(
+            preselectedTargetID: preselectedTargetID,
             itemsProvider: { [weak self] in
                 guard let self else { return [] }
                 return (self.extensionContext?.inputItems as? [NSExtensionItem]) ?? []
@@ -291,7 +298,9 @@ private enum ShareExtensionStager {
         return nil
     }
 
-    static func stage(items: [NSExtensionItem]) async throws -> StagedShareManifest {
+    static func stage(
+        items: [NSExtensionItem], preselectedTargetID: String? = nil
+    ) async throws -> StagedShareManifest {
         guard let container = containerURL() else {
             throw CocoaError(.fileNoSuchFile)
         }
@@ -330,7 +339,7 @@ private enum ShareExtensionStager {
         let manifest = StagedShareManifest(
             id: shareID,
             createdAtMs: nowMs,
-            selectedTargetID: nil,
+            selectedTargetID: preselectedTargetID,
             items: staged,
             truncatedCount: truncated
         )
@@ -340,6 +349,7 @@ private enum ShareExtensionStager {
 }
 
 private struct ShareExtensionRootView: View {
+    let preselectedTargetID: String?
     let itemsProvider: @MainActor () -> [NSExtensionItem]
     let onCancel: @MainActor () -> Void
     let onComplete: @MainActor (String, Bool) -> Void
@@ -349,6 +359,14 @@ private struct ShareExtensionRootView: View {
     @State private var failed = false
     @State private var queuedNotice = false
     @State private var etiquette: ShareEtiquetteMode = .sendNow
+
+    private var resolvedPreselectedTargetID: String? {
+        guard let raw = preselectedTargetID?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        if raw.caseInsensitiveCompare("me") == .orderedSame { return "me" }
+        return snapshot.targets.first(where: { $0.id.caseInsensitiveCompare(raw) == .orderedSame })?.id
+    }
 
     private var routing: ShareRoutingResult {
         ShareTargetCore.routeShare(
@@ -373,7 +391,10 @@ private struct ShareExtensionRootView: View {
         .task {
             let inputItems = itemsProvider()
             do {
-                let staged = try await ShareExtensionStager.stage(items: inputItems)
+                let staged = try await ShareExtensionStager.stage(
+                    items: inputItems,
+                    preselectedTargetID: resolvedPreselectedTargetID
+                )
                 manifest = staged
             } catch {
                 failed = true
@@ -427,16 +448,36 @@ private struct ShareExtensionRootView: View {
 
     private func targetButtons(for current: StagedShareManifest) -> some View {
         let me = ShareTargetEntry(id: "me", displayName: "Me", handle: nil, isGroup: false, isMe: true)
-        let choices = [me] + snapshot.targets.filter { !$0.isMe }
+        let base = [me] + snapshot.targets.filter { !$0.isMe }
+        let highlightedID = resolvedPreselectedTargetID
+        let choices: [ShareTargetEntry]
+        if let highlightedID, let idx = base.firstIndex(where: { $0.id == highlightedID }) {
+            var reordered = base
+            let selected = reordered.remove(at: idx)
+            reordered.insert(selected, at: 0)
+            choices = reordered
+        } else {
+            choices = base
+        }
         return ScrollView {
             VStack(spacing: 8) {
                 ForEach(choices) { target in
+                    let isPreselected = target.id == highlightedID
                     Button {
                         dispatch(current, targetID: target.id)
                     } label: {
                         HStack {
                             Text(target.displayName)
+                            if let handle = target.handle {
+                                Text("@\(handle)")
+                                    .font(.footnote)
+                                    .opacity(0.8)
+                            }
                             Spacer()
+                            if isPreselected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .accessibilityLabel("Selected")
+                            }
                         }
                         .padding(.vertical, 8)
                     }

@@ -95,7 +95,8 @@ class MainActivity : ComponentActivity() {
         val deletionActive = model.deletion.active
         var consumed = false
         if (intent.action == Intent.ACTION_VIEW) {
-            intent.data?.let { uri ->
+            val uri = intent.data
+            if (uri != null) {
                 consumed = true
                 val isOAuthCallback = uri.scheme == "co.fallsoft.vipi" && uri.host == "auth"
                 if (deletionActive) {
@@ -104,6 +105,17 @@ class MainActivity : ComponentActivity() {
                     }
                 } else if (!model.acceptInvitation(uri.toString())) {
                     lifecycleScope.launch { model.authentication.complete(uri) }
+                }
+            } else {
+                val directTarget =
+                    intent.getStringExtra(
+                        co.fallsoft.vipi.app.ShareDirectShortcuts.EXTRA_DIRECT_SHARE_TARGET_ID
+                    )
+                if (!directTarget.isNullOrBlank()) {
+                    consumed = true
+                    if (!deletionActive) {
+                        model.shareHost.openLauncherShortcutTarget(model, directTarget)
+                    }
                 }
             }
         }
@@ -151,28 +163,7 @@ class MainActivity : ComponentActivity() {
         }
         if (intent.action == co.fallsoft.vipi.app.ShareReceiveActivity.ACTION_HANDLE_STAGED_SHARE) {
             consumed = true
-            val shareId =
-                intent.getStringExtra(co.fallsoft.vipi.app.ShareReceiveActivity.EXTRA_SHARE_ID)
-            if (!shareId.isNullOrBlank()) {
-                if (deletionActive) {
-                    co.fallsoft.vipi.media.ShareInboxStorage.deleteStagedShare(
-                        noBackupFilesDir,
-                        shareId,
-                    )
-                } else {
-                    co.fallsoft.vipi.media.ShareInboxStorage.sweepExpired(noBackupFilesDir)
-                    val targetId =
-                        intent.getStringExtra(
-                            co.fallsoft.vipi.app.ShareReceiveActivity.EXTRA_TARGET_ID
-                        )
-                    if (
-                        !targetId.isNullOrBlank() &&
-                            targetId != co.fallsoft.vipi.app.ShareReceiveActivity.TARGET_ME_ID
-                    ) {
-                        model.openNotification(targetId, model.authentication.userID, null)
-                    }
-                }
-            }
+            model.shareHost.handleShareIntent(intent, deletionActive)
         }
         if (consumed) {
             // Mark in place rather than replacing with ACTION_MAIN so callers/ActivityScenario

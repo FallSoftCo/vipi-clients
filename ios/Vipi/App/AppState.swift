@@ -45,6 +45,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var onboardingDownloadPair: TranslationPair?
     var pendingDeveloperChat = false
     var pendingShare: StagedShareManifest?
+    let shareCoordinator = ShareHostCoordinator()
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -111,6 +112,12 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         pendingDeveloperChat = false
         guestMode = true
         onboarding = .account
+        ShareRosterExporter.syncFromSession(
+            chat: nil,
+            groups: nil,
+            isAuthenticated: isAuthenticated,
+            isGuest: true
+        )
     }
 
     func handleAuthSessionTransition(
@@ -148,6 +155,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         onboardingDownloadPair = nil
         pendingDeveloperChat = false
         pendingShare = nil
+        shareCoordinator.reset()
+        ShareRosterExporter.resetSyncCache()
         invitations.cancel()
         ShareInboxStore.wipeAll()
         ShareDirectDonations.deleteAllDonations()

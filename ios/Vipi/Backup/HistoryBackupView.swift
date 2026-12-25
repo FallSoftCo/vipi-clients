@@ -7,11 +7,13 @@ struct HistoryBackupView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var account: UUID?
-    init(chat: ChatSession) {
+    init(chat: ChatSession, initialRestoreURL: URL? = nil) {
         self.chat = chat
         _account = State(initialValue: chat.profile?.id)
+        _restoring = State(initialValue: initialRestoreURL != nil)
+        _selected = State(initialValue: initialRestoreURL)
     }
-    @State private var restoring = false
+    @State private var restoring: Bool
     @State private var password = ""
     @State private var confirmation = ""
     @State private var selected: URL?

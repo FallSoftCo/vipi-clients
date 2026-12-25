@@ -1009,10 +1009,11 @@ internal class ChatSession(
         peer: UUID,
         attachments: List<AttachmentManifest>,
         onCommitted: () -> Unit = {},
+        silent: Boolean = false,
     ): UUID {
         require(attachments.isNotEmpty())
         if (sessionMediaTransport == null) throw ServiceFailure(0, "media_not_enabled")
-        return enqueueOutgoingMessage(text, peer, attachments, onCommitted)
+        return enqueueOutgoingMessage(text, peer, attachments, onCommitted, silent = silent)
     }
 
     fun sendMediaWithFeatures(

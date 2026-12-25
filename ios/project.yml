@@ -170,6 +170,7 @@ targets:
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
         UIBackgroundModes: [audio, remote-notification, fetch, voip]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
+        NSUserActivityTypes: [INSendMessageIntent]
     settings:
       base:
         COREML_CODEGEN_LANGUAGE: None
@@ -327,6 +328,8 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
+            IntentsSupported:
+              - INSendMessageIntent
             NSExtensionActivationRule:
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebURLWithMaxCount: 1

@@ -55,13 +55,29 @@ enum class ShareRouteDestination(val wireName: String) {
     WAYFIND("wayfind"),
     ENCRYPTED_FILE("encrypted_file"),
     IMPORT_HISTORY("import_history"),
-    IMPORT_AVATAR_PACK("import_avatar_pack"),
+    IMPORT_AVATAR_PACK("import_avatar_pack");
+
+    companion object {
+        fun fromWireName(raw: String?): ShareRouteDestination? {
+            if (raw.isNullOrBlank()) return null
+            val normalized = raw.trim().lowercase(Locale.ROOT)
+            return entries.firstOrNull { it.wireName == normalized }
+        }
+    }
 }
 
 enum class ShareEtiquetteMode(val wireName: String) {
     SEND_NOW("send_now"),
     SEND_QUIETLY("send_quietly"),
-    NEXT_OPEN_WINDOW("next_open_window"),
+    NEXT_OPEN_WINDOW("next_open_window");
+
+    companion object {
+        fun fromWireName(raw: String?): ShareEtiquetteMode {
+            if (raw.isNullOrBlank()) return SEND_NOW
+            val normalized = raw.trim().lowercase(Locale.ROOT)
+            return entries.firstOrNull { it.wireName == normalized } ?: SEND_NOW
+        }
+    }
 }
 
 data class MagicByteInspection(

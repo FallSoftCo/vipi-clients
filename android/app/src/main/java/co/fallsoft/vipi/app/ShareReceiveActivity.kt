@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
@@ -53,43 +56,38 @@ import co.fallsoft.vipi.ui.VipiTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal data class ShareReceiveBootstrap(
+    val isSignedIn: Boolean,
+    val isGuest: Boolean,
+    val targets: List<ShareTargetEntry>,
+    val staged: StagedShareRecord,
+    val preselectedTarget: ShareTargetEntry?,
+)
+
 /**
  * Translucent bottom-sheet Activity receiving `ACTION_SEND` / `ACTION_SEND_MULTIPLE` shares. Copies
  * `content://` streams into private storage immediately while read grants are live, displays the
- * fast Smart Destination Sheet, and never yanks the user cold into [MainActivity] before selection.
+ * fast Smart Destination Sheet, honors Direct Share shortcut pre-selection, and never yanks the
+ * user cold into [MainActivity] before selection.
  */
 class ShareReceiveActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val records = PrivateRecords(this)
-        val isSignedIn = !records.read("session")?.optString("userID").isNullOrBlank()
-        val isGuest = isSignedIn && GuestSessionStore.load(records) != null
-        val meTarget =
-            ShareTargetEntry(
-                id = TARGET_ME_ID,
-                displayName = getString(R.string.share_target_me),
-                handle = null,
-                isGroup = false,
-                isMe = true,
-            )
-        val savedTargets =
-            ShareInboxStorage.loadTrustedTargets(noBackupFilesDir).filterNot { it.isMe }
-        val targets = listOf(meTarget) + savedTargets
+        val meLabel = getString(R.string.share_target_me)
         setContent {
             VipiTheme(Appearance.SYSTEM) {
                 ShareReceiveHost(
                     incoming = intent,
-                    isSignedIn = isSignedIn,
-                    isGuest = isGuest,
-                    targets = targets,
-                    onStage = { targetIntent ->
+                    onLoadBootstrap = { targetIntent ->
                         withContext(Dispatchers.IO) {
-                            ShareInboxStorage.stageIntentStreams(applicationContext, targetIntent)
+                            loadBootstrap(applicationContext, targetIntent, meLabel)
                         }
                     },
                     onDismiss = { staged ->
                         if (staged != null) {
-                            ShareInboxStorage.deleteStagedShare(noBackupFilesDir, staged.id)
+                            val dir = noBackupFilesDir
+                            val id = staged.id
+                            Thread { ShareInboxStorage.deleteStagedShare(dir, id) }.start()
                         }
                         finish()
                     },
@@ -127,20 +125,64 @@ class ShareReceiveActivity : ComponentActivity() {
         const val EXTRA_ROUTE_DESTINATION = "co.fallsoft.vipi.extra.SHARE_DESTINATION"
         const val EXTRA_ETIQUETTE_MODE = "co.fallsoft.vipi.extra.SHARE_ETIQUETTE"
         const val TARGET_ME_ID = "me"
+
+        internal fun resolvePreselectedTarget(
+            targets: List<ShareTargetEntry>,
+            incoming: Intent?,
+            stagedShortcutId: String? = null,
+        ): ShareTargetEntry? {
+            val targetId =
+                ShareDirectShortcuts.resolvePreselectedTargetId(incoming, stagedShortcutId)
+                    ?: return null
+            return targets.firstOrNull { it.id == targetId }
+        }
+
+        internal fun loadBootstrap(
+            appContext: Context,
+            incoming: Intent,
+            meLabel: String,
+        ): ShareReceiveBootstrap {
+            val records = PrivateRecords(appContext)
+            val isSignedIn = !records.read("session")?.optString("userID").isNullOrBlank()
+            val isGuest = isSignedIn && GuestSessionStore.load(records) != null
+            val meTarget =
+                ShareTargetEntry(
+                    id = TARGET_ME_ID,
+                    displayName = meLabel,
+                    handle = null,
+                    isGroup = false,
+                    isMe = true,
+                )
+            val savedTargets =
+                if (isSignedIn && !isGuest) {
+                    ShareInboxStorage.loadTrustedTargets(appContext.noBackupFilesDir).filterNot {
+                        it.isMe
+                    }
+                } else {
+                    emptyList()
+                }
+            val targets = listOf(meTarget) + savedTargets
+            val staged = ShareInboxStorage.stageIntentStreams(appContext, incoming)
+            val preselected = resolvePreselectedTarget(targets, incoming, staged.shortcutTargetId)
+            return ShareReceiveBootstrap(
+                isSignedIn = isSignedIn,
+                isGuest = isGuest,
+                targets = targets,
+                staged = staged,
+                preselectedTarget = preselected,
+            )
+        }
     }
 }
 
 @Composable
 private fun ShareReceiveHost(
     incoming: Intent,
-    isSignedIn: Boolean,
-    isGuest: Boolean,
-    targets: List<ShareTargetEntry>,
-    onStage: suspend (Intent) -> StagedShareRecord,
+    onLoadBootstrap: suspend (Intent) -> ShareReceiveBootstrap,
     onDismiss: (StagedShareRecord?) -> Unit,
     onDispatch: (StagedShareRecord, String, ShareRouteDestination?, ShareEtiquetteMode) -> Unit,
 ) {
-    var staged by remember { mutableStateOf<StagedShareRecord?>(null) }
+    var bootstrap by remember { mutableStateOf<ShareReceiveBootstrap?>(null) }
     var stageFailed by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var etiquette by remember { mutableStateOf(ShareEtiquetteMode.SEND_NOW) }
@@ -148,11 +190,17 @@ private fun ShareReceiveHost(
 
     LaunchedEffect(incoming) {
         try {
-            staged = onStage(incoming)
+            bootstrap = onLoadBootstrap(incoming)
         } catch (_: Exception) {
             stageFailed = true
         }
     }
+
+    val staged = bootstrap?.staged
+    val isSignedIn = bootstrap?.isSignedIn == true
+    val isGuest = bootstrap?.isGuest == true
+    val targets = bootstrap?.targets.orEmpty()
+    val preselectedTarget = bootstrap?.preselectedTarget
 
     val routing =
         remember(staged, isGuest, isSignedIn) {
@@ -164,13 +212,19 @@ private fun ShareReceiveHost(
         }
     val effectiveDest = selectedDest ?: routing.primaryDestination
     val filteredTargets =
-        remember(targets, searchQuery) {
-            if (searchQuery.isBlank()) targets
-            else {
-                targets.filter {
-                    it.displayName.contains(searchQuery, ignoreCase = true) ||
-                        (it.handle?.contains(searchQuery, ignoreCase = true) == true)
+        remember(targets, searchQuery, preselectedTarget) {
+            val base =
+                if (searchQuery.isBlank()) targets
+                else {
+                    targets.filter {
+                        it.displayName.contains(searchQuery, ignoreCase = true) ||
+                            (it.handle?.contains(searchQuery, ignoreCase = true) == true)
+                    }
                 }
+            if (preselectedTarget != null && searchQuery.isBlank()) {
+                base.filterNot { it.id == preselectedTarget.id }
+            } else {
+                base
             }
         }
 
@@ -195,6 +249,7 @@ private fun ShareReceiveHost(
                         searchQuery = searchQuery,
                         etiquette = etiquette,
                         selectedDest = effectiveDest,
+                        preselectedTarget = preselectedTarget,
                         targets = filteredTargets,
                     ),
                 onSearchChange = { searchQuery = it },
@@ -217,6 +272,7 @@ private data class ShareSheetUiState(
     val searchQuery: String,
     val etiquette: ShareEtiquetteMode,
     val selectedDest: ShareRouteDestination?,
+    val preselectedTarget: ShareTargetEntry?,
     val targets: List<ShareTargetEntry>,
 )
 
@@ -253,6 +309,16 @@ private fun ShareSheetBody(
                     onSelect = onSelectDest,
                 )
                 ShareEtiquetteRow(etiquette = state.etiquette, onChange = onEtiquetteChange)
+                state.preselectedTarget?.let { preselected ->
+                    Button(
+                        onClick = { onPickTarget(preselected) },
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .testTag("share-preselected-target-${preselected.id}"),
+                    ) {
+                        Text(stringResource(R.string.media_recipient, preselected.displayName))
+                    }
+                }
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchChange,
@@ -260,7 +326,11 @@ private fun ShareSheetBody(
                     singleLine = true,
                     placeholder = { Text(stringResource(R.string.share_search_placeholder)) },
                 )
-                ShareTargetList(targets = state.targets, onPickTarget = onPickTarget)
+                ShareTargetList(
+                    targets = state.targets,
+                    hasPreselected = state.preselectedTarget != null,
+                    onPickTarget = onPickTarget,
+                )
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -334,6 +404,7 @@ private fun ShareEtiquetteRow(
 @Composable
 private fun ShareTargetList(
     targets: List<ShareTargetEntry>,
+    hasPreselected: Boolean,
     onPickTarget: (ShareTargetEntry) -> Unit,
 ) {
     LazyColumn(
@@ -342,17 +413,26 @@ private fun ShareTargetList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(targets, key = { it.id }) { target ->
-            Button(
-                onClick = { onPickTarget(target) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(target.displayName)
+            if (hasPreselected) {
+                OutlinedButton(
+                    onClick = { onPickTarget(target) },
+                    modifier = Modifier.fillMaxWidth().testTag("share-target-${target.id}"),
+                ) {
+                    Text(target.displayName)
+                }
+            } else {
+                Button(
+                    onClick = { onPickTarget(target) },
+                    modifier = Modifier.fillMaxWidth().testTag("share-target-${target.id}"),
+                ) {
+                    Text(target.displayName)
+                }
             }
         }
     }
 }
 
-private fun destinationLabelRes(dest: ShareRouteDestination): Int =
+internal fun destinationLabelRes(dest: ShareRouteDestination): Int =
     when (dest) {
         ShareRouteDestination.IMMERSION_BROWSER -> R.string.share_action_browser
         ShareRouteDestination.TRANSLATE_GRAMMAR -> R.string.share_action_translate
@@ -366,7 +446,7 @@ private fun destinationLabelRes(dest: ShareRouteDestination): Int =
         ShareRouteDestination.IMPORT_AVATAR_PACK -> R.string.share_action_import_avatar
     }
 
-private fun etiquetteLabelRes(mode: ShareEtiquetteMode): Int =
+internal fun etiquetteLabelRes(mode: ShareEtiquetteMode): Int =
     when (mode) {
         ShareEtiquetteMode.SEND_NOW -> R.string.share_etiquette_now
         ShareEtiquetteMode.SEND_QUIETLY -> R.string.share_etiquette_quiet

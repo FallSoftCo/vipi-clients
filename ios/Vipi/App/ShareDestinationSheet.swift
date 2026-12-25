@@ -12,8 +12,26 @@ struct ShareDestinationSheet: View {
     let onSelect: (ShareTargetEntry, ShareRouteDestination?, ShareEtiquetteMode) -> Void
 
     @State private var searchText = ""
-    @State private var etiquette: ShareEtiquetteMode = .sendNow
+    @State private var etiquette: ShareEtiquetteMode
     @State private var selectedDestination: ShareRouteDestination?
+
+    init(
+        manifest: StagedShareManifest,
+        isSignedIn: Bool,
+        isGuest: Bool,
+        targets: [ShareTargetEntry],
+        onDismiss: @escaping () -> Void,
+        onSelect: @escaping (ShareTargetEntry, ShareRouteDestination?, ShareEtiquetteMode) -> Void
+    ) {
+        self.manifest = manifest
+        self.isSignedIn = isSignedIn
+        self.isGuest = isGuest
+        self.targets = targets
+        self.onDismiss = onDismiss
+        self.onSelect = onSelect
+        _etiquette = State(initialValue: manifest.etiquette)
+        _selectedDestination = State(initialValue: manifest.destination)
+    }
 
     private var routing: ShareRoutingResult {
         ShareTargetCore.routeShare(
@@ -35,7 +53,13 @@ struct ShareDestinationSheet: View {
             isGroup: false,
             isMe: true
         )
-        let base = [me] + targets.filter { !$0.isMe }
+        var base = [me] + targets.filter { !$0.isMe }
+        if let preselected = manifest.selectedTargetID,
+            let idx = base.firstIndex(where: { $0.id.caseInsensitiveCompare(preselected) == .orderedSame })
+        {
+            let picked = base.remove(at: idx)
+            base.insert(picked, at: 0)
+        }
         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return base }
         return base.filter {
             $0.displayName.localizedCaseInsensitiveContains(searchText)
@@ -114,6 +138,8 @@ struct ShareDestinationSheet: View {
 
     private var targetList: some View {
         List(filteredTargets) { target in
+            let isPreselected =
+                manifest.selectedTargetID.map { $0.caseInsensitiveCompare(target.id) == .orderedSame } == true
             Button {
                 onSelect(target, activeDestination, etiquette)
             } label: {
@@ -125,6 +151,11 @@ struct ShareDestinationSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
+                    if isPreselected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.tint)
+                            .accessibilityLabel("Selected")
+                    }
                 }
             }
         }

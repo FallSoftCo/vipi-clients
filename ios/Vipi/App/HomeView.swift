@@ -595,6 +595,7 @@ struct HomeView: View {
                 await LocalVoice.warmDefault(language: state.targetLanguage)
             }
         }
+        .modifier(ShareHostHomeModifier(chat: chat, groupSession: groupSession, path: $path))
         .environment(bannerBridge)
         .overlay(alignment: .top) { foregroundBannerOverlay }
         .onChange(of: visibleForegroundPreview?.id, initial: true) { _, _ in syncBannerBridge() }

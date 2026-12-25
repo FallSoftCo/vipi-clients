@@ -106,12 +106,18 @@ import VipiCore
                 PushNotifications.shared.bind(authentication: authentication)
                 guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
                 let accountSignedOut = previous != nil && value == nil && !authentication.pendingProtectedDataReload
+                let accountSwitched = previous != nil && value != nil && previous != value
                 state.handleAuthSessionTransition(
                     previous: previous, value: value,
                     pendingProtectedDataReload: authentication.pendingProtectedDataReload,
                     isInPlaceGuestClaim: authentication.consumeInPlaceGuestClaimFlag())
-                if accountSignedOut {
-                    SessionKeepAlive.shared.cancel()
+                if accountSignedOut || accountSwitched {
+                    if accountSignedOut {
+                        SessionKeepAlive.shared.cancel()
+                    }
+                    state.pendingShare = nil
+                    state.shareCoordinator.reset()
+                    ShareRosterExporter.resetSyncCache()
                     ShareInboxStore.wipeAll()
                     ShareDirectDonations.deleteAllDonations()
                 }
@@ -192,6 +198,8 @@ import VipiCore
                     state.invitations.cancel()
                     state.invitationUsername = nil
                     state.pendingShare = nil
+                    state.shareCoordinator.reset()
+                    ShareRosterExporter.resetSyncCache()
                     ShareInboxStore.wipeAll()
                     ShareDirectDonations.deleteAllDonations()
                     PushNotifications.shared.clearInboxPresentation()
@@ -199,27 +207,16 @@ import VipiCore
                     state.resetForFreshStart()
                 }
             }
-            .sheet(
-                item: Binding(
-                    get: { state.pendingShare },
-                    set: { state.pendingShare = $0 }
-                )
-            ) { manifest in
-                ShareDestinationSheet(
-                    manifest: manifest,
-                    isSignedIn: state.isAuthenticated || state.guestMode,
-                    isGuest: state.guestMode && !state.isAuthenticated,
-                    targets: ShareInboxStore.loadTrustedTargets(),
-                    onDismiss: {
-                        ShareInboxStore.deleteShare(id: manifest.id)
-                        state.pendingShare = nil
-                    },
-                    onSelect: { _, _, _ in
-                        ShareInboxStore.deleteShare(id: manifest.id)
-                        state.pendingShare = nil
-                    }
+            .onChange(of: state.guestMode) { _, isGuest in
+                guard !state.isAuthenticated else { return }
+                ShareRosterExporter.syncFromSession(
+                    chat: nil,
+                    groups: nil,
+                    isAuthenticated: false,
+                    isGuest: isGuest
                 )
             }
+            .modifier(ShareHostOverlayModifier(state: state, authentication: authentication))
             .qualificationWindowModifiers()
         }
     }

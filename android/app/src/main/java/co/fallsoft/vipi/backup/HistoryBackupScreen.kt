@@ -117,6 +117,7 @@ internal class HistoryBackupModel : ViewModel() {
     var message by mutableStateOf<String?>(null)
     var summary by mutableStateOf<HistoryBackupCodec.Inspection?>(null)
     var staged by mutableStateOf<File?>(null)
+    var preselectedImportFile by mutableStateOf<File?>(null)
     var exported by mutableStateOf<File?>(null)
     var job: Job? = null
     var invalidPassword by mutableStateOf(false)
@@ -136,11 +137,49 @@ internal class HistoryBackupModel : ViewModel() {
         }
     }
 
+    fun clearImport(keepPreselected: Boolean = false) {
+        if (staged != null && staged != preselectedImportFile) {
+            staged?.delete()
+        }
+        staged = null
+        summary = null
+        if (!keepPreselected) {
+            preselectedImportFile?.delete()
+            preselectedImportFile = null
+        }
+    }
+
+    fun applyPreselectedImport(file: File) {
+        clearImport(keepPreselected = false)
+        restoring = true
+        preselectedImportFile = file
+        message = null
+    }
+
+    fun inspectPreselected(chat: ChatSession, context: Context, file: File) {
+        busy = true
+        message = null
+        job = viewModelScope.launch {
+            try {
+                summary = chat.inspectHistory(file, password)
+                staged = file
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                message = resolveBackupFailureMessage(context, error)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     fun clear() {
         job?.cancel()
         job = null
         staged?.delete()
         staged = null
+        preselectedImportFile?.delete()
+        preselectedImportFile = null
         exported?.delete()
         exported = null
         password = ""
@@ -159,7 +198,12 @@ internal class HistoryBackupModel : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
+internal fun HistoryBackupScreen(
+    chat: ChatSession,
+    initialImportFile: File? = null,
+    onConsumeInitialImportFile: () -> Unit = {},
+    back: () -> Unit,
+) {
     val context = LocalContext.current
     val account =
         chat.profile?.id
@@ -225,11 +269,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
         field.bringIntoView()
     }
     fun temporary() = HistoryTransferFiles.temporary(context, account)
-    fun clearImport() {
-        staged?.delete()
-        staged = null
-        summary = null
-    }
+    fun clearImport(keepPreselected: Boolean = false) = transfer.clearImport(keepPreselected)
     fun failure(error: Exception) {
         message = resolveBackupFailureMessage(context, error)
     }
@@ -394,7 +434,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                 password,
                 {
                     password = it
-                    clearImport()
+                    clearImport(keepPreselected = true)
                     message = null
                     if (HistoryBackupCodec.validPassword(it)) invalidPassword = false
                     if (it == confirmation) mismatchedConfirmation = false
@@ -489,19 +529,17 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                 ) {
                     Text(stringResource(R.string.backup_save_action))
                 }
-            if (restoring)
-                OutlinedButton(
-                    onClick = {
-                        if (!validate(false)) return@OutlinedButton
-                        busy = true
-                        message = null
+            PreselectedBackupSyncEffect(transfer, initialImportFile, onConsumeInitialImportFile)
+            if (restoring) {
+                PreselectedBackupImportControls(
+                    transfer = transfer,
+                    chat = chat,
+                    onValidate = { validate(false) },
+                    onOpenPicker = {
                         open.launch(arrayOf("application/octet-stream", "application/*"))
                     },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("backup-open"),
-                ) {
-                    Text(stringResource(R.string.backup_choose_file_action))
-                }
+                )
+            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -582,6 +620,58 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun PreselectedBackupSyncEffect(
+    transfer: HistoryBackupModel,
+    initialImportFile: File?,
+    onConsumeInitialImportFile: () -> Unit,
+) {
+    LaunchedEffect(initialImportFile) {
+        initialImportFile?.let {
+            transfer.applyPreselectedImport(it)
+            onConsumeInitialImportFile()
+        }
+    }
+}
+
+@Composable
+private fun PreselectedBackupImportControls(
+    transfer: HistoryBackupModel,
+    chat: ChatSession,
+    onValidate: () -> Boolean,
+    onOpenPicker: () -> Unit,
+) {
+    val context = LocalContext.current
+    transfer.preselectedImportFile?.let { file ->
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("backup-preselected-file"),
+        )
+        Button(
+            onClick = { if (onValidate()) transfer.inspectPreselected(chat, context, file) },
+            enabled = !transfer.busy,
+            modifier = Modifier.fillMaxWidth().testTag("backup-inspect-preselected"),
+        ) {
+            Text(stringResource(R.string.backup_restore_action))
+        }
+    }
+    OutlinedButton(
+        onClick = {
+            if (onValidate()) {
+                transfer.busy = true
+                transfer.message = null
+                onOpenPicker()
+            }
+        },
+        enabled = !transfer.busy,
+        modifier = Modifier.fillMaxWidth().testTag("backup-open"),
+    ) {
+        Text(stringResource(R.string.backup_choose_file_action))
     }
 }
 

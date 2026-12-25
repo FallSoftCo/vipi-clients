@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
@@ -113,9 +114,34 @@ internal object ShareInboxStorage {
     private const val INBOX_DIR_NAME = "share-inbox"
     private const val MANIFEST_NAME = "manifest.json"
     private const val TARGETS_NAME = "share-targets.json"
+    private const val EXTRA_DIRECT_SHARE_TARGET_ID = "co.fallsoft.vipi.extra.DIRECT_SHARE_TARGET_ID"
     private val SHARE_ID_PATTERN = Regex("^[a-f0-9-]{36}$")
 
     fun inboxDir(noBackupFilesDir: File): File = File(noBackupFilesDir, INBOX_DIR_NAME)
+
+    fun exportTrustedTargets(noBackupFilesDir: File, targets: List<ShareTargetEntry>) {
+        if (targets.isEmpty()) {
+            clearTrustedTargets(noBackupFilesDir)
+            return
+        }
+        val deduplicated =
+            targets
+                .filter { it.id.isNotBlank() && it.displayName.isNotBlank() }
+                .distinctBy { it.id }
+                .sortedWith(compareByDescending<ShareTargetEntry> { it.isMe })
+        if (deduplicated.isEmpty()) {
+            clearTrustedTargets(noBackupFilesDir)
+            return
+        }
+        saveTrustedTargets(noBackupFilesDir, deduplicated)
+    }
+
+    fun clearTrustedTargets(noBackupFilesDir: File) {
+        val file = File(inboxDir(noBackupFilesDir), TARGETS_NAME)
+        if (file.exists()) file.delete()
+        val temp = File(inboxDir(noBackupFilesDir), "$TARGETS_NAME.tmp")
+        if (temp.exists()) temp.delete()
+    }
 
     fun saveTrustedTargets(noBackupFilesDir: File, targets: List<ShareTargetEntry>) {
         val base = inboxDir(noBackupFilesDir)
@@ -191,11 +217,13 @@ internal object ShareInboxStorage {
     ): StagedShareRecord {
         sweepExpired(context.noBackupFilesDir, nowMs)
         val shortcutId =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)
-            } else {
-                null
-            }
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)
+                } else {
+                    null
+                })
+                ?.takeIf { it.isNotBlank() }
+                ?: intent.getStringExtra(EXTRA_DIRECT_SHARE_TARGET_ID)?.takeIf { it.isNotBlank() }
         val uris = extractStreamUris(intent)
         val sharedText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         val declaredMime = intent.type
@@ -353,6 +381,9 @@ internal object ShareInboxStorage {
             )
         }
         val kind = classifyPayloadKind(sanitized, inspection.effectiveMime)
+        val resolvedDurationMs =
+            durationMs
+                ?: if (kind == SharePayloadKind.AUDIO) extractAudioDurationMs(target) else null
         return StagedShareItem(
             relativePath = relative,
             descriptor =
@@ -361,7 +392,7 @@ internal object ShareInboxStorage {
                     mimeType = inspection.effectiveMime,
                     filename = sanitized,
                     sizeBytes = total,
-                    durationMs = durationMs,
+                    durationMs = resolvedDurationMs,
                 ),
             spoofedExtension = inspection.spoofedExtension,
             rejectedReason = null,
@@ -473,6 +504,38 @@ internal object ShareInboxStorage {
         }
         chmodPrivate(temp)
         check(temp.renameTo(target)) { "Failed to persist share manifest" }
+    }
+
+    private fun extractAudioDurationMs(file: File): Long? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?.takeIf { it > 0L }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    fun resolveStagedFile(noBackupFilesDir: File, shareId: String, relativePath: String?): File? {
+        if (!SHARE_ID_PATTERN.matches(shareId) || relativePath.isNullOrBlank()) return null
+        val shareDir = File(inboxDir(noBackupFilesDir), shareId)
+        val candidate = File(shareDir, relativePath)
+        return try {
+            val baseCanonical = shareDir.canonicalFile
+            val candidateCanonical = candidate.canonicalFile
+            if (candidateCanonical.parentFile == baseCanonical && candidateCanonical.isFile) {
+                candidateCanonical
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun loadStagedShare(noBackupFilesDir: File, shareId: String): StagedShareRecord? {

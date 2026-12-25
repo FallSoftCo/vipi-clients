@@ -91,12 +91,13 @@ extension ChatSession {
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
     func sendAttachments(
-        _ text: String, peer: UUID, attachments: [AttachmentManifest], beforeCommit: ((UUID) -> Void)? = nil
+        _ text: String, peer: UUID, attachments: [AttachmentManifest], silent: Bool = false,
+        beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         guard !attachments.isEmpty, mediaTransport != nil else {
             throw ServiceFailure(status: 0, code: "media_not_enabled")
         }
-        return try enqueue(text, peer: peer, attachments: attachments, beforeCommit: beforeCommit)
+        return try enqueue(text, peer: peer, attachments: attachments, silent: silent, beforeCommit: beforeCommit)
     }
     func canOpenMediaPickerOffline(_ peer: UUID) -> Bool {
         canViewPhoto(peer: peer) && mediaTransport != nil

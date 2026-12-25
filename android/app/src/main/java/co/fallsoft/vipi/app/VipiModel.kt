@@ -254,6 +254,7 @@ internal constructor(
         get() = viewModelScope
 
     internal val mediaComposerHost = MediaComposerHost(viewModelScope)
+    internal val shareHost = ShareHostCoordinator(application.applicationContext, viewModelScope)
     internal val practiceLanguageSwitcherHost =
         PracticeLanguageSwitcherHost(application.applicationContext, viewModelScope)
     private val languageDownloadsSetup = lazy {
@@ -928,6 +929,7 @@ internal constructor(
         openAudioNoticesOnEntry = false
         feedbackSession = UUID.randomUUID().toString()
         mediaComposerHost.discardAndClose()
+        shareHost.clearOnAccountSignOut()
     }
 
     internal fun resolveDeletionTarget(): Pair<UUID, String>? =
@@ -1162,6 +1164,7 @@ internal constructor(
 
     override fun onCleared() {
         mediaComposerHost.discardAndClose()
+        shareHost.clearTransientState()
         if (languageDownloadsSetup.isInitialized()) languageDownloads.close()
         if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()

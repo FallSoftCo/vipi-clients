@@ -264,7 +264,7 @@ struct PhotoVisionLabelsToggleButton: View {
 
 /// Mounts the per-viewer `PhotoVisionOverlayModel`, `PhotoTextOverlayController`, hidden
 /// `ConversationTranslationTask` owners, and interactive overlays inside `FullScreenPhotoViewer`.
-private struct PhotoVisionOverlayHost: View {
+struct PhotoVisionOverlayHost: View {
     let image: CGImage
     let viewport: PhotoViewportState
     let attachmentID: String

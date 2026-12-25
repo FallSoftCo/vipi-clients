@@ -169,6 +169,7 @@ private fun VipiAppContent(model: VipiModel) {
     }
     VipiInvitationDialogs(model)
     VipiGuestDialogs(model)
+    ShareRosterSyncEffect(model)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val syncScope = rememberCoroutineScope()
     DisposableEffect(model) {
@@ -335,7 +336,15 @@ private fun VipiAppContent(model: VipiModel) {
                         when {
                             target.screen == Screen.NEW_CHAT -> NewChatView(model)
                             target.screen == Screen.BACKUP && activeChat != null ->
-                                HistoryBackupScreen(activeChat) { model.back() }
+                                HistoryBackupScreen(
+                                    chat = activeChat,
+                                    initialImportFile = model.shareHost.pendingBackupFile,
+                                    onConsumeInitialImportFile = {
+                                        model.shareHost.consumePendingBackupFile()
+                                    },
+                                ) {
+                                    model.back()
+                                }
                             target.screen == Screen.LICENSES ->
                                 LegalNoticesScreen(
                                     initialAudioNotices = model.openAudioNoticesOnEntry
@@ -438,6 +447,7 @@ private fun VipiAppContent(model: VipiModel) {
             modifier = Modifier.align(Alignment.TopCenter),
         )
         VoiceCallOverlayHost(model.chat)
+        ShareHostOverlayHost(model)
     }
 }
 
