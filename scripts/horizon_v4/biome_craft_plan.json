@@ -2,6 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
+  "studio_crafted_count": 1,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -21,6 +22,7 @@
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "historic_old_town",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, café chairs"
     },
     {

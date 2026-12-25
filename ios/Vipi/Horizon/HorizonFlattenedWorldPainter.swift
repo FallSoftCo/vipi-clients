@@ -179,6 +179,28 @@ enum HorizonFlattenedWorldPainter {
         }
     }
 
+    nonisolated static func drawPlaceScene(
+        _ scene: HorizonPlaceScene,
+        layerOrder: [String] = HorizonPlaceScenePackCodec.placeScenesV1.layerOrder,
+        nightGlow: CGFloat = 0,
+        opacity: CGFloat = 1,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let alphaScale = min(max(opacity, 0), 1)
+        guard alphaScale > 0.005 else { return }
+        var ctx = context
+        ctx.scaleBy(x: size.width / max(1, CGFloat(scene.viewBoxW)), y: size.height / max(1, CGFloat(scene.viewBoxH)))
+        let glow = min(max(nightGlow, 0), 1)
+        for layer in layerOrder {
+            let la = layer == "lit_night" ? alphaScale * glow : alphaScale
+            guard la > 0.005 else { continue }
+            for prim in scene.layerPrimitives(layer) {
+                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: la, in: &ctx)
+            }
+        }
+    }
+
     nonisolated private static func argb(_ v: UInt32) -> Color {
         Color(
             .sRGB,

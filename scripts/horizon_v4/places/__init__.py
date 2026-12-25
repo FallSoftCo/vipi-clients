@@ -1,0 +1,12 @@
+"""Registry of individually hand-crafted Horizon v6 place scenes (1-by-1 pipeline)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
+
+PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
+    build_williamsburg,
+]
