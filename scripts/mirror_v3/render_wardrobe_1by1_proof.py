@@ -35,6 +35,18 @@ WAVE1_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
     ("07", "crossbody_messenger", "Crossbody Messenger", {"outfit_outer": "crossbody_messenger", "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
 ]
 
+WAVE2_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
+    ("08", "fisherman_cable_knit", "Fisherman Cable Knit", {"outfit_base": "fisherman_cable_knit", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("09", "waxed_rain_slicker", "Waxed Rain Slicker", {"outfit_outer": "waxed_rain_slicker", "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("10", "denim_overalls", "Denim Overalls", {"outfit_base": "denim_overalls", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("11", "plaid_flannel", "Plaid Flannel", {"outfit_base": "plaid_flannel", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("12", "straw_sunhat", "Straw Sunhat", {"headwear": "straw_sunhat", "glasses": None, "prop_hand": None}),
+    ("13", "rubber_wellies", "Rubber Wellies", {"shoes": "rubber_wellies", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("14", "hiking_boots", "Hiking Boots", {"shoes": "hiking_boots", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+]
+
+ALL_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = WAVE1_OUTFITS + WAVE2_OUTFITS
+
 ARCHETYPES: list[tuple[str, str]] = [
     ("red_fox", "Red Fox (Woodland)"),
     ("atlantic_puffin", "Puffin (Bird)"),
@@ -200,8 +212,13 @@ def render_single_outfit_sheet(catalog: dict[str, Any], num: str, pid: str, name
     return out_path
 
 
-def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
-    """Master proof sheet: all 7 Wave-1 outfits × 5-angle turnarounds + 4-species matrix + 3× close-ups."""
+def render_wave_master_sheet(
+    catalog: dict[str, Any],
+    outfits: list[tuple[str, str, str, dict[str, str | None]]],
+    title: str,
+    out_path: Path,
+) -> Path:
+    """Master proof sheet for a wave of outfits: 5-angle turnarounds + 4-species matrix + 3× close-ups."""
     cw, ch = 112, 148
     mcw, mch = 104, 138
     zw, zh = 148, 148
@@ -210,13 +227,12 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
     header_h = 84
     lbl_w = 216
 
-    # Each row: label | 5 angles on red_fox | 4-species matrix (front) | 3× closeup (front) | 3× closeup (3/4 R)
     turn_w = len(ANGLES) * cw + (len(ANGLES) - 1) * pad
     mat_w = len(ARCHETYPES) * mcw + (len(ARCHETYPES) - 1) * pad
     zoom_w = zw * 2 + pad
     W = pad + lbl_w + turn_w + sec_gap + mat_w + sec_gap + zoom_w + pad
     row_h = max(ch, zh) + 14
-    H = header_h + 26 + len(WAVE1_OUTFITS) * row_h + 28
+    H = header_h + 26 + len(outfits) * row_h + 28
 
     canvas = Image.new("RGBA", (W, H), "#F6F1E8")
     draw = ImageDraw.Draw(canvas)
@@ -226,14 +242,14 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
     f_lbl = load_font(15, bold=True)
     f_tiny = load_font(10, bold=True)
 
-    w1_ids = [o[1] for o in WAVE1_OUTFITS]
-    telem = check_wardrobe_telemetry(catalog, w1_ids)
+    ids = [o[1] for o in outfits]
+    telem = check_wardrobe_telemetry(catalog, ids)
     max_p = max(r["maxPaths"] for r in telem["parts"])
     max_c = max(r["maxCmds"] for r in telem["parts"])
     tot_s = sum(r["strokes"] for r in telem["parts"])
     tmap = {r["partId"]: r for r in telem["parts"]}
 
-    draw.text((pad + 6, 16), "Mirror Wardrobe 1-by-1 — Wave 1 Master Proof (#01–#07 Flagship & Urban, v6.1 Lineless Gouache)", font=f_title, fill="#3E2735")
+    draw.text((pad + 6, 16), title, font=f_title, fill="#3E2735")
     draw.text(
         (pad + 6, 50),
         f"36 species fitted × 5 angles · max paths/part = {max_p}/{MAX_PATHS_CAP} · max cmds/part = {max_c}/{MAX_CMDS_CAP} · strokes = {tot_s} · zero wireframe lines",
@@ -249,7 +265,7 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
     draw.text((x_mat, hy), "4-Species Body-Archetype Fit Matrix (Front)", font=f_sec, fill="#5D5570")
     draw.text((x_zoom, hy), "3× Tailoring Close-Ups", font=f_sec, fill="#C9674E")
 
-    for ri, (num, pid, name, overrides) in enumerate(WAVE1_OUTFITS):
+    for ri, (num, pid, name, overrides) in enumerate(outfits):
         ry = header_h + 24 + ri * row_h
         part = next(p for p in catalog["parts"] if p["partId"] == pid)
         slot = part["slot"]
@@ -263,7 +279,6 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
         draw.text((pad + 12, ry + 100), f"cmds <= {rt['maxCmds']}/{MAX_CMDS_CAP}", font=f_tiny, fill="#4D7A6C")
         draw.text((pad + 12, ry + 114), f"strokes: {rt['strokes']} · fits: {rt['speciesFits']}/36", font=f_tiny, fill="#4D7A6C")
 
-        # 5 angles on Red Fox
         fox_bg = shift_hex(catalog["species"]["red_fox"]["defaultTints"]["bg"], 0.44)
         for ci, (ang, albl) in enumerate(ANGLES):
             px = x_turn + ci * (cw + pad)
@@ -273,7 +288,6 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
             canvas.alpha_composite(img, (px, py))
             draw.text((px + 4, py + 3), albl, font=f_tiny, fill="#6A565A")
 
-        # 4 archetypes (front)
         for ai, (sid, slbl) in enumerate(ARCHETYPES):
             px = x_mat + ai * (mcw + pad)
             py = ry + (row_h - 6 - mch) // 2
@@ -281,11 +295,9 @@ def render_wave1_master_sheet(catalog: dict[str, Any], out_path: Path) -> Path:
             draw.rounded_rectangle((px, py, px + mcw, py + mch), radius=8, fill=bg)
             img = render_character(catalog, sid, mcw, mch, framing="full_body", slot_overrides=overrides, view_angle="front")
             canvas.alpha_composite(img, (px, py))
-            short = slbl.split(" (")[0]
-            draw.text((px + 4, py + 3), short, font=f_tiny, fill="#6A565A")
+            draw.text((px + 4, py + 3), slbl.split(" (")[0], font=f_tiny, fill="#6A565A")
 
-        # 2× zoomed close-ups (Front on Red Fox, 3/4 R on T-Rex / Puffin alternating)
-        z_sp2 = ("atlantic_puffin" if ri % 2 == 0 else "t_rex")
+        z_sp2 = "atlantic_puffin" if ri % 2 == 0 else "t_rex"
         for zi, (zsid, zang, zlbl) in enumerate((("red_fox", "front", "3× Fox F"), (z_sp2, "three_quarter_right", f"3× {z_sp2[:6]} 3/4"))):
             px = x_zoom + zi * (zw + pad)
             py = ry + (row_h - 6 - zh) // 2
@@ -305,13 +317,15 @@ def main() -> None:
     parser.add_argument("--outfit", help="Render single outfit audit sheet by part_id")
     parser.add_argument("--out", help="Output PNG path")
     parser.add_argument("--wave1", action="store_true", help="Render Wave 1 master proof sheet")
-    parser.add_argument("--check", action="store_true", help="Run telemetry gate across Wave 1 items")
+    parser.add_argument("--wave2", action="store_true", help="Render Wave 2 master proof sheet")
+    parser.add_argument("--check", action="store_true", help="Run telemetry gate across specified wave or wave1+wave2")
+    parser.add_argument("--wave", choices=["1", "2", "all"], default="all", help="Wave selection for --check")
     args = parser.parse_args()
 
     catalog = build_catalog_dict()
     if args.check:
-        w1_ids = [o[1] for o in WAVE1_OUTFITS]
-        res = check_wardrobe_telemetry(catalog, w1_ids)
+        sel = WAVE1_OUTFITS if args.wave == "1" else (WAVE2_OUTFITS if args.wave == "2" else ALL_OUTFITS)
+        res = check_wardrobe_telemetry(catalog, [o[1] for o in sel])
         for r in res["parts"]:
             print(f"{r['partId']:22s} slot={r['slot']:12s} paths={r['maxPaths']:2d}/{MAX_PATHS_CAP} cmds={r['maxCmds']:3d}/{MAX_CMDS_CAP} strokes={r['strokes']} fits={r['speciesFits']:2d}/36 worst={r['worst']}")
         if res["errors"]:
@@ -319,19 +333,25 @@ def main() -> None:
             for e in res["errors"]:
                 print("  -", e)
             raise SystemExit(1)
-        print("OK: Wave 1 telemetry passed.")
+        print(f"OK: Wave {args.wave} telemetry passed.")
         return
 
     if args.wave1:
         out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave1_proof.png")
-        p = render_wave1_master_sheet(catalog, out)
+        p = render_wave_master_sheet(catalog, WAVE1_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 1 Master Proof (#01–#07 Flagship & Urban, v6.1 Lineless Gouache)", out)
         print(f"Rendered Wave 1 master sheet: {p}")
         return
 
+    if args.wave2:
+        out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave2_proof.png")
+        p = render_wave_master_sheet(catalog, WAVE2_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 2 Master Proof (#08–#14 Rural & Footwear, v6.1 Lineless Gouache)", out)
+        print(f"Rendered Wave 2 master sheet: {p}")
+        return
+
     if args.outfit:
-        match = next((o for o in WAVE1_OUTFITS if o[1] == args.outfit), None)
+        match = next((o for o in ALL_OUTFITS if o[1] == args.outfit), None)
         if not match:
-            raise SystemExit(f"Unknown Wave 1 outfit: {args.outfit}")
+            raise SystemExit(f"Unknown outfit: {args.outfit}")
         num, pid, name, overrides = match
         out = Path(args.out) if args.out else (_SCRATCH / f"outfit_{num}_{pid}.png")
         p = render_single_outfit_sheet(catalog, num, pid, name, overrides, out)
