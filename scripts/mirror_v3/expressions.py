@@ -202,7 +202,14 @@ def _brows_for(s: SpeciesSpec, expr: str) -> list[Prim]:
 
 
 def _mouth_for(s: SpeciesSpec, expr: str, angle: str = "front") -> list[Prim]:
-    return render_jaw_mouth(get_jaw_anchor(s.species_id, angle), expr, angle)
+    sid = s.species_id
+    jcol = (
+        "#CA988B" if sid == "highland_cow"
+        else "#8E6240" if sid == "capybara"
+        else s.fur_primary if sid in ("tree_frog", "axolotl", "octopus", "stegosaurus", "pangolin", "koala")
+        else s.fur_secondary
+    )
+    return render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle, jaw_col=jcol)
 
 
 def build_expression_parts() -> list[PartDef]:
