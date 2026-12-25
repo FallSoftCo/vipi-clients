@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 13542.5,
-    "canonical_json_sha256": "fd7776efa39501450e43a8be908351aab60ebb942d6263e277818f505bd74861",
-    "gzip_bytes": 176052,
+    "avg_bytes_per_scene_gz": 13138.1,
+    "canonical_json_sha256": "034cf7a121eac71abc39da557eec134770bbf6c99e4a3da2c5bfe2ca2b7d669c",
+    "gzip_bytes": 183933,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1168504,
-    "scene_count": 13
+    "raw_json_bytes": 1218860,
+    "scene_count": 14
   },
   "scenes": [
     {
@@ -213,6 +213,21 @@
       },
       "name": "Old Montreal",
       "total_primitives": 962
+    },
+    {
+      "id": "ca/vancouver",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 69,
+        "lit_night": 250,
+        "mid_architecture": 0,
+        "mid_landmark": 96,
+        "mid_water": 33,
+        "near_street": 126,
+        "sky_haze": 12
+      },
+      "name": "Vancouver",
+      "total_primitives": 604
     }
   ]
 }

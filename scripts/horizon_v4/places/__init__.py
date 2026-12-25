@@ -9,6 +9,7 @@ from horizon_v4.places.au_sydney_manly_beachfront import build_manly
 from horizon_v4.places.ca_montreal import build_montreal
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
+from horizon_v4.places.ca_vancouver import build_vancouver
 from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrunnen
 from horizon_v4.places.id_bali_ubud import build_ubud
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
@@ -33,4 +34,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_montreal,
     build_mile_end,
     build_old_port,
+    build_vancouver,
 ]

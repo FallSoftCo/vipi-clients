@@ -2,7 +2,7 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `13 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `13 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `14 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `14 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
@@ -25,7 +25,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 011 | `ca/montreal` | Montreal | T1 | `studio_crafted` | Mount Royal wooded ridge & illuminated Cross, Saint Joseph's Oratory verdigris dome & drum, 1000 de La Gauchetière copper crown & Place Ville Marie, triangulated Biosphère geodesic sphere, greystone/red-brick triplexes w/ mansard roofs, dormers, brass mailboxes & wrought-iron spiral staircases, autumn sugar maples, globe lamps, BIXI dock, green park bench, limestone sidewalk & rain-kissed avenue (`1,161` primitives, `+10.5 KiB` gz) |
 | 012 | `ca/montreal/mile_end` | Mile End | T2 | `studio_crafted` | Wood-fired bagel shop (steaming brick chimney, bagel emblem bracket, oven hearth glow, 5 stacked golden bagels), Van Horne brick loft w/ hooped cedar water tower, Saint-Viateur church spire, sage/mustard/coral/slate-blue painted triplexes w/ arched parapets, balconies & spiral stairs, festoon café gap, striped umbrella/chairs/chalkboard, cruiser bike, autumn maples & green painted bike lane w/ arrows (`932` primitives, `+9.8 KiB` gz) |
 | 013 | `ca/montreal/old_port` | Old Montreal | T2 | `studio_crafted` | Notre-Dame Basilica (twin Gothic towers, lancet belfry arches, glowing rose window, triple portals w/ steps), Old Port Clock Tower on stone pier jetty, La Grande Roue Ferris wheel & St. Lawrence sightseeing boat, Place Jacques-Cartier greystone/limestone bistros (verdigris Mansard dormers, stone quoins, geranium boxes, striped awnings), twin-globe lamps, bistro parasol & irregular cobblestones (`962` primitives, `+9.0 KiB` gz) |
-| 014 | `ca/vancouver` | Vancouver | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 014 | `ca/vancouver` | Vancouver | T1 | `studio_crafted` | Faceted North Shore Mountains & twin snow-dusted Lions peaks w/ hillside lights, Canada Place 5 gleaming white Teflon sails w/ reflections, Harbour Centre UFO lookout deck, sea-glass condo towers w/ crowns/balconies/beacons, white-teal Harbour Air floatplane & sailboat, Coal Harbour seawall (red bike lane w/ arrows, glass railing, cedar benches, bollards, cross-braced pilings & swells), Douglas fir conifers (`604` primitives, `+7.9 KiB` gz) |
 | 015 | `ca/vancouver/gastown` | Gastown | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 016 | `ca/vancouver/kitsilano` | Kitsilano | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 017 | `mx/cdmx` | Mexico City | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
