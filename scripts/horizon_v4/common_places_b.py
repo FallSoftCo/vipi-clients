@@ -481,34 +481,92 @@ def _flower_florist() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _diner_coffee_cup(b: BuildingCanvas, cx: float, cy: float, s: float = 1.0, col: str = "#FFF4D4", is_lit: bool = False, handle_hole: str = "#D85E50") -> None:
+    b.rect(cx - 3.6 * s, cy - 2.6 * s, 7.2 * s, 5.2 * s, col, rx=1.0 * s, is_lit=is_lit)
+    b.rect(cx - 4.6 * s, cy + 2.6 * s, 9.2 * s, 1.3 * s, col, rx=0.5 * s, is_lit=is_lit)
+    b.ellipse(cx + 3.8 * s, cy - 0.1 * s, 1.8 * s, 1.8 * s, col, is_lit=is_lit)
+    b.ellipse(cx + 3.6 * s, cy - 0.1 * s, 0.9 * s, 1.0 * s, handle_hole, is_lit=is_lit)
+
+
+def _diner_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    """Three chrome dome pendants, counter, pie dome, coffee pot & 4 coral vinyl swivel stools."""
+    for fx in (0.18, 0.50, 0.82):
+        b.pendant_lamp(x + w * fx, y + 1.5, 5.0, "#2C3E44", is_lit=is_lit)
+    # Interior counter ledge + glass pie dome + coffee carafe
+    cy_cnt = y + h * 0.64
+    b.rect(x + 2.0, cy_cnt, w - 4.0, 2.8, "#6E4C3C" if is_lit else "#9E765E", is_lit=is_lit)
+    b.ellipse(x + 14.0, cy_cnt - 2.6, 5.4, 3.6, "#FAF4E8", a=0.68, is_lit=is_lit)
+    b.rect(x + 8.0, cy_cnt - 0.9, 12.0, 1.2, "#C89852", is_lit=is_lit)
+    b.rect(x + w - 16.0, cy_cnt - 6.0, 6.2, 6.0, "#46302C", rx=0.8, is_lit=is_lit)
+    # 4 iconic coral-red vinyl swivel barstools cleanly framed inside the 3 window bays
+    seat_c = "#9E362E" if is_lit else "#D65648"
+    hi_c = "#E87A68" if not is_lit else "#C44C40"
+    for sx in (x + 11.5, x + 29.0, x + 39.2, x + 57.0):
+        b.rect(sx - 1.0, cy_cnt + 2.8, 2.0, h - (cy_cnt - y) - 3.0, "#384A52", is_lit=is_lit)
+        b.ellipse(sx, cy_cnt + 2.2, 4.4, 2.3, seat_c, is_lit=is_lit)
+        b.ellipse(sx - 1.1, cy_cnt + 1.4, 2.0, 0.9, hi_c, a=0.72, is_lit=is_lit)
+    # Crisp vertical chrome window dividers
+    for mx in (x + w * 0.33, x + w * 0.67):
+        b.rect(mx - 0.9, y, 1.8, h, "#2C424A", is_lit=is_lit)
+
+
 def _night_diner() -> dict[str, Any]:
     b = BuildingCanvas("night_diner", "Diner", "common", ["urban", "suburban"], "global", "cafe_bakery")
-    # Mid-century curved teal & coral diner roofline
-    b.rect(24, 82, 152, 14, grad=lin_grad(24, 82, 176, 96, "#E67262", "#B84C42"), rx=7.0)
-    b.rect(28, 94, 144, 5.5, "#EAE8E0", rx=2.5)
-    b.rect(28, 96, 144, 3.0, "#FFE9A2", a=0.75, is_lit=True)
-    b.two_plane_wall(28, 98, 110, 34, GROUND_Y - 98, "#6EA6AA", texture="plaster", seed=35)
-    # Mid-century glowing rooftop diner emblem (retro horizontal chrome fins)
-    b.rect(48, 56, 52, 22, "#2F4A56", rx=5.0)
-    b.rect(52, 60, 44, 14, "#E67262", rx=3.0)
-    b.rect(52, 60, 44, 14, "#FFD684", a=0.72, rx=3.0, is_lit=True)
-    b.rect(56, 65.5, 36, 3.0, "#FFF6DA", rx=1.5)
-    b.rect(68, 78, 3.5, 5.0, "#4C5E68")
-    b.rect(79, 78, 3.5, 5.0, "#4C5E68")
-    # Stainless fluted lower waist trim
-    b.rect(28, 150, 110, 3.5, "#DCE2E0", a=0.75)
-    b.rect(28, 156, 110, 2.2, "#BDC6C4", a=0.65)
-    # Wide counter window with warm stools silhouette
-    b.rect(36, 112, 68, 34, "#2A3E46", rx=4.0)
-    b.rect(38, 114, 64, 30, grad=lin_grad(38, 114, 38, 144, "#FFF2C4", "#F2A84E"), rx=3.0)
-    b.rect(38, 114, 64, 30, grad=lin_grad(38, 114, 38, 144, "#FFF6D0", "#F0983A"), rx=3.0, is_lit=True)
-    for sx in (48, 62, 76, 90):
-        b.ellipse(sx, 134, 4.5, 2.8, "#C85648")
-        b.rect(sx - 1.2, 136, 2.4, 8, "#384A52")
-    b.rect(112, 114, 20, 58, "#E67262", rx=2.0)
-    b.cutout_window(115, 120, 14, 22, mullions=False, night_halo=False)
-    b.cutout_window(146, 118, 18, 24, mullions=False)
-    b.ellipse(70, 129, 44, 24, grad=rad_grad(70, 129, 44, "#FFE8A8", "#FFE8A8", 0.44, 0.0), is_lit=True)
+    # Rooftop mid-century chrome-finned neon-style DINER marquee sign on twin struts
+    for tx in (64, 86):
+        b.rect(tx, 72, 3.2, 12, "#465860")
+    # Retro horizontal chrome speed fins
+    for fy in (54, 60, 66):
+        b.rect(39, fy, 74, 2.0, "#DCE2E0", rx=0.8)
+    b.rect(47, 49, 58, 24, "#2A424C", rx=4.5)
+    b.rect(50, 52, 52, 18, "#DC6052", rx=3.2)
+    b.rect(50, 52, 52, 18, "#F2A052", a=0.42, rx=3.2, is_lit=True)
+    b.glow_halo(76, 61, 32, "#FFE088", "#E87248", 0.46)
+    for is_l in (False, True):
+        _diner_coffee_cup(b, 60, 61.5, 0.92, "#FFF6DA", is_lit=is_l)
+        for gx, gw in ((69, 6), (77, 8), (87, 9)):
+            b.rect(gx, 59.2, gw, 3.2, "#FFF6DA", rx=0.8, is_lit=is_l)
+    # Rounded Googie streamline coral-red canopy with double brushed-chrome speedlines
+    b.rect(20, 82, 158, 16, grad=lin_grad(20, 82, 178, 98, "#E87464", "#AD4236"), rx=7.5)
+    b.rect(22, 86.0, 154, 2.2, "#EFECE4", rx=1.0)
+    b.rect(24, 92.8, 150, 4.6, "#DCE2DE", rx=2.0)
+    b.rect(26, 95.8, 146, 2.6, "#FFEAA2", a=0.88, is_lit=True)
+    b.glow_halo(98, 96, 46, "#FFE498", "#E88E38", 0.24)
+    # Turquoise-teal porcelain enamel diner facade with shaded return wall
+    b.two_plane_wall(26, 98, 114, 34, GROUND_Y - 98, "#60A0A6", texture="plaster", plinth=False, seed=35)
+    b.eaves_shadow(26, 98, 148, 6.5)
+    # Fluted brushed-stainless lower waist panel with crisp horizontal chrome ribs
+    b.rect(26, 150, 114, 22, grad=lin_grad(26, 150, 26, 172, "#DCE2E0", "#9EA8A8"))
+    b.rect(140, 150, 34, 22, "#7C888A")
+    for ry in (152.5, 158.0, 163.5, 169.0):
+        b.rect(26, ry, 148, 1.4, "#F6F8F6", a=0.58)
+        b.rect(26, ry + 1.4, 148, 1.1, "#4E6064", a=0.45)
+    # Hero wide counter panorama window with chrome frame, pendants, pie dome & 4 red stools
+    b.rect(32.5, 108.5, 73, 37, "#C8D0CE", rx=4.2)
+    b.cutout_window(35, 111, 68, 32, mullions=False, day_tint="#445C68",
+                    sill_col="#E4E8E4", frame_col="#2C424A", interior=_diner_window_interior)
+    # Rounded retro coral entrance door with glowing glass pane & chrome push-bar
+    b.rect(111.5, 110, 21.5, 62, "#C8D0CE", rx=2.2)
+    b.rect(113.0, 111.5, 18.5, 60.5, "#DC6454", rx=1.6)
+    b.rect(116.0, 116.5, 12.5, 22.0, "#445C68", rx=2.0)
+    b.rect(116.0, 116.5, 12.5, 22.0, grad=lin_grad(116, 116, 116, 138, "#FFF4C4", "#EEA244"), a=0.92, rx=2.0, is_lit=True)
+    b.rect(115.5, 144.0, 13.5, 2.2, "#E4E8E4", rx=0.8)  # chrome push-bar
+    b.rect(113.0, 163.0, 18.5, 9.0, "#B8C0BE")  # chrome kickplate
+    b.brass_sconce(108.0, 115, 2.8)
+    # Shaded right facade booth window with warm pendant & coffee cup
+    b.cutout_window(146, 113, 20, 26, mullions=False, day_tint="#384C58",
+                    sill_col="#B8C2C0", frame_col="#283C42",
+                    interior=lambda c, x, y, w, h, il: (
+                        c.pendant_lamp(x + w * 0.5, y + 2.0, 4.0, "#24363C", il),
+                        c.rect(x + 2, y + h - 4.5, w - 4, 2.4, "#5A3C2E", is_lit=il),
+                        _diner_coffee_cup(c, x + w * 0.5, y + h - 7.8, 0.64, "#F2EAE0" if not il else "#543026", is_lit=il, handle_hole="#384C58" if not il else "#F6CC76"),
+                    ))
+    # Street-level chalkboard A-frame "DAILY PIE" menu on left
+    b.poly([(11, GROUND_Y), (15, 149), (18.5, 149), (14.5, GROUND_Y)], "#5A382C")
+    b.poly([(16, 149), (26.5, 149), (23, GROUND_Y), (12.5, GROUND_Y)], "#2C3638")
+    b.rect(15.6, 154, 7.6, 1.5, "#F4C668", rx=0.4)
+    b.rect(15.0, 158, 6.2, 1.2, "#F6ECDC", a=0.72, rx=0.4)
+    b.rect(14.5, 162, 7.0, 1.2, "#F6ECDC", a=0.72, rx=0.4)
     return b.to_dict()
 
 
