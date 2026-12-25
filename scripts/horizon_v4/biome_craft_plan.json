@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 33,
-  "studio_crafted_count": 33,
+  "crafted_count": 34,
+  "studio_crafted_count": 34,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -412,8 +412,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Hollywood Hills crowned by grounded Griffith Observatory w/ 3 verdigris domes, soaring Mexican fan palms, cantilevered Googie Diner w/ red stools & starburst neon sign, terracotta Sunset Blvd shop w/ leafy bougainvillea & whitewall turquoise convertible."
     },
     {
       "order": 35,

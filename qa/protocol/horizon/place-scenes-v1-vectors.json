@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10670.9,
-    "canonical_json_sha256": "33d4be7aa4e09e218d4815c8c12b21b68d3420e545ef45df69e2609a70661baa",
-    "gzip_bytes": 352141,
+    "avg_bytes_per_scene_gz": 10492.1,
+    "canonical_json_sha256": "2ba08d17c170b35a9aa2aaed224d65ffac3bc70555e41aa0981b0ade2d2b7801",
+    "gzip_bytes": 356731,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2195127,
-    "scene_count": 33
+    "raw_json_bytes": 2217589,
+    "scene_count": 34
   },
   "scenes": [
     {
@@ -513,6 +513,21 @@
       },
       "name": "Honolulu",
       "total_primitives": 298
+    },
+    {
+      "id": "us/la",
+      "layer_counts": {
+        "far_horizon": 21,
+        "ground_surface": 41,
+        "lit_night": 49,
+        "mid_architecture": 86,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 47,
+        "sky_haze": 7
+      },
+      "name": "Los Angeles",
+      "total_primitives": 251
     }
   ]
 }
