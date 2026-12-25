@@ -314,22 +314,58 @@ def _nordic_fjord_boathouse() -> dict[str, Any]:
 
 def _santorini_cycladic_dome() -> dict[str, Any]:
     b = BuildingCanvas("santorini_cycladic_dome", "Santorini Dome", "regional", ["rural", "suburban"], "GR", "sleeping")
-    # Sculpted chalk-white stepped volumes
-    b.two_plane_wall(36, 102, 54, 24, GROUND_Y - 102, "#F6F4F0", texture="plaster", plinth=False, seed=17)
-    b.two_plane_wall(84, 76, 58, 24, GROUND_Y - 76, "#FCFBF8", texture="plaster", plinth=False, seed=19)
-    # Iconic cobalt-blue Cycladic dome & bell arch
-    b.dome(113, 76, 30, 32, "#2E64B2", ribs=True)
-    b.rect(111.5, 36, 3, 10, "#2E64B2")
-    b.rect(108, 39, 10, 2.6, "#2E64B2")
-    # Stepped bell arch on left terrace
-    b.arch(48, 72, 24, 30, "#F6F4F0")
-    b.arch(54, 78, 12, 18, "#8AB4D8")
-    b.ellipse(60, 84, 4.0, 4.5, "#C89E54")
-    b.cutout_window(94, 96, 16, 20, arched=True, shutters="#2E64B2")
-    b.arch(100, 130, 22, 42, "#2E64B2")
-    b.cutout_window(46, 122, 18, 20, arched=True, shutters="#2E64B2")
-    # Vibrant bougainvillea spill
-    b.foliage(80, 108, 16, 12, "#46684C", "#6A8E62", "#9EBC84", blossom="#D84E8A")
+    # Classic stepped whitewashed Cycladic lime-plaster cubes w/ cool Aegean lavender shadow
+    b.two_plane_wall(34, 102, 54, 14, GROUND_Y - 102, "#F6F4F0", texture="plaster", plinth=False, seed=17)
+    b.rect(34, 101, 56, 3.0, "#2C64B4", rx=0.8)
+    b.two_plane_wall(82, 76, 62, 26, GROUND_Y - 76, "#FCFBF8", texture="plaster", plinth=False, seed=19)
+    # Cool lavender-blue shadow seam along right return wall (iconic Santorini twilight!)
+    b.rect(144, 76, 26, GROUND_Y - 76, grad=lin_grad(144, 76, 170, GROUND_Y, "#C8D0E0", "#9EA8C2"))
+    b.rect(82, 75, 64, 3.0, "#FAF9F6", rx=1.0)
+    # Arched whitewashed drum supporting the cobalt Cycladic dome
+    b.rect(88, 66, 52, 11, "#F6F4F0", rx=1.2)
+    b.rect(126, 66, 14, 11, "#CDD4E4")
+    for wx in (96, 109, 122):
+        b.arch(wx, 69, 6.2, 7.5, "#3E5876")
+        b.arch(wx + 0.8, 70, 4.6, 5.8, "#FFE69E", a=0.88, is_lit=True)
+    # Iconic cobalt-blue Cycladic dome w/ smooth painted gouache sheen & crisp finial cross
+    b.dome(114, 67, 29, 28, "#2C64B4", ribs=False)
+    b.path("M91,63Q96,46,109,42Q101,50,97,64Z", "#7CA8E2", a=0.45)
+    b.rect(112.6, 31, 2.8, 9.5, "#2C64B4")
+    b.rect(108.8, 34, 10.4, 2.5, "#2C64B4")
+    # Authentic Cycladic twin-arch bellcote (kampanario) with hanging bronze bells
+    b.rect(40, 68, 34, 35, "#F6F4F0", rx=1.8)
+    b.rect(40, 68, 34, 3.0, "#2C64B4", rx=0.8)
+    b.ellipse(57, 66, 4.2, 4.2, "#F6F4F0")
+    b.ellipse(57, 66, 2.2, 2.2, "#2C64B4")
+    for bx in (44, 60):
+        b.arch(bx, 76, 10.5, 19.0, "#4F6B8C")
+        b.arch(bx + 1.0, 77.6, 8.5, 17.4, "#88B0D4")
+        b.rect(bx + 4.8, 76.5, 1.0, 4.5, "#3E3430")
+        b.poly([(bx + 2.2, 87), (bx + 8.3, 87), (bx + 6.8, 80.5), (bx + 3.7, 80.5)], "#C89C4E")
+        b.ellipse(bx + 5.2, 87.5, 1.4, 1.2, "#8A682E")
+    # Upper & left arched Cycladic windows w/ cobalt louvered shutters & glowing pendants
+    b.cutout_window(99, 92, 22, 24, arched=True, shutters="#2C64B4", day_tint="#3E5674",
+                    sill_col="#E4E2DC", frame_col="#2A4672",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 3.0, 3.8, "#2A4672", il))
+    b.cutout_window(49, 120, 19, 24, arched=True, shutters="#2C64B4", day_tint="#3E5674",
+                    sill_col="#E4E2DC", frame_col="#2A4672",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 3.0, 3.8, "#2A4672", il))
+    # Recessed cobalt arched chapel door w/ glowing transom, brass knob & stepped lime threshold
+    b.panel_door(101, 128, 24, 44, "#2C64B4", arched=True, transom=True, step_col="#E8E4DE")
+    b.rect(96, 168.5, 34, 3.5, "#F2EFEA", rx=0.6)
+    b.brass_sconce(96.0, 130, 3.0)
+    # Shaded right facade arched Cycladic window
+    b.cutout_window(150, 96, 14, 20, arched=True, day_tint="#384E68",
+                    sill_col="#B4BCCC", frame_col="#264066",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.5, 3.2, "#264066", il))
+    # Grounded terracotta amphora overflowing w/ vibrant magenta bougainvillea (ZERO floating oval!)
+    b.potted_plant(27, GROUND_Y, pot_w=12.0, pot_h=12.0, pot_col="#C2684A",
+                   deep_col="#3E6244", mid_col="#628E58", lit_col="#9EC080", blossom="#D84688", seed=171)
+    # Subtle lime plinth grounding the left stepped volume
+    b.rect(34, 166.5, 48, 5.5, "#DFDCD4")
+    b.rect(144, 160, 26, 12.0, "#B8C2D4")
+    b.potted_plant(158, 160, pot_w=9.5, pot_h=8.5, pot_col="#C2684A",
+                   deep_col="#3E6244", mid_col="#628E58", lit_col="#9EC080", blossom="#E85A98", seed=175)
     return b.to_dict()
 
 
