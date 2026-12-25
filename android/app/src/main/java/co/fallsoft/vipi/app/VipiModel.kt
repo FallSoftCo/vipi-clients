@@ -265,6 +265,24 @@ internal constructor(
     internal val languageDownloads: LanguageDownloads
         get() = languageDownloadsSetup.value
 
+    private var spatialShellInstance: SpatialShellCoordinator? = null
+    internal val spatialShell: SpatialShellCoordinator
+        get() =
+            spatialShellInstance
+                ?: SpatialShellCoordinator.fromContext(
+                        context = getApplication<Application>().applicationContext,
+                        knownLanguage = knownLanguage,
+                        targetLanguage = targetLanguage,
+                        selfUserId = authentication.userID ?: "self",
+                        initialAuthTier =
+                            when {
+                                authentication.userID.isNullOrBlank() -> SpatialAuthTier.SIGNED_OUT
+                                authentication.isGuest -> SpatialAuthTier.GUEST_STARTER
+                                else -> SpatialAuthTier.FULL_ACCOUNT
+                            },
+                    )
+                    .also { spatialShellInstance = it }
+
     internal var pendingDeveloperChat by mutableStateOf(false)
     internal var showGuestClaimSheet by mutableStateOf(false)
     internal var guestStarting by mutableStateOf(false)
@@ -938,6 +956,14 @@ internal constructor(
         feedbackSession = UUID.randomUUID().toString()
         mediaComposerHost.discardAndClose()
         shareHost.clearOnAccountSignOut()
+        val appCtx = getApplication<Application>().applicationContext
+        val activeShell = spatialShellInstance
+        if (activeShell != null) {
+            activeShell.resetForSignOutOrErasure(context = appCtx)
+        } else {
+            SpatialShellCoordinator.wipeAllStoresForSignOut(appCtx)
+        }
+        spatialShellInstance = null
     }
 
     internal fun resolveDeletionTarget(): Pair<UUID, String>? =

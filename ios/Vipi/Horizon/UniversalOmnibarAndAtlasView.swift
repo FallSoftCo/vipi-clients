@@ -7,6 +7,7 @@ enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sen
     case me = "me"
     case mirror = "mirror"
     case aloneTime = "alone_time"
+    case broadcasts = "broadcasts"
     case appThemes = "app_themes"
     case grammar = "grammar"
     case customSounds = "custom_sounds"
@@ -23,6 +24,8 @@ enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sen
             return String(localized: "Mirror")
         case .aloneTime:
             return String(localized: "Alone Time")
+        case .broadcasts:
+            return String(localized: "Broadcasts")
         case .appThemes:
             return String(localized: "App Themes")
         case .grammar:

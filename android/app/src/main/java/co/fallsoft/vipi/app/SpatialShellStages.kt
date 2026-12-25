@@ -1,0 +1,397 @@
+package co.fallsoft.vipi.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.alonetime.AloneTimeSanctuarySheet
+import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
+import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
+import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
+import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
+import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
+import co.fallsoft.vipi.broadcasts.GreetingRitualKind
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CustomSoundSettingsSection
+import co.fallsoft.vipi.mebot.MeBotContact
+import co.fallsoft.vipi.mebot.MeSpaceCallbacks
+import co.fallsoft.vipi.mebot.MeSpaceScreen
+import co.fallsoft.vipi.mirror.MirrorStudioSheet
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.vipiPalette
+import java.util.UUID
+import kotlin.math.roundToInt
+
+@Composable
+internal fun SpatialFloor1BroadcastsStage(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    reduceMotion: Boolean,
+    onOpenDirectReply: (UUID) -> Unit,
+) {
+    val store = coordinator.broadcastsStore
+    val view = LocalView.current
+    val nowMs = System.currentTimeMillis()
+    val deck = remember(store.localState, nowMs) { store.currentDeck(nowMs = nowMs) }
+    val selfId = chat?.profile?.id?.toString() ?: "self"
+    val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
+
+    Box(
+        modifier =
+            Modifier.fillMaxSize().testTag("spatial-floor1-broadcasts-stage").pointerInput(
+                coordinator,
+                reduceMotion,
+            ) {
+                var dragPx = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dragPx = 0f },
+                    onVerticalDrag = { _, amount -> dragPx += amount },
+                    onDragEnd = {
+                        val pt = dragPx.toDp().value.roundToInt()
+                        if (pt < 0) {
+                            val ticked =
+                                coordinator.onVerticalPullRelease(
+                                    pullDistancePt = pt,
+                                    flingVelocityPtPerSec = pt * 3,
+                                    gestureStartedAtTop = true,
+                                    reduceMotion = reduceMotion,
+                                )
+                            if (ticked) VipiHaptics.selectionTick(view)
+                        }
+                        dragPx = 0f
+                    },
+                )
+            }
+    ) {
+        Floor1BroadcastsScreen(
+            state =
+                Floor1BroadcastsUiState(
+                    deck = deck,
+                    keepsakeLedger = store.localState.ritualKeepsakes,
+                    selfUserId = selfId,
+                    nowMs = nowMs,
+                    aloneTimeActive =
+                        coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+                ),
+            actions =
+                Floor1BroadcastsActions(
+                    onReturnToHorizon = { coordinator.stepDownFromBroadcasts() },
+                    onCardSeen = { store.markBroadcastSeen(it) },
+                    onSendPrivateDmReply = { broadcastId, replyText ->
+                        store.routePrivateDmReply(broadcastId, replyText) { peerId, _ ->
+                            resolveSpatialPeerUuid(peerId, chat)?.let(onOpenDirectReply)
+                        }
+                    },
+                    onPublishStatusNote = { rawText, emoji ->
+                        ingestLocalBroadcastContent(
+                            store,
+                            selfId,
+                            selfName,
+                            BroadcastInnerContent.StatusNote(
+                                text = store.sanitizeStatusDraft(rawText).first,
+                                moodEmoji = emoji,
+                            ),
+                        )
+                    },
+                    onPublishVoicePostcard = { durationMs, waveform ->
+                        ingestLocalBroadcastContent(
+                            store,
+                            selfId,
+                            selfName,
+                            BroadcastInnerContent.VoicePostcard(
+                                mediaBlobId = UUID.randomUUID().toString(),
+                                mediaSha256 = "0".repeat(64),
+                                mimeType = "audio/ogg",
+                                durationMs = durationMs.coerceIn(1_000L, 60_000L),
+                                waveformSamples = waveform.ifEmpty { listOf(28, 52, 64, 41) },
+                                transcriptHint = null,
+                            ),
+                        )
+                    },
+                    onPublishRitual = { kind, sceneId, note ->
+                        ingestLocalBroadcastContent(
+                            store,
+                            selfId,
+                            selfName,
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = kind,
+                                sceneId = sceneId.ifBlank { kind.defaultSceneId },
+                                note = note,
+                            ),
+                        )
+                    },
+                    onReciprocateRitual = { kind: GreetingRitualKind, replyToId: String? ->
+                        ingestLocalBroadcastContent(
+                            store,
+                            selfId,
+                            selfName,
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = kind,
+                                sceneId = kind.defaultSceneId,
+                                inReplyToBroadcastId = replyToId,
+                            ),
+                        )
+                    },
+                ),
+        )
+    }
+}
+
+private fun ingestLocalBroadcastContent(
+    store: BroadcastsLocalStore,
+    selfId: String,
+    selfName: String,
+    content: BroadcastInnerContent,
+) {
+    val nowMs = System.currentTimeMillis()
+    val envelope =
+        BroadcastInnerEnvelope(
+            broadcastId = UUID.randomUUID().toString(),
+            sentAtMs = nowMs,
+            expiresAtMs = nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
+            audienceSubsetId = "circle.close",
+            keyEpoch = 1,
+            content = content,
+        )
+    store.ingestDecryptedRecord(
+        DecryptedBroadcastRecord(
+            authenticatedSenderId = selfId,
+            senderDisplayName = selfName,
+            envelope = envelope,
+            receivedAtMs = nowMs,
+            isSeen = true,
+        ),
+        nowMs = nowMs,
+    )
+}
+
+@Composable
+internal fun SpatialFloorMinus1Stage(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    isRtl: Boolean,
+    onOpenPeer: (UUID) -> Unit,
+) {
+    val sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
+    val colors =
+        remember(coordinator.meStore.activeTheme, sanctuaryActive) {
+            coordinator.meStore.activeTheme.resolveColors(sanctuaryDesaturated = sanctuaryActive)
+        }
+    val trustedContacts =
+        remember(chat?.contacts, chat?.acceptedPeers) { buildTrustedMeContacts(chat) }
+
+    when (coordinator.minus1SideRoom) {
+        FloorMinus1SideRoom.LEADING_MIRROR ->
+            MirrorStudioSheet(
+                vault = coordinator.mirrorVault,
+                onClose = { coordinator.returnToCenterMe() },
+                modifier = Modifier.testTag("spatial-floor-minus1-mirror"),
+            )
+        FloorMinus1SideRoom.TRAILING_ALONE_TIME ->
+            Box(
+                modifier =
+                    Modifier.fillMaxSize().testTag("spatial-floor-minus1-alone-time").pointerInput(
+                        coordinator,
+                        isRtl,
+                    ) {
+                        var dxPx = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dxPx = 0f },
+                            onHorizontalDrag = { _, amount -> dxPx += amount },
+                            onDragEnd = {
+                                coordinator.stepMinus1Horizontal(
+                                    dxPx.toDp().value.roundToInt(),
+                                    isRtl,
+                                )
+                                dxPx = 0f
+                            },
+                        )
+                    }
+            ) {
+                AloneTimeSanctuarySheet(
+                    store = coordinator.aloneTimeStore,
+                    theme = coordinator.meStore.activeTheme,
+                    trustedContacts = trustedContacts,
+                    onBackToMe = { coordinator.returnToCenterMe() },
+                    onForwardUnwindNoteToMe = { coordinator.saveOmnibarNoteToMe(it) },
+                )
+            }
+        FloorMinus1SideRoom.CENTER_ME ->
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(colors.canvas)
+                        .statusBarsPadding()
+                        .testTag("spatial-floor-minus1-me")
+                        .pointerInput(coordinator, isRtl) {
+                            var dxPx = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dxPx = 0f },
+                                onHorizontalDrag = { _, amount -> dxPx += amount },
+                                onDragEnd = {
+                                    coordinator.stepMinus1Horizontal(
+                                        dxPx.toDp().value.roundToInt(),
+                                        isRtl,
+                                    )
+                                    dxPx = 0f
+                                },
+                            )
+                        }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = { coordinator.jumpToChats() },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.ink),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.nav_chats),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                MeSpaceScreen(
+                    store = coordinator.meStore,
+                    sanctuaryActive = sanctuaryActive,
+                    callbacks =
+                        MeSpaceCallbacks(
+                            onStepLeadingMirror = {
+                                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+                            },
+                            onStepTrailingAloneTime = {
+                                coordinator.openMinus1SideRoom(
+                                    FloorMinus1SideRoom.TRAILING_ALONE_TIME
+                                )
+                            },
+                            onOpenPeerChat = { rawPeer ->
+                                resolveSpatialPeerUuid(rawPeer, chat)?.let(onOpenPeer)
+                            },
+                            onSelectDirectoryDestination = {
+                                coordinator.routeMeDirectoryDestination(it)
+                            },
+                        ),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SpatialAuxiliarySheetHost(
+    destination: SpatialAuxiliaryDestination?,
+    chat: ChatSession?,
+    wayfinderQuery: String?,
+    onDismiss: () -> Unit,
+) {
+    val active = destination ?: return
+    val palette = vipiPalette()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surface,
+        contentColor = palette.ink,
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (active) {
+                SpatialAuxiliaryDestination.CUSTOM_SOUNDS ->
+                    chat?.streakVault?.let { CustomSoundSettingsSection(chat = chat, vault = it) }
+                SpatialAuxiliaryDestination.ETIQUETTE ->
+                    chat?.streakVault?.let { EtiquetteSettingsSection(chat = chat, vault = it) }
+                SpatialAuxiliaryDestination.WAYFINDER ->
+                    Surface(
+                        color = palette.subdued,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.omnibar_route_wayfinder_honesty),
+                                color = palette.ink,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (!wayfinderQuery.isNullOrBlank()) {
+                                Text(text = wayfinderQuery, color = palette.secondary)
+                            }
+                        }
+                    }
+                else -> Unit
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+internal fun resolveSpatialPeerUuid(rawPeer: String, chat: ChatSession?): UUID? {
+    val trimmed = rawPeer.trim().removePrefix("@")
+    val directUuid =
+        try {
+            UUID.fromString(trimmed)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    if (directUuid != null) return directUuid
+    return chat
+        ?.contacts
+        ?.values
+        ?.firstOrNull {
+            it.username.equals(trimmed, ignoreCase = true) ||
+                it.displayName.equals(trimmed, ignoreCase = true)
+        }
+        ?.id
+}
+
+private fun buildTrustedMeContacts(chat: ChatSession?): List<MeBotContact> {
+    val session = chat ?: return emptyList()
+    return session.acceptedPeers.mapNotNull { peerId ->
+        if (peerId in session.blockedPeers) return@mapNotNull null
+        val profile = session.contacts[peerId] ?: return@mapNotNull null
+        MeBotContact(
+            id = peerId.toString(),
+            displayName = profile.displayName.ifBlank { profile.username },
+            handle = profile.username,
+            trusted = true,
+        )
+    }
+}

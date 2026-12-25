@@ -43,6 +43,24 @@ final class BroadcastsHardwareTests: XCTestCase {
         override func stopLoading() {}
     }
 
+    private final class LockedValue<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storage: T
+
+        init(_ initial: T) { self.storage = initial }
+
+        func withLock<R>(_ body: (inout T) -> R) -> R {
+            lock.lock()
+            defer { lock.unlock() }
+            return body(&storage)
+        }
+
+        var value: T {
+            get { withLock { $0 } }
+            set { withLock { $0 = newValue } }
+        }
+    }
+
     private let actorId = "11111111-1111-4111-8111-111111111111"
     private let actorDeviceId = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!
     private let peerMayaId = "33333333-3333-4333-8333-333333333333"
@@ -73,7 +91,9 @@ final class BroadcastsHardwareTests: XCTestCase {
     }
 
     @MainActor
-    private func withIsolatedSandbox(_ body: (URL, UserDefaults) async throws -> Void) async throws {
+    private func withIsolatedSandbox(
+        _ body: @MainActor (URL, UserDefaults) async throws -> Void
+    ) async throws {
         let uniqueId = UUID().uuidString
         let tempRootURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("vipi-floor1-broadcasts-\(uniqueId)", isDirectory: true)
@@ -91,8 +111,11 @@ final class BroadcastsHardwareTests: XCTestCase {
 
     @MainActor
     func testLiveWireSendFetchAckZeroSenderLeakAndDistributionHashParity() async throws {
-        var capturedRequests: [(method: String, pathAndQuery: String, headers: [String: String], body: String)] = []
-        let lock = NSLock()
+        let capturedBox = LockedValue<
+            [(method: String, pathAndQuery: String, headers: [String: String], body: String)]
+        >([])
+        let bid1 = sampleBid1
+        let bid2 = sampleBid2
         let distHash = BroadcastsPolicy.distributionHash(distributionId: "circle.close", circleSlot: 0)
         let dummyCiphertext = Data(repeating: 0x42, count: 48)
         let ctBase64 = BroadcastsPolicy.encodeBase64(dummyCiphertext)
@@ -101,32 +124,32 @@ final class BroadcastsHardwareTests: XCTestCase {
             let url = req.url!
             let pq = url.path + (url.query.map { "?\($0)" } ?? "")
             let bodyStr = String(data: Self.readRequestBody(req), encoding: .utf8) ?? ""
-            lock.withLock {
-                capturedRequests.append((req.httpMethod ?? "", pq, req.allHTTPHeaderFields ?? [:], bodyStr))
+            capturedBox.withLock {
+                $0.append((req.httpMethod ?? "", pq, req.allHTTPHeaderFields ?? [:], bodyStr))
             }
             let status: Int
             let json: String
             if req.httpMethod == "POST" && url.path == "/v1/broadcasts" {
                 status = 200
                 json = """
-                    {"broadcast_id":"\(self.sampleBid1)","delivered_count":1,"expires_at":"2026-12-26T12:00:00+00:00","silent":true}
+                    {"broadcast_id":"\(bid1)","delivered_count":1,"expires_at":"2026-12-26T12:00:00+00:00","silent":true}
                     """
             } else if req.httpMethod == "GET" && url.path == "/v1/broadcasts" {
                 if url.query?.contains("after=cur_1") == true {
                     status = 200
                     json = """
-                        {"broadcasts":[{"broadcast_id":"\(self.sampleBid2)","circle_slot":0,"ciphertext":"\(ctBase64)","created_at":"2026-12-25T12:05:00+00:00","distribution_hash":"\(distHash)","expires_at":"2026-12-26T12:05:00+00:00","kind":"status_note","media_blob_id":null,"sealed_header":null,"silent":true}],"has_more":false,"next_cursor":null}
+                        {"broadcasts":[{"broadcast_id":"\(bid2)","circle_slot":0,"ciphertext":"\(ctBase64)","created_at":"2026-12-25T12:05:00+00:00","distribution_hash":"\(distHash)","expires_at":"2026-12-26T12:05:00+00:00","kind":"status_note","media_blob_id":null,"sealed_header":null,"silent":true}],"has_more":false,"next_cursor":null}
                         """
                 } else {
                     status = 200
                     json = """
-                        {"broadcasts":[{"broadcast_id":"\(self.sampleBid1)","circle_slot":0,"ciphertext":"\(ctBase64)","created_at":"2026-12-25T12:00:00+00:00","distribution_hash":"\(distHash)","expires_at":"2026-12-26T12:00:00+00:00","kind":"circle_moment","media_blob_id":null,"sealed_header":null,"silent":true}],"has_more":true,"next_cursor":"cur_1"}
+                        {"broadcasts":[{"broadcast_id":"\(bid1)","circle_slot":0,"ciphertext":"\(ctBase64)","created_at":"2026-12-25T12:00:00+00:00","distribution_hash":"\(distHash)","expires_at":"2026-12-26T12:00:00+00:00","kind":"circle_moment","media_blob_id":null,"sealed_header":null,"silent":true}],"has_more":true,"next_cursor":"cur_1"}
                         """
                 }
             } else if req.httpMethod == "POST" && url.path == "/v1/broadcasts/ack" {
                 status = 200
                 json = """
-                    {"acknowledged_count":2,"acknowledged_ids":["\(self.sampleBid1)","\(self.sampleBid2)"]}
+                    {"acknowledged_count":2,"acknowledged_ids":["\(bid1)","\(bid2)"]}
                     """
             } else {
                 status = 404
@@ -172,6 +195,7 @@ final class BroadcastsHardwareTests: XCTestCase {
         let ackRes = try await client.ackBroadcasts([sampleBid1, sampleBid2], device: device)
         XCTAssertEqual(ackRes.acknowledgedCount, 2)
 
+        let capturedRequests = capturedBox.value
         XCTAssertEqual(capturedRequests.count, 4)
         let postSend = capturedRequests[0]
         XCTAssertEqual(postSend.headers["Authorization"], "Bearer tok_live_1")
@@ -185,13 +209,18 @@ final class BroadcastsHardwareTests: XCTestCase {
 
     @MainActor
     func testWireErrorHandling401Refresh429Cooldown410GoneAndSenderLeakRejection() async throws {
-        var currentUptime: TimeInterval = 1_000
-        var callIndex = 0
+        let uptimeBox = LockedValue<TimeInterval>(1_000)
+        let callIndexBox = LockedValue<Int>(0)
+        let bid1 = sampleBid1
+        let mayaId = peerMayaId
         StubBroadcastURLProtocol.setHandler { req in
-            callIndex += 1
+            let idx = callIndexBox.withLock {
+                $0 += 1
+                return $0
+            }
             let url = req.url!
             let (status, headers, body): (Int, [String: String], String)
-            switch callIndex {
+            switch idx {
             case 1:
                 status = 401
                 headers = ["Cache-Control": "private, no-store"]
@@ -212,17 +241,17 @@ final class BroadcastsHardwareTests: XCTestCase {
                 status = 200
                 headers = ["Cache-Control": "private, no-store"]
                 body = """
-                    {"broadcasts":[{"broadcast_id":"\(self.sampleBid1)","sender_id":"\(self.peerMayaId)","ciphertext":"AAAA","created_at":"2026-12-25T12:00:00+00:00","distribution_hash":"\(String(repeating: "a", count: 64))","expires_at":"2026-12-26T12:00:00+00:00","silent":true}],"has_more":false,"next_cursor":null}
+                    {"broadcasts":[{"broadcast_id":"\(bid1)","sender_id":"\(mayaId)","ciphertext":"AAAA","created_at":"2026-12-25T12:00:00+00:00","distribution_hash":"\(String(repeating: "a", count: 64))","expires_at":"2026-12-26T12:00:00+00:00","silent":true}],"has_more":false,"next_cursor":null}
                     """
             }
             let http = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
             return (http, Data(body.utf8))
         }
 
-        var refreshedFrom: String?
+        let refreshedBox = LockedValue<String?>(nil)
         let tokenProvider = ClosureBroadcastsTokenProvider { rejected in
             if let rejected {
-                refreshedFrom = rejected
+                refreshedBox.value = rejected
                 return "tok_refreshed_2"
             }
             return "tok_stale_1"
@@ -230,14 +259,14 @@ final class BroadcastsHardwareTests: XCTestCase {
         let client = try BroadcastsApiClient(
             tokenProvider: tokenProvider,
             protocolClasses: [StubBroadcastURLProtocol.self],
-            uptimeProvider: { currentUptime }
+            uptimeProvider: { uptimeBox.value }
         )
         let device = BroadcastsDeviceHeaders(deviceId: actorDeviceId, deviceSecret: "sec_xyz")
 
         // 1. 401 refresh succeeds seamlessly on retry.
         let emptyFetch = try await client.fetchBroadcasts(device: device)
         XCTAssertTrue(emptyFetch.broadcasts.isEmpty)
-        XCTAssertEqual(refreshedFrom, "tok_stale_1")
+        XCTAssertEqual(refreshedBox.value, "tok_stale_1")
 
         // 2. 429 Retry-After sets per-scope cooldown blocking immediate re-fire.
         do {
@@ -256,7 +285,7 @@ final class BroadcastsHardwareTests: XCTestCase {
         }
 
         // Advance past 12s Retry-After window -> 410 Gone surfaces cleanly.
-        currentUptime += 15
+        uptimeBox.withLock { $0 += 15 }
         do {
             _ = try await client.fetchBroadcasts(device: device)
             XCTFail("Expected 410 Gone")

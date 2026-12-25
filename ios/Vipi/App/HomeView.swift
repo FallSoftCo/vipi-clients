@@ -257,6 +257,7 @@ struct HomeView: View {
                             signedInReady: canPromptForNotifications, hasConversations: true,
                             notifications: PushNotifications.shared)
                     VStack(alignment: .leading, spacing: 24) {
+                        if !searching && !selectionMode { spatialHorizonHeader }
                         if showsReauth, let reauthenticate {
                             ReauthenticationNotice(
                                 busy: authenticationBusy || chat?.busy == true, error: authenticationError,
@@ -407,12 +408,8 @@ struct HomeView: View {
                     allowCellular: state.allowCellularDownloads)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
-            .modifier(
-                ConditionalInboxSearchable(
-                    enabled: chat != nil && (!allInbox.isEmpty || searching),
-                    text: $searchQuery
-                )
-            )
+            .safeAreaInset(edge: .bottom, spacing: 0) { spatialOmnibarInset }
+            .modifier(spatialOverlayModifier)
             .task(id: searchTaskKey) {
                 await runInboxSearchTask()
             }
@@ -596,10 +593,6 @@ struct HomeView: View {
             }
             .task(id: groupSession?.account) {
                 if let groups = groupSession, !groups.loaded { await groups.refresh() }
-            }
-            .refreshable {
-                await chat?.synchronize()
-                await groupSession?.refresh()
             }
             .task(id: state.targetLanguage) {
                 await LocalVoice.warmDefault(language: state.targetLanguage)
@@ -1110,21 +1103,40 @@ struct HomeView: View {
         path = chat.flatMap { PushNotifications.shared.navigationDestination(for: $0) }.map { [$0] } ?? []
         PushNotifications.shared.consumeInboxPresentation(request)
     }
-}
 
-private struct ConditionalInboxSearchable: ViewModifier {
-    let enabled: Bool
-    @Binding var text: String
+    private var spatialHorizonHeader: some View {
+        SpatialFloorZeroHorizonHeaderView(
+            coordinator: state.spatialShell, chat: chat, callbacks: spatialHostCallbacks)
+    }
 
-    func body(content: Content) -> some View {
-        if enabled {
-            content.searchable(
-                text: $text,
-                placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: Text("Search")
-            )
-        } else {
-            content
-        }
+    private var spatialOmnibarInset: some View {
+        SpatialFloorZeroOmnibarInsetView(
+            coordinator: state.spatialShell, chat: chat, isRootPathEmpty: path.isEmpty,
+            selectionMode: selectionMode, searchQuery: $searchQuery)
+    }
+
+    private var spatialOverlayModifier: SpatialShellRootOverlayModifier {
+        SpatialShellRootOverlayModifier(
+            coordinator: state.spatialShell, chat: chat, userId: authentication.session?.userID,
+            isGuest: chat?.isGuestAccount == true || authentication.isGuest,
+            isRootPathEmpty: path.isEmpty, searchQuery: $searchQuery, callbacks: spatialHostCallbacks)
+    }
+
+    private var spatialHostCallbacks: SpatialShellHostCallbacks {
+        SpatialShellHostCallbacks(
+            onOpenPeer: { peer in
+                state.spatialShell.returnToChatsForNavigation()
+                path = [.friend(peer)]
+            },
+            onOpenSettings: { showingSettings = true },
+            onOpenCompose: { openComposeOrUpgrade() },
+            onOpenGuestAccount: { showingAccount = true },
+            onTriggerQuietSync: {
+                Task {
+                    await chat?.synchronize()
+                    await groupSession?.refresh()
+                }
+            }
+        )
     }
 }

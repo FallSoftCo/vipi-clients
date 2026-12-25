@@ -123,7 +123,7 @@ import VipiCore
                     ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
                     StudioPhrasesStore.shared.clearForAccountSwitch()
-                    MirrorLocalVault.shared.clearForAccountSwitch()
+                    state.spatialShell.resetForSignOutOrErasure()
                     ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
                     Task { await GrammarEngine.shared.closeAll() }
                 }
@@ -234,6 +234,7 @@ import VipiCore
                     ShareInboxStore.wipeAll()
                     ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
+                    state.spatialShell.resetForSignOutOrErasure(isAccountDeletion: true)
                     PushNotifications.shared.clearInboxPresentation()
                     Task { await GrammarEngine.shared.closeAll() }
                 } else if previous {

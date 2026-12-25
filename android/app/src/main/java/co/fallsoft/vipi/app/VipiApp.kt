@@ -61,7 +61,6 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletionProgress
 import co.fallsoft.vipi.auth.DeleteAccountScreen
 import co.fallsoft.vipi.backup.HistoryBackupScreen
-import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.FriendConversationScreen
 import co.fallsoft.vipi.chat.NewChatView
 import co.fallsoft.vipi.chat.ProfileSetupScreen
@@ -288,8 +287,9 @@ private fun VipiAppContent(model: VipiModel) {
             when (target.screen) {
                 Screen.WELCOME -> MamboOnboarding(model)
                 Screen.HOME ->
-                    ChatsInbox(
+                    SpatialShellRoot(
                         model = model,
+                        coordinator = model.spatialShell,
                         listState = inboxScroll,
                         waterClock = waterClock,
                         searchQuery = inboxSearchQuery,
