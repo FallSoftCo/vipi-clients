@@ -39,7 +39,7 @@ object HorizonPlaceScenePackCodec {
     const val RESOURCE_PATH: String = "/horizon/place-scenes-v1.json.gz"
     const val MAX_PACK_GZIP_BYTES: Int = 1_048_576
     const val PACK_V1_SHA256: String =
-        "4f8143e7711f07101607fd91def115908bfdc11dc9455b874ed7c6059b65b35c"
+        "65f931a7a92b8df3bbe3ba3d6d861217f9ec619e7a84eb059ada30714529997b"
 
     val PLACE_SCENES_V1: HorizonPlaceScenePack by lazy {
         val gz =

@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10914.6,
-    "canonical_json_sha256": "4f8143e7711f07101607fd91def115908bfdc11dc9455b874ed7c6059b65b35c",
-    "gzip_bytes": 338352,
+    "avg_bytes_per_scene_gz": 10838.0,
+    "canonical_json_sha256": "65f931a7a92b8df3bbe3ba3d6d861217f9ec619e7a84eb059ada30714529997b",
+    "gzip_bytes": 346815,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2122668,
-    "scene_count": 31
+    "raw_json_bytes": 2168352,
+    "scene_count": 32
   },
   "scenes": [
     {
@@ -483,6 +483,21 @@
       },
       "name": "Denver",
       "total_primitives": 546
+    },
+    {
+      "id": "us/denver/boulder",
+      "layer_counts": {
+        "far_horizon": 12,
+        "ground_surface": 98,
+        "lit_night": 64,
+        "mid_architecture": 253,
+        "mid_landmark": 40,
+        "mid_water": 0,
+        "near_street": 64,
+        "sky_haze": 6
+      },
+      "name": "Boulder",
+      "total_primitives": 537
     }
   ]
 }
