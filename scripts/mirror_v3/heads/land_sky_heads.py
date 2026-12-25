@@ -123,20 +123,27 @@ def add_land_sky_head_layers(
             muzzle.append(Prim(d=f"{move(knee_x - 8.6, 128.4 + gap * 0.45)} {line(knee_x - 4.6, 127.4 + gap * 0.60)} {line(knee_x - 4.5, 146 + gap * 0.35)} {cubic(knee_x - 8.2, 138 + gap * 0.45, knee_x - 9.0, 130.5 + gap * 0.45, knee_x - 8.6, 128.4 + gap * 0.45)} Z", fill="#251722"))
 
     elif sid == "kingfisher":
-        # Compact head + shaggy swept-back cobalt crest + EXTRA-LONG razor-straight dagger fishing bill!
+        # Compact head + shaggy swept-back cobalt crest + symmetrical FRONT dagger & long split diving bill!
+        crest_hi = "#4BA1AF"
         if is_f or is_b:
-            back.append(Prim(d=f"{move(cx - 18, 70)} {quad(cx - 10, 44, cx, 58)} {quad(cx + 10, 40, cx + 18, 60)} {quad(cx + 24, 52, cx + 22, 72)} Z", fill="#2A6572"))
+            back.append(Prim(d=f"{move(cx - 18, 70)} {quad(cx - 10, 44, cx, 58)} {quad(cx + 10, 40, cx + 18, 60)} {quad(cx + 24, 52, cx + 22, 72)} Z", grad=lin_grad(cx - 18, 42, cx + 22, 72, crest_hi, "#2A6572", "#1D4650")))
         else:
-            back.append(Prim(d=f"{move(cx - 38, 68)} {quad(cx - 26, 44, cx - 10, 54)} {quad(cx + 2, 42, cx + 14, 64)} {line(cx - 30, 76)} Z", fill="#2A6572"))
+            back.append(Prim(d=f"{move(cx - 38, 68)} {quad(cx - 26, 44, cx - 10, 54)} {quad(cx + 2, 42, cx + 14, 64)} {line(cx - 30, 76)} Z", grad=lin_grad(cx - 36, 42, cx + 12, 74, crest_hi, "#2A6572", "#1D4650")))
         head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 32, 66, cx + 40, 96, cx + 38, 124)} {cubic(cx + 34, 144, cx + 20, 154, cx, 154)} {cubic(cx - 20, 154, cx - 34, 144, cx - 38, 124)} {cubic(cx - 40, 96, cx - 32, 66, cx, 66)} Z", grad=_head_grad(s, cx - 38, 66, cx + 38, 154)))
+        mark.append(Prim(d=ellipse_d(cx - 8, 82, 16.0, 6.8), fill=crest_hi, opacity=0.32))
+        if is_b:
+            for ox, oy in ((-14, 92), (12, 90), (-4, 108), (16, 114), (-16, 122)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, 3.8, 2.4), fill="#7BC8D2", opacity=0.45))
+            mark.append(Prim(d=f"{move(cx - 24, 146)} {quad(cx, 156, cx + 24, 146)} {line(cx + 20, 153)} {quad(cx, 159, cx - 20, 153)} Z", fill="#F6EFE2", opacity=0.82))
         if is_f:
             mark.append(Prim(d=ellipse_d(cx, 144, 24, 14), fill="#F6EFE2"))
             mark.append(Prim(d=ellipse_d(cx - 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
             mark.append(Prim(d=ellipse_d(cx + 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
             eyes.extend(_eye(cx - 16, 108, 6.0))
             eyes.extend(_eye(cx + 16, 108, 6.0))
-            muzzle.append(Prim(d=f"{move(cx - 8, 118)} {line(cx + 34, 124)} {line(cx - 8, 130)} Z", fill="#2A3244"))
-            muzzle.append(Prim(d=f"{move(cx - 4, 121)} {line(cx + 26, 123.5)}", stroke="#8EA2BA", sw=1.4, opacity=0.76))
+            # Symmetrical front-facing tapered diamond diving dagger beak (slate top + dark bottom)!
+            muzzle.append(Prim(d=f"{move(cx - 10, 121)} {line(cx, 114)} {line(cx + 10, 121)} {line(cx, 124)} Z", fill="#4D5C7A"))
+            muzzle.append(Prim(d=f"{move(cx - 10, 121)} {line(cx, 124)} {line(cx + 10, 121)} {line(cx, 138)} Z", fill="#242C3D"))
         elif is_3q or is_p:
             if is_3q:
                 mark.append(Prim(d=ellipse_d(cx + 14, 144, 22, 13), fill="#F6EFE2"))

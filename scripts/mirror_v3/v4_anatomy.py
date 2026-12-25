@@ -206,6 +206,15 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 48, hy + 4, cx - 56, hy + 28, cx - 48, hy + 44)} {cubic(cx - 42, hy + 30, cx - 34, hy + 14, cx - 18, hy + 6)} Z", grad=lin_grad(cx - 54, hy - 4, cx - 18, hy + 44, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.20))),
             Prim(d=ellipse_d(cx - 49, hy + 43, 6.2, 9.5), grad=rad_grad(cx - 51, hy + 40, 10.0, (0.0, shift_hex(s.fur_primary, 0.12), 0.96), (1.0, shift_hex(s.fur_primary, -0.26), 0.98))),
         ]
+    if sid == "kingfisher":
+        # Neat tapered kingfisher cobalt-and-rust tail wedge!
+        return [
+            Prim(
+                d=f"{move(cx - 18, hy - 6)} {line(cx - 58, hy + 4)} {line(cx - 50, hy + 16)} {line(cx - 18, hy + 6)} Z",
+                grad=lin_grad(cx - 58, hy + 4, cx - 18, hy + 6, "#4BA1AF", "#2A6572", "#1D4650"),
+            ),
+            Prim(d=f"{move(cx - 24, hy + 2)} {line(cx - 50, hy + 11)} {line(cx - 48, hy + 15)} {line(cx - 20, hy + 6)} Z", fill="#D67C46", opacity=0.82),
+        ]
     if sid == "flamingo":
         return [
             Prim(
