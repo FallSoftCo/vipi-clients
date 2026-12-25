@@ -6,6 +6,7 @@ import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.AnnualOfferQuote
 import co.fallsoft.vipi.immersion.BrowserImmersionMode
 import co.fallsoft.vipi.immersion.BrowserPageQuotaGate
@@ -64,8 +65,13 @@ import java.nio.file.Files
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -175,8 +181,37 @@ class Phase0ImmersionQuotaUnitTest {
         override fun close() = Unit
     }
 
+    /** Thread-serialized VaultStore wrapper matching real SQLite `MessageVault` lock semantics. */
+    private class ConcurrentTestVaultStore(private val delegate: TestVaultStore) : VaultStore {
+        private val txMutex = Any()
+
+        override val account: UUID
+            get() = delegate.account
+
+        override fun <T> transaction(block: () -> T): T =
+            synchronized(txMutex) { delegate.transaction(block) }
+
+        override fun <T> readTransaction(block: () -> T): T =
+            synchronized(txMutex) { delegate.readTransaction(block) }
+
+        override fun get(kind: String, id: String): ByteArray? = delegate.get(kind, id)
+
+        override fun put(kind: String, id: String, value: ByteArray) = delegate.put(kind, id, value)
+
+        override fun remove(kind: String, id: String) = delegate.remove(kind, id)
+
+        override fun ids(kind: String): List<String> = delegate.ids(kind)
+
+        override fun pageIDs(
+            kind: String,
+            prefix: String,
+            before: String?,
+            limit: Int,
+        ): List<String> = delegate.pageIDs(kind, prefix, before, limit)
+    }
+
     private fun newController(
-        vault: TestVaultStore = TestVaultStore(accountId),
+        vault: VaultStore = TestVaultStore(accountId),
         transport: FakeTransport = FakeTransport(),
         gateway: FakeBillingGateway = FakeBillingGateway(),
         deviceNow: () -> Long,
@@ -1300,4 +1335,593 @@ class Phase0ImmersionQuotaUnitTest {
             controller.close()
         }
     }
+
+    @Test
+    fun rtdnRace409PurchaseSyncConflictReconcilesWithoutRevokingPayingUser() = runBlocking {
+        val nowMs = baseTimeMs + 2_000_000L
+        val vault = TestVaultStore(accountId)
+        val transport = FakeTransport()
+        val gateway = FakeBillingGateway()
+        val (controller, _) =
+            newController(
+                vault = vault,
+                transport = transport,
+                gateway = gateway,
+                deviceNow = { nowMs },
+            )
+        seedFilledEntries(controller, count = 100, startAtMs = baseTimeMs)
+        try {
+            // Simulate concurrent Google RTDN webhook winning DB commit 50ms ahead of POST
+            // /v1/purchases/google -> backend raises 409 purchase_sync_conflict; GET
+            // /v1/entitlements returns the active immersion_unlimited snapshot.
+            transport.onRequest = { method, path, _ ->
+                if (method == "POST" && path == "/v1/purchases/google") {
+                    throw ServiceFailure(409, "purchase_sync_conflict")
+                }
+                JSONObject()
+                    .put("app_account_token", accountId.toString())
+                    .put("billing_account_id", billingAccountHex)
+                    .put("server_time", Instant.ofEpochMilli(nowMs + 1_000L).toString())
+                    .put("tier", "immersion_unlimited")
+                    .put(
+                        "immersion_unlimited",
+                        JSONObject()
+                            .put("active", true)
+                            .put("access_source", "store")
+                            .put(
+                                "expires_at",
+                                Instant.ofEpochMilli(nowMs + 365L * 86_400_000L).toString(),
+                            )
+                            .put(
+                                "outage_grace_until",
+                                Instant.ofEpochMilli(nowMs + ImmersionQuotaPolicy.OUTAGE_GRACE_MS)
+                                    .toString(),
+                            ),
+                    )
+                    .put("purchases_ready", JSONObject().put("google", false))
+                    .put("immersion_purchases_ready", JSONObject().put("google", true))
+            }
+
+            controller.handlePlayPurchasesUpdate(
+                status = PlayBillingLaunchResult.LAUNCHED,
+                records =
+                    listOf(
+                        PlayPurchaseRecord(
+                            purchaseToken = "tok-rtdn-race",
+                            productIds = listOf("vipi.immersion.annual"),
+                            obfuscatedAccountId = billingAccountHex,
+                            purchased = true,
+                            pending = false,
+                            acknowledged = false,
+                            purchaseTimeMs = nowMs,
+                        )
+                    ),
+            )
+            assertTrue(controller.hasUnlimitedImmersion)
+            assertEquals(
+                SubscriptionEntitlementTier.IMMERSION_UNLIMITED,
+                controller.entitlementTier,
+            )
+            assertFalse(controller.snapshotEntitlementCacheForTest().explicitlyRevoked)
+            assertTrue(controller.snapshotEntitlementCacheForTest().purchasesReadyGoogle)
+            assertNull(controller.checkoutStatusRes)
+        } finally {
+            controller.close()
+        }
+    }
+
+    @Test
+    fun suspendedCrossAccountAndUnboundPlayPurchasesNeverSpoofOfflineOrClobberValidEntitlement() =
+        runBlocking {
+            val nowMs = baseTimeMs + 3_000_000L
+            val otherBillingHex = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            val vault = TestVaultStore(accountId)
+            val transport = FakeTransport()
+            val gateway = FakeBillingGateway()
+            val (controller, _) =
+                newController(
+                    vault = vault,
+                    transport = transport,
+                    gateway = gateway,
+                    deviceNow = { nowMs },
+                )
+            try {
+                // Offline / 503 backend throughout spoofing probes
+                transport.onRequest = { _, _, _ ->
+                    throw ServiceFailure(503, "purchase_verification_unavailable")
+                }
+
+                // 1. Account B without synced expectedBillingId (null) attempting offline Restore
+                // of Account A's Play subscription MUST NOT fabricate offline JWS or unlock!
+                controller.seedStateForTest(
+                    state = QuotaPersistentState(),
+                    cache = CachedEntitlementState(billingAccountId = null),
+                    backendReachable = false,
+                )
+                gateway.ownedSubscriptions =
+                    listOf(
+                        PlayPurchaseRecord(
+                            purchaseToken = "tok-account-a-stolen",
+                            productIds = listOf("vipi.immersion.annual"),
+                            obfuscatedAccountId = otherBillingHex,
+                            purchased = true,
+                            pending = false,
+                            acknowledged = true,
+                            purchaseTimeMs = nowMs - 10_000L,
+                        )
+                    )
+                assertFalse(controller.restorePurchases())
+                assertFalse(controller.hasUnlimitedImmersion)
+                assertNull(controller.snapshotEntitlementCacheForTest().offlineSignedJws)
+
+                // 2. Suspended (SUBSCRIPTION_STATE_ON_HOLD) Play subscription MUST NEVER unlock!
+                controller.seedStateForTest(
+                    state = QuotaPersistentState(),
+                    cache = CachedEntitlementState(billingAccountId = billingAccountHex),
+                    backendReachable = false,
+                )
+                controller.handlePlayPurchasesUpdate(
+                    status = PlayBillingLaunchResult.LAUNCHED,
+                    records =
+                        listOf(
+                            PlayPurchaseRecord(
+                                purchaseToken = "tok-suspended-hold",
+                                productIds = listOf("vipi.immersion.annual"),
+                                obfuscatedAccountId = billingAccountHex,
+                                purchased = true,
+                                pending = false,
+                                acknowledged = false,
+                                purchaseTimeMs = nowMs,
+                                suspended = true,
+                            )
+                        ),
+                )
+                assertFalse(controller.hasUnlimitedImmersion)
+                assertNull(controller.snapshotEntitlementCacheForTest().offlineSignedJws)
+
+                // 3. Fresh unacknowledged bound purchase caps optimistic offline JWS strictly to
+                // 72h OUTAGE_GRACE_MS (Google Play 72h acknowledgement window), NEVER 365 days!
+                controller.handlePlayPurchasesUpdate(
+                    status = PlayBillingLaunchResult.LAUNCHED,
+                    records =
+                        listOf(
+                            PlayPurchaseRecord(
+                                purchaseToken = "tok-fresh-offline",
+                                productIds = listOf("vipi.immersion.annual"),
+                                obfuscatedAccountId = billingAccountHex,
+                                purchased = true,
+                                pending = false,
+                                acknowledged = false,
+                                purchaseTimeMs = nowMs,
+                            )
+                        ),
+                )
+                assertTrue(controller.hasUnlimitedImmersion)
+                val optimisticJws =
+                    requireNotNull(controller.snapshotEntitlementCacheForTest().offlineSignedJws)
+                assertEquals(
+                    nowMs + ImmersionQuotaPolicy.OUTAGE_GRACE_MS,
+                    optimisticJws.expiresAtMs,
+                )
+
+                // 4. Multi-record Restore + ALREADY_OWNED + background onAppResumed reconciliation:
+                // Valid annual purchase + older mismatched legacy token -> valid subscription wins
+                // and is NOT clobbered by the stale secondary token!
+                controller.wipeForErasure(QuotaErasureTrigger.DEVICE_REPLACEMENT)
+                controller.seedStateForTest(
+                    state = QuotaPersistentState(),
+                    cache = CachedEntitlementState(billingAccountId = billingAccountHex),
+                )
+                gateway.ownedSubscriptions =
+                    listOf(
+                        PlayPurchaseRecord(
+                            purchaseToken = "tok-stale-other-account",
+                            productIds = listOf("vipi_base"),
+                            obfuscatedAccountId = otherBillingHex,
+                            purchased = true,
+                            pending = false,
+                            acknowledged = true,
+                            purchaseTimeMs = nowMs - 86_400_000L,
+                        ),
+                        PlayPurchaseRecord(
+                            purchaseToken = "tok-bg-unacked-valid",
+                            productIds = listOf("vipi.immersion.annual"),
+                            obfuscatedAccountId = billingAccountHex,
+                            purchased = true,
+                            pending = false,
+                            acknowledged = false,
+                            purchaseTimeMs = nowMs,
+                        ),
+                    )
+                transport.onRequest = { method, path, body ->
+                    if (method == "POST" && path == "/v1/purchases/google") {
+                        if (body?.optString("purchase_token") != "tok-bg-unacked-valid") {
+                            throw ServiceFailure(409, "purchase_account_mismatch")
+                        }
+                    }
+                    JSONObject()
+                        .put("app_account_token", accountId.toString())
+                        .put("billing_account_id", billingAccountHex)
+                        .put("server_time", Instant.ofEpochMilli(nowMs + 500L).toString())
+                        .put(
+                            "immersion_unlimited",
+                            JSONObject()
+                                .put("active", true)
+                                .put("access_source", "store")
+                                .put(
+                                    "expires_at",
+                                    Instant.ofEpochMilli(nowMs + 365L * 86_400_000L).toString(),
+                                ),
+                        )
+                }
+                controller.onAppResumed()
+                assertTrue(controller.hasUnlimitedImmersion)
+                assertEquals(
+                    SubscriptionEntitlementTier.IMMERSION_UNLIMITED,
+                    controller.entitlementTier,
+                )
+                assertTrue(
+                    transport.requests.any {
+                        it.first == "POST" &&
+                            it.second == "/v1/purchases/google" &&
+                            it.third?.optString("purchase_token") == "tok-bg-unacked-valid"
+                    }
+                )
+            } finally {
+                controller.close()
+            }
+        }
+
+    @Test
+    fun parallelSlot100CoroutineRaceAdmitsExactlyOneWithoutVaultPoisoningOrBrowserDomLeak() =
+        runBlocking {
+            val nowMs = baseTimeMs + 4_000_000L
+            val vault = ConcurrentTestVaultStore(TestVaultStore(accountId))
+            val (controller, _) = newController(vault = vault, deviceNow = { nowMs })
+            seedFilledEntries(controller, count = 99, startAtMs = baseTimeMs)
+
+            // 1. Photo OCR finding NoTextFound at 99/100 MUST release its reservation cleanly!
+            val noTextPhoto =
+                PhotoTextOverlayController(
+                    attachmentId = "empty-photo-99",
+                    targetLanguage = "es",
+                    knownLanguage = "en",
+                    quota = controller,
+                )
+            noTextPhoto.toggle()
+            noTextPhoto.runAnalysis(800f, 1200f) { PhotoTextRecognitionOutcome.NoTextFound }
+            assertEquals(PhotoTextOverlayPhase.NoTextFound, noTextPhoto.phase)
+            assertEquals(99, controller.snapshotStateForTest().ringState.entries.size)
+
+            // 2. Barrier-synchronized 10-way parallel race on the single remaining 100th slot
+            // across default NEW_WORD (Shallow) chat, FULL_MESSAGES (Deep) chat, and Browser!
+            val startGate = CompletableDeferred<Unit>()
+            val slowTranslator =
+                object : LanguageTranslation {
+                    override suspend fun translate(
+                        text: String,
+                        source: String,
+                        target: String,
+                    ): String {
+                        delay(25L)
+                        return "[$target] $text"
+                    }
+
+                    override suspend fun isReady(source: String, target: String): Boolean = true
+
+                    override suspend fun prepare(
+                        source: String,
+                        target: String,
+                        cellularAllowed: Boolean,
+                    ) = Unit
+
+                    override fun close() = Unit
+                }
+            val translationStore = FullMessageTranslationStore(vault)
+            val shallowOwner =
+                ConversationTranslation(
+                    context = null,
+                    source = "en",
+                    target = "es",
+                    store = translationStore,
+                    translator = slowTranslator,
+                    language = FakeLanguageId("en"),
+                    reading = { _, _ -> FullMessageReading.notNeeded() },
+                    mode = ImmersionMode.NEW_WORD,
+                    romanizedNormalizer = null,
+                    mainDispatcher = Dispatchers.Unconfined,
+                    quota = controller,
+                )
+            val deepOwner =
+                ConversationTranslation(
+                    context = null,
+                    source = "en",
+                    target = "fr",
+                    store = translationStore,
+                    translator = slowTranslator,
+                    language = FakeLanguageId("en"),
+                    reading = { _, _ -> FullMessageReading.notNeeded() },
+                    mode = ImmersionMode.FULL_MESSAGES,
+                    romanizedNormalizer = null,
+                    mainDispatcher = Dispatchers.Unconfined,
+                    quota = controller,
+                )
+            try {
+                val shallowIds = (1..6).map { "race-shallow-$it" }
+                val deepIds = (1..4).map { "race-deep-$it" }
+                val outcomes = coroutineScope {
+                    val jobs =
+                        shallowIds.map { id ->
+                            async(Dispatchers.Default) {
+                                startGate.await()
+                                try {
+                                    shallowOwner.resolve(id, "Hello world $id")
+                                    id to true
+                                } catch (_: QuotaPausedTaskException) {
+                                    id to false
+                                }
+                            }
+                        } +
+                            deepIds.map { id ->
+                                async(Dispatchers.Default) {
+                                    startGate.await()
+                                    try {
+                                        deepOwner.resolve(id, "Bonjour monde $id")
+                                        id to true
+                                    } catch (_: QuotaPausedTaskException) {
+                                        id to false
+                                    }
+                                }
+                            }
+                    startGate.complete(Unit)
+                    jobs.awaitAll()
+                }
+
+                val admitted = outcomes.filter { it.second }.map { it.first }
+                val paused = outcomes.filterNot { it.second }.map { it.first }
+                assertEquals("Strictly 1 item may claim slot #100", 1, admitted.size)
+                assertEquals(9, paused.size)
+                assertEquals(100, controller.snapshotStateForTest().ringState.entries.size)
+
+                // Verify ZERO paused NEW_WORD items leaked into VaultStore or bypass on re-resolve!
+                for (pausedId in paused.filter { it.startsWith("race-shallow-") }) {
+                    assertFalse(
+                        "Paused item $pausedId must not write KIND_MSG_INDEX to vault",
+                        translationStore.hasAnyImmersionRecord(pausedId),
+                    )
+                    try {
+                        shallowOwner.resolve(pausedId, "Hello world $pausedId")
+                        fail(
+                            "Re-resolving paused $pausedId must remain paused, not RERENDER_EXISTING"
+                        )
+                    } catch (_: QuotaPausedTaskException) {
+                        // Expected
+                    }
+                }
+
+                // Verify BrowserPageQuotaGate blocks DOM & Reader commit injection at 100/100!
+                val browserGate = BrowserPageQuotaGate(controller)
+                assertFalse(
+                    browserGate.commitTranslatedPage(
+                        "https://example.com/101",
+                        anyTranslated = true,
+                    )
+                )
+            } finally {
+                shallowOwner.close()
+                deepOwner.close()
+                controller.close()
+            }
+        }
+
+    @Test
+    fun outgoingShallowSeedPersistsMarkerPast24hAndUntranslatedEmojiNeverBurnsQuota() =
+        runBlocking {
+            var nowMs = baseTimeMs + 5_000_000L
+            val vault = TestVaultStore(accountId)
+            val (controller, _) = newController(vault = vault, deviceNow = { nowMs })
+            val store = FullMessageTranslationStore(vault)
+            val shallowOwner =
+                ConversationTranslation(
+                    context = null,
+                    source = "en",
+                    target = "es",
+                    store = store,
+                    translator = FakeTranslator(ready = true),
+                    language = FakeLanguageId("en"),
+                    reading = { _, _ -> FullMessageReading.notNeeded() },
+                    mode = ImmersionMode.NEW_WORD,
+                    romanizedNormalizer = null,
+                    mainDispatcher = Dispatchers.Unconfined,
+                    quota = controller,
+                )
+            try {
+                // 1. Emoji-only / numeric messages with 0 translated characters charge 0 slots!
+                shallowOwner.resolve("emoji-only-1", "👍🎉")
+                shallowOwner.resolve("digits-only-1", "2026")
+                assertEquals(0, controller.snapshotStateForTest().ringState.entries.size)
+
+                // 2. Outgoing LiveComposerLens NEW_WORD seed charges +1 at T0 and writes marker
+                shallowOwner.seedPreparedTranslation(
+                    "out-shallow-1",
+                    "See you tomorrow",
+                    FullMessageTranslation(
+                        original = "See you tomorrow",
+                        practiceText = "See you mañana",
+                        meaningText = "See you tomorrow",
+                        inputLanguage = "en",
+                        practiceLanguage = "es",
+                        meaningLanguage = "en",
+                        mode = ImmersionMode.NEW_WORD,
+                    ),
+                )
+                withTimeout(2_000L) {
+                    while (!store.hasAnyImmersionRecord("out-shallow-1")) delay(10L)
+                }
+                assertEquals(1, controller.snapshotStateForTest().ringState.entries.size)
+
+                // Advance +25h (past 24h rolling window eviction!) and toggle Shallow -> Deep:
+                // must charge 0 additional slots!
+                nowMs += 25L * 3_600_000L
+                val deepOwner =
+                    ConversationTranslation(
+                        context = null,
+                        source = "en",
+                        target = "es",
+                        store = store,
+                        translator = FakeTranslator(ready = true),
+                        language = FakeLanguageId("en"),
+                        reading = { _, _ -> FullMessageReading.notNeeded() },
+                        mode = ImmersionMode.FULL_MESSAGES,
+                        romanizedNormalizer = null,
+                        mainDispatcher = Dispatchers.Unconfined,
+                        quota = controller,
+                    )
+                try {
+                    deepOwner.resolve("out-shallow-1", "See you tomorrow")
+                    assertEquals(0, controller.snapshotStateForTest().ringState.entries.size)
+                } finally {
+                    deepOwner.close()
+                }
+            } finally {
+                shallowOwner.close()
+                controller.close()
+            }
+        }
+
+    @Test
+    fun entitlementParserHardeningEpochAntiResurrectionOfflineRollbackAndUnderscoreUrls() =
+        runBlocking {
+            var nowMs = baseTimeMs + 6_000_000L
+            // 1. ImmersionEntitlementParser hardening against free/cardless_trial leaks & blank IDs
+            val nonPaidUnlimited =
+                ImmersionEntitlementParser.parse(
+                    JSONObject()
+                        .put("app_account_token", accountId.toString())
+                        .put(
+                            "immersion_unlimited",
+                            JSONObject().put("active", true).put("access_source", "free"),
+                        ),
+                    expectedAccountId = accountId,
+                )
+            assertEquals(SubscriptionEntitlementTier.FREE, nonPaidUnlimited.tier)
+
+            val inactiveUnlimitedWithRootBase =
+                ImmersionEntitlementParser.parse(
+                    JSONObject()
+                        .put("app_account_token", accountId.toString())
+                        .put("tier", "base")
+                        .put("immersion_unlimited", JSONObject().put("active", false))
+                        .put(
+                            "base",
+                            JSONObject().put("active", true).put("access_source", "free"),
+                        ),
+                    expectedAccountId = accountId,
+                )
+            assertEquals(SubscriptionEntitlementTier.FREE, inactiveUnlimitedWithRootBase.tier)
+
+            for (badPayload in
+                listOf(
+                    JSONObject().put("app_account_token", "   "),
+                    JSONObject().put("billing_account_id", "not-64-hex"),
+                    JSONObject()
+                        .put(
+                            "billing_account_id",
+                            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                        ),
+                )) {
+                try {
+                    ImmersionEntitlementParser.parse(
+                        badPayload,
+                        expectedAccountId = accountId,
+                        expectedBillingAccountId = billingAccountHex,
+                    )
+                    fail("Expected malformed/mismatched account field to fail closed")
+                } catch (_: IllegalArgumentException) {
+                    // Expected fail-closed
+                }
+            }
+
+            // 2. Underscore hostname browserPageItemId collision prevention + zero URL leak
+            val idSubA =
+                ImmersionQuotaController.browserPageItemId(
+                    "https://SUB_A.example.com:443/p?x=1#top"
+                )
+            val idSubASame =
+                ImmersionQuotaController.browserPageItemId("https://sub_a.example.com/p?x=1#end")
+            val idSubB =
+                ImmersionQuotaController.browserPageItemId("https://sub_b.example.com/p?x=1#top")
+            assertEquals(idSubA, idSubASame)
+            assertNotEquals(idSubA, idSubB)
+            assertFalse(idSubA.contains("example"))
+
+            // 3. Session epoch prevents in-flight refreshEntitlements() from resurrecting wiped
+            // state after sign-out!
+            val vault = TestVaultStore(accountId)
+            val transport = FakeTransport()
+            val (controller, _) =
+                newController(vault = vault, transport = transport, deviceNow = { nowMs })
+            try {
+                val requestEntered = CompletableDeferred<Unit>()
+                val releaseResponse = CompletableDeferred<Unit>()
+                val bgClient =
+                    ImmersionBillingClient(
+                        api =
+                            object : ChatTransport {
+                                override suspend fun request(
+                                    method: String,
+                                    path: String,
+                                    body: JSONObject?,
+                                    device: DeviceCredential?,
+                                    query: Map<String, String>,
+                                ): JSONObject {
+                                    requestEntered.complete(Unit)
+                                    releaseResponse.await()
+                                    return JSONObject()
+                                        .put("app_account_token", accountId.toString())
+                                        .put(
+                                            "immersion_unlimited",
+                                            JSONObject()
+                                                .put("active", true)
+                                                .put("access_source", "store"),
+                                        )
+                                }
+                            },
+                        accountId = accountId,
+                        gateway = FakeBillingGateway(),
+                    )
+                controller.attachSession(vault, accountId, transport, false, bgClient)
+                val inflight = launch(Dispatchers.Default) { controller.refreshEntitlements() }
+                requestEntered.await()
+                controller.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
+                releaseResponse.complete(Unit)
+                inflight.join()
+                assertFalse(controller.hasUnlimitedImmersion)
+                assertTrue(ImmersionQuotaStore.verifyZeroResidualQuotaRecords(vault))
+
+                // 4. Cold-offline backward clock jump (lastObservedServerMs == 0L) clamps new
+                // entries to high-water so 1971 <-> 2026 clock ping-pong cannot evict active slots!
+                val freshOfflineClient =
+                    ImmersionBillingClient(transport, accountId, FakeBillingGateway())
+                controller.attachSession(vault, accountId, transport, false, freshOfflineClient)
+                controller.commitCountableImmersion(
+                    "offline-t0-item",
+                    ImmersionInteractionEvent.NEW_CHAT_MESSAGE_IMMERSION,
+                )
+                val t0 = nowMs
+                nowMs = 31_536_000_000L // 1971 rollback while offline
+                val rolledDecision =
+                    controller.commitCountableImmersion(
+                        "offline-rolled-item",
+                        ImmersionInteractionEvent.NEW_CHAT_MESSAGE_IMMERSION,
+                    )
+                assertTrue(rolledDecision.rollbackClamped)
+                assertEquals(t0, rolledDecision.effectiveNowMs)
+                nowMs = t0 + 1_000L
+                assertTrue(controller.isItemCountedInWindow("offline-t0-item"))
+                assertTrue(controller.isItemCountedInWindow("offline-rolled-item"))
+            } finally {
+                controller.close()
+            }
+        }
 }

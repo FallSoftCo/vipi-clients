@@ -22,6 +22,7 @@ internal suspend fun ConversationTranslation.resolveIncrementalMessage(
     planKey: String,
     resident: FullMessageTranslation?,
     inputOverride: String?,
+    onBeforePersist: ((FullMessageTranslation) -> Boolean)? = null,
 ): FullMessageTranslation {
     val marker =
         store?.let { withContext(Dispatchers.IO) { it.plan(planKey) } }
@@ -93,6 +94,10 @@ internal suspend fun ConversationTranslation.resolveIncrementalMessage(
                 currentCoroutineContext().ensureActive()
                 if (synchronized(lock) { closed }) {
                     throw CancellationException("Translation owner closed")
+                }
+                if (onBeforePersist != null && !onBeforePersist(result.first)) {
+                    uiState.flushOnMain()
+                    throw QuotaPausedTaskException()
                 }
                 withContext(Dispatchers.IO) {
                     if (store != null) {

@@ -1,12 +1,17 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.ContextWrapper
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.auth.AccountDeletion
@@ -244,25 +249,74 @@ class Phase0ImmersionQuotaDeviceTest {
                 controller.openCheckoutSheetManually()
 
                 var dismissed = false
+                var pausedChipTapped = false
                 composeRule.setContent {
                     MaterialTheme {
-                        ImmersionCheckoutSheet(
-                            controller = controller,
-                            onDismiss = {
-                                dismissed = true
-                                controller.dismissCheckoutSheet()
-                            },
-                        )
+                        Column {
+                            QuotaPausedBubbleChip(
+                                itemId = "chip-a11y-101",
+                                onClick = { pausedChipTapped = true },
+                            )
+                            ImmersionCheckoutSheet(
+                                controller = controller,
+                                onDismiss = {
+                                    dismissed = true
+                                    controller.dismissCheckoutSheet()
+                                },
+                            )
+                        }
                     }
                 }
 
+                composeRule
+                    .onNodeWithTag("quota-paused-chip-chip-a11y-101")
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
                 composeRule.onNodeWithTag("quota-checkout-sheet").assertIsDisplayed()
                 composeRule.onNodeWithTag("quota-checkout-annual-price").assertIsDisplayed()
                 composeRule.onNodeWithTag("quota-checkout-purchase-cta").assertIsDisplayed()
-                composeRule.onNodeWithTag("quota-checkout-restore").assertIsDisplayed()
-                composeRule.onNodeWithTag("quota-checkout-terms").assertIsDisplayed()
-                composeRule.onNodeWithTag("quota-checkout-privacy").assertIsDisplayed()
-                composeRule.onNodeWithTag("quota-checkout-not-now").assertIsDisplayed()
+                composeRule
+                    .onNodeWithTag("quota-checkout-restore")
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
+                composeRule
+                    .onNodeWithTag("quota-checkout-terms")
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
+                composeRule
+                    .onNodeWithTag("quota-checkout-privacy")
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
+                composeRule
+                    .onNodeWithTag("quota-checkout-not-now")
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
+                // Deferred Google Play PENDING status must NEVER lock out "Not now" dismissal
+                runBlocking {
+                    controller.handlePlayPurchasesUpdate(
+                        status = PlayBillingLaunchResult.LAUNCHED,
+                        records =
+                            listOf(
+                                PlayPurchaseRecord(
+                                    purchaseToken = "tok-pending-family-link",
+                                    productIds = listOf("vipi.immersion.annual"),
+                                    obfuscatedAccountId = null,
+                                    purchased = false,
+                                    pending = true,
+                                    acknowledged = false,
+                                    purchaseTimeMs = nowMs,
+                                )
+                            ),
+                    )
+                }
+                composeRule.waitForIdle()
+                assertFalse(controller.hasUnlimitedImmersion)
+                assertTrue(controller.checkoutPurchasePending)
+                composeRule.onNodeWithTag("quota-checkout-not-now").assertIsEnabled()
                 // Strictly ZERO visible X/100 meter anywhere in checkout UI
                 composeRule.onNodeWithText("/100", substring = true).assertDoesNotExist()
 
@@ -270,6 +324,7 @@ class Phase0ImmersionQuotaDeviceTest {
                 composeRule.waitForIdle()
                 assertTrue(dismissed)
                 assertFalse(controller.checkoutSheetVisible)
+                assertFalse(pausedChipTapped)
             }
         } finally {
             controller.close()

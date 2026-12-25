@@ -52,10 +52,12 @@ internal data class PlayPurchaseRecord(
     val pending: Boolean,
     val acknowledged: Boolean,
     val purchaseTimeMs: Long,
+    val suspended: Boolean = false,
 )
 
 internal enum class PlayBillingLaunchResult {
     LAUNCHED,
+    ALREADY_OWNED,
     USER_CANCELED,
     UNAVAILABLE,
     ERROR,
@@ -95,6 +97,28 @@ internal object ImmersionPlayProducts {
     val RESTORABLE_PRODUCT_IDS: Set<String> =
         ImmersionQuotaPolicy.ALLOWED_UNLIMITED_PRODUCT_IDS +
             setOf(GOOGLE_ANNUAL_ALIAS_PRODUCT_ID, "vipi_base", "vipi_bot_mini")
+
+    fun sortEligiblePurchases(records: List<PlayPurchaseRecord>): List<PlayPurchaseRecord> =
+        records
+            .filter { it.purchased && !it.pending && !it.suspended }
+            .sortedWith(
+                compareByDescending<PlayPurchaseRecord> { rec ->
+                        rec.productIds.any { it in CHECKOUT_PRODUCT_IDS }
+                    }
+                    .thenByDescending { it.purchaseTimeMs }
+            )
+
+    fun filterUnacknowledgedForAccount(
+        owned: List<PlayPurchaseRecord>,
+        expectedBillingId: String,
+    ): List<PlayPurchaseRecord> = owned.filter { rec ->
+        rec.purchased &&
+            !rec.pending &&
+            !rec.suspended &&
+            !rec.acknowledged &&
+            rec.obfuscatedAccountId?.trim()?.lowercase(Locale.ROOT) == expectedBillingId &&
+            rec.productIds.any { it in RESTORABLE_PRODUCT_IDS }
+    }
 
     fun formatSubordinateMonthlyEquiv(
         priceAmountMicros: Long,
@@ -172,10 +196,13 @@ internal class RealPlayBillingGateway(
                 val status =
                     when (result.responseCode) {
                         BillingClient.BillingResponseCode.OK -> PlayBillingLaunchResult.LAUNCHED
+                        BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED ->
+                            PlayBillingLaunchResult.ALREADY_OWNED
                         BillingClient.BillingResponseCode.USER_CANCELED ->
                             PlayBillingLaunchResult.USER_CANCELED
                         BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
                         BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+                        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
                         BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED ->
                             PlayBillingLaunchResult.UNAVAILABLE
                         else -> PlayBillingLaunchResult.ERROR
@@ -231,7 +258,13 @@ internal class RealPlayBillingGateway(
         if (closed) return null
         return try {
             ensureConnected()
-            val details = queryAnnualProductDetails()
+            val details =
+                try {
+                    queryAnnualProductDetails()
+                } catch (_: PlayServiceDisconnectedException) {
+                    ensureConnected()
+                    queryAnnualProductDetails()
+                }
             if (closed) null
             else ImmersionPlayProducts.selectAnnualOfferQuote(details, monoClockMs())
         } catch (cancel: CancellationException) {
@@ -257,12 +290,15 @@ internal class RealPlayBillingGateway(
                     QueryProductDetailsParams.newBuilder().setProductList(products).build()
                 ) { result, detailsResult ->
                     if (!cont.isActive) return@queryProductDetailsAsync
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        cont.resume(detailsResult.productDetailsList)
-                    } else {
-                        cont.resumeWithException(
-                            IOException("Product query failed: ${result.responseCode}")
-                        )
+                    when (result.responseCode) {
+                        BillingClient.BillingResponseCode.OK ->
+                            cont.resume(detailsResult.productDetailsList)
+                        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ->
+                            cont.resumeWithException(PlayServiceDisconnectedException())
+                        else ->
+                            cont.resumeWithException(
+                                IOException("Product query failed: ${result.responseCode}")
+                            )
                     }
                 }
             }
@@ -292,10 +328,13 @@ internal class RealPlayBillingGateway(
             val result = client.launchBillingFlow(activity, params)
             when (result.responseCode) {
                 BillingClient.BillingResponseCode.OK -> PlayBillingLaunchResult.LAUNCHED
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED ->
+                    PlayBillingLaunchResult.ALREADY_OWNED
                 BillingClient.BillingResponseCode.USER_CANCELED ->
                     PlayBillingLaunchResult.USER_CANCELED
                 BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
                 BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+                BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
                 BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED ->
                     PlayBillingLaunchResult.UNAVAILABLE
                 else -> PlayBillingLaunchResult.ERROR
@@ -310,7 +349,16 @@ internal class RealPlayBillingGateway(
     override suspend fun queryOwnedSubscriptions(): List<PlayPurchaseRecord> {
         if (closed) return emptyList()
         ensureConnected()
-        return withTimeout(QUERY_TIMEOUT_MS) {
+        return try {
+            queryOwnedSubscriptionsOnce()
+        } catch (_: PlayServiceDisconnectedException) {
+            ensureConnected()
+            queryOwnedSubscriptionsOnce()
+        }
+    }
+
+    private suspend fun queryOwnedSubscriptionsOnce(): List<PlayPurchaseRecord> =
+        withTimeout(QUERY_TIMEOUT_MS) {
             suspendCancellableCoroutine { cont ->
                 client.queryPurchasesAsync(
                     QueryPurchasesParams.newBuilder()
@@ -319,28 +367,34 @@ internal class RealPlayBillingGateway(
                         .build()
                 ) { result, purchases ->
                     if (!cont.isActive) return@queryPurchasesAsync
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        cont.resume(purchases.map(::toPlayPurchaseRecord))
-                    } else {
-                        cont.resumeWithException(
-                            IOException("Purchase query failed: ${result.responseCode}")
-                        )
+                    when (result.responseCode) {
+                        BillingClient.BillingResponseCode.OK ->
+                            cont.resume(purchases.map(::toPlayPurchaseRecord))
+                        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ->
+                            cont.resumeWithException(PlayServiceDisconnectedException())
+                        else ->
+                            cont.resumeWithException(
+                                IOException("Purchase query failed: ${result.responseCode}")
+                            )
                     }
                 }
             }
         }
-    }
 
     private fun toPlayPurchaseRecord(purchase: Purchase): PlayPurchaseRecord =
         PlayPurchaseRecord(
             purchaseToken = purchase.purchaseToken,
             productIds = purchase.products,
             obfuscatedAccountId = purchase.accountIdentifiers?.obfuscatedAccountId,
-            purchased = purchase.purchaseState == Purchase.PurchaseState.PURCHASED,
+            purchased =
+                purchase.purchaseState == Purchase.PurchaseState.PURCHASED && !purchase.isSuspended,
             pending = purchase.purchaseState == Purchase.PurchaseState.PENDING,
             acknowledged = purchase.isAcknowledged,
             purchaseTimeMs = purchase.purchaseTime,
+            suspended = purchase.isSuspended,
         )
+
+    private class PlayServiceDisconnectedException : IOException("Play Billing disconnected")
 
     override fun close() {
         closed = true
@@ -364,6 +418,7 @@ internal class ImmersionBillingClient(
     private val api: ChatTransport,
     private val accountId: UUID,
     internal val gateway: PlayBillingGateway,
+    private val expectedBillingAccountId: () -> String? = { null },
 ) : AutoCloseable {
     private val apiLock = Mutex()
     @Volatile private var closed = false
@@ -382,6 +437,14 @@ internal class ImmersionBillingClient(
                 path = "/v1/purchases/google",
                 body = JSONObject().put("purchase_token", clean),
             )
+        if (
+            postResult is EntitlementSyncResult.TransientUnavailable &&
+                postResult.code == "purchase_sync_conflict"
+        ) {
+            // Concurrent Google RTDN webhook or duplicate claim committed a newer verified_at for
+            // the same account; reconcile immediately from authoritative GET /v1/entitlements.
+            return fetchEntitlements()
+        }
         if (postResult !is EntitlementSyncResult.Verified) return postResult
         // Follow up with authoritative GET /v1/entitlements to capture fresh billing metadata;
         // if that secondary read transiently fails, keep the verified POST snapshot.
@@ -400,7 +463,12 @@ internal class ImmersionBillingClient(
         if (closed) return@withLock EntitlementSyncResult.TransientUnavailable("billing_closed")
         try {
             val response = api.request(method, path, body)
-            val parsed = ImmersionEntitlementParser.parse(response, expectedAccountId = accountId)
+            val parsed =
+                ImmersionEntitlementParser.parse(
+                    response,
+                    expectedAccountId = accountId,
+                    expectedBillingAccountId = expectedBillingAccountId(),
+                )
             EntitlementSyncResult.Verified(parsed)
         } catch (cancel: CancellationException) {
             throw cancel
@@ -415,7 +483,7 @@ internal class ImmersionBillingClient(
 
     private fun classifyServiceFailure(failure: ServiceFailure): EntitlementSyncResult =
         when {
-            failure.code in AUTHORITATIVE_REJECTION_CODES || failure.status in setOf(400, 409) ->
+            failure.code in AUTHORITATIVE_REJECTION_CODES || failure.status in setOf(400, 422) ->
                 EntitlementSyncResult.AuthoritativeRejected(failure.code)
             else -> EntitlementSyncResult.TransientUnavailable(failure.code)
         }

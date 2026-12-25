@@ -129,11 +129,7 @@ private fun ImmersionQuotaAppHost(model: VipiModel) {
     DisposableEffect(lifecycle, quota) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                scope.launch {
-                    quota.retryPendingPurchaseIfPresent()
-                    quota.refreshEntitlements()
-                    if (quota.prefetchedOffer == null) quota.prefetchOffer()
-                }
+                scope.launch { quota.onAppResumed() }
             }
         }
         lifecycle.addObserver(observer)

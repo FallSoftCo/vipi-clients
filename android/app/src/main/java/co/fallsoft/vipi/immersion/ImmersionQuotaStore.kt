@@ -11,6 +11,8 @@ import co.fallsoft.vipi.quota.QuotaErasureTrigger
 import co.fallsoft.vipi.quota.QuotaPersistentState
 import co.fallsoft.vipi.quota.SubscriptionEntitlementTier
 import co.fallsoft.vipi.transport.ServerClock
+import java.net.URI
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -66,6 +68,76 @@ internal data class CachedEntitlementState(
         return obj
     }
 
+    fun withVerifiedSnapshot(
+        snap: ParsedEntitlementSnapshot,
+        nowMs: Long,
+        lastObservedServerMs: Long,
+        submittedToken: String?,
+    ): CachedEntitlementState {
+        val effectiveServer = maxOf(lastObservedServerMs, snap.serverTimeMs ?: 0L)
+        val preservingStale = snap.verificationUnavailable && !snap.tier.grantsUnlimitedImmersion
+        val resolvedTier = if (preservingStale) tier else snap.tier
+        val resolvedExpires =
+            if (preservingStale) snap.expiresAtMs ?: expiresAtMs else snap.expiresAtMs
+        val grace =
+            snap.outageGraceUntilMs ?: computeFallbackOutageGrace(snap, nowMs, effectiveServer)
+        val nextJws =
+            when {
+                snap.explicitlyRevoked -> null
+                snap.tier.grantsUnlimitedImmersion -> offlineSignedJws
+                else -> null
+            }
+        val nextPending =
+            if (submittedToken != null && pendingPurchaseToken == submittedToken) null
+            else pendingPurchaseToken
+        return copy(
+            tier = resolvedTier,
+            expiresAtMs = resolvedExpires,
+            outageGraceUntilMs = grace,
+            explicitlyRevoked = snap.explicitlyRevoked,
+            billingAccountId = snap.billingAccountId ?: billingAccountId,
+            appAccountToken = snap.appAccountToken ?: appAccountToken,
+            purchasesReadyGoogle = snap.purchasesReadyGoogle,
+            lastSyncedAtMs = maxOf(nowMs, effectiveServer),
+            offlineSignedJws = nextJws,
+            pendingPurchaseToken = nextPending,
+        )
+    }
+
+    private fun computeFallbackOutageGrace(
+        snap: ParsedEntitlementSnapshot,
+        nowMs: Long,
+        effectiveServer: Long,
+    ): Long? {
+        if (!snap.verificationUnavailable || !tier.grantsUnlimitedImmersion || explicitlyRevoked) {
+            return null
+        }
+        val anchor =
+            snap.expiresAtMs
+                ?: expiresAtMs
+                ?: lastSyncedAtMs.takeIf { it > 0L }
+                ?: maxOf(nowMs, effectiveServer)
+        return outageGraceUntilMs ?: (anchor + ImmersionQuotaPolicy.OUTAGE_GRACE_MS)
+    }
+
+    fun withTransientOutageGrace(nowMs: Long, lastObservedServerMs: Long): CachedEntitlementState {
+        if (!tier.grantsUnlimitedImmersion || explicitlyRevoked || outageGraceUntilMs != null) {
+            return this
+        }
+        val anchor =
+            expiresAtMs ?: lastSyncedAtMs.takeIf { it > 0L } ?: maxOf(nowMs, lastObservedServerMs)
+        return copy(outageGraceUntilMs = anchor + ImmersionQuotaPolicy.OUTAGE_GRACE_MS)
+    }
+
+    fun withAuthoritativeRejection(): CachedEntitlementState =
+        copy(
+            tier = SubscriptionEntitlementTier.FREE,
+            explicitlyRevoked = true,
+            offlineSignedJws = null,
+            outageGraceUntilMs = null,
+            pendingPurchaseToken = null,
+        )
+
     companion object {
         fun fromJsonOrNull(raw: String): CachedEntitlementState? =
             try {
@@ -118,6 +190,7 @@ internal data class CachedEntitlementState(
 internal data class ParsedEntitlementSnapshot(
     val tier: SubscriptionEntitlementTier,
     val expiresAtMs: Long?,
+    val outageGraceUntilMs: Long? = null,
     val explicitlyRevoked: Boolean,
     val verificationUnavailable: Boolean,
     val serverTimeMs: Long?,
@@ -131,28 +204,18 @@ internal val BILLING_ACCOUNT_ID_REGEX = Regex("[a-f0-9]{64}")
 internal object ImmersionEntitlementParser {
     private val NON_PAID_BASE_SOURCES = setOf("free", "cardless_trial")
 
-    fun parse(json: JSONObject, expectedAccountId: UUID? = null): ParsedEntitlementSnapshot {
-        val rawToken =
-            if (!json.has("app_account_token") || json.isNull("app_account_token")) null
-            else json.optString("app_account_token").trim().takeIf { it.isNotEmpty() }
-        if (expectedAccountId != null && rawToken != null) {
-            val parsedUuid =
-                try {
-                    UUID.fromString(rawToken)
-                } catch (_: IllegalArgumentException) {
-                    throw IllegalArgumentException("entitlement_account_mismatch")
-                }
-            require(parsedUuid == expectedAccountId) { "entitlement_account_mismatch" }
-        }
-        val billingAccountId =
-            if (!json.has("billing_account_id") || json.isNull("billing_account_id")) null
-            else
-                json.optString("billing_account_id").trim().lowercase(Locale.ROOT).takeIf {
-                    BILLING_ACCOUNT_ID_REGEX.matches(it)
-                }
+    fun parse(
+        json: JSONObject,
+        expectedAccountId: UUID? = null,
+        expectedBillingAccountId: String? = null,
+    ): ParsedEntitlementSnapshot {
+        val rawToken = parseAppAccountTokenFailClosed(json, expectedAccountId)
+        val billingAccountId = parseBillingAccountIdFailClosed(json, expectedBillingAccountId)
         val serverTimeMs = parseServerTimeMs(json)
         val purchasesReadyGoogle =
-            json.optJSONObject("purchases_ready")?.optBoolean("google", false) ?: false
+            json.optJSONObject("immersion_purchases_ready")?.optBoolean("google", false)
+                ?: json.optJSONObject("purchases_ready")?.optBoolean("google", false)
+                ?: false
 
         val unlimitedObj =
             json.optJSONObject("immersion_unlimited") ?: json.optJSONObject("unlimited_immersion")
@@ -166,9 +229,15 @@ internal object ImmersionEntitlementParser {
 
         val (tier, expiresAtMs, revoked) =
             resolveTierAndExpiry(json, unlimitedObj, baseObj, botMiniObj)
+        val outageGraceUntilMs =
+            if (tier.grantsUnlimitedImmersion && !revoked) {
+                unlimitedObj?.let { parseIsoOrEpochMs(it, "outage_grace_until") }
+                    ?: parseIsoOrEpochMs(json, "outage_grace_until")
+            } else null
         return ParsedEntitlementSnapshot(
             tier = tier,
             expiresAtMs = expiresAtMs,
+            outageGraceUntilMs = outageGraceUntilMs,
             explicitlyRevoked = revoked,
             verificationUnavailable = verificationUnavailable,
             serverTimeMs = serverTimeMs,
@@ -176,6 +245,40 @@ internal object ImmersionEntitlementParser {
             appAccountToken = rawToken,
             purchasesReadyGoogle = purchasesReadyGoogle,
         )
+    }
+
+    private fun parseAppAccountTokenFailClosed(
+        json: JSONObject,
+        expectedAccountId: UUID?,
+    ): String? {
+        if (!json.has("app_account_token") || json.isNull("app_account_token")) return null
+        val raw = json.optString("app_account_token").trim()
+        require(raw.isNotEmpty()) { "entitlement_account_mismatch" }
+        val parsedUuid =
+            try {
+                UUID.fromString(raw)
+            } catch (_: IllegalArgumentException) {
+                throw IllegalArgumentException("entitlement_account_mismatch")
+            }
+        if (expectedAccountId != null) {
+            require(parsedUuid == expectedAccountId) { "entitlement_account_mismatch" }
+        }
+        return raw
+    }
+
+    private fun parseBillingAccountIdFailClosed(
+        json: JSONObject,
+        expectedBillingAccountId: String?,
+    ): String? {
+        if (!json.has("billing_account_id") || json.isNull("billing_account_id")) return null
+        val normalized = json.optString("billing_account_id").trim().lowercase(Locale.ROOT)
+        require(BILLING_ACCOUNT_ID_REGEX.matches(normalized)) { "entitlement_account_mismatch" }
+        if (expectedBillingAccountId != null) {
+            require(normalized == expectedBillingAccountId.lowercase(Locale.ROOT)) {
+                "entitlement_account_mismatch"
+            }
+        }
+        return normalized
     }
 
     private fun resolveTierAndExpiry(
@@ -186,28 +289,41 @@ internal object ImmersionEntitlementParser {
     ): Triple<SubscriptionEntitlementTier, Long?, Boolean> {
         val rootRevoked = root.optBoolean("revoked", false)
         val unlimitedRevoked = unlimitedObj?.optBoolean("revoked", false) == true
-        if (unlimitedObj != null && unlimitedObj.optBoolean("active", false) && !unlimitedRevoked) {
-            return Triple(
-                SubscriptionEntitlementTier.IMMERSION_UNLIMITED,
-                parseIsoOrEpochMs(unlimitedObj, "expires_at"),
-                false,
-            )
-        }
         val rootTier =
             SubscriptionEntitlementTier.fromWireName(root.optString("tier", ""))?.takeIf {
                 it.grantsUnlimitedImmersion
             }
-        if (rootTier != null && !rootRevoked && !unlimitedRevoked) {
+        if (
+            unlimitedObj != null &&
+                unlimitedObj.optBoolean("active", false) &&
+                !unlimitedRevoked &&
+                !rootRevoked &&
+                !hasNonPaidAccessSource(unlimitedObj)
+        ) {
+            return Triple(
+                rootTier ?: SubscriptionEntitlementTier.IMMERSION_UNLIMITED,
+                parseIsoOrEpochMs(unlimitedObj, "expires_at"),
+                false,
+            )
+        }
+        if (
+            unlimitedObj == null &&
+                rootTier != null &&
+                !rootRevoked &&
+                root.optBoolean("active", true) &&
+                !hasNonPaidAccessSource(root) &&
+                matchesRootTierNestedObject(rootTier, baseObj, botMiniObj)
+        ) {
             return Triple(rootTier, parseIsoOrEpochMs(root, "expires_at"), false)
         }
-        if (isPaidLegacyRecord(baseObj)) {
+        if (!rootRevoked && isPaidLegacyRecord(baseObj)) {
             return Triple(
                 SubscriptionEntitlementTier.LEGACY_BASE,
                 parseIsoOrEpochMs(requireNotNull(baseObj), "expires_at"),
                 false,
             )
         }
-        if (isPaidLegacyRecord(botMiniObj)) {
+        if (!rootRevoked && isPaidLegacyRecord(botMiniObj)) {
             return Triple(
                 SubscriptionEntitlementTier.LEGACY_BOT_MINI,
                 parseIsoOrEpochMs(requireNotNull(botMiniObj), "expires_at"),
@@ -215,7 +331,9 @@ internal object ImmersionEntitlementParser {
             )
         }
         val expiredCandidate =
-            unlimitedObj?.let { parseIsoOrEpochMs(it, "expires_at") }
+            unlimitedObj?.takeUnless(::hasNonPaidAccessSource)?.let {
+                parseIsoOrEpochMs(it, "expires_at")
+            }
                 ?: baseObj?.takeIf(::wasPaidLegacyRecord)?.let {
                     parseIsoOrEpochMs(it, "expires_at")
                 }
@@ -229,13 +347,28 @@ internal object ImmersionEntitlementParser {
         )
     }
 
+    private fun matchesRootTierNestedObject(
+        rootTier: SubscriptionEntitlementTier,
+        baseObj: JSONObject?,
+        botMiniObj: JSONObject?,
+    ): Boolean =
+        when (rootTier) {
+            SubscriptionEntitlementTier.LEGACY_BASE ->
+                baseObj == null || isPaidLegacyRecord(baseObj)
+            SubscriptionEntitlementTier.LEGACY_BOT_MINI ->
+                botMiniObj == null || isPaidLegacyRecord(botMiniObj)
+            else -> true
+        }
+
+    private fun hasNonPaidAccessSource(obj: JSONObject): Boolean {
+        if (!obj.has("access_source") || obj.isNull("access_source")) return false
+        return obj.optString("access_source").trim().lowercase(Locale.ROOT) in NON_PAID_BASE_SOURCES
+    }
+
     private fun isPaidLegacyRecord(obj: JSONObject?): Boolean {
         if (obj == null || !obj.optBoolean("active", false)) return false
         if (obj.optBoolean("revoked", false)) return false
-        val source =
-            if (!obj.has("access_source") || obj.isNull("access_source")) null
-            else obj.optString("access_source").trim().lowercase(Locale.ROOT)
-        return source == null || source !in NON_PAID_BASE_SOURCES
+        return !hasNonPaidAccessSource(obj)
     }
 
     private fun wasPaidLegacyRecord(obj: JSONObject): Boolean {
@@ -256,8 +389,7 @@ internal object ImmersionEntitlementParser {
 
     private fun parseIsoOrEpochMs(obj: JSONObject, key: String): Long? {
         if (!obj.has(key) || obj.isNull(key)) return null
-        val raw = obj.opt(key)
-        return when (raw) {
+        return when (val raw: Any? = obj.opt(key)) {
             is Long -> raw.takeIf { it > 0L }
             is Int -> raw.toLong().takeIf { it > 0L }
             is String ->
@@ -414,6 +546,19 @@ internal object ImmersionQuotaStore {
         return erasure
     }
 
+    /** Wipes all active live controllers during `Authentication.signOutLocally()`. */
+    fun wipeAllLiveControllers(
+        context: Context? = null,
+        trigger: QuotaErasureTrigger = QuotaErasureTrigger.SIGN_OUT,
+    ) {
+        for (controller in liveControllers.toList()) {
+            runCatching { controller.wipeForErasure(trigger) }
+        }
+        if (context != null) {
+            runCatching { PrivateRecords(context).remove(PRIVATE_FALLBACK_RECORD) }
+        }
+    }
+
     fun verifyZeroResidualQuotaRecords(vault: VaultStore): Boolean = vault.readTransaction {
         ImmersionQuotaPolicy.LOCAL_ONLY_VAULT_KINDS.all { kind -> vault.ids(kind).isEmpty() } &&
             ImmersionQuotaPolicy.LOCAL_ONLY_VAULT_KEYS.all { key ->
@@ -435,5 +580,62 @@ internal object ImmersionQuotaStore {
             out.put(kind, JSONArray(vault.ids(kind)))
         }
         out
+    }
+
+    fun photoOcrItemId(attachmentId: String): String =
+        "photo_ocr:${attachmentId.trim()}".take(ImmersionQuotaPolicy.MAX_ITEM_ID_LENGTH)
+
+    /**
+     * Privacy-preserving deterministic page ID (`1/page` quota unit, zero raw URL text stored in
+     * encrypted vault ring buffer). Strips fragment `#...` and lowercases scheme/host/authority.
+     */
+    fun browserPageItemId(rawUrl: String): String {
+        val normalized =
+            try {
+                val uri = URI(rawUrl.trim())
+                val scheme = (uri.scheme ?: "https").lowercase(Locale.ROOT)
+                val hostOrAuth =
+                    (uri.host?.let { h ->
+                            val port =
+                                if (
+                                    uri.port > 0 &&
+                                        !((scheme == "https" && uri.port == 443) ||
+                                            (scheme == "http" && uri.port == 80))
+                                )
+                                    ":${uri.port}"
+                                else ""
+                            "${h.lowercase(Locale.ROOT)}$port"
+                        }
+                            ?: uri.rawAuthority
+                                ?.lowercase(Locale.ROOT)
+                                ?.removeSuffix(":443")
+                                ?.removeSuffix(":80"))
+                        .orEmpty()
+                val path = uri.rawPath.orEmpty().ifEmpty { "/" }
+                val query = uri.rawQuery?.let { "?$it" }.orEmpty()
+                "$scheme://$hostOrAuth$path$query"
+            } catch (_: Exception) {
+                normalizeFallbackUrlWithoutFragment(rawUrl)
+            }
+        val hex =
+            MessageDigest.getInstance("SHA-256")
+                .digest(normalized.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+                .take(32)
+        return "browser_page:$hex"
+    }
+
+    private fun normalizeFallbackUrlWithoutFragment(rawUrl: String): String {
+        val noFrag = rawUrl.trim().substringBefore('#')
+        val schemeSep = noFrag.indexOf("://")
+        if (schemeSep <= 0) return noFrag
+        val scheme = noFrag.substring(0, schemeSep).lowercase(Locale.ROOT)
+        val rest = noFrag.substring(schemeSep + 3)
+        val pathIdx = rest.indexOfFirst { it == '/' || it == '?' }
+        return if (pathIdx < 0) {
+            "$scheme://${rest.lowercase(Locale.ROOT)}"
+        } else {
+            "$scheme://${rest.substring(0, pathIdx).lowercase(Locale.ROOT)}${rest.substring(pathIdx)}"
+        }
     }
 }

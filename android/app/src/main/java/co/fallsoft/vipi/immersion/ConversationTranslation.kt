@@ -71,6 +71,7 @@ internal class ConversationTranslation(
     private val foreground = mutableMapOf<String, Int>()
     private val pausedItems = linkedMapOf<String, Pair<String, String>>()
     private val quotaDrainListener: (List<String>) -> Unit = ::onQuotaBacklogDrained
+    private val visiblePausedProvider: () -> List<String> = ::visiblePausedMessageIds
     internal var closed = false
 
     private val queues =
@@ -131,8 +132,21 @@ internal class ConversationTranslation(
         require(cacheByteLimit > 0)
         require(source != target && source in translationCodes && target in translationCodes)
         quota?.addBacklogDrainListener(quotaDrainListener)
+        quota?.addVisiblePausedItemsProvider(visiblePausedProvider)
         refreshAvailability()
     }
+
+    internal fun visiblePausedMessageIds(): List<String> =
+        synchronized(lock) {
+            if (closed || pausedItems.isEmpty()) return emptyList()
+            pausedItems.entries
+                .filter { (_, pair) ->
+                    val oKey = keyToOverrideKey[pair.first]
+                    (oKey != null && (visibleByMessage[oKey] ?: 0) > 0) ||
+                        (foreground[pair.first] ?: 0) > 0
+                }
+                .map { it.key }
+        }
 
     internal fun messageQuotaEvent(id: String): ImmersionInteractionEvent =
         if (id.startsWith("group:")) ImmersionInteractionEvent.NEW_GROUP_V2_MESSAGE_IMMERSION
@@ -262,7 +276,14 @@ internal class ConversationTranslation(
         value: FullMessageTranslation,
     ): Boolean {
         val controller = quota ?: return true
-        if (value.inputLanguage == target && value.practiceText == value.original) {
+        val noCharsImmersed =
+            value.practiceText == value.original &&
+                value.meaningText == value.original &&
+                (value.practiceReading == null || value.practiceReading == value.original)
+        if (
+            (value.inputLanguage == target && value.practiceText == value.original) ||
+                noCharsImmersed
+        ) {
             controller.recordExemptInteraction(
                 ImmersionInteractionEvent.ALREADY_IN_TARGET_LANGUAGE,
                 id,
@@ -410,10 +431,14 @@ internal class ConversationTranslation(
                 uiState.scheduleSyncLocked()
             }
         if (syncNow) uiState.applyPendingUiUpdates()
-        if (store != null && value.mode == ImmersionMode.FULL_MESSAGES) {
+        if (store != null) {
             scope.launch(Dispatchers.IO) {
                 if (!synchronized(lock) { closed }) {
-                    suspendRunCatching { store.write(key, value, messageId = id) }
+                    if (value.mode == ImmersionMode.FULL_MESSAGES) {
+                        suspendRunCatching { store.write(key, value, messageId = id) }
+                    } else {
+                        suspendRunCatching { store.recordImmersedMarker(id) }
+                    }
                 }
             }
         }
@@ -856,6 +881,7 @@ internal class ConversationTranslation(
             }
         if (syncNow) uiState.applyPendingUiUpdates()
         quota?.removeBacklogDrainListener(quotaDrainListener)
+        quota?.removeVisiblePausedItemsProvider(visiblePausedProvider)
         scope.cancel()
         translator.close()
         language.close()

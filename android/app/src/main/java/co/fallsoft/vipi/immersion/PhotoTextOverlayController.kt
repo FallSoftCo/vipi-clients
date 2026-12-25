@@ -275,59 +275,34 @@ internal class PhotoTextOverlayController(
         val epoch = ++runEpoch
         val support = PhotoTextSceneRouter.evaluateLanguagePair(targetLanguage, knownLanguage)
         if (!checkPreAnalysisGates(support)) return
+        var reservationSettled = false
+        try {
+            reservationSettled =
+                executeAnalysisGuarded(
+                    epoch = epoch,
+                    support = support,
+                    viewportImageWidthPx = viewportImageWidthPx,
+                    viewportImageHeightPx = viewportImageHeightPx,
+                    objectTags = objectTags,
+                    recognizeFn = recognizeFn,
+                )
+        } finally {
+            if (!reservationSettled) {
+                quota?.releaseCountableReservation(quotaItemId)
+            }
+        }
+    }
 
-        val recognition =
-            cachedRecognition
-                ?: run {
-                    phase = PhotoTextOverlayPhase.Recognizing
-                    val outcome =
-                        try {
-                            recognizeFn { progress ->
-                                if (epoch != runEpoch || !active) return@recognizeFn
-                                phase =
-                                    when (progress) {
-                                        PhotoTextOcrProgress.Scanning ->
-                                            PhotoTextOverlayPhase.Recognizing
-                                        is PhotoTextOcrProgress.DownloadingModel ->
-                                            PhotoTextOverlayPhase.DownloadingModel(
-                                                script = progress.script,
-                                                progress = progress.progress,
-                                            )
-                                    }
-                            }
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (_: Throwable) {
-                            PhotoTextRecognitionOutcome.ModuleUnavailable
-                        }
-                    if (epoch != runEpoch || !active) return
-                    when (outcome) {
-                        is PhotoTextRecognitionOutcome.Ready -> {
-                            cachedRecognition = outcome
-                            outcome
-                        }
-                        is PhotoTextRecognitionOutcome.UnsupportedScript -> {
-                            phase =
-                                PhotoTextOverlayPhase.UnsupportedScript(
-                                    outcome.unsupportedLanguages
-                                )
-                            return
-                        }
-                        is PhotoTextRecognitionOutcome.DownloadingInBackground -> {
-                            phase = PhotoTextOverlayPhase.DownloadingInBackground(outcome.script)
-                            return
-                        }
-                        PhotoTextRecognitionOutcome.ModuleUnavailable -> {
-                            phase = PhotoTextOverlayPhase.ModuleUnavailable
-                            return
-                        }
-                        PhotoTextRecognitionOutcome.NoTextFound -> {
-                            phase = PhotoTextOverlayPhase.NoTextFound
-                            return
-                        }
-                    }
-                }
-
+    private suspend fun executeAnalysisGuarded(
+        epoch: Long,
+        support: OcrLanguagePairSupport,
+        viewportImageWidthPx: Float,
+        viewportImageHeightPx: Float,
+        objectTags: List<PhotoVisionTag>,
+        recognizeFn:
+            suspend (onProgress: (PhotoTextOcrProgress) -> Unit) -> PhotoTextRecognitionOutcome,
+    ): Boolean {
+        val recognition = obtainOrRunOcrRecognition(epoch, recognizeFn) ?: return false
         val contentBlocks = recognition.mergedBlocks.filter { it.role == OcrTextRole.CONTENT }
         if (contentBlocks.isEmpty()) {
             phase =
@@ -336,7 +311,7 @@ internal class PhotoTextOverlayController(
                 } else {
                     PhotoTextOverlayPhase.NoTextFound
                 }
-            return
+            return false
         }
 
         val resolvedById =
@@ -349,7 +324,7 @@ internal class PhotoTextOverlayController(
             } catch (_: Throwable) {
                 emptyMap()
             }
-        if (epoch != runEpoch || !active) return
+        if (epoch != runEpoch || !active) return false
 
         val expansionRatios = contentBlocks.associate { blk ->
             val target = resolvedById[blk.id]?.targetText ?: blk.text
@@ -368,9 +343,9 @@ internal class PhotoTextOverlayController(
         val translatedBlocks = buildTranslatedOcrBlocks(scenePlan, recognition, resolvedById)
         if (translatedBlocks.isEmpty()) {
             phase = PhotoTextOverlayPhase.NoTextFound
-            return
+            return false
         }
-        if (!commitPhotoQuota(translatedBlocks)) return
+        if (!commitPhotoQuota(translatedBlocks)) return true
         val existingSheetState = (phase as? PhotoTextOverlayPhase.Ready)?.sheetOpen
         phase =
             PhotoTextOverlayPhase.Ready(
@@ -382,6 +357,60 @@ internal class PhotoTextOverlayController(
                     existingSheetState
                         ?: (scenePlan.presentationMode == PhotoTextPresentationMode.SHEET),
             )
+        return true
+    }
+
+    private suspend fun obtainOrRunOcrRecognition(
+        epoch: Long,
+        recognizeFn:
+            suspend (onProgress: (PhotoTextOcrProgress) -> Unit) -> PhotoTextRecognitionOutcome,
+    ): PhotoTextRecognitionOutcome.Ready? {
+        cachedRecognition?.let {
+            return it
+        }
+        phase = PhotoTextOverlayPhase.Recognizing
+        val outcome =
+            try {
+                recognizeFn { progress ->
+                    if (epoch != runEpoch || !active) return@recognizeFn
+                    phase =
+                        when (progress) {
+                            PhotoTextOcrProgress.Scanning -> PhotoTextOverlayPhase.Recognizing
+                            is PhotoTextOcrProgress.DownloadingModel ->
+                                PhotoTextOverlayPhase.DownloadingModel(
+                                    script = progress.script,
+                                    progress = progress.progress,
+                                )
+                        }
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Throwable) {
+                PhotoTextRecognitionOutcome.ModuleUnavailable
+            }
+        if (epoch != runEpoch || !active) return null
+        return when (outcome) {
+            is PhotoTextRecognitionOutcome.Ready -> {
+                cachedRecognition = outcome
+                outcome
+            }
+            is PhotoTextRecognitionOutcome.UnsupportedScript -> {
+                phase = PhotoTextOverlayPhase.UnsupportedScript(outcome.unsupportedLanguages)
+                null
+            }
+            is PhotoTextRecognitionOutcome.DownloadingInBackground -> {
+                phase = PhotoTextOverlayPhase.DownloadingInBackground(outcome.script)
+                null
+            }
+            PhotoTextRecognitionOutcome.ModuleUnavailable -> {
+                phase = PhotoTextOverlayPhase.ModuleUnavailable
+                null
+            }
+            PhotoTextRecognitionOutcome.NoTextFound -> {
+                phase = PhotoTextOverlayPhase.NoTextFound
+                null
+            }
+        }
     }
 
     private fun checkPreAnalysisGates(support: OcrLanguagePairSupport): Boolean {

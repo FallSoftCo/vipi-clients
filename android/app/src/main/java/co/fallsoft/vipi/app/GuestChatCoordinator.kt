@@ -333,6 +333,7 @@ internal suspend fun resolveGuestCollisionUseExisting(model: VipiModel) {
     model.promptAddDeveloperAfterClaim = false
     model.pendingClaimPreservePeer = null
     model.pendingGuestInitialPeer = null
+    model.chat?.immersionQuota?.wipeForErasure(co.fallsoft.vipi.quota.QuotaErasureTrigger.SIGN_OUT)
     detachAndCloseChatForGuestTransition(model)
     model.clearAccountUiState(guestSubject)
     val app = model.getApplication<android.app.Application>().applicationContext
@@ -377,6 +378,7 @@ internal suspend fun startFreshAfterGuestExpired(model: VipiModel, openSignIn: B
         active.onGuestExpired = null
         active.onGuestCapReached = null
         active.onGuestClaimRequested = null
+        active.immersionQuota.wipeForErasure(co.fallsoft.vipi.quota.QuotaErasureTrigger.SIGN_OUT)
         DeliverySessions.delete(active)
     }
     model.setChatForGuestTransition(null)

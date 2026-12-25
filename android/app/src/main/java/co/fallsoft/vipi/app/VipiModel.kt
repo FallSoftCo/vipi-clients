@@ -645,6 +645,9 @@ internal constructor(
                 if (shouldClearPendingDeveloperChatOnOpen(previousUser, userID)) {
                     pendingDeveloperChat = false
                 }
+                if (previousUser != null) {
+                    chat?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
+                }
                 clearChatCallbacks(chat)
                 chat?.let(DeliverySessions::release)
                 lastPushAttemptKey = null
@@ -1014,6 +1017,7 @@ internal constructor(
                 // without touching Account B's live authentication session or UI state.
                 activeChat.onPushRegistrationRetired = null
                 activeChat.onVaultOpened = null
+                activeChat.immersionQuota.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
                 DeliverySessions.release(activeChat)
                 chat = null
             }

@@ -202,6 +202,14 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
         vault.pageIDs(KIND_MSG_INDEX, "$id/", null, 1).isNotEmpty()
     }
 
+    /**
+     * Records that [messageId] was already immersed (e.g., via `LiveComposerLens` outgoing seed).
+     */
+    fun recordImmersedMarker(messageId: String) = vault.transaction {
+        updateIndexMigrationStateBeforeWriteInTransaction(vault, hasMessageId = true)
+        vault.put(KIND_MSG_INDEX, "$messageId/immersed-marker/v1", byteArrayOf(1))
+    }
+
     fun plan(key: String): WordMessagePlan? = vault.transaction {
         vault.get("word-message-plan", key)?.let {
             WordMessagePlan.parse(JSONObject(it.toString(Charsets.UTF_8)))

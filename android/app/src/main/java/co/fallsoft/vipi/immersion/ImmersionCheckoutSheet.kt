@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import kotlinx.coroutines.launch
 
@@ -75,132 +78,153 @@ internal fun ImmersionCheckoutSheet(
     onOpenUrl: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val hostActivity = context.findHostActivity()
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val offer = controller.prefetchedOffer
-    val busy = controller.checkoutBusy || controller.checkoutPurchasePending
+    val rpcBusy = controller.checkoutBusy
+    val ctaBusy = rpcBusy || controller.checkoutPurchasePending
     val statusRes = controller.checkoutStatusRes
     val openExternal: (String) -> Unit =
         onOpenUrl ?: { url -> runCatching { uriHandler.openUri(url) } }
 
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(enabled = !busy, onClick = onDismiss)
-                .testTag("quota-checkout-sheet"),
-        contentAlignment = Alignment.BottomCenter,
+    Dialog(
+        onDismissRequest = { if (!rpcBusy) onDismiss() },
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+                dismissOnBackPress = !rpcBusy,
+                dismissOnClickOutside = false,
+            ),
     ) {
-        Surface(
+        Box(
             modifier =
-                Modifier.widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .clickable(enabled = false) {}
-                    .navigationBarsPadding()
-                    .imePadding(),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            tonalElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(enabled = !rpcBusy, onClick = onDismiss)
+                    .testTag("quota-checkout-sheet"),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Column(
+            Surface(
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier.widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .clickable(enabled = false) {}
+                        .navigationBarsPadding()
+                        .imePadding(),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                Text(
-                    text = stringResource(R.string.quota_checkout_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.testTag("quota-checkout-title"),
-                )
-                Text(
-                    text = stringResource(R.string.quota_checkout_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                CheckoutPriceCard(offer = offer)
-                Text(
-                    text = stringResource(R.string.quota_checkout_free_features_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                statusRes?.let { resId ->
-                    Text(
-                        text = stringResource(resId),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("quota-checkout-status"),
-                    )
-                }
-                Button(
-                    onClick = {
-                        val activity = context.findHostActivity()
-                        if (activity != null) {
-                            scope.launch { controller.startAnnualPurchase(activity) }
-                        } else {
-                            scope.launch { controller.prefetchOffer() }
-                        }
-                    },
-                    enabled = !busy,
+                Column(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .testTag("quota-checkout-purchase-cta"),
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (busy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
+                    Text(
+                        text = stringResource(R.string.quota_checkout_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("quota-checkout-title"),
+                    )
+                    Text(
+                        text = stringResource(R.string.quota_checkout_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CheckoutPriceCard(offer = offer)
+                    Text(
+                        text = stringResource(R.string.quota_checkout_free_features_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    statusRes?.let { resId ->
                         Text(
-                            text =
-                                if (offer != null) {
-                                    stringResource(
-                                        R.string.quota_checkout_cta_with_price,
-                                        offer.formattedPrice,
-                                    )
-                                } else {
-                                    stringResource(R.string.quota_checkout_cta_fallback)
-                                }
+                            text = stringResource(resId),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("quota-checkout-status"),
                         )
                     }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    TextButton(
-                        onClick = { scope.launch { controller.restorePurchases() } },
-                        enabled = !busy,
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("quota-checkout-restore"),
+                    Button(
+                        onClick = {
+                            val activity = hostActivity ?: context.findHostActivity()
+                            if (activity != null) {
+                                scope.launch { controller.startAnnualPurchase(activity) }
+                            } else {
+                                scope.launch { controller.prefetchOffer() }
+                            }
+                        },
+                        enabled = !ctaBusy,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 50.dp)
+                                .testTag("quota-checkout-purchase-cta"),
                     ) {
-                        Text(stringResource(R.string.quota_checkout_restore))
+                        if (ctaBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Text(
+                                text =
+                                    if (offer != null) {
+                                        stringResource(
+                                            R.string.quota_checkout_cta_with_price,
+                                            offer.formattedPrice,
+                                        )
+                                    } else {
+                                        stringResource(R.string.quota_checkout_cta_fallback)
+                                    }
+                            )
+                        }
                     }
-                    TextButton(
-                        onClick = { openExternal("https://mambovipi.app/terms.html") },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("quota-checkout-terms"),
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(stringResource(R.string.nav_terms))
-                    }
-                    TextButton(
-                        onClick = { openExternal("https://mambovipi.app/privacy.html") },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("quota-checkout-privacy"),
-                    ) {
-                        Text(stringResource(R.string.nav_privacy))
-                    }
-                    TextButton(
-                        onClick = onDismiss,
-                        enabled = !busy,
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("quota-checkout-not-now"),
-                    ) {
-                        Text(stringResource(R.string.mambo_not_now))
+                        TextButton(
+                            onClick = { scope.launch { controller.restorePurchases() } },
+                            enabled = !rpcBusy,
+                            modifier =
+                                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("quota-checkout-restore"),
+                        ) {
+                            Text(stringResource(R.string.quota_checkout_restore))
+                        }
+                        TextButton(
+                            onClick = { openExternal("https://mambovipi.app/terms.html") },
+                            modifier =
+                                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("quota-checkout-terms"),
+                        ) {
+                            Text(stringResource(R.string.nav_terms))
+                        }
+                        TextButton(
+                            onClick = { openExternal("https://mambovipi.app/privacy.html") },
+                            modifier =
+                                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("quota-checkout-privacy"),
+                        ) {
+                            Text(stringResource(R.string.nav_privacy))
+                        }
+                        TextButton(
+                            onClick = onDismiss,
+                            enabled = !rpcBusy,
+                            modifier =
+                                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("quota-checkout-not-now"),
+                        ) {
+                            Text(stringResource(R.string.mambo_not_now))
+                        }
                     }
                 }
             }
@@ -306,19 +330,25 @@ internal fun ImmersionTrendAdvisorCard(
             ) {
                 Button(
                     onClick = onSeeUnlimited,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("quota-trend-see-unlimited"),
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("quota-trend-see-unlimited"),
                 ) {
                     Text(stringResource(R.string.quota_trend_see_unlimited))
                 }
                 OutlinedButton(
                     onClick = onNotNow,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("quota-trend-not-now"),
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("quota-trend-not-now"),
                 ) {
                     Text(stringResource(R.string.mambo_not_now))
                 }
                 TextButton(
                     onClick = onDontAskAgain,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("quota-trend-dont-ask-again"),
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("quota-trend-dont-ask-again"),
                 ) {
                     Text(stringResource(R.string.quota_trend_dont_ask_again))
                 }
@@ -338,33 +368,37 @@ internal fun QuotaPausedBubbleChip(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.quota_paused_subtle_chip)
-    Surface(
+    Box(
+        contentAlignment = Alignment.CenterStart,
         modifier =
             modifier
-                .heightIn(min = 32.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .semantics(mergeDescendants = true) {}
                 .testTag("quota-paused-chip-$itemId"),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
