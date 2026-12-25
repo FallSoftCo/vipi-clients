@@ -135,7 +135,9 @@ def add_land_sky_head_layers(
             muzzle.extend(two_plane_split_beak(bx - 8, 122.0, btip, 122.0, "#38435B", "#242B3B", height_up=8.0, height_dn=7.2, expr=expr))
 
     elif sid == "highland_cow":
-        # Wide lyre-curved ivory horns + cascading shaggy copper bangs + broad flat RECTANGULAR bovine snout!
+        # Wide lyre-curved ivory-to-espresso horns + shaggy copper bangs with golden streaks + velvety bovine snout!
+        fur_hi = shift_hex(s.fur_primary, 0.24)
+        fur_lo = shift_hex(s.fur_primary, -0.22)
         for side in (-1, 1):
             if is_p and side > 0:
                 continue
@@ -143,17 +145,25 @@ def add_land_sky_head_layers(
             hx = cx + side * (34.0 if (is_f or is_b) else (24.0 if side > 0 else 28.0))
             back.append(Prim(
                 d=f"{move(hx, 82)} {cubic(hx + side * 26 * sc, 78, hx + side * 38 * sc, 48, hx + side * 24 * sc, 36 + (1 - sc) * 14)} {cubic(hx + side * 22 * sc, 54, hx + side * 12 * sc, 66, hx - side * 4 * sc, 72)} Z",
-                grad=lin_grad(hx, 36, hx + side * 32 * sc, 82, "#FAF2E0", "#D9C39E"),
+                grad=lin_grad(hx, 82, hx + side * 26 * sc, 36, "#D9C39E", "#FAF2E0", "#6B4F3E"),
             ))
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 68)} {cubic(cx + 38, 68, cx + 44, 98, cx + 42, 132)} {cubic(cx + 38, 152, cx + 22, 160, cx, 160)} {cubic(cx - 22, 160, cx - 38, 152, cx - 42, 132)} {cubic(cx - 44, 98, cx - 38, 68, cx, 68)} Z", grad=_head_grad(s, cx - 42, 68, cx + 42, 160)))
+            if is_b:
+                # Layered shaggy copper rear coat tufts + sunlit crown sheen + nape AO
+                mark.append(Prim(d=ellipse_d(cx - 8, 84, 18.0, 8.0), fill=fur_hi, opacity=0.28))
+                for ox, oy, rx_t, ry_t in ((-22, 96, 8.5, 11.0), (0, 92, 9.5, 12.0), (22, 96, 8.5, 11.0), (-14, 118, 8.0, 10.5), (14, 118, 8.0, 10.5)):
+                    mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_t, ry_t), fill=fur_lo, opacity=0.32))
+                mark.append(Prim(d=f"{move(cx - 28, 152)} {quad(cx, 160, cx + 28, 152)} {line(cx + 24, 157)} {quad(cx, 163, cx - 24, 157)} Z", fill="#352233", opacity=0.18))
             if is_f:
-                eyes.extend(_eye(cx - 20, 118, 6.0))
-                eyes.extend(_eye(cx + 20, 118, 6.0))
-                # Shaggy copper fringe bangs cascading OVER forehead!
-                mark.append(Prim(d=f"{move(cx - 40, 88)} {quad(cx - 26, 116, cx - 14, 98)} {quad(cx - 4, 120, cx + 6, 98)} {quad(cx + 18, 118, cx + 28, 98)} {quad(cx + 38, 112, cx + 40, 86)} {cubic(cx + 24, 60, cx - 24, 60, cx - 40, 88)} Z", grad=lin_grad(cx - 40, 62, cx + 40, 118, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18))))
-                # Broad flat rectangular bovine muzzle!
-                muzzle.append(Prim(d=f"{move(cx - 22, 132)} {quad(cx, 128, cx + 22, 132)} {cubic(cx + 24, 148, cx + 18, 158, cx, 158)} {cubic(cx - 18, 158, cx - 24, 148, cx - 22, 132)} Z", fill="#CA988B"))
+                eyes.extend(_eye(cx - 20, 118, 6.0, blush=(cx - 28, 132, 6.8)))
+                eyes.extend(_eye(cx + 20, 118, 6.0, blush=(cx + 28, 132, 6.8)))
+                # Shaggy copper fringe bangs with golden-copper streaks cascading OVER forehead!
+                mark.append(Prim(d=f"{move(cx - 40, 88)} {quad(cx - 26, 116, cx - 14, 98)} {quad(cx - 4, 120, cx + 6, 98)} {quad(cx + 18, 118, cx + 28, 98)} {quad(cx + 38, 112, cx + 40, 86)} {cubic(cx + 24, 60, cx - 24, 60, cx - 40, 88)} Z", grad=lin_grad(cx - 40, 62, cx + 40, 118, fur_hi, s.fur_primary, fur_lo)))
+                for ox, oy, ang_s in ((-20, 84, 14), (-2, 82, 4), (16, 84, -12)):
+                    mark.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 3.6, 14.0, ang_s), fill=fur_hi, opacity=0.36))
+                # Velvety pale-rose rectangular bovine muzzle with subtle shading!
+                muzzle.append(Prim(d=f"{move(cx - 22, 132)} {quad(cx, 128, cx + 22, 132)} {cubic(cx + 24, 148, cx + 18, 158, cx, 158)} {cubic(cx - 18, 158, cx - 24, 148, cx - 22, 132)} Z", grad=lin_grad(cx - 22, 130, cx + 22, 158, "#DCB0A4", "#CA988B", "#B07C70")))
                 muzzle.append(Prim(d=tilted_ellipse_d(cx - 9, 138, 3.6, 2.2, -16), fill="#6B443E"))
                 muzzle.append(Prim(d=tilted_ellipse_d(cx + 9, 138, 3.6, 2.2, 16), fill="#6B443E"))
         else:
@@ -164,15 +174,17 @@ def add_land_sky_head_layers(
                 grad=_head_grad(s, cx - 36, 68, cx + ext, 158),
             ))
             fx = cx + (7 if is_3q else 8)
-            mark.append(Prim(d=f"{move(fx - 34, 88)} {quad(fx - 22, 120, fx - 10, 102)} {quad(fx + 2, 122, fx + 12, 102)} {quad(fx + 22, 116, fx + 31, 89)} {cubic(fx + 20, 62, fx - 20, 62, fx - 34, 88)} Z", grad=lin_grad(fx - 34, 64, fx + 31, 120, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.18))))
+            mark.append(Prim(d=f"{move(fx - 34, 88)} {quad(fx - 22, 120, fx - 10, 102)} {quad(fx + 2, 122, fx + 12, 102)} {quad(fx + 22, 116, fx + 31, 89)} {cubic(fx + 20, 62, fx - 20, 62, fx - 34, 88)} Z", grad=lin_grad(fx - 34, 64, fx + 31, 120, fur_hi, s.fur_primary, fur_lo)))
+            for ox, oy, ang_s in ((-16, 84, 14), (4, 82, 2)):
+                mark.append(Prim(d=tilted_ellipse_d(fx + ox, oy, 3.4, 13.5, ang_s), fill=fur_hi, opacity=0.36))
             tx = cx + ext
-            muzzle.append(Prim(d=f"{move(tx - 18, 122)} {quad(tx + 2, 118, tx + 3, 138)} {cubic(tx + 2, 150, tx - 10, 154, tx - 22, 150)} Z", fill="#CA988B"))
+            muzzle.append(Prim(d=f"{move(tx - 18, 122)} {quad(tx + 2, 118, tx + 3, 138)} {cubic(tx + 2, 150, tx - 10, 154, tx - 22, 150)} Z", grad=lin_grad(tx - 20, 120, tx + 3, 154, "#DCB0A4", "#CA988B", "#B07C70")))
             muzzle.append(Prim(d=tilted_ellipse_d(tx - 5, 132, 3.6, 2.2, 14), fill="#6B443E"))
             if is_3q:
-                eyes.extend(_eye(cx - 2, 116, 5.8))
+                eyes.extend(_eye(cx - 2, 116, 5.8, blush=(cx - 10, 130, 6.4)))
                 eyes.extend(_eye(cx + 22, 116, 5.4, 0.72))
             else:
-                eyes.extend(_eye(cx + 14, 116, 5.8, 0.90))
+                eyes.extend(_eye(cx + 14, 116, 5.8, 0.90, blush=(cx + 5, 130, 6.2)))
 
     elif sid == "raccoon":
         # Wide furry cheek tufts + round ears + sharp pointed triangular snout + synced bandit mask!
