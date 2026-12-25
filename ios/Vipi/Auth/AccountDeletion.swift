@@ -249,6 +249,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         MirrorLocalVault.shared.resetForAccountDeletion()
         MeSpaceStore.wipeAllLocalData()
         AloneTimeLocalStore.wipeAllLocalData()
+        BroadcastsLocalStore.wipeAllLocalData()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()
         pronunciationStore.resetForAccountDeletion()
         if pronunciationStore === NativePronunciationStore.shared {

@@ -20,6 +20,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
         "app",
         "auth",
         "backup",
+        "broadcasts",
         "chat",
         "crypto",
         "debug",
@@ -40,7 +41,6 @@ ALLOWED_SUBSYSTEMS = frozenset(
 # Pure JVM :core packages that do not correspond to an :app subsystem directory.
 PURE_CORE_ONLY_PACKAGES = frozenset(
     {
-        "broadcasts",
         "core",
         "etiquette",
         "mediaradio",
@@ -65,11 +65,14 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "mebot": frozenset({"crypto", "ui"}),
     "alonetime": frozenset({"mebot", "crypto", "ui"}),
     "horizon": frozenset({"alonetime", "mebot", "crypto", "ui"}),
+    "broadcasts": frozenset({"horizon", "mirror", "transport", "crypto", "ui"}),
     "speech": frozenset({"readings", "transport", "crypto"}),
     "media": frozenset({"transport", "crypto", "ui"}),
     "backup": frozenset({"transport", "crypto", "ui"}),
     "notifications": frozenset({"transport", "crypto"}),
-    "auth": frozenset({"alonetime", "horizon", "mebot", "mirror", "transport", "crypto", "ui"}),
+    "auth": frozenset(
+        {"alonetime", "broadcasts", "horizon", "mebot", "mirror", "transport", "crypto", "ui"}
+    ),
     "immersion": frozenset(
         {"readings", "speech", "media", "mirror", "transport", "crypto", "ui"}
     ),
@@ -78,6 +81,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "alonetime",
             "auth",
             "backup",
+            "broadcasts",
             "horizon",
             "immersion",
             "mebot",
@@ -96,6 +100,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "alonetime",
             "auth",
             "backup",
+            "broadcasts",
             "horizon",
             "immersion",
             "mebot",
@@ -114,6 +119,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "alonetime",
             "auth",
             "backup",
+            "broadcasts",
             "chat",
             "crypto",
             "groups",
@@ -135,6 +141,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "app",
             "auth",
             "backup",
+            "broadcasts",
             "chat",
             "crypto",
             "groups",

@@ -340,6 +340,22 @@ data class BroadcastsLocalState(
     }
 
     /**
+     * Records or clears a self-issued E2EE `PeerTimezoneHint` for [peerId] without requiring `:app`
+     * callers outside `chat` to import `co.fallsoft.vipi.chat.PeerTimezoneHint`.
+     */
+    fun withPeerTimezone(
+        peerId: String,
+        zoneId: String?,
+        revisionMs: Long,
+    ): BroadcastsLocalState {
+        if (peerId.isBlank() || revisionMs <= 0L) return this
+        val normalized = zoneId?.let(PeerTimezoneHint::normalizeZoneId)
+        if (zoneId != null && normalized == null) return this
+        val hint = PeerTimezoneHint(revision = revisionMs, tz = normalized)
+        return copy(peerTimezoneHints = peerTimezoneHints + (peerId to hint))
+    }
+
+    /**
      * Atomically wipes ALL active payloads, circle keys/slots, peer Sender-Key sessions, timezone
      * hints, blocked peers, ritual keepsakes, widget snapshots, pending DM reply stubs, and parcel
      * unwrap state on `AccountDeletion` with zero residue.
