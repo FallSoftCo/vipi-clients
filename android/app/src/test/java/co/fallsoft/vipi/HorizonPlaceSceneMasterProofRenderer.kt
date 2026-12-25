@@ -54,8 +54,7 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/boston",
             outName = "biome_024_boston_master_proof.png",
             title = "024 · United States · Boston",
-            friendsSpec =
-                "red_fox:0.24:18:62:true,barn_owl:0.54:18:62:true,corgi:0.82:18:62:false",
+            friendsSpec = "red_fox:0.24:18:62:true,barn_owl:0.54:18:62:true,corgi:0.82:18:62:false",
             cropsSpec =
                 "gh:700:40:540:460:Crop A · State House Gold Dome,twi:300:100:600:460:Crop B · Longfellow & Red Line,gh:1280:30:440:460:Crop C · Custom House Tower,twi:1060:280:660:420:Crop D · Crew Scull & Esplanade",
         )
@@ -80,8 +79,7 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/austin",
             outName = "biome_022_austin_master_proof.png",
             title = "022 · United States · Austin",
-            friendsSpec =
-                "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            friendsSpec = "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
             cropsSpec =
                 "gh:780:40:640:440:Crop A · Frost Tower & Jenga,twi:460:60:520:460:Crop B · Capitol & Bats,gh:540:260:620:360:Crop C · Congress Bridge & Kayak,twi:120:300:960:420:Crop D · Granite Trail & Bluebonnets",
         )
