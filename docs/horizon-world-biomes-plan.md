@@ -1,0 +1,255 @@
+# Vipi Living Horizon — 221-Place Sequential Biome Craft Plan
+
+Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
+
+**Total Places:** `221`  ·  **Crafted:** `10 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+
+## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 001 | `us/nyc/brooklyn/williamsburg` | Williamsburg | T3 | `crafted` | Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, café chairs |
+| 002 | `us/nyc/manhattan/midtown` | Midtown | T3 | `crafted` | Rain-kissed boulevard with vertical window/lamp reflections, perspective crosswalk & streetcar rails, Art-Deco stepped spires (Empire/Chrysler), 3-plane lit window skyline |
+| 003 | `us/nyc/brooklyn/park_slope` | Park Slope | T3 | `crafted` | Prospect Park multi-lobed autumn oak/cherry canopy, warm limestone flagstones with dappled leaf shadows, wrought-iron tree guards & garden railings, vintage park bench |
+| 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `crafted` | Faceted 2-plane sunlit/cool-indigo snow peaks, layered uneven alpine spruce boughs, undulating meadow trail, foaming glacial stream & timber footbridge, edelweiss wildflowers |
+| 005 | `ma/marrakech/medina/jemaa` | Jemaa el-Fnaa | T3 | `crafted` | Faceted apricot/plum sand dunes & striated mesas, wind-rippled packed-earth plaza, stone-rimmed turquoise oasis pool reflecting mosque & arched palms, reeds & terracotta amphorae |
+| 006 | `jp/kyoto/higashiyama/gion` | Gion | T3 | `crafted` | Misty layered Fuji/cedar hills, stepped granite tobi-ishi garden path through raked gravel & mossy verge, glowing stone toro lantern, hanging paper lanterns, falling cherry petals |
+| 007 | `au/sydney/manly/beachfront` | Manly Beachfront | T3 | `crafted` | Weathered timber pier boardwalk & pilings over sparkling ocean waves with upside-down vertical water reflections, distant sailboats, headland lighthouse beam & gulls |
+| 008 | `us/vermont/stowe` | Stowe | T2 | `crafted` | Interlocking quilted farmland & golden-wheat hills, curving country dirt lane with wildflower grass median, split-rail fence, rolled hay bales, autumn maple foliage & windmill |
+| 009 | `pt/lisbon/alfama` | Alfama | T2 | `crafted` | Steep layered terracotta hill rooftops & belltower behind, hand-laid curved calçada cobblestone terrace, hanging terracotta flower baskets, striped café parasol & festoon lights |
+| 010 | `id/bali/ubud` | Ubud | T2 | `crafted` | Misty emerald volcanic peaks, sculptural monstera & banana-leaf foreground frame, swaying bamboo groves, elevated woven boardwalk over mirror-like lotus pond & fireflies |
+## Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 011 | `ca/montreal` | Montreal | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 012 | `ca/montreal/mile_end` | Mile End | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 013 | `ca/montreal/old_port` | Old Montreal | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 014 | `ca/vancouver` | Vancouver | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 015 | `ca/vancouver/gastown` | Gastown | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 016 | `ca/vancouver/kitsilano` | Kitsilano | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 017 | `mx/cdmx` | Mexico City | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 018 | `mx/cdmx/coyoacan` | Coyoacán | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 019 | `mx/cdmx/roma_norte` | Roma Norte | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 020 | `mx/oaxaca` | Oaxaca | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 021 | `mx/oaxaca/jalatlaco` | Jalatlaco | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 022 | `us/austin` | Austin | T1 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 023 | `us/austin/south_congress` | South Congress | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 024 | `us/boston` | Boston | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 025 | `us/boston/beacon_hill` | Beacon Hill | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 026 | `us/boston/cambridge` | Cambridge | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 027 | `us/chicago` | Chicago | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 028 | `us/chicago/lincoln_park` | Lincoln Park | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 029 | `us/chicago/loop` | The Loop | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 030 | `us/chicago/wicker_park` | Wicker Park | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 031 | `us/denver` | Denver | T1 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 032 | `us/denver/boulder` | Boulder | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 033 | `us/honolulu` | Honolulu | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 034 | `us/la` | Los Angeles | T1 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 035 | `us/la/downtown` | Downtown LA | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 036 | `us/la/santa_monica` | Santa Monica | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 037 | `us/la/silver_lake` | Silver Lake | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 038 | `us/la/venice` | Venice Beach | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 039 | `us/miami` | Miami | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 040 | `us/miami/south_beach` | South Beach | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 041 | `us/miami/wynwood` | Wynwood | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 042 | `us/napa_valley` | Napa Valley | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 043 | `us/nyc` | New York City | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 044 | `us/nyc/bronx` | The Bronx | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 045 | `us/nyc/bronx/riverdale` | Riverdale | T3 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 046 | `us/nyc/brooklyn` | Brooklyn | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 047 | `us/nyc/brooklyn/bushwick` | Bushwick | T3 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 048 | `us/nyc/brooklyn/dumbo` | DUMBO | T3 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 049 | `us/nyc/brooklyn/greenpoint` | Greenpoint | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 050 | `us/nyc/manhattan` | Manhattan | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 051 | `us/nyc/manhattan/chinatown` | Chinatown | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 052 | `us/nyc/manhattan/harlem` | Harlem | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 053 | `us/nyc/manhattan/soho` | SoHo | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 054 | `us/nyc/manhattan/upper_west` | Upper West Side | T3 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 055 | `us/nyc/manhattan/west_village` | West Village | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 056 | `us/nyc/queens` | Queens | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 057 | `us/nyc/queens/astoria` | Astoria | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 058 | `us/nyc/queens/flushing` | Flushing | T3 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 059 | `us/nyc/queens/lic` | Long Island City | T3 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 060 | `us/nyc/staten_island` | Staten Island | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 061 | `us/nyc/staten_island/st_george` | St. George | T3 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 062 | `us/portland` | Portland | T1 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 063 | `us/portland/hawthorne` | Hawthorne | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 064 | `us/santa_fe` | Santa Fe | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 065 | `us/seattle` | Seattle | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 066 | `us/seattle/ballard` | Ballard | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 067 | `us/seattle/capitol_hill` | Capitol Hill | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 068 | `us/sf` | San Francisco | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 069 | `us/sf/haight` | Haight-Ashbury | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 070 | `us/sf/hayes_valley` | Hayes Valley | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 071 | `us/sf/marina` | Marina | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 072 | `us/sf/mission` | Mission District | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 073 | `us/sf/mission/valencia` | Valencia Street | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 074 | `us/sf/north_beach` | North Beach | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 075 | `us/sf/sunset` | Outer Sunset | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 076 | `us/vermont` | Vermont | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 077 | `us/vermont/woodstock` | Woodstock | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+## Wave 3 — South America
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 078 | `ar/buenos_aires` | Buenos Aires | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 079 | `ar/buenos_aires/palermo` | Palermo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 080 | `ar/buenos_aires/san_telmo` | San Telmo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 081 | `br/rio` | Rio de Janeiro | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 082 | `br/rio/ipanema` | Ipanema | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 083 | `br/rio/santa_teresa` | Santa Teresa | T2 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 084 | `cl/patagonia` | Patagonia | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 085 | `co/medellin` | Medellín | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 086 | `pe/sacred_valley` | Sacred Valley | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 087 | `pe/sacred_valley/cusco` | Cusco | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 088 | `pe/sacred_valley/ollantaytambo` | Ollantaytambo | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+## Wave 4 — Europe (Historic Cities, Alps, Fjords & Ruralities)
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 089 | `at/vienna` | Vienna | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 090 | `ch/bernese_oberland` | Bernese Oberland | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 091 | `ch/bernese_oberland/grindelwald` | Grindelwald | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 092 | `ch/bernese_oberland/interlaken` | Interlaken | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 093 | `cz/prague` | Prague | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 094 | `de/berlin` | Berlin | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 095 | `de/berlin/kreuzberg` | Kreuzberg | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 096 | `de/berlin/mitte` | Mitte | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 097 | `de/berlin/prenzlauer_berg` | Prenzlauer Berg | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 098 | `dk/copenhagen` | Copenhagen | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 099 | `es/barcelona` | Barcelona | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 100 | `es/barcelona/eixample` | Eixample | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 101 | `es/barcelona/gothic` | Gothic Quarter | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 102 | `es/barcelona/gracia` | Gràcia | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 103 | `fr/paris` | Paris | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 104 | `fr/paris/canal_saint_martin` | Canal Saint-Martin | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 105 | `fr/paris/latin_quarter` | Latin Quarter | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 106 | `fr/paris/le_marais` | Le Marais | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 107 | `fr/paris/montmartre` | Montmartre | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 108 | `fr/paris/montmartre/abbesses` | Abbesses | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 109 | `fr/paris/saint_germain` | Saint-Germain | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 110 | `fr/provence` | Provence | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 111 | `fr/provence/gordes` | Gordes | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 112 | `gb/cotswolds` | The Cotswolds | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 113 | `gb/cotswolds/bibury` | Bibury | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 114 | `gb/london` | London | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 115 | `gb/london/camden` | Camden | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 116 | `gb/london/greenwich` | Greenwich | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 117 | `gb/london/hackney` | Hackney | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 118 | `gb/london/hackney/shoreditch` | Shoreditch | T3 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 119 | `gb/london/kensington` | Kensington | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 120 | `gb/london/kensington/notting_hill` | Notting Hill | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 121 | `gb/london/southwark` | Southwark | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 122 | `gb/london/westminster` | Westminster | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 123 | `gb/scottish_highlands` | Scottish Highlands | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 124 | `gb/scottish_highlands/skye` | Isle of Skye | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 125 | `gr/cyclades` | Cyclades | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 126 | `gr/cyclades/oia` | Oia | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 127 | `ie/dublin` | Dublin | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 128 | `is/reykjavik` | Reykjavik | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 129 | `it/rome` | Rome | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 130 | `it/rome/centro_storico` | Centro Storico | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 131 | `it/rome/trastevere` | Trastevere | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 132 | `it/tuscany` | Tuscany | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 133 | `it/tuscany/florence` | Florence | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 134 | `it/tuscany/siena` | Siena | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 135 | `it/tuscany/val_dorcia` | Val d'Orcia | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 136 | `nl/amsterdam` | Amsterdam | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 137 | `nl/amsterdam/canal_ring` | Canal Ring | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 138 | `nl/amsterdam/jordaan` | Jordaan | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 139 | `no/western_fjords` | Western Fjords | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 140 | `no/western_fjords/bergen` | Bergen | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 141 | `no/western_fjords/flam` | Flåm | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 142 | `pt/lisbon` | Lisbon | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 143 | `pt/lisbon/bairro_alto` | Bairro Alto | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 144 | `pt/lisbon/baixa` | Baixa | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 145 | `pt/lisbon/belem` | Belém | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 146 | `se/stockholm` | Stockholm | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 147 | `tr/istanbul` | Istanbul | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 148 | `tr/istanbul/beyoglu` | Beyoğlu | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 149 | `tr/istanbul/karakoy` | Karaköy | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 150 | `tr/istanbul/sultanahmet` | Sultanahmet | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+## Wave 5 — Africa & Middle East
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 151 | `ae/dubai` | Dubai | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 152 | `eg/cairo` | Cairo | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 153 | `eg/cairo/islamic_cairo` | Historic Cairo | T2 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 154 | `eg/cairo/zamalek` | Zamalek | T2 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 155 | `il/jerusalem` | Jerusalem | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 156 | `jo/wadi_rum` | Wadi Rum | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 157 | `ke/nairobi_rift` | Rift Valley | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 158 | `ke/nairobi_rift/nairobi` | Nairobi | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 159 | `ma/marrakech` | Marrakech | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 160 | `ma/marrakech/gueliz` | Guéliz | T2 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 161 | `ma/marrakech/medina` | Medina | T2 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 162 | `za/cape_town` | Cape Town | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 163 | `za/cape_town/bo_kaap` | Bo-Kaap | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 164 | `za/cape_town/camps_bay` | Camps Bay | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+## Wave 6 — Asia (East, Southeast & South Asia)
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 165 | `hk/hong_kong` | Hong Kong | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 166 | `id/bali` | Bali | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 167 | `id/bali/canggu` | Canggu | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 168 | `id/bali/uluwatu` | Uluwatu | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 169 | `in/jaipur` | Jaipur | T1 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 170 | `in/jaipur/pink_city` | Pink City | T2 | `queued` | Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 171 | `in/kerala` | Kerala | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 172 | `in/kerala/alleppey` | Alleppey | T2 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 173 | `in/kerala/munnar` | Munnar | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 174 | `in/mumbai` | Mumbai | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 175 | `in/mumbai/bandra` | Bandra | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 176 | `in/mumbai/colaba` | Colaba | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 177 | `jp/hokkaido` | Hokkaido | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 178 | `jp/hokkaido/furano` | Furano | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 179 | `jp/hokkaido/niseko` | Niseko | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 180 | `jp/hokkaido/sapporo` | Sapporo | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 181 | `jp/kyoto` | Kyoto | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 182 | `jp/kyoto/arashiyama` | Arashiyama | T2 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 183 | `jp/kyoto/higashiyama` | Higashiyama | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 184 | `jp/kyoto/nakagyo` | Nakagyo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 185 | `jp/tokyo` | Tokyo | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 186 | `jp/tokyo/minato` | Minato | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 187 | `jp/tokyo/setagaya` | Setagaya | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 188 | `jp/tokyo/setagaya/shimokitazawa` | Shimokitazawa | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 189 | `jp/tokyo/shibuya` | Shibuya | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 190 | `jp/tokyo/shibuya/daikanyama` | Daikanyama | T3 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 191 | `jp/tokyo/shibuya/harajuku` | Harajuku | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 192 | `jp/tokyo/shinjuku` | Shinjuku | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 193 | `jp/tokyo/taito` | Taito | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 194 | `jp/tokyo/taito/asakusa` | Asakusa | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 195 | `jp/tokyo/taito/yanaka` | Yanaka | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 196 | `kr/seoul` | Seoul | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 197 | `kr/seoul/euljiro` | Euljiro | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 198 | `kr/seoul/gangnam` | Gangnam | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 199 | `kr/seoul/jongno` | Jongno | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 200 | `kr/seoul/jongno/bukchon` | Bukchon | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 201 | `kr/seoul/mapo` | Mapo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 202 | `np/kathmandu` | Kathmandu | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 203 | `ph/palawan` | Palawan | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 204 | `sg/singapore` | Singapore | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 205 | `sg/singapore/katong` | Katong | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 206 | `sg/singapore/marina_bay` | Marina Bay | T2 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 207 | `sg/singapore/tiong_bahru` | Tiong Bahru | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 208 | `th/chiang_mai` | Chiang Mai | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 209 | `th/chiang_mai/nimman` | Nimman | T2 | `queued` | Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 210 | `th/chiang_mai/old_city` | Old City | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 211 | `tw/taipei` | Taipei | T1 | `queued` | Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 212 | `vn/hanoi` | Hanoi | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+## Wave 7 — Oceania
+
+| # | Place ID | Name | Tier | Status | Craft Focus |
+|---:|---|---|---:|---|---|
+| 213 | `au/sydney` | Sydney | T1 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 214 | `au/sydney/bondi` | Bondi | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 215 | `au/sydney/circular_quay` | Circular Quay | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 216 | `au/sydney/manly` | Manly | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 217 | `au/sydney/newtown` | Newtown | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 218 | `au/sydney/surry_hills` | Surry Hills | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 219 | `nz/queenstown` | Queenstown | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 220 | `nz/queenstown/arrowtown` | Arrowtown | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 221 | `nz/queenstown/milford` | Milford Sound | T2 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |

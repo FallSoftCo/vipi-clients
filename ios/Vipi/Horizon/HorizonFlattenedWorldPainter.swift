@@ -2,9 +2,37 @@ import CoreGraphics
 import SwiftUI
 import VipiCore
 
-/// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.0 Seamless Flattened World**.
+/// Ground/terrain material archetype replacing uniform brick grids with organic biome grounds.
+enum HorizonTerrainStyle: String, Sendable, CaseIterable {
+    case rainBoulevard
+    case irregularCobbles
+    case flagstoneTreeWalk
+    case alpineMeadowStream
+    case desertSandOasis
+    case tobiIshiGarden
+    case timberPierWater
+    case countryDirtMedian
+    case bambooLotusTerrace
+}
+
+/// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.1 Seamless Flattened World**.
 /// All helpers are `nonisolated static func` for strict Swift 6 `Canvas` concurrency compliance.
 enum HorizonFlattenedWorldPainter {
+    nonisolated static func terrainStyle(for surface: String) -> HorizonTerrainStyle {
+        switch surface {
+        case "granite_avenue": return .rainBoulevard
+        case "brick_cobble", "cast_iron_cobble": return .irregularCobbles
+        case "brownstone_sidewalk", "neighborhood_sidewalk": return .flagstoneTreeWalk
+        case "gravel_trail": return .alpineMeadowStream
+        case "packed_earth_oasis": return .desertSandOasis
+        case "fan_cobble": return .tobiIshiGarden
+        case "timber_boardwalk": return .timberPierWater
+        case "dirt_lane": return .countryDirtMedian
+        case "bamboo_boardwalk": return .bambooLotusTerrace
+        default: return .flagstoneTreeWalk
+        }
+    }
+
     nonisolated static func drawBlendedSkyColumns(
         zones: [HorizonBiomeBlendZone],
         utcMinutes: Int,
@@ -65,6 +93,17 @@ enum HorizonFlattenedWorldPainter {
             )
             x += columnWidth
         }
+        var lip = Path()
+        lip.move(to: CGPoint(x: 0, y: groundY))
+        lip.addCurve(
+            to: CGPoint(x: size.width, y: groundY),
+            control1: CGPoint(x: size.width * 0.30, y: groundY - 2),
+            control2: CGPoint(x: size.width * 0.70, y: groundY + 2)
+        )
+        lip.addLine(to: CGPoint(x: size.width, y: groundY + 4))
+        lip.addLine(to: CGPoint(x: 0, y: groundY + 4))
+        lip.closeSubpath()
+        context.fill(lip, with: .color(Color(.sRGB, red: 1.0, green: 0.96, blue: 0.89, opacity: 0.22)))
     }
 
     nonisolated static func featheredZoneAlpha(xFrac: Float, zoneCenter: Float, halfSpan: Float) -> Float {
@@ -76,16 +115,16 @@ enum HorizonFlattenedWorldPainter {
     nonisolated static func surfaceRgb(_ surface: String) -> (Double, Double, Double) {
         let hex: Int
         switch surface {
-        case "granite_avenue": hex = 0x3E3B4E
-        case "brick_cobble": hex = 0x9C7868
-        case "brownstone_sidewalk": hex = 0xBBA896
-        case "timber_boardwalk": hex = 0x9B7652
-        case "packed_earth_oasis": hex = 0xD2A074
-        case "gravel_trail": hex = 0x968C7E
-        case "dirt_lane": hex = 0xC6AE82
-        case "bamboo_boardwalk": hex = 0x7D6242
-        case "fan_cobble": hex = 0xB8A698
-        default: hex = 0xC8BCB0
+        case "granite_avenue": hex = 0x2B283B
+        case "brick_cobble", "cast_iron_cobble": hex = 0x8C6B5E
+        case "brownstone_sidewalk": hex = 0xBDA995
+        case "timber_boardwalk": hex = 0x3E7892
+        case "packed_earth_oasis": hex = 0xD6A070
+        case "gravel_trail": hex = 0x6B845E
+        case "dirt_lane": hex = 0x7D925A
+        case "bamboo_boardwalk": hex = 0x24463A
+        case "fan_cobble": hex = 0x9C988E
+        default: hex = 0xC2B6A8
         }
         return (
             Double((hex >> 16) & 0xFF) / 255.0,
