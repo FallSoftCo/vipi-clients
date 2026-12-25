@@ -429,6 +429,65 @@ def fit_rubber_wellies(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=[*wellie_boot_front(cx - dx, 318.0, rx, b_l, dim=True), *wellie_boot_front(cx + dx, 318.0, rx, b_r, dim=False)])
 
 
+def hiking_boot_front(cx: float, sole_y: float, rx: float, bone_id: str, dim: bool = False) -> list[Prim]:
+    """Lineless v6.1 oiled-leather alpine hiking boot with Vibram lugs & brass speed-hooks (0 strokes!)."""
+    hi, mid, lo, dk = ("#8E5A3E", "#6E412D", "#4A2A1E", "#331C16") if dim else ("#A66948", "#7E4A32", "#553021", "#3B2018")
+    welt_hi, welt_lo = ("#C99A44", "#8A621E") if dim else ("#EBC26E", "#B58430")
+    lug_col = "#241920" if dim else "#33232C"
+    lace_col = "#E8D5B8" if dim else "#F9EFE0"
+    hook_col = "#C99A44" if dim else "#F2C974"
+
+    sw = rx * 0.86
+    top_y, y_mid, y_out = sole_y - 24.5, sole_y - 7.5, sole_y - 4.0
+    # Lugged Vibram-style outsole with 4 carved tread teeth
+    out_d = (
+        f"{move(cx - rx - 1.0, y_out)} {line(cx + rx + 1.0, y_out)} "
+        f"{line(cx + rx + 1.2, sole_y + 0.5)} {line(cx + rx * 0.55, sole_y + 0.5)} {line(cx + rx * 0.45, sole_y - 0.8)} "
+        f"{line(cx + rx * 0.12, sole_y - 0.8)} {line(cx + rx * 0.04, sole_y + 0.5)} {line(cx - rx * 0.04, sole_y + 0.5)} "
+        f"{line(cx - rx * 0.12, sole_y - 0.8)} {line(cx - rx * 0.45, sole_y - 0.8)} {line(cx - rx * 0.55, sole_y + 0.5)} "
+        f"{line(cx - rx - 1.2, sole_y + 0.5)} Z"
+    )
+    # Mid-cut leather boot shaft & toe
+    up_d = (
+        f"{move(cx - sw, top_y)} {line(cx + sw, top_y)} "
+        f"{cubic(cx + sw + 0.4, top_y + 9.0, cx + rx + 0.8, y_mid - 5.0, cx + rx + 0.3, y_mid)} "
+        f"{line(cx - rx - 0.3, y_mid)} "
+        f"{cubic(cx - rx - 0.8, y_mid - 5.0, cx - sw - 0.4, top_y + 9.0, cx - sw, top_y)} Z"
+    )
+    # Reinforced suede toe bumper
+    bump_d = f"{move(cx - rx - 0.2, y_mid + 0.2)} {cubic(cx - rx * 0.88, y_mid - 8.5, cx + rx * 0.88, y_mid - 8.5, cx + rx + 0.2, y_mid + 0.2)} Z"
+    # Recessed tongue placket + brass speed-hooks + alpine laces (compound filled paths!)
+    throat_d = f"{move(cx - sw * 0.36, top_y + 1.0)} {line(cx + sw * 0.36, top_y + 1.0)} {line(cx + sw * 0.44, y_mid - 5.0)} {line(cx - sw * 0.44, y_mid - 5.0)} Z"
+    ys = (top_y + 4.2, top_y + 8.6, top_y + 12.8)
+    hooks_d = " ".join(f"{ellipse_d(cx - sw * 0.42, y, 1.5, 1.5)} {ellipse_d(cx + sw * 0.42, y, 1.5, 1.5)}" for y in ys)
+    laces_d = " ".join(rounded_rect_d(cx - sw * 0.34, y - 0.9, sw * 0.68, 1.8, 0.8) for y in ys)
+    return [
+        Prim(d=out_d, fill=lug_col, bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - rx - 0.7, y_mid - 0.8, (rx + 0.7) * 2, 4.4, 1.8), grad=lin_grad(cx - rx, y_mid, cx + rx, sole_y, welt_hi, welt_lo), bone_id=bone_id),
+        Prim(d=up_d, grad=lin_grad(cx - rx, top_y, cx + rx, y_mid, hi, mid, lo), bone_id=bone_id),
+        Prim(d=rounded_rect_d(cx - sw - 1.2, top_y - 2.6, (sw + 1.2) * 2, 5.2, 2.5), grad=lin_grad(cx - sw, top_y - 2.6, cx + sw, top_y + 2.6, "#5C3B2D" if not dim else "#4B2F24", dk), bone_id=bone_id),
+        Prim(d=throat_d, fill=lo, bone_id=bone_id),
+        Prim(d=bump_d, grad=lin_grad(cx - rx, y_mid - 8, cx + rx, y_mid, mid, dk), bone_id=bone_id),
+        Prim(d=ellipse_d(cx - rx * 0.32, y_mid - 3.8, rx * 0.28, 1.8), fill=CREAM_HI, opacity=0.22, bone_id=bone_id),
+        Prim(d=hooks_d, fill=hook_col, bone_id=bone_id),
+        Prim(d=laces_d, fill=lace_col, bone_id=bone_id),
+    ]
+
+
+def fit_hiking_boots(s: SpeciesSpec) -> SpeciesFit:
+    """#14 Hiking Boots — oiled chestnut leather alpine boots with Vibram lugs & brass hooks (0 strokes!)."""
+    if s.species_id in ("emperor_penguin", "tree_frog"):
+        return SpeciesFit(hidden=True)
+    cx = 128.0
+    dx = s.leg_dx + (0.5 if s.species_id in V4_IDS else 1.5)
+    rx = max(14.0, min(16.8, s.foot_rx * 0.96))
+    if s.species_id in ("atlantic_puffin", "flamingo", "kingfisher", "octopus"):
+        rx = max(15.0, rx)
+    b_l = "leg_l" if s.species_id in V4_IDS else "foot_l"
+    b_r = "leg_r" if s.species_id in V4_IDS else "foot_r"
+    return SpeciesFit(paths=[*hiking_boot_front(cx - dx, 318.0, rx, b_l, dim=True), *hiking_boot_front(cx + dx, 318.0, rx, b_r, dim=False)])
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
@@ -437,6 +496,7 @@ def build_wave2_rural() -> list[PartDef]:
         ("plaid_flannel", "Plaid Flannel", "outfit_base", "torso", (128, 200), 50, fit_plaid_flannel),
         ("straw_sunhat", "Straw Sunhat", "headwear", "headwear", (128, 72), 150, fit_straw_sunhat),
         ("rubber_wellies", "Rubber Wellies", "shoes", "foot_l", (128, 306), 39, fit_rubber_wellies),
+        ("hiking_boots", "Hiking Boots", "shoes", "foot_l", (128, 306), 39, fit_hiking_boots),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:

@@ -21,10 +21,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- RURAL (Wave 2 #08..#14) ---
     parts.extend(build_wave2_rural())
-    parts.append(PartDef("hiking_boots", "Hiking Boots", "shoes", "hips", (128, 306), [
-        *draw_shoe_front(113, 318, 14.5, 15.0, "#7C4E38", sole_col="#3E2735", foxing_col="#DFAE62"),
-        *draw_shoe_front(143, 318, 14.5, 15.0, "#7C4E38", sole_col="#3E2735", foxing_col="#DFAE62"),
-    ], base_z=39, biome="rural"))
 
     # --- SUBURBAN ---
     parts.append(PartDef("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), rect_garment("#EAE0CF", "#D9CCB8", "#BFAEA0") + [
