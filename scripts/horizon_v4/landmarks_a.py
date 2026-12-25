@@ -438,23 +438,100 @@ def _golden_gate_arch() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _taj_minaret(b: BuildingCanvas, cx: float, base_y: float, h: float, w_bot: float, shade_side: bool = False) -> None:
+    """Graceful tapered Mughal marble minaret with balconies & lotus chhatri cupola."""
+    top_y = base_y - h
+    w_top = w_bot * 0.68
+    c0 = "#F6EFE6" if not shade_side else "#E2D7CD"
+    c1 = "#D8CCC4" if not shade_side else "#B8AAA6"
+    b.poly([(cx - w_bot * 0.5, base_y), (cx + w_bot * 0.5, base_y), (cx + w_top * 0.5, top_y), (cx - w_top * 0.5, top_y)], grad=lin_grad(cx - w_bot * 0.5, top_y, cx + w_bot * 0.5, base_y, c0, c1))
+    # Subtle horizontal marble drum seams & 2 projecting balcony rings
+    for bf in (0.34, 0.68):
+        by = base_y - h * bf
+        bw = w_bot * (1.0 - bf * 0.30) + 3.2
+        b.rect(cx - bw * 0.5, by, bw, 2.0, "#EFE6DA", rx=0.6)
+        b.rect(cx - bw * 0.48, by + 2.0, bw * 0.96, 1.2, "#8C7876", a=0.32)
+    # Top chhatri lantern arcade, mini-dome & gilded finial
+    b.rect(cx - w_top * 0.58, top_y - 2.0, w_top * 1.16, 2.0, "#EFE6DA", rx=0.5)
+    b.rect(cx - w_top * 0.42, top_y - 7.0, w_top * 0.84, 5.2, "#6E5A5C")
+    b.dome(cx, top_y - 7.0, w_top * 0.72, 5.4, "#F8F2EA" if not shade_side else "#E2D6CE", ribs=False)
+    b.rect(cx - 0.5, top_y - 15.2, 1.0, 3.2, "#D9B258")
+
+
 def _taj_marble_dome() -> dict[str, Any]:
     b = BuildingCanvas("taj_marble_dome", "Marble Dome", "landmark", ["urban", "rural"], "IN", "library")
-    b.water_pool(100, 164, 72, 9, "#6AAEC0")
-    # Slender corner minarets
-    for mx in (32, 48, 152, 168):
-        b.rect(mx - 3, 76, 6, 78, "#F2EAE2")
-        b.dome(mx, 76, 4.2, 5.5, "#E8DFD6", ribs=False)
-    # Marble terrace & symmetric main facade
-    b.rect(24, 144, 152, 12, "#EFE6DE", rx=1.5)
-    b.two_plane_wall(58, 92, 64, 20, 52, "#F6F0E8", texture="plaster", plinth=False, seed=10)
-    # Luminous onion dome
-    b.path("M72,92C68,72,82,56,100,40C118,56,132,72,128,92Z", grad=lin_grad(70, 40, 130, 92, "#FFFFFF", "#DFD2C8"))
-    b.rect(98.5, 28, 3, 14, "#D9B266")
-    # Central recessed iwan arch + flanking arches
-    b.arch(84, 102, 32, 42, "#8C7674")
-    b.arch(88, 108, 24, 36, "#5C484C")
-    b.ellipse(100, 124, 10, 12, "#FFE5A2", a=0.58, is_lit=True)
-    for ax in (64, 120):
-        b.arch(ax, 108, 14, 28, "#8C7674")
+    # Reflecting Charbagh turquoise pool with shimmering pearly marble dome reflection
+    b.water_pool(100, 165, 80, 9.0, "#509FB2")
+    b.ellipse(100, 164.0, 18, 4.2, "#FFF4E4", a=0.28)
+    for rx, rw in ((64, 14), (88, 24), (120, 12)):
+        b.rect(rx, 162.8, rw, 1.3, "#FFE6A4", a=0.38, rx=0.6, is_lit=True)
+    # Tiered raised Makrana marble terrace plinth w/ carved blind-arcade niches
+    b.rect(18, 144, 164, 14, "#EFE6DC", rx=1.2)
+    b.rect(18, 144, 164, 2.2, "#FFFBF4")
+    b.rect(18, 155, 164, 3.0, "#C4B4A8")
+    for nx in range(26, 174, 12):
+        b.arch(nx, 148.2, 6.2, 6.8, "#C8B8AE", a=0.62)
+    # Rear outer perspective pair of tapered marble minarets (drawn behind front corners)
+    _taj_minaret(b, 47, 144, 58, 6.0, shade_side=True)
+    _taj_minaret(b, 153, 144, 58, 6.0, shade_side=True)
+    # Flanking domed rooftop chhatri pavilions
+    for cx in (69, 131):
+        b.rect(cx - 6.8, 86, 13.6, 8.0, "#F0E8DE")
+        b.rect(cx - 4.4, 87.6, 3.2, 5.4, "#6B5658")
+        b.rect(cx + 1.2, 87.6, 3.2, 5.4, "#6B5658")
+        b.rect(cx - 7.8, 84.4, 15.6, 2.0, "#DCD0C4", rx=0.5)
+        b.dome(cx, 84.4, 7.6, 8.6, "#FAF4EC", ribs=False)
+        b.rect(cx - 0.6, 72.2, 1.2, 4.0, "#D9B258")
+    # Iconic bulbous Makrana marble lotus-neck main dome & crescent gilded brass finial
+    b.rect(81, 82, 38, 12, "#F2EAE0")
+    b.path(
+        "M79,82C71,62,80,44,100,32C120,44,129,62,121,82Z",
+        grad=lin_grad(75, 32, 125, 82, "#FFFFFF", "#D8C9C4"),
+    )
+    # Soft luminous crescent gouache highlight & cool rose-lavender rim shadow
+    b.ellipse(91, 61, 5.2, 14.5, "#FFFFFF", a=0.22)
+    b.ellipse(111, 62, 4.8, 14.0, "#B8A6AC", a=0.14)
+    # Gilded brass kalasha finial spire
+    b.rect(99.0, 17.6, 2.0, 15.0, "#D9B258")
+    b.ellipse(100.0, 26.2, 2.4, 2.0, "#E8C66E")
+    b.ellipse(100.0, 21.8, 1.8, 1.6, "#E8C66E")
+    # Chamfered symmetric Makrana marble mausoleum facade
+    b.rect(56, 94, 88, 50, grad=lin_grad(56, 94, 144, 144, "#FAF4EC", "#DDD0C6"))
+    # Cool shaded chamfered left/right corner wings
+    b.rect(56, 94, 7.5, 50, "#E6DAD2")
+    b.rect(136.5, 94, 7.5, 50, "#C9BAB4")
+    # Tall central projecting pishtaq rectangular gateway frame + inlaid calligraphy border
+    b.rect(80, 84, 40, 60, "#FFFBF4")
+    b.rect(82, 86, 36, 58, "#EFE4DA")
+    b.rect(82.4, 86.4, 35.2, 1.6, "#8E7A74", a=0.65)
+    b.rect(82.4, 86.4, 1.6, 57.6, "#8E7A74", a=0.65)
+    b.rect(116.0, 86.4, 1.6, 57.6, "#8E7A74", a=0.65)
+    # Twin slender guldasta pinnacle spires framing the central pishtaq
+    for gx in (80.0, 120.0):
+        b.rect(gx - 1.2, 74, 2.4, 70, "#F6EFE6")
+        b.ellipse(gx, 72.4, 2.0, 2.4, "#F2EAE0")
+        b.rect(gx - 0.5, 68.0, 1.0, 3.0, "#D9B258")
+    # Deep recessed pointed Mughal iwan vault glowing warmly with oil-lamp radiance at Blue Hour
+    b.arch(87, 96, 26, 48, "#7D666A")
+    b.arch(90, 100, 20, 44, grad=lin_grad(90, 100, 90, 144, "#4C3A42", "#745A5A"))
+    b.glow_halo(100, 126, 20, "#FFE6A4", "#E88E38", 0.44)
+    b.arch(94, 118, 12, 26, grad=lin_grad(94, 118, 94, 144, "#FFF0B8", "#D98A3E"), a=0.72, is_lit=True)
+    # Inner arched doorway mullions visible softly in Blue Hour
+    for is_l in (False, True):
+        b.rect(99.5, 118.4, 1.0, 25.6, "#4C3A3C", a=0.68, is_lit=is_l)
+    # Flanking stacked pairs of arched side-bay niches
+    for wx in (64.5, 123.5):
+        for wy, wh in ((100, 17), (123, 19)):
+            b.arch(wx, wy, 12, wh, "#8E7878")
+            b.arch(wx + 1.8, wy + 2.0, 8.4, wh - 2.0, "#5C484C")
+            b.arch(wx + 2.4, wy + 3.0, 7.2, wh - 3.6, "#FFD888", a=0.45, is_lit=True)
+    # Foreground outer pair of tapered marble minarets framing the terrace
+    _taj_minaret(b, 27, 152, 72, 7.6, shade_side=False)
+    _taj_minaret(b, 173, 152, 72, 7.6, shade_side=True)
+    # Slender dark-emerald Mughal cypress trees anchored into stone garden planters
+    for tx in (39, 161):
+        b.ellipse(tx, 167.2, 6.2, 2.0, "#3C463B", a=0.65)
+        b.rect(tx - 1.2, 156, 2.4, 11.4, "#3A2D26")
+        b.path(f"M{tx:.1f},128.0Q{tx - 6.6:.1f},146.0,{tx - 4.2:.1f},158.0L{tx + 4.2:.1f},158.0Q{tx + 6.6:.1f},146.0,{tx:.1f},128.0Z", "#2E523A")
+        b.path(f"M{tx:.1f},130.0Q{tx - 4.2:.1f},145.0,{tx - 2.6:.1f},156.0L{tx + 0.6:.1f},156.0Q{tx + 0.4:.1f},145.0,{tx:.1f},130.0Z", "#4D7C52", a=0.72)
     return b.to_dict()
