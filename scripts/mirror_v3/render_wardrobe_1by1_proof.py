@@ -66,14 +66,22 @@ WAVE4_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
 ]
 
 WAVE5A_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
-    ("29", "glasses_round", "Round Brass Glasses", {"glasses": "glasses_round", "headwear": None, "prop_hand": None}),
+    ("29", "glasses_round", "Round Glasses", {"glasses": "glasses_round", "headwear": None, "prop_hand": None}),
     ("30", "beanie_knit", "Knit Cuffed Beanie", {"headwear": "beanie_knit", "glasses": None, "prop_hand": None}),
     ("31", "beret_guava", "Guava Wool Beret", {"headwear": "beret_guava", "glasses": None, "prop_hand": None}),
     ("32", "scarf_knit", "Ribbed Knit Scarf", {"scarf": "scarf_knit", "headwear": None, "glasses": None, "prop_hand": None}),
     ("33", "sneakers_canvas", "Canvas Sneakers", {"shoes": "sneakers_canvas", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
 ]
 
-ALL_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = WAVE1_OUTFITS + WAVE2_OUTFITS + WAVE3_OUTFITS + WAVE4_OUTFITS + WAVE5A_OUTFITS
+WAVE5B_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = [
+    ("34", "jeans_cuffed", "Cuffed Jeans", {"bottoms": "jeans_cuffed", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("35", "hoodie_cozy", "Cozy Raglan Hoodie", {"outfit_base": "hoodie_cozy", "outfit_outer": None, "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("36", "trench_editorial", "Editorial Trench", {"outfit_outer": "trench_editorial", "scarf": None, "headwear": None, "glasses": None, "prop_hand": None}),
+    ("37", "coffee_cup", "Matcha Latte Cup", {"prop_hand": "coffee_cup", "scarf": None, "headwear": None, "glasses": None}),
+    ("38", "open_book", "Hardcover Book", {"prop_hand": "open_book", "scarf": None, "headwear": None, "glasses": None}),
+]
+
+ALL_OUTFITS: list[tuple[str, str, str, dict[str, str | None]]] = WAVE1_OUTFITS + WAVE2_OUTFITS + WAVE3_OUTFITS + WAVE4_OUTFITS + WAVE5A_OUTFITS + WAVE5B_OUTFITS
 
 ARCHETYPES: list[tuple[str, str]] = [
     ("red_fox", "Red Fox (Woodland)"),
@@ -356,13 +364,14 @@ def main() -> None:
     parser.add_argument("--wave3", action="store_true", help="Render Wave 3 master proof sheet")
     parser.add_argument("--wave4", action="store_true", help="Render Wave 4 master proof sheet")
     parser.add_argument("--wave5a", action="store_true", help="Render Wave 5A master proof sheet")
+    parser.add_argument("--wave5b", action="store_true", help="Render Wave 5B master proof sheet")
     parser.add_argument("--check", action="store_true", help="Run telemetry gate across specified wave or all")
-    parser.add_argument("--wave", choices=["1", "2", "3", "4", "5a", "all"], default="all", help="Wave selection for --check")
+    parser.add_argument("--wave", choices=["1", "2", "3", "4", "5a", "5b", "all"], default="all", help="Wave selection for --check")
     args = parser.parse_args()
 
     catalog = build_catalog_dict()
     if args.check:
-        wmap = {"1": WAVE1_OUTFITS, "2": WAVE2_OUTFITS, "3": WAVE3_OUTFITS, "4": WAVE4_OUTFITS, "5a": WAVE5A_OUTFITS, "all": ALL_OUTFITS}
+        wmap = {"1": WAVE1_OUTFITS, "2": WAVE2_OUTFITS, "3": WAVE3_OUTFITS, "4": WAVE4_OUTFITS, "5a": WAVE5A_OUTFITS, "5b": WAVE5B_OUTFITS, "all": ALL_OUTFITS}
         sel = wmap[args.wave]
         res = check_wardrobe_telemetry(catalog, [o[1] for o in sel])
         for r in res["parts"]:
@@ -403,6 +412,12 @@ def main() -> None:
         out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave5a_proof.png")
         p = render_wave_master_sheet(catalog, WAVE5A_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 5A Master Proof (#29–#33 Legacy v3 Defaults)", out)
         print(f"Rendered Wave 5A master sheet: {p}")
+        return
+
+    if args.wave5b:
+        out = Path(args.out) if args.out else (_OUT_BRAIN / "mirror_1by1_wardrobes_wave5b_proof.png")
+        p = render_wave_master_sheet(catalog, WAVE5B_OUTFITS, "Mirror Wardrobe 1-by-1 — Wave 5B Master Proof (#34–#38 Legacy v3 Garments & Props)", out)
+        print(f"Rendered Wave 5B master sheet: {p}")
         return
 
     if args.outfit:
