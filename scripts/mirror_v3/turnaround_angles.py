@@ -147,13 +147,20 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
                 tp.append(Prim(d=ellipse_d(hx_t + ox, hy_t + oy, 4.5, 3.4), fill="#59535C", opacity=0.72))
         add("tail", "tail", tp, z=25)
 
-    # Far arm (camera-far right shoulder peeking behind turned torso!)
+    # Far arm (camera-far right shoulder peeking behind turned torso with subtle forward bend!)
     if not s.is_bird:
-        far_sx = cx + s.shoulder_hw * 0.65
+        far_sx = cx + s.shoulder_hw * 0.62
         far_sy = s.shoulder_y + 5.0
+        far_ex = far_sx + 10.0
+        far_ey = far_sy + s.arm_len * 0.50
+        far_wx = far_ex + 7.0
+        far_wy = far_sy + s.arm_len
         add("arm_r", "arm_r", [
-            Prim(d=f"{move(far_sx - 6, far_sy - 2)} {quad(far_sx + 18, far_sy + 26, far_sx + 16, far_sy + s.arm_len)} {line(far_sx - 2, far_sy + s.arm_len)} Z", fill=_tint(lo, -0.08)),
-            Prim(d=ellipse_d(far_sx + 9, far_sy + s.arm_len + 2, s.arm_w_end, s.arm_w_end * 0.92), fill=_tint(s.eff_paw, -0.12)),
+            Prim(
+                d=f"{move(far_sx - 5, far_sy - 2)} {cubic(far_sx + 11, far_sy + 4, far_ex + 10, far_ey - 4, far_wx + 6, far_wy)} {line(far_wx - 8, far_wy)} {cubic(far_ex - 6, far_ey + 4, far_sx - 8, far_sy + 18, far_sx - 5, far_sy - 2)} Z",
+                fill=_tint(lo, -0.10),
+            ),
+            Prim(d=ellipse_d(far_wx, far_wy + 2.5, s.arm_w_end * 0.94, s.arm_w_end * 0.88), fill=_tint(s.eff_paw, -0.14)),
         ], z=30)
 
     # 3/4 RIGHT legs & coherent 3/4 RIGHT shoes!
@@ -184,19 +191,21 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         l_prims.append(Prim(d=ellipse_d(rx + 4.5, 313.5, s.foot_rx, s.foot_ry), fill=shoe_col))
     add("bottoms", "hips", l_prims, z=38)
 
-    # 3/4 RIGHT Torso & Outerwear (centerline shifted +8px right!)
-    sh = s.shoulder_hw * 0.92
-    hh = s.hip_hw * 0.95
+    # 3/4 RIGHT Torso & Outerwear — natural anatomical S-curve posture (gentle chest projection, slight waist curve, softly flared hem!)
+    sh = s.shoulder_hw * 0.90
+    hh = s.hip_hw * 0.98
     ny = s.neck_y + 1.0
-    hem_y = s.crotch_y + (20.0 if s.default_outer == "trench_editorial" else 4.0)
+    hem_y = s.crotch_y + (22.0 if s.default_outer == "trench_editorial" else 6.0)
     coat_d = (
         f"{move(cx - s.neck_hw - 3, ny)} "
-        f"{cubic(cx - sh - 2, s.shoulder_y, cx - hh - 2, s.chest_y, cx - hh + 2, hem_y)} "
-        f"{quad(cx + 6, hem_y + 6, cx + hh + 3, hem_y)} "
-        f"{cubic(cx + hh + 4, s.chest_y, cx + sh, s.shoulder_y, cx + s.neck_hw - 2, ny)} Z"
+        f"{cubic(cx - sh - 2, s.shoulder_y + 2, cx - hh + 4, s.chest_y + 10, cx - hh - 4, hem_y)} "
+        f"{quad(cx + 8, hem_y + 7, cx + hh + 5, hem_y)} "
+        f"{cubic(cx + hh + 8, s.chest_y + 18, cx + sh + 8, s.shoulder_y + 12, cx + s.neck_hw - 2, ny)} Z"
     )
     t_prims: list[Prim] = [
-        Prim(d=coat_d, grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo)),
+        Prim(d=coat_d, grad=lin_grad(cx - hh, ny, cx + hh + 4, hem_y, hi, mid, lo)),
+        # Crisp cool-plum under-chin neck cast-shadow wedge!
+        Prim(d=f"{move(cx - s.neck_hw, ny)} {quad(cx + 4, ny + 14, cx + s.neck_hw + 2, ny)} Z", fill="#3E2735", opacity=0.22),
     ]
     if s.default_outer == "trench_editorial":
         # Open placket & lapels shifted +10px right to match turned chest!
@@ -214,14 +223,22 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         t_prims.append(Prim(d=rounded_rect_d(cx - hh + 2, hem_y - 8, hh * 2 - 2, 8, 3), fill=lo))
     add("outfit_base", "torso", t_prims, z=50)
 
-    # Near arm (camera-near left side, swinging naturally!)
+    # Near arm (camera-near left side, natural relaxed shoulder-to-elbow-to-wrist bend!)
     if not s.is_bird:
-        nx_s = cx - sh * 0.42
-        ny_s = s.shoulder_y + 8.0
+        nx_s = cx - sh * 0.44
+        ny_s = s.shoulder_y + 7.0
+        ex = nx_s - 6.0
+        ey_a = ny_s + s.arm_len * 0.48
+        wx = ex + 10.0
+        wy = ny_s + s.arm_len - 2.0
         add("arm_l", "arm_l", [
-            Prim(d=f"{move(nx_s - 9, ny_s - 4)} {cubic(nx_s - 14, ny_s + 22, nx_s - 8, ny_s + 40, nx_s - 2, ny_s + s.arm_len - 4)} {line(nx_s + 14, ny_s + s.arm_len - 4)} {cubic(nx_s + 14, ny_s + 24, nx_s + 12, ny_s + 4, nx_s + 6, ny_s - 4)} Z", grad=lin_grad(nx_s - 10, ny_s, nx_s + 12, ny_s + s.arm_len, hi, mid, lo)),
-            Prim(d=rounded_rect_d(nx_s - 4, ny_s + s.arm_len - 8, 19, 6.5, 3), fill=lo),
-            Prim(d=ellipse_d(nx_s + 6, ny_s + s.arm_len + 2, s.arm_w_end + 1.5, s.arm_w_end + 0.5), fill=s.eff_paw),
+            Prim(
+                d=f"{move(nx_s - 8, ny_s - 3)} {cubic(nx_s - 15, ny_s + 14, ex - 10, ey_a + 6, wx - 8, wy)} {line(wx + 8, wy)} {cubic(ex + 9, ey_a + 4, nx_s + 12, ny_s + 12, nx_s + 6, ny_s - 3)} Z",
+                grad=lin_grad(ex - 10, ny_s, wx + 8, wy, hi, mid, lo),
+            ),
+            Prim(d=f"{move(ex + 3, ey_a - 2)} {quad(ex + 8, ey_a + 3, ex + 2, ey_a + 7)} Z", fill=lo, opacity=0.38),
+            Prim(d=rounded_rect_d(wx - 9.5, wy - 4.0, 19.0, 6.5, 3.0), fill=lo),
+            Prim(d=ellipse_d(wx + 1.0, wy + 5.0, s.arm_w_end + 1.4, s.arm_w_end + 0.3), fill=s.eff_paw),
         ], z=54)
     else:
         add("arm_l", "arm_l", [
@@ -428,19 +445,29 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         *draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0),
     ], z=38)
 
-    # Side-profile torso & coat!
+    # Side-profile torso & coat with natural anatomical S-curve posture (projecting chest, lumbar sway, flared hem)!
     ny = s.neck_y + 1.0
-    hem_y = s.crotch_y + (20.0 if s.default_outer == "trench_editorial" else 4.0)
+    hem_y = s.crotch_y + (22.0 if s.default_outer == "trench_editorial" else 6.0)
     add("outfit_base", "torso", [
-        Prim(d=f"{move(114, ny)} {cubic(98, 186, 98, 236, 106, hem_y)} {line(154, hem_y)} {cubic(160, 236, 158, 186, 140, ny)} Z", grad=lin_grad(100, ny, 158, hem_y, hi, mid, lo)),
-        *([Prim(d=rounded_rect_d(104, s.waist_y - 3, 52, 8, 4), fill="#B59164")] if s.default_outer == "trench_editorial" else []),
+        Prim(
+            d=f"{move(114, ny)} {cubic(102, 180, 96, 208, 102, 228)} {quad(98, 244, 100, hem_y)} {quad(130, hem_y + 6, 158, hem_y)} {cubic(160, 232, 166, 202, 148, 178)} {quad(144, 168, 140, ny)} Z",
+            grad=lin_grad(98, ny, 164, hem_y, hi, mid, lo),
+        ),
+        Prim(d=f"{move(114, ny)} {quad(128, ny + 14, 140, ny)} Z", fill="#3E2735", opacity=0.22),
+        *([Prim(d=rounded_rect_d(100, s.waist_y - 3, 56, 8, 4), fill="#B59164")] if s.default_outer == "trench_editorial" else []),
     ], z=50)
 
-    # Near side arm!
+    # Near side arm — naturally bent at elbow & gently resting slightly forward!
     if not s.is_bird:
+        sy_a = s.shoulder_y + 6.0
+        wy_a = sy_a + s.arm_len + 2.0
         add("arm_l", "arm_l", [
-            Prim(d=rounded_rect_d(116, s.shoulder_y + 6, 20, s.arm_len, 10), grad=lin_grad(116, s.shoulder_y, 136, s.shoulder_y + s.arm_len, hi, mid, lo)),
-            Prim(d=ellipse_d(126, s.shoulder_y + s.arm_len + 8, 9.5, 8.8), fill=s.eff_paw),
+            Prim(
+                d=f"{move(114, sy_a - 2)} {cubic(105, sy_a + 14, 108, sy_a + 30, 122, wy_a)} {line(139, wy_a - 1)} {cubic(128, sy_a + 28, 129, sy_a + 12, 131, sy_a - 2)} Z",
+                grad=lin_grad(108, sy_a, 139, wy_a, hi, mid, lo),
+            ),
+            Prim(d=rounded_rect_d(121, wy_a - 4.5, 19.0, 6.2, 3.0), fill=lo),
+            Prim(d=ellipse_d(132, wy_a + 4.5, 9.2, 8.5), fill=s.eff_paw),
         ], z=54)
     else:
         add("arm_l", "arm_l", [

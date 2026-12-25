@@ -295,14 +295,15 @@ class MirrorV3FullBodyCoreTest {
                 identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
                 catalog = cat,
                 activeClips = listOf(MirrorActiveClipInstance(clipId = "wave_hi")),
-                timeMs = 400L,
+                timeMs = 250L,
                 framing = MirrorFraming.FULL_BODY,
             )
         assertTrue(waveScene.valid)
         assertTrue(waveScene.layers.any { it.partId == "pose_wave_1" })
         assertFalse(waveScene.layers.any { it.boneId == "arm_r" })
 
-        // Pre-baked walk cycle: stride_2 MUST hide static legs/shoes and render pose_stride_2!
+        // Pre-baked 8-frame walk cycle: stride_4 (500ms) MUST hide static legs/shoes and render
+        // pose_stride_4!
         val walkScene =
             MirrorLayerGraph.compileScene(
                 identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
@@ -315,8 +316,31 @@ class MirrorV3FullBodyCoreTest {
         assertTrue(walkScene.valid)
         assertEquals(MirrorViewAngle.THREE_QUARTER_RIGHT, walkScene.resolvedViewAngle)
         assertFalse(walkScene.mirrorHorizontal)
-        assertTrue(walkScene.layers.any { it.partId == "pose_stride_2" })
+        assertTrue(walkScene.layers.any { it.partId == "pose_stride_4" })
         assertFalse(walkScene.layers.any { it.slot == "shoes" || it.slot == "bottoms" })
+
+        // All 10 Mirror v3.2 editorial expressions must compile cleanly on mammal, bird & frog!
+        val exprIds = vectors.arr("expression_ids").map { it.asStringOrNull()!! }
+        assertEquals(10, exprIds.size)
+        for (eid in exprIds) {
+            val expr = requireNotNull(MirrorExpression.fromWireName(eid))
+            for (sid in listOf("red_fox", "capybara", "barn_owl", "tree_frog")) {
+                val sc =
+                    MirrorLayerGraph.compileScene(
+                        identity =
+                            MirrorIdentityDescriptor(
+                                revision = 1L,
+                                speciesId = sid,
+                                parts = expr.slotOverrides(),
+                            ),
+                        catalog = cat,
+                        framing = MirrorFraming.PORTRAIT,
+                    )
+                assertTrue("expr $eid on $sid: ${sc.errorReason}", sc.valid)
+                assertTrue(sc.layers.any { it.partId == "expr_eyes_$eid" })
+                assertTrue(sc.layers.any { it.partId == "expr_brows_$eid" })
+            }
+        }
 
         // Celebrate pose must swap in front-facing pose_celebrate_legs!
         val celebrateScene =

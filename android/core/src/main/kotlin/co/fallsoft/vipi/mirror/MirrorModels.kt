@@ -26,9 +26,9 @@ object MirrorPolicy {
     const val OPTICAL_CENTER_Y: Double = 128.0
     const val SAFE_PORTRAIT_RADIUS: Double = 104.0
     const val OUTER_MASK_RADIUS: Double = 120.0
-    const val MAX_STARTER_V3_GZIP_BYTES: Int = 163_840
+    const val MAX_STARTER_V3_GZIP_BYTES: Int = 262_144
     const val CORE_PACK_V3_SHA256: String =
-        "65791853b3bf33f58cf571029e01aea4cd78cd9e556a273110b51e69d85067ae"
+        "2363d84ac91836331654c6cb01ef1ddd45eafe40212fcd66ce2577c65750614c"
 
     const val MIN_COORDINATE: Double = -512.0
     const val MAX_COORDINATE: Double = 768.0
@@ -448,6 +448,36 @@ enum class MirrorViewAngle(val wireName: String) {
 
     companion object {
         fun fromWireName(raw: String): MirrorViewAngle? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
+/**
+ * Ten calm-editorial (non-chibi) facial expressions synced across eyes, brows, and mouth/beak in
+ * Mirror v3.2.
+ */
+enum class MirrorExpression(val wireName: String) {
+    CALM_WARM("calm_warm"),
+    JOYFUL_SMILE("joyful_smile"),
+    LAUGHING_CRINKLE("laughing_crinkle"),
+    CURIOUS_TILT("curious_tilt"),
+    SLEEPY_COZY("sleepy_cozy"),
+    FOCUSED_READING("focused_reading"),
+    SURPRISED_OH("surprised_oh"),
+    SHY_BLUSH("shy_blush"),
+    DETERMINED("determined"),
+    PLAYFUL_WINK("playful_wink");
+
+    fun slotOverrides(): Map<String, String> =
+        linkedMapOf(
+            "eyes" to "expr_eyes_$wireName",
+            "eyebrows" to "expr_brows_$wireName",
+            "mouth" to "expr_mouth_$wireName",
+        )
+
+    companion object {
+        fun fromWireName(raw: String): MirrorExpression? = entries.firstOrNull {
             it.wireName == raw.trim().lowercase(Locale.ROOT)
         }
     }

@@ -4,20 +4,20 @@
       "clip_id": "walking_stroll",
       "expected_bones": {
         "arm_l": [
-          0.989776,
-          -0.142629,
-          0.142629,
-          0.989776,
-          -23.356002,
-          14.041711
+          0.970296,
+          -0.241922,
+          0.241922,
+          0.970296,
+          -38.76479,
+          27.81
         ],
         "arm_r": [
-          0.994151,
-          -0.107999,
-          0.107999,
-          0.994151,
-          -17.428928,
-          16.988867
+          0.961262,
+          0.275637,
+          -0.275637,
+          0.961262,
+          55.229824,
+          -35.909423
         ],
         "foot_l": [
           1.0,
@@ -25,7 +25,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "foot_r": [
           1.0,
@@ -33,7 +33,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "hips": [
           1.0,
@@ -41,7 +41,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_l": [
           1.0,
@@ -49,7 +49,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_r": [
           1.0,
@@ -57,15 +57,15 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "tail": [
-          0.990268,
-          -0.139173,
-          0.139173,
-          0.990268,
-          -30.450732,
-          15.034246
+          0.987688,
+          -0.156434,
+          0.156434,
+          0.987688,
+          -34.086088,
+          17.695185
         ]
       },
       "expected_slot_overrides": {
@@ -85,12 +85,12 @@
       "clip_id": "walking_stroll",
       "expected_bones": {
         "head": [
-          1.0,
-          0.0,
-          0.0,
-          1.0,
-          0.0,
-          3.6
+          0.999986,
+          0.005236,
+          -0.005236,
+          0.999986,
+          0.957144,
+          -1.267846
         ],
         "hips": [
           1.0,
@@ -98,7 +98,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ],
         "leg_l": [
           1.0,
@@ -106,7 +106,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ],
         "leg_r": [
           1.0,
@@ -114,7 +114,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ]
       },
       "expected_slot_overrides": {
@@ -123,7 +123,7 @@
         "foot_r": "none",
         "leg_l": "none",
         "leg_r": "none",
-        "pose_legs": "pose_stride_1",
+        "pose_legs": "pose_stride_2",
         "shoes": "none"
       },
       "name": "red_fox_walking_stroll_250ms",
@@ -134,20 +134,20 @@
       "clip_id": "walking_stroll",
       "expected_bones": {
         "arm_l": [
-          0.992115,
-          0.125333,
-          -0.125333,
-          0.992115,
-          22.184742,
-          -12.068642
+          0.97437,
+          0.224951,
+          -0.224951,
+          0.97437,
+          41.453689,
+          -18.71335
         ],
         "arm_r": [
-          0.992115,
-          0.125333,
-          -0.125333,
-          0.992115,
-          22.569119,
-          -20.219329
+          0.961262,
+          -0.275637,
+          0.275637,
+          0.961262,
+          -43.330103,
+          47.172109
         ],
         "foot_l": [
           1.0,
@@ -155,7 +155,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "foot_r": [
           1.0,
@@ -163,7 +163,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "hips": [
           1.0,
@@ -171,7 +171,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_l": [
           1.0,
@@ -179,7 +179,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_r": [
           1.0,
@@ -187,7 +187,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ]
       },
       "expected_slot_overrides": {
@@ -196,7 +196,7 @@
         "foot_r": "none",
         "leg_l": "none",
         "leg_r": "none",
-        "pose_legs": "pose_stride_2",
+        "pose_legs": "pose_stride_4",
         "shoes": "none"
       },
       "name": "red_fox_walking_stroll_500ms",
@@ -212,7 +212,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ],
         "leg_l": [
           1.0,
@@ -220,7 +220,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ],
         "leg_r": [
           1.0,
@@ -228,7 +228,7 @@
           -0.0,
           1.0,
           0.0,
-          2.2
+          -0.4
         ]
       },
       "expected_slot_overrides": {
@@ -237,7 +237,7 @@
         "foot_r": "none",
         "leg_l": "none",
         "leg_r": "none",
-        "pose_legs": "pose_stride_3",
+        "pose_legs": "pose_stride_6",
         "shoes": "none"
       },
       "name": "red_fox_walking_stroll_750ms",
@@ -248,12 +248,12 @@
       "clip_id": "walking_stroll",
       "expected_bones": {
         "arm_r": [
-          0.994151,
-          -0.107999,
-          0.107999,
-          0.994151,
-          -17.333973,
-          17.826314
+          0.961262,
+          0.275637,
+          -0.275637,
+          0.961262,
+          55.528398,
+          -37.352631
         ],
         "hips": [
           1.0,
@@ -261,7 +261,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_l": [
           1.0,
@@ -269,7 +269,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_r": [
           1.0,
@@ -277,7 +277,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ]
       },
       "expected_slot_overrides": {
@@ -297,20 +297,20 @@
       "clip_id": "walking_stroll",
       "expected_bones": {
         "ear_l": [
-          0.998537,
-          0.054079,
-          -0.054079,
-          0.998537,
-          3.093629,
-          -7.368343
+          0.998027,
+          0.062791,
+          -0.062791,
+          0.998027,
+          3.777114,
+          -7.6608
         ],
         "ear_r": [
-          0.997684,
-          -0.068015,
-          0.068015,
-          0.997684,
-          -7.914282,
-          8.337314
+          0.997053,
+          -0.076719,
+          0.076719,
+          0.997053,
+          -8.78207,
+          10.284974
         ],
         "hips": [
           1.0,
@@ -318,7 +318,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_l": [
           1.0,
@@ -326,7 +326,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ],
         "leg_r": [
           1.0,
@@ -334,7 +334,7 @@
           -0.0,
           1.0,
           0.0,
-          -1.5
+          -1.2
         ]
       },
       "expected_slot_overrides": {
@@ -343,7 +343,7 @@
         "foot_r": "none",
         "leg_l": "none",
         "leg_r": "none",
-        "pose_legs": "pose_stride_2",
+        "pose_legs": "pose_stride_4",
         "shoes": "none"
       },
       "name": "corgi_walking_stroll_500ms",
@@ -362,12 +362,12 @@
           0.0
         ],
         "head": [
-          0.999391,
-          0.034899,
-          -0.034899,
-          0.999391,
-          5.347798,
-          -4.37515
+          0.999657,
+          0.026177,
+          -0.026177,
+          0.999657,
+          3.996582,
+          -3.298905
         ],
         "tail": [
           0.994522,
@@ -380,7 +380,8 @@
       },
       "expected_slot_overrides": {
         "arm_r": "none",
-        "eyes": "eyes_happy_arc",
+        "eyebrows": "expr_brows_joyful_smile",
+        "eyes": "expr_eyes_joyful_smile",
         "hand_r": "none",
         "pose_arms": "pose_wave_0",
         "prop_hand": "none"
@@ -401,32 +402,33 @@
           0.0
         ],
         "head": [
-          0.996195,
-          0.087156,
-          -0.087156,
-          0.996195,
-          13.647596,
-          -10.581334
+          0.996917,
+          0.078459,
+          -0.078459,
+          0.996917,
+          12.241905,
+          -9.577282
         ],
         "tail": [
-          0.984808,
-          0.173648,
-          -0.173648,
-          0.984808,
-          40.80929,
-          -14.452314
+          0.988845,
+          0.14895,
+          -0.14895,
+          0.988845,
+          34.811798,
+          -12.820789
         ]
       },
       "expected_slot_overrides": {
         "arm_r": "none",
-        "eyes": "eyes_happy_arc",
+        "eyebrows": "expr_brows_joyful_smile",
+        "eyes": "expr_eyes_joyful_smile",
         "hand_r": "none",
         "pose_arms": "pose_wave_1",
         "prop_hand": "none"
       },
-      "name": "red_fox_wave_hi_400ms",
+      "name": "red_fox_wave_hi_250ms",
       "species_id": "red_fox",
-      "time_ms": 400
+      "time_ms": 250
     },
     {
       "clip_id": "wave_hi",
@@ -440,32 +442,92 @@
           0.0
         ],
         "head": [
-          0.99863,
-          0.052336,
-          -0.052336,
-          0.99863,
-          8.078149,
-          -6.492062
+          0.996493,
+          0.083678,
+          -0.083678,
+          0.996493,
+          13.084268,
+          -10.181186
         ],
         "tail": [
-          0.994522,
-          -0.104528,
-          0.104528,
-          0.994522,
-          -23.059188,
-          12.004483
+          0.999954,
+          -0.009562,
+          0.009562,
+          0.999954,
+          -2.156392,
+          0.99526
         ]
       },
       "expected_slot_overrides": {
         "arm_r": "none",
-        "eyes": "eyes_happy_arc",
+        "eyebrows": "expr_brows_joyful_smile",
+        "eyes": "expr_eyes_joyful_smile",
         "hand_r": "none",
-        "pose_arms": "pose_wave_2",
+        "pose_arms": "pose_wave_3",
         "prop_hand": "none"
       },
-      "name": "red_fox_wave_hi_800ms",
+      "name": "red_fox_wave_hi_750ms",
       "species_id": "red_fox",
-      "time_ms": 800
+      "time_ms": 750
+    },
+    {
+      "clip_id": "happy_hop",
+      "expected_bones": {
+        "arm_l": [
+          -0.669131,
+          0.758008,
+          -0.743145,
+          -0.682513,
+          297.70655,
+          202.941554
+        ],
+        "arm_r": [
+          -0.669131,
+          -0.758008,
+          0.743145,
+          -0.682513,
+          129.590885,
+          396.991531
+        ],
+        "ear_l": [
+          0.984808,
+          -0.177121,
+          0.173648,
+          1.004504,
+          -12.244558,
+          -2.495058
+        ],
+        "ear_r": [
+          0.984808,
+          0.177121,
+          -0.173648,
+          1.004504,
+          16.133773,
+          -47.83807
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.02,
+          0.0,
+          -20.9
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "eyes": "expr_eyes_laughing_crinkle",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "mouth": "expr_mouth_laughing_crinkle",
+        "pose_legs": "pose_celebrate_legs",
+        "shoes": "none"
+      },
+      "name": "red_panda_happy_hop_450ms",
+      "species_id": "red_panda",
+      "time_ms": 450
     },
     {
       "clip_id": "celebrate",
@@ -534,7 +596,7 @@
           -0.0,
           1.0,
           0.0,
-          -0.82961
+          -0.6
         ],
         "arm_r": [
           1.0,
@@ -542,28 +604,29 @@
           -0.0,
           1.0,
           0.0,
-          -0.82961
+          -0.6
         ],
         "head": [
-          0.999861,
-          0.016697,
-          -0.016697,
-          0.999861,
-          2.555778,
-          -0.754287
+          0.999962,
+          0.008727,
+          -0.008727,
+          0.999962,
+          1.331307,
+          0.288791
         ]
       },
       "expected_slot_overrides": {
         "arm_l": "none",
         "arm_r": "none",
+        "eyes": "expr_eyes_focused_reading",
         "hand_l": "none",
         "hand_r": "none",
-        "pose_arms": "pose_reading_book",
+        "pose_arms": "pose_read_1",
         "prop_hand": "none"
       },
-      "name": "barn_owl_reading_book_1000ms",
+      "name": "barn_owl_reading_book_800ms",
       "species_id": "barn_owl",
-      "time_ms": 1000
+      "time_ms": 800
     },
     {
       "clip_id": "sip_coffee",
@@ -574,27 +637,70 @@
           -0.0,
           1.0,
           0.0,
-          -1.474444
+          -1.6
         ],
         "head": [
-          0.997517,
-          -0.070419,
-          0.070419,
-          0.997517,
-          -10.315526,
-          7.914061
+          0.995884,
+          -0.090633,
+          0.090633,
+          0.995884,
+          -13.43062,
+          10.634773
         ]
       },
       "expected_slot_overrides": {
         "arm_r": "none",
-        "eyes": "eyes_happy_arc",
+        "eyes": "expr_eyes_sleepy_cozy",
         "hand_r": "none",
-        "pose_arms": "pose_sip_coffee",
+        "pose_arms": "pose_sip_2",
         "prop_hand": "none"
       },
-      "name": "red_fox_sip_coffee_1100ms",
-      "species_id": "red_fox",
-      "time_ms": 1100
+      "name": "capybara_sip_coffee_1400ms",
+      "species_id": "capybara",
+      "time_ms": 1400
+    },
+    {
+      "clip_id": "idle_breathe",
+      "expected_bones": {
+        "head": [
+          0.999701,
+          0.024432,
+          -0.024432,
+          0.999701,
+          3.727468,
+          -6.482244
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -0.8
+        ],
+        "tail": [
+          0.991445,
+          0.130526,
+          -0.130526,
+          0.991445,
+          30.621474,
+          -11.993416
+        ],
+        "torso": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -3.4
+        ]
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_blink_line"
+      },
+      "name": "red_panda_idle_breathe_2000ms",
+      "species_id": "red_panda",
+      "time_ms": 2000
     },
     {
       "clip_id": "listening_music",
@@ -675,18 +781,30 @@
       "time_ms": 1200
     }
   ],
+  "expression_ids": [
+    "calm_warm",
+    "joyful_smile",
+    "laughing_crinkle",
+    "curious_tilt",
+    "sleepy_cozy",
+    "focused_reading",
+    "surprised_oh",
+    "shy_blush",
+    "determined",
+    "playful_wink"
+  ],
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "65791853b3bf33f58cf571029e01aea4cd78cd9e556a273110b51e69d85067ae",
-    "clip_count": 8,
+    "canonical_json_sha256": "2363d84ac91836331654c6cb01ef1ddd45eafe40212fcd66ce2577c65750614c",
+    "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 150407,
-    "max_gzip_bytes": 184320,
-    "part_count": 589,
+    "gzip_bytes": 209738,
+    "max_gzip_bytes": 262144,
+    "part_count": 633,
     "species_count": 18,
     "species_ids": [
       "barn_owl",
@@ -897,7 +1015,7 @@
       "species_id": "corgi"
     }
   ],
-  "total_vector_count": 34,
+  "total_vector_count": 46,
   "view_angle_cases": [
     {
       "expected_bottoms_part_id": "jeans_cuffed",

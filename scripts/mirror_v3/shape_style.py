@@ -147,12 +147,10 @@ def _convert_prim(prim: dict[str, Any], slot: str, is_back: bool) -> dict[str, A
             ]
             out["fillGradient"] = g
 
-    # 3. Enhance soft ambient occlusion shadows slightly (layered cut-paper feel!)
-    if out.get("shadow"):
-        sh = dict(out["shadow"])
-        sh["op"] = round(min(0.28, float(sh.get("op", 0.16)) * 1.15), 2)
-        sh["b"] = round(float(sh.get("b", 4.0)) * 1.18, 1)
-        out["shadow"] = sh
+    # 3. True lineless gouache cut-paper: REMOVE muddy cutout drop-shadow halos around heads/garments!
+    # Directional volume comes from sunlit-top-left / cool-plum-bottom-right gradients + ground shadow only.
+    if slot != "shadow_ground" and out.get("shadow"):
+        out.pop("shadow", None)
 
     # 4. Also dim back-bone sub-primitives inside multi-bone wardrobe parts (`arm_l`, `leg_l`, `foot_l`)
     p_bone = out.get("boneId")
