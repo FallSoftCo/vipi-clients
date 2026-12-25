@@ -46,14 +46,20 @@ DEFAULT_REPO_CATALOG = ROOT / "data/grammar/grammar-catalog-v1.json"
 PACK_PROVENANCES = [
     "arabic-grammar-msa-v1.provenance.json",
     "chinese-grammar-v1.provenance.json",
+    "english-grammar-v1.provenance.json",
     "french-grammar-v1.provenance.json",
     "german-grammar-v1.provenance.json",
+    "hebrew-grammar-v1.provenance.json",
+    "hindi-grammar-v1.provenance.json",
+    "italian-grammar-v1.provenance.json",
     "japanese-grammar-v1.provenance.json",
     "korean-grammar-v1.provenance.json",
+    "persian-grammar-v1.provenance.json",
     "portuguese-grammar-v1.provenance.json",
     "russian-grammar-v1.provenance.json",
     "spanish-grammar-v1.provenance.json",
     "turkish-grammar-v1.provenance.json",
+    "urdu-grammar-v1.provenance.json",
 ]
 
 

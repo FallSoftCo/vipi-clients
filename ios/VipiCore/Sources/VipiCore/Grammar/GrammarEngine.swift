@@ -1,8 +1,8 @@
 import Foundation
 
-/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 10 flagship
-/// languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`). Each open SQLite handle is strictly isolated
-/// inside this actor with deterministic cleanup on close/deinit.
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 16 flagship
+/// languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`). Each open SQLite handle
+/// is strictly isolated inside this actor with deterministic cleanup on close/deinit.
 public actor GrammarEngine {
     public static let shared = GrammarEngine()
 
@@ -17,6 +17,7 @@ public actor GrammarEngine {
         case de(GrammarV2PackStore, DeGrammarAnalyzer, path: String)
         case ru(GrammarV2PackStore, RuGrammarAnalyzer, path: String)
         case tr(GrammarV2PackStore, TrGrammarAnalyzer, path: String)
+        case v2(GrammarV2PackStore, any V2GrammarAnalyzing, path: String)
 
         var path: String {
             switch self {
@@ -29,7 +30,8 @@ public actor GrammarEngine {
                 .zh(_, _, let path),
                 .de(_, _, let path),
                 .ru(_, _, let path),
-                .tr(_, _, let path):
+                .tr(_, _, let path),
+                .v2(_, _, let path):
                 path
             }
         }
@@ -45,7 +47,8 @@ public actor GrammarEngine {
                 .zh(let store, _, _),
                 .de(let store, _, _),
                 .ru(let store, _, _),
-                .tr(let store, _, _):
+                .tr(let store, _, _),
+                .v2(let store, _, _):
                 store.concepts
             }
         }
@@ -61,7 +64,8 @@ public actor GrammarEngine {
                 .zh(let store, _, _),
                 .de(let store, _, _),
                 .ru(let store, _, _),
-                .tr(let store, _, _):
+                .tr(let store, _, _),
+                .v2(let store, _, _):
                 store.crossLang
             }
         }
@@ -78,6 +82,7 @@ public actor GrammarEngine {
             case .de(_, let analyzer, _): analyzer.explain(text)
             case .ru(_, let analyzer, _): analyzer.explain(text)
             case .tr(_, let analyzer, _): analyzer.explain(text)
+            case .v2(_, let analyzer, _): analyzer.explain(text)
             }
         }
 
@@ -99,7 +104,8 @@ public actor GrammarEngine {
                 .zh(let store, _, _),
                 .de(let store, _, _),
                 .ru(let store, _, _),
-                .tr(let store, _, _):
+                .tr(let store, _, _),
+                .v2(let store, _, _):
                 store.clearCachesAndClose()
             }
         }
@@ -185,15 +191,21 @@ public actor GrammarEngine {
         let store = GrammarV2PackStore(lang: lang.rawValue, db: db)
         switch lang {
         case .ar: fatalError("Unreachable")
+        case .en: return .v2(store, EnGrammarAnalyzer(store: store), path: path)
         case .es: return .es(store, EsGrammarAnalyzer(store: store), path: path)
         case .fr: return .fr(store, FrGrammarAnalyzer(store: store), path: path)
         case .pt: return .pt(store, PtGrammarAnalyzer(store: store), path: path)
+        case .it: return .v2(store, ItGrammarAnalyzer(store: store), path: path)
         case .ja: return .ja(store, JaGrammarAnalyzer(store: store), path: path)
         case .ko: return .ko(store, KoGrammarAnalyzer(store: store), path: path)
         case .zh: return .zh(store, ZhGrammarAnalyzer(store: store), path: path)
         case .de: return .de(store, DeGrammarAnalyzer(store: store), path: path)
         case .ru: return .ru(store, RuGrammarAnalyzer(store: store), path: path)
         case .tr: return .tr(store, TrGrammarAnalyzer(store: store), path: path)
+        case .he: return .v2(store, HeGrammarAnalyzer(store: store), path: path)
+        case .fa: return .v2(store, FaGrammarAnalyzer(store: store), path: path)
+        case .hi: return .v2(store, HiGrammarAnalyzer(store: store), path: path)
+        case .ur: return .v2(store, UrGrammarAnalyzer(store: store), path: path)
         }
     }
 }

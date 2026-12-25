@@ -252,11 +252,11 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let store = GrammarPackStore(storageRoot: tempRoot)
         XCTAssertEqual(store.redirectPolicy, .disallow)
         let bundled = try XCTUnwrap(GrammarPackStore.loadBundledCatalog())
-        XCTAssertEqual(bundled.packCount, 10)
+        XCTAssertEqual(bundled.packCount, 16)
         let catalog = try await store.fetchCatalog(allowCellular: true)
         XCTAssertTrue(
-            catalog.packCount == 8 || catalog.packCount == 10,
-            "Expected 8 (pre-fr/pt CDN upload) or 10 live CDN packs, got \(catalog.packCount)"
+            [8, 10, 16].contains(catalog.packCount),
+            "Expected 8, 10, or 16 live CDN packs, got \(catalog.packCount)"
         )
         XCTAssertTrue(
             Set(catalog.packs.map(\.language)).isSubset(of: Set(bundled.packs.map(\.language)))
@@ -590,13 +590,53 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let linkedConcepts = styled.runs.compactMap { $0.link.flatMap(GrammarConceptURL.parseConceptID) }
         XCTAssertEqual(linkedConcepts, ["ar:genitive"])
 
-        // 4. P2-4: Language detector cleanly skips unsupported "it" while detecting supported packs (including fr/pt)
+        // 4. P2-4: Language detector cleanly skips unsupported "nl" while detecting supported packs (including Wave 2/3)
         XCTAssertNil(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Goedemorgen vriend, hoe gaat het vandaag met jou?",
+                targetLanguage: "nl",
+                knownLanguage: "nl"
+            )
+        )
+        XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "Ciao amico mio, come stai oggi?",
                 targetLanguage: "it",
                 knownLanguage: "en"
-            )
+            )?.language,
+            .it
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "מה קורה? אני בדרך לתחנת הרכבת.",
+                targetLanguage: "nl",
+                knownLanguage: "en"
+            )?.language,
+            .he
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "मैं अभी स्टेशन पहुँच रहा हूँ।",
+                targetLanguage: "nl",
+                knownLanguage: "en"
+            )?.language,
+            .hi
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "میں ابھی اسٹیشن پہنچ رہا ہوں۔",
+                targetLanguage: "nl",
+                knownLanguage: "en"
+            )?.language,
+            .ur
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "دارم به ایستگاه قطار می‌روم.",
+                targetLanguage: "nl",
+                knownLanguage: "en"
+            )?.language,
+            .fa
         )
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(

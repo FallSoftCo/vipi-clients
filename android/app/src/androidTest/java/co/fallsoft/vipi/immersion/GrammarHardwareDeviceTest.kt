@@ -39,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllTenFlagshipPacks() {
+    fun bundledCatalogContainsAllSixteenFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(10, catalog.packs.size)
+        assertEquals(16, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -142,13 +142,27 @@ class GrammarHardwareDeviceTest {
         // vectors,
         // and verifying full local erasure via GrammarPackStore.deleteAll().
         var totalVectors = 0
-        var preUpload404Langs = 0
+        val skippedPreUploadLangs = mutableListOf<String>()
+        val preUploadEligible = setOf("fr", "pt", "en", "it", "he", "fa", "hi", "ur")
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
+            val vectorFileName =
+                when (lang) {
+                    "ar" -> "grammar/arabic-grammar-vectors-v1.json"
+                    "en" -> "grammar/english-grammar-vectors-v1.json"
+                    "fr" -> "grammar/french-grammar-vectors-v1.json"
+                    "pt" -> "grammar/portuguese-grammar-vectors-v1.json"
+                    "it" -> "grammar/italian-grammar-vectors-v1.json"
+                    "he" -> "grammar/hebrew-grammar-vectors-v1.json"
+                    "fa" -> "grammar/persian-grammar-vectors-v1.json"
+                    "hi" -> "grammar/hindi-grammar-vectors-v1.json"
+                    "ur" -> "grammar/urdu-grammar-vectors-v1.json"
+                    else -> "grammar/$lang-grammar-vectors-v1.json"
+                }
             val file =
                 try {
                     GrammarPackStore.download(context, lang)
                 } catch (httpErr: VerifiedFileDownloader.HttpStatusException) {
-                    if ((lang == "fr" || lang == "pt") && httpErr.code == 404) {
+                    if (lang in preUploadEligible && httpErr.code == 404) {
                         assertFalse(
                             "Pre-upload 404 for $lang must not mark pack installed",
                             GrammarPackStore.isInstalled(context, lang),
@@ -161,7 +175,7 @@ class GrammarHardwareDeviceTest {
                             "Pre-upload 404 for $lang must leave zero partial files: $partials",
                             partials.isEmpty(),
                         )
-                        preUpload404Langs++
+                        skippedPreUploadLangs += lang
                         continue
                     }
                     throw httpErr
@@ -174,23 +188,16 @@ class GrammarHardwareDeviceTest {
             val engine = GrammarPackStore.openEngine(context, lang)
             assertNotNull("Engine failed to open for $lang", engine)
             requireNotNull(engine)
-            assertEquals(lang == "ar", engine.isRtl)
+            assertEquals(lang in setOf("ar", "he", "fa", "ur"), engine.isRtl)
             assertTrue("Empty concept graph for $lang", engine.concepts.isNotEmpty())
             assertTrue("Empty crossLang bridge for $lang", engine.crossLang.isNotEmpty())
             for ((topic, rows) in engine.crossLang) {
                 val distinctLangs = rows.map { it.lang }.distinct().size
                 assertTrue(
-                    "Expected 8 or 10 languages in crossLang for $lang/$topic, got $distinctLangs",
-                    distinctLangs in setOf(8, 10),
+                    "Expected 8, 10, 16, or 65 languages in crossLang for $lang/$topic, got $distinctLangs",
+                    distinctLangs in setOf(8, 10, 16, 65),
                 )
             }
-            val vectorFileName =
-                when (lang) {
-                    "ar" -> "grammar/arabic-grammar-vectors-v1.json"
-                    "fr" -> "grammar/french-grammar-vectors-v1.json"
-                    "pt" -> "grammar/portuguese-grammar-vectors-v1.json"
-                    else -> "grammar/$lang-grammar-vectors-v1.json"
-                }
             val root =
                 JSONObject(testAssets.open(vectorFileName).bufferedReader().use { it.readText() })
             val vectors = root.getJSONArray("vectors")
@@ -273,10 +280,15 @@ class GrammarHardwareDeviceTest {
                 assertTrue(sunTokens[1].primary?.sunMoonNote?.startsWith("Sun letter") == true)
             }
         }
-        val expectedLiveVectors = 66 - (preUpload404Langs * 6)
+        val totalManifestVectors =
+            104 // 66 existing + 38 Wave 3 (7 en + 7 it + 6 he + 6 fa + 6 hi + 6 ur)
+        val skippedVectorCount = skippedPreUploadLangs.sumOf {
+            if (it == "en" || it == "it") 7 else 6
+        }
+        val expectedLiveVectors = totalManifestVectors - skippedVectorCount
         assertTrue(
-            "Expected 0 or 2 pre-upload 404 packs (fr/pt), got $preUpload404Langs",
-            preUpload404Langs in setOf(0, 2),
+            "Expected skipped pre-upload packs to be subset of Wave 2/3, got $skippedPreUploadLangs",
+            preUploadEligible.containsAll(skippedPreUploadLangs),
         )
         assertEquals(
             "Expected all $expectedLiveVectors live CDN canonical golden sentences verified",

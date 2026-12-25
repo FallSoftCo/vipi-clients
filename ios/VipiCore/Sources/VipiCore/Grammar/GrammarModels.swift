@@ -3,29 +3,41 @@ import Foundation
 // MARK: - Supported Languages & Catalog
 
 public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
-    case ar, es, fr, pt, de, ru, tr, ja, ko, zh
+    case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
     public static func resolve(_ code: String) -> GrammarLanguage? {
-        let base =
+        let rawBase =
             code.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
             .replacingOccurrences(of: "_", with: "-")
             .split(separator: "-")
             .first
             .map(String.init) ?? ""
+        let base: String
+        switch rawBase {
+        case "iw": base = "he"
+        case "cmn": base = "zh"
+        default: base = rawBase
+        }
         return GrammarLanguage(rawValue: base)
     }
 
-    public var isRTL: Bool { self == .ar }
+    public var isRTL: Bool { self == .ar || self == .he || self == .fa || self == .ur }
 
     public var attribution: String {
         switch self {
         case .ar:
             "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
-        case .es, .fr, .pt, .ko, .de, .ru, .tr:
+        case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
+        case .he:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Vipi Hebrew Reading Lexicon (CC BY 4.0 / CC BY-SA 4.0 / MIT)"
+        case .fa:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Vipi Persian Reading Lexicon (CC0-1.0 / MIT / Apache-2.0)"
+        case .ur:
+            "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Vipi Roman Urdu Reading Lexicon (Apache-2.0 / MIT / CC BY-SA 4.0)"
         case .ja:
             "JMdict & KANJIDIC2 (EDRDG, CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
         case .zh:
@@ -36,12 +48,18 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
     public var defaultPackFileName: String {
         switch self {
         case .ar: "arabic-grammar-msa-v1.sqlite"
+        case .en: "english-grammar-v1.sqlite"
         case .es: "spanish-grammar-v1.sqlite"
         case .fr: "french-grammar-v1.sqlite"
         case .pt: "portuguese-grammar-v1.sqlite"
+        case .it: "italian-grammar-v1.sqlite"
         case .de: "german-grammar-v1.sqlite"
         case .ru: "russian-grammar-v1.sqlite"
         case .tr: "turkish-grammar-v1.sqlite"
+        case .he: "hebrew-grammar-v1.sqlite"
+        case .fa: "persian-grammar-v1.sqlite"
+        case .hi: "hindi-grammar-v1.sqlite"
+        case .ur: "urdu-grammar-v1.sqlite"
         case .ja: "japanese-grammar-v1.sqlite"
         case .ko: "korean-grammar-v1.sqlite"
         case .zh: "chinese-grammar-v1.sqlite"

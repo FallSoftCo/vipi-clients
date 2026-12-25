@@ -147,8 +147,8 @@ final class GrammarVectorTests: XCTestCase {
         let data = try Data(contentsOf: catalogURL)
         let catalog = try GrammarCatalogParser.parse(data)
         XCTAssertEqual(catalog.schema, "vipi-grammar-cdn-catalog-1")
-        XCTAssertEqual(catalog.packCount, 10)
-        XCTAssertEqual(catalog.packs.count, 10)
+        XCTAssertEqual(catalog.packCount, 16)
+        XCTAssertEqual(catalog.packs.count, 16)
         for lang in GrammarLanguage.allCases {
             let pack = try XCTUnwrap(catalog.pack(for: lang.rawValue), "Missing pack for \(lang.rawValue)")
             XCTAssertTrue(pack.zeroGplLgplNc)
@@ -174,8 +174,18 @@ final class GrammarVectorTests: XCTestCase {
         XCTAssertEqual(GrammarLanguage.resolve("JA-jp"), .ja)
         XCTAssertEqual(GrammarLanguage.resolve("fr-FR"), .fr)
         XCTAssertEqual(GrammarLanguage.resolve("pt-BR"), .pt)
+        XCTAssertEqual(GrammarLanguage.resolve("iw-IL"), .he)
+        XCTAssertEqual(GrammarLanguage.resolve("fa-IR"), .fa)
+        XCTAssertEqual(GrammarLanguage.resolve("hi-IN"), .hi)
+        XCTAssertEqual(GrammarLanguage.resolve("ur-PK"), .ur)
         XCTAssertNil(GrammarLanguage.resolve("xx"))
         XCTAssertTrue(GrammarLanguage.ar.isRTL)
+        XCTAssertTrue(GrammarLanguage.he.isRTL)
+        XCTAssertTrue(GrammarLanguage.fa.isRTL)
+        XCTAssertTrue(GrammarLanguage.ur.isRTL)
+        XCTAssertFalse(GrammarLanguage.en.isRTL)
+        XCTAssertFalse(GrammarLanguage.it.isRTL)
+        XCTAssertFalse(GrammarLanguage.hi.isRTL)
         XCTAssertFalse(GrammarLanguage.es.isRTL)
         XCTAssertFalse(GrammarLanguage.fr.isRTL)
         XCTAssertFalse(GrammarLanguage.pt.isRTL)
@@ -590,17 +600,21 @@ final class GrammarVectorTests: XCTestCase {
             try await engine.openPack(language: item.lang, databaseURL: packURL)
 
             let crossLangTotal = await engine.allCrossLanguageCount(language: item.lang)
-            XCTAssertGreaterThanOrEqual(
-                crossLangTotal, 100, "\(item.lang): expected >= 100 cross_lang rows (10 topics x >= 10 langs)")
-            XCTAssertEqual(
-                crossLangTotal % 10, 0, "\(item.lang): expected cross_lang rows to be a multiple of 10")
+            XCTAssertTrue(
+                crossLangTotal >= 100 && crossLangTotal % 10 == 0,
+                "\(item.lang): expected cross_lang >= 100 and divisible by 10, got \(crossLangTotal)"
+            )
 
             let bridgeRows = await engine.crossLanguageRows(conceptId: "core:negation", language: item.lang)
-            let flagshipLangs: Set<String> = ["ar", "es", "de", "ru", "tr", "ja", "ko", "zh", "fr", "pt"]
             let bridgeLangs = Set(bridgeRows.map(\.lang))
+            XCTAssertGreaterThanOrEqual(
+                bridgeLangs.count, 10, "\(item.lang): expected >= 10 languages for core:negation"
+            )
+            let missingFlagship = GrammarLanguage.allCases.map(\.rawValue).filter { !bridgeLangs.contains($0) }
             XCTAssertTrue(
-                flagshipLangs.isSubset(of: bridgeLangs),
-                "\(item.lang): core:negation must include all 10 flagship languages (got \(bridgeLangs.count))")
+                missingFlagship.isEmpty,
+                "\(item.lang): core:negation missing flagship languages: \(missingFlagship)"
+            )
 
             let vecData = try Data(contentsOf: grammarDir.appendingPathComponent(item.vectorFile))
             let vecObj = try XCTUnwrap(JSONSerialization.jsonObject(with: vecData) as? [String: Any])

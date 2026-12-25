@@ -1,0 +1,1099 @@
+{
+  "schema": "vipi-urdu-grammar-vectors-v1",
+  "language": "ur",
+  "vectors": [
+    {
+      "name": "ur_ergative_ne_oblique",
+      "input": "لڑکے نے کل چھوٹے کمرے میں ایک نئی کتاب پڑھی۔",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "oblique_postposition",
+        "oblique_postposition",
+        "ergative_ne_agreement"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "لڑکے",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "لڑکا",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": "lṛke"
+        },
+        {
+          "kind": "word",
+          "raw": "نے",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "نے",
+          "pos": "prep",
+          "short_gloss": "ergative subj.",
+          "reading": "ne"
+        },
+        {
+          "kind": "word",
+          "raw": "کل",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "کل",
+          "pos": "adv",
+          "short_gloss": "yesterday / tomorrow",
+          "reading": "kal"
+        },
+        {
+          "kind": "word",
+          "raw": "چھوٹے",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "چھوٹا",
+          "pos": "adj",
+          "short_gloss": "little",
+          "reading": "choṭe"
+        },
+        {
+          "kind": "word",
+          "raw": "کمرے",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "کمرہ",
+          "pos": "noun",
+          "short_gloss": "room",
+          "reading": "kmre"
+        },
+        {
+          "kind": "word",
+          "raw": "میں",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "میں",
+          "pos": "prep",
+          "short_gloss": "in / inside",
+          "reading": "meṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "ایک",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ایک",
+          "pos": "det",
+          "short_gloss": "one / a",
+          "reading": "ek"
+        },
+        {
+          "kind": "word",
+          "raw": "نئی",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "نئی",
+          "pos": "noun",
+          "short_gloss": "river",
+          "reading": "nai"
+        },
+        {
+          "kind": "word",
+          "raw": "کتاب",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "کتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "kitab"
+        },
+        {
+          "kind": "word",
+          "raw": "پڑھی",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "پڑھنا",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "pṛhī"
+        },
+        {
+          "kind": "punct",
+          "raw": "۔",
+          "start_utf16": 43,
+          "end_utf16": 44
+        }
+      ]
+    },
+    {
+      "name": "ur_compound_postp_homograph_main",
+      "input": "میرے پاس آپ کے لیے ایک اچھی خبر ہے اور میں ابھی گھر آ رہا ہوں۔",
+      "register_status": "polite_adab",
+      "phrases": [],
+      "constructions": [
+        "compound_postposition",
+        "compound_postposition",
+        "progressive_raha",
+        "politeness_adab"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "میرے",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "میں",
+          "pos": "pron",
+          "short_gloss": "my (m.pl/obl)",
+          "reading": "mere"
+        },
+        {
+          "kind": "word",
+          "raw": "پاس",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "پاس",
+          "pos": "prep",
+          "short_gloss": "near / have (کے پاس)",
+          "reading": "pās"
+        },
+        {
+          "kind": "word",
+          "raw": "آپ",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "آپ",
+          "pos": "pron",
+          "short_gloss": "you (respectful)",
+          "reading": "āp"
+        },
+        {
+          "kind": "word",
+          "raw": "کے",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "کا",
+          "pos": "prep",
+          "short_gloss": "of / ’s (m.pl/obl)",
+          "reading": "ke"
+        },
+        {
+          "kind": "word",
+          "raw": "لیے",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "لیے",
+          "pos": "prep",
+          "short_gloss": "for (کے لیے)",
+          "reading": "liye"
+        },
+        {
+          "kind": "word",
+          "raw": "ایک",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ایک",
+          "pos": "det",
+          "short_gloss": "one / a",
+          "reading": "ek"
+        },
+        {
+          "kind": "word",
+          "raw": "اچھی",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "اچھا",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "achī"
+        },
+        {
+          "kind": "word",
+          "raw": "خبر",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "خبر",
+          "pos": "noun",
+          "short_gloss": "news",
+          "reading": "khabar"
+        },
+        {
+          "kind": "word",
+          "raw": "ہے",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "word",
+          "raw": "اور",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "اور",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "میں",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "میں",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "maiṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "ابھی",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "ابھی",
+          "pos": "adv",
+          "short_gloss": "right now / still",
+          "reading": "abhī"
+        },
+        {
+          "kind": "word",
+          "raw": "گھر",
+          "start_utf16": 48,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "گھر",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "ghar"
+        },
+        {
+          "kind": "word",
+          "raw": "آ",
+          "start_utf16": 52,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "آنا",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "ā"
+        },
+        {
+          "kind": "word",
+          "raw": "رہا",
+          "start_utf16": 54,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "رہنا",
+          "pos": "aux",
+          "short_gloss": "progressive ~ing (m.sg)",
+          "reading": "rahā"
+        },
+        {
+          "kind": "word",
+          "raw": "ہوں",
+          "start_utf16": 58,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "hūṉ"
+        },
+        {
+          "kind": "punct",
+          "raw": "۔",
+          "start_utf16": 61,
+          "end_utf16": 62
+        }
+      ]
+    },
+    {
+      "name": "ur_vector_modal_future_spaced",
+      "input": "میں نے کام کر لیا، آج ساتھ چل سکتا ہوں اور ہم کل صبح ملیں گے۔",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "compound_light_verb",
+        "vector_compound_verb",
+        "ergative_ne_agreement",
+        "modal_sakna_chukna",
+        "future_ga"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "میں",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "میں",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "maiṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "نے",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "نے",
+          "pos": "prep",
+          "short_gloss": "ergative subj.",
+          "reading": "ne"
+        },
+        {
+          "kind": "word",
+          "raw": "کام",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "کام",
+          "pos": "noun",
+          "short_gloss": "task",
+          "reading": "kaam"
+        },
+        {
+          "kind": "word",
+          "raw": "کر",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "کرنا",
+          "pos": "verb",
+          "short_gloss": "do (stem)",
+          "reading": "kar"
+        },
+        {
+          "kind": "word",
+          "raw": "لیا",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "لینا",
+          "pos": "verb",
+          "short_gloss": "took (m.sg)",
+          "reading": "liyā"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 17,
+          "end_utf16": 18
+        },
+        {
+          "kind": "word",
+          "raw": "آج",
+          "start_utf16": 19,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "آج",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "āj"
+        },
+        {
+          "kind": "word",
+          "raw": "ساتھ",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ساتھ",
+          "pos": "prep",
+          "short_gloss": "with / together",
+          "reading": "sāth"
+        },
+        {
+          "kind": "word",
+          "raw": "چل",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "چلنا",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "cl"
+        },
+        {
+          "kind": "word",
+          "raw": "سکتا",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "سکنا",
+          "pos": "aux",
+          "short_gloss": "can (m.sg)",
+          "reading": "saktā"
+        },
+        {
+          "kind": "word",
+          "raw": "ہوں",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "am",
+          "reading": "hūṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "اور",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "اور",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "ہم",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "ہم",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": "ham"
+        },
+        {
+          "kind": "word",
+          "raw": "کل",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "کل",
+          "pos": "adv",
+          "short_gloss": "yesterday / tomorrow",
+          "reading": "kal"
+        },
+        {
+          "kind": "word",
+          "raw": "صبح",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "صبح",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": "subah"
+        },
+        {
+          "kind": "word",
+          "raw": "ملیں",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "ملنا",
+          "pos": "verb",
+          "short_gloss": "be found",
+          "reading": "mlīṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "گے",
+          "start_utf16": 58,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "گا",
+          "pos": "aux",
+          "short_gloss": "will (m.pl / آپ)",
+          "reading": "ge"
+        },
+        {
+          "kind": "punct",
+          "raw": "۔",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "ur_adab_politeness_tashrif",
+      "input": "تشریف لائیے جی، براہِ کرم تھوڑا انتظار کیجیے اور فکر نہ کریں۔",
+      "register_status": "polite_adab",
+      "phrases": [
+        "ur:phr:fikr_na_karein"
+      ],
+      "constructions": [
+        "compound_light_verb",
+        "perso_arabic_izafat",
+        "compound_light_verb",
+        "politeness_adab"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "تشریف",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "تشریف",
+          "pos": "noun",
+          "short_gloss": "honour",
+          "reading": "tashreef"
+        },
+        {
+          "kind": "word",
+          "raw": "لائیے",
+          "start_utf16": 6,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "لانا",
+          "pos": "verb",
+          "short_gloss": "please bring (آپ)",
+          "reading": "lāiye"
+        },
+        {
+          "kind": "word",
+          "raw": "جی",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "جی",
+          "pos": "part",
+          "short_gloss": "yes (polite) / respect marker",
+          "reading": "jī"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "براہِ",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "براہ",
+          "pos": "prep",
+          "short_gloss": "by way of (براہِ کرم kindly)",
+          "reading": "barāh-e"
+        },
+        {
+          "kind": "word",
+          "raw": "کرم",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "کرم",
+          "pos": "noun",
+          "short_gloss": "grace",
+          "reading": "karam"
+        },
+        {
+          "kind": "word",
+          "raw": "تھوڑا",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "تھوڑا",
+          "pos": "adj",
+          "short_gloss": "a little (m.)",
+          "reading": "thoṛā"
+        },
+        {
+          "kind": "word",
+          "raw": "انتظار",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "انتظار",
+          "pos": "noun",
+          "short_gloss": "wait",
+          "reading": "intizar"
+        },
+        {
+          "kind": "word",
+          "raw": "کیجیے",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "کرنا",
+          "pos": "verb",
+          "short_gloss": "please do (آپ)",
+          "reading": "kījiye"
+        },
+        {
+          "kind": "word",
+          "raw": "اور",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "اور",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "فکر",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "فکر",
+          "pos": "noun",
+          "short_gloss": "concern",
+          "reading": "fikr"
+        },
+        {
+          "kind": "word",
+          "raw": "نہ",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "نہ",
+          "pos": "part",
+          "short_gloss": "not / do not (polite)",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "کریں",
+          "start_utf16": 56,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "کرنا",
+          "pos": "verb",
+          "short_gloss": "do (pl/hon subj.)",
+          "reading": "kareṉ"
+        },
+        {
+          "kind": "punct",
+          "raw": "۔",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "ur_izafat_arabic_plural_passive",
+      "input": "وزیرِ اعظم نے ملک کے حالات پر بات کی اور یہاں تازہ کھانا بنایا جاتا ہے۔",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "perso_arabic_izafat",
+        "compound_light_verb",
+        "ergative_ne_agreement",
+        "passive_jana"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "وزیرِ",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "وزیر",
+          "pos": "noun",
+          "short_gloss": "minister",
+          "reading": "wazeer-e"
+        },
+        {
+          "kind": "word",
+          "raw": "اعظم",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "اعظم",
+          "pos": "adj",
+          "short_gloss": "greatest",
+          "reading": "azam"
+        },
+        {
+          "kind": "word",
+          "raw": "نے",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "نے",
+          "pos": "prep",
+          "short_gloss": "ergative subj.",
+          "reading": "ne"
+        },
+        {
+          "kind": "word",
+          "raw": "ملک",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "ملک",
+          "pos": "noun",
+          "short_gloss": "country",
+          "reading": "mulk"
+        },
+        {
+          "kind": "word",
+          "raw": "کے",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "کا",
+          "pos": "prep",
+          "short_gloss": "of / ’s (m.pl/obl)",
+          "reading": "ke"
+        },
+        {
+          "kind": "word",
+          "raw": "حالات",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "حالات",
+          "pos": "noun",
+          "short_gloss": "circumstances",
+          "reading": "halat"
+        },
+        {
+          "kind": "word",
+          "raw": "پر",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "پر",
+          "pos": "prep",
+          "short_gloss": "on / at",
+          "reading": "par"
+        },
+        {
+          "kind": "word",
+          "raw": "بات",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "بات",
+          "pos": "noun",
+          "short_gloss": "talk",
+          "reading": "baat"
+        },
+        {
+          "kind": "word",
+          "raw": "کی",
+          "start_utf16": 34,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "کرنا",
+          "pos": "verb",
+          "short_gloss": "did / made (f.)",
+          "reading": "kī"
+        },
+        {
+          "kind": "word",
+          "raw": "اور",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "اور",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "aur"
+        },
+        {
+          "kind": "word",
+          "raw": "یہاں",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "یہاں",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": "yahāṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "تازہ",
+          "start_utf16": 46,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "تازہ",
+          "pos": "adj",
+          "short_gloss": "fresh",
+          "reading": "taaza"
+        },
+        {
+          "kind": "word",
+          "raw": "کھانا",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "کھانا",
+          "pos": "verb",
+          "short_gloss": "eat",
+          "reading": "khana"
+        },
+        {
+          "kind": "word",
+          "raw": "بنایا",
+          "start_utf16": 57,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "بنانا",
+          "pos": "verb",
+          "short_gloss": "make",
+          "reading": "bnāīā"
+        },
+        {
+          "kind": "word",
+          "raw": "جاتا",
+          "start_utf16": 63,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "جانا",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "jātā"
+        },
+        {
+          "kind": "word",
+          "raw": "ہے",
+          "start_utf16": 68,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "punct",
+          "raw": "۔",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "ur_spoken_chat_url",
+      "input": "ارے یار کیا حال ہے؟ جی ہاں ٹھیک ہے چلو زبردست شکریہ انشاءاللہ کوئی بات نہیں https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ur:phr:koi_bat_nahi",
+        "ur:phr:kya_hal_hai",
+        "ur:phr:thik_hai"
+      ],
+      "constructions": [
+        "politeness_adab"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "ارے",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "ارے",
+          "pos": "intj",
+          "short_gloss": "hey",
+          "reading": "are"
+        },
+        {
+          "kind": "word",
+          "raw": "یار",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "یار",
+          "pos": "noun",
+          "short_gloss": "companion",
+          "reading": "yaar"
+        },
+        {
+          "kind": "word",
+          "raw": "کیا",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "کیا",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "kyā"
+        },
+        {
+          "kind": "word",
+          "raw": "حال",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "حال",
+          "pos": "noun",
+          "short_gloss": "state",
+          "reading": "haal"
+        },
+        {
+          "kind": "word",
+          "raw": "ہے",
+          "start_utf16": 16,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "punct",
+          "raw": "؟",
+          "start_utf16": 18,
+          "end_utf16": 19
+        },
+        {
+          "kind": "word",
+          "raw": "جی",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "جی",
+          "pos": "part",
+          "short_gloss": "yes (polite) / respect marker",
+          "reading": "jī"
+        },
+        {
+          "kind": "word",
+          "raw": "ہاں",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ہاں",
+          "pos": "part",
+          "short_gloss": "yes",
+          "reading": "haan"
+        },
+        {
+          "kind": "word",
+          "raw": "ٹھیک",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "ٹھیک",
+          "pos": "adv",
+          "short_gloss": "exactly",
+          "reading": "theek"
+        },
+        {
+          "kind": "word",
+          "raw": "ہے",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ہونا",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "hai"
+        },
+        {
+          "kind": "word",
+          "raw": "چلو",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "چلو",
+          "pos": "noun",
+          "short_gloss": "the palm of the ha",
+          "reading": "chalo"
+        },
+        {
+          "kind": "word",
+          "raw": "زبردست",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "زبردست",
+          "pos": "adj",
+          "short_gloss": "amazing",
+          "reading": "zabardast"
+        },
+        {
+          "kind": "word",
+          "raw": "شکریہ",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "شکریہ",
+          "pos": "intj",
+          "short_gloss": "thanks",
+          "reading": "shukriya"
+        },
+        {
+          "kind": "word",
+          "raw": "انشاءاللہ",
+          "start_utf16": 52,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "انشاءاللہ",
+          "pos": "intj",
+          "short_gloss": "ان شاء اللہ",
+          "reading": "anshāālla"
+        },
+        {
+          "kind": "word",
+          "raw": "کوئی",
+          "start_utf16": 62,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "کوئی",
+          "pos": "det",
+          "short_gloss": "someone / any",
+          "reading": "koī"
+        },
+        {
+          "kind": "word",
+          "raw": "بات",
+          "start_utf16": 67,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "بات",
+          "pos": "noun",
+          "short_gloss": "talk",
+          "reading": "baat"
+        },
+        {
+          "kind": "word",
+          "raw": "نہیں",
+          "start_utf16": 71,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "نہیں",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": "nahīṉ"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 76,
+          "end_utf16": 97
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 98,
+          "end_utf16": 100
+        }
+      ]
+    }
+  ]
+}

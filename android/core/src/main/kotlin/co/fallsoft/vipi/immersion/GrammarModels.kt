@@ -6,8 +6,9 @@ import java.util.Locale
  * Pure JVM immutable data models, strict CDN catalog parser, URL validator, and bounded LRU cache
  * for Vipi offline grammar explanations (`0× → 1× → 2×`).
  *
- * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 10
- * flagship languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`). Zero Android/third-party imports.
+ * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 16
+ * flagship languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`). Zero
+ * Android/third-party imports.
  */
 data class GrammarUpstream(
     val name: String,
@@ -55,7 +56,24 @@ data class GrammarCatalog(
         const val CDN_BASE_URL = "https://voices.mambovipi.app/"
         const val DEFAULT_CACHE_CAPACITY = 1_024
         val FLAGSHIP_LANGUAGES: List<String> =
-            listOf("ar", "es", "fr", "pt", "de", "ru", "tr", "ja", "ko", "zh")
+            listOf(
+                "ar",
+                "en",
+                "es",
+                "fr",
+                "pt",
+                "it",
+                "de",
+                "ru",
+                "tr",
+                "he",
+                "fa",
+                "hi",
+                "ur",
+                "ja",
+                "ko",
+                "zh",
+            )
 
         private val LANG_CODE_REGEX = Regex("^[a-z]{2,8}$")
         private val RUNTIME_FILE_REGEX = Regex("^[a-z0-9][a-z0-9._-]{0,120}\\.sqlite$")
@@ -262,29 +280,75 @@ object GrammarLanguageDetection {
         return detectLatinAccentHint(text) ?: fall ?: "es"
     }
 
+    private data class ScriptFlags(
+        var hasHebrew: Boolean = false,
+        var hasDevanagari: Boolean = false,
+        var hasArabic: Boolean = false,
+        var hasUrduDistinct: Boolean = false,
+        var hasPersianDistinct: Boolean = false,
+        var hasArabicDistinct: Boolean = false,
+        var hasZwnj: Boolean = false,
+        var hasHangul: Boolean = false,
+        var hasKana: Boolean = false,
+        var hasHan: Boolean = false,
+        var hasCyrillic: Boolean = false,
+    )
+
     private fun detectNonLatinScript(text: String, pref: String?): String? {
-        var hasHangul = false
-        var hasKana = false
-        var hasHan = false
-        var hasCyrillic = false
+        val flags = ScriptFlags()
         for (ch in text) {
-            val code = ch.code
-            when {
-                code in 0x0600..0x06FF || code in 0x0750..0x077F -> return "ar"
-                code in 0xAC00..0xD7A3 || code in 0x3130..0x318F -> hasHangul = true
-                code in 0x3040..0x30FF -> hasKana = true
-                code in 0x4E00..0x9FFF -> hasHan = true
-                code in 0x0400..0x04FF -> hasCyrillic = true
-            }
+            classifyNonLatinChar(ch, flags)
         }
-        return when {
-            hasHangul -> "ko"
-            hasKana -> "ja"
-            hasHan -> if (pref == "ja") "ja" else "zh"
-            hasCyrillic -> "ru"
-            else -> null
+        return resolveScriptLanguage(flags, pref)
+    }
+
+    private fun classifyNonLatinChar(ch: Char, flags: ScriptFlags) {
+        val code = ch.code
+        when {
+            code in 0x0590..0x05FF -> flags.hasHebrew = true
+            code in 0x0900..0x097F -> flags.hasDevanagari = true
+            code == 0x200C -> flags.hasZwnj = true
+            isArabicBlockCode(code) -> {
+                flags.hasArabic = true
+                when (ch) {
+                    in "\u0679\u0688\u0691\u06BA\u06D2\u06BE\u06C1\u06C2\u06C3\u06D4" ->
+                        flags.hasUrduDistinct = true
+                    in "\u067E\u0686\u0698\u06AF\u06A9\u06CC" -> flags.hasPersianDistinct = true
+                    in "\u0629\u0649" -> flags.hasArabicDistinct = true
+                }
+            }
+            code in 0xAC00..0xD7A3 || code in 0x3130..0x318F -> flags.hasHangul = true
+            code in 0x3040..0x30FF -> flags.hasKana = true
+            code in 0x4E00..0x9FFF -> flags.hasHan = true
+            code in 0x0400..0x04FF -> flags.hasCyrillic = true
         }
     }
+
+    private fun isArabicBlockCode(code: Int): Boolean =
+        code in 0x0600..0x06FF ||
+            code in 0x0750..0x077F ||
+            code in 0xFB50..0xFDFF ||
+            code in 0xFE70..0xFEFF
+
+    private fun resolveScriptLanguage(flags: ScriptFlags, pref: String?): String? =
+        when {
+            flags.hasHebrew -> "he"
+            flags.hasDevanagari -> "hi"
+            flags.hasArabic -> resolvePersoArabicLanguage(flags, pref)
+            flags.hasHangul -> "ko"
+            flags.hasKana -> "ja"
+            flags.hasHan -> if (pref == "ja") "ja" else "zh"
+            flags.hasCyrillic -> "ru"
+            else -> null
+        }
+
+    private fun resolvePersoArabicLanguage(flags: ScriptFlags, pref: String?): String =
+        when {
+            flags.hasUrduDistinct -> "ur"
+            flags.hasPersianDistinct || flags.hasZwnj -> if (pref == "ur") "ur" else "fa"
+            !flags.hasArabicDistinct && (pref == "fa" || pref == "ur") -> pref
+            else -> "ar"
+        }
 
     private fun detectLatinAccentHint(text: String): String? {
         var hasGerman = false

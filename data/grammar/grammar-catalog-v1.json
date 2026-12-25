@@ -1,9 +1,9 @@
 {
   "schema": "vipi-grammar-cdn-catalog-1",
-  "generated_at": "2026-12-25T00:21:31Z",
-  "pack_count": 10,
-  "total_gzip_bytes": 120116750,
-  "total_raw_bytes": 387522560,
+  "generated_at": "2026-12-25T09:37:00Z",
+  "pack_count": 16,
+  "total_gzip_bytes": 161574460,
+  "total_raw_bytes": 520642560,
   "packs": [
     {
       "language": "ar",
@@ -81,6 +81,36 @@
       ]
     },
     {
+      "language": "en",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "english-grammar-v1.sqlite",
+      "path": "grammar-v1/en/english-grammar-v1-b6daf518.sqlite.gz",
+      "bytes": 32358400,
+      "sha256": "4b0e28af4c2a529bb25a69cd5f9c99612168bee613803db65951a804754cffe7",
+      "gzip_bytes": 12238778,
+      "gzip_sha256": "b6daf5183e5ba41c2add36f2b4508349fa0bf6c8b51b828f5a65496acc1d9178",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary English",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/English/"
+        },
+        {
+          "name": "UniMorph English (unimorph/eng)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/eng"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (en_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "es",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -111,6 +141,41 @@
       ]
     },
     {
+      "language": "fa",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "persian-grammar-v1.sqlite",
+      "path": "grammar-v1/fa/persian-grammar-v1-151fc4df.sqlite.gz",
+      "bytes": 8712192,
+      "sha256": "716023c9b51acc8c7994a3af24e16d7b1215a78f6184d2468f96e5d0a37b7699",
+      "gzip_bytes": 3014788,
+      "gzip_sha256": "151fc4df9726760c529f890767675a18aaa61e62401e326fb8b70a9ec753b6da",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC0-1.0 + Apache-2.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Persian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Persian/"
+        },
+        {
+          "name": "UniMorph Persian (unimorph/fas)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/fas"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (fa_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Vipi Persian Reading Lexicon (HomoRich-G2P CC0-1.0 + persian-g2p-tiny MIT/Apache-2.0)",
+          "license": "CC0-1.0 + MIT + Apache-2.0 + CC BY-SA 4.0",
+          "url": "https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian"
+        }
+      ]
+    },
+    {
       "language": "fr",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -135,6 +200,101 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (fr_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "he",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "hebrew-grammar-v1.sqlite",
+      "path": "grammar-v1/he/hebrew-grammar-v1-254eeb58.sqlite.gz",
+      "bytes": 28008448,
+      "sha256": "7daf3cecefc607cf12843c00a9659eb4add08bfacad01abe15208f73796e98f0",
+      "gzip_bytes": 7603885,
+      "gzip_sha256": "254eeb5888a8565aee822ff41853cc61d450cf944892d56742dda6ac90794ac4",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Hebrew",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Hebrew/"
+        },
+        {
+          "name": "UniMorph Hebrew (unimorph/heb)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/heb"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (he_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Vipi Modern Israeli Hebrew Reading Lexicon (DictaBERT CC BY 4.0 + Nakdimon MIT + Wiktionary CC BY-SA 4.0)",
+          "license": "CC BY 4.0 + CC BY-SA 4.0 + MIT",
+          "url": "https://github.com/aaronj/nakdimon"
+        }
+      ]
+    },
+    {
+      "language": "hi",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "hindi-grammar-v1.sqlite",
+      "path": "grammar-v1/hi/hindi-grammar-v1-b49bdcc2.sqlite.gz",
+      "bytes": 24862720,
+      "sha256": "1482be7fa67540053ca1b85df3e1937d0d4e02d192253cca4020b9011bbf7f46",
+      "gzip_bytes": 6115362,
+      "gzip_sha256": "b49bdcc273fc3c4ef4f9432d2c91a19d2b57c290498e9755c39a2c0cf95c6d47",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Hindi",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Hindi/"
+        },
+        {
+          "name": "UniMorph Hindi (unimorph/hin)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/hin"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (hi_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "it",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "italian-grammar-v1.sqlite",
+      "path": "grammar-v1/it/italian-grammar-v1-ae088362.sqlite.gz",
+      "bytes": 33292288,
+      "sha256": "207090f1de4d24ee88d3cc5e054713ea102a3f907819314b549c5ef19da7de76",
+      "gzip_bytes": 10425201,
+      "gzip_sha256": "ae0883629b5a4afcc1c955628eea4918ab626a2c8f07e6d6ff9043f78b3d1a0a",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Italian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Italian/"
+        },
+        {
+          "name": "UniMorph Italian (unimorph/ita)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ita"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (it_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -292,6 +452,41 @@
           "name": "HermitDave FrequencyWords 2018 (tr_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ur",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "urdu-grammar-v1.sqlite",
+      "path": "grammar-v1/ur/urdu-grammar-v1-ff18226e.sqlite.gz",
+      "bytes": 5885952,
+      "sha256": "eeec4b90cd0a72f4d6800055f4f03e76b18e2a601b342826ac0bb66906a2f219",
+      "gzip_bytes": 2059696,
+      "gzip_sha256": "ff18226ef9364414d567da5a73f548730df1b903e33f01a39f53162439642043",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + Apache-2.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Urdu & Hindi-Urdu Nastaliq Equivalents",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Urdu/"
+        },
+        {
+          "name": "UniMorph Urdu (unimorph/urd)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/urd"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ur_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Vipi Roman Urdu Reading Lexicon (humair025/zuhri Apache-2.0 + AI4Bharat IndicXlit MIT + Wiktionary CC BY-SA 4.0)",
+          "license": "CC BY-SA 4.0 + Apache-2.0 + MIT",
+          "url": "https://github.com/AI4Bharat/IndicXlit"
         }
       ]
     },

@@ -360,7 +360,7 @@ final class GrammarV2PackStore {
         var loadedFutSubj = Set<String>()
         var loadedKoParts: [(String, String, String)] = []
         var loadedSepPrefixes = Set<String>()
-        if lang == "es" || lang == "fr" {
+        if lang == "es" || lang == "fr" || lang == "it" {
             loadedSubj = db.queryStrings(
                 "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC"
             )

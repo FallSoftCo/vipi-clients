@@ -494,7 +494,8 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
             val sepPrefixes = HashSet<String>()
             when (lang) {
                 "es",
-                "fr" ->
+                "fr",
+                "it" ->
                     backend
                         .rawQuery(
                             "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC",

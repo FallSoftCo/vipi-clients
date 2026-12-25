@@ -1,0 +1,980 @@
+{
+  "schema": "vipi-persian-grammar-vectors-v1",
+  "language": "fa",
+  "vectors": [
+    {
+      "name": "fa_zwnj_mi_ra_ezafe",
+      "input": "من این کتابِ جدید را می‌خواهم و کتاب‌ها در خانهٔ دوستم است.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "ezafe_chain",
+        "ra_specific_object",
+        "ezafe_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "من",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "من",
+          "pos": "pron",
+          "short_gloss": "I / me",
+          "reading": "man"
+        },
+        {
+          "kind": "word",
+          "raw": "این",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "این",
+          "pos": "det",
+          "short_gloss": "this",
+          "reading": "in"
+        },
+        {
+          "kind": "word",
+          "raw": "کتابِ",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "کتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "ketab-e"
+        },
+        {
+          "kind": "word",
+          "raw": "جدید",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "جدید",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "jadid"
+        },
+        {
+          "kind": "word",
+          "raw": "را",
+          "start_utf16": 18,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "را",
+          "pos": "part",
+          "short_gloss": "DO (specific)",
+          "reading": "râ"
+        },
+        {
+          "kind": "word",
+          "raw": "می‌خواهم",
+          "start_utf16": 21,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "خواستن",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "و",
+          "start_utf16": 30,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "و",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "va / -o-"
+        },
+        {
+          "kind": "word",
+          "raw": "کتاب‌ها",
+          "start_utf16": 32,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "کتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "ketab-hâ"
+        },
+        {
+          "kind": "word",
+          "raw": "در",
+          "start_utf16": 40,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "در",
+          "pos": "prep",
+          "short_gloss": "in / at / door",
+          "reading": "dar"
+        },
+        {
+          "kind": "word",
+          "raw": "خانهٔ",
+          "start_utf16": 43,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "خانه",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "khane-e"
+        },
+        {
+          "kind": "word",
+          "raw": "دوستم",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "دوست",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "dust-am"
+        },
+        {
+          "kind": "word",
+          "raw": "است",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "بودن",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": "ast"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "fa_light_verbs_subj_neg",
+      "input": "می‌خواهم فردا به تهران بروم و به همه کمک کنم، ولی هنوز جواب را نمی‌دانم.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "compound_light_verb",
+        "ra_specific_object"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "می‌خواهم",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "خواستن",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "فردا",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "فردا",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "fardâ"
+        },
+        {
+          "kind": "word",
+          "raw": "به",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "به",
+          "pos": "prep",
+          "short_gloss": "to / at",
+          "reading": "be"
+        },
+        {
+          "kind": "word",
+          "raw": "تهران",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "تهران",
+          "pos": "propn",
+          "short_gloss": "Tehran",
+          "reading": "tehran"
+        },
+        {
+          "kind": "word",
+          "raw": "بروم",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "رفتن",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "و",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "و",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "va / -o-"
+        },
+        {
+          "kind": "word",
+          "raw": "به",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "به",
+          "pos": "prep",
+          "short_gloss": "to / at",
+          "reading": "be"
+        },
+        {
+          "kind": "word",
+          "raw": "همه",
+          "start_utf16": 33,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "همه",
+          "pos": "pron",
+          "short_gloss": "all / everyone",
+          "reading": "hame"
+        },
+        {
+          "kind": "word",
+          "raw": "کمک",
+          "start_utf16": 37,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "کمک",
+          "pos": "noun",
+          "short_gloss": "help",
+          "reading": "komak"
+        },
+        {
+          "kind": "word",
+          "raw": "کنم",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "کردن",
+          "pos": "verb",
+          "short_gloss": "do / make",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 44,
+          "end_utf16": 45
+        },
+        {
+          "kind": "word",
+          "raw": "ولی",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "ولی",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "vali"
+        },
+        {
+          "kind": "word",
+          "raw": "هنوز",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "هنوز",
+          "pos": "adv",
+          "short_gloss": "still / yet",
+          "reading": "hanuz"
+        },
+        {
+          "kind": "word",
+          "raw": "جواب",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "جواب",
+          "pos": "noun",
+          "short_gloss": "answer",
+          "reading": "javab"
+        },
+        {
+          "kind": "word",
+          "raw": "را",
+          "start_utf16": 60,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "را",
+          "pos": "part",
+          "short_gloss": "DO (specific)",
+          "reading": "râ"
+        },
+        {
+          "kind": "word",
+          "raw": "نمی‌دانم",
+          "start_utf16": 63,
+          "end_utf16": 71,
+          "resolved": true,
+          "lemma": "دانستن",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 71,
+          "end_utf16": 72
+        }
+      ]
+    },
+    {
+      "name": "fa_dashtan_prog_enclitics",
+      "input": "الان دارم به ایستگاه می‌روم و دیدمش که کتابش روی میز بود.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "progressive_dashtan"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "الان",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "الان",
+          "pos": "adv",
+          "short_gloss": "right now",
+          "reading": "alân"
+        },
+        {
+          "kind": "word",
+          "raw": "دارم",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "داشتن",
+          "pos": "verb",
+          "short_gloss": "I have / am ~ing",
+          "reading": "dâram"
+        },
+        {
+          "kind": "word",
+          "raw": "به",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "به",
+          "pos": "prep",
+          "short_gloss": "to / at",
+          "reading": "be"
+        },
+        {
+          "kind": "word",
+          "raw": "ایستگاه",
+          "start_utf16": 13,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "ایستگاه",
+          "pos": "noun",
+          "short_gloss": "station",
+          "reading": "istgah"
+        },
+        {
+          "kind": "word",
+          "raw": "می‌روم",
+          "start_utf16": 21,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "رفتن",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "و",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "و",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "va / -o-"
+        },
+        {
+          "kind": "word",
+          "raw": "دیدمش",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "دیدن",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "که",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "که",
+          "pos": "conj_sub",
+          "short_gloss": "that / who / which",
+          "reading": "ke"
+        },
+        {
+          "kind": "word",
+          "raw": "کتابش",
+          "start_utf16": 39,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "کتاب",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "ketab-ash"
+        },
+        {
+          "kind": "word",
+          "raw": "روی",
+          "start_utf16": 45,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "روی",
+          "pos": "prep",
+          "short_gloss": "on / on top of",
+          "reading": "ru-ye"
+        },
+        {
+          "kind": "word",
+          "raw": "میز",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "میز",
+          "pos": "noun",
+          "short_gloss": "table",
+          "reading": "miz"
+        },
+        {
+          "kind": "word",
+          "raw": "بود",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "بودن",
+          "pos": "aux",
+          "short_gloss": "was",
+          "reading": "bud"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "fa_arabic_norm_passive_fut",
+      "input": "اين موافقت‌نامه ساخته شد و به‌زودی خبر را اعلام خواهند کرد.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "passive_shodan",
+        "ra_specific_object",
+        "future_khastan"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "اين",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "این",
+          "pos": "det",
+          "short_gloss": "this",
+          "reading": "in"
+        },
+        {
+          "kind": "word",
+          "raw": "موافقت‌نامه",
+          "start_utf16": 4,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "موافقت‌نامه",
+          "pos": "noun",
+          "short_gloss": "agreement",
+          "reading": "movâfeqat-nâme"
+        },
+        {
+          "kind": "word",
+          "raw": "ساخته",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ساختن",
+          "pos": "verb",
+          "short_gloss": "build / make",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "شد",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "شدن",
+          "pos": "verb",
+          "short_gloss": "become",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "و",
+          "start_utf16": 25,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "و",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "va / -o-"
+        },
+        {
+          "kind": "word",
+          "raw": "به‌زودی",
+          "start_utf16": 27,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "به‌زودی",
+          "pos": "adv",
+          "short_gloss": "soon / shortly",
+          "reading": "be-zudi"
+        },
+        {
+          "kind": "word",
+          "raw": "خبر",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "خبر",
+          "pos": "noun",
+          "short_gloss": "news",
+          "reading": "khabar"
+        },
+        {
+          "kind": "word",
+          "raw": "را",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "را",
+          "pos": "part",
+          "short_gloss": "DO (specific)",
+          "reading": "râ"
+        },
+        {
+          "kind": "word",
+          "raw": "اعلام",
+          "start_utf16": 42,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "اعلام",
+          "pos": "noun",
+          "short_gloss": "announcement",
+          "reading": "e'lam"
+        },
+        {
+          "kind": "word",
+          "raw": "خواهند",
+          "start_utf16": 48,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "خواستن",
+          "pos": "aux",
+          "short_gloss": "they will (formal fut.)",
+          "reading": "khâhand"
+        },
+        {
+          "kind": "word",
+          "raw": "کرد",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "کرد",
+          "pos": "noun",
+          "short_gloss": "Kurd",
+          "reading": "kard"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "fa_tehrani_spoken_chat",
+      "input": "چطوری؟ می‌خوام برم خونه، نمی‌دونم برام توی کیف چی گذاشتی، مرسی دمت گرم باشه حالا https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "fa:phr:damet_garm",
+        "fa:phr:chetori"
+      ],
+      "constructions": [
+        "ezafe_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "چطوری",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "چطور",
+          "pos": "adv",
+          "short_gloss": "how are you? (2sg)",
+          "reading": "chetori"
+        },
+        {
+          "kind": "punct",
+          "raw": "؟",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "می‌خوام",
+          "start_utf16": 7,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "خواستن",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "برم",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "برم",
+          "pos": "noun",
+          "short_gloss": "memory",
+          "reading": "beram"
+        },
+        {
+          "kind": "word",
+          "raw": "خونه",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "خانه",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "khune"
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "نمی‌دونم",
+          "start_utf16": 25,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "دانستن",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "برام",
+          "start_utf16": 34,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "برای",
+          "pos": "prep",
+          "short_gloss": "for me",
+          "reading": "barâm"
+        },
+        {
+          "kind": "word",
+          "raw": "توی",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "توی",
+          "pos": "prep",
+          "short_gloss": "in / inside (spoken)",
+          "reading": "tu-ye"
+        },
+        {
+          "kind": "word",
+          "raw": "کیف",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "کیف",
+          "pos": "noun",
+          "short_gloss": "bag",
+          "reading": "kif"
+        },
+        {
+          "kind": "word",
+          "raw": "چی",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "چه",
+          "pos": "pron",
+          "short_gloss": "what (spoken)",
+          "reading": "chi"
+        },
+        {
+          "kind": "word",
+          "raw": "گذاشتی",
+          "start_utf16": 50,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "گذاشتن",
+          "pos": "verb",
+          "short_gloss": "put / allow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 56,
+          "end_utf16": 57
+        },
+        {
+          "kind": "word",
+          "raw": "مرسی",
+          "start_utf16": 58,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "مرسی",
+          "pos": "intj",
+          "short_gloss": "thanks",
+          "reading": "mersi"
+        },
+        {
+          "kind": "word",
+          "raw": "دمت",
+          "start_utf16": 63,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "دم",
+          "pos": "noun",
+          "short_gloss": "tail",
+          "reading": "dam-at"
+        },
+        {
+          "kind": "word",
+          "raw": "گرم",
+          "start_utf16": 67,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "گرم",
+          "pos": "adj",
+          "short_gloss": "warm",
+          "reading": "garm"
+        },
+        {
+          "kind": "word",
+          "raw": "باشه",
+          "start_utf16": 71,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "باشه",
+          "pos": "intj",
+          "short_gloss": "Used to indicate a",
+          "reading": "bashe"
+        },
+        {
+          "kind": "word",
+          "raw": "حالا",
+          "start_utf16": 76,
+          "end_utf16": 80,
+          "resolved": true,
+          "lemma": "حالا",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "hala"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 81,
+          "end_utf16": 102
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 103,
+          "end_utf16": 105
+        }
+      ]
+    },
+    {
+      "name": "fa_taarof_shoma_plural",
+      "input": "شما خسته نباشی، بفرمایید با دانشجویان در کلاس صحبت کنید.",
+      "register_status": "polite_shoma",
+      "phrases": [
+        "fa:phr:khaste_nabashi",
+        "fa:phr:befarmayid"
+      ],
+      "constructions": [
+        "compound_light_verb"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "شما",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "شما",
+          "pos": "pron",
+          "short_gloss": "you (polite / pl.)",
+          "reading": "shomâ"
+        },
+        {
+          "kind": "word",
+          "raw": "خسته",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "خسته",
+          "pos": "adj",
+          "short_gloss": "wounded",
+          "reading": "khaste"
+        },
+        {
+          "kind": "word",
+          "raw": "نباشی",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "بودن",
+          "pos": "verb",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "،",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "بفرمایید",
+          "start_utf16": 16,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "بفرمایید",
+          "pos": "intj",
+          "short_gloss": "what can I do ?",
+          "reading": "befarmayid"
+        },
+        {
+          "kind": "word",
+          "raw": "با",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "با",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": "bâ"
+        },
+        {
+          "kind": "word",
+          "raw": "دانشجویان",
+          "start_utf16": 28,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "دانشجو",
+          "pos": "noun",
+          "short_gloss": "Higher education s",
+          "reading": "daneshju-ân"
+        },
+        {
+          "kind": "word",
+          "raw": "در",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "در",
+          "pos": "prep",
+          "short_gloss": "in / at / door",
+          "reading": "dar"
+        },
+        {
+          "kind": "word",
+          "raw": "کلاس",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "کلاس",
+          "pos": "noun",
+          "short_gloss": "class",
+          "reading": "kelas"
+        },
+        {
+          "kind": "word",
+          "raw": "صحبت",
+          "start_utf16": 46,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "صحبت",
+          "pos": "noun",
+          "short_gloss": "talk",
+          "reading": "sohbat"
+        },
+        {
+          "kind": "word",
+          "raw": "کنید",
+          "start_utf16": 51,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "کردن",
+          "pos": "verb",
+          "short_gloss": "do / make",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    }
+  ]
+}
