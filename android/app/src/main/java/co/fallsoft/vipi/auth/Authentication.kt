@@ -1046,6 +1046,10 @@ internal constructor(
 
     fun signOutLocally() {
         ServerClock.shared.reset()
+        co.fallsoft.vipi.immersion.ImmersionQuotaStore.wipeAllLiveControllers(
+            context = appContextOrNull,
+            trigger = co.fallsoft.vipi.quota.QuotaErasureTrigger.SIGN_OUT,
+        )
         // Bump generation immediately and cancel in-flight HTTP calls without blocking Main/UI on
         // network I/O; sessionStateLock is never held across network calls and guarantees zero
         // session resurrection against any concurrent refresh commit.

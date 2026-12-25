@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
+import co.fallsoft.vipi.quota.QuotaEvaluationOutcome
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.ConversationSpeech
 import kotlin.math.max
@@ -63,6 +65,8 @@ internal sealed interface PhotoTextOverlayPhase {
 
     data object NoTextFound : PhotoTextOverlayPhase
 
+    data object QuotaPaused : PhotoTextOverlayPhase
+
     data class Ready(
         val sceneMode: PhotoSceneMode,
         val presentationMode: PhotoTextPresentationMode,
@@ -97,6 +101,7 @@ internal class PhotoTextOverlayController(
     val translation: ConversationTranslation? = null,
     val audio: ConversationAutoplay? = null,
     private val speechOverride: ConversationSpeech? = null,
+    internal val quota: ImmersionQuotaController? = null,
     private val resolveBlocksFn:
         suspend (
             blocks: List<MergedOcrBlock>,
@@ -138,6 +143,60 @@ internal class PhotoTextOverlayController(
         get() =
             phase is PhotoTextOverlayPhase.Recognizing ||
                 phase is PhotoTextOverlayPhase.DownloadingModel
+
+    internal val quotaItemId: String
+        get() = ImmersionQuotaController.photoOcrItemId(attachmentId)
+
+    private fun preflightPhotoQuota(): Boolean {
+        val controller = quota ?: return true
+        if (cachedRecognition != null && controller.isItemCountedInWindow(quotaItemId)) {
+            controller.recordExemptInteraction(
+                ImmersionInteractionEvent.RERENDER_EXISTING,
+                quotaItemId,
+            )
+            return true
+        }
+        val decision =
+            controller.preflightCountableImmersion(
+                itemId = quotaItemId,
+                event = ImmersionInteractionEvent.PHOTO_OCR_IMMERSION,
+                isExplicitUserIntent = true,
+            )
+        if (
+            decision.outcome == QuotaEvaluationOutcome.SILENT_PAUSE ||
+                decision.outcome == QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT
+        ) {
+            phase = PhotoTextOverlayPhase.QuotaPaused
+            return false
+        }
+        return true
+    }
+
+    private fun commitPhotoQuota(blocks: List<TranslatedOcrBlock>): Boolean {
+        val controller = quota ?: return true
+        val anyTranslated = blocks.any { it.targetTranslated || it.knownTranslated }
+        if (!anyTranslated) {
+            controller.recordExemptInteraction(
+                ImmersionInteractionEvent.ALREADY_IN_TARGET_LANGUAGE,
+                quotaItemId,
+            )
+            return true
+        }
+        val decision =
+            controller.commitCountableImmersion(
+                itemId = quotaItemId,
+                event = ImmersionInteractionEvent.PHOTO_OCR_IMMERSION,
+                isExplicitUserIntent = true,
+            )
+        if (
+            decision.outcome == QuotaEvaluationOutcome.SILENT_PAUSE ||
+                decision.outcome == QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT
+        ) {
+            phase = PhotoTextOverlayPhase.QuotaPaused
+            return false
+        }
+        return true
+    }
 
     /** Raw normalized OCR lines from the latest completed scan (reused by receipt detection). */
     val recognizedRawLines: List<OcrLineInput>
@@ -215,63 +274,35 @@ internal class PhotoTextOverlayController(
         if (!active) return
         val epoch = ++runEpoch
         val support = PhotoTextSceneRouter.evaluateLanguagePair(targetLanguage, knownLanguage)
-        if (support.level == OcrScriptSupportLevel.UNSUPPORTED) {
-            phase = PhotoTextOverlayPhase.UnsupportedScript(support.unsupportedLanguages)
-            return
+        if (!checkPreAnalysisGates(support)) return
+        var reservationSettled = false
+        try {
+            reservationSettled =
+                executeAnalysisGuarded(
+                    epoch = epoch,
+                    support = support,
+                    viewportImageWidthPx = viewportImageWidthPx,
+                    viewportImageHeightPx = viewportImageHeightPx,
+                    objectTags = objectTags,
+                    recognizeFn = recognizeFn,
+                )
+        } finally {
+            if (!reservationSettled) {
+                quota?.releaseCountableReservation(quotaItemId)
+            }
         }
+    }
 
-        val recognition =
-            cachedRecognition
-                ?: run {
-                    phase = PhotoTextOverlayPhase.Recognizing
-                    val outcome =
-                        try {
-                            recognizeFn { progress ->
-                                if (epoch != runEpoch || !active) return@recognizeFn
-                                phase =
-                                    when (progress) {
-                                        PhotoTextOcrProgress.Scanning ->
-                                            PhotoTextOverlayPhase.Recognizing
-                                        is PhotoTextOcrProgress.DownloadingModel ->
-                                            PhotoTextOverlayPhase.DownloadingModel(
-                                                script = progress.script,
-                                                progress = progress.progress,
-                                            )
-                                    }
-                            }
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (_: Throwable) {
-                            PhotoTextRecognitionOutcome.ModuleUnavailable
-                        }
-                    if (epoch != runEpoch || !active) return
-                    when (outcome) {
-                        is PhotoTextRecognitionOutcome.Ready -> {
-                            cachedRecognition = outcome
-                            outcome
-                        }
-                        is PhotoTextRecognitionOutcome.UnsupportedScript -> {
-                            phase =
-                                PhotoTextOverlayPhase.UnsupportedScript(
-                                    outcome.unsupportedLanguages
-                                )
-                            return
-                        }
-                        is PhotoTextRecognitionOutcome.DownloadingInBackground -> {
-                            phase = PhotoTextOverlayPhase.DownloadingInBackground(outcome.script)
-                            return
-                        }
-                        PhotoTextRecognitionOutcome.ModuleUnavailable -> {
-                            phase = PhotoTextOverlayPhase.ModuleUnavailable
-                            return
-                        }
-                        PhotoTextRecognitionOutcome.NoTextFound -> {
-                            phase = PhotoTextOverlayPhase.NoTextFound
-                            return
-                        }
-                    }
-                }
-
+    private suspend fun executeAnalysisGuarded(
+        epoch: Long,
+        support: OcrLanguagePairSupport,
+        viewportImageWidthPx: Float,
+        viewportImageHeightPx: Float,
+        objectTags: List<PhotoVisionTag>,
+        recognizeFn:
+            suspend (onProgress: (PhotoTextOcrProgress) -> Unit) -> PhotoTextRecognitionOutcome,
+    ): Boolean {
+        val recognition = obtainOrRunOcrRecognition(epoch, recognizeFn) ?: return false
         val contentBlocks = recognition.mergedBlocks.filter { it.role == OcrTextRole.CONTENT }
         if (contentBlocks.isEmpty()) {
             phase =
@@ -280,7 +311,7 @@ internal class PhotoTextOverlayController(
                 } else {
                     PhotoTextOverlayPhase.NoTextFound
                 }
-            return
+            return false
         }
 
         val resolvedById =
@@ -293,7 +324,7 @@ internal class PhotoTextOverlayController(
             } catch (_: Throwable) {
                 emptyMap()
             }
-        if (epoch != runEpoch || !active) return
+        if (epoch != runEpoch || !active) return false
 
         val expansionRatios = contentBlocks.associate { blk ->
             val target = resolvedById[blk.id]?.targetText ?: blk.text
@@ -309,31 +340,12 @@ internal class PhotoTextOverlayController(
                 viewportImageHeightPx = viewportImageHeightPx.coerceAtLeast(1f),
                 objectTags = objectTags,
             )
-        val translatedBlocks =
-            scenePlan.contentBlocks.mapNotNull { blk ->
-                val fit = scenePlan.fitsByBlockId[blk.id] ?: return@mapNotNull null
-                val appearance = scenePlan.appearancesByBlockId[blk.id] ?: return@mapNotNull null
-                val stats =
-                    recognition.backgroundStatsByBlockId[blk.id]
-                        ?: PhotoTextOverlayLayout.analyzeBackgroundSamples(IntArray(0))
-                val resolved = resolvedById[blk.id]
-                TranslatedOcrBlock(
-                    block = blk,
-                    sourceLanguage = resolved?.sourceLanguage ?: knownLanguage,
-                    targetText = resolved?.targetText ?: blk.text,
-                    knownText = resolved?.knownText ?: blk.text,
-                    readingText = resolved?.readingText,
-                    targetTranslated = resolved?.targetTranslated ?: false,
-                    knownTranslated = resolved?.knownTranslated ?: false,
-                    appearance = appearance,
-                    expansionFit = fit,
-                    backgroundStats = stats,
-                )
-            }
+        val translatedBlocks = buildTranslatedOcrBlocks(scenePlan, recognition, resolvedById)
         if (translatedBlocks.isEmpty()) {
             phase = PhotoTextOverlayPhase.NoTextFound
-            return
+            return false
         }
+        if (!commitPhotoQuota(translatedBlocks)) return true
         val existingSheetState = (phase as? PhotoTextOverlayPhase.Ready)?.sheetOpen
         phase =
             PhotoTextOverlayPhase.Ready(
@@ -345,7 +357,95 @@ internal class PhotoTextOverlayController(
                     existingSheetState
                         ?: (scenePlan.presentationMode == PhotoTextPresentationMode.SHEET),
             )
+        return true
     }
+
+    private suspend fun obtainOrRunOcrRecognition(
+        epoch: Long,
+        recognizeFn:
+            suspend (onProgress: (PhotoTextOcrProgress) -> Unit) -> PhotoTextRecognitionOutcome,
+    ): PhotoTextRecognitionOutcome.Ready? {
+        cachedRecognition?.let {
+            return it
+        }
+        phase = PhotoTextOverlayPhase.Recognizing
+        val outcome =
+            try {
+                recognizeFn { progress ->
+                    if (epoch != runEpoch || !active) return@recognizeFn
+                    phase =
+                        when (progress) {
+                            PhotoTextOcrProgress.Scanning -> PhotoTextOverlayPhase.Recognizing
+                            is PhotoTextOcrProgress.DownloadingModel ->
+                                PhotoTextOverlayPhase.DownloadingModel(
+                                    script = progress.script,
+                                    progress = progress.progress,
+                                )
+                        }
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Throwable) {
+                PhotoTextRecognitionOutcome.ModuleUnavailable
+            }
+        if (epoch != runEpoch || !active) return null
+        return when (outcome) {
+            is PhotoTextRecognitionOutcome.Ready -> {
+                cachedRecognition = outcome
+                outcome
+            }
+            is PhotoTextRecognitionOutcome.UnsupportedScript -> {
+                phase = PhotoTextOverlayPhase.UnsupportedScript(outcome.unsupportedLanguages)
+                null
+            }
+            is PhotoTextRecognitionOutcome.DownloadingInBackground -> {
+                phase = PhotoTextOverlayPhase.DownloadingInBackground(outcome.script)
+                null
+            }
+            PhotoTextRecognitionOutcome.ModuleUnavailable -> {
+                phase = PhotoTextOverlayPhase.ModuleUnavailable
+                null
+            }
+            PhotoTextRecognitionOutcome.NoTextFound -> {
+                phase = PhotoTextOverlayPhase.NoTextFound
+                null
+            }
+        }
+    }
+
+    private fun checkPreAnalysisGates(support: OcrLanguagePairSupport): Boolean {
+        if (support.level == OcrScriptSupportLevel.UNSUPPORTED) {
+            phase = PhotoTextOverlayPhase.UnsupportedScript(support.unsupportedLanguages)
+            return false
+        }
+        return preflightPhotoQuota()
+    }
+
+    private fun buildTranslatedOcrBlocks(
+        scenePlan: PhotoTextScenePlan,
+        recognition: PhotoTextRecognitionOutcome.Ready,
+        resolvedById: Map<String, ResolvedPhotoTag>,
+    ): List<TranslatedOcrBlock> =
+        scenePlan.contentBlocks.mapNotNull { blk ->
+            val fit = scenePlan.fitsByBlockId[blk.id] ?: return@mapNotNull null
+            val appearance = scenePlan.appearancesByBlockId[blk.id] ?: return@mapNotNull null
+            val stats =
+                recognition.backgroundStatsByBlockId[blk.id]
+                    ?: PhotoTextOverlayLayout.analyzeBackgroundSamples(IntArray(0))
+            val resolved = resolvedById[blk.id]
+            TranslatedOcrBlock(
+                block = blk,
+                sourceLanguage = resolved?.sourceLanguage ?: knownLanguage,
+                targetText = resolved?.targetText ?: blk.text,
+                knownText = resolved?.knownText ?: blk.text,
+                readingText = resolved?.readingText,
+                targetTranslated = resolved?.targetTranslated ?: false,
+                knownTranslated = resolved?.knownTranslated ?: false,
+                appearance = appearance,
+                expansionFit = fit,
+                backgroundStats = stats,
+            )
+        }
 
     fun openSheet() {
         val current = phase as? PhotoTextOverlayPhase.Ready ?: return
@@ -358,6 +458,12 @@ internal class PhotoTextOverlayController(
     }
 
     fun onHoldRevealStart(blockId: String? = null) {
+        if (!holdingOriginal) {
+            quota?.recordExemptInteraction(
+                ImmersionInteractionEvent.HOLD_TO_REVEAL_NATIVE,
+                quotaItemId,
+            )
+        }
         holdingOriginal = true
         holdingBlockId = blockId
     }
@@ -376,6 +482,10 @@ internal class PhotoTextOverlayController(
     }
 
     fun onToggleReading(blockId: String) {
+        quota?.recordExemptInteraction(
+            ImmersionInteractionEvent.SCRIPT_ROMANIZATION_TOGGLE,
+            quotaItemId,
+        )
         showReadingIds =
             if (blockId in showReadingIds) showReadingIds - blockId else showReadingIds + blockId
     }
@@ -390,6 +500,7 @@ internal class PhotoTextOverlayController(
     fun onSpeakBlock(item: TranslatedOcrBlock) {
         val speech = speechClient ?: return
         if (!item.isSpeakableInTarget(targetLanguage)) return
+        quota?.recordExemptInteraction(ImmersionInteractionEvent.AUDIO_PLAYBACK_TAP, quotaItemId)
         val key = blockSpeechKey(item.block.id)
         if (speech.activeMessage == key) {
             speech.stop()
@@ -402,6 +513,7 @@ internal class PhotoTextOverlayController(
 
     fun onSpeakAll(blocks: List<TranslatedOcrBlock>) {
         val speech = speechClient ?: return
+        quota?.recordExemptInteraction(ImmersionInteractionEvent.AUDIO_PLAYBACK_TAP, quotaItemId)
         val key = fullSheetSpeechKey()
         if (speech.activeMessage == key) {
             speech.stop()
@@ -441,13 +553,15 @@ internal fun rememberPhotoTextOverlayController(
     audio: ConversationAutoplay?,
 ): PhotoTextOverlayController {
     val app = LocalContext.current.applicationContext
-    return remember(attachmentId, targetLanguage, knownLanguage, translation, audio) {
+    val quota = LocalImmersionQuotaController.current ?: translation?.quota
+    return remember(attachmentId, targetLanguage, knownLanguage, translation, audio, quota) {
         PhotoTextOverlayController(
             attachmentId = attachmentId,
             targetLanguage = targetLanguage,
             knownLanguage = knownLanguage,
             translation = translation,
             audio = audio,
+            quota = quota,
             resolveBlocksFn = { blocks, target, known ->
                 PhotoTagImmersion.resolve(
                     context = app,

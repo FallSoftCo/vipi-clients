@@ -51,6 +51,8 @@ import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.notifications.isPushRegistrationAllowed
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
+import co.fallsoft.vipi.quota.QuotaErasureTrigger
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -455,6 +457,9 @@ internal constructor(
         prefs.edit().putString("immersionMode", value.name).apply()
         if (immersionMode == value) return
         immersionMode = value
+        chat
+            ?.immersionQuota
+            ?.recordExemptInteraction(ImmersionInteractionEvent.SHALLOW_DEEP_TOGGLE_EXISTING)
         chat?.configureTranslations(knownLanguage, targetLanguage, translationFactory, value)
     }
 
@@ -639,6 +644,9 @@ internal constructor(
             if (openingAccount) {
                 if (shouldClearPendingDeveloperChatOnOpen(previousUser, userID)) {
                     pendingDeveloperChat = false
+                }
+                if (previousUser != null) {
+                    chat?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
                 }
                 clearChatCallbacks(chat)
                 chat?.let(DeliverySessions::release)
@@ -953,6 +961,7 @@ internal constructor(
             NotePlayback.stopAndClearCurrent()
             VoiceCallController.onAccountSignedOutIfInitialized()
             current?.let(::clearChatCallbacks)
+            current?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.ACCOUNT_DELETION)
             current?.let(DeliverySessions::delete)
             chat = null
             clearAccountUiState(deletedUser)
@@ -997,6 +1006,7 @@ internal constructor(
         } finally {
             if (authentication.generation == startedGeneration) {
                 clearChatCallbacks(chat)
+                chat?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
                 chat?.let(DeliverySessions::release)
                 chat = null
                 clearAccountUiState(activeUser)
@@ -1007,6 +1017,7 @@ internal constructor(
                 // without touching Account B's live authentication session or UI state.
                 activeChat.onPushRegistrationRetired = null
                 activeChat.onVaultOpened = null
+                activeChat.immersionQuota.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
                 DeliverySessions.release(activeChat)
                 chat = null
             }
@@ -1030,6 +1041,7 @@ internal constructor(
             VoiceNotePlaybackController.stopAndClearCurrent()
             NotePlayback.stopAndClearCurrent()
             VoiceCallController.onAccountSignedOutIfInitialized()
+            activeChat?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
             activeChat?.let(DeliverySessions::delete)
             chat = null
             clearAccountUiState(activeUser)
@@ -1053,6 +1065,7 @@ internal constructor(
         VoiceNotePlaybackController.stopAndClearCurrent()
         NotePlayback.stopAndClearCurrent()
         VoiceCallController.onAccountSignedOutIfInitialized()
+        activeChat?.immersionQuota?.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
         activeChat?.let(DeliverySessions::release)
         chat = null
         clearAccountUiState(activeUser)

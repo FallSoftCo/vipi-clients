@@ -7,6 +7,7 @@ import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.etiquette.DeferredThreadStateMachine
+import co.fallsoft.vipi.quota.ImmersionQuotaCore
 import co.fallsoft.vipi.sounds.CustomSoundsCore
 import java.io.File
 import java.util.UUID
@@ -16,10 +17,11 @@ import org.json.JSONObject
 internal class HistoryBackupStore(private val vault: VaultStore) {
     data class Imported(val added: Int, val unchanged: Int)
 
-    internal fun portable(kind: String, bytes: ByteArray): JSONObject? {
+    internal fun portable(kind: String, bytes: ByteArray, recordKey: String = ""): JSONObject? {
         if (
             DeferredThreadStateMachine.shouldStripVaultKindFromBackup(kind) ||
-                CustomSoundsCore.shouldStripVaultKindFromBackup(kind)
+                CustomSoundsCore.shouldStripVaultKindFromBackup(kind) ||
+                ImmersionQuotaCore.shouldExcludeFromHistoryBackup(kind, recordKey)
         ) {
             return null
         }
@@ -77,7 +79,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                         for (id in page) {
                             check()
                             val bytes = vault.get(kind, id) ?: continue
-                            val row = portable(kind, bytes) ?: continue
+                            val row = portable(kind, bytes, recordKey = id) ?: continue
                             rows.add(row)
                         }
                         Triple<Int, List<JSONObject>, String?>(page.size, rows, page.last())
@@ -145,7 +147,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                     for (id in page) {
                         check()
                         val bytes = vault.get(kind, id) ?: continue
-                        val row = portable(kind, bytes) ?: continue
+                        val row = portable(kind, bytes, recordKey = id) ?: continue
                         if (rows.size >= inlineRowLimit) return@readTransaction null
                         val msgId = UUID.fromString(row.getString("id"))
                         require(ids.add(msgId)) { "Conflicting history IDs" }
@@ -310,10 +312,14 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         IGNORED,
     }
 
-    private fun mergeRowInTransaction(row: JSONObject): MergeOutcome =
-        when (row.getString("type")) {
+    private fun mergeRowInTransaction(row: JSONObject): MergeOutcome {
+        val type = row.getString("type")
+        val id = row.optString("id", "")
+        if (ImmersionQuotaCore.shouldExcludeFromHistoryBackup(type, id)) {
+            return MergeOutcome.IGNORED
+        }
+        return when (type) {
             "peer" -> {
-                val id = row.getString("id")
                 if (vault.get("contact", id) == null && vault.get("imported-peer", id) == null) {
                     vault.put("imported-peer", id, row.toString().toByteArray(Charsets.UTF_8))
                 }
@@ -322,6 +328,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
             "message" -> mergeMessageRowInTransaction(row)
             else -> MergeOutcome.IGNORED
         }
+    }
 
     private fun mergeMessageRowInTransaction(row: JSONObject): MergeOutcome {
         val id = row.getString("id")
@@ -393,12 +400,14 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         internal const val DEFAULT_INLINE_ROW_LIMIT = 250
 
         /**
-         * Filters out local alarm/hold/routine-hint vault kinds that must never leak in backups.
+         * Filters out local alarm/hold/routine-hint and immersion quota/trend vault kinds that must
+         * never leak in `.vipihistory` backups.
          */
         internal fun exportableKinds(candidates: List<String>): List<String> =
-            candidates.filterNot {
-                DeferredThreadStateMachine.shouldStripVaultKindFromBackup(it) ||
-                    CustomSoundsCore.shouldStripVaultKindFromBackup(it)
+            candidates.filterNot { kind ->
+                DeferredThreadStateMachine.shouldStripVaultKindFromBackup(kind) ||
+                    CustomSoundsCore.shouldStripVaultKindFromBackup(kind) ||
+                    ImmersionQuotaCore.shouldExcludeFromHistoryBackup(kind, "")
             }
 
         fun item(row: JSONObject, cursor: String) =

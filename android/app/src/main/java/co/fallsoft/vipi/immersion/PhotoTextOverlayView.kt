@@ -90,6 +90,7 @@ internal fun PhotoTextViewportOverlay(
     val app = LocalContext.current.applicationContext
     val motionEnabled = rememberVipiMotionEnabled()
     val translationRevision = controller.translation?.modelRevision ?: 0
+    val quotaRevision = controller.quota?.quotaRevision ?: 0
 
     // Silently prefetch ML Kit script modules in background via Play Services deferredInstall.
     LaunchedEffect(app, controller.targetLanguage, controller.knownLanguage) {
@@ -126,6 +127,7 @@ internal fun PhotoTextViewportOverlay(
         controller.targetLanguage,
         controller.knownLanguage,
         translationRevision,
+        quotaRevision,
         objectTags.size,
     ) {
         if (!controller.active) return@LaunchedEffect
@@ -238,6 +240,12 @@ internal fun PhotoTextViewportOverlay(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+            PhotoTextOverlayPhase.QuotaPaused ->
+                PhotoTextQuotaPausedSlot(
+                    controller = controller,
+                    bottomPadding = bottomBarPaddingDp,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             is PhotoTextOverlayPhase.Ready -> {
                 when (phase.presentationMode) {
                     PhotoTextPresentationMode.INLINE_OVERLAY ->
@@ -272,29 +280,62 @@ internal fun PhotoTextViewportOverlay(
             }
         }
 
-        AnimatedVisibility(
+        PhotoTextOriginalBadge(
             visible = controller.holdingOriginal,
-            enter = fadeIn(VipiMotion.inkCrossfadeSpec(motionEnabled)),
-            exit = fadeOut(VipiMotion.inkCrossfadeSpec(motionEnabled)),
-            modifier =
-                Modifier.align(Alignment.TopCenter)
-                    .padding(top = with(density) { topSafePx.toDp() + 8.dp }),
+            motionEnabled = motionEnabled,
+            topPadding = with(density) { topSafePx.toDp() + 8.dp },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+@Composable
+private fun PhotoTextOriginalBadge(
+    visible: Boolean,
+    motionEnabled: Boolean,
+    topPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(VipiMotion.inkCrossfadeSpec(motionEnabled)),
+        exit = fadeOut(VipiMotion.inkCrossfadeSpec(motionEnabled)),
+        modifier = modifier.padding(top = topPadding),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = Color(0xD9141418),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xD9141418),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-            ) {
-                Text(
-                    text = stringResource(R.string.photo_text_original_badge),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                )
-            }
+            Text(
+                text = stringResource(R.string.photo_text_original_badge),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            )
         }
     }
+}
+
+@Composable
+private fun PhotoTextQuotaPausedSlot(
+    controller: PhotoTextOverlayController,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val quotaController = controller.quota ?: return
+    if (!quotaController.checkoutDismissedInPauseWave) return
+    QuotaPausedBubbleChip(
+        itemId = controller.quotaItemId,
+        onClick = {
+            quotaController.onExplicitIntentOnPaused(
+                controller.quotaItemId,
+                bypassPauseWaveSuppression = true,
+            )
+        },
+        modifier = modifier.padding(bottom = bottomPadding),
+    )
 }
 
 /**

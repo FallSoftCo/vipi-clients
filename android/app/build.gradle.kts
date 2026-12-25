@@ -479,6 +479,7 @@ registerAppJacocoReport("jacocoDebugMergedReport", includeAndroidTestEc = true)
 
 dependencies {
     implementation("com.android.installreferrer:installreferrer:2.2")
+    implementation("com.android.billingclient:billing-ktx:9.1.0")
     implementation("com.google.android.play:review:2.0.2")
     implementation("com.google.android.play:asset-delivery:2.3.0")
     implementation("com.google.android.play:integrity:1.6.0")

@@ -184,6 +184,8 @@ internal class ConversationTranslationQueues(
     }
 }
 
+internal class QuotaPausedTaskException : IllegalStateException("Immersion paused by quota")
+
 /**
  * Execution body for one single-flight [ConversationTranslation] task. Never holds
  * [ConversationTranslation.lock] across disk I/O and publishes Compose state exclusively on Main.
@@ -196,10 +198,18 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
     resident: FullMessageTranslation?,
     inputOverride: String?,
 ): FullMessageTranslation {
+    var needsQuotaRelease = false
     try {
+        val gate = preflightQuotaForTask(id, text, key, retry, resident, inputOverride)
+        if (gate == ConversationTranslation.QuotaTaskGate.PAUSED) {
+            uiState.flushOnMain()
+            throw QuotaPausedTaskException()
+        }
+        needsQuotaRelease = gate == ConversationTranslation.QuotaTaskGate.NEEDS_COMMIT
         if (resident == null) {
             publish(key, MessageTranslationState(MessageTranslationPhase.PREPARING))
         }
+        var committedEarlyInPipeline = false
         val translated =
             if (mode == ImmersionMode.FULL_MESSAGES) {
                 resolveFullMessage(text, key, resident, inputOverride)
@@ -208,7 +218,22 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
                     withContext(Dispatchers.IO) {
                         vocabulary.planKey(id, text, source, target, inputOverride)
                     }
-                resolveIncrementalMessage(id, text, key, planKey, resident, inputOverride)
+                resolveIncrementalMessage(
+                    id = id,
+                    text = text,
+                    key = key,
+                    planKey = planKey,
+                    resident = resident,
+                    inputOverride = inputOverride,
+                    onBeforePersist =
+                        if (gate == ConversationTranslation.QuotaTaskGate.NEEDS_COMMIT) {
+                            { candidate ->
+                                committedEarlyInPipeline = true
+                                needsQuotaRelease = false
+                                commitQuotaAfterTranslation(id, text, key, candidate)
+                            }
+                        } else null,
+                )
             }
         val retryReading = retry && translated.readingStatus == FullMessageReadingStatus.UNAVAILABLE
         val value =
@@ -233,6 +258,15 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
         if (synchronized(lock) { closed }) {
             throw CancellationException("Translation owner closed")
         }
+        if (
+            gate == ConversationTranslation.QuotaTaskGate.NEEDS_COMMIT && !committedEarlyInPipeline
+        ) {
+            needsQuotaRelease = false
+            if (!commitQuotaAfterTranslation(id, text, key, value)) {
+                uiState.flushOnMain()
+                throw QuotaPausedTaskException()
+            }
+        }
         if (resident == null || resident != value) {
             withContext(Dispatchers.IO) { store?.write(key, value, messageId = id) }
         }
@@ -240,18 +274,25 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
         completeTaskSuccess(key, value)
         uiState.flushOnMain()
         return value
+    } catch (paused: QuotaPausedTaskException) {
+        throw paused
     } catch (timeout: TimeoutCancellationException) {
         val failure = IOException("Local translation timed out", timeout)
+        recordQuotaTranslationFailure(id)
         recordTaskFailure(key, failure.javaClass.simpleName)
         uiState.flushOnMain()
         throw failure
     } catch (error: Exception) {
         if (error !is CancellationException) {
+            recordQuotaTranslationFailure(id)
             recordTaskFailure(key, error.javaClass.simpleName)
             uiState.flushOnMain()
         }
         throw error
     } finally {
+        if (needsQuotaRelease) {
+            quota?.releaseCountableReservation(id)
+        }
         finishTask(key)
         uiState.flushOnMain()
     }

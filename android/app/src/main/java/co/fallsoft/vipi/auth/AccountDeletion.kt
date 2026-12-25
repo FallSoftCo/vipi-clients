@@ -504,6 +504,13 @@ internal class AccountDeletion(
 
         fun eraseLocal(context: Context, record: DeletionRecord) {
             ServerClock.shared.reset()
+            runCatching {
+                co.fallsoft.vipi.immersion.ImmersionQuotaStore.clearForAccountErasure(
+                    context,
+                    record.account,
+                    co.fallsoft.vipi.quota.QuotaErasureTrigger.ACCOUNT_DELETION,
+                )
+            }
             VoiceCallController.onAccountSignedOutSynchronously()
             runCatching { VoiceNotePlaybackController.stopAndClearCurrent() }
             runCatching { NotePlayback.stopAndClearCurrent() }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,9 +34,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.quota.ImmersionInteractionEvent
+import co.fallsoft.vipi.quota.QuotaEvaluationOutcome
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -162,6 +166,268 @@ private fun buildImmersionWebViewCallbacks(
         override fun onLoadFailed() = onLoadFailed()
     }
 
+internal class BrowserPageQuotaGate(private val controller: ImmersionQuotaController?) {
+    var pausedPageId by mutableStateOf<String?>(null)
+        private set
+
+    fun preflightPage(
+        url: String,
+        mode: BrowserImmersionMode,
+        modelNotReady: Boolean,
+    ): Boolean {
+        val quota = controller ?: return true
+        if (mode == BrowserImmersionMode.OFF) {
+            pausedPageId = null
+            return true
+        }
+        val pageId = ImmersionQuotaController.browserPageItemId(url)
+        if (modelNotReady) {
+            quota.recordExemptInteraction(ImmersionInteractionEvent.MISSING_OFFLINE_MODEL, pageId)
+            pausedPageId = null
+            return true
+        }
+        val decision =
+            quota.preflightCountableImmersion(
+                itemId = pageId,
+                event = ImmersionInteractionEvent.BROWSER_PAGE_IMMERSION,
+                isExplicitUserIntent = true,
+            )
+        val blocked =
+            decision.outcome == QuotaEvaluationOutcome.SILENT_PAUSE ||
+                decision.outcome == QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT
+        pausedPageId = if (blocked) pageId else null
+        return !blocked
+    }
+
+    fun commitTranslatedPage(url: String, anyTranslated: Boolean): Boolean {
+        val quota = controller ?: return true
+        val pageId = ImmersionQuotaController.browserPageItemId(url)
+        if (!anyTranslated) {
+            quota.releaseCountableReservation(pageId)
+            return true
+        }
+        val decision =
+            quota.commitCountableImmersion(
+                itemId = pageId,
+                event = ImmersionInteractionEvent.BROWSER_PAGE_IMMERSION,
+                isExplicitUserIntent = true,
+            )
+        val paused =
+            decision.outcome == QuotaEvaluationOutcome.SILENT_PAUSE ||
+                decision.outcome == QuotaEvaluationOutcome.OPEN_PREFETCHED_CHECKOUT
+        if (paused) {
+            pausedPageId = pageId
+        }
+        return !paused
+    }
+
+    fun releasePageReservation(url: String) {
+        controller?.releaseCountableReservation(ImmersionQuotaController.browserPageItemId(url))
+    }
+
+    fun recordAudioTap(url: String) {
+        controller?.recordExemptInteraction(
+            ImmersionInteractionEvent.AUDIO_PLAYBACK_TAP,
+            ImmersionQuotaController.browserPageItemId(url),
+        )
+    }
+
+    fun recordHoldReveal(url: String) {
+        controller?.recordExemptInteraction(
+            ImmersionInteractionEvent.HOLD_TO_REVEAL_NATIVE,
+            ImmersionQuotaController.browserPageItemId(url),
+        )
+    }
+
+    fun clearOnUnlock(): Boolean {
+        val wasPaused = pausedPageId != null
+        pausedPageId = null
+        return wasPaused
+    }
+
+    fun openCheckoutForPaused() {
+        val pageId = pausedPageId ?: return
+        controller?.onExplicitIntentOnPaused(pageId, bypassPauseWaveSuppression = true)
+    }
+
+    fun recordModelNotReady(url: String) {
+        controller?.recordExemptInteraction(
+            ImmersionInteractionEvent.MISSING_OFFLINE_MODEL,
+            ImmersionQuotaController.browserPageItemId(url),
+        )
+    }
+
+    fun applyReaderUpdate(
+        article: ReaderArticle,
+        update: ReaderTranslationUpdate,
+        onModelNotReady: () -> Unit,
+        onTitleReady: (String) -> Unit,
+        onParagraphReady: (Int, TranslatedReaderParagraph) -> Unit,
+    ): Boolean =
+        when (update) {
+            ReaderTranslationUpdate.ModelNotReady -> {
+                onModelNotReady()
+                recordModelNotReady(article.url)
+                true
+            }
+            is ReaderTranslationUpdate.TitleReady -> {
+                if (commitTranslatedPage(article.url, update.translatedTitle != article.title)) {
+                    onTitleReady(update.translatedTitle)
+                    true
+                } else false
+            }
+            is ReaderTranslationUpdate.ParagraphReady -> {
+                val changed =
+                    update.paragraph.status == ReaderParagraphStatus.TRANSLATED &&
+                        update.paragraph.translatedText != update.paragraph.paragraph.text
+                if (commitTranslatedPage(article.url, changed)) {
+                    onParagraphReady(update.index, update.paragraph)
+                    true
+                } else false
+            }
+        }
+
+    fun recordShallowBatchResult(url: String, result: BrowserTranslationBatchResult): Boolean =
+        if (result.modelNotReady) {
+            recordModelNotReady(url)
+            true
+        } else {
+            commitTranslatedPage(url, result.segments.any { it.highlights.isNotEmpty() })
+        }
+
+    fun recordHoldRevealIfStarting(url: String, revealed: Boolean, wasRevealed: Boolean) {
+        if (revealed && !wasRevealed) recordHoldReveal(url)
+    }
+
+    fun shouldShowSubtlePausedChip(): Boolean =
+        pausedPageId != null && controller?.checkoutDismissedInPauseWave == true
+}
+
+@Composable
+private fun BrowserQuotaUnlockEffect(
+    quotaController: ImmersionQuotaController?,
+    pageQuotaGate: BrowserPageQuotaGate,
+    mode: BrowserImmersionMode,
+    bridgeReady: Boolean,
+    readerArticle: ReaderArticle?,
+    onStartReader: (ReaderArticle) -> Unit,
+    onApplyShallow: () -> Unit,
+) {
+    LaunchedEffect(quotaController?.quotaRevision) {
+        val pausedId = pageQuotaGate.pausedPageId
+        val unpaused =
+            quotaController?.hasUnlimitedImmersion == true ||
+                (pausedId != null && quotaController?.isItemCountedInWindow(pausedId) == true)
+        if (unpaused && pageQuotaGate.clearOnUnlock()) {
+            if (mode == BrowserImmersionMode.READER && readerArticle != null) {
+                onStartReader(readerArticle)
+            } else if (bridgeReady && mode == BrowserImmersionMode.SHALLOW) {
+                onApplyShallow()
+            }
+        }
+    }
+}
+
+private fun launchReaderTranslationJob(
+    scope: kotlinx.coroutines.CoroutineScope,
+    article: ReaderArticle,
+    browserTranslator: ImmersionBrowserTranslator,
+    pageQuotaGate: BrowserPageQuotaGate,
+    onModelNotReady: () -> Unit,
+    onTitleReady: (String) -> Unit,
+    onParagraphReady: (Int, TranslatedReaderParagraph) -> Unit,
+    onFinished: () -> Unit,
+): Job = scope.launch {
+    try {
+        browserTranslator.translateReaderArticle(article).collect { update ->
+            val allowed =
+                pageQuotaGate.applyReaderUpdate(
+                    article = article,
+                    update = update,
+                    onModelNotReady = onModelNotReady,
+                    onTitleReady = onTitleReady,
+                    onParagraphReady = onParagraphReady,
+                )
+            if (!allowed) {
+                throw CancellationException("Reader paused by quota")
+            }
+        }
+    } catch (cancelled: CancellationException) {
+        if (
+            pageQuotaGate.pausedPageId == null &&
+                quotaOccupiedByThisPage(article.url, pageQuotaGate)
+        ) {
+            pageQuotaGate.releasePageReservation(article.url)
+        }
+        throw cancelled
+    } catch (_: Exception) {
+        pageQuotaGate.releasePageReservation(article.url)
+    } finally {
+        onFinished()
+    }
+}
+
+@Composable
+private fun BrowserNoticeBannerSlot(
+    modelNotReady: Boolean,
+    targetLanguage: String,
+    palette: co.fallsoft.vipi.ui.VipiPalette,
+    pageQuotaGate: BrowserPageQuotaGate,
+) {
+    if (modelNotReady) {
+        BrowserModelNotReadyBanner(targetLanguage = targetLanguage, palette = palette)
+    } else if (pageQuotaGate.shouldShowSubtlePausedChip()) {
+        QuotaPausedBubbleChip(
+            itemId = pageQuotaGate.pausedPageId.orEmpty(),
+            onClick = pageQuotaGate::openCheckoutForPaused,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
+private fun quotaOccupiedByThisPage(url: String, gate: BrowserPageQuotaGate): Boolean =
+    gate.pausedPageId != ImmersionQuotaController.browserPageItemId(url)
+
+private suspend fun processShallowDomBatch(
+    browserTranslator: ImmersionBrowserTranslator,
+    inbound: BrowserBridgeInbound.TranslateBatch,
+    currentUrl: String,
+    pageQuotaGate: BrowserPageQuotaGate,
+    shallowTranslatedSegments: LinkedHashMap<String, BrowserTranslatedSegment>,
+    bridge: ImmersionBrowserBridge,
+    stillActive: () -> Boolean,
+    onModelNotReady: (Boolean) -> Unit,
+) {
+    val bounded = inbound.segments.take(ImmersionBrowserBridge.MAX_TRANSLATE_BATCH_SEGMENTS)
+    val result = browserTranslator.translateLiveDomBatch(bounded, BrowserLiveDomMode.SHALLOW)
+    if (!stillActive()) {
+        pageQuotaGate.releasePageReservation(currentUrl)
+        return
+    }
+    onModelNotReady(result.modelNotReady)
+    if (!pageQuotaGate.recordShallowBatchResult(currentUrl, result)) {
+        shallowTranslatedSegments.clear()
+        return
+    }
+    for (segment in result.segments) {
+        if (segment.highlights.isNotEmpty()) {
+            shallowTranslatedSegments[segment.id] = segment
+            if (shallowTranslatedSegments.size > 512) {
+                shallowTranslatedSegments.keys.firstOrNull()?.let(shallowTranslatedSegments::remove)
+            }
+        } else {
+            shallowTranslatedSegments.remove(segment.id)
+        }
+    }
+    bridge.sendJson(
+        ImmersionBrowserJson.buildTranslationsMessage(
+            batchId = inbound.batchId,
+            mode = BrowserLiveDomMode.SHALLOW,
+            results = result.segments,
+        )
+    )
+}
+
 @Composable
 internal fun ImmersionBrowserHost(
     sourceLanguage: String,
@@ -219,6 +485,8 @@ internal fun ImmersionBrowserSheet(
     val motionEnabled = rememberVipiMotionEnabled()
     val scope = rememberCoroutineScope()
     val readerListState = rememberLazyListState()
+    val quotaController = LocalImmersionQuotaController.current ?: translation?.quota
+    val pageQuotaGate = remember(quotaController) { BrowserPageQuotaGate(quotaController) }
 
     val cssPalette =
         remember(palette) {
@@ -321,6 +589,10 @@ internal fun ImmersionBrowserSheet(
     }
 
     fun startReaderTranslation(article: ReaderArticle) {
+        if (!pageQuotaGate.preflightPage(article.url, BrowserImmersionMode.READER, modelNotReady)) {
+            readerTranslating = false
+            return
+        }
         readerTranslateJob?.cancel()
         readerTranslatedTitle = browserTranslator.cachedReaderTranslation(article.title)
         val seeded = seedReaderParagraphs(article, browserTranslator::cachedReaderTranslation)
@@ -328,34 +600,25 @@ internal fun ImmersionBrowserSheet(
         readerTouchRevealed = false
         readerA11yRevealed = false
         readerTranslating = seeded.any { it.status == ReaderParagraphStatus.PENDING }
-        readerTranslateJob = scope.launch {
-            try {
-                browserTranslator.translateReaderArticle(article).collect { update ->
-                    when (update) {
-                        ReaderTranslationUpdate.ModelNotReady -> {
-                            modelNotReady = true
-                            readerTranslating = false
-                        }
-                        is ReaderTranslationUpdate.TitleReady -> {
-                            readerTranslatedTitle = update.translatedTitle
-                        }
-                        is ReaderTranslationUpdate.ParagraphReady -> {
-                            val current = readerParagraphs
-                            if (update.index in current.indices) {
-                                readerParagraphs =
-                                    current.toMutableList().apply {
-                                        this[update.index] = update.paragraph
-                                    }
-                            }
-                        }
+        readerTranslateJob =
+            launchReaderTranslationJob(
+                scope = scope,
+                article = article,
+                browserTranslator = browserTranslator,
+                pageQuotaGate = pageQuotaGate,
+                onModelNotReady = {
+                    modelNotReady = true
+                    readerTranslating = false
+                },
+                onTitleReady = { readerTranslatedTitle = it },
+                onParagraphReady = { index, paragraph ->
+                    val current = readerParagraphs
+                    if (index in current.indices) {
+                        readerParagraphs = current.toMutableList().apply { this[index] = paragraph }
                     }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } finally {
-                readerTranslating = false
-            }
-        }
+                },
+                onFinished = { readerTranslating = false },
+            )
     }
 
     lateinit var bridge: ImmersionBrowserBridge
@@ -524,39 +787,25 @@ internal fun ImmersionBrowserSheet(
     LaunchedEffect(browserTranslator, bridge) {
         for ((capturedSession, inbound) in translateBatchChannel) {
             if (capturedSession != pageSessionId || mode != BrowserImmersionMode.SHALLOW) continue
+            if (!pageQuotaGate.preflightPage(currentUrl, mode, modelNotReady)) continue
             try {
-                val boundedSegments =
-                    inbound.segments.take(ImmersionBrowserBridge.MAX_TRANSLATE_BATCH_SEGMENTS)
-                val result =
-                    browserTranslator.translateLiveDomBatch(
-                        boundedSegments,
-                        BrowserLiveDomMode.SHALLOW,
-                    )
-                if (capturedSession != pageSessionId || mode != BrowserImmersionMode.SHALLOW) {
-                    continue
-                }
-                modelNotReady = result.modelNotReady
-                for (segment in result.segments) {
-                    if (segment.highlights.isNotEmpty()) {
-                        shallowTranslatedSegments[segment.id] = segment
-                        if (shallowTranslatedSegments.size > 512) {
-                            val oldestKey = shallowTranslatedSegments.keys.firstOrNull()
-                            if (oldestKey != null) shallowTranslatedSegments.remove(oldestKey)
-                        }
-                    } else {
-                        shallowTranslatedSegments.remove(segment.id)
-                    }
-                }
-                bridge.sendJson(
-                    ImmersionBrowserJson.buildTranslationsMessage(
-                        batchId = inbound.batchId,
-                        mode = BrowserLiveDomMode.SHALLOW,
-                        results = result.segments,
-                    )
+                processShallowDomBatch(
+                    browserTranslator = browserTranslator,
+                    inbound = inbound,
+                    currentUrl = currentUrl,
+                    pageQuotaGate = pageQuotaGate,
+                    shallowTranslatedSegments = shallowTranslatedSegments,
+                    bridge = bridge,
+                    stillActive = {
+                        capturedSession == pageSessionId && mode == BrowserImmersionMode.SHALLOW
+                    },
+                    onModelNotReady = { modelNotReady = it },
                 )
             } catch (cancelled: CancellationException) {
+                pageQuotaGate.releasePageReservation(currentUrl)
                 throw cancelled
             } catch (_: Exception) {
+                pageQuotaGate.releasePageReservation(currentUrl)
                 // Keep original page text untouched on bridge/translator failure.
             }
         }
@@ -568,6 +817,16 @@ internal fun ImmersionBrowserSheet(
             mode = BrowserImmersionMode.SHALLOW
         }
     }
+
+    BrowserQuotaUnlockEffect(
+        quotaController = quotaController,
+        pageQuotaGate = pageQuotaGate,
+        mode = mode,
+        bridgeReady = bridgeReady,
+        readerArticle = readerArticle,
+        onStartReader = ::startReaderTranslation,
+        onApplyShallow = { applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW) },
+    )
 
     LaunchedEffect(readerStatusNotice) {
         if (readerStatusNotice != null) {
@@ -595,6 +854,7 @@ internal fun ImmersionBrowserSheet(
             speech.stop()
             return
         }
+        pageQuotaGate.recordAudioTap(currentUrl)
         val activeArticle = readerArticle
         if (mode == BrowserImmersionMode.READER && activeArticle != null) {
             val firstIdx = readerListState.firstVisibleItemIndex
@@ -735,9 +995,7 @@ internal fun ImmersionBrowserSheet(
                 palette = palette,
             )
 
-            if (modelNotReady) {
-                BrowserModelNotReadyBanner(targetLanguage = targetLanguage, palette = palette)
-            }
+            BrowserNoticeBannerSlot(modelNotReady, targetLanguage, palette, pageQuotaGate)
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(initialUrl)) {
@@ -776,7 +1034,14 @@ internal fun ImmersionBrowserSheet(
                             listState = readerListState,
                             revealed = readerTouchRevealed,
                             accessibilityRevealed = readerA11yRevealed,
-                            onTouchRevealedChange = { readerTouchRevealed = it },
+                            onTouchRevealedChange = {
+                                pageQuotaGate.recordHoldRevealIfStarting(
+                                    activeArticle.url,
+                                    it,
+                                    readerTouchRevealed,
+                                )
+                                readerTouchRevealed = it
+                            },
                             onAccessibilityRevealedChange = { readerA11yRevealed = it },
                         )
                     }

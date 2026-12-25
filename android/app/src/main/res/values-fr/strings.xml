@@ -1699,4 +1699,26 @@
     <string name="custom_sound_save_failed" formatted="false">Impossible d’enregistrer le son. Réessayez.</string>
     <string name="custom_sound_record_failed" formatted="false">Impossible d’enregistrer l’audio pour le moment.</string>
     <string name="custom_sound_too_quiet" formatted="false">Trop faible pour être entendu — essayez un son doux et clair.</string>
+    <string name="quota_checkout_title">Immersion illimitée</string>
+    <string name="quota_checkout_subtitle">Continuez à traduire vos nouveaux messages, textes sur photo et pages web librement quand vous voulez.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / an</string>
+    <string name="quota_checkout_monthly_equiv_line">Environ %1$s / mois</string>
+    <string name="quota_checkout_billed_annually_note">Facturé une fois par an via Google Play. Annulable à tout moment.</string>
+    <string name="quota_checkout_price_unavailable_title">Immersion annuelle illimitée</string>
+    <string name="quota_checkout_price_unavailable_detail">Impossible de charger le tarif de la boutique pour le moment. Vérifiez votre connexion Google Play puis réessayez.</string>
+    <string name="quota_checkout_free_features_note">Tous les chats, appels vocaux, étiquette, explications grammaticales, sons personnalisés et sauvegardes restent gratuits pour toujours.</string>
+    <string name="quota_checkout_cta_with_price">Continuer · %1$s / an</string>
+    <string name="quota_checkout_cta_fallback">Recharger le tarif</string>
+    <string name="quota_checkout_restore">Restaurer</string>
+    <string name="quota_checkout_store_unavailable">La facturation Google Play n’est pas disponible sur cet appareil pour le moment.</string>
+    <string name="quota_checkout_retry_notice">Impossible de finaliser pour le moment. Veuillez réessayer.</string>
+    <string name="quota_checkout_no_purchases">Aucun abonnement Google Play actif n’a été trouvé pour ce compte.</string>
+    <string name="quota_checkout_pending">Votre achat Google Play est en attente de confirmation.</string>
+    <string name="quota_paused_subtle_chip">Immersion en pause</string>
+    <string name="quota_settings_unlimited_title">Immersion illimitée</string>
+    <string name="quota_settings_active">Active</string>
+    <string name="quota_trend_prompt_title">Vous appréciez votre immersion quotidienne ?</string>
+    <string name="quota_trend_prompt_body">Vous pouvez continuer à discuter gratuitement pour toujours, ou débloquer l’immersion quotidienne illimitée dans vos chats, photos et pages avec un seul forfait annuel.</string>
+    <string name="quota_trend_see_unlimited">Voir illimité</string>
+    <string name="quota_trend_dont_ask_again">Ne plus demander</string>
 </resources>

@@ -70,9 +70,11 @@ import co.fallsoft.vipi.chat.VoiceCallOverlayHost
 import co.fallsoft.vipi.chat.tryRecoverAuthentication
 import co.fallsoft.vipi.groups.GroupsNavigator
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ImmersionCheckoutSheet
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
 import co.fallsoft.vipi.immersion.LocalAllowCellularGrammarDownloads
+import co.fallsoft.vipi.immersion.LocalImmersionQuotaController
 import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
 import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
 import co.fallsoft.vipi.media.LocalMediaComposerHost
@@ -110,8 +112,31 @@ internal fun VipiApp(model: VipiModel) {
         LocalMediaComposerHost provides model.mediaComposerHost,
         LocalSwipeExclusionRegistry provides swipeExclusions,
         LocalAllowCellularGrammarDownloads provides model.allowCellularDownloads,
+        LocalImmersionQuotaController provides model.chat?.immersionQuota,
     ) {
-        VipiAppContent(model)
+        Box(Modifier.fillMaxSize()) {
+            VipiAppContent(model)
+            ImmersionQuotaAppHost(model)
+        }
+    }
+}
+
+@Composable
+private fun ImmersionQuotaAppHost(model: VipiModel) {
+    val quota = model.chat?.immersionQuota ?: return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val scope = rememberCoroutineScope()
+    DisposableEffect(lifecycle, quota) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch { quota.onAppResumed() }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    if (quota.checkoutSheetVisible && !model.deletion.active) {
+        ImmersionCheckoutSheet(controller = quota)
     }
 }
 

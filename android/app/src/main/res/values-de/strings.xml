@@ -1699,4 +1699,26 @@
     <string name="custom_sound_save_failed" formatted="false">Ton konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
     <string name="custom_sound_record_failed" formatted="false">Audioaufnahme derzeit nicht möglich.</string>
     <string name="custom_sound_too_quiet" formatted="false">Zu leise — versuche einen sanften, gut hörbaren Ton aufzunehmen.</string>
+    <string name="quota_checkout_title">Unbegrenzte Immersion</string>
+    <string name="quota_checkout_subtitle">Übersetze neue Nachrichten, Fototexte und Webseiten nahtlos weiter, wann immer du möchtest.</string>
+    <string name="quota_checkout_annual_price_line">%1$s / Jahr</string>
+    <string name="quota_checkout_monthly_equiv_line">Etwa %1$s / Monat</string>
+    <string name="quota_checkout_billed_annually_note">Jährliche Abrechnung über Google Play. Jederzeit kündbar.</string>
+    <string name="quota_checkout_price_unavailable_title">Unbegrenzte Jahres-Immersion</string>
+    <string name="quota_checkout_price_unavailable_detail">Store-Preise konnten gerade nicht geladen werden. Prüfe deine Google-Play-Verbindung und versuche es erneut.</string>
+    <string name="quota_checkout_free_features_note">Alle Chats, Sprachanrufe, Etikette, Grammatikerklärungen, eigene Töne und Backups bleiben dauerhaft kostenlos.</string>
+    <string name="quota_checkout_cta_with_price">Weiter · %1$s / Jahr</string>
+    <string name="quota_checkout_cta_fallback">Preis erneut laden</string>
+    <string name="quota_checkout_restore">Wiederherstellen</string>
+    <string name="quota_checkout_store_unavailable">Google-Play-Abrechnung ist auf diesem Gerät gerade nicht verfügbar.</string>
+    <string name="quota_checkout_retry_notice">Das konnte gerade nicht abgeschlossen werden. Bitte versuche es erneut.</string>
+    <string name="quota_checkout_no_purchases">Für dieses Konto wurde kein aktives Google-Play-Abo gefunden.</string>
+    <string name="quota_checkout_pending">Dein Google-Play-Kauf wartet noch auf Bestätigung.</string>
+    <string name="quota_paused_subtle_chip">Immersion pausiert</string>
+    <string name="quota_settings_unlimited_title">Unbegrenzte Immersion</string>
+    <string name="quota_settings_active">Aktiv</string>
+    <string name="quota_trend_prompt_title">Gefällt dir deine tägliche Immersion?</string>
+    <string name="quota_trend_prompt_body">Du kannst dauerhaft kostenlos chatten oder mit einem Jahresplan unbegrenzte tägliche Immersion in Chats, Fotos und Webseiten freischalten.</string>
+    <string name="quota_trend_see_unlimited">Unbegrenzt ansehen</string>
+    <string name="quota_trend_dont_ask_again">Nicht mehr fragen</string>
 </resources>
