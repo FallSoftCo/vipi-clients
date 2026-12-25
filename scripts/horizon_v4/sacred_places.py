@@ -233,23 +233,79 @@ def _neighborhood_mosque() -> dict[str, Any]:
 
 def _heritage_synagogue() -> dict[str, Any]:
     b = BuildingCanvas("heritage_synagogue", "Synagogue", "sacred", ["urban", "suburban"], "global", "library")
-    # Warm Jerusalem-limestone twin-arch facade
-    b.poly([(40, 74), (100, 44), (160, 74)], lit("#E6D4B2"))
-    b.two_plane_wall(40, 74, 96, 24, GROUND_Y - 74, "#EAD8B8", texture="stone", seed=59)
-    b.rect(36, 70, 126, 6, lit("#F2E4CC"), rx=1.2)
-    b.eaves_shadow(40, 76, 120, 6)
-    # Glowing circular stained-glass rosette window
-    b.ellipse(88, 96, 15, 15, "#5A4E68")
-    b.ellipse(88, 96, 12, 12, "#4F7CA8")
-    b.ellipse(88, 96, 12, 12, "#FFE088", a=0.82, is_lit=True)
-    # Crisp subtle six-point geometric lattice inside rosette
-    b.poly([(88, 86), (96.5, 101), (79.5, 101)], "#FAF2DC", a=0.78)
-    b.poly([(88, 106), (96.5, 91), (79.5, 91)], "#FAF2DC", a=0.78)
-    # Carved cedar twin arched portal
-    b.arch(60, 122, 24, 50, "#6E4832")
-    b.arch(92, 122, 24, 50, "#6E4832")
-    b.brass_sconce(88, 122, 3.6)
-    b.foliage(26, 156, 13, 14, "#406046", "#648C60", "#98B680")
+    # Warm Jerusalem-limestone gabled roof pediment w/ carved stone coping
+    b.poly([(36, 74), (88, 44), (140, 74)], grad=lin_grad(36, 44, 140, 74, "#F2E4C8", "#CFC0A2"))
+    b.poly([(33, 75.4), (88, 42.4), (143, 75.4), (140, 77.2), (88, 46.2), (36, 77.2)], "#FAF4E6")
+    # Shaded sloped side roof plane behind gable
+    b.poly([(88, 44), (114, 44), (162, 74), (140, 74)], shade("#8C7D6C", 0.34))
+    # Subtle carved twin stone Tablets accent perched at gable peak
+    b.arch(83.2, 54.0, 4.4, 7.6, "#C8A458")
+    b.arch(88.4, 54.0, 4.4, 7.6, "#C8A458")
+    # Jerusalem-limestone ashlar facade + shaded return wall
+    b.two_plane_wall(40, 74, 96, 26, GROUND_Y - 74, "#EAD8B8", texture="stone", plinth=False, seed=59)
+    b.cornice_dentils(36, 72, 130, 4.6, "#F4E8D2", hi="#FFFBF2", shadow_col="#2C2224", step=6.5, side_split_x=136)
+    b.eaves_shadow(40, 76.6, 122, 5.5)
+    # Corner fluted stone pilasters
+    for px in (40.0, 131.6):
+        b.rect(px, 76, 4.4, 86, "#F2E4CC")
+        b.rect(px + 1.4, 78, 0.9, 82, "#B8A68C", a=0.45)
+    # Stone lower base plinth course
+    b.rect(39, 162, 97, 10, "#BFAEA0")
+    b.rect(136, 162, 26, 10, "#96887C")
+    b.rect(38, 161, 125, 2.0, "#F4EBD8", a=0.72)
+    # Luminous circular cobalt-and-gold stained-glass rosette window w/ hollow 6-point star!
+    b.glow_halo(88, 97, 22.0, "#FFE8A4", "#4F7CA8", 0.44)
+    b.ellipse(88, 97, 14.4, 14.4, "#5A4D62")
+    b.ellipse(88, 97, 12.0, 12.0, "#3D6A96")
+    b.ellipse(88, 97, 12.0, 12.0, grad=rad_grad(88, 97, 12.2, "#FFF4C0", "#E89C42", 0.92, 0.72), is_lit=True)
+    # Razor-sharp hollow six-point geometric lattice star redrawn on BOTH day & Blue Hour!
+    r_st = 9.0
+    t1 = [(88 + r_st * math.cos(math.radians(a)), 97 + r_st * math.sin(math.radians(a))) for a in (-90, 30, 150)]
+    t2 = [(88 + r_st * math.cos(math.radians(a)), 97 + r_st * math.sin(math.radians(a))) for a in (90, 210, 330)]
+    for is_l in (False, True):
+        sc = "#FAF2DC" if not is_l else "#3A2C2A"
+        for tri in (t1, t2):
+            for i in range(3):
+                p0, p1 = tri[i], tri[(i + 1) % 3]
+                b.beam(p0[0], p0[1], p1[0], p1[1], 1.15, sc, a=0.90, is_lit=is_l)
+    # Flanking narrow stained-glass arched lancet windows
+    for lx in (48, 118):
+        b.cutout_window(
+            lx, 96, 10, 24, arched=True, mullions=False, day_tint="#3E6284",
+            lintel_col="#F4E8D2", sill_col="#F4E8D2",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.45, y + 1.4, 0.9, h - 2.0, "#3B2E2C", a=0.86, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.52, w - 1.2, 0.9, "#3B2E2C", a=0.82, is_lit=l),
+            ],
+        )
+    # Carved twin-arched cedar entry portal with glowing semicircular fanlight transoms
+    for dx in (60, 92):
+        b.arch(dx - 1.8, 120, 27.6, 52, "#F2E4CC")
+        b.arch(dx, 122, 24, 50, "#3D261D")
+        b.arch(dx + 1.8, 124, 20.4, 10.6, grad=lin_grad(dx, 124, dx, 134, "#466276", "#6A8696"))
+        b.arch(dx + 1.8, 124, 20.4, 10.6, grad=lin_grad(dx, 124, dx, 134, "#FFF2C0", "#E89B42"), a=0.90, is_lit=True)
+        for is_l in (False, True):
+            b.beam(dx + 12, 134.2, dx + 3.2, 128.0, 0.85, "#F2E4CC", is_lit=is_l)
+            b.beam(dx + 12, 134.2, dx + 12, 124.4, 0.85, "#F2E4CC", is_lit=is_l)
+            b.beam(dx + 12, 134.2, dx + 20.8, 128.0, 0.85, "#F2E4CC", is_lit=is_l)
+            b.rect(dx + 1.2, 134.2, 21.6, 1.8, "#F2E4CC", is_lit=is_l)
+        b.rect(dx + 2.0, 136.0, 20.0, 32.4, "#684430")
+        b.rect(dx + 4.0, 139.0, 16.0, 12.0, "#4F3224", rx=0.5)
+        b.rect(dx + 4.0, 154.0, 16.0, 11.0, "#4F3224", rx=0.5)
+        b.ellipse(dx + 18.0, 152.0, 1.1, 1.1, "#E6BE64")
+    # Limestone front steps
+    b.rect(56, 168.4, 64, 3.6, "#E8DAC2", rx=0.5)
+    b.brass_sconce(88, 124, 3.4)
+    # Shaded return wall arched stained-glass lancet
+    b.arch(143, 112, 11, 26, "#2A2C34", a=0.56)
+    b.arch(144, 113.2, 9, 23.6, "#365672")
+    b.arch(144.8, 114.0, 7.4, 22.0, "#F4CE82", a=0.62, is_lit=True)
+    for is_l in (False, True):
+        b.rect(144, 124.6, 9, 0.9, "#DCD2C2", is_lit=is_l)
+    # Anchored Mediterranean olive trees flanking outer corners
+    for tx in (25, 174):
+        b.rect(tx - 1.4, 152, 2.8, 20, "#4B382C")
+        b.foliage(tx, 146, 11, 10, "#385640", "#5C825A", "#9EB88C", seed=tx)
     return b.to_dict()
 
 
