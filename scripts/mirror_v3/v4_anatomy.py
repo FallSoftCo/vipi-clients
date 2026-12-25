@@ -17,20 +17,24 @@ from .v4_heads import _stego_plate, build_v4_head_layers
 
 
 def _hex_shell(cx: float, cy: float, rx: float, ry: float, col: str) -> list[Prim]:
-    """Sculpted hexagonal sea-turtle carapace shell with warm amber-olive scutes."""
+    """Sculpted hexagonal sea-turtle carapace shell with warm amber-olive central & lateral scutes."""
     d_outer = ellipse_d(cx, cy, rx, ry)
     prims = [
-        Prim(d=d_outer, grad=lin_grad(cx - rx, cy - ry, cx + rx, cy + ry, shift_hex(col, 0.22), col, shift_hex(col, -0.22))),
-        Prim(d=ellipse_d(cx, cy, rx * 0.80, ry * 0.80), fill=shift_hex(col, -0.14)),
+        Prim(d=d_outer, grad=lin_grad(cx - rx, cy - ry, cx + rx, cy + ry, shift_hex(col, 0.24), col, shift_hex(col, -0.22))),
+        Prim(d=ellipse_d(cx, cy, rx * 0.84, ry * 0.84), fill=shift_hex(col, -0.14)),
     ]
     for oy in (-ry * 0.42, 0.0, ry * 0.42):
-        w = rx * (0.48 if oy == 0 else 0.36)
-        h = ry * 0.20
+        w = rx * (0.44 if oy == 0 else 0.34)
+        h = ry * 0.19
         d_hex = (
             f"{move(cx - w, cy + oy)} {line(cx - w * 0.5, cy + oy - h)} {line(cx + w * 0.5, cy + oy - h)} "
             f"{line(cx + w, cy + oy)} {line(cx + w * 0.5, cy + oy + h)} {line(cx - w * 0.5, cy + oy + h)} Z"
         )
-        prims.append(Prim(d=d_hex, fill=shift_hex(col, 0.14), opacity=0.82))
+        prims.append(Prim(d=d_hex, fill=shift_hex(col, 0.16), opacity=0.86))
+    if rx >= 38.0:
+        for side in (-1, 1):
+            for oy in (-ry * 0.24, ry * 0.24):
+                prims.append(Prim(d=ellipse_d(cx + side * rx * 0.58, cy + oy, rx * 0.16, ry * 0.16), fill=shift_hex(col, 0.08), opacity=0.66))
     return prims
 
 
@@ -86,13 +90,25 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
         return [Prim(d=f"{move(cx - 24, hy - 8)} {cubic(cx - 64, hy + 4, cx - 82, hy + 28, cx - 76, hy + 38)} {cubic(cx - 56, hy + 24, cx - 34, hy + 14, cx - 18, hy + 8)} Z", fill=s.fur_primary)]
     if sid == "blue_whale" or sid == "narwhal":
         return [
-            Prim(d=f"{move(cx - 24, hy - 4)} {cubic(cx - 54, hy - 2, cx - 66, hy - 22, cx - 74, hy - 20)} {cubic(cx - 64, hy - 4, cx - 58, hy + 10, cx - 44, hy + 12)} Z", fill=s.fur_primary),
-            Prim(d=f"{move(cx - 62, hy - 12)} {cubic(cx - 74, hy - 32, cx - 84, hy - 26, cx - 72, hy - 10)} {cubic(cx - 84, hy + 4, cx - 70, hy + 10, cx - 58, hy - 6)} Z", fill=shift_hex(s.fur_primary, -0.14)),
+            Prim(d=f"{move(cx - 24, hy - 4)} {cubic(cx - 54, hy - 2, cx - 66, hy - 22, cx - 74, hy - 20)} {cubic(cx - 64, hy - 4, cx - 58, hy + 10, cx - 44, hy + 12)} Z", grad=lin_grad(cx - 74, hy - 20, cx - 24, hy + 12, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18))),
+            Prim(d=f"{move(cx - 62, hy - 12)} {cubic(cx - 74, hy - 32, cx - 84, hy - 26, cx - 72, hy - 10)} {cubic(cx - 84, hy + 4, cx - 70, hy + 10, cx - 58, hy - 6)} Z", grad=lin_grad(cx - 84, hy - 28, cx - 58, hy + 8, shift_hex(s.fur_primary, 0.10), shift_hex(s.fur_primary, -0.18))),
         ]
     if sid == "octopus":
+        # Curled S-wave octopus tentacles with pale cream suction cups lining inner curl!
+        cups = " ".join(ellipse_d(px, py, 2.5, 2.2) for px, py in (
+            (cx - 44, 266), (cx - 47, 278), (cx - 42, 289),
+            (cx + 44, 266), (cx + 47, 278), (cx + 42, 289),
+        ))
         return [
-            Prim(d=f"{move(cx - 20, 242)} {cubic(cx - 54, 248, cx - 58, 286, cx - 38, 294)} {cubic(cx - 28, 282, cx - 30, 260, cx - 12, 250)} Z", fill=s.fur_primary),
-            Prim(d=f"{move(cx + 20, 242)} {cubic(cx + 54, 248, cx + 58, 286, cx + 38, 294)} {cubic(cx + 28, 282, cx + 30, 260, cx + 12, 250)} Z", fill=s.fur_primary),
+            Prim(
+                d=f"{move(cx - 20, 240)} {cubic(cx - 56, 246, cx - 64, 280, cx - 48, 298)} {cubic(cx - 38, 306, cx - 28, 296, cx - 34, 286)} {cubic(cx - 40, 276, cx - 32, 260, cx - 14, 250)} Z",
+                grad=lin_grad(cx - 58, 242, cx - 14, 300, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            Prim(
+                d=f"{move(cx + 20, 240)} {cubic(cx + 56, 246, cx + 64, 280, cx + 48, 298)} {cubic(cx + 38, 306, cx + 28, 296, cx + 34, 286)} {cubic(cx + 40, 276, cx + 32, 260, cx + 14, 250)} Z",
+                grad=lin_grad(cx + 14, 242, cx + 58, 300, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18)),
+            ),
+            Prim(d=cups, fill="#F3D6CC", opacity=0.90),
         ]
     if sid == "raccoon":
         tp = [Prim(d=f"{move(cx - 24, hy)} {cubic(cx - 68, hy - 10, cx - 80, hy - 54, cx - 52, hy - 70)} {cubic(cx - 32, hy - 56, cx - 32, hy - 18, cx - 16, hy - 8)} Z", fill=s.fur_primary)]
@@ -110,7 +126,17 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
                 tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.5, oy + 1.2, 6.8, 3.6, -30), fill=shift_hex(s.fur_primary, 0.12), opacity=0.72))
         return tp
     if sid == "axolotl":
-        return [Prim(d=f"{move(cx - 20, hy - 4)} {cubic(cx - 64, hy + 4, cx - 74, hy + 24, cx - 50, hy + 28)} {cubic(cx - 36, hy + 20, cx - 28, hy + 10, cx - 16, hy + 6)} Z", fill=s.inner_ear)]
+        # Luminous translucent ruffled axolotl tail fin bordering soft rose tail core!
+        return [
+            Prim(
+                d=f"{move(cx - 22, hy - 10)} {cubic(cx - 64, hy - 6, cx - 80, hy + 18, cx - 58, hy + 36)} {cubic(cx - 40, hy + 36, cx - 28, hy + 20, cx - 16, hy + 10)} Z",
+                fill="#F7CFD6", opacity=0.72,
+            ),
+            Prim(
+                d=f"{move(cx - 20, hy - 4)} {cubic(cx - 58, hy + 2, cx - 68, hy + 22, cx - 50, hy + 28)} {cubic(cx - 36, hy + 20, cx - 28, hy + 10, cx - 16, hy + 6)} Z",
+                grad=lin_grad(cx - 66, hy - 4, cx - 16, hy + 28, "#F2B0BA", s.inner_ear, "#C86B7B"),
+            ),
+        ]
     if sid == "flamingo":
         return [Prim(d=ellipse_d(cx - 22, hy - 4, 16, 12), fill=shift_hex(s.fur_primary, 0.14))]
     return []
@@ -163,7 +189,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                     leg_prims.append(Prim(d=rounded_rect_d(lx - 12, 299, 24, 7.5, 3), fill="#D4DCE2"))
                     leg_prims.extend(draw_shoe_front(lx, 318.0, 14.0, 13.0, shoe_col) if angle == "front" else draw_shoe_back(lx, 318.0, 13.0, 13.0, shoe_col))
                 else:
-                    leg_prims.append(Prim(d=ellipse_d(lx, 313, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
+                    leg_prims.append(Prim(d=ellipse_d(lx, 311.2, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
     else:
         for idx, lx in enumerate((cx - 12.0, cx + 10.0)):
             is_back = idx == 0
@@ -173,7 +199,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 299, 23, 7.5, 3), fill="#C8D2DC"))
                 leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
             else:
-                leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 313.0 if is_back else 315.0, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
+                leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 310.0 if is_back else 311.2, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
     add("bottoms", "hips", leg_prims, z=38)
 
     # Torso & natural S-curve coat/knitwear silhouette!
