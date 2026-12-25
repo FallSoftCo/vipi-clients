@@ -252,7 +252,7 @@ object HorizonBuildingPackCodec {
         )
     }
 
-    private fun decodePrimitives(value: CollabJsonValue?): List<HorizonPackPrimitive>? {
+    internal fun decodePrimitives(value: CollabJsonValue?): List<HorizonPackPrimitive>? {
         val arr = (value as? CollabJsonValue.Arr)?.items ?: return null
         val out = ArrayList<HorizonPackPrimitive>(arr.size)
         for (item in arr) {
@@ -321,7 +321,7 @@ object HorizonBuildingPackCodec {
         )
     }
 
-    private fun jFloat(v: CollabJsonValue?): Float? =
+    internal fun jFloat(v: CollabJsonValue?): Float? =
         when (v) {
             is CollabJsonValue.DoubleNum -> v.value.toFloat()
             is CollabJsonValue.IntNum -> v.value.toFloat()

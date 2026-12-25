@@ -37,7 +37,7 @@ enum HorizonBuildingPackPainter {
         }
     }
 
-    nonisolated private static func drawPrimitive(
+    nonisolated static func drawPrimitive(
         _ prim: HorizonPackPrimitive,
         alphaScale: CGFloat,
         in context: inout GraphicsContext

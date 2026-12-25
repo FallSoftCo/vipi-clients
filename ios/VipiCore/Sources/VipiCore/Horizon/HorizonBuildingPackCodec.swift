@@ -221,7 +221,7 @@ public enum HorizonBuildingPackCodec: Sendable {
         )
     }
 
-    private static func decodePrimitives(_ arr: [[String: Any]]) -> [HorizonPackPrimitive]? {
+    static func decodePrimitives(_ arr: [[String: Any]]) -> [HorizonPackPrimitive]? {
         var out: [HorizonPackPrimitive] = []
         out.reserveCapacity(arr.count)
         for m in arr {
@@ -272,7 +272,7 @@ public enum HorizonBuildingPackCodec: Sendable {
         )
     }
 
-    private static func jFloat(_ any: Any?) -> Float? {
+    static func jFloat(_ any: Any?) -> Float? {
         if let n = any as? NSNumber { return n.floatValue }
         if let d = any as? Double { return Float(d) }
         if let i = any as? Int { return Float(i) }
