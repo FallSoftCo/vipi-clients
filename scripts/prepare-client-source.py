@@ -32,6 +32,7 @@ FILES = (
     "scripts/export-marked-chinese-readings.mjs",
     "scripts/build-arabic-reading-lexicon.py",
     "scripts/curate-reading-lexicons.py",
+    "qa/protocol/alone-time-vectors-v1.json",
     "qa/protocol/arabic-immersion-vectors-v1.json",
     "qa/protocol/custom-sounds-vectors-v1.json",
     "qa/protocol/etiquette-vectors-v1.json",

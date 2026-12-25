@@ -1,0 +1,3859 @@
+{
+  "schema_version": 1,
+  "total_vector_count": 104,
+  "constants": {
+    "max_vip_peers": 2,
+    "max_shelf_items": 3,
+    "min_session_duration_ms": 900000,
+    "default_manual_duration_ms": 3600000,
+    "max_session_duration_ms": 43200000,
+    "quick_check_pass_duration_ms": 300000,
+    "max_quick_check_passes_per_window": 2,
+    "early_exit_auto_cooldown_ms": 1800000,
+    "min_meaningful_moment_ms": 300000,
+    "haptic_breath_inhale_sec": 4,
+    "haptic_breath_exhale_sec": 6,
+    "escalating_wait_seconds": [
+      3,
+      5,
+      8
+    ],
+    "ios_device_activity_min_interval_min": 15,
+    "min_drift_threshold_sec": 60,
+    "default_drift_threshold_sec": 600,
+    "max_drift_threshold_sec": 7200,
+    "max_app_group_snapshot_bytes": 4096,
+    "max_opaque_token_hashes": 32,
+    "history_backup_stripped_vault_kinds": [
+      "alone-time-cooldown",
+      "alone-time-guardian-tokens",
+      "alone-time-session"
+    ],
+    "all_local_vault_kinds": [
+      "alone-time-cooldown",
+      "alone-time-guardian-tokens",
+      "alone-time-moments-ledger",
+      "alone-time-session",
+      "alone-time-shelf",
+      "alone-time-vip-peers"
+    ],
+    "app_group_snapshot_keys": [
+      "alone_time_guardian_snapshot_v1",
+      "alone_time_shield_state_v1"
+    ]
+  },
+  "vip_bypass_validation_cases": [
+    {
+      "id": "vip_val_01_empty_list",
+      "self_peer_id": "self-user",
+      "candidates": [],
+      "expected_accepted": [],
+      "expected_rejected": []
+    },
+    {
+      "id": "vip_val_02_single_trusted_friend",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-alice",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [
+        "peer-alice"
+      ],
+      "expected_rejected": []
+    },
+    {
+      "id": "vip_val_03_two_trusted_friends_at_hard_cap",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-alice",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-bob",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [
+        "peer-alice",
+        "peer-bob"
+      ],
+      "expected_rejected": []
+    },
+    {
+      "id": "vip_val_04_third_trusted_friend_rejected_by_cap_2",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-alice",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-bob",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-claire",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [
+        "peer-alice",
+        "peer-bob"
+      ],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-claire",
+          "reason": "vip_cap_exceeded"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_05_blocked_peer_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-blocked",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": true,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-blocked",
+          "reason": "blocked_peer"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_06_unreviewed_identity_key_change_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-rekeyed",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": true
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-rekeyed",
+          "reason": "unreviewed_identity_change"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_07_pending_message_request_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-requester",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": true
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-requester",
+          "reason": "message_request_or_untrusted"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_08_untrusted_contact_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-stranger",
+          "trust": {
+            "is_trusted": false,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-stranger",
+          "reason": "message_request_or_untrusted"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_09_guest_peer_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-guest",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": true,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-guest",
+          "reason": "message_request_or_untrusted"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_10_self_and_blank_ids_rejected",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "   ",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": " self-user ",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [],
+      "expected_rejected": [
+        {
+          "peer_id": "",
+          "reason": "invalid_or_self"
+        },
+        {
+          "peer_id": "self-user",
+          "reason": "invalid_or_self"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_11_duplicate_trusted_peer_deduplicated_leaving_second_slot",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": " peer-alice ",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-alice",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-bob",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [
+        "peer-alice",
+        "peer-bob"
+      ],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-alice",
+          "reason": "duplicate_peer"
+        }
+      ]
+    },
+    {
+      "id": "vip_val_12_mixed_blocked_idchange_and_valid_capped_at_2",
+      "self_peer_id": "self-user",
+      "candidates": [
+        {
+          "peer_id": "peer-blocked",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": true,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-vip1",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-idchg",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": true
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-vip2",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        },
+        {
+          "peer_id": "peer-vip3",
+          "trust": {
+            "is_trusted": true,
+            "is_blocked": false,
+            "is_guest": false,
+            "has_unreviewed_identity_change": false
+          },
+          "is_pending_request": false
+        }
+      ],
+      "expected_accepted": [
+        "peer-vip1",
+        "peer-vip2"
+      ],
+      "expected_rejected": [
+        {
+          "peer_id": "peer-blocked",
+          "reason": "blocked_peer"
+        },
+        {
+          "peer_id": "peer-idchg",
+          "reason": "unreviewed_identity_change"
+        },
+        {
+          "peer_id": "peer-vip3",
+          "reason": "vip_cap_exceeded"
+        }
+      ]
+    }
+  ],
+  "vip_etiquette_delivery_cases": [
+    {
+      "id": "vip_del_01_non_vip_trusted_friend_held_until_alone_time_end",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-regular",
+      "configured_vips": [
+        "peer-vip1",
+        "peer-vip2"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "defer",
+      "expected_reason": "receiver_routine_hold",
+      "expected_deliver_at_ms": 1798236000000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_02_non_vip_held_across_chained_overnight_downtime",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-regular",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep-overnight",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1320,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "defer",
+      "expected_reason": "receiver_routine_hold",
+      "expected_deliver_at_ms": 1798268400000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_03_validated_vip_1_bypasses_alone_time_immediately",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1",
+        "peer-vip2"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "normal",
+      "expected_reason": "vip_routine_bypass",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "custom_or_default",
+      "expected_interruption": "active",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_04_validated_vip_2_repeated_burst_silences_custom_sound",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip2",
+      "configured_vips": [
+        "peer-vip1",
+        "peer-vip2"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "standard",
+      "is_repeated_burst": true,
+      "allow_custom_sound": true,
+      "expected_action": "normal",
+      "expected_reason": "vip_routine_bypass",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "none",
+      "expected_interruption": "active",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_05_third_configured_vip_beyond_cap_2_is_held",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip3",
+      "configured_vips": [
+        "peer-vip1",
+        "peer-vip2",
+        "peer-vip3"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "vip",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "defer",
+      "expected_reason": "receiver_routine_hold",
+      "expected_deliver_at_ms": 1798236000000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_06_configured_vip_subsequently_blocked_is_dropped",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": true,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "vip",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "urgent_knock",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "drop",
+      "expected_reason": "blocked_or_identity_changed",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_07_configured_vip_with_unreviewed_identity_change_is_dropped",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": true
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "vip",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "drop",
+      "expected_reason": "blocked_or_identity_changed",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_08_pending_message_request_cannot_bypass_even_if_listed",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": true,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "vip",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "gate",
+      "expected_reason": "untrusted_request_gated",
+      "expected_deliver_at_ms": 1798236000000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_09_guest_peer_urgent_knock_gated_during_alone_time",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-guest",
+      "configured_vips": [
+        "peer-guest"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": true,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "vip",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "urgent_knock",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "gate",
+      "expected_reason": "untrusted_request_gated",
+      "expected_deliver_at_ms": 1798236000000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_10_vip_sending_whisper_silent_stays_silent",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": false,
+      "global_urgent_knock_enabled": false,
+      "sender_mode": "silent",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "silent",
+      "expected_reason": "sender_silent",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": true
+    },
+    {
+      "id": "vip_del_11_vip_urgent_only_holds_standard_send_until_window_end",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": true,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "standard",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "defer",
+      "expected_reason": "receiver_routine_hold",
+      "expected_deliver_at_ms": 1798236000000,
+      "expected_sound": "none",
+      "expected_interruption": "passive",
+      "expected_is_urgent_knock": false,
+      "expected_sender_sees_hold": false
+    },
+    {
+      "id": "vip_del_12_vip_urgent_only_allows_urgent_knock_breakthrough",
+      "now_ms": 1798233300000,
+      "created_at_ms": 1798233300000,
+      "self_peer_id": "self-user",
+      "sender_peer_id": "peer-vip1",
+      "configured_vips": [
+        "peer-vip1"
+      ],
+      "sender_trust": {
+        "is_trusted": true,
+        "is_blocked": false,
+        "is_guest": false,
+        "has_unreviewed_identity_change": false
+      },
+      "is_pending_request": false,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "account_state": "active",
+      "contact_override": "default",
+      "vip_urgent_only": true,
+      "global_urgent_knock_enabled": true,
+      "sender_mode": "urgent_knock",
+      "is_repeated_burst": false,
+      "allow_custom_sound": true,
+      "expected_action": "normal",
+      "expected_reason": "urgent_knock_breakthrough",
+      "expected_deliver_at_ms": null,
+      "expected_sound": "custom_or_default",
+      "expected_interruption": "active",
+      "expected_is_urgent_knock": true,
+      "expected_sender_sees_hold": false
+    }
+  ],
+  "session_lifecycle_scenario_cases": [
+    {
+      "id": "life_01_manual_60m_full_cycle_with_unwind_reflection",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798236000000,
+          "enable_reflection": true,
+          "expected_phase": "re_entry_reflection",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": true,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "complete_reflection",
+          "now_ms": 1798236005000,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_02_manual_duration_clamped_to_15m_floor",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 120000,
+          "zone": "study",
+          "vibe": "focus",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798233300000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_03_manual_duration_clamped_to_12h_ceiling",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 99999999,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798275600000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_04_scheduled_local_routine_downtime_auto_activates",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "evening-downtime",
+            "kind": "downtime",
+            "zone": "home",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1320,
+            "end_min": 1380
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "sync_routine",
+          "now_ms": 1798236060000,
+          "auto_activate": true,
+          "expected_phase": "active",
+          "expected_source": "scheduled_routine",
+          "expected_session_ends_at_ms": 1798239600000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_05_non_holding_lunch_routine_does_not_auto_activate",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "sync_routine",
+          "now_ms": 1798200060000,
+          "auto_activate": true,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_06_guilt_free_1tap_early_exit_enters_cooldown_and_resets_drifts",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "record_drift",
+          "now_ms": 1798233000000,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 1,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "early_exit",
+          "now_ms": 1798233300000,
+          "cooldown_ms": 1800000,
+          "expected_phase": "cooldown",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": 1798235100000,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798235100000,
+          "enable_reflection": true,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_07_early_exit_from_scheduled_routine_suppresses_same_night_renag_then_allows_next_night",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "evening-downtime",
+            "kind": "downtime",
+            "zone": "home",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1320,
+            "end_min": 1380
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "sync_routine",
+          "now_ms": 1798236060000,
+          "auto_activate": true,
+          "expected_phase": "active",
+          "expected_source": "scheduled_routine",
+          "expected_session_ends_at_ms": 1798239600000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "early_exit",
+          "now_ms": 1798236300000,
+          "cooldown_ms": 1800000,
+          "expected_phase": "cooldown",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": 1798238100000,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "sync_routine",
+          "now_ms": 1798238400000,
+          "auto_activate": true,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "sync_routine",
+          "now_ms": 1798322460000,
+          "auto_activate": true,
+          "expected_phase": "active",
+          "expected_source": "scheduled_routine",
+          "expected_session_ends_at_ms": 1798326000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_08_manual_start_during_cooldown_honors_user_intent_immediately",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 1800000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798234200000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "early_exit",
+          "now_ms": 1798232700000,
+          "cooldown_ms": 1800000,
+          "expected_phase": "cooldown",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": 1798234500000,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "manual_start",
+          "now_ms": 1798233000000,
+          "duration_ms": 1800000,
+          "zone": "cafe",
+          "vibe": "focus",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798234800000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_09_quick_check_5min_pass_and_anchor_ping_return_to_active",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798233300000,
+          "expected_phase": "quick_check_pass",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": 1798233600000,
+          "expected_anchor_ping_at_ms": 1798233600000,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798233600000,
+          "enable_reflection": true,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_10_quick_check_near_session_end_clamped_to_window_end",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 1800000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798234200000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798234080000,
+          "expected_phase": "quick_check_pass",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798234200000,
+          "expected_quick_check_ends_at_ms": 1798234200000,
+          "expected_anchor_ping_at_ms": 1798234200000,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798234200000,
+          "enable_reflection": true,
+          "expected_phase": "re_entry_reflection",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798234200000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": true,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_11_bounded_quick_check_budget_triggers_gentle_reflection_then_resumes",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798232700000,
+          "expected_phase": "quick_check_pass",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": 1798233000000,
+          "expected_anchor_ping_at_ms": 1798233000000,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798233000000,
+          "enable_reflection": true,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798233300000,
+          "expected_phase": "quick_check_pass",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": 1798233600000,
+          "expected_anchor_ping_at_ms": 1798233600000,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 2,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798233600000,
+          "enable_reflection": true,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 2,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798233900000,
+          "expected_phase": "re_entry_reflection",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 2,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "resume_from_reflection",
+          "now_ms": 1798233910000,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 2,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        }
+      ]
+    },
+    {
+      "id": "life_12_early_exit_from_reflection_never_traps_user",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "advance_clock",
+          "now_ms": 1798236000000,
+          "enable_reflection": true,
+          "expected_phase": "re_entry_reflection",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": true,
+          "expected_routine_holds_alerts": false
+        },
+        {
+          "event": "early_exit",
+          "now_ms": 1798236002000,
+          "cooldown_ms": 0,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_13_early_exit_from_quick_check_pass_cancels_anchor_ping_and_enters_cooldown",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "request_quick_check",
+          "now_ms": 1798232520000,
+          "expected_phase": "quick_check_pass",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": 1798232820000,
+          "expected_anchor_ping_at_ms": 1798232820000,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 1,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "early_exit",
+          "now_ms": 1798232580000,
+          "cooldown_ms": 1800000,
+          "expected_phase": "cooldown",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": 1798234380000,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    },
+    {
+      "id": "life_14_account_erasure_wipes_active_session_atomically",
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "steps": [
+        {
+          "event": "manual_start",
+          "now_ms": 1798232400000,
+          "duration_ms": 3600000,
+          "zone": "home",
+          "vibe": "quiet",
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "record_drift",
+          "now_ms": 1798233000000,
+          "expected_phase": "active",
+          "expected_source": "manual",
+          "expected_session_ends_at_ms": 1798236000000,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 1,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": true
+        },
+        {
+          "event": "account_erased",
+          "now_ms": 1798233005000,
+          "expected_phase": "inactive",
+          "expected_source": "none",
+          "expected_session_ends_at_ms": null,
+          "expected_quick_check_ends_at_ms": null,
+          "expected_anchor_ping_at_ms": null,
+          "expected_cooldown_ends_at_ms": null,
+          "expected_drift_count": 0,
+          "expected_quick_checks_used": 0,
+          "expected_pending_unwind": false,
+          "expected_routine_holds_alerts": false
+        }
+      ]
+    }
+  ],
+  "sanctuary_presentation_cases": [
+    {
+      "id": "sanc_01_active_15m_rounding_folds_non_urgent_and_emits_coarse_until",
+      "now_ms": 1798232820000,
+      "phase": "active",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798235520000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "15m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "quietly_alone",
+      "expected_until_ms": 1798235100000
+    },
+    {
+      "id": "sanc_02_active_30m_rounding_music_preset",
+      "now_ms": 1798232820000,
+      "phase": "active",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798235520000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "listening_to_music",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "listening_to_music",
+      "expected_until_ms": 1798236000000
+    },
+    {
+      "id": "sanc_03_short_tail_bumps_until_forward_never_in_past",
+      "now_ms": 1798232520000,
+      "phase": "active",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798232700000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "reading_offline",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-urgent"
+      ],
+      "expected_folded_count": 3,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "reading_offline",
+      "expected_until_ms": 1798234200000
+    },
+    {
+      "id": "sanc_04_share_ambient_disabled_emits_zero_presence",
+      "now_ms": 1798232820000,
+      "phase": "active",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798235520000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": false,
+      "ambient_preset": "quietly_alone",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "none",
+      "expected_until_ms": null
+    },
+    {
+      "id": "sanc_05_preset_none_emits_null_until",
+      "now_ms": 1798232820000,
+      "phase": "active",
+      "zone": "study",
+      "vibe": "focus",
+      "session_ends_at_ms": 1798235520000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "none",
+      "rounding": "15m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-urgent"
+      ],
+      "expected_folded_count": 3,
+      "expected_zone": "study",
+      "expected_vibe": "focus",
+      "expected_emitted_preset": "none",
+      "expected_until_ms": null
+    },
+    {
+      "id": "sanc_06_quick_check_pass_keeps_sanctuary_calm_inside_vipi",
+      "now_ms": 1798233300000,
+      "phase": "quick_check_pass",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798236000000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "quietly_alone",
+      "expected_until_ms": 1798236000000
+    },
+    {
+      "id": "sanc_07_re_entry_reflection_after_window_end_stops_presence_emission",
+      "now_ms": 1798236000000,
+      "phase": "re_entry_reflection",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798236000000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "relaxed",
+      "expected_emitted_preset": "none",
+      "expected_until_ms": null
+    },
+    {
+      "id": "sanc_08_cooldown_immediately_restores_full_horizon_inbox",
+      "now_ms": 1798233300000,
+      "phase": "cooldown",
+      "zone": "home",
+      "vibe": "relaxed",
+      "session_ends_at_ms": null,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "15m",
+      "expected_sanctuary_active": false,
+      "expected_warm_palette": false,
+      "expected_hide_badges": false,
+      "expected_fold_chats": false,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-casual1",
+        "t-group1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 0,
+      "expected_zone": "home",
+      "expected_vibe": "relaxed",
+      "expected_emitted_preset": "none",
+      "expected_until_ms": null
+    },
+    {
+      "id": "sanc_09_inactive_restores_all_threads_and_badges",
+      "now_ms": 1798200060000,
+      "phase": "inactive",
+      "zone": "home",
+      "vibe": "relaxed",
+      "session_ends_at_ms": null,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "lunch-break",
+            "kind": "lunch",
+            "zone": "cafe",
+            "vibe": "relaxed",
+            "days": 127,
+            "start_min": 720,
+            "end_min": 780
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": null
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "15m",
+      "expected_sanctuary_active": false,
+      "expected_warm_palette": false,
+      "expected_hide_badges": false,
+      "expected_fold_chats": false,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-casual1",
+        "t-group1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 0,
+      "expected_zone": "cafe",
+      "expected_vibe": "relaxed",
+      "expected_emitted_preset": "none",
+      "expected_until_ms": null
+    },
+    {
+      "id": "sanc_10_chained_overnight_hold_extends_rounded_until",
+      "now_ms": 1798233300000,
+      "phase": "active",
+      "zone": "home",
+      "vibe": "quiet",
+      "session_ends_at_ms": 1798236000000,
+      "schedule": {
+        "tz": "UTC",
+        "blocks": [
+          {
+            "id": "sleep-overnight",
+            "kind": "downtime",
+            "zone": "sleeping",
+            "vibe": "quiet",
+            "days": 127,
+            "start_min": 1320,
+            "end_min": 420
+          }
+        ],
+        "share_routine_hint": true,
+        "server_quiet_window_enabled": false,
+        "exception": {
+          "kind": "alone_time",
+          "zone": "home",
+          "vibe": "quiet",
+          "expires_at_ms": 1798236000000
+        }
+      },
+      "vips": [
+        "peer-vip1"
+      ],
+      "threads": [
+        {
+          "thread_id": "t-me",
+          "peer_id": null,
+          "is_me": true,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-vip1",
+          "peer_id": "peer-vip1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-casual1",
+          "peer_id": "peer-casual1",
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-group1",
+          "peer_id": null,
+          "is_me": false,
+          "has_urgent": false
+        },
+        {
+          "thread_id": "t-urgent",
+          "peer_id": "peer-vip2",
+          "is_me": false,
+          "has_urgent": true
+        }
+      ],
+      "share_ambient": true,
+      "ambient_preset": "quietly_alone",
+      "rounding": "30m",
+      "expected_sanctuary_active": true,
+      "expected_warm_palette": true,
+      "expected_hide_badges": true,
+      "expected_fold_chats": true,
+      "expected_visible_threads": [
+        "t-me",
+        "t-vip1",
+        "t-urgent"
+      ],
+      "expected_folded_count": 2,
+      "expected_zone": "home",
+      "expected_vibe": "quiet",
+      "expected_emitted_preset": "quietly_alone",
+      "expected_until_ms": 1798268400000
+    }
+  ],
+  "shelf_validation_cases": [
+    {
+      "id": "shelf_01_empty_shelf_valid",
+      "candidates": [],
+      "expected_kept_ids": [],
+      "expected_rejected": []
+    },
+    {
+      "id": "shelf_02_three_curated_off_ramps_accepted",
+      "candidates": [
+        {
+          "id": "lofi-rain",
+          "kind": "media_queue",
+          "target_ref": "queue_lofi_evening",
+          "duration_min": 30
+        },
+        {
+          "id": "acoustic-practice",
+          "kind": "offline_hobby",
+          "target_ref": "guitar",
+          "duration_min": 20
+        },
+        {
+          "id": "jp-grammar-bite",
+          "kind": "immersion_bite",
+          "target_ref": "ja",
+          "duration_min": 3
+        }
+      ],
+      "expected_kept_ids": [
+        "lofi-rain",
+        "acoustic-practice",
+        "jp-grammar-bite"
+      ],
+      "expected_rejected": []
+    },
+    {
+      "id": "shelf_03_fourth_valid_item_rejected_at_cap_3",
+      "candidates": [
+        {
+          "id": "s1",
+          "kind": "media_queue",
+          "target_ref": "q1",
+          "duration_min": 15
+        },
+        {
+          "id": "s2",
+          "kind": "offline_hobby",
+          "target_ref": "sketch",
+          "duration_min": 25
+        },
+        {
+          "id": "s3",
+          "kind": "immersion_bite",
+          "target_ref": "es",
+          "duration_min": 3
+        },
+        {
+          "id": "s4",
+          "kind": "offline_hobby",
+          "target_ref": "tea",
+          "duration_min": 10
+        }
+      ],
+      "expected_kept_ids": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "expected_rejected": [
+        {
+          "id": "s4",
+          "reason": "shelf_cap_exceeded"
+        }
+      ]
+    },
+    {
+      "id": "shelf_04_https_url_target_rejected",
+      "candidates": [
+        {
+          "id": "web-feed",
+          "kind": "media_queue",
+          "target_ref": "https://example.com/feed",
+          "duration_min": 15
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "web-feed",
+          "reason": "arbitrary_url_or_unsafe_ref_forbidden"
+        }
+      ]
+    },
+    {
+      "id": "shelf_05_javascript_scheme_in_id_rejected",
+      "candidates": [
+        {
+          "id": "javascript:alert(1)",
+          "kind": "offline_hobby",
+          "target_ref": "guitar",
+          "duration_min": 15
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "javascript:alert(1)",
+          "reason": "arbitrary_url_or_unsafe_ref_forbidden"
+        }
+      ]
+    },
+    {
+      "id": "shelf_06_www_social_feed_domain_rejected",
+      "candidates": [
+        {
+          "id": "social-scrape",
+          "kind": "media_queue",
+          "target_ref": "www.instagram.com/explore",
+          "duration_min": 15
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "social-scrape",
+          "reason": "arbitrary_url_or_unsafe_ref_forbidden"
+        }
+      ]
+    },
+    {
+      "id": "shelf_07_path_traversal_rejected",
+      "candidates": [
+        {
+          "id": "traversal",
+          "kind": "media_queue",
+          "target_ref": "../vault/messages",
+          "duration_min": 15
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "traversal",
+          "reason": "arbitrary_url_or_unsafe_ref_forbidden"
+        }
+      ]
+    },
+    {
+      "id": "shelf_08_uncurated_hobby_preset_rejected",
+      "candidates": [
+        {
+          "id": "bad-hobby",
+          "kind": "offline_hobby",
+          "target_ref": "doomscroll",
+          "duration_min": 20
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "bad-hobby",
+          "reason": "unsupported_hobby_preset"
+        }
+      ]
+    },
+    {
+      "id": "shelf_09_hobby_duration_above_180_min_rejected",
+      "candidates": [
+        {
+          "id": "too-long",
+          "kind": "offline_hobby",
+          "target_ref": "read_book",
+          "duration_min": 300
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "too-long",
+          "reason": "invalid_duration_minutes"
+        }
+      ]
+    },
+    {
+      "id": "shelf_10_immersion_bite_duration_above_5_min_rejected",
+      "candidates": [
+        {
+          "id": "long-bite",
+          "kind": "immersion_bite",
+          "target_ref": "ar",
+          "duration_min": 30
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "long-bite",
+          "reason": "invalid_duration_minutes"
+        }
+      ]
+    },
+    {
+      "id": "shelf_11_malformed_bcp47_language_tag_rejected",
+      "candidates": [
+        {
+          "id": "bad-lang",
+          "kind": "immersion_bite",
+          "target_ref": "english_12345",
+          "duration_min": 3
+        }
+      ],
+      "expected_kept_ids": [],
+      "expected_rejected": [
+        {
+          "id": "bad-lang",
+          "reason": "invalid_language_tag"
+        }
+      ]
+    },
+    {
+      "id": "shelf_12_duplicate_id_and_url_filtered_while_keeping_bcp47_subtag",
+      "candidates": [
+        {
+          "id": "url-bad",
+          "kind": "media_queue",
+          "target_ref": "http://bad.local",
+          "duration_min": 10
+        },
+        {
+          "id": "zh-bite",
+          "kind": "immersion_bite",
+          "target_ref": "zh-Hans",
+          "duration_min": 3
+        },
+        {
+          "id": "zh-bite",
+          "kind": "offline_hobby",
+          "target_ref": "tea",
+          "duration_min": 10
+        },
+        {
+          "id": "tea-time",
+          "kind": "offline_hobby",
+          "target_ref": "tea",
+          "duration_min": 10
+        }
+      ],
+      "expected_kept_ids": [
+        "zh-bite",
+        "tea-time"
+      ],
+      "expected_rejected": [
+        {
+          "id": "url-bad",
+          "reason": "arbitrary_url_or_unsafe_ref_forbidden"
+        },
+        {
+          "id": "zh-bite",
+          "reason": "duplicate_shelf_item"
+        }
+      ]
+    }
+  ],
+  "moments_kept_ledger_cases": [
+    {
+      "id": "ledger_01_empty_ledger_has_zero_streak_fields",
+      "events": [],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 0,
+      "expected_media": 0,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 0,
+      "expected_last_day": null
+    },
+    {
+      "id": "ledger_02_completed_window_and_off_ramps_increment_joy_counters",
+      "events": [
+        {
+          "type": "session_ended",
+          "elapsed_ms": 3600000,
+          "epoch_day": 20812
+        },
+        {
+          "type": "off_ramp",
+          "kind": "media_queue",
+          "epoch_day": 20812
+        },
+        {
+          "type": "unwind_saved",
+          "epoch_day": 20812
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 1,
+      "expected_media": 1,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 1,
+      "expected_last_day": 20812
+    },
+    {
+      "id": "ledger_03_brief_1min_exit_incurs_zero_penalty_or_decrement",
+      "events": [
+        {
+          "type": "session_ended",
+          "elapsed_ms": 2400000,
+          "epoch_day": 20812
+        },
+        {
+          "type": "session_ended",
+          "elapsed_ms": 60000,
+          "epoch_day": 20813
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 1,
+      "expected_media": 0,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 0,
+      "expected_last_day": 20812
+    },
+    {
+      "id": "ledger_04_early_exit_after_20min_still_honors_moment_kept",
+      "events": [
+        {
+          "type": "session_ended",
+          "elapsed_ms": 1200000,
+          "epoch_day": 20814
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 1,
+      "expected_media": 0,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 0,
+      "expected_last_day": 20814
+    },
+    {
+      "id": "ledger_05_two_week_gap_preserves_moments_without_streak_loss",
+      "events": [
+        {
+          "type": "session_ended",
+          "elapsed_ms": 1800000,
+          "epoch_day": 20800
+        },
+        {
+          "type": "session_ended",
+          "elapsed_ms": 1800000,
+          "epoch_day": 20814
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 2,
+      "expected_media": 0,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 0,
+      "expected_last_day": 20814
+    },
+    {
+      "id": "ledger_06_hobby_and_immersion_off_ramps_counted",
+      "events": [
+        {
+          "type": "off_ramp",
+          "kind": "offline_hobby",
+          "epoch_day": 20815
+        },
+        {
+          "type": "off_ramp",
+          "kind": "immersion_bite",
+          "epoch_day": 20815
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 0,
+      "expected_media": 0,
+      "expected_hobbies": 1,
+      "expected_immersion": 1,
+      "expected_unwind": 0,
+      "expected_last_day": 20815
+    },
+    {
+      "id": "ledger_07_valid_persisted_json_round_trips",
+      "events": [],
+      "parse_json": "{\"immersion_bites_enjoyed\":2,\"last_updated_epoch_day\":20816,\"media_off_ramps_enjoyed\":3,\"offline_hobbies_enjoyed\":1,\"quiet_windows_kept\":4,\"unwind_journal_notes_saved\":2,\"version\":1}",
+      "expected_valid_json": true,
+      "expected_quiet_windows": 4,
+      "expected_media": 3,
+      "expected_hobbies": 1,
+      "expected_immersion": 2,
+      "expected_unwind": 2,
+      "expected_last_day": 20816
+    },
+    {
+      "id": "ledger_08_punitive_streak_field_rejected_fail_closed",
+      "events": [],
+      "parse_json": "{\"version\": 1, \"quiet_windows_kept\": 4, \"media_off_ramps_enjoyed\": 0, \"offline_hobbies_enjoyed\": 0, \"immersion_bites_enjoyed\": 0, \"unwind_journal_notes_saved\": 0, \"last_updated_epoch_day\": 20816, \"current_streak\": 4}",
+      "expected_valid_json": false
+    },
+    {
+      "id": "ledger_09_surveillance_app_usage_field_rejected_fail_closed",
+      "events": [],
+      "parse_json": "{\"version\": 1, \"quiet_windows_kept\": 1, \"media_off_ramps_enjoyed\": 0, \"offline_hobbies_enjoyed\": 0, \"immersion_bites_enjoyed\": 0, \"unwind_journal_notes_saved\": 0, \"last_updated_epoch_day\": 20816, \"bundle_ids\": [\"com.burbn.instagram\"]}",
+      "expected_valid_json": false
+    },
+    {
+      "id": "ledger_10_account_deletion_wipes_all_counts_to_zero",
+      "events": [
+        {
+          "type": "session_ended",
+          "elapsed_ms": 3600000,
+          "epoch_day": 20812
+        },
+        {
+          "type": "off_ramp",
+          "kind": "media_queue",
+          "epoch_day": 20812
+        },
+        {
+          "type": "unwind_saved",
+          "epoch_day": 20812
+        },
+        {
+          "type": "account_deleted"
+        }
+      ],
+      "parse_json": null,
+      "expected_valid_json": true,
+      "expected_quiet_windows": 0,
+      "expected_media": 0,
+      "expected_hobbies": 0,
+      "expected_immersion": 0,
+      "expected_unwind": 0,
+      "expected_last_day": null
+    }
+  ],
+  "escalating_waiting_room_and_micro_interrupt_cases": [
+    {
+      "id": "anti_01_waiting_room_zero_when_no_drift",
+      "type": "wait_only",
+      "drift_index": 0,
+      "expected_wait_sec": 0
+    },
+    {
+      "id": "anti_02_waiting_room_first_drift_3s",
+      "type": "wait_only",
+      "drift_index": 1,
+      "expected_wait_sec": 3
+    },
+    {
+      "id": "anti_03_waiting_room_second_drift_5s",
+      "type": "wait_only",
+      "drift_index": 2,
+      "expected_wait_sec": 5
+    },
+    {
+      "id": "anti_04_waiting_room_third_drift_8s_cap",
+      "type": "wait_only",
+      "drift_index": 3,
+      "expected_wait_sec": 8
+    },
+    {
+      "id": "anti_05_waiting_room_tenth_drift_remains_capped_at_8s",
+      "type": "wait_only",
+      "drift_index": 10,
+      "expected_wait_sec": 8
+    },
+    {
+      "id": "anti_06_mirror_disabled_6_drift_sequence_never_repeats_back_to_back",
+      "type": "sequence",
+      "session_seed": "evening-seed-alpha",
+      "mirror_opt_in": false,
+      "camera_granted": true,
+      "shelf_ids": [
+        "lofi-rain",
+        "acoustic-practice",
+        "jp-grammar-bite"
+      ],
+      "expected_steps": [
+        {
+          "effective_drift_index": 1,
+          "waiting_room_seconds": 3,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_quick_check_intention",
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "jp-grammar-bite"
+        },
+        {
+          "effective_drift_index": 2,
+          "waiting_room_seconds": 5,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 3,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_what_would_feel_restorative",
+          "next_tracked_prompt_id": "prompt_what_would_feel_restorative",
+          "suggested_shelf_item_id": "jp-grammar-bite"
+        },
+        {
+          "effective_drift_index": 4,
+          "waiting_room_seconds": 8,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_what_would_feel_restorative",
+          "suggested_shelf_item_id": "acoustic-practice"
+        },
+        {
+          "effective_drift_index": 5,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_connection_rest_or_habit",
+          "next_tracked_prompt_id": "prompt_connection_rest_or_habit",
+          "suggested_shelf_item_id": "jp-grammar-bite"
+        },
+        {
+          "effective_drift_index": 6,
+          "waiting_room_seconds": 8,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_connection_rest_or_habit",
+          "suggested_shelf_item_id": "acoustic-practice"
+        }
+      ]
+    },
+    {
+      "id": "anti_07_mirror_enabled_with_camera_8_drift_sequence_rotates_all_3_modalities",
+      "type": "sequence",
+      "session_seed": "mirror-seed-omega",
+      "mirror_opt_in": true,
+      "camera_granted": true,
+      "shelf_ids": [
+        "lofi-rain",
+        "acoustic-practice"
+      ],
+      "expected_steps": [
+        {
+          "effective_drift_index": 1,
+          "waiting_room_seconds": 3,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_what_would_feel_restorative",
+          "next_tracked_prompt_id": "prompt_what_would_feel_restorative",
+          "suggested_shelf_item_id": "acoustic-practice"
+        },
+        {
+          "effective_drift_index": 2,
+          "waiting_room_seconds": 5,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_what_would_feel_restorative",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 3,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_stillness_permission",
+          "next_tracked_prompt_id": "prompt_stillness_permission",
+          "suggested_shelf_item_id": "acoustic-practice"
+        },
+        {
+          "effective_drift_index": 4,
+          "waiting_room_seconds": 8,
+          "kind": "front_camera_mirror",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_stillness_permission",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 5,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_body_check_shoulders",
+          "next_tracked_prompt_id": "prompt_body_check_shoulders",
+          "suggested_shelf_item_id": "acoustic-practice"
+        },
+        {
+          "effective_drift_index": 6,
+          "waiting_room_seconds": 8,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_body_check_shoulders",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 7,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_connection_rest_or_habit",
+          "next_tracked_prompt_id": "prompt_connection_rest_or_habit",
+          "suggested_shelf_item_id": "acoustic-practice"
+        },
+        {
+          "effective_drift_index": 8,
+          "waiting_room_seconds": 8,
+          "kind": "front_camera_mirror",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_connection_rest_or_habit",
+          "suggested_shelf_item_id": "lofi-rain"
+        }
+      ]
+    },
+    {
+      "id": "anti_08_mirror_opt_in_without_camera_permission_excludes_mirror",
+      "type": "sequence",
+      "session_seed": "mirror-seed-omega",
+      "mirror_opt_in": true,
+      "camera_granted": false,
+      "shelf_ids": [
+        "lofi-rain"
+      ],
+      "expected_steps": [
+        {
+          "effective_drift_index": 1,
+          "waiting_room_seconds": 3,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": null,
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 2,
+          "waiting_room_seconds": 5,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_quick_check_intention",
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 3,
+          "waiting_room_seconds": 8,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "lofi-rain"
+        },
+        {
+          "effective_drift_index": 4,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_what_would_feel_restorative",
+          "next_tracked_prompt_id": "prompt_what_would_feel_restorative",
+          "suggested_shelf_item_id": "lofi-rain"
+        }
+      ]
+    },
+    {
+      "id": "anti_09_empty_shelf_produces_null_off_ramp_cleanly",
+      "type": "sequence",
+      "session_seed": "minimal-seed",
+      "mirror_opt_in": false,
+      "camera_granted": false,
+      "shelf_ids": [],
+      "expected_steps": [
+        {
+          "effective_drift_index": 1,
+          "waiting_room_seconds": 3,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_stillness_permission",
+          "next_tracked_prompt_id": "prompt_stillness_permission",
+          "suggested_shelf_item_id": null
+        },
+        {
+          "effective_drift_index": 2,
+          "waiting_room_seconds": 5,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_stillness_permission",
+          "suggested_shelf_item_id": null
+        },
+        {
+          "effective_drift_index": 3,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_shelf_off_ramp",
+          "next_tracked_prompt_id": "prompt_shelf_off_ramp",
+          "suggested_shelf_item_id": null
+        }
+      ]
+    },
+    {
+      "id": "anti_10_distinct_seed_beta_deterministic_cross_platform",
+      "type": "sequence",
+      "session_seed": "weekend-seed-beta",
+      "mirror_opt_in": true,
+      "camera_granted": true,
+      "shelf_ids": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "expected_steps": [
+        {
+          "effective_drift_index": 1,
+          "waiting_room_seconds": 3,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_shelf_off_ramp",
+          "next_tracked_prompt_id": "prompt_shelf_off_ramp",
+          "suggested_shelf_item_id": "s1"
+        },
+        {
+          "effective_drift_index": 2,
+          "waiting_room_seconds": 5,
+          "kind": "front_camera_mirror",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_shelf_off_ramp",
+          "suggested_shelf_item_id": "s2"
+        },
+        {
+          "effective_drift_index": 3,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_quick_check_intention",
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "s3"
+        },
+        {
+          "effective_drift_index": 4,
+          "waiting_room_seconds": 8,
+          "kind": "front_camera_mirror",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_quick_check_intention",
+          "suggested_shelf_item_id": "s1"
+        },
+        {
+          "effective_drift_index": 5,
+          "waiting_room_seconds": 8,
+          "kind": "reflection_question",
+          "breath_inhale_sec": null,
+          "breath_exhale_sec": null,
+          "reflection_prompt_id": "prompt_shelf_off_ramp",
+          "next_tracked_prompt_id": "prompt_shelf_off_ramp",
+          "suggested_shelf_item_id": "s2"
+        },
+        {
+          "effective_drift_index": 6,
+          "waiting_room_seconds": 8,
+          "kind": "haptic_breath_4_6",
+          "breath_inhale_sec": 4,
+          "breath_exhale_sec": 6,
+          "reflection_prompt_id": null,
+          "next_tracked_prompt_id": "prompt_shelf_off_ramp",
+          "suggested_shelf_item_id": "s3"
+        }
+      ]
+    },
+    {
+      "id": "anti_11_prompt_non_repetition_across_intervening_breath_interrupt",
+      "type": "single",
+      "session_seed": "prompt-guard-seed",
+      "drift_index": 3,
+      "mirror_opt_in": false,
+      "camera_granted": false,
+      "prev_kind": "haptic_breath_4_6",
+      "prev_prompt": "prompt_shelf_off_ramp",
+      "prev_shelf_id": "s1",
+      "shelf_ids": [
+        "s1",
+        "s2"
+      ],
+      "expected": {
+        "effective_drift_index": 3,
+        "waiting_room_seconds": 8,
+        "kind": "reflection_question",
+        "breath_inhale_sec": null,
+        "breath_exhale_sec": null,
+        "reflection_prompt_id": "prompt_connection_rest_or_habit",
+        "next_tracked_prompt_id": "prompt_connection_rest_or_habit",
+        "suggested_shelf_item_id": "s2"
+      }
+    },
+    {
+      "id": "anti_12_forced_breath_when_previous_was_reflection_with_mirror_off",
+      "type": "single",
+      "session_seed": "breath-check-seed",
+      "drift_index": 2,
+      "mirror_opt_in": false,
+      "camera_granted": false,
+      "prev_kind": "reflection_question",
+      "prev_prompt": "prompt_stillness_permission",
+      "prev_shelf_id": null,
+      "shelf_ids": [
+        "s1"
+      ],
+      "expected": {
+        "effective_drift_index": 2,
+        "waiting_room_seconds": 5,
+        "kind": "haptic_breath_4_6",
+        "breath_inhale_sec": 4,
+        "breath_exhale_sec": 6,
+        "reflection_prompt_id": null,
+        "next_tracked_prompt_id": "prompt_stillness_permission",
+        "suggested_shelf_item_id": "s1"
+      }
+    },
+    {
+      "id": "anti_13_nonpositive_drift_clamped_to_drift_1_3s_wait",
+      "type": "single",
+      "session_seed": "clamp-drift-seed",
+      "drift_index": -2,
+      "mirror_opt_in": false,
+      "camera_granted": false,
+      "prev_kind": null,
+      "prev_prompt": null,
+      "prev_shelf_id": null,
+      "shelf_ids": [],
+      "expected": {
+        "effective_drift_index": 1,
+        "waiting_room_seconds": 3,
+        "kind": "reflection_question",
+        "breath_inhale_sec": null,
+        "breath_exhale_sec": null,
+        "reflection_prompt_id": "prompt_quick_check_intention",
+        "next_tracked_prompt_id": "prompt_quick_check_intention",
+        "suggested_shelf_item_id": null
+      }
+    },
+    {
+      "id": "anti_14_three_item_shelf_never_suggests_previous_item_back_to_back",
+      "type": "single",
+      "session_seed": "shelf-rotate-seed",
+      "drift_index": 4,
+      "mirror_opt_in": true,
+      "camera_granted": true,
+      "prev_kind": "front_camera_mirror",
+      "prev_prompt": "prompt_body_check_shoulders",
+      "prev_shelf_id": "s2",
+      "shelf_ids": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "expected": {
+        "effective_drift_index": 4,
+        "waiting_room_seconds": 8,
+        "kind": "reflection_question",
+        "breath_inhale_sec": null,
+        "breath_exhale_sec": null,
+        "reflection_prompt_id": "prompt_quick_check_intention",
+        "next_tracked_prompt_id": "prompt_quick_check_intention",
+        "suggested_shelf_item_id": "s3"
+      }
+    }
+  ],
+  "ios_device_activity_and_app_group_cases": [
+    {
+      "id": "ios_01_5min_schedule_clamped_to_15min_minimum_floor",
+      "type": "schedule_clamp",
+      "start_min": 1320,
+      "end_min": 1325,
+      "drift_threshold_sec": 600,
+      "warning_lead_sec": 120,
+      "expected_start_min": 1320,
+      "expected_end_min": 1335,
+      "expected_duration_min": 15,
+      "expected_clamped": true,
+      "expected_spans_midnight": false,
+      "expected_drift_sec": 600,
+      "expected_warning_sec": 120,
+      "expected_includes_past": true
+    },
+    {
+      "id": "ios_02_zero_length_schedule_clamped_to_15min_floor",
+      "type": "schedule_clamp",
+      "start_min": 1320,
+      "end_min": 1320,
+      "drift_threshold_sec": 300,
+      "warning_lead_sec": 0,
+      "expected_start_min": 1320,
+      "expected_end_min": 1335,
+      "expected_duration_min": 15,
+      "expected_clamped": true,
+      "expected_spans_midnight": false,
+      "expected_drift_sec": 300,
+      "expected_warning_sec": 0,
+      "expected_includes_past": true
+    },
+    {
+      "id": "ios_03_exact_15min_schedule_preserved_without_clamp_flag",
+      "type": "schedule_clamp",
+      "start_min": 1200,
+      "end_min": 1215,
+      "drift_threshold_sec": 600,
+      "warning_lead_sec": 60,
+      "expected_start_min": 1200,
+      "expected_end_min": 1215,
+      "expected_duration_min": 15,
+      "expected_clamped": false,
+      "expected_spans_midnight": false,
+      "expected_drift_sec": 600,
+      "expected_warning_sec": 60,
+      "expected_includes_past": true
+    },
+    {
+      "id": "ios_04_overnight_90min_schedule_spans_midnight_cleanly",
+      "type": "schedule_clamp",
+      "start_min": 1395,
+      "end_min": 45,
+      "drift_threshold_sec": 600,
+      "warning_lead_sec": 0,
+      "expected_start_min": 1395,
+      "expected_end_min": 45,
+      "expected_duration_min": 90,
+      "expected_clamped": false,
+      "expected_spans_midnight": true,
+      "expected_drift_sec": 600,
+      "expected_warning_sec": 0,
+      "expected_includes_past": true
+    },
+    {
+      "id": "ios_05_sub_60s_drift_clamped_and_excess_warning_zeroed",
+      "type": "schedule_clamp",
+      "start_min": 600,
+      "end_min": 630,
+      "drift_threshold_sec": 15,
+      "warning_lead_sec": 90,
+      "expected_start_min": 600,
+      "expected_end_min": 630,
+      "expected_duration_min": 30,
+      "expected_clamped": false,
+      "expected_spans_midnight": false,
+      "expected_drift_sec": 60,
+      "expected_warning_sec": 0,
+      "expected_includes_past": true
+    },
+    {
+      "id": "ios_06_opaque_token_hash_and_minimal_app_group_snapshot_round_trip",
+      "type": "snapshot_hash_and_round_trip",
+      "raw_token_utf8": "opaque-family-controls-token-blob-01",
+      "expected_token_sha256": "05d8529d8f28f48eb7f78db67d024b5d0088e45472d29e3b3942911c8caee70d",
+      "input_json": "{\"cooldown_ends_at_ms\":null,\"drift_count\":1,\"drift_threshold_sec\":600,\"opaque_token_hashes\":[\"05d8529d8f28f48eb7f78db67d024b5d0088e45472d29e3b3942911c8caee70d\",\"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"],\"phase\":\"active\",\"quick_check_ends_at_ms\":null,\"session_ends_at_ms\":1798236000000,\"shelf_off_ramp_kinds\":[\"media_queue\",\"offline_hobby\"],\"version\":1}",
+      "expected_valid": true,
+      "expected_canonical_json": "{\"cooldown_ends_at_ms\":null,\"drift_count\":1,\"drift_threshold_sec\":600,\"opaque_token_hashes\":[\"05d8529d8f28f48eb7f78db67d024b5d0088e45472d29e3b3942911c8caee70d\",\"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"],\"phase\":\"active\",\"quick_check_ends_at_ms\":null,\"session_ends_at_ms\":1798236000000,\"shelf_off_ramp_kinds\":[\"media_queue\",\"offline_hobby\"],\"version\":1}"
+    },
+    {
+      "id": "ios_07_snapshot_rejects_plaintext_bundle_id_in_token_hashes",
+      "type": "snapshot_validate",
+      "input_json": "{\"cooldown_ends_at_ms\": null, \"drift_count\": 1, \"drift_threshold_sec\": 600, \"opaque_token_hashes\": [\"com.burbn.instagram\"], \"phase\": \"active\", \"quick_check_ends_at_ms\": null, \"session_ends_at_ms\": 1798236000000, \"shelf_off_ramp_kinds\": [\"media_queue\", \"offline_hobby\"], \"version\": 1}",
+      "expected_valid": false
+    },
+    {
+      "id": "ios_08_snapshot_rejects_uppercase_or_short_hex_digest",
+      "type": "snapshot_validate",
+      "input_json": "{\"cooldown_ends_at_ms\": null, \"drift_count\": 1, \"drift_threshold_sec\": 600, \"opaque_token_hashes\": [\"ABCDEF0123456789\"], \"phase\": \"active\", \"quick_check_ends_at_ms\": null, \"session_ends_at_ms\": 1798236000000, \"shelf_off_ramp_kinds\": [\"media_queue\", \"offline_hobby\"], \"version\": 1}",
+      "expected_valid": false
+    },
+    {
+      "id": "ios_09_snapshot_rejects_leaked_message_vault_or_signal_key",
+      "type": "snapshot_validate",
+      "input_json": "{\"cooldown_ends_at_ms\": null, \"drift_count\": 1, \"drift_threshold_sec\": 600, \"opaque_token_hashes\": [\"05d8529d8f28f48eb7f78db67d024b5d0088e45472d29e3b3942911c8caee70d\", \"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"], \"phase\": \"active\", \"quick_check_ends_at_ms\": null, \"session_ends_at_ms\": 1798236000000, \"shelf_off_ramp_kinds\": [\"media_queue\", \"offline_hobby\"], \"version\": 1, \"vault_key\": \"deadbeef\"}",
+      "expected_valid": false
+    },
+    {
+      "id": "ios_10_snapshot_rejects_payload_exceeding_4096_byte_jetsam_guard",
+      "type": "snapshot_validate",
+      "input_json": "{\"padding\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":1}",
+      "expected_valid": false
+    }
+  ],
+  "android_usage_stats_degradation_cases": [
+    {
+      "id": "and_01_active_guardian_within_drift_budget",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": false,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 180,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "active_guardian",
+      "expected_reason": "monitoring_within_budget",
+      "expected_run_fgs": true,
+      "expected_poll_sec": 15,
+      "expected_nudge_surface": "none",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_02_active_guardian_drift_crossed_posts_calm_notification",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": false,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 620,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "active_guardian",
+      "expected_reason": "drift_threshold_crossed",
+      "expected_run_fgs": true,
+      "expected_poll_sec": 15,
+      "expected_nudge_surface": "calm_notification",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_03_active_guardian_drift_crossed_with_overlay_opt_in_shows_soft_card",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 620,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "active_guardian",
+      "expected_reason": "drift_threshold_crossed",
+      "expected_run_fgs": true,
+      "expected_poll_sec": 15,
+      "expected_nudge_surface": "soft_overlay_card",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_04_battery_saver_backs_off_to_60s_and_suppresses_overlay",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": true,
+      "fgs_timed_out": false,
+      "drift_sec": 650,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "degraded_battery_saver",
+      "expected_reason": "battery_saver_coarse_polling",
+      "expected_run_fgs": true,
+      "expected_poll_sec": 60,
+      "expected_nudge_surface": "calm_notification",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_05_fgs_on_timeout_stops_service_cleanly_and_preserves_tier1",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": false,
+      "fgs_timed_out": true,
+      "drift_sec": 650,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "tier1_fallback_fgs_timeout",
+      "expected_reason": "fgs_on_timeout_graceful_stop",
+      "expected_run_fgs": false,
+      "expected_poll_sec": 0,
+      "expected_nudge_surface": "in_app_shelf_only",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_06_mid_session_usage_stats_revocation_falls_back_to_tier1",
+      "phase": "active",
+      "usage_stats_granted": false,
+      "notifications_granted": true,
+      "overlay_granted": false,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 400,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "tier1_fallback_permission_revoked",
+      "expected_reason": "usage_stats_permission_revoked",
+      "expected_run_fgs": false,
+      "expected_poll_sec": 0,
+      "expected_nudge_surface": "in_app_shelf_only",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_07_neither_notification_nor_overlay_granted_stops_fgs_cleanly",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": false,
+      "overlay_granted": false,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 700,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "tier1_fallback_no_nudge_surface",
+      "expected_reason": "no_out_of_app_nudge_permission",
+      "expected_run_fgs": false,
+      "expected_poll_sec": 0,
+      "expected_nudge_surface": "in_app_shelf_only",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_08_quick_check_pass_pauses_nudges_while_keeping_anchor_fgs",
+      "phase": "quick_check_pass",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 900,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "paused_quick_check",
+      "expected_reason": "quick_check_pass_active",
+      "expected_run_fgs": true,
+      "expected_poll_sec": 60,
+      "expected_nudge_surface": "none",
+      "expected_tier1_preserved": true
+    },
+    {
+      "id": "and_09_cooldown_or_inactive_stops_window_scoped_fgs",
+      "phase": "cooldown",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 0,
+      "threshold_sec": 600,
+      "accessibility_requested": false,
+      "expected_mode": "idle_session_inactive",
+      "expected_reason": "session_not_active",
+      "expected_run_fgs": false,
+      "expected_poll_sec": 0,
+      "expected_nudge_surface": "none",
+      "expected_tier1_preserved": false
+    },
+    {
+      "id": "and_10_accessibility_service_unconditionally_rejected",
+      "phase": "active",
+      "usage_stats_granted": true,
+      "notifications_granted": true,
+      "overlay_granted": true,
+      "battery_saver": false,
+      "fgs_timed_out": false,
+      "drift_sec": 700,
+      "threshold_sec": 600,
+      "accessibility_requested": true,
+      "expected_mode": "forbidden_accessibility_rejected",
+      "expected_reason": "accessibility_service_forbidden",
+      "expected_run_fgs": false,
+      "expected_poll_sec": 0,
+      "expected_nudge_surface": "none",
+      "expected_tier1_preserved": true
+    }
+  ]
+}
