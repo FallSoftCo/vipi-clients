@@ -81,15 +81,18 @@ def _build_all_jaw_anchors() -> dict[tuple[str, str], JawAnchor]:
         my = s.mouth_y
         cy = s.chin_y
 
-        # FRONT
-        a[(sid, "front")] = JawAnchor(
-            lip_tip=(128.0, my),
-            jaw_hinge=(128.0 - hw, my - 2.0),
-            chin_y=cy,
-            jaw_style=style,
-            front_half_w=hw,
-            nose_y=ny,
-        )
+        # FRONT (nest Barn Owl chirp opening snugly right inside the lower hooked beak!)
+        if sid == "barn_owl":
+            a[(sid, "front")] = JawAnchor((128.0, ny + 0.5), (128.0 - hw, ny - 0.5), ny + 10.0, style, front_half_w=hw, nose_y=ny)
+        else:
+            a[(sid, "front")] = JawAnchor(
+                lip_tip=(128.0, my),
+                jaw_hinge=(128.0 - hw, my - 2.0),
+                chin_y=cy,
+                jaw_style=style,
+                front_half_w=hw,
+                nose_y=ny,
+            )
 
         # THREE_QUARTER_RIGHT — anchored directly to actual snout/muzzle/beak edge!
         fx = _v3_3q_head_front_x(sid)
@@ -116,16 +119,19 @@ def _build_all_jaw_anchors() -> dict[tuple[str, str], JawAnchor]:
             edge_x = min(fx - 4.0, 158.0 if is_narrow else 160.0)
             a[(sid, "three_quarter_right")] = JawAnchor((edge_x, ny + 6.5), (140.0, ny + 8.0), cy, style, ctrl_y_bias=2.4, nose_y=ny)
 
-        # PROFILE_RIGHT for flagships (red_fox, capybara, barn_owl, red_panda)
-        if sid in ("red_fox", "capybara", "barn_owl", "red_panda"):
+        # PROFILE_RIGHT for flagships (Wave 1 + red_panda)
+        if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda"):
             px = _v3_prof_snout_x(sid)
             if sid == "barn_owl":
                 # Beak path: M 160,ny-5 C 178,ny 178,ny+6 160,ny+10 Z
                 a[(sid, "profile_right")] = JawAnchor((174.0, ny + 3.0), (159.0, ny + 3.5), ny + 10.0, style, nose_y=ny)
             elif sid == "capybara":
                 a[(sid, "profile_right")] = JawAnchor((px - 3.5, ny + 9.5), (150.0, ny + 10.5), cy, style, ctrl_y_bias=2.0, nose_y=ny)
+            elif sid == "grizzly_bear":
+                # Broad projecting ursid muzzle pad edge (~x=174)
+                a[(sid, "profile_right")] = JawAnchor((170.5, ny + 8.5), (148.0, ny + 9.2), cy, style, ctrl_y_bias=2.2, nose_y=ny)
             else:
-                # red_fox / red_panda pointed snout edge right under nose at x=166
+                # red_fox / tuxedo_cat / cottontail_rabbit / red_panda pointed/rounded snout edge right under nose at x=166
                 a[(sid, "profile_right")] = JawAnchor((163.5, ny + 6.8), (145.0, ny + 8.2), cy, style, ctrl_y_bias=2.2, nose_y=ny)
 
     # ------------------------------------------------------------------

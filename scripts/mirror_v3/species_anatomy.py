@@ -342,7 +342,15 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             grad=lin_grad(cx - 32, ey + 10, cx + 32, s.chin_y, "fur_secondary:+0.14", "fur_secondary", "fur_secondary:-0.06"),
             opacity=0.96,
         ))
-        if sid == "corgi":
+        if sid == "red_fox":
+            # Subtle sunlit russet cheek-ruff wedges + warm under-chin ambient occlusion!
+            for side in (-1, 1):
+                prims.append(Prim(
+                    d=f"{move(cx + side * 34, s.head_y_cheek - 14)} {quad(cx + side * 52, s.head_y_cheek - 2, cx + side * 42, s.head_y_cheek + 6)} {quad(cx + side * 50, s.head_y_cheek + 12, cx + side * 32, s.head_y_jaw)} Z",
+                    fill="fur_primary:+0.10", opacity=0.92,
+                ))
+            prims.append(Prim(d=ellipse_d(cx, s.chin_y - 3.5, 22.0, 4.2), fill="#7A3A28", opacity=0.14))
+        elif sid == "corgi":
             # Cute narrow white blaze between eyes!
             prims.append(Prim(
                 d=f"{move(cx, s.head_top_y + 14)} {cubic(cx + 8, ey - 8, cx + 10, ey + 14, cx, s.nose_y + 2)} {cubic(cx - 10, ey + 14, cx - 8, ey - 8, cx, s.head_top_y + 14)} Z",
@@ -368,17 +376,18 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             prims.append(Prim(d=ellipse_d(cx + ox, oy, 2.0, 2.8), fill="#7A5236", opacity=0.45))
 
     elif sid == "tuxedo_cat":
-        # Crisp symmetrical tuxedo white snout/chin blaze + tiny nose-bridge diamond!
+        # Crisp symmetrical tuxedo white snout/chin blaze + tiny nose-bridge diamond + sunlit crown sheen!
         prims.append(Prim(
             d=(
-                f"{move(cx, ey - 2)} "
-                f"{cubic(cx + 7, ey + 10, cx + 22, ey + 14, cx + 24, s.head_y_jaw - 2)} "
+                f"{move(cx, ey - 5)} "
+                f"{cubic(cx + 8, ey + 9, cx + 23, ey + 13, cx + 25, s.head_y_jaw - 2)} "
                 f"{cubic(cx + 22, s.chin_y - 1, cx + 10, s.chin_y - 1, cx, s.chin_y - 1)} "
-                f"{cubic(cx - 10, s.chin_y - 1, cx - 22, s.chin_y - 1, cx - 24, s.head_y_jaw - 2)} "
-                f"{cubic(cx - 22, ey + 14, cx - 7, ey + 10, cx, ey - 2)} Z"
+                f"{cubic(cx - 10, s.chin_y - 1, cx - 22, s.chin_y - 1, cx - 25, s.head_y_jaw - 2)} "
+                f"{cubic(cx - 23, ey + 13, cx - 8, ey + 9, cx, ey - 5)} Z"
             ),
             fill=s.fur_secondary,
         ))
+        prims.append(Prim(d=ellipse_d(cx, s.chin_y - 3.0, 16.0, 3.4), fill="#9A94A0", opacity=0.14))
 
     elif sid == "red_panda":
         # Signature cream cheeks + warm chestnut teardrop eye masks!
@@ -444,17 +453,20 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx, ry, ox * 0.6), fill=col, opacity=op))
 
     elif sid == "capybara":
-        # Cute little yuzu citrus orange perched serenely on Capybara's crown!
+        # Cute little yuzu citrus orange perched serenely on Capybara's crown with grounded contact shadow!
         if s.extras.get("yuzu_hat"):
+            prims.append(Prim(d=ellipse_d(cx + 2, s.head_top_y + 7.2, 10.5, 2.8), fill="#3E241C", opacity=0.22))
             prims.append(Prim(
                 d=ellipse_d(cx + 2, s.head_top_y - 1.0, 12.0, 9.5),
-                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE078", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#D47D27", 1.0)),
-                stroke=INK_LIGHT, sw=1.9,
+                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE584", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#CE7622", 1.0)),
             ))
+            prims.append(Prim(d=ellipse_d(cx - 2.5, s.head_top_y - 4.5, 3.4, 2.0), fill="#FFF6D6", opacity=0.72))
             prims.append(Prim(
                 d=f"{move(cx + 2, s.head_top_y - 9.5)} {cubic(cx + 8, s.head_top_y - 15.5, cx + 15, s.head_top_y - 13.0, cx + 11, s.head_top_y - 8.0)} Z",
-                fill="#6C995A", stroke=INK_LIGHT, sw=1.4,
+                fill="#5E8E52",
             ))
+            # Soft ambient occlusion crescent under the boxy snout pad!
+            prims.append(Prim(d=ellipse_d(cx, s.nose_y + 24.5, 20.0, 4.0), fill="#4E2B20", opacity=0.16))
 
     elif sid == "hedgehog":
         # Soft cream heart face patch
@@ -497,11 +509,12 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
     prims: list[Prim] = []
 
     if sid == "red_fox":
-        d = f"{move(hx, hy)} {cubic(hx - 40, hy - 14, hx - 54, hy - 58, hx - 26, hy - 78)} {cubic(hx - 6, hy - 68, hx - 8, hy - 26, hx + 8, hy - 12)} Z"
-        prims.append(Prim(d=d, grad=lin_grad(hx - 50, hy - 76, hx + 6, hy - 4, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.20"), stroke=INK_LIGHT, sw=2.3, shadow=soft_shadow(0, 3, 5, 0.14)))
-        # Lush cream fox tail tip!
-        tip_d = f"{move(hx - 40, hy - 48)} {cubic(hx - 42, hy - 64, hx - 35, hy - 74, hx - 26, hy - 78)} {cubic(hx - 14, hy - 70, hx - 12, hy - 56, hx - 18, hy - 44)} {quad(hx - 30, hy - 52, hx - 40, hy - 48)} Z"
-        prims.append(Prim(d=tip_d, fill=s.fur_secondary, stroke=INK_LIGHT, sw=1.8))
+        d = f"{move(hx, hy)} {cubic(hx - 42, hy - 10, hx - 58, hy - 56, hx - 26, hy - 80)} {cubic(hx - 4, hy - 70, hx - 6, hy - 24, hx + 8, hy - 12)} Z"
+        prims.append(Prim(d=d, grad=lin_grad(hx - 52, hy - 78, hx + 6, hy - 4, "fur_primary:+0.20", "fur_primary", "fur_primary:-0.22")))
+        # Plush scalloped cream fox tail tip + subtle under-tail warmth shadow!
+        tip_d = f"{move(hx - 42, hy - 48)} {cubic(hx - 45, hy - 64, hx - 36, hy - 75, hx - 26, hy - 80)} {cubic(hx - 14, hy - 72, hx - 10, hy - 56, hx - 17, hy - 44)} {quad(hx - 23, hy - 53, hx - 29, hy - 46)} {quad(hx - 35, hy - 54, hx - 42, hy - 48)} Z"
+        prims.append(Prim(d=tip_d, grad=lin_grad(hx - 42, hy - 78, hx - 12, hy - 44, "#FFFBF4", s.fur_secondary, "#DFCEB8")))
+        prims.append(Prim(d=f"{move(hx - 8, hy - 14)} {cubic(hx - 28, hy - 26, hx - 36, hy - 44, hx - 36, hy - 48)} {cubic(hx - 22, hy - 42, hx - 12, hy - 28, hx + 4, hy - 14)} Z", fill="#6E2E22", opacity=0.20))
 
     elif sid == "red_panda":
         d = f"{move(hx, hy + 4)} {cubic(hx - 46, hy + 6, hx - 56, hy - 38, hx - 36, hy - 68)} {cubic(hx - 16, hy - 74, hx - 6, hy - 46, hx + 6, hy - 12)} Z"
@@ -524,8 +537,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
             prims.append(Prim(d=ellipse_d(hx + ox, hy + oy, 4.5, 3.5), fill="#59535C", opacity=0.68))
 
     elif sid == "tuxedo_cat":
+        # Slender curved dark S-curve cat tail with charming white tuxedo tip!
         d = f"{move(hx + 2, hy)} {cubic(hx - 32, hy + 6, hx - 48, hy - 24, hx - 34, hy - 58)} {cubic(hx - 28, hy - 70, hx - 16, hy - 64, hx - 22, hy - 50)} {cubic(hx - 32, hy - 24, hx - 18, hy - 6, hx + 6, hy - 8)} Z"
-        prims.append(Prim(d=d, fill=s.fur_primary, stroke=INK_LIGHT, sw=2.2))
+        prims.append(Prim(d=d, grad=lin_grad(hx - 44, hy - 66, hx + 4, hy, "#534F63", s.fur_primary, "#262332")))
+        prims.append(Prim(d=ellipse_d(hx - 27, hy - 57, 7.2, 8.2), fill=s.fur_secondary))
 
     elif sid == "shiba_inu":
         # Cheerful curled Shiba donut tail!
@@ -537,10 +552,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
         prims.append(Prim(d=tilted_ellipse_d(hx - 14, hy - 26, 7.5, 4.5, -35), fill=s.fur_secondary, opacity=0.88))
 
     elif sid == "cottontail_rabbit":
+        # Plush scalloped cotton-puff bunny tail with soft cream shading!
         prims.append(Prim(
-            d=ellipse_d(hx - 4, hy + 2, 13.5, 13.0),
-            grad=rad_grad(hx - 8, hy - 2, 15.0, (0.0, "#FFFFFF", 1.0), (1.0, "#EDE0D4", 1.0)),
-            stroke=INK_LIGHT, sw=2.1,
+            d=f"{move(hx - 16, hy + 3)} {cubic(hx - 20, hy - 11, hx - 5, hy - 18, hx + 4, hy - 10)} {cubic(hx + 13, hy - 10, hx + 14, hy + 6, hx + 6, hy + 13)} {cubic(hx, hy + 18, hx - 14, hy + 15, hx - 16, hy + 3)} Z",
+            grad=rad_grad(hx - 6, hy - 3, 17.0, (0.0, "#FFFFFF", 1.0), (0.72, "#F6EFE6", 1.0), (1.0, "#E2D5C8", 1.0)),
         ))
 
     elif sid == "corgi":
@@ -568,7 +583,10 @@ def _build_tail(s: SpeciesSpec) -> PartDef | None:
             fill=tail_col, stroke=INK_LIGHT, sw=2.1,
         ))
     elif sid == "grizzly_bear":
-        prims.append(Prim(d=ellipse_d(hx - 2, hy + 2, 10.0, 9.5), fill=s.fur_primary, stroke=INK_LIGHT, sw=2.1))
+        prims.append(Prim(
+            d=ellipse_d(hx - 2, hy + 2, 10.5, 10.0),
+            grad=rad_grad(hx - 5, hy - 1, 12.0, (0.0, "fur_primary:+0.16", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0)),
+        ))
     else:
         return None
 

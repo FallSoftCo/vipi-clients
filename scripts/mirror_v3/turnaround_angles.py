@@ -12,7 +12,7 @@ from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shif
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "red_panda")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -111,9 +111,22 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     # Species-authentic 3/4 RIGHT tail projecting cleanly behind left hip!
     hx_t = cx - s.hip_hw * 0.72
     hy_t = s.hip_y - 6.0
-    if sid in ("cottontail_rabbit", "corgi", "grizzly_bear"):
-        tc = "#FFFFFF" if sid == "cottontail_rabbit" else s.fur_secondary if sid == "corgi" else s.fur_primary
-        add("tail", "tail", [Prim(d=ellipse_d(hx_t - 4, hy_t + 2, 11.5, 11.0), fill=tc)], z=25)
+    if sid == "cottontail_rabbit":
+        # Plush scalloped cotton-puff bunny tail!
+        tx_r, ty_r = hx_t - 6.0, hy_t + 2.0
+        add("tail", "tail", [
+            Prim(
+                d=f"{move(tx_r - 12, ty_r + 1)} {cubic(tx_r - 16, ty_r - 12, tx_r - 3, ty_r - 18, tx_r + 5, ty_r - 10)} {cubic(tx_r + 14, ty_r - 11, tx_r + 16, ty_r + 4, tx_r + 8, ty_r + 10)} {cubic(tx_r + 4, ty_r + 16, tx_r - 10, ty_r + 14, tx_r - 12, ty_r + 1)} Z",
+                grad=rad_grad(tx_r - 3, ty_r - 4, 16.0, (0.0, "#FFFFFF", 1.0), (0.72, "#F6EFE6", 1.0), (1.0, "#E2D5C8", 1.0)),
+            ),
+        ], z=25)
+    elif sid == "grizzly_bear":
+        # Plush rounded bear nub tail with soft sunlit shading!
+        add("tail", "tail", [
+            Prim(d=ellipse_d(hx_t - 4, hy_t + 3, 10.5, 10.0), grad=rad_grad(hx_t - 7, hy_t, 12.0, (0.0, "fur_primary:+0.16", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0))),
+        ], z=25)
+    elif sid == "corgi":
+        add("tail", "tail", [Prim(d=ellipse_d(hx_t - 4, hy_t + 2, 11.5, 11.0), fill=s.fur_secondary)], z=25)
     elif sid == "shiba_inu":
         # Iconic curled Shiba donut tail!
         add("tail", "tail", [
@@ -121,9 +134,10 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=tilted_ellipse_d(hx_t - 14, hy_t - 26, 7.5, 4.5, -35), fill=s.fur_secondary),
         ], z=25)
     elif sid == "tuxedo_cat":
-        # Slender curved dark S-curve cat tail!
+        # Slender curved tuxedo cat tail with silky plush white tip!
         add("tail", "tail", [
-            Prim(d=f"{move(hx_t + 2, hy_t)} {cubic(hx_t - 30, hy_t + 4, hx_t - 46, hy_t - 24, hx_t - 32, hy_t - 58)} {cubic(hx_t - 26, hy_t - 68, hx_t - 16, hy_t - 62, hx_t - 22, hy_t - 48)} {cubic(hx_t - 30, hy_t - 24, hx_t - 16, hy_t - 6, hx_t + 6, hy_t - 8)} Z", fill=s.fur_primary),
+            Prim(d=f"{move(hx_t + 2, hy_t)} {cubic(hx_t - 30, hy_t + 4, hx_t - 46, hy_t - 24, hx_t - 32, hy_t - 58)} {cubic(hx_t - 26, hy_t - 68, hx_t - 16, hy_t - 62, hx_t - 22, hy_t - 48)} {cubic(hx_t - 30, hy_t - 24, hx_t - 16, hy_t - 6, hx_t + 6, hy_t - 8)} Z", grad=lin_grad(hx_t - 42, hy_t - 64, hx_t + 6, hy_t, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.16")),
+            Prim(d=f"{move(hx_t - 35.5, hy_t - 47)} {cubic(hx_t - 34, hy_t - 60, hx_t - 27, hy_t - 67, hx_t - 21.5, hy_t - 63)} {cubic(hx_t - 18, hy_t - 58, hx_t - 20.5, hy_t - 49, hx_t - 25.5, hy_t - 43)} {cubic(hx_t - 29, hy_t - 46, hx_t - 32.5, hy_t - 48, hx_t - 35.5, hy_t - 47)} Z", grad=lin_grad(hx_t - 36, hy_t - 64, hx_t - 20, hy_t - 44, "#FFFDF8", "#FFF7EC", "#E8E0D5")),
         ], z=25)
     elif sid == "sea_otter":
         # Sleek low-slung rudder tail!
@@ -290,7 +304,10 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         f"{cubic(cx - rx * 1.02, s.head_y_upper + 4, cx - rx * 0.72, ht, cx - 2, ht)} Z"
     )
     h_prims.append(Prim(d=head_d, grad=lin_grad(cx - rx * 0.7, ht, cx + rx * 0.8, s.chin_y, "fur_primary:+0.24", "fur_primary", "fur_primary:-0.16"), shadow=soft_shadow(0, 4, 5, 0.16)))
-    if sid in ("red_fox", "shiba_inu", "corgi", "fennec_fox", "red_panda", "tuxedo_cat", "sea_otter", "hedgehog"):
+    if sid == "grizzly_bear":
+        # Subtle warm grizzly crown fur tuft & forehead sunlit warmth!
+        h_prims.append(Prim(d=f"{move(cx - 5, ht + 3)} {quad(cx - 1, ht - 6.5, cx + 5, ht + 1)} {quad(cx + 9, ht - 5.0, cx + 14, ht + 3)} Z", fill="fur_primary:+0.08"))
+    if sid in ("red_fox", "shiba_inu", "corgi", "fennec_fox", "red_panda", "tuxedo_cat", "cottontail_rabbit", "sea_otter", "hedgehog"):
         h_prims.append(Prim(
             d=f"{move(cx + 8, s.nose_y - 10)} {cubic(cx + 28, s.nose_y - 8, cx + rx * 0.88, hc + 4, cx + 12, s.chin_y - 1)} {cubic(cx - 18, s.chin_y - 1, cx - rx * 0.82, hc + 4, cx + 8, s.nose_y - 10)} Z",
             fill=s.fur_secondary,
@@ -306,6 +323,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         for ox, oy in ((-18, 92), (10, 82), (24, 92), (-28, 122)):
             h_prims.append(Prim(d=ellipse_d(cx + ox, oy, 3.6, 2.6), fill="#5A555E", opacity=0.58))
     elif sid == "barn_owl":
+        # Cinnamon scalloped rim framing the luminous heart-shaped facial disc!
+        h_prims.append(Prim(d=ellipse_d(cx + 8.0, s.eye_y + 4.0, 36.2, 38.0), fill="#9A6A46", opacity=0.45))
         h_prims.append(Prim(
             d=ellipse_d(cx + 8.0, s.eye_y + 4.0, 34.0, 36.0),
             grad=rad_grad(cx + 10, s.eye_y + 2, 36, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0)),
@@ -333,6 +352,20 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             e_prims.append(Prim(d=ellipse_d(ex, ey, er, er * 0.68), fill=INK_LIGHT))
             e_prims.append(Prim(d=f"{move(ex - er - 1, ey - 2)} {quad(ex, ey - er * 0.9, ex + er + 1, ey - 2)}", stroke=INK_LIGHT, sw=2.4))
             e_prims.append(Prim(d=ellipse_d(ex - 1.8, ey - 1.0, 1.6, 1.4), fill=CREAM_HI))
+    elif sid == "barn_owl":
+        # Signature luminous amber-gold Barn Owl iris gradients!
+        for ex, sc in ((near_ex, 1.0), (far_ex, 0.84)):
+            er = 9.2 * s.eye_scale * sc
+            e_prims.append(Prim(d=ellipse_d(ex, ey, er, er), grad=rad_grad(ex, ey - 1.0, er, (0.0, "#F0C872", 1.0), (0.68, "#C3883B", 1.0), (1.0, "#6E4726", 1.0))))
+            e_prims.append(Prim(d=ellipse_d(ex, ey, er * 0.62, er * 0.64), fill="#2B1B26"))
+            e_prims.append(Prim(d=ellipse_d(ex - er * 0.24, ey - er * 0.24, er * 0.22, er * 0.19), fill=CREAM_HI, opacity=0.86))
+    elif sid == "tuxedo_cat":
+        # Luminous sage-emerald feline iris gradients!
+        for ex, sc in ((near_ex, 1.0), (far_ex, 0.84)):
+            er = 8.4 * s.eye_scale * sc
+            e_prims.append(Prim(d=ellipse_d(ex, ey, er, er * 1.02), grad=rad_grad(ex, ey - 1.0, er, (0.0, "#86C2B0", 1.0), (0.66, "#4D8A7B", 1.0), (1.0, "#2F5850", 1.0))))
+            e_prims.append(Prim(d=ellipse_d(ex + 0.5, ey, er * 0.48, er * 0.72), fill="#241822"))
+            e_prims.append(Prim(d=ellipse_d(ex - er * 0.26, ey - er * 0.26, er * 0.24, er * 0.21), fill=CREAM_HI, opacity=0.88))
     else:
         for ex, sc in ((near_ex, 1.0), (far_ex, 0.82)):
             er = 7.4 * s.eye_scale * sc
@@ -361,11 +394,18 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         n_prims.append(Prim(d=ellipse_d(cx + 22, ny + 1, 10.5, 13.0), fill="#3E383C"))
         n_prims.append(Prim(d=ellipse_d(cx + 19, ny - 4, 3.4, 2.2), fill="#9A949C", opacity=0.55))
         n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_primary))
+    elif sid == "grizzly_bear":
+        # Broad plush ursid tan muzzle pad + sculpted espresso nose leather!
+        n_prims.append(Prim(d=ellipse_d(cx + 19, ny + 6.5, 20.5, 13.0), grad=lin_grad(cx + 2, ny - 6, cx + 38, ny + 20, "#EBD4B6", s.fur_secondary, "#C8A47E")))
+        n_prims.append(Prim(d=ellipse_d(cx + 27.5, ny - 0.5, 7.6, 5.4), fill=s.nose_color))
+        n_prims.append(Prim(d=ellipse_d(cx + 25.5, ny - 2.2, 2.4, 1.4), fill=CREAM_HI, opacity=0.72))
+        n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_secondary))
     elif sid == "tree_frog":
         n_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "three_quarter_right"), "calm_warm", "three_quarter_right", jaw_col=s.fur_primary))
     else:
         n_prims.append(Prim(d=ellipse_d(cx + 18, ny + 5, 16, 10), fill=s.fur_secondary))
         n_prims.append(Prim(d=ellipse_d(cx + 26, ny, 6.2, 4.6), fill=s.nose_color))
+        n_prims.append(Prim(d=ellipse_d(cx + 24.4, ny - 1.4, 1.9, 1.2), fill=CREAM_HI, opacity=0.72))
         if s.has_whiskers:
             for wy in (ny + 3, ny + 7):
                 n_prims.append(Prim(d=f"{move(cx + 6, wy)} {line(cx - 12, wy - 2)}", stroke=INK_LIGHT, sw=1.2, opacity=0.55))
@@ -397,15 +437,18 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     elif s.default_headwear == "beanie_knit":
         cy_h = s.head_top_y + 15.0
         cr_y = s.head_top_y - 24.0
+        pom_y = 0.25 * cy_h + 0.75 * cr_y - 2.5
         add("headwear", "headwear", [
             Prim(d=f"{move(cx - 34, cy_h)} {cubic(cx - 32, cr_y, cx + 36, cr_y, cx + 38, cy_h)} Z", grad=lin_grad(cx - 34, cr_y, cx + 38, cy_h, "accent_primary:+0.26", "accent_primary", "accent_primary:-0.20")),
             Prim(d=rounded_rect_d(cx - 37, cy_h - 10, 79, 15, 7), fill="accent_secondary"),
-            Prim(d=ellipse_d(cx + 4, cr_y - 5, 8.5, 7.2), fill="accent_secondary"),
+            Prim(d=ellipse_d(cx + 3, pom_y, 8.5, 7.2), grad=rad_grad(cx + 1, pom_y - 2.2, 9.0, (0.0, "accent_secondary:+0.30", 1.0), (1.0, "accent_secondary:-0.16", 1.0))),
         ], z=153)
     elif sid == "capybara":
         add("markings", "head", [
-            Prim(d=ellipse_d(cx + 4, s.head_top_y - 1.0, 11.5, 9.2), grad=rad_grad(cx + 1, s.head_top_y - 4.0, 12.5, (0.0, "#FFE078", 1.0), (1.0, "#D47D27", 1.0))),
-            Prim(d=f"{move(cx + 4, s.head_top_y - 9)} {cubic(cx + 10, s.head_top_y - 15, cx + 17, s.head_top_y - 12, cx + 12, s.head_top_y - 7)} Z", fill="#6C995A"),
+            Prim(d=ellipse_d(cx + 4, s.head_top_y + 6.8, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(cx + 4, s.head_top_y - 1.0, 11.5, 9.2), grad=rad_grad(cx + 1, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(cx + 0.5, s.head_top_y - 4.5, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(cx + 4, s.head_top_y - 9)} {cubic(cx + 10, s.head_top_y - 15, cx + 17, s.head_top_y - 12, cx + 12, s.head_top_y - 7)} Z", fill="#5E8E52"),
         ], z=80)
 
     return parts, slots
@@ -427,11 +470,29 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     add("shadow_ground", "root", [Prim(d=ellipse_d(128.0, 318.5, 36.0, 9.0), grad=rad_grad(128.0, 318.5, 36.0, (0.0, "#352233", 0.22), (1.0, "#352233", 0.0)))], z=5)
 
     # Tail extending cleanly left behind spine!
-    if sid in ("red_fox", "red_panda"):
+    if sid == "cottontail_rabbit":
+        tx_p, ty_p = 96.0, 224.0
+        add("tail", "tail", [
+            Prim(
+                d=f"{move(tx_p - 13, ty_p + 1)} {cubic(tx_p - 18, ty_p - 13, tx_p - 3, ty_p - 19, tx_p + 6, ty_p - 11)} {cubic(tx_p + 15, ty_p - 11, tx_p + 17, ty_p + 5, tx_p + 9, ty_p + 11)} {cubic(tx_p + 4, ty_p + 17, tx_p - 10, ty_p + 14, tx_p - 13, ty_p + 1)} Z",
+                grad=rad_grad(tx_p - 3, ty_p - 4, 17.0, (0.0, "#FFFFFF", 1.0), (0.72, "#F6EFE6", 1.0), (1.0, "#E2D5C8", 1.0)),
+            ),
+        ], z=25)
+    elif sid == "tuxedo_cat":
+        add("tail", "tail", [
+            Prim(d=f"{move(106, 224)} {cubic(76, 226, 62, 198, 76, 166)} {cubic(82, 154, 92, 160, 86, 174)} {cubic(76, 198, 86, 214, 112, 216)} Z", grad=lin_grad(66, 158, 110, 224, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.16")),
+            Prim(d=f"{move(72, 176)} {cubic(75, 162, 81, 154, 88, 158)} {cubic(92, 163, 89, 172, 84, 178)} {quad(78, 173, 72, 176)} Z", fill="#FFFBF2"),
+        ], z=25)
+    elif sid == "grizzly_bear":
+        add("tail", "tail", [
+            Prim(d=ellipse_d(97, 228, 10.5, 10.0), grad=rad_grad(94, 225, 12.0, (0.0, "fur_primary:+0.16", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0))),
+        ], z=25)
+    elif sid in ("red_fox", "red_panda"):
         d_tail = f"{move(108, 224)} {cubic(60, 218, 48, 174, 72, 152)} {cubic(88, 168, 92, 206, 114, 216)} Z"
         tp = [Prim(d=d_tail, grad=lin_grad(52, 152, 110, 224, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18"))]
         if sid == "red_fox":
-            tp.append(Prim(d=f"{move(60, 176)} {cubic(58, 160, 66, 154, 72, 152)} {cubic(84, 160, 86, 174, 80, 184)} Z", fill=s.fur_secondary))
+            tp.append(Prim(d=f"{move(60, 178)} {cubic(57, 160, 65, 152, 72, 150)} {cubic(84, 158, 86, 174, 80, 184)} {quad(74, 176, 68, 182)} {quad(63, 174, 60, 178)} Z", grad=lin_grad(58, 152, 84, 184, "#FFFBF4", s.fur_secondary, "#DFCEB8")))
+            tp.append(Prim(d=f"{move(96, 218)} {cubic(76, 206, 68, 188, 66, 178)} {cubic(78, 192, 86, 208, 108, 216)} Z", fill="#6E2E22", opacity=0.18))
         else:
             for ox, oy in ((-18, -14), (-26, -32), (-29, -50)):
                 tp.append(Prim(d=tilted_ellipse_d(106 + ox, 222 + oy, 11, 4, -22), fill="#F2CAA0"))
@@ -496,28 +557,88 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         f"{cubic(84, s.head_y_upper, 94, ht, 122, ht)} Z"
     )
     hp = [Prim(d=head_d, grad=lin_grad(88, ht, snout_ext, s.chin_y, "fur_primary:+0.24", "fur_primary", "fur_primary:-0.16"))]
-    if sid in ("red_fox", "red_panda"):
+    if sid == "grizzly_bear":
+        hp.append(Prim(d=f"{move(116, ht + 3)} {quad(121, ht - 6.5, 126, ht + 1)} {quad(130, ht - 4.5, 135, ht + 3)} Z", fill="fur_primary:+0.08"))
+        # Broad warm tan projecting ursid muzzle pad in pure side-profile!
+        hp.append(Prim(d=f"{move(134, s.nose_y - 11)} {cubic(152, s.nose_y - 13, 170, s.nose_y - 7, 174, s.nose_y + 2)} {cubic(175, s.nose_y + 15, 166, s.chin_y - 1, 148, s.chin_y - 1)} {cubic(135, s.chin_y - 1, 126, s.chin_y - 8, 134, s.nose_y - 11)} Z", grad=lin_grad(132, s.nose_y - 12, 175, s.chin_y, "#EBD4B6", s.fur_secondary, "#C8A47E")))
+        hp.append(Prim(d=ellipse_d(150, s.chin_y - 3.2, 14.5, 2.8), fill="#4E3024", opacity=0.14))
+        hp.append(Prim(d=ellipse_d(134, s.eye_y + 16.0, 9.2, 5.4), grad=rad_grad(134, s.eye_y + 16.0, 10.0, (0.0, "#D97F6E", 0.36), (1.0, "#E5A092", 0.0))))
+    if sid == "red_fox":
+        # Lush arched fox cheek-ruff sweeping gracefully beneath eye!
+        hp.append(Prim(d=f"{move(118, s.eye_y + 10)} {cubic(132, s.eye_y + 6, 148, s.nose_y - 12, 170, s.nose_y - 4)} {cubic(172, s.nose_y + 14, 164, s.chin_y - 1, 144, s.chin_y - 1)} {cubic(124, s.chin_y - 1, 106, s.chin_y - 8, 118, s.eye_y + 10)} Z", grad=lin_grad(114, s.eye_y + 8, 170, s.chin_y, "#FFFBF4", s.fur_secondary, "#E2D1BA")))
+        hp.append(Prim(d=ellipse_d(142, s.chin_y - 3.0, 18.0, 3.8), fill="#7A3A28", opacity=0.14))
+    elif sid == "tuxedo_cat":
+        # Iconic crisp arched tuxedo white muzzle & soft rounded chin blaze + tapered feline whiskers!
+        hp.append(Prim(d=f"{move(124, s.nose_y - 13)} {cubic(138, s.nose_y - 16, 157, s.nose_y - 10, 167, s.nose_y - 1)} {cubic(169, s.nose_y + 10, 162, s.chin_y - 0.5, 144, s.chin_y - 0.5)} {cubic(128, s.chin_y - 0.5, 117, s.chin_y - 6, 124, s.nose_y - 13)} Z", grad=lin_grad(120, s.nose_y - 14, 168, s.chin_y, "#FFFDF8", s.fur_secondary, "#DED6CC")))
+        hp.append(Prim(d=ellipse_d(144, s.chin_y - 3.5, 15.0, 3.0), fill="#332230", opacity=0.12))
+    elif sid == "cottontail_rabbit":
+        # Plush cream bunny cheek & softly rounded muzzle puff in side-profile!
+        hp.append(Prim(d=f"{move(126, s.nose_y - 10)} {cubic(142, s.nose_y - 13, 159, s.nose_y - 7, 167, s.nose_y + 1)} {cubic(168, s.nose_y + 11, 159, s.chin_y - 1, 144, s.chin_y - 1)} {cubic(131, s.chin_y - 1.5, 121, s.chin_y - 8, 126, s.nose_y - 10)} Z", grad=lin_grad(124, s.nose_y - 12, 168, s.chin_y, "#FFFDF8", s.fur_secondary, "#E5D7CA")))
+        hp.append(Prim(d=ellipse_d(144, s.chin_y - 3.2, 14.0, 2.8), fill="#6D5045", opacity=0.10))
+        hp.append(Prim(d=ellipse_d(132, s.eye_y + 14.0, 8.8, 5.2), grad=rad_grad(132, s.eye_y + 14.0, 9.5, (0.0, "#EA8A7B", 0.42), (1.0, "#F5B8AA", 0.0))))
+    elif sid == "red_panda":
         hp.append(Prim(d=f"{move(124, s.nose_y - 10)} {quad(172, s.nose_y - 2, 148, s.chin_y - 2)} {quad(118, s.chin_y - 2, 124, s.nose_y - 10)} Z", fill=s.fur_secondary))
     elif sid == "barn_owl":
-        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20, 32), fill="#FAF1E4"))
+        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 22.0, 34.0), fill="#9A6A46", opacity=0.45))
+        hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20.0, 32.0), grad=rad_grad(148, s.eye_y + 2, 32, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0))))
     add("head", "head", hp, z=60)
 
-    # Single side-profile eye + nose/beak tip!
+    # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
     ey = s.eye_y
-    add("eyes", "eyes", [
-        Prim(d=ellipse_d(144, ey, 7.2 * s.eye_scale, 7.6 * s.eye_scale), fill="#33202E"),
-        Prim(d=ellipse_d(142, ey - 2, 2.2, 1.9), fill=CREAM_HI),
-        Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
-    ], z=90)
+    if sid == "capybara":
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(142, ey, 7.2, 4.9), fill=INK_LIGHT),
+            Prim(d=f"{move(134, ey - 1.6)} {quad(142, ey - 6.8, 150, ey - 1.6)}", stroke=INK_LIGHT, sw=2.3),
+            Prim(d=ellipse_d(140.2, ey - 1.0, 1.5, 1.3), fill=CREAM_HI, opacity=0.80),
+            Prim(d=ellipse_d(131, ey + 15.0, 9.0, 5.4), grad=rad_grad(131, ey + 15.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))),
+        ], z=90)
+    elif sid == "barn_owl":
+        er = 9.4 * s.eye_scale
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(144, ey, er, er), grad=rad_grad(144, ey - 1.0, er, (0.0, "#F0C872", 1.0), (0.68, "#C3883B", 1.0), (1.0, "#6E4726", 1.0))),
+            Prim(d=ellipse_d(144, ey, er * 0.62, er * 0.64), fill="#2B1B26"),
+            Prim(d=ellipse_d(141.6, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.86),
+        ], z=90)
+    elif sid == "tuxedo_cat":
+        er = 8.4 * s.eye_scale
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(144, ey, er, er * 1.02), grad=rad_grad(144, ey - 1.0, er, (0.0, "#86C2B0", 1.0), (0.66, "#4D8A7B", 1.0), (1.0, "#2F5850", 1.0))),
+            Prim(d=ellipse_d(145, ey, er * 0.44, er * 0.72), fill="#241822"),
+            Prim(d=ellipse_d(141.8, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.88),
+        ], z=90)
+    else:
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(144, ey, 7.2 * s.eye_scale, 7.6 * s.eye_scale), fill="#33202E"),
+            Prim(d=ellipse_d(142, ey - 2, 2.2, 1.9), fill=CREAM_HI),
+            Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
+        ], z=90)
     if s.is_bird:
         add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
-    else:
-        nx = 174 if sid == "capybara" else 166
-        jcol = "#8E6240" if sid == "capybara" else s.fur_secondary
+    elif sid == "capybara":
+        # Iconic broad square-ended Capybara snout box in true side-profile!
+        ny_c = s.nose_y
         add("nose_muzzle", "nose_muzzle", [
-            Prim(d=ellipse_d(nx, s.nose_y, 5.5, 4.5), fill=s.nose_color),
-            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=jcol),
+            Prim(d=rounded_rect_d(144, ny_c - 14, 34, 35, 13), grad=lin_grad(144, ny_c - 14, 178, ny_c + 21, "#9E714B", "#865A38", "#6B4429")),
+            Prim(d=tilted_ellipse_d(169, ny_c - 3.5, 3.2, 2.1, -18), fill=INK_LIGHT),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col="#865A38"),
         ], z=110)
+    elif sid == "grizzly_bear":
+        ny_b = s.nose_y
+        add("nose_muzzle", "nose_muzzle", [
+            Prim(d=ellipse_d(171.5, ny_b - 1.0, 7.6, 5.6), fill=s.nose_color),
+            Prim(d=ellipse_d(169.5, ny_b - 2.6, 2.4, 1.4), fill=CREAM_HI, opacity=0.72),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_secondary),
+        ], z=110)
+    else:
+        np_prims = [
+            Prim(d=ellipse_d(166, s.nose_y, 5.5, 4.5), fill=s.nose_color),
+            Prim(d=ellipse_d(164.5, s.nose_y - 1.3, 1.8, 1.1), fill=CREAM_HI, opacity=0.72),
+        ]
+        if s.has_whiskers:
+            for wy, dy in ((s.nose_y + 4.0, -1.6), (s.nose_y + 8.5, 1.4)):
+                np_prims.append(Prim(d=f"{move(152, wy - 0.8)} {quad(138, wy + dy * 0.4 - 0.5, 124, wy + dy)} {quad(138, wy + dy * 0.4 + 0.7, 152, wy + 0.8)} Z", fill=INK_LIGHT, opacity=0.42))
+        np_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_secondary))
+        add("nose_muzzle", "nose_muzzle", np_prims, z=110)
 
     if s.default_glasses:
         add("glasses", "glasses", [
@@ -531,15 +652,20 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(92, by + 2)} {cubic(88, by - 22, 134, by - 26, 158, by - 4)} Z", fill="accent_primary"),
         ], z=153)
     elif s.default_headwear == "beanie_knit":
+        cy_h = s.head_top_y + 14.0
+        cr_y = s.head_top_y - 24.0
+        pom_y = 0.25 * cy_h + 0.75 * cr_y - 2.5
         add("headwear", "headwear", [
-            Prim(d=f"{move(92, s.head_top_y + 14)} {cubic(94, s.head_top_y - 24, 156, s.head_top_y - 24, 158, s.head_top_y + 14)} Z", fill="accent_primary"),
-            Prim(d=rounded_rect_d(88, s.head_top_y + 4, 74, 15, 7), fill="accent_secondary"),
-            Prim(d=ellipse_d(125, s.head_top_y - 26, 8, 7), fill="accent_secondary"),
+            Prim(d=f"{move(92, cy_h)} {cubic(94, cr_y, 156, cr_y, 158, cy_h)} Z", fill="accent_primary"),
+            Prim(d=rounded_rect_d(88, cy_h - 10, 74, 15, 7), fill="accent_secondary"),
+            Prim(d=ellipse_d(125, pom_y, 8.2, 7.2), grad=rad_grad(122.5, pom_y - 2.0, 8.8, (0.0, "accent_secondary:+0.30", 1.0), (1.0, "accent_secondary:-0.16", 1.0))),
         ], z=153)
     elif sid == "capybara":
         add("markings", "head", [
-            Prim(d=ellipse_d(128, s.head_top_y - 1, 11.5, 9), fill="#F5B44A"),
-            Prim(d=f"{move(128, s.head_top_y - 9)} {quad(138, s.head_top_y - 14, 136, s.head_top_y - 7)} Z", fill="#6C995A"),
+            Prim(d=ellipse_d(128, s.head_top_y + 6.6, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(128, s.head_top_y - 1, 11.5, 9), grad=rad_grad(124, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(124.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(128, s.head_top_y - 9)} {quad(138, s.head_top_y - 14, 136, s.head_top_y - 7)} Z", fill="#5E8E52"),
         ], z=80)
     return parts, slots
 
@@ -614,12 +740,29 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             by = s.ear_base_y
             w, h = s.ear_w, s.ear_h
             if s.ear_style == "fox_tall":
+                # True pointed cubic-Bezier rear ears peaking high above beret/beanie!
+                tip_x = bx + side * 9.0
+                tip_y = by - h - 10.0
                 ep = [
-                    Prim(d=f"{move(bx - w * 0.5, by + 6)} {quad(bx + side * 4, by - h, bx + w * 0.5, by + 6)} Z", fill="fur_primary:-0.10"),
-                    Prim(d=f"{move(bx - w * 0.24, by - h * 0.52)} {quad(bx + side * 4, by - h, bx + w * 0.28, by - h * 0.48)} Z", fill="#3D2630"),
+                    Prim(d=f"{move(bx - w * 0.52, by + 10)} {cubic(bx - w * 0.56, by - h * 0.55, tip_x - side * 4, tip_y + 4, tip_x, tip_y)} {cubic(tip_x + side * 6, tip_y + 8, bx + w * 0.62, by - h * 0.42, bx + w * 0.52, by + 10)} Z", fill="fur_primary:-0.10"),
+                    Prim(d=f"{move(tip_x - w * 0.22, tip_y + 18)} {cubic(tip_x - w * 0.14, tip_y + 8, tip_x - w * 0.04, tip_y + 2, tip_x, tip_y)} {cubic(tip_x + w * 0.06, tip_y + 2, tip_x + w * 0.16, tip_y + 8, tip_x + w * 0.22, tip_y + 18)} {quad(tip_x, tip_y + 15, tip_x - w * 0.22, tip_y + 18)} Z", fill="#3D2630"),
                 ]
             elif s.ear_style == "owl_tufts":
-                ep = [Prim(d=f"{move(bx - w * 0.45, by + 10)} {quad(bx + side * w * 0.65, by - h - 7, bx + w * 0.58, by + 10)} Z", fill="fur_primary:-0.10")]
+                # Symmetric feathered sweeping rear owl ear-tufts (mirror-safe for side = -1 & +1!)
+                tip_x = bx + side * w * 0.68
+                tip_y = by - h - 10.0
+                ep = [Prim(d=f"{move(bx - side * w * 0.36, by + 12)} {cubic(bx - side * w * 0.14, by - h * 0.50, tip_x - side * 4, tip_y + 4, tip_x, tip_y)} {cubic(tip_x - side * 1, tip_y + 12, bx + side * w * 0.44, by - h * 0.20, bx + side * w * 0.48, by + 12)} Z", fill="fur_primary:-0.12")]
+            elif s.ear_style == "cat_pointed":
+                # Symmetric tall pointed rear cat ears (mirror-safe for side = -1 & +1!)
+                tip_x = bx + side * 6.0
+                tip_y = by - h - 8.0
+                ep = [Prim(d=f"{move(bx - side * w * 0.48, by + 10)} {cubic(bx - side * w * 0.42, by - h * 0.50, tip_x - side * 4, tip_y + 4, tip_x, tip_y)} {cubic(tip_x + side * 5, tip_y + 8, bx + side * w * 0.58, by - h * 0.42, bx + side * w * 0.52, by + 10)} Z", fill="fur_primary:-0.10")]
+            elif s.ear_style == "rabbit_tall":
+                # Symmetric tall rounded rear bunny ears (mirror-safe for side = -1 & +1!)
+                ep = [Prim(d=tilted_ellipse_d(bx + side * 3.0, by - h * 0.46, w * 0.50, h * 0.54, side * 11), grad=lin_grad(bx - w, by - h, bx + w, by + 6, "fur_primary:+0.10", "fur_primary:-0.12"))]
+            elif s.ear_style == "bear_round":
+                # Symmetric plush round rear bear ears with sunlit upper rim!
+                ep = [Prim(d=ellipse_d(bx, by - h * 0.30, w * 0.62, h * 0.62), grad=lin_grad(bx - w, by - h, bx + w, by + 4, "fur_primary:+0.14", "fur_primary:-0.14"))]
             else:
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.28, w * 0.56, h * 0.56), fill="fur_primary:-0.12")]
             add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=59)
@@ -630,27 +773,66 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         Prim(d=ellipse_d(cx, (ht + s.chin_y) * 0.5, rx * 0.94, (s.chin_y - ht) * 0.50), grad=lin_grad(cx - rx, ht, cx + rx, s.chin_y, "fur_primary:+0.10", "fur_primary:-0.14")),
     ]
     if sid == "barn_owl":
-        for row_y, xs in ((104, (-16, 0, 16)), (120, (-22, -7, 7, 22)), (134, (-14, 0, 14))):
+        for row_y, xs in ((96, (-14, 0, 14)), (110, (-22, -7, 7, 22)), (124, (-18, -5, 5, 18)), (138, (-12, 0, 12))):
             for ox in xs:
-                bh_prims.append(Prim(d=ellipse_d(cx + ox, row_y, 5.5, 3.2), fill="#7A624B", opacity=0.35))
+                bh_prims.append(Prim(d=ellipse_d(cx + ox, row_y, 5.2, 3.0), fill="#7A5A42", opacity=0.38))
+    elif sid == "cottontail_rabbit":
+        # Soft nape ambient occlusion under rear pear-shaped skull (zero knob bumps!)
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, rx * 0.62, 5.2), fill="#6D5045", opacity=0.14))
+        bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, rx * 0.44, 10.0), fill="fur_primary:+0.14", opacity=0.28))
+    elif sid == "grizzly_bear":
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, rx * 0.64, 5.5), fill="#3E241A", opacity=0.16))
+        bh_prims.append(Prim(d=ellipse_d(cx - 9, s.head_top_y + 19, rx * 0.46, 11.0), fill="fur_primary:+0.18", opacity=0.26))
     add("head", "head", bh_prims, z=60)
 
     if s.default_headwear == "beret_guava":
         add("headwear", "headwear", [Prim(d=ellipse_d(cx, s.head_top_y + 2, 34, 20), fill="accent_primary:-0.08")], z=153)
     elif s.default_headwear == "beanie_knit":
+        cy_h = s.head_top_y + 18.0
+        cr_y = s.head_top_y - 24.0
+        pom_y = 0.25 * cy_h + 0.75 * cr_y - 2.5
         add("headwear", "headwear", [
-            Prim(d=f"{move(cx - 38, s.head_top_y + 18)} {cubic(cx - 36, s.head_top_y - 24, cx + 36, s.head_top_y - 24, cx + 38, s.head_top_y + 18)} Z", fill="accent_primary:-0.06"),
-            Prim(d=rounded_rect_d(cx - 41, s.head_top_y + 6, 82, 16, 8), fill="accent_secondary:-0.06"),
-            Prim(d=ellipse_d(cx, s.head_top_y - 25, 8.8, 7.6), fill="accent_secondary"),
+            Prim(d=f"{move(cx - 38, cy_h)} {cubic(cx - 36, cr_y, cx + 36, cr_y, cx + 38, cy_h)} Z", fill="accent_primary:-0.06"),
+            Prim(d=rounded_rect_d(cx - 41, cy_h - 12, 82, 16, 8), fill="accent_secondary:-0.06"),
+            Prim(d=ellipse_d(cx, pom_y, 8.8, 7.6), grad=rad_grad(cx - 2.5, pom_y - 2.2, 9.2, (0.0, "accent_secondary:+0.28", 1.0), (1.0, "accent_secondary:-0.16", 1.0))),
         ], z=153)
     elif sid == "capybara":
-        add("markings", "head", [Prim(d=ellipse_d(cx, s.head_top_y - 1, 11.5, 9), fill="#E8A23B")], z=80)
+        add("markings", "head", [
+            Prim(d=ellipse_d(cx, s.head_top_y + 6.6, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(cx, s.head_top_y - 1, 11.5, 9), grad=rad_grad(cx - 3, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(cx - 3.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(cx, s.head_top_y - 9)} {cubic(cx + 6, s.head_top_y - 15, cx + 13, s.head_top_y - 12, cx + 9, s.head_top_y - 7)} Z", fill="#5E8E52"),
+        ], z=80)
 
     # HERO FOREGROUND TAIL emerging cleanly from lower back (ON TOP of hoodie/trench!)
     if sid == "red_fox":
+        # Dynamic diagonal S-curved bushy rear fox tail with scalloped cream tip!
         add("tail", "tail", [
-            Prim(d=f"{move(cx - 10, s.hip_y - 4)} {cubic(cx - 42, s.hip_y - 26, cx - 32, s.hip_y - 68, cx - 4, s.hip_y - 72)} {cubic(cx + 22, s.hip_y - 60, cx + 22, s.hip_y - 20, cx + 8, s.hip_y - 4)} Z", grad=lin_grad(cx - 30, s.hip_y - 72, cx + 18, s.hip_y, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18")),
-            Prim(d=f"{move(cx - 24, s.hip_y - 48)} {cubic(cx - 22, s.hip_y - 64, cx - 12, s.hip_y - 70, cx - 4, s.hip_y - 72)} {cubic(cx + 12, s.hip_y - 64, cx + 12, s.hip_y - 50, cx + 4, s.hip_y - 44)} Z", fill=s.fur_secondary),
+            Prim(d=f"{move(cx - 2, s.hip_y - 2)} {cubic(cx + 26, s.hip_y - 4, cx + 52, s.hip_y - 28, cx + 44, s.hip_y - 68)} {cubic(cx + 38, s.hip_y - 76, cx + 24, s.hip_y - 62, cx + 12, s.hip_y - 36)} {quad(cx + 2, s.hip_y - 16, cx - 2, s.hip_y - 2)} Z", grad=lin_grad(cx, s.hip_y - 72, cx + 46, s.hip_y, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.20")),
+            Prim(d=f"{move(cx + 22, s.hip_y - 50)} {cubic(cx + 28, s.hip_y - 66, cx + 38, s.hip_y - 74, cx + 44, s.hip_y - 68)} {cubic(cx + 50, s.hip_y - 56, cx + 46, s.hip_y - 44, cx + 38, s.hip_y - 40)} {quad(cx + 30, s.hip_y - 48, cx + 22, s.hip_y - 50)} Z", grad=lin_grad(cx + 24, s.hip_y - 72, cx + 46, s.hip_y - 40, "#FFFBF4", s.fur_secondary, "#DFCEB8")),
+        ], z=64)
+    elif sid == "tuxedo_cat":
+        # Graceful rear white-tipped S-curve tuxedo cat tail!
+        add("tail", "tail", [
+            Prim(d=f"{move(cx - 2, s.hip_y - 2)} {cubic(cx + 26, s.hip_y + 2, cx + 42, s.hip_y - 24, cx + 30, s.hip_y - 58)} {cubic(cx + 24, s.hip_y - 70, cx + 14, s.hip_y - 62, cx + 20, s.hip_y - 48)} {cubic(cx + 28, s.hip_y - 24, cx + 16, s.hip_y - 8, cx - 2, s.hip_y - 8)} Z", grad=lin_grad(cx, s.hip_y - 66, cx + 40, s.hip_y, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.16")),
+            Prim(d=f"{move(cx + 33.5, s.hip_y - 47)} {cubic(cx + 32, s.hip_y - 60, cx + 26, s.hip_y - 67, cx + 20, s.hip_y - 64)} {cubic(cx + 16.5, s.hip_y - 58, cx + 19, s.hip_y - 49, cx + 24, s.hip_y - 43.5)} {cubic(cx + 27.5, s.hip_y - 46, cx + 30.5, s.hip_y - 48, cx + 33.5, s.hip_y - 47)} Z", grad=lin_grad(cx + 17, s.hip_y - 65, cx + 34, s.hip_y - 43, "#FFFDF8", "#FFF7EC", "#E8E0D5")),
+        ], z=64)
+    elif sid == "cottontail_rabbit":
+        # HERO foreground plush scalloped cotton-puff tail on lower back!
+        ty_b = s.hip_y + 4.0
+        add("tail", "tail", [
+            Prim(
+                d=f"{move(cx - 14, ty_b + 1)} {cubic(cx - 19, ty_b - 13, cx - 4, ty_b - 20, cx + 4, ty_b - 12)} {cubic(cx + 15, ty_b - 14, cx + 19, ty_b + 2, cx + 11, ty_b + 11)} {cubic(cx + 4, ty_b + 18, cx - 11, ty_b + 16, cx - 14, ty_b + 1)} Z",
+                grad=rad_grad(cx - 4, ty_b - 4, 19.0, (0.0, "#FFFFFF", 1.0), (0.72, "#F6EFE6", 1.0), (1.0, "#DFD1C3", 1.0)),
+            ),
+            Prim(d=ellipse_d(cx, ty_b + 13.0, 12.0, 3.0), fill="#3E2735", opacity=0.14),
+        ], z=64)
+    elif sid == "grizzly_bear":
+        # HERO foreground plush rounded bear nub tail!
+        ty_b = s.hip_y + 4.0
+        add("tail", "tail", [
+            Prim(d=ellipse_d(cx, ty_b, 12.0, 11.5), grad=rad_grad(cx - 3.5, ty_b - 3.5, 13.5, (0.0, "fur_primary:+0.18", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0))),
+            Prim(d=ellipse_d(cx, ty_b + 10.5, 9.5, 2.8), fill="#2E1B16", opacity=0.18),
         ], z=64)
     elif sid == "red_panda":
         tp = [Prim(d=f"{move(cx - 10, s.hip_y - 4)} {cubic(cx - 38, s.hip_y - 20, cx - 28, s.hip_y - 62, cx - 4, s.hip_y - 66)} {cubic(cx + 18, s.hip_y - 56, cx + 18, s.hip_y - 20, cx + 8, s.hip_y - 4)} Z", fill="fur_primary")]
