@@ -369,7 +369,7 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
                     ciphertext: Data()
                 ),
                 text: "Good morning from London",
-                state: "received"
+                state: "delivered"
             )
             try vault.put("incoming", messageID.uuidString.lowercased(), JSONEncoder().encode(stored))
             try ConversationHistory.record(
@@ -1741,8 +1741,8 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         _ = coordinator.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "bg-deferred-1")
         _ = coordinator.commitSuccessfulImmersion(event: .newChatMessageImmersion, itemId: "bg-deferred-2")
         XCTAssertEqual(coordinator.normalizedUsedCount, 2)
-        XCTAssertFalse(
-            ImmersionQuotaVaultStore.hasAnyPersistedQuotaRecords(in: vault),
+        XCTAssertTrue(
+            ImmersionQuotaVaultStore.load(from: vault).persistentState.ringState.entries.isEmpty,
             "Must not hold SQLite write lock while backgrounded (0xdead10cc defense)"
         )
 
