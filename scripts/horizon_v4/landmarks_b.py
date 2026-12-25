@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .builder import BuildingCanvas, GROUND_Y, lin_grad, rad_grad
@@ -130,22 +131,80 @@ def _mount_fuji_pagoda() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _sagrada_tower(b: BuildingCanvas, cx: float, base_y: float, h: float, w: float, col: str, mosaic_col: str, lit_a: float = 0.72) -> None:
+    """Organic parabolic Gaudí bell tower with vertical flutes, acoustic slits & trencadis mosaic crown."""
+    top_y = base_y - h
+    b.path(
+        f"M{cx - w * 0.50:.1f},{base_y:.1f}Q{cx - w * 0.44:.1f},{top_y + h * 0.34:.1f},{cx - w * 0.22:.1f},{top_y + 10.0:.1f}"
+        f"Q{cx:.1f},{top_y:.1f},{cx + w * 0.22:.1f},{top_y + 10.0:.1f}"
+        f"Q{cx + w * 0.44:.1f},{top_y + h * 0.34:.1f},{cx + w * 0.50:.1f},{base_y:.1f}Z",
+        grad=lin_grad(cx - w * 0.5, top_y, cx + w * 0.5, base_y, col, "#9C704E"),
+    )
+    # Subtle vertical stone ribs flanking acoustic louver openings
+    for rx in (-w * 0.26, w * 0.26):
+        b.rect(cx + rx - 0.5, top_y + 16, 1.0, h - 18, "#6E4A36", a=0.42)
+    # Rhythmic stacked acoustic louver slits with warm golden interior glow at Blue Hour
+    y = top_y + 18.0
+    while y < base_y - 10.0:
+        b.rect(cx - 1.6, y, 3.2, 5.4, "#4A3228", rx=0.6)
+        b.rect(cx - 1.0, y + 0.6, 2.0, 4.2, "#FFD888", a=lit_a, is_lit=True)
+        y += 8.6
+    # Vibrant Venetian-mosaic trencadis mitre finial & star crown
+    b.glow_halo(cx, top_y - 2.0, 10.5, "#FFE8A0", "#E88E38", 0.46)
+    b.ellipse(cx, top_y + 4.0, w * 0.28, 3.0, "#EFE6D8")
+    b.poly([(cx - w * 0.22, top_y + 2.8), (cx, top_y - 8.2), (cx + w * 0.22, top_y + 2.8)], mosaic_col)
+    b.ellipse(cx, top_y - 9.0, 2.8, 2.8, "#F2C85B")
+    b.rect(cx - 0.6, top_y - 14.5, 1.2, 6.0, "#F4D47A")
+    b.rect(cx - 2.6, top_y - 12.2, 5.2, 1.2, "#F4D47A")
+
+
 def _sagrada_spires() -> dict[str, Any]:
     b = BuildingCanvas("sagrada_spires", "Sandstone Spires", "landmark", ["urban"], "ES", "library")
-    b.two_plane_wall(50, 96, 78, 26, GROUND_Y - 96, "#D8AA7E", texture="stone", seed=22)
-    # Four sculpted organic Catalan bell towers
-    towers = [(60, 114, 16, "#E2B688"), (82, 134, 18, "#D4A274"), (108, 138, 18, "#CE9A6E"), (130, 116, 16, "#BA8862")]
-    for tx, th, tw, col in towers:
-        top_y = GROUND_Y - th
-        b.path(f"M{tx - tw * 0.5},{GROUND_Y - 68}Q{tx - tw * 0.42},{top_y + 18},{tx},{top_y}Q{tx + tw * 0.42},{top_y + 18},{tx + tw * 0.5},{GROUND_Y - 68}Z", col)
-        b.ellipse(tx, top_y - 3, 4.5, 4.5, "#E4B852")
-        b.ellipse(tx, top_y - 3, 6.0, 6.0, "#FFEEA8", a=0.58, is_lit=True)
-        for vy in (top_y + 24, top_y + 40):
-            b.rect(tx - 1.5, vy, 3, 9, "#5C4034")
-    # Glowing stained rose window
-    b.ellipse(98, 128, 11, 11, "#E89852", is_lit=True)
-    b.ellipse(98, 128, 6, 6, "#FFF2B8", is_lit=True)
-    b.arch(86, 146, 24, 26, "#5C4034")
+    # Rear sculpted emerald cypress pinnacle (Tree of Life) centered behind Nativity facade
+    b.rect(94.5, 86, 5.0, 24, "#D6AA7E")
+    b.path("M97.0,56.0Q87.5,72.0,91.0,90.0L103.0,90.0Q106.5,72.0,97.0,56.0Z", "#2E6A52")
+    b.path("M97.0,59.0Q91.0,73.0,93.2,88.0L97.4,88.0Q97.6,73.0,97.0,59.0Z", "#4D9470", a=0.72)
+    b.ellipse(97.0, 54.0, 2.4, 2.4, "#F2C85B")
+    # Four iconic organic Catalan parabolic bell towers with mosaic trencadis crowns
+    _sagrada_tower(b, 58, 114, 72, 15.0, "#E8BA8C", "#C84B3E", 0.68)
+    _sagrada_tower(b, 80, 114, 90, 17.0, "#DFAD7E", "#2C6B8A", 0.76)
+    _sagrada_tower(b, 114, 114, 92, 17.0, "#D49E72", "#3A7E64", 0.76)
+    _sagrada_tower(b, 136, 114, 70, 15.0, "#C48E66", "#D98A32", 0.64)
+    # Main Nativity honey-ochre limestone facade & shaded right return wall
+    b.two_plane_wall(46, 102, 92, 24, GROUND_Y - 102, "#D8A87A", texture="stone", plinth=False, seed=22)
+    # Sculpted Catalan stepped cresting & side turret finials breaking up flat roof line!
+    for cx, cw, ch, col in ((49, 10, 8, "#E2B68A"), (65, 12, 7, "#D9AA7E"), (80, 14, 9, "#E4B88C"), (97, 14, 11, "#E8BC90"), (114, 14, 9, "#CFA074"), (130, 10, 7, "#C6946A")):
+        b.poly([(cx - cw * 0.5, 102.6), (cx, 102.6 - ch), (cx + cw * 0.5, 102.6)], col)
+    b.rect(45, 164, 118, 8.0, "#9E7858")
+    b.rect(45, 163.0, 118, 1.8, "#E8C8A2", a=0.65)
+    # Flanking sculpted tall narrow Gothic lancet slits on upper sandstone shoulders
+    for lx in (58, 123):
+        b.arch(lx, 109, 6.2, 16.0, "#50352A")
+        b.arch(lx + 1.0, 110.2, 4.2, 13.8, "#FFCF78", a=0.72, is_lit=True)
+    # Three steep pointed Gothic-Modernist portal gables (Charity, Hope, Faith)
+    for gx, gw, gh, col in ((64, 22, 26, "#E2B486"), (92, 34, 38, "#ECD0A4"), (120, 22, 26, "#D4A074")):
+        b.poly([(gx - gw * 0.5, 146), (gx, 146 - gh), (gx + gw * 0.5, 146)], col)
+        b.poly([(gx - gw * 0.5 + 3.0, 146), (gx, 146 - gh + 5.5), (gx + gw * 0.5 - 3.0, 146)], "#7D543C", a=0.38)
+        b.rect(gx - 0.8, 146 - gh - 4.0, 1.6, 5.0, "#E6BE64")
+    # Deep recessed arched central & flanking portal doorways
+    for dx, dw, dh in ((57, 14, 26), (80, 24, 34), (113, 14, 26)):
+        b.arch(dx, GROUND_Y - dh, dw, dh, "#4A3026")
+        b.arch(dx + 2.0, GROUND_Y - dh + 3.0, dw - 4.0, dh - 3.0, "#FFD888", a=0.42 if dw < 20 else 0.60, is_lit=True)
+    # Jewel-toned radial stained-glass rose window glowing brilliantly at Blue Hour
+    b.ellipse(92, 124, 10.6, 10.6, "#5C3C2E")
+    b.glow_halo(92, 124, 20.0, "#FFD888", "#E87A3E", 0.52)
+    b.ellipse(92, 124, 8.8, 8.8, grad=rad_grad(92, 124, 9.0, "#FFF6C4", "#E8683C", 0.96, 0.84), is_lit=True)
+    b.ellipse(92, 124, 8.6, 8.6, "#D8824A", a=0.72)
+    b.ellipse(92, 124, 4.6, 4.6, "#4A9E96", a=0.80)
+    b.ellipse(92, 124, 4.6, 4.6, "#FFF2B8", a=0.72, is_lit=True)
+    # Crisp dark stone rose tracery spokes redrawn on BOTH day & Blue Hour
+    for is_l in (False, True):
+        for ang_d in (0, 45, 90, 135):
+            dx_s, dy_s = math.cos(math.radians(ang_d)) * 8.4, math.sin(math.radians(ang_d)) * 8.4
+            b.beam(92 - dx_s, 124 - dy_s, 92 + dx_s, 124 + dy_s, 0.9, "#4B3026", a=0.88, is_lit=is_l)
+    # Narrow Gothic lancet side return wall window for 3D depth
+    b.arch(144, 122, 9.0, 24.0, "#46302A")
+    b.arch(145.4, 123.6, 6.2, 20.8, "#F2B658", a=0.72, is_lit=True)
     return b.to_dict()
 
 
