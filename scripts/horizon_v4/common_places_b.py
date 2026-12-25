@@ -381,23 +381,103 @@ def _rooftop_observatory() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _flower_bucket(b: BuildingCanvas, cx: float, base_y: float, bucket_col: str, bloom_col: str, seed: int = 1) -> None:
+    """Galvanized zinc / terracotta bucket overflowing with scalloped leaves & clustered blooms."""
+    b.poly([(cx - 5.2, base_y), (cx + 5.2, base_y), (cx + 6.6, base_y - 13.5), (cx - 6.6, base_y - 13.5)],
+           grad=lin_grad(cx - 6.6, base_y - 13.5, cx + 6.6, base_y, lit(bucket_col, 0.16), shade(bucket_col, 0.28)))
+    b.rect(cx - 7.0, base_y - 14.5, 14.0, 2.2, lit(bucket_col, 0.18), rx=0.6)
+    b.rect(cx - 5.6, base_y - 7.5, 11.2, 1.0, shade(bucket_col, 0.36), a=0.55)
+    # Stems & scalloped leafy collar
+    b.path(scallop_path(cx, base_y - 16.5, 16, 8, lobes=4, seed=seed, flat_bottom=True), "#3E6644")
+    b.path(scallop_path(cx - 1.0, base_y - 17.6, 13, 6.5, lobes=3, seed=seed + 2, flat_bottom=True), "#629058")
+    # Clustered multi-blossom bouquet (zero plain colored egg!)
+    for ox, oy, r in ((-3.8, -18.8, 3.0), (0.2, -21.2, 3.4), (3.8, -18.4, 2.9), (-1.4, -17.2, 2.4), (2.2, -16.8, 2.2)):
+        b.ellipse(cx + ox, base_y + oy, r, r * 0.90, bloom_col)
+        b.ellipse(cx + ox - 0.7, base_y + oy - 0.8, r * 0.38, r * 0.34, lit(bloom_col, 0.36), a=0.78)
+
+
+def _florist_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.27, y + 2.2, 4.4, "#2F4236", is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.73, y + 2.2, 4.4, "#2F4236", is_lit=is_lit)
+    sy = y + h * 0.80
+    b.rect(x + 2.0, sy, w - 4.0, 2.0, "#5C3E2C", is_lit=is_lit)
+    pots = ((0.27, "#C26A52", "#F2A0B2"), (0.73, "#6E90A4", "#F4CA58"))
+    for fx, pc, bc in pots:
+        px = x + w * fx
+        pcol = shade(pc, 0.38) if is_lit else pc
+        bcol = shade(bc, 0.34) if is_lit else bc
+        b.poly([(px - 4.0, sy), (px + 4.0, sy), (px + 4.8, sy - 7.6), (px - 4.8, sy - 7.6)], pcol, is_lit=is_lit)
+        b.path(scallop_path(px, sy - 9.8, 13, 8, lobes=3, seed=int(px), flat_bottom=True), "#2C4834" if is_lit else "#4E7E52", is_lit=is_lit)
+        b.ellipse(px - 2.0, sy - 11.8, 2.4, 2.2, bcol, is_lit=is_lit)
+        b.ellipse(px + 2.0, sy - 11.4, 2.2, 2.0, bcol, is_lit=is_lit)
+        b.ellipse(px, sy - 13.4, 2.0, 1.9, bcol, is_lit=is_lit)
+
+
 def _flower_florist() -> dict[str, Any]:
     b = BuildingCanvas("flower_florist", "Florist", "common", ["suburban", "rural"], "global", "market_bazaar")
-    b.poly([(36, 72), (82, 44), (128, 72)], lit("#88A690"))
-    b.poly([(82, 44), (154, 44), (168, 72), (128, 72)], shade("#5D7C66"))
-    b.two_plane_wall(40, 72, 90, 34, GROUND_Y - 72, "#F6E2DA", texture="plaster", seed=31)
-    b.eaves_shadow(40, 72, 124, 8)
-    b.cutout_window(48, 118, 38, 32, flowerbox=True)
-    b.arch(96, 122, 22, 50, "#6E8E76")
-    b.striped_awning(34, 132, 92, 110, "#7C9E84", "#FFF8F0", stripes=6)
-    # Cascading hydrangea & sunflower buckets
-    buckets = [(32, "#7C9ECC"), (46, "#E6A8C2"), (134, "#F2C448"), (148, "#C688C4")]
-    for bx, bc in buckets:
-        b.poly([(bx - 5, GROUND_Y), (bx + 5, GROUND_Y), (bx + 6.5, 156), (bx - 6.5, 156)], "#B67C5E")
-        b.ellipse(bx, 152, 7.5, 6.2, bc)
-        b.ellipse(bx - 2, 150, 2.8, 2.4, "#FFF8EC", a=0.55)
-    b.brass_sconce(122, 120, 3.6)
-    b.foliage(164, 158, 12, 11, blossom="#F4B2C2")
+    b.roof_chimney(132, 30, 11.0, 26.0, "#B87A6A", with_steam=False)
+    # Steep sage-slate mansard roof with shingle courses & ridge molding
+    b.poly([(32, 72), (48, 42), (128, 42), (126, 72)], grad=lin_grad(32, 42, 126, 72, "#7C9B86", "#567460"))
+    b.tile_roof_courses(48, 128, 42, 32, 126, 72, "#65846E", rows=3)
+    b.poly([(126, 72), (128, 42), (156, 42), (170, 72)], grad=lin_grad(126, 42, 170, 72, "#4E6A58", "#364C3E"))
+    b.tile_roof_courses(128, 156, 42, 126, 170, 72, "#425A4A", rows=3)
+    b.rect(47, 40.5, 110, 3.0, "#46624E", rx=0.8)
+    # Cute pitched attic dormer glowing softly with miniature flowerbox
+    b.poly([(69, 48), (82, 36), (82, 48)], "#688672")
+    b.poly([(82, 36), (95, 48), (82, 48)], "#486252")
+    b.rect(72, 48, 20, 20, "#F5E2DA")
+    b.cutout_window(75, 52, 14, 13, day_tint="#445A68", frame_col="#384E40",
+                    sill_col="#E4D6CC", flowerbox=True,
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.2, "#324438", il))
+    # Blush-cream stucco facade with shaded rose-taupe return wall
+    b.two_plane_wall(36, 72, 92, 38, GROUND_Y - 72, "#F6E2DA", texture="plaster", seed=31)
+    b.cornice_dentils(33, 68, 138, 6.4, "#5E8068", "#A4C2AA", "#2E2026", step=6.5, side_split_x=128)
+    # Deep eucalyptus-sage vintage fascia signboard with blossom centerpiece
+    b.rect(41, 77, 82, 13.0, "#385644", rx=1.4)
+    b.rect(43, 78.6, 78, 9.8, "#2C4637", rx=0.9)
+    b.rect(43, 78.6, 78, 1.0, "#E8C06A", a=0.85)
+    for px, py in ((82, 81.2), (84.2, 82.8), (83.4, 85.4), (80.6, 85.4), (79.8, 82.8)):
+        b.ellipse(px, py, 1.8, 1.8, "#F29EB2")
+    b.ellipse(82, 83.5, 1.5, 1.5, "#F8DE7C")
+    for gx, gw in ((49, 10), (61, 11), (92, 11), (105, 9)):
+        b.rect(gx, 82.2, gw, 2.2, "#F6E6D4", rx=0.6, a=0.88)
+        b.rect(gx, 82.2, gw, 2.2, "#FFF2C0", rx=0.6, a=0.92, is_lit=True)
+    # Wrought-iron hanging botanical wreath sign on LEFT wall
+    b.rect(17.5, 86, 18.5, 1.8, "#2E3E34")
+    b.beam(28.5, 87.0, 35.8, 93.5, 1.3, "#2E3E34")
+    b.rect(21.9, 87.4, 1.2, 3.0, "#2E3E34")
+    b.ellipse(22.5, 96.5, 6.8, 6.8, "#46704C")
+    b.ellipse(22.5, 96.5, 3.4, 3.4, "#F6E2DA")
+    for bx, by, bc in ((18.5, 92.5, "#F29CB0"), (26.5, 93.0, "#F6CA58"), (22.5, 101.8, "#E8829E")):
+        b.ellipse(bx, by, 2.0, 1.9, bc)
+    # Hero florist display window filled with potted bouquets & Edison pendants
+    b.cutout_window(44, 114, 44, 42, arched=True, day_tint="#445C68",
+                    lintel_col="#6E8E76", sill_col="#EAE0D6", frame_col="#324A3C",
+                    interior=_florist_window_interior)
+    b.rect(43, 159, 46, 10, "#5C7E66", rx=0.8)
+    # Recessed sage-green arched glass door with glowing transom & brass sconce
+    b.panel_door(95, 120, 22, 52, "#5E8268", arched=True, transom=True, step_col="#E4D8CE")
+    b.brass_sconce(91.5, 120, 3.0)
+    # Scalloped sage-green & warm-cream striped awning casting shadow over window & door
+    b.striped_awning(31, 134, 92, 108, "#6E9478", "#FFF8F0", stripes=7, shadow_depth=6.5)
+    # Shaded right facade: upper shuttered window + arched side display window
+    b.cutout_window(140, 82, 16, 18, day_tint="#3A4E60", lintel_col="#52725C",
+                    sill_col="#CABAB2", frame_col="#2C3E34", shutters="#D88894",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.8, "#2C3E34", il))
+    b.cutout_window(138, 118, 20, 28, arched=True, day_tint="#3E5462", lintel_col="#52725C",
+                    sill_col="#CABAB2", frame_col="#2C3E34",
+                    interior=lambda c, x, y, w, h, il: (
+                        c.pendant_lamp(x + w * 0.30, y + 3.0, 4.4, "#2C3E34", il),
+                        c.rect(x + 2, y + h - 4, w - 4, 2.0, "#4E3424", is_lit=il),
+                        c.poly([(x + 9.5, y + h - 4), (x + 15.5, y + h - 4), (x + 16.5, y + h - 9.5), (x + 8.5, y + h - 9.5)], "#784234" if il else "#BA644C", is_lit=il),
+                        c.ellipse(x + 12.5, y + h - 11.2, 3.2, 2.4, "#2E4A36" if il else "#548658", is_lit=il),
+                    ))
+    # Lush stepped sidewalk floral market buckets (hydrangea, peony, sunflower, lavender)
+    _flower_bucket(b, 20, GROUND_Y, "#8E9AA0", "#7E9ED6", seed=111)
+    _flower_bucket(b, 35, GROUND_Y, "#BE7056", "#EE94B0", seed=114)
+    _flower_bucket(b, 141, GROUND_Y, "#8E9AA0", "#F4C648", seed=117)
+    b.rect(150.5, 165.5, 16.0, 6.5, "#6E4A32", rx=0.6)
+    _flower_bucket(b, 158.5, 165.5, "#B6684E", "#B682CE", seed=120)
     return b.to_dict()
 
 
