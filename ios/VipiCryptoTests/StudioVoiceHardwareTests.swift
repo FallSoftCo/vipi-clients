@@ -1012,24 +1012,24 @@ import XCTest
         XCTAssertTrue(decisions[1].preferAlternateAccent)
         XCTAssertNotEqual(decisions[0].speakerLabel, decisions[1].speakerLabel)
 
-        let render1 = try XCTUnwrap(
-            try await HumanSpeechStitcher.renderSpan(
-                text: samplePhrase,
-                language: "en",
-                decision: decisions[0],
-                store: humanStore,
-                allowNetwork: false,
-                ttsWordBridge: { _, _ in nil }
-            ))
-        let render2 = try XCTUnwrap(
-            try await HumanSpeechStitcher.renderSpan(
-                text: samplePhrase,
-                language: "en",
-                decision: decisions[1],
-                store: humanStore,
-                allowNetwork: false,
-                ttsWordBridge: { _, _ in nil }
-            ))
+        let rawRender1 = try await HumanSpeechStitcher.renderSpan(
+            text: samplePhrase,
+            language: "en",
+            decision: decisions[0],
+            store: humanStore,
+            allowNetwork: false,
+            ttsWordBridge: { _, _ in nil }
+        )
+        let render1 = try XCTUnwrap(rawRender1)
+        let rawRender2 = try await HumanSpeechStitcher.renderSpan(
+            text: samplePhrase,
+            language: "en",
+            decision: decisions[1],
+            store: humanStore,
+            allowNetwork: false,
+            ttsWordBridge: { _, _ in nil }
+        )
+        let render2 = try XCTUnwrap(rawRender2)
         XCTAssertNotEqual(render1.anchorSpeakerName, render2.anchorSpeakerName)
         assertNonSilentPCM(
             "live_phrases:render:v1",
