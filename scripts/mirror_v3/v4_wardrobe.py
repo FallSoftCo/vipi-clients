@@ -1,10 +1,19 @@
-"""Mirror v4.0 biome-adaptive (rural | suburban | urban | universal) & cultural wardrobe + props."""
+"""Mirror v4.0 biome-adaptive (rural | suburban | urban | universal) & cultural wardrobe + props.
+
+Refined 1-by-1 in v6.1 lineless editorial gouache (0 wireframe strokes,
+parametric 36-species `speciesFits`, hard caps <= 32 paths/part & <= 512 cmds/part).
+"""
 
 from __future__ import annotations
 
-from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
+from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tapered_limb_d, tilted_ellipse_d
 from .pose_frames import draw_shoe_front
-from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad
+from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
+from .species_registry import SPECIES_LIST, SpeciesSpec
+from .species_v4_extra import NEW_V4_SPECIES
+
+ALL_SPECIES: list[SpeciesSpec] = list(SPECIES_LIST) + list(NEW_V4_SPECIES)
+_V4_IDS: frozenset[str] = frozenset(s.species_id for s in NEW_V4_SPECIES)
 
 
 def _rect_garment(hi: str, mid: str, lo: str, hem_y: float = 248.0, hw: float = 35.0) -> list[Prim]:
@@ -16,6 +25,184 @@ def _rect_garment(hi: str, mid: str, lo: str, hem_y: float = 248.0, hw: float = 
         ),
         Prim(d=f"{move(cx - 18, 156)} {quad(cx, 170, cx + 18, 156)} Z", fill="#3E2735", opacity=0.20),
     ]
+
+
+def _sleeve_pair(
+    s: SpeciesSpec,
+    hi: str,
+    mid: str,
+    lo: str,
+    cuff_col: str,
+    *,
+    extra_w: float = 2.4,
+    length_ratio: float = 0.80,
+    cuff_h: float = 6.2,
+    cover_bird: bool = False,
+) -> list[Prim]:
+    """Fitted lineless gouache sleeves covering both v3 articulated arms and v4 curved arms."""
+    cx = 128.0
+    prims: list[Prim] = []
+    if s.species_id in _V4_IDS:
+        sh = s.shoulder_hw
+        sy = s.shoulder_y + 5.0
+        for side, bid in ((-1, "arm_l"), (1, "arm_r")):
+            sx = cx + side * (sh - 2.0)
+            ex = sx + side * 12.0
+            ey_a = sy + 26.0
+            wx = sx + side * 15.0
+            wy = sy + 50.0
+            arm_d = (
+                f"{move(sx - side * 7.5, sy - 4.0)} "
+                f"{cubic(sx + side * (14.5 + extra_w * 0.6), sy + 0.0, ex + side * (14.5 + extra_w * 0.6), ey_a, wx + side * (10.5 + extra_w * 0.45), wy)} "
+                f"{line(wx - side * (10.5 + extra_w * 0.45), wy)} "
+                f"{cubic(ex - side * (8.5 + extra_w * 0.4), ey_a + 1.0, sx - side * 9.5, sy + 21.0, sx - side * 7.5, sy - 4.0)} Z"
+            )
+            sh_hi = shift_hex(hi, -0.06) if side < 0 else hi
+            sh_lo = shift_hex(lo, -0.08) if side < 0 else lo
+            prims.append(Prim(d=arm_d, grad=lin_grad(sx - 8, sy, wx + 8, wy, sh_hi, mid, sh_lo), bone_id=bid))
+            prims.append(Prim(d=rounded_rect_d(wx - 11.2, wy - cuff_h + 1.4, 22.4, cuff_h, 2.8), fill=cuff_col, bone_id=bid))
+        return prims
+
+    if s.is_bird and not cover_bird:
+        return prims
+    for side, bid in ((-1, "arm_l"), (1, "arm_r")):
+        sx = cx + side * (s.shoulder_hw - 4.5)
+        sy = s.shoulder_y + 3.2
+        ex = sx + side * (s.arm_dx_end * length_ratio + 0.5)
+        ey = sy + s.arm_len * length_ratio + 0.5
+        sh_hi = shift_hex(hi, -0.06) if side < 0 else hi
+        sh_lo = shift_hex(lo, -0.08) if side < 0 else lo
+        prims.append(Prim(
+            d=tapered_limb_d(sx, sy, ex, ey, s.arm_w_top + extra_w + 1.8, s.arm_w_end + extra_w * 0.90, bend_x=side * s.arm_bend_x * 0.82, bend_y=2.8, cap_end=False),
+            grad=lin_grad(sx, sy, ex, ey, sh_hi, mid, sh_lo),
+            bone_id=bid,
+        ))
+        prims.append(Prim(d=ellipse_d(ex, ey, s.arm_w_end + extra_w * 0.95, cuff_h * 0.56), fill=cuff_col, bone_id=bid))
+    return prims
+
+
+def _fit_tailored_overcoat(s: SpeciesSpec) -> SpeciesFit:
+    """#01 Tailored Overcoat — lineless editorial double-breasted wool coat with notched lapels & sleeves."""
+    cx = 128.0
+    ny = s.neck_y
+    sh = s.shoulder_hw + 5.0
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.8
+    hh = s.hip_hw + (7.2 if s.species_id in _V4_IDS else 5.8)
+    hem_y = max(s.crotch_y + 26.0, 274.0)
+    if s.species_id == "octopus":
+        hem_y = 262.0  # Leave octopus tentacle curls gracefully visible!
+    elif s.species_id == "atlantic_puffin":
+        hem_y = 278.0  # Cleanly cover underlying raincoat hem!
+
+    wool_hi, wool_mid, wool_lo = "#5D6C87", "#435068", "#2E384C"
+    wool_dk = "#232A3A"
+    lapel_l, lapel_r = "#6C7D9A", "#50607A"
+    placket_mid = "#39455B"
+    cream_hi, cream_lo = "#F7EFE3", "#DDD0BC"
+    horn_dk, horn_hi = "#3B2622", "#8E6348"
+
+    v_bot_y = ny + 48.0
+    coat_d = (
+        f"{move(cx - s.neck_hw - 4.0, ny - 0.5)} "
+        f"{cubic(cx - sh - 2.0, s.shoulder_y - 2.0, cx - wh - 3.0, s.waist_y - 4.0, cx - hh, hem_y - 5.0)} "
+        f"{quad(cx - hh + 0.5, hem_y + 3.5, cx - hh + 7.5, hem_y + 3.5)} "
+        f"{quad(cx, hem_y + 7.5, cx + hh - 7.5, hem_y + 3.5)} "
+        f"{quad(cx + hh - 0.5, hem_y + 3.5, cx + hh, hem_y - 5.0)} "
+        f"{cubic(cx + wh + 3.0, s.waist_y - 4.0, cx + sh + 2.0, s.shoulder_y - 2.0, cx + s.neck_hw + 4.0, ny - 0.5)} "
+        f"{quad(cx, ny + 8.5, cx - s.neck_hw - 4.0, ny - 0.5)} Z"
+    )
+    # Right-side shadow drape plane for sculpted gouache volume
+    side_sh_d = (
+        f"{move(cx + hh * 0.42, s.shoulder_y + 16.0)} "
+        f"{cubic(cx + wh + 0.5, s.waist_y, cx + hh - 1.0, hem_y - 26.0, cx + hh - 1.0, hem_y - 4.0)} "
+        f"{quad(cx + hh - 2.5, hem_y + 3.0, cx + hh * 0.58, hem_y + 5.0)} "
+        f"{cubic(cx + hh * 0.62, hem_y - 28.0, cx + wh * 0.62, s.waist_y + 4.0, cx + hh * 0.42, s.shoulder_y + 16.0)} Z"
+    )
+    # Sunlit top-left shoulder highlight crescent
+    sh_hi_d = (
+        f"{move(cx - sh + 1.5, s.shoulder_y + 6.5)} "
+        f"{cubic(cx - sh + 0.5, s.shoulder_y - 1.5, cx - s.neck_hw - 6.5, ny + 0.5, cx - s.neck_hw - 3.5, ny + 2.0)} "
+        f"{quad(cx - sh * 0.50, s.shoulder_y + 6.0, cx - sh + 1.5, s.shoulder_y + 6.5)} Z"
+    )
+    # Rolled rear collar stand behind cream knit insert
+    collar_roll_d = (
+        f"{move(cx - s.neck_hw - 3.5, ny + 1.5)} "
+        f"{quad(cx, ny - 3.8, cx + s.neck_hw + 3.5, ny + 1.5)} "
+        f"{quad(cx, ny + 6.0, cx - s.neck_hw - 3.5, ny + 1.5)} Z"
+    )
+    # Cream inner turtleneck V-opening
+    inner_d = (
+        f"{move(cx - 12.5, ny - 0.5)} {line(cx + 12.5, ny - 0.5)} "
+        f"{quad(cx + 6.5, v_bot_y - 10.0, cx, v_bot_y)} "
+        f"{quad(cx - 6.5, v_bot_y - 10.0, cx - 12.5, ny - 0.5)} Z"
+    )
+    # Cast shadow under chin/jaw onto collar & cream insert
+    chin_sh_d = f"{move(cx - 15.0, ny - 0.5)} {quad(cx, ny + 14.0, cx + 15.0, ny - 0.5)} Z"
+    # Notched left & right lapels + under-lapel cast shadows
+    lap_l_sh = f"{move(cx - s.neck_hw - 4.0, ny + 2.0)} {line(cx - 22.0, ny + 28.0)} {line(cx - 13.5, ny + 31.5)} {line(cx - 2.5, v_bot_y + 6.5)} {line(cx - 1.0, v_bot_y)} {line(cx - 13.0, ny + 12.0)} Z"
+    lap_r_sh = f"{move(cx + s.neck_hw + 4.0, ny + 2.0)} {line(cx + 22.0, ny + 28.0)} {line(cx + 13.5, ny + 31.5)} {line(cx + 2.5, v_bot_y + 6.5)} {line(cx + 1.0, v_bot_y)} {line(cx + 13.0, ny + 12.0)} Z"
+    lap_l_d = (
+        f"{move(cx - s.neck_hw - 3.5, ny)} "
+        f"{line(cx - 21.5, ny + 20.0)} {line(cx - 15.0, ny + 22.0)} "
+        f"{line(cx - 20.0, ny + 28.0)} {line(cx - 1.5, v_bot_y + 2.0)} "
+        f"{line(cx - 12.0, ny + 2.0)} Z"
+    )
+    lap_r_d = (
+        f"{move(cx + s.neck_hw + 3.5, ny)} "
+        f"{line(cx + 21.5, ny + 20.0)} {line(cx + 15.0, ny + 22.0)} "
+        f"{line(cx + 20.0, ny + 28.0)} {line(cx + 1.5, v_bot_y + 2.0)} "
+        f"{line(cx + 12.0, ny + 2.0)} Z"
+    )
+    # Center overlap placket strip + crisp tonal seam bar
+    placket_d = rounded_rect_d(cx - 2.5, v_bot_y - 2.0, 12.0, hem_y - v_bot_y + 6.0, 2.0)
+    placket_edge = rounded_rect_d(cx + 8.6, v_bot_y - 1.0, 1.8, hem_y - v_bot_y + 4.5, 0.9)
+    # Bottom hem cast shadow band
+    hem_sh_d = f"{move(cx - hh + 2.0, hem_y - 3.5)} {quad(cx, hem_y + 2.5, cx + hh - 2.0, hem_y - 3.5)} {line(cx + hh - 4.0, hem_y + 4.0)} {quad(cx, hem_y + 8.0, cx - hh + 4.0, hem_y + 4.0)} Z"
+
+    # Pockets (flap + shadow lip)
+    pkt_y = max(v_bot_y + 16.0, s.waist_y + 8.0)
+    pkt_w = max(13.0, min(19.0, hh * 0.44))
+    pkt_ox = max(10.5, hh * 0.36)
+
+    prims: list[Prim] = [
+        # Tailored sleeves behind coat chest seam for crisp silhouette
+        *_sleeve_pair(s, wool_hi, wool_mid, wool_lo, wool_dk, extra_w=3.0, length_ratio=0.80, cuff_h=6.5, cover_bird=False),
+        Prim(d=coat_d, grad=lin_grad(cx - hh, ny, cx + hh, hem_y, wool_hi, wool_mid, wool_lo), bone_id="torso"),
+        Prim(d=side_sh_d, fill=wool_dk, opacity=0.34, bone_id="torso"),
+        Prim(d=sh_hi_d, fill=CREAM_HI, opacity=0.16, bone_id="torso"),
+        Prim(d=hem_sh_d, fill=wool_dk, opacity=0.45, bone_id="torso"),
+        Prim(d=collar_roll_d, fill=wool_dk, bone_id="torso"),
+        # Cream inner knit V-front + chin cast shadow
+        Prim(d=inner_d, grad=lin_grad(cx - 10, ny, cx + 10, v_bot_y, cream_hi, cream_lo), bone_id="torso"),
+        Prim(d=chin_sh_d, fill="#3E2735", opacity=0.22, bone_id="torso"),
+        # Overlap front placket & subtle edge shadow
+        Prim(d=placket_d, fill=placket_mid, opacity=0.82, bone_id="torso"),
+        Prim(d=placket_edge, fill=wool_dk, opacity=0.52, bone_id="torso"),
+        # Under-lapel shadows + crisp notched lapels
+        Prim(d=lap_l_sh, fill=wool_dk, opacity=0.36, bone_id="torso"),
+        Prim(d=lap_r_sh, fill=wool_dk, opacity=0.36, bone_id="torso"),
+        Prim(d=lap_l_d, grad=lin_grad(cx - 24, ny, cx - 2, v_bot_y, lapel_l, wool_mid), bone_id="torso"),
+        Prim(d=lap_r_d, grad=lin_grad(cx + 2, ny, cx + 24, v_bot_y, lapel_r, wool_lo), bone_id="torso"),
+        # Angled flap pockets with deep lip shadows
+        Prim(d=rounded_rect_d(cx - pkt_ox - pkt_w, pkt_y + 4.0, pkt_w, 5.2, 2.0), fill=wool_dk, opacity=0.65, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx - pkt_ox - pkt_w, pkt_y, pkt_w, 6.2, 2.2), fill=lapel_r, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + pkt_ox, pkt_y + 4.0, pkt_w, 5.2, 2.0), fill=wool_dk, opacity=0.65, bone_id="torso"),
+        Prim(d=rounded_rect_d(cx + pkt_ox, pkt_y, pkt_w, 6.2, 2.2), fill=wool_mid, bone_id="torso"),
+    ]
+    # Double-breasted horn buttons with top-left glint (compound path keeps count lean!)
+    btn_d = " ".join(
+        ellipse_d(bx, by, 3.0, 3.0)
+        for bx in (cx - 7.5, cx + 5.5)
+        for by in (v_bot_y + 9.0, v_bot_y + 26.0)
+    )
+    glint_d = " ".join(
+        ellipse_d(bx - 0.9, by - 0.9, 1.1, 1.0)
+        for bx in (cx - 7.5, cx + 5.5)
+        for by in (v_bot_y + 9.0, v_bot_y + 26.0)
+    )
+    prims.append(Prim(d=btn_d, fill=horn_dk, bone_id="torso"))
+    prims.append(Prim(d=glint_d, fill=horn_hi, bone_id="torso"))
+    return SpeciesFit(paths=prims)
 
 
 def build_v4_biome_wardrobe() -> list[PartDef]:
@@ -75,11 +262,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     ], base_z=50, biome="suburban"))
 
     # --- URBAN ---
-    parts.append(PartDef("tailored_overcoat", "Tailored Overcoat", "outfit_outer", "torso", (128, 215), _rect_garment("#5A627A", "#47536A", "#333D52", hem_y=276, hw=38) + [
-        Prim(d=f"{move(cx - 12, 158)} {line(cx - 4, 206)} {line(cx + 4, 206)} {line(cx + 12, 158)} Z", fill="#F2E7D5"),
-        Prim(d=ellipse_d(cx - 6, 222, 3.0, 3.0), fill="#2B3242"),
-        Prim(d=ellipse_d(cx - 6, 240, 3.0, 3.0), fill="#2B3242"),
-    ], base_z=54, biome="urban"))
+    overcoat_fits = {s.species_id: _fit_tailored_overcoat(s) for s in ALL_SPECIES}
+    parts.append(PartDef("tailored_overcoat", "Tailored Overcoat", "outfit_outer", "torso", (128, 215), overcoat_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=overcoat_fits))
     parts.append(PartDef("cropped_bomber", "Cropped Bomber", "outfit_outer", "torso", (128, 196), _rect_garment("#5B4B4E", "#46383C", "#32262A", hem_y=234, hw=37) + [
         Prim(d=rounded_rect_d(cx - 35, 226, 70, 9, 4), fill="#2B1F24"),
         Prim(d=rounded_rect_d(cx - 2, 160, 4, 72, 1.5), fill="#DFAE62"),
