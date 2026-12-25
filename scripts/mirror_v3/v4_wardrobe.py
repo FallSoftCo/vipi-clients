@@ -25,9 +25,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
 
     # --- SUBURBAN (Wave 3 #15..#18) ---
     parts.extend(build_wave3_cultural())
-    parts.append(PartDef("breton_tee", "Breton Striped Tee", "outfit_base", "torso", (128, 200), rect_garment("#F7F1E6", "#EAE2D3", "#CFC5B4", hem_y=244, hw=33) + [
-        *[Prim(d=rounded_rect_d(cx - 31, sy, 62, 6, 2), fill="#47536A") for sy in (172, 190, 208, 226)],
-    ], base_z=50, biome="suburban"))
 
     # --- URBAN (Wave 1 #01..#07) ---
     parts.extend(build_wave1_urban())

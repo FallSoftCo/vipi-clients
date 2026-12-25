@@ -196,11 +196,78 @@ def fit_linen_tunic(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_breton_tee(s: SpeciesSpec) -> SpeciesFit:
+    """#18 Breton Striped Tee — classic French marinière with boat-neck trim & striped long sleeves."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 4.4
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.8
+    hh = s.hip_hw + (6.0 if s.species_id in V4_IDS else 4.5)
+    hem_y = max(s.crotch_y + 6.0, 250.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = 264.0
+
+    hi, mid, lo, dk = "#FCF7EE", "#EFE6D6", "#D4C7B5", "#B5A592"
+    navy_hi, navy, navy_lo = "#485975", "#324159", "#212D40"
+
+    # Curved Breton stripes wrapping smoothly across torso cylinder (clean ivory Saint James upper yoke!)
+    y0, y1 = ny + 22.0, hem_y - 10.0
+    step = (y1 - y0) / 4.0
+    stripes: list[str] = []
+    for i in range(5):
+        sy = y0 + i * step
+        frac = max(0.0, min(1.0, (sy - s.shoulder_y) / max(1.0, hem_y - s.shoulder_y)))
+        hw_s = sh * (1.0 - frac) + hh * frac - 1.5
+        if i == 0:
+            hw_s = min(hw_s, sh - 2.0)
+        stripes.append(f"{move(cx - hw_s, sy)} {quad(cx, sy + 2.8, cx + hw_s, sy)} {line(cx + hw_s + 0.5, sy + 5.6)} {quad(cx, sy + 8.4, cx - hw_s - 0.5, sy + 5.6)} Z")
+
+    # Striped sleeve cuff accents matching v3/v4 sleeve geometry edge-to-edge
+    sl_stripes: list[Prim] = []
+    for side, bid in ((-1, "arm_l"), (1, "arm_r")):
+        if s.species_id in V4_IDS:
+            sx = cx + side * (s.shoulder_hw - 2.0)
+            sy0 = s.shoulder_y + 5.0
+            for t in (0.34, 0.56, 0.78):
+                mx = sx + side * (15.0 * t)
+                my = sy0 + 50.0 * t
+                sl_stripes.append(Prim(d=rounded_rect_d(mx - 9.4, my - 2.0, 18.8, 4.4, 1.8), fill=navy_lo if side < 0 else navy, bone_id=bid))
+        elif not s.is_bird:
+            sx = cx + side * (s.shoulder_hw - 4.5)
+            sy0 = s.shoulder_y + 3.2
+            ex = sx + side * (s.arm_dx_end * 0.79 + 0.5)
+            ey = sy0 + s.arm_len * 0.79 + 0.5
+            for t in (0.36, 0.62):
+                mx = sx + (ex - sx) * t + side * s.arm_bend_x * 0.25
+                my = sy0 + (ey - sy0) * t
+                sl_stripes.append(Prim(d=rounded_rect_d(mx - 10.2, my - 2.0, 20.4, 4.2, 1.8), fill=navy_lo if side < 0 else navy, bone_id=bid))
+
+    # Boat-neck wide curved navy trim band
+    boat_d = f"{move(cx - s.neck_hw - 3.5, ny - 0.5)} {quad(cx, ny + 12.5, cx + s.neck_hw + 3.5, ny - 0.5)} {line(cx + s.neck_hw + 1.0, ny - 2.0)} {quad(cx, ny + 8.0, cx - s.neck_hw - 1.0, ny - 2.0)} Z"
+    return SpeciesFit(
+        z_offset=4 if s.species_id in V4_IDS else None,
+        paths=[
+            *wrist_paws(s),
+            *sleeve_pair(s, hi, mid, lo, navy_lo, extra_w=2.8, length_ratio=0.79, cuff_h=6.0, cover_bird=False),
+            *sl_stripes,
+            Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
+            Prim(d=" ".join(stripes), grad=lin_grad(cx - hh, y0, cx + hh, y1, navy_hi, navy, navy_lo), bone_id="torso"),
+            Prim(d=f"{move(cx + hh * 0.44, s.shoulder_y + 14)} {cubic(cx + wh + 1, s.waist_y, cx + hh - 1, hem_y - 18, cx + hh - 1, hem_y - 5)} {quad(cx + hh * 0.60, hem_y + 3, cx + hh * 0.48, hem_y + 3)} {cubic(cx + hh * 0.60, hem_y - 18, cx + wh * 0.60, s.waist_y, cx + hh * 0.44, s.shoulder_y + 14)} Z", fill=navy_lo, opacity=0.22, bone_id="torso"),
+            Prim(d=boat_d, fill=navy, bone_id="torso"),
+            Prim(d=f"{move(cx - s.neck_hw, ny - 1.6)} {quad(cx, ny + 8.5, cx + s.neck_hw, ny - 1.6)} Z", fill="#3E2735", opacity=0.14, bone_id="torso"),
+            # Tiny woven coastal terracotta hem tag
+            Prim(d=rounded_rect_d(cx + hh * 0.45, hem_y - 3.5, 8.2, 4.4, 1.3), fill="#C9674E", bone_id="torso"),
+            Prim(d=rounded_rect_d(cx + hh * 0.45 + 1.8, hem_y - 2.2, 4.6, 1.8, 0.8), fill=CREAM_HI, opacity=0.80, bone_id="torso"),
+            Prim(d=f"{move(cx - hh + 2.0, hem_y - 2.5)} {quad(cx, hem_y + 3.0, cx + hh - 2.0, hem_y - 2.5)} {line(cx + hh - 3.0, hem_y + 3.0)} {quad(cx, hem_y + 6.8, cx - hh + 3.0, hem_y + 3.0)} Z", fill=dk, opacity=0.35, bone_id="torso"),
+        ],
+    )
+
+
 def build_wave3_cultural() -> list[PartDef]:
     specs = [
         ("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), 50, "suburban", fit_cozy_cardigan),
         ("quilted_vest", "Quilted Vest", "outfit_outer", "torso", (128, 200), 54, "suburban", fit_quilted_vest),
         ("linen_tunic", "Linen Tunic", "outfit_base", "torso", (128, 205), 50, "suburban", fit_linen_tunic),
+        ("breton_tee", "Breton Striped Tee", "outfit_base", "torso", (128, 200), 50, "suburban", fit_breton_tee),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
