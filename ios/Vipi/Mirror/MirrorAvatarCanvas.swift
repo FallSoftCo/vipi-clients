@@ -374,6 +374,7 @@ struct MirrorAvatarCanvas: View {
     var showHybridCornerBadge: Bool = true
     var facingLeft: Bool = false
     var borderless: Bool = false
+    var framing: MirrorFraming = .portrait
     var accessibilityLabelText: String?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -439,7 +440,8 @@ struct MirrorAvatarCanvas: View {
                 appearance: appearance,
                 activeClips: activeClips,
                 timeMs: elapsedMs,
-                reduceMotion: effectiveReduceMotion
+                reduceMotion: effectiveReduceMotion,
+                framing: framing
             )
             ZStack(alignment: .bottomTrailing) {
                 MirrorCompiledSceneCanvasView(
@@ -540,8 +542,28 @@ struct MirrorCompiledSceneCanvasView: View {
 
     var body: some View {
         Canvas(opaque: false, rendersAsynchronously: false) { context, size in
+            guard scene.valid, min(size.width, size.height) > 0 else { return }
+            if scene.framing == .fullBody {
+                let vbW = max(1.0, CGFloat(scene.viewBoxWidth))
+                let vbH = max(1.0, CGFloat(scene.viewBoxHeight))
+                let scale = min(size.width / vbW, size.height / vbH)
+                let ox = (size.width - vbW * scale) * 0.5
+                let oy = (size.height - vbH * scale) * 0.5
+                var rootCtx = context
+                rootCtx.translateBy(x: ox, y: oy)
+                rootCtx.scaleBy(x: scale, y: scale)
+                if facingLeft {
+                    rootCtx.translateBy(x: vbW, y: 0)
+                    rootCtx.scaleBy(x: -1, y: 1)
+                }
+                for layer in scene.layers {
+                    if layer.slot == "bg_shape" && borderless { continue }
+                    drawLayer(layer, into: rootCtx)
+                }
+                return
+            }
+
             let side = min(size.width, size.height)
-            guard scene.valid, side > 0 else { return }
             let scale = side / CGFloat(MirrorPolicy.viewboxSize)
             let offsetX = (size.width - side) * 0.5
             let offsetY = (size.height - side) * 0.5
@@ -563,9 +585,18 @@ struct MirrorCompiledSceneCanvasView: View {
                 rootCtx.translateBy(x: CGFloat(MirrorPolicy.viewboxSize), y: 0)
                 rootCtx.scaleBy(x: -1, y: 1)
             }
+            if let crop = scene.portraitCrop {
+                let cropScale = CGFloat(MirrorPolicy.viewboxSize / max(1.0, crop.size))
+                rootCtx.translateBy(
+                    x: cx - CGFloat(crop.centerX) * cropScale,
+                    y: cy - CGFloat(crop.centerY) * cropScale
+                )
+                rootCtx.scaleBy(x: cropScale, y: cropScale)
+            }
 
             let hasMedallion = scene.layers.contains { $0.slot == "bg_shape" } && !borderless
             for layer in scene.layers {
+                if scene.portraitCrop != nil && layer.slot == "shadow_ground" { continue }
                 drawLayer(layer, into: rootCtx)
             }
             if hasMedallion {

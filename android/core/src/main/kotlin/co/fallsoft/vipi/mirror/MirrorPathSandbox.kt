@@ -189,6 +189,9 @@ object MirrorPathSandbox {
         if (prim.strokeRole != null && !isValidPaintReference(prim.strokeRole, partTintRoles)) {
             return "invalid_stroke_role"
         }
+        if (prim.boneId != null && !MirrorPolicy.isValidIdentifier(prim.boneId, 2, 40)) {
+            return "invalid_primitive_bone_id"
+        }
         prim.fillGradient?.let { grad ->
             validateGradient(grad, partTintRoles)?.let {
                 return it
@@ -277,6 +280,7 @@ object MirrorPathSandbox {
     private fun isValidPaintReference(ref: String, partTintRoles: Map<String, String>): Boolean {
         val (base, _) = splitPaintShift(ref)
         return base in MirrorPolicy.CANONICAL_TINT_ROLES ||
+            base == "outfit_tint" ||
             base in partTintRoles ||
             MirrorGuavaPalette.normalizeHexColor(base) != null
     }

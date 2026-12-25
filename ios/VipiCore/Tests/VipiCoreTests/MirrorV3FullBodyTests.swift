@@ -1,0 +1,244 @@
+import Foundation
+import XCTest
+
+@testable import VipiCore
+
+/// Verifies Mirror v3 full-body per-species-fitted pack integrity, SHA-256 pinning, gzip size
+/// budget (`<= 80 KiB`), `speciesFits` resolution & missing-override fallback, per-species
+/// `bonePivots` FK, full-body animations, and `portrait` vs `fullBody` framing against shared
+/// golden fixture `qa/protocol/mirror/mirror-v3-fullbody-vectors.json`.
+final class MirrorV3FullBodyTests: XCTestCase {
+  private func loadVectors() throws -> [String: Any] {
+    let thisFile = URL(fileURLWithPath: #filePath)
+    let repoRoot =
+      thisFile
+      .deletingLastPathComponent()  // VipiCoreTests
+      .deletingLastPathComponent()  // Tests
+      .deletingLastPathComponent()  // VipiCore
+      .deletingLastPathComponent()  // ios
+      .deletingLastPathComponent()  // repo root
+    let url = repoRoot.appendingPathComponent("qa/protocol/mirror/mirror-v3-fullbody-vectors.json")
+    let data = try Data(contentsOf: url)
+    return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+  }
+
+  func testCorePackV3AuditIntegrityAndTamperRejection() throws {
+    let vectors = try loadVectors()
+    let audit = try XCTUnwrap(vectors["pack_audit"] as? [String: Any])
+    let cat = MirrorV3CatalogCodec.corePackV3
+
+    XCTAssertEqual(cat.species.count, audit["species_count"] as? Int)
+    XCTAssertEqual(cat.species.keys.sorted(), audit["species_ids"] as? [String])
+    XCTAssertEqual(cat.parts.count, audit["part_count"] as? Int)
+    XCTAssertEqual(cat.clips.count, audit["clip_count"] as? Int)
+    XCTAssertEqual(cat.skeleton.count, audit["bone_count"] as? Int)
+    let gzBytes = try XCTUnwrap(audit["gzip_bytes"] as? Int)
+    let maxGz = try XCTUnwrap(audit["max_gzip_bytes"] as? Int)
+    XCTAssertLessThanOrEqual(gzBytes, maxGz)
+    XCTAssertEqual(MirrorPolicy.corePackV3Sha256, audit["canonical_json_sha256"] as? String)
+
+    // Tamper / wrong SHA-256 must fail closed!
+    let url = try XCTUnwrap(
+      Bundle.module.url(forResource: "core-pack-v3.json", withExtension: "gz")
+        ?? Bundle.module.url(forResource: "core-pack-v3", withExtension: "json.gz")
+    )
+    let gzData = try Data(contentsOf: url)
+    XCTAssertLessThanOrEqual(gzData.count, MirrorPolicy.maxStarterV3GzipBytes)
+    let jsonData = try XCTUnwrap(MirrorV3CatalogCodec.gunzip(gzData))
+    let jsonText = try XCTUnwrap(String(data: jsonData, encoding: .utf8))
+    XCTAssertNotNil(
+      MirrorV3CatalogCodec.decodeCatalogJson(
+        jsonText, expectedSha256: MirrorPolicy.corePackV3Sha256))
+    XCTAssertNil(
+      MirrorV3CatalogCodec.decodeCatalogJson(
+        jsonText, expectedSha256: String(repeating: "0", count: 64)))
+    XCTAssertNil(
+      MirrorV3CatalogCodec.decodeCatalogJson(
+        jsonText.replacingOccurrences(of: "\"red_fox\"", with: "\"tampered_fox\""),
+        expectedSha256: MirrorPolicy.corePackV3Sha256
+      )
+    )
+  }
+
+  func testAllFullBodySpeciesGoldenAnimationVectors() throws {
+    let vectors = try loadVectors()
+    let cat = MirrorV3CatalogCodec.corePackV3
+    let cases = try XCTUnwrap(vectors["animation_cases"] as? [[String: Any]])
+    XCTAssertGreaterThanOrEqual(cases.count, 10)
+
+    for c in cases {
+      let name = try XCTUnwrap(c["name"] as? String)
+      let sid = try XCTUnwrap(c["species_id"] as? String)
+      let cid = try XCTUnwrap(c["clip_id"] as? String)
+      let tMs = Int64((c["time_ms"] as? NSNumber)?.int64Value ?? 0)
+      let scene = MirrorLayerGraph.compileScene(
+        identity: MirrorIdentityDescriptor(revision: 1, speciesId: sid),
+        catalog: cat,
+        activeClips: [MirrorActiveClipInstance(clipId: cid)],
+        timeMs: tMs,
+        reduceMotion: false,
+        framing: .fullBody
+      )
+      XCTAssertTrue(scene.valid, "\(name): \(scene.errorReason ?? "")")
+      XCTAssertEqual(scene.framing, .fullBody, name)
+      XCTAssertEqual(scene.viewBoxWidth, 256.0, name)
+      XCTAssertEqual(scene.viewBoxHeight, 340.0, name)
+
+      let expectedBones = try XCTUnwrap(c["expected_bones"] as? [String: [NSNumber]])
+      for (bid, nums) in expectedBones {
+        let bone = try XCTUnwrap(scene.rig.bones[bid], "Missing bone \(bid) in \(name)")
+        let wt = bone.worldTransform
+        let act = [wt.a, wt.b, wt.c, wt.d, wt.tx, wt.ty]
+        for i in 0..<6 {
+          XCTAssertEqual(act[i], nums[i].doubleValue, accuracy: 1e-4, "\(name) \(bid)[\(i)]")
+        }
+      }
+      let expOverrides = try XCTUnwrap(c["expected_slot_overrides"] as? [String: String])
+      XCTAssertEqual(scene.rig.slotPartOverrides, expOverrides, name)
+    }
+  }
+
+  func testSpeciesFitsHiddenSlotsAndPortraitFramingMatchVectors() throws {
+    let vectors = try loadVectors()
+    let cat = MirrorV3CatalogCodec.corePackV3
+    let fullWardrobe: [String: String] = [
+      "headwear": "beanie_knit",
+      "glasses": "glasses_round",
+      "scarf": "scarf_knit",
+      "outfit_base": "hoodie_cozy",
+      "outfit_outer": "trench_editorial",
+      "bottoms": "jeans_cuffed",
+      "shoes": "sneakers_canvas",
+      "prop_hand": "coffee_cup",
+    ]
+    let fitCases = try XCTUnwrap(vectors["species_fit_cases"] as? [[String: Any]])
+    for c in fitCases {
+      let name = try XCTUnwrap(c["name"] as? String)
+      let sid = try XCTUnwrap(c["species_id"] as? String)
+      let scene = MirrorLayerGraph.compileScene(
+        identity: MirrorIdentityDescriptor(revision: 1, speciesId: sid, parts: fullWardrobe),
+        catalog: cat,
+        framing: .fullBody
+      )
+      XCTAssertTrue(scene.valid, "\(name): \(scene.errorReason ?? "")")
+      XCTAssertEqual(
+        scene.appliedSpeciesFitSlots.keys.sorted(), c["expected_fit_slots"] as? [String], name)
+      for hs in (c["expected_hidden_slots"] as? [String]) ?? [] {
+        XCTAssertFalse(scene.layers.contains { $0.slot == hs }, "hidden \(hs) in \(name)")
+      }
+      XCTAssertEqual(scene.layers.count, c["expected_layer_count"] as? Int, name)
+      XCTAssertEqual(
+        try XCTUnwrap(scene.portraitCrop).centerY,
+        (c["expected_portrait_crop_y"] as? NSNumber)?.doubleValue ?? 0,
+        accuracy: 1e-6,
+        name
+      )
+      XCTAssertEqual(
+        try XCTUnwrap(scene.portraitCrop).size,
+        (c["expected_portrait_crop_size"] as? NSNumber)?.doubleValue ?? 0,
+        accuracy: 1e-6,
+        name
+      )
+    }
+
+    // Portrait framing must resolve 256x256 and preserve portraitCrop!
+    let portrait = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_fox"),
+      catalog: cat,
+      framing: .portrait
+    )
+    XCTAssertTrue(portrait.valid)
+    XCTAssertEqual(portrait.framing, .portrait)
+    XCTAssertEqual(portrait.viewBoxWidth, 256.0)
+    XCTAssertEqual(portrait.viewBoxHeight, 256.0)
+    XCTAssertNotNil(portrait.portraitCrop)
+
+    // Missing speciesFit override falls back cleanly to part.paths!
+    let sharedHat = MirrorPartDefinition(
+      partId: "test_shared_hat",
+      name: "Shared Hat",
+      slot: "headwear",
+      boneId: "headwear",
+      paths: [MirrorVectorPrimitive(d: "M 100 60 L 156 60 L 128 30 Z", fillRole: "accent_primary")],
+      speciesFits: [
+        "grizzly_bear": MirrorSpeciesFit(
+          paths: [
+            MirrorVectorPrimitive(d: "M 92 60 L 164 60 L 128 24 Z", fillRole: "accent_secondary")
+          ]
+        )
+      ]
+    )
+    var nextParts = cat.parts
+    nextParts[sharedHat.partId] = sharedHat
+    let extCat = MirrorCatalog(
+      species: cat.species,
+      parts: nextParts,
+      clips: cat.clips,
+      skeleton: cat.skeleton,
+      clipMasks: cat.clipMasks,
+      fullBodyViewBox: cat.fullBodyViewBox
+    )
+    let foxFb = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(
+        revision: 1, speciesId: "red_fox", parts: ["headwear": "test_shared_hat"]),
+      catalog: extCat,
+      framing: .fullBody
+    )
+    XCTAssertTrue(foxFb.valid)
+    XCTAssertNil(foxFb.appliedSpeciesFitSlots["headwear"])
+    let bearFit = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(
+        revision: 1, speciesId: "grizzly_bear", parts: ["headwear": "test_shared_hat"]),
+      catalog: extCat,
+      framing: .fullBody
+    )
+    XCTAssertTrue(bearFit.valid)
+    XCTAssertEqual(bearFit.appliedSpeciesFitSlots["headwear"], "grizzly_bear")
+
+    // Per-species zOffset override must shift compiled effectiveZ (beanie_knit: fox +3 -> 153, frog +4 -> 154).
+    let foxBeanie = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(
+        revision: 1,
+        speciesId: "red_fox",
+        parts: ["headwear": "beanie_knit"]
+      ),
+      catalog: cat,
+      framing: .fullBody
+    )
+    XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 153)
+    let frogBeanie = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(
+        revision: 1,
+        speciesId: "tree_frog",
+        parts: ["headwear": "beanie_knit"]
+      ),
+      catalog: cat,
+      framing: .fullBody
+    )
+    XCTAssertEqual(frogBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+
+    // Pre-baked pose anti-ghosting: wave_hi MUST suppress static arm_r trench sleeve sub-layers!
+    let waveScene = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_fox"),
+      catalog: cat,
+      activeClips: [MirrorActiveClipInstance(clipId: "wave_hi")],
+      timeMs: 400,
+      framing: .fullBody
+    )
+    XCTAssertTrue(waveScene.valid)
+    XCTAssertTrue(waveScene.layers.contains { $0.partId == "pose_wave_1" })
+    XCTAssertFalse(waveScene.layers.contains { $0.boneId == "arm_r" })
+
+    // Pre-baked walk cycle: stride_2 MUST hide static legs/shoes and render pose_stride_2!
+    let walkScene = MirrorLayerGraph.compileScene(
+      identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_fox"),
+      catalog: cat,
+      activeClips: [MirrorActiveClipInstance(clipId: "walking_stroll")],
+      timeMs: 500,
+      framing: .fullBody
+    )
+    XCTAssertTrue(walkScene.valid)
+    XCTAssertTrue(walkScene.layers.contains { $0.partId == "pose_stride_2" })
+    XCTAssertFalse(walkScene.layers.contains { $0.slot == "shoes" || $0.slot == "bottoms" })
+  }
+}

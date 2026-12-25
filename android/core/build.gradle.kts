@@ -18,6 +18,13 @@ tasks.named<JacocoReport>("jacocoTestReport") {
     }
 }
 
+tasks.named<Copy>("processResources") {
+    from("../../data/mirror") {
+        include("core-pack-v3.json.gz")
+        into("mirror")
+    }
+}
+
 tasks.named<Copy>("processTestResources") {
     from("../../data/readings") {
         include(

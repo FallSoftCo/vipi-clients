@@ -19,10 +19,16 @@ object MirrorPolicy {
     const val PACK_UTI: String = "co.fallsoft.vipi.avatarpack"
 
     const val VIEWBOX_SIZE: Double = 256.0
+    const val FULL_BODY_VIEWBOX_WIDTH: Double = 256.0
+    const val FULL_BODY_VIEWBOX_HEIGHT: Double = 340.0
+    const val FULL_BODY_GROUND_Y: Double = 318.0
     const val OPTICAL_CENTER_X: Double = 128.0
     const val OPTICAL_CENTER_Y: Double = 128.0
     const val SAFE_PORTRAIT_RADIUS: Double = 104.0
     const val OUTER_MASK_RADIUS: Double = 120.0
+    const val MAX_STARTER_V3_GZIP_BYTES: Int = 153_600
+    const val CORE_PACK_V3_SHA256: String =
+        "e8d2703ffcbff056f22843feb904f306fa6fb55adc884f282026c6ffdb6f78e6"
 
     const val MIN_COORDINATE: Double = -512.0
     const val MAX_COORDINATE: Double = 768.0
@@ -70,6 +76,49 @@ object MirrorPolicy {
             "prop_hand" to 160,
             "fx_overlay" to 170,
         )
+
+    /** Extended Mirror v3 full-body slot Z-band map (keeps v1/v2 [CANONICAL_SLOT_Z] unchanged). */
+    val FULL_BODY_SLOT_Z: Map<String, Int> =
+        linkedMapOf(
+            "shadow_ground" to 5,
+            "bg_shape" to 10,
+            "aura_back" to 15,
+            "tail" to 25,
+            "wings" to 28,
+            "hair_back" to 30,
+            "leg_l" to 34,
+            "leg_r" to 35,
+            "foot_l" to 36,
+            "foot_r" to 37,
+            "bottoms" to 38,
+            "shoes" to 39,
+            "pose_legs" to 39,
+            "torso" to 40,
+            "arm_l" to 44,
+            "arm_r" to 46,
+            "outfit_base" to 50,
+            "outfit_outer" to 54,
+            "hand_l" to 56,
+            "hand_r" to 56,
+            "pose_arms" to 57,
+            "scarf" to 58,
+            "head" to 60,
+            "ears_back" to 65,
+            "ears_front" to 75,
+            "markings" to 80,
+            "eyes" to 90,
+            "eyebrows" to 100,
+            "nose_muzzle" to 110,
+            "mouth" to 120,
+            "glasses" to 130,
+            "hair_front" to 140,
+            "headwear" to 150,
+            "prop_hand" to 160,
+            "fx_overlay" to 170,
+        )
+
+    fun resolveSlotZ(slot: String): Int =
+        FULL_BODY_SLOT_Z[slot] ?: CANONICAL_SLOT_Z[slot] ?: DEFAULT_UNKNOWN_SLOT_Z
 
     val SLOT_TO_WIRE_SHORT: Map<String, String> =
         linkedMapOf(
@@ -369,6 +418,36 @@ data class MirrorShadowSpec(
     val opacity: Double = 0.24,
 )
 
+enum class MirrorFraming(val wireName: String) {
+    PORTRAIT("portrait"),
+    FULL_BODY("full_body");
+
+    companion object {
+        fun fromWireName(raw: String): MirrorFraming? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
+data class MirrorPortraitCrop(
+    val centerX: Double = 128.0,
+    val centerY: Double = 116.0,
+    val size: Double = 192.0,
+)
+
+data class MirrorSpeciesFit(
+    val paths: List<MirrorVectorPrimitive>? = null,
+    val boneId: String? = null,
+    val zOffset: Int? = null,
+    val tx: Double = 0.0,
+    val ty: Double = 0.0,
+    val scaleX: Double = 1.0,
+    val scaleY: Double = 1.0,
+    val rotationDeg: Double = 0.0,
+    val hidden: Boolean = false,
+    val clipMaskIds: List<String>? = null,
+)
+
 data class MirrorVectorPrimitive(
     val d: String,
     val fillRole: String? = null,
@@ -379,6 +458,7 @@ data class MirrorVectorPrimitive(
     val opacity: Double = 1.0,
     val fillGradient: MirrorGradientSpec? = null,
     val shadow: MirrorShadowSpec? = null,
+    val boneId: String? = null,
 )
 
 data class MirrorClipMaskDefinition(
@@ -400,12 +480,15 @@ data class MirrorPartDefinition(
     val tintRoles: Map<String, String> = emptyMap(),
     val fallbackPartId: String? = null,
     val paths: List<MirrorVectorPrimitive>,
+    val speciesFits: Map<String, MirrorSpeciesFit> = emptyMap(),
 ) {
-    fun resolvedBaseZ(): Int =
-        baseZIndex ?: MirrorPolicy.CANONICAL_SLOT_Z[slot] ?: MirrorPolicy.DEFAULT_UNKNOWN_SLOT_Z
+    fun resolvedBaseZ(): Int = baseZIndex ?: MirrorPolicy.resolveSlotZ(slot)
 
-    fun effectiveZ(): Int =
-        (resolvedBaseZ() + zOffset).coerceIn(MirrorPolicy.MIN_Z_INDEX, MirrorPolicy.MAX_Z_INDEX)
+    fun effectiveZ(zOffsetOverride: Int? = null): Int =
+        (resolvedBaseZ() + (zOffsetOverride ?: zOffset)).coerceIn(
+            MirrorPolicy.MIN_Z_INDEX,
+            MirrorPolicy.MAX_Z_INDEX,
+        )
 }
 
 data class MirrorBoneDefinition(
@@ -651,6 +734,11 @@ data class MirrorCompiledScene(
     val degradedSlots: List<String>,
     val usedFallbackSlots: Map<String, String>,
     val rig: MirrorRigEvaluationResult,
+    val framing: MirrorFraming = MirrorFraming.PORTRAIT,
+    val viewBoxWidth: Double = MirrorPolicy.VIEWBOX_SIZE,
+    val viewBoxHeight: Double = MirrorPolicy.VIEWBOX_SIZE,
+    val portraitCrop: MirrorPortraitCrop? = null,
+    val appliedSpeciesFitSlots: Map<String, String> = emptyMap(),
 )
 
 data class MirrorSpeciesProfile(
@@ -658,6 +746,10 @@ data class MirrorSpeciesProfile(
     val displayName: String,
     val defaultParts: Map<String, String>,
     val defaultTints: Map<String, String>,
+    val speciesClass: String = "mammal",
+    val fullBody: Boolean = false,
+    val portraitCrop: MirrorPortraitCrop? = null,
+    val bonePivots: Map<String, MirrorPoint> = emptyMap(),
 )
 
 data class MirrorCatalog(
@@ -666,6 +758,7 @@ data class MirrorCatalog(
     val clips: Map<String, MirrorAnimationClip>,
     val skeleton: List<MirrorBoneDefinition>,
     val clipMasks: Map<String, MirrorClipMaskDefinition>,
+    val fullBodyViewBox: Pair<Double, Double>? = null,
 ) {
     fun mergingPack(pack: MirrorAvatarPackEnvelope): MirrorCatalog {
         val nextParts = LinkedHashMap(parts)

@@ -1,0 +1,318 @@
+package co.fallsoft.vipi.mirror
+
+import co.fallsoft.vipi.chat.CollabJsonValue
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Verifies Mirror v3 full-body per-species-fitted pack integrity, SHA-256 pinning, gzip size budget
+ * (`<= 80 KiB`), `speciesFits` resolution & missing-override fallback, per-species `bonePivots`
+ * forward kinematics, full-body `walking_stroll` / clip animations, and `portrait` vs `full_body`
+ * framing against shared golden fixture `qa/protocol/mirror/mirror-v3-fullbody-vectors.json`.
+ */
+class MirrorV3FullBodyCoreTest {
+    private val vectors: CollabJsonValue.Obj by lazy {
+        val candidates =
+            listOf(
+                File("../../qa/protocol/mirror/mirror-v3-fullbody-vectors.json"),
+                File("../qa/protocol/mirror/mirror-v3-fullbody-vectors.json"),
+                File("qa/protocol/mirror/mirror-v3-fullbody-vectors.json"),
+            )
+        val file =
+            candidates.firstOrNull { it.isFile }
+                ?: error("Missing qa/protocol/mirror/mirror-v3-fullbody-vectors.json")
+        requireNotNull(CollabJsonValue.parse(file.readText(Charsets.UTF_8)) as? CollabJsonValue.Obj)
+    }
+
+    private fun CollabJsonValue.Obj.obj(k: String): CollabJsonValue.Obj =
+        entries[k] as CollabJsonValue.Obj
+
+    private fun CollabJsonValue.Obj.arr(k: String): List<CollabJsonValue> =
+        (entries[k] as CollabJsonValue.Arr).items
+
+    private fun CollabJsonValue.Obj.str(k: String): String =
+        (entries[k] as CollabJsonValue.Str).value
+
+    private fun CollabJsonValue.Obj.long(k: String): Long =
+        requireNotNull(entries[k]?.asLongOrNull()) { "Missing long '$k'" }
+
+    private fun CollabJsonValue.Obj.dbl(k: String): Double =
+        when (val v = entries[k]) {
+            is CollabJsonValue.DoubleNum -> v.value
+            is CollabJsonValue.IntNum -> v.value.toDouble()
+            else -> error("Missing double '$k'")
+        }
+
+    @Test
+    fun corePackV3AuditIntegrityAndTamperRejectionMatch() {
+        val audit = vectors.obj("pack_audit")
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        assertEquals(audit.long("species_count").toInt(), cat.species.size)
+        assertEquals(
+            audit.arr("species_ids").map { it.asStringOrNull()!! },
+            cat.species.keys.sorted(),
+        )
+        assertEquals(audit.long("part_count").toInt(), cat.parts.size)
+        assertEquals(audit.long("clip_count").toInt(), cat.clips.size)
+        assertEquals(audit.long("bone_count").toInt(), cat.skeleton.size)
+        assertTrue(audit.long("gzip_bytes") <= audit.long("max_gzip_bytes"))
+        assertEquals(audit.str("canonical_json_sha256"), MirrorPolicy.CORE_PACK_V3_SHA256)
+
+        // Tamper / wrong SHA-256 must fail closed!
+        val rawGz =
+            requireNotNull(
+                    MirrorV3CatalogCodec::class
+                        .java
+                        .getResourceAsStream("/mirror/core-pack-v3.json.gz")
+                ) {
+                    "Missing /mirror/core-pack-v3.json.gz resource"
+                }
+                .use { it.readBytes() }
+        assertTrue(rawGz.size <= MirrorPolicy.MAX_STARTER_V3_GZIP_BYTES)
+        val rawJson = MirrorV3CatalogCodec.gunzipUtf8(rawGz)
+        assertNotNull(
+            MirrorV3CatalogCodec.decodeCatalogJson(rawJson, MirrorPolicy.CORE_PACK_V3_SHA256)
+        )
+        assertNull(MirrorV3CatalogCodec.decodeCatalogJson(rawJson, "0".repeat(64)))
+        assertNull(
+            MirrorV3CatalogCodec.decodeCatalogJson(
+                rawJson.replace("\"red_fox\"", "\"tampered_fox\""),
+                MirrorPolicy.CORE_PACK_V3_SHA256,
+            )
+        )
+    }
+
+    @Test
+    fun allFullBodySpeciesCompileAndPassGoldenAnimationVectors() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        val cases = vectors.arr("animation_cases")
+        assertTrue(cases.size >= 10)
+        for (raw in cases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val sid = c.str("species_id")
+            val cid = c.str("clip_id")
+            val tMs = c.long("time_ms")
+            val scene =
+                MirrorLayerGraph.compileScene(
+                    identity = MirrorIdentityDescriptor(revision = 1L, speciesId = sid),
+                    catalog = cat,
+                    activeClips = listOf(MirrorActiveClipInstance(clipId = cid)),
+                    timeMs = tMs,
+                    reduceMotion = false,
+                    framing = MirrorFraming.FULL_BODY,
+                )
+            assertTrue("scene.valid '$name': ${scene.errorReason}", scene.valid)
+            assertEquals("framing '$name'", MirrorFraming.FULL_BODY, scene.framing)
+            assertEquals("vbW '$name'", 256.0, scene.viewBoxWidth, 0.0)
+            assertEquals("vbH '$name'", 340.0, scene.viewBoxHeight, 0.0)
+
+            val expectedBones = c.obj("expected_bones")
+            for ((bid, rawMat) in expectedBones.entries) {
+                val bone = requireNotNull(scene.rig.bones[bid]) { "Missing bone $bid in $name" }
+                val exp =
+                    (rawMat as CollabJsonValue.Arr).items.map {
+                        (it as? CollabJsonValue.DoubleNum)?.value ?: it.asLongOrNull()!!.toDouble()
+                    }
+                val wt = bone.worldTransform
+                val act = listOf(wt.a, wt.b, wt.c, wt.d, wt.tx, wt.ty)
+                for (i in 0 until 6) {
+                    assertEquals("mat[$i] bone=$bid '$name'", exp[i], act[i], 1e-4)
+                }
+            }
+            val expOverrides =
+                c.obj("expected_slot_overrides").entries.mapValues { it.value.asStringOrNull()!! }
+            assertEquals("overrides '$name'", expOverrides, scene.rig.slotPartOverrides)
+        }
+    }
+
+    @Test
+    fun speciesFitsHiddenSlotsAndMissingOverrideFallbackMatchVectors() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        val fullWardrobe =
+            mapOf(
+                "headwear" to "beanie_knit",
+                "glasses" to "glasses_round",
+                "scarf" to "scarf_knit",
+                "outfit_base" to "hoodie_cozy",
+                "outfit_outer" to "trench_editorial",
+                "bottoms" to "jeans_cuffed",
+                "shoes" to "sneakers_canvas",
+                "prop_hand" to "coffee_cup",
+            )
+        for (raw in vectors.arr("species_fit_cases")) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val sid = c.str("species_id")
+            val scene =
+                MirrorLayerGraph.compileScene(
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = sid,
+                            parts = fullWardrobe,
+                        ),
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                )
+            assertTrue("valid '$name': ${scene.errorReason}", scene.valid)
+            assertEquals(
+                "fitSlots '$name'",
+                c.arr("expected_fit_slots").map { it.asStringOrNull()!! },
+                scene.appliedSpeciesFitSlots.keys.sorted(),
+            )
+            val hiddenSlots = c.arr("expected_hidden_slots").map { it.asStringOrNull()!! }
+            for (hs in hiddenSlots) {
+                assertFalse(
+                    "hidden slot $hs should not render in $name",
+                    scene.layers.any { it.slot == hs },
+                )
+            }
+            assertEquals(
+                "layerCount '$name'",
+                c.long("expected_layer_count").toInt(),
+                scene.layers.size,
+            )
+            assertEquals(
+                "cropY '$name'",
+                c.dbl("expected_portrait_crop_y"),
+                requireNotNull(scene.portraitCrop).centerY,
+                1e-6,
+            )
+            assertEquals(
+                "cropSize '$name'",
+                c.dbl("expected_portrait_crop_size"),
+                requireNotNull(scene.portraitCrop).size,
+                1e-6,
+            )
+        }
+
+        // Portrait framing must resolve 256×256 while preserving portraitCrop metadata!
+        val portraitScene =
+            MirrorLayerGraph.compileScene(
+                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
+                catalog = cat,
+                framing = MirrorFraming.PORTRAIT,
+            )
+        assertTrue(portraitScene.valid)
+        assertEquals(MirrorFraming.PORTRAIT, portraitScene.framing)
+        assertEquals(256.0, portraitScene.viewBoxWidth, 0.0)
+        assertEquals(256.0, portraitScene.viewBoxHeight, 0.0)
+        assertNotNull(portraitScene.portraitCrop)
+
+        // Missing speciesFit override falls back cleanly to part.paths!
+        val fallbackPart =
+            MirrorPartDefinition(
+                partId = "test_shared_hat",
+                name = "Shared Hat",
+                slot = "headwear",
+                boneId = "headwear",
+                paths =
+                    listOf(
+                        MirrorVectorPrimitive(
+                            d = "M 100 60 L 156 60 L 128 30 Z",
+                            fillRole = "accent_primary",
+                        )
+                    ),
+                speciesFits =
+                    mapOf(
+                        "grizzly_bear" to
+                            MirrorSpeciesFit(
+                                paths =
+                                    listOf(
+                                        MirrorVectorPrimitive(
+                                            d = "M 92 60 L 164 60 L 128 24 Z",
+                                            fillRole = "accent_secondary",
+                                        )
+                                    )
+                            )
+                    ),
+            )
+        val extCat = cat.copy(parts = cat.parts + (fallbackPart.partId to fallbackPart))
+        val foxFb =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "red_fox",
+                        parts = mapOf("headwear" to "test_shared_hat"),
+                    ),
+                catalog = extCat,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertTrue(foxFb.valid)
+        assertFalse("red_fox has no fit override", "headwear" in foxFb.appliedSpeciesFitSlots)
+        val bearFit =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "grizzly_bear",
+                        parts = mapOf("headwear" to "test_shared_hat"),
+                    ),
+                catalog = extCat,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertTrue(bearFit.valid)
+        assertEquals("grizzly_bear", bearFit.appliedSpeciesFitSlots["headwear"])
+
+        // Per-species zOffset override must shift compiled effectiveZ (beanie_knit: fox +3 -> 153,
+        // frog +4 -> 154)!
+        val foxBeanie =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "red_fox",
+                        parts = mapOf("headwear" to "beanie_knit"),
+                    ),
+                catalog = cat,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertEquals(153, foxBeanie.layers.first { it.slot == "headwear" }.effectiveZ)
+        val frogBeanie =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "tree_frog",
+                        parts = mapOf("headwear" to "beanie_knit"),
+                    ),
+                catalog = cat,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertEquals(154, frogBeanie.layers.first { it.slot == "headwear" }.effectiveZ)
+
+        // Pre-baked pose anti-ghosting: wave_hi MUST suppress static arm_r trench sleeve
+        // sub-layers!
+        val waveScene =
+            MirrorLayerGraph.compileScene(
+                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
+                catalog = cat,
+                activeClips = listOf(MirrorActiveClipInstance(clipId = "wave_hi")),
+                timeMs = 400L,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertTrue(waveScene.valid)
+        assertTrue(waveScene.layers.any { it.partId == "pose_wave_1" })
+        assertFalse(waveScene.layers.any { it.boneId == "arm_r" })
+
+        // Pre-baked walk cycle: stride_2 MUST hide static legs/shoes and render pose_stride_2!
+        val walkScene =
+            MirrorLayerGraph.compileScene(
+                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
+                catalog = cat,
+                activeClips = listOf(MirrorActiveClipInstance(clipId = "walking_stroll")),
+                timeMs = 500L,
+                framing = MirrorFraming.FULL_BODY,
+            )
+        assertTrue(walkScene.valid)
+        assertTrue(walkScene.layers.any { it.partId == "pose_stride_2" })
+        assertFalse(walkScene.layers.any { it.slot == "shoes" || it.slot == "bottoms" })
+    }
+}

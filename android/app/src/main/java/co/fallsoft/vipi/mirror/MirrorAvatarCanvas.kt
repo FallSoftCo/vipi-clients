@@ -352,6 +352,7 @@ object MirrorMotionPolicy {
 data class MirrorAvatarStageOptions(
     val facingLeft: Boolean = false,
     val borderless: Boolean = false,
+    val framing: MirrorFraming = MirrorFraming.PORTRAIT,
 )
 
 /**
@@ -447,6 +448,7 @@ fun MirrorAvatarCanvas(
                     activeClips,
                     elapsedMs,
                     effectiveReduceMotion,
+                    stageOptions.framing,
                 ) {
                     MirrorLayerGraph.compileScene(
                         identity = activeIdentity,
@@ -455,6 +457,7 @@ fun MirrorAvatarCanvas(
                         activeClips = activeClips,
                         timeMs = elapsedMs,
                         reduceMotion = effectiveReduceMotion,
+                        framing = stageOptions.framing,
                     )
                 }
             Box(modifier = a11yMod, contentAlignment = Alignment.BottomEnd) {
@@ -552,6 +555,30 @@ internal fun MirrorCompiledSceneCanvas(
     }
     Canvas(modifier = modifier) {
         if (!scene.valid || size.minDimension <= 0f) return@Canvas
+        val crop = scene.portraitCrop
+        val isFullBody = scene.framing == MirrorFraming.FULL_BODY
+
+        if (isFullBody) {
+            val vbW = scene.viewBoxWidth.toFloat().coerceAtLeast(1f)
+            val vbH = scene.viewBoxHeight.toFloat().coerceAtLeast(1f)
+            val scaleFactor = min(size.width / vbW, size.height / vbH)
+            val offsetX = (size.width - vbW * scaleFactor) * 0.5f
+            val offsetY = (size.height - vbH * scaleFactor) * 0.5f
+            withTransform({
+                translate(left = offsetX, top = offsetY)
+                scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero)
+                if (facingLeft) {
+                    scale(scaleX = -1f, scaleY = 1f, pivot = Offset(vbW * 0.5f, vbH * 0.5f))
+                }
+            }) {
+                for (layer in scene.layers) {
+                    if (layer.slot == "bg_shape" && borderless) continue
+                    drawMirrorLayer(layer)
+                }
+            }
+            return@Canvas
+        }
+
         val side = size.minDimension
         val scaleFactor = side / MirrorPolicy.VIEWBOX_SIZE.toFloat()
         val offsetX = (size.width - side) * 0.5f
@@ -572,9 +599,18 @@ internal fun MirrorCompiledSceneCanvas(
                         ),
                 )
             }
+            if (crop != null) {
+                val cropScale = (MirrorPolicy.VIEWBOX_SIZE / crop.size.coerceAtLeast(1.0)).toFloat()
+                translate(
+                    left = (MirrorPolicy.OPTICAL_CENTER_X - crop.centerX * cropScale).toFloat(),
+                    top = (MirrorPolicy.OPTICAL_CENTER_Y - crop.centerY * cropScale).toFloat(),
+                )
+                scale(scaleX = cropScale, scaleY = cropScale, pivot = Offset.Zero)
+            }
         }) {
             val hasMedallion = scene.layers.any { it.slot == "bg_shape" } && !borderless
             for (layer in scene.layers) {
+                if (crop != null && layer.slot == "shadow_ground") continue
                 drawMirrorLayer(layer)
             }
             if (hasMedallion) {

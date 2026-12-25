@@ -1,0 +1,894 @@
+{
+  "animation_cases": [
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "arm_l": [
+          0.989776,
+          -0.142629,
+          0.142629,
+          0.989776,
+          -23.356002,
+          14.041711
+        ],
+        "arm_r": [
+          0.994151,
+          -0.107999,
+          0.107999,
+          0.994151,
+          -17.428928,
+          16.988867
+        ],
+        "foot_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "foot_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "tail": [
+          0.990268,
+          -0.139173,
+          0.139173,
+          0.990268,
+          -30.450732,
+          15.034246
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_0",
+        "shoes": "none"
+      },
+      "name": "red_fox_walking_stroll_0ms",
+      "species_id": "red_fox",
+      "time_ms": 0
+    },
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "head": [
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          3.6
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_1",
+        "shoes": "none"
+      },
+      "name": "red_fox_walking_stroll_250ms",
+      "species_id": "red_fox",
+      "time_ms": 250
+    },
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "arm_l": [
+          0.992115,
+          0.125333,
+          -0.125333,
+          0.992115,
+          22.184742,
+          -12.068642
+        ],
+        "arm_r": [
+          0.992115,
+          0.125333,
+          -0.125333,
+          0.992115,
+          22.569119,
+          -20.219329
+        ],
+        "foot_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "foot_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_2",
+        "shoes": "none"
+      },
+      "name": "red_fox_walking_stroll_500ms",
+      "species_id": "red_fox",
+      "time_ms": 500
+    },
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          2.2
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_3",
+        "shoes": "none"
+      },
+      "name": "red_fox_walking_stroll_750ms",
+      "species_id": "red_fox",
+      "time_ms": 750
+    },
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "arm_r": [
+          0.994151,
+          -0.107999,
+          0.107999,
+          0.994151,
+          -17.333973,
+          17.826314
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_0",
+        "shoes": "none"
+      },
+      "name": "capybara_walking_stroll_0ms",
+      "species_id": "capybara",
+      "time_ms": 0
+    },
+    {
+      "clip_id": "walking_stroll",
+      "expected_bones": {
+        "ear_l": [
+          0.998537,
+          0.054079,
+          -0.054079,
+          0.998537,
+          3.093629,
+          -7.368343
+        ],
+        "ear_r": [
+          0.997684,
+          -0.068015,
+          0.068015,
+          0.997684,
+          -7.914282,
+          8.337314
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ],
+        "leg_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.5
+        ]
+      },
+      "expected_slot_overrides": {
+        "bottoms": "none",
+        "foot_l": "none",
+        "foot_r": "none",
+        "leg_l": "none",
+        "leg_r": "none",
+        "pose_legs": "pose_stride_2",
+        "shoes": "none"
+      },
+      "name": "corgi_walking_stroll_500ms",
+      "species_id": "corgi",
+      "time_ms": 500
+    },
+    {
+      "clip_id": "wave_hi",
+      "expected_bones": {
+        "arm_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "head": [
+          0.999391,
+          0.034899,
+          -0.034899,
+          0.999391,
+          5.347798,
+          -4.37515
+        ],
+        "tail": [
+          0.994522,
+          -0.104528,
+          0.104528,
+          0.994522,
+          -23.059188,
+          12.004483
+        ]
+      },
+      "expected_slot_overrides": {
+        "arm_r": "none",
+        "eyes": "eyes_happy_arc",
+        "hand_r": "none",
+        "pose_arms": "pose_wave_0",
+        "prop_hand": "none"
+      },
+      "name": "red_fox_wave_hi_0ms",
+      "species_id": "red_fox",
+      "time_ms": 0
+    },
+    {
+      "clip_id": "wave_hi",
+      "expected_bones": {
+        "arm_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "head": [
+          0.996195,
+          0.087156,
+          -0.087156,
+          0.996195,
+          13.647596,
+          -10.581334
+        ],
+        "tail": [
+          0.984808,
+          0.173648,
+          -0.173648,
+          0.984808,
+          40.80929,
+          -14.452314
+        ]
+      },
+      "expected_slot_overrides": {
+        "arm_r": "none",
+        "eyes": "eyes_happy_arc",
+        "hand_r": "none",
+        "pose_arms": "pose_wave_1",
+        "prop_hand": "none"
+      },
+      "name": "red_fox_wave_hi_400ms",
+      "species_id": "red_fox",
+      "time_ms": 400
+    },
+    {
+      "clip_id": "wave_hi",
+      "expected_bones": {
+        "arm_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "head": [
+          0.99863,
+          0.052336,
+          -0.052336,
+          0.99863,
+          8.078149,
+          -6.492062
+        ],
+        "tail": [
+          0.994522,
+          -0.104528,
+          0.104528,
+          0.994522,
+          -23.059188,
+          12.004483
+        ]
+      },
+      "expected_slot_overrides": {
+        "arm_r": "none",
+        "eyes": "eyes_happy_arc",
+        "hand_r": "none",
+        "pose_arms": "pose_wave_2",
+        "prop_hand": "none"
+      },
+      "name": "red_fox_wave_hi_800ms",
+      "species_id": "red_fox",
+      "time_ms": 800
+    },
+    {
+      "clip_id": "celebrate",
+      "expected_bones": {
+        "arm_l": [
+          -0.615661,
+          0.827411,
+          -0.788011,
+          -0.646445,
+          300.25604,
+          190.833112
+        ],
+        "arm_r": [
+          -0.615661,
+          -0.827411,
+          0.788011,
+          -0.646445,
+          113.353298,
+          402.650402
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.05,
+          0.0,
+          -25.0
+        ],
+        "leg_l": [
+          0.961262,
+          0.289419,
+          -0.275637,
+          1.009325,
+          70.511025,
+          -47.79761
+        ],
+        "leg_r": [
+          0.961262,
+          -0.289419,
+          0.275637,
+          1.009325,
+          -60.594019,
+          26.293711
+        ]
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc"
+      },
+      "name": "red_panda_celebrate_260ms",
+      "species_id": "red_panda",
+      "time_ms": 260
+    },
+    {
+      "clip_id": "reading_book",
+      "expected_bones": {
+        "arm_l": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -0.82961
+        ],
+        "arm_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -0.82961
+        ],
+        "head": [
+          0.999861,
+          0.016697,
+          -0.016697,
+          0.999861,
+          2.555778,
+          -0.754287
+        ]
+      },
+      "expected_slot_overrides": {
+        "arm_l": "none",
+        "arm_r": "none",
+        "hand_l": "none",
+        "hand_r": "none",
+        "pose_arms": "pose_reading_book",
+        "prop_hand": "none"
+      },
+      "name": "barn_owl_reading_book_1000ms",
+      "species_id": "barn_owl",
+      "time_ms": 1000
+    },
+    {
+      "clip_id": "sip_coffee",
+      "expected_bones": {
+        "arm_r": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          -1.474444
+        ],
+        "head": [
+          0.997517,
+          -0.070419,
+          0.070419,
+          0.997517,
+          -10.315526,
+          7.914061
+        ]
+      },
+      "expected_slot_overrides": {
+        "arm_r": "none",
+        "eyes": "eyes_happy_arc",
+        "hand_r": "none",
+        "pose_arms": "pose_sip_coffee",
+        "prop_hand": "none"
+      },
+      "name": "red_fox_sip_coffee_1100ms",
+      "species_id": "red_fox",
+      "time_ms": 1100
+    },
+    {
+      "clip_id": "listening_music",
+      "expected_bones": {
+        "ear_l": [
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          -0.0,
+          3.0
+        ],
+        "ear_r": [
+          1.0,
+          -0.0,
+          0.0,
+          1.0,
+          -0.0,
+          3.0
+        ],
+        "head": [
+          1.0,
+          -0.0,
+          0.0,
+          1.0,
+          -0.0,
+          3.0
+        ],
+        "hips": [
+          1.0,
+          0.0,
+          -0.0,
+          1.0,
+          0.0,
+          3.0
+        ]
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_happy_arc"
+      },
+      "name": "red_fox_listening_music_300ms",
+      "species_id": "red_fox",
+      "time_ms": 300
+    },
+    {
+      "clip_id": "stargaze",
+      "expected_bones": {
+        "arm_l": [
+          0.968148,
+          0.25038,
+          -0.25038,
+          0.968148,
+          47.315821,
+          -21.432745
+        ],
+        "arm_r": [
+          0.968148,
+          -0.25038,
+          0.25038,
+          0.968148,
+          -39.161617,
+          42.664536
+        ],
+        "head": [
+          0.999391,
+          0.034899,
+          -0.034899,
+          0.999391,
+          5.347798,
+          -9.37515
+        ]
+      },
+      "expected_slot_overrides": {
+        "eyes": "eyes_dreamy"
+      },
+      "name": "red_fox_stargaze_1200ms",
+      "species_id": "red_fox",
+      "time_ms": 1200
+    }
+  ],
+  "format": "vipi-mirror-core-pack-v3",
+  "pack_audit": {
+    "bone_count": 23,
+    "canonical_json_sha256": "e8d2703ffcbff056f22843feb904f306fa6fb55adc884f282026c6ffdb6f78e6",
+    "clip_count": 8,
+    "full_body_viewbox": [
+      256.0,
+      340.0
+    ],
+    "gzip_bytes": 108084,
+    "max_gzip_bytes": 153600,
+    "part_count": 296,
+    "species_count": 18,
+    "species_ids": [
+      "barn_owl",
+      "capybara",
+      "corgi",
+      "cottontail_rabbit",
+      "emperor_penguin",
+      "fennec_fox",
+      "grizzly_bear",
+      "hedgehog",
+      "koala",
+      "raven",
+      "red_fox",
+      "red_panda",
+      "sea_otter",
+      "shiba_inu",
+      "snow_leopard",
+      "tanuki",
+      "tree_frog",
+      "tuxedo_cat"
+    ]
+  },
+  "schema_version": 3,
+  "species_fit_cases": [
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [],
+      "expected_layer_count": 35,
+      "expected_portrait_crop_size": 196,
+      "expected_portrait_crop_y": 114,
+      "name": "wardrobe_fit_red_fox",
+      "species_id": "red_fox"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [],
+      "expected_layer_count": 34,
+      "expected_portrait_crop_size": 186,
+      "expected_portrait_crop_y": 120,
+      "name": "wardrobe_fit_capybara",
+      "species_id": "capybara"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [
+        "mouth"
+      ],
+      "expected_layer_count": 28,
+      "expected_portrait_crop_size": 190,
+      "expected_portrait_crop_y": 116,
+      "name": "wardrobe_fit_barn_owl",
+      "species_id": "barn_owl"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [],
+      "expected_layer_count": 34,
+      "expected_portrait_crop_size": 212,
+      "expected_portrait_crop_y": 108,
+      "name": "wardrobe_fit_cottontail_rabbit",
+      "species_id": "cottontail_rabbit"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [],
+      "expected_layer_count": 34,
+      "expected_portrait_crop_size": 192,
+      "expected_portrait_crop_y": 116,
+      "name": "wardrobe_fit_grizzly_bear",
+      "species_id": "grizzly_bear"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [
+        "bottoms",
+        "shoes"
+      ],
+      "expected_layer_count": 27,
+      "expected_portrait_crop_size": 186,
+      "expected_portrait_crop_y": 120,
+      "name": "wardrobe_fit_tree_frog",
+      "species_id": "tree_frog"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [
+        "bottoms",
+        "mouth",
+        "shoes"
+      ],
+      "expected_layer_count": 21,
+      "expected_portrait_crop_size": 186,
+      "expected_portrait_crop_y": 116,
+      "name": "wardrobe_fit_emperor_penguin",
+      "species_id": "emperor_penguin"
+    },
+    {
+      "expected_fit_slots": [
+        "bottoms",
+        "eyebrows",
+        "eyes",
+        "glasses",
+        "headwear",
+        "mouth",
+        "nose_muzzle",
+        "outfit_base",
+        "outfit_outer",
+        "prop_hand",
+        "scarf",
+        "shoes"
+      ],
+      "expected_hidden_slots": [],
+      "expected_layer_count": 35,
+      "expected_portrait_crop_size": 204,
+      "expected_portrait_crop_y": 120,
+      "name": "wardrobe_fit_corgi",
+      "species_id": "corgi"
+    }
+  ],
+  "total_vector_count": 23
+}
