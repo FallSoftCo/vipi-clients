@@ -495,6 +495,33 @@ public struct BroadcastsLocalState: Equatable, Sendable {
         )
     }
 
+    public func withPeerTimezone(
+        peerId: String,
+        zoneId: String?,
+        revisionMs: Int64
+    ) -> BroadcastsLocalState {
+        if peerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || revisionMs <= 0 {
+            return self
+        }
+        guard let hint = try? PeerTimezoneHint(revision: revisionMs, tz: zoneId) else {
+            return self
+        }
+        var updatedHints = peerTimezoneHints
+        updatedHints[peerId] = hint
+        return BroadcastsLocalState(
+            activePayloads: activePayloads,
+            circleSlots: circleSlots,
+            peerSenderKeyDistributions: peerSenderKeyDistributions,
+            peerTimezoneHints: updatedHints,
+            blockedPeerIds: blockedPeerIds,
+            ritualKeepsakes: ritualKeepsakes,
+            widgetSnapshot: widgetSnapshot,
+            pendingDmReplyStubs: pendingDmReplyStubs,
+            parcelDefinitions: parcelDefinitions,
+            parcelProgress: parcelProgress
+        )
+    }
+
     public func wipeForAccountDeletion() -> BroadcastsLocalState {
         BroadcastsLocalState()
     }

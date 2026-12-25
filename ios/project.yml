@@ -401,6 +401,8 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/alone-time-vectors-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/personal-broadcasts-parcels-vectors-v1.json
+        buildPhase: resources
     dependencies:
       - target: Vipi
     settings:

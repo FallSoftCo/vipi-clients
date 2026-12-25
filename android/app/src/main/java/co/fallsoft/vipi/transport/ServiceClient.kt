@@ -505,6 +505,8 @@ internal class ServiceClient(
                 path.startsWith("/v1/invitations") -> "invitations"
                 path.startsWith("/v1/blocks/batch") -> "blocks-batch"
                 path.startsWith("/v1/blocks") -> "blocks"
+                path.startsWith("/v1/broadcasts/ack") -> "broadcasts-ack"
+                path.startsWith("/v1/broadcasts") -> "broadcasts"
                 path.startsWith("/v1/media") -> "media"
                 path.startsWith("/v1/keys") || path.startsWith("/v1/people") -> "keys"
                 path.startsWith("/v1/messages") || path.startsWith("/v1/conversations") ->

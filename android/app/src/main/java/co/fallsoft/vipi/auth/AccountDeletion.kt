@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
 import co.fallsoft.vipi.backup.HistoryTransferFiles
+import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ContactAvatarCache
 import co.fallsoft.vipi.chat.DrawerThumbnailCache
@@ -551,6 +552,7 @@ internal class AccountDeletion(
             co.fallsoft.vipi.mirror.MirrorLocalVault.clearForAccountDeletion(context)
             MeSpaceStore.clearForAccountDeletion(context)
             AloneTimeLocalStore.clearForAccountDeletion(context)
+            BroadcastsLocalStore.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)
