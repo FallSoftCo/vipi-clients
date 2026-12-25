@@ -11,6 +11,7 @@ import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.etiquette.EtiquettePayload
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
+import co.fallsoft.vipi.notifications.CustomSoundStore
 import co.fallsoft.vipi.transport.ServerClock
 import java.util.Base64
 import java.util.Locale
@@ -225,6 +226,13 @@ internal object GroupsV2BroadcastCodec {
                 featuresWire.optJSONObject(PaymentRequestPayload.FIELD_NAME)?.toString(),
             callMeJson = null,
             etiquetteJson = featuresWire.optJSONObject(EtiquettePayload.FIELD_NAME)?.toString(),
+            notificationSoundJson =
+                if (!message.features.isNonTimelineEvent) {
+                    CustomSoundStore.groupBroadcastDescriptorJsonInTransaction(
+                        store.vault,
+                        group.id,
+                    )
+                } else null,
         )
     }
 
@@ -283,6 +291,9 @@ internal object GroupsV2BroadcastCodec {
         }
         wire.etiquetteJson?.let {
             featurePayload.put(EtiquettePayload.FIELD_NAME, JSONObject(it))
+        }
+        wire.notificationSoundJson?.let {
+            featurePayload.put(CustomSoundStore.WIRE_FIELD_NAME, JSONObject(it))
         }
         // Call-Me pings are strictly 1:1 DM signals; ignore call_me in group broadcasts.
         val features =
@@ -794,6 +805,23 @@ internal object GroupsV2BroadcastCodec {
                 features = effectiveSaved.features,
                 nowMs = nowMs,
             )
+            decoded.featurePayload.opt(CustomSoundStore.WIRE_FIELD_NAME)?.let { rawSound ->
+                val senderBlocked =
+                    co.fallsoft.vipi.chat.MessageRequests.isBlockedInTransaction(
+                        store.vault,
+                        item.senderId,
+                    )
+                val senderRecovery =
+                    store.vault.get("peer-recovery-needed", item.senderId.toString()) != null
+                CustomSoundStore.receiveGroupInTransaction(
+                    vault = store.vault,
+                    groupId = group.id,
+                    rawField = rawSound,
+                    nowMs = nowMs,
+                    isBlocked = senderBlocked,
+                    hasRecovery = senderRecovery,
+                )
+            }
             return AtomicBroadcastOutcome.CommittedMessage(effectiveSaved)
         }
         return AtomicBroadcastOutcome.CommittedMessage(saved)

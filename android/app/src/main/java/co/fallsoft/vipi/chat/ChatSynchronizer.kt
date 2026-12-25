@@ -542,6 +542,21 @@ private suspend fun ChatSession.handleDirectPacket(
             }
         enqueueDurableTranslation(ConversationRef.Direct(outcome.sender), msgIdStr)
         notifyNewMessage(outcome.sender, msgIdStr, received.text, !isHeld)
+        if (
+            !isGuest &&
+                outcome.sender in acceptedPeers &&
+                outcome.sender !in blockedPeers &&
+                outcome.sender !in peersNeedingRecovery
+        ) {
+            val senderPeer = outcome.sender
+            sessionMediaScope.launch {
+                CustomSoundSyncCoordinator.hydrateDirectPeerSoundsIfNeeded(
+                    chat = this@handleDirectPacket,
+                    vault = store,
+                    peer = senderPeer,
+                )
+            }
+        }
     }
     queueUnknownSenderIfEligible(this, unknownSenders, outcome.sender)
 }

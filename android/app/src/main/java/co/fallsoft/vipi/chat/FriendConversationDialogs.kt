@@ -60,6 +60,7 @@ internal class FriendConversationDialogState {
     var showGesturesGuide by mutableStateOf(false)
     var showMediaDrawer by mutableStateOf(false)
     var showCallMeSheet by mutableStateOf(false)
+    var showCustomSoundSheet by mutableStateOf(false)
     var showTabSplitSheet by mutableStateOf(false)
     var splitReceiptDraft by mutableStateOf<ParsedReceipt?>(null)
     val plans = CollabPlanSheetState()
@@ -72,6 +73,7 @@ internal class FriendConversationDialogState {
                 showSecurityNumber ||
                 showMediaDrawer ||
                 showCallMeSheet ||
+                showCustomSoundSheet ||
                 showTabSplitSheet ||
                 plans.anyOpen ||
                 confirmBlock ||

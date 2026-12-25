@@ -101,6 +101,7 @@ internal fun buildGroupNotificationDeliveries(
             preview = practice ?: basePreview,
             senderName = senderName,
             originalForImmersion = originalForImmersion,
+            senderId = message.sender,
         )
     }
 }

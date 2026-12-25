@@ -371,6 +371,12 @@ extension ChatSession {
                 pendingRequestPeers.insert(sender)
             } else if isTrustedPeer {
                 acceptedPeers.insert(sender)
+                if !isGuestAccount && !isInBackground && !backgroundGate.isInBackground {
+                    Task { @MainActor [weak self] in
+                        guard let self, !self.closed else { return }
+                        await CustomSoundStore.hydratePeerSoundsIfNeeded(peer: sender, chat: self)
+                    }
+                }
             }
             messageCommitted(.init(id: item.id.uuidString, text: text, peer: sender))
             if let releaseAtMs = heldReleaseAtMs {

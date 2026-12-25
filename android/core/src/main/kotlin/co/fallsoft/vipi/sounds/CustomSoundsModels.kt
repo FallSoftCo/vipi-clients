@@ -29,8 +29,19 @@ object CustomSoundsPolicy {
     const val ANDROID_DEFAULT_MESSAGE_CHANNEL_ID: String = "vipi_messages_alerts"
     const val ANDROID_DEFAULT_CALL_ME_CHANNEL_ID: String = "vipi_call_me_alerts"
     const val ANDROID_DEFAULT_GROUP_CHANNEL_ID: String = "vipi_groups_alerts"
+    const val WIRE_FIELD_NAME: String = "notification_sound"
     const val IOS_MAX_CACHED_SOUNDS: Int = 20
     const val IOS_MAX_CACHE_BYTES: Long = 5L * 1024L * 1024L
+    const val ANDROID_MAX_CACHED_SOUNDS: Int = 20
+    const val ANDROID_MAX_CACHE_BYTES: Long = 5L * 1024L * 1024L
+    val DEVICE_RECOVERY_WIPE_VAULT_KINDS: List<String> =
+        listOf(
+            "custom-sound-sent",
+            "custom-sound-burst",
+            "custom-sound-channels",
+            "custom-sound-manifest",
+            "custom-sound-blob",
+        )
 }
 
 enum class CustomSoundGlobalPolicy(val wireName: String) {

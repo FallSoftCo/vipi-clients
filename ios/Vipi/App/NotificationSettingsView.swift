@@ -79,6 +79,12 @@ struct NotificationSettingsView: View {
                             Label("Etiquette & routine", systemImage: "moon.stars")
                         }
                         .accessibilityIdentifier("settings-etiquette-routine")
+                        NavigationLink {
+                            CustomSoundSettingsView(chat: chat)
+                        } label: {
+                            Label("Notification sounds", systemImage: "waveform")
+                        }
+                        .accessibilityIdentifier("settings-custom-sounds")
                     } footer: {
                         Text("Set your quiet hours, focus blocks, and optional server quiet window.")
                     }

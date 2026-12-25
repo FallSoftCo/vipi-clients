@@ -31,6 +31,8 @@ object CustomSoundsCore {
     private fun rejectContainer(reason: String) =
         SoundContainerValidationResult(false, null, null, reason)
 
+    fun shouldStripVaultKindFromBackup(kind: String): Boolean = kind.startsWith("custom-sound-")
+
     fun sha256Hex(utf8Text: String): String {
         val digest =
             MessageDigest.getInstance("SHA-256").digest(utf8Text.toByteArray(Charsets.UTF_8))

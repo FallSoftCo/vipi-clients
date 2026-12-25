@@ -201,7 +201,7 @@ struct GroupInfoView: View {
                     }
                 }
                 if groups.isActive(groupID) {
-                    GroupPushLevelSection(groups: groups, group: group)
+                    GroupPushLevelSection(groups: groups, group: group, chat: chat)
                 }
                 Section {
                     Text(

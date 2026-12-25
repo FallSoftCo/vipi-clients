@@ -11,6 +11,8 @@ import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.CustomSoundStore
+import co.fallsoft.vipi.sounds.CustomSoundSlot
 import co.fallsoft.vipi.transport.ServerClock
 import java.security.MessageDigest
 import java.util.Base64
@@ -576,6 +578,19 @@ internal class MessageJournal(private val vault: VaultStore) {
                 nowMs = now,
             )
         }
+        payload.opt(CustomSoundStore.WIRE_FIELD_NAME)?.let { rawSound ->
+            val trustCtx = LocalRoutineStore.trustContextInTransaction(vault, envelope.sender)
+            CustomSoundStore.receiveDirectInTransaction(
+                vault = vault,
+                sender = envelope.sender,
+                rawField = rawSound,
+                isTrusted = trustCtx.isTrusted,
+                isBlocked = trustCtx.isBlocked,
+                hasRecovery = trustCtx.hasUnreviewedIdentityChange,
+                nowMs = now,
+                isGuest = trustCtx.isGuest,
+            )
+        }
         Wave6BChatHooks.onDirectReceiveInTransaction(
             vault,
             envelope.sender,
@@ -803,6 +818,11 @@ internal class MessageJournal(private val vault: VaultStore) {
             messageId = id,
             status = state,
         )
+        CustomSoundStore.recordOutgoingStatusInTransaction(
+            vault = vault,
+            messageId = id,
+            status = state,
+        )
         Wave6BChatHooks.onDirectOutgoingStatusInTransaction(vault, id, state)
         val validAccepted = serverAcceptedAtMs?.takeIf {
             it > 0L && state in setOf("accepted", "delivered", "read")
@@ -927,6 +947,7 @@ internal class MessageJournal(private val vault: VaultStore) {
             LocalRoutineStore.wipeDirectBatchInTransaction(vault, peers)
             EtiquetteHoldStore.cancelDirectBatchInTransaction(vault, peers)
             PeerPaymentProfileStore.wipePeersEverywhereBatchInTransaction(vault, peers)
+            CustomSoundStore.wipeDirectBatchInTransaction(vault, peers)
             for (id in vault.ids("draft")) {
                 val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
                 if (draft.recipient in peers && draft.state == "queued") {
@@ -1000,6 +1021,27 @@ internal class MessageJournal(private val vault: VaultStore) {
                 features = features,
                 nowMs = now,
                 maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+            )
+            val soundSlot =
+                if (features.callMe != null) CustomSoundSlot.CALL_ME else CustomSoundSlot.MESSAGE
+            val peerTrust =
+                LocalRoutineStore.trustContextInTransaction(
+                    vault = vault,
+                    peer = recipient,
+                    isSelfGuest = selfGuest,
+                )
+            CustomSoundStore.attachDirectPiggybackInTransaction(
+                vault = vault,
+                payload = payload,
+                recipient = recipient,
+                peerDevice = peerDevice,
+                messageId = messageId,
+                slot = soundSlot,
+                isTrusted = peerTrust.isTrusted,
+                isBlocked = peerTrust.isBlocked,
+                hasRecovery = peerTrust.hasUnreviewedIdentityChange,
+                maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+                isGuest = peerTrust.isGuest,
             )
         }
 

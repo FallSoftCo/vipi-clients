@@ -14,12 +14,19 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CustomSoundPickerSheet
+import co.fallsoft.vipi.chat.CustomSoundSheetScope
 import java.util.UUID
 
 /**
@@ -32,8 +39,10 @@ internal fun GroupPushLevelCard(
     group: GroupSnapshot,
     busy: Boolean,
     onSelect: (GroupPushLevel) -> Unit,
+    chat: ChatSession? = null,
 ) {
     val behavior = group.largeRoomBehavior
+    var showSoundSheet by rememberSaveable(group.id) { mutableStateOf(false) }
     OutlinedCard(Modifier.fillMaxWidth().testTag("group-push-level-card")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -65,6 +74,24 @@ internal fun GroupPushLevelCard(
                         )
                     }
             }
+            if (chat?.streakVault != null) {
+                TextButton(
+                    onClick = { showSoundSheet = true },
+                    modifier = Modifier.testTag("group-custom-sound-action"),
+                ) {
+                    Text(stringResource(R.string.custom_sound_group_button))
+                }
+            }
+        }
+    }
+    if (showSoundSheet && chat != null) {
+        chat.streakVault?.let { vault ->
+            CustomSoundPickerSheet(
+                chat = chat,
+                vault = vault,
+                sheetScope = CustomSoundSheetScope.Group(group.id, group.title),
+                onDismiss = { showSoundSheet = false },
+            )
         }
     }
 }

@@ -228,6 +228,7 @@ final class MessagingCore {
             ] {
                 for id in try vault.ids(kind) { try vault.remove(kind, id) }
             }
+            try CustomSoundStore.wipeEphemeralForDeviceReplacementInTransaction(vault)
             try vault.put("local", "identity", candidate.identity)
             try vault.put("local", "registration", Data(String(candidate.registration).utf8))
             try vault.put("local", "service-device", encoder.encode(candidate.device))

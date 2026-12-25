@@ -815,6 +815,7 @@ import WorkOS
         SessionKeepAlive.shared.cancel()
         pronunciationStore.clearTransientCache()
         try? MessageSpeechCache.erase()
+        CustomSoundStore.wipeAllCachedSoundFiles()
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()
         HistoryBackupStore.sweepStagedBackupsOnLaunch()

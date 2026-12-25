@@ -1735,4 +1735,46 @@
     <string name="etiquette_time_picker_done">Done</string>
     <string name="etiquette_settings_urgent_knock">Allow urgent knocks from VIPs</string>
     <string name="etiquette_settings_urgent_knock_detail">Off by default. Lets contacts you mark as VIP ring through quiet hours with a cooldown.</string>
+    <string name="custom_sound_channel_peer" formatted="false">Friend alert</string>
+    <string name="custom_sound_channel_call_me" formatted="false">Call Me alerts</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">Callback knocks from trusted friends.</string>
+    <string name="custom_sound_channel_groups" formatted="false">Group alerts</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">Encrypted group chat notifications.</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">End-to-end encrypted custom notification sound.</string>
+    <string name="custom_sound_settings_title" formatted="false">Friends’ notification sounds</string>
+    <string name="custom_sound_settings_detail" formatted="false">Trusted friends’ custom chimes are loudness-leveled and silenced during downtime, bursts, requests, or blocked chats.</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">My notification sounds</string>
+    <string name="custom_sound_manage_action" formatted="false">Customize</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">Allow trusted friends</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">Ask per friend</string>
+    <string name="custom_sound_policy_always_default" formatted="false">Always use my default</string>
+    <string name="custom_sound_menu_action" formatted="false">Notification sound</string>
+    <string name="custom_sound_group_button" formatted="false">Group notification sound</string>
+    <string name="custom_sound_peer_title">Sound for %1$s</string>
+    <string name="custom_sound_group_title">Sound for %1$s</string>
+    <string name="custom_sound_override_heading" formatted="false">Alert sound here</string>
+    <string name="custom_sound_override_inherit" formatted="false">Use global setting</string>
+    <string name="custom_sound_override_allow" formatted="false">Allow custom sound</string>
+    <string name="custom_sound_override_default" formatted="false">Use my default</string>
+    <string name="custom_sound_override_silent" formatted="false">Silent</string>
+    <string name="custom_sound_slot_message" formatted="false">Messages</string>
+    <string name="custom_sound_slot_call_me" formatted="false">Call Me</string>
+    <string name="custom_sound_presets_heading" formatted="false">Calm presets</string>
+    <string name="custom_sound_preset_default" formatted="false">Default</string>
+    <string name="custom_sound_preset_chime" formatted="false">Chime</string>
+    <string name="custom_sound_preset_drop" formatted="false">Drop</string>
+    <string name="custom_sound_preset_pebble" formatted="false">Pebble</string>
+    <string name="custom_sound_preset_wood" formatted="false">Wood</string>
+    <string name="custom_sound_record_heading" formatted="false">Record a custom chime</string>
+    <string name="custom_sound_record_hint" formatted="false">0.5–4.0s recommended (5.0s max). Automatically leveled to a gentle volume with a smooth fade-in.</string>
+    <string name="custom_sound_start_recording" formatted="false">Record</string>
+    <string name="custom_sound_stop_recording">Stop (%1$ss)</string>
+    <string name="custom_sound_preview_action" formatted="false">Preview</string>
+    <string name="custom_sound_save_action" formatted="false">Save sound</string>
+    <string name="custom_sound_revert_action" formatted="false">Revert to default</string>
+    <string name="custom_sound_saved_notice" formatted="false">Custom sound saved.</string>
+    <string name="custom_sound_reverted_notice" formatted="false">Reverted to default sound.</string>
+    <string name="custom_sound_save_failed" formatted="false">Couldn’t save custom sound. Try again.</string>
+    <string name="custom_sound_record_failed" formatted="false">Couldn’t record audio right now.</string>
+    <string name="custom_sound_too_quiet" formatted="false">Too quiet to hear — try recording a gentle chime.</string>
 </resources>

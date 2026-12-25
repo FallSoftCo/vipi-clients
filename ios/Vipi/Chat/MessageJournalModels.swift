@@ -35,6 +35,8 @@ struct StoredChat: Codable {
     var includedPaymentProfileRevision: Int64? = nil
     var includedPaymentProfileFingerprint: String? = nil
     var includedPaymentProfileNonEmpty: Bool? = nil
+    var includedSoundSlot: CustomSoundSlot? = nil
+    var includedSoundUpdatedAtMs: Int64? = nil
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
     var silent: Bool? = nil
@@ -220,6 +222,7 @@ struct ChatPayload: Codable {
     var timezone_hint: EncodedTimezoneHint? = nil
     var routine_hint: EncodedRoutineHint? = nil
     var etiquette: EncodedEtiquettePayload? = nil
+    var notification_sound: EncodedNotificationSound? = nil
     var payment_profile: EncodedPaymentProfile? = nil
     var collab_obj: EncodedCollabObject? = nil
     var call_me: EncodedCallMePayload? = nil

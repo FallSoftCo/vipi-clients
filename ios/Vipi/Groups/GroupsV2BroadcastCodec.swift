@@ -38,8 +38,17 @@ enum GroupsV2BroadcastCodec: Sendable {
         // Call-Me pings are strictly 1:1 DM signals; never encode or process `call_me` inside group broadcasts.
         let callMeJSON: String? = nil
         let etiquetteJSON = message.etiquette?.clamped(createdAtMs: message.createdAt).canonicalJSONString
+        let groupSoundJSON: String? =
+            message.features?.reaction == nil
+            ? (try? CustomSoundStore.outboundGroupSoundIfNeededInTransaction(vault, groupID: roster.id))?
+                .canonicalJSONString
+            : nil
 
-        func buildWirePayload(features: ChatFeatures?, paymentProfileJSON: String?) throws -> Data {
+        func buildWirePayload(
+            features: ChatFeatures?,
+            paymentProfileJSON: String?,
+            notificationSoundJSON: String?
+        ) throws -> Data {
             let featuresJSON = try features.map {
                 String(decoding: try encoder.encode(WireChatFeatures($0)), as: UTF8.self)
             }
@@ -58,19 +67,30 @@ enum GroupsV2BroadcastCodec: Sendable {
                 paymentProfileJSON: paymentProfileJSON,
                 paymentRequestJSON: paymentRequestJSON,
                 callMeJSON: callMeJSON,
-                etiquetteJSON: etiquetteJSON)
+                etiquetteJSON: etiquetteJSON,
+                notificationSoundJSON: notificationSoundJSON)
             return try payload.encode()
         }
 
         var fitted = try ChatFeatures.fit(message.features) { candidate in
-            try buildWirePayload(features: candidate, paymentProfileJSON: nil)
+            try buildWirePayload(features: candidate, paymentProfileJSON: nil, notificationSoundJSON: nil)
+        }
+        var activeSoundJSON: String? = nil
+        if let groupSoundJSON,
+            let decorated = try? buildWirePayload(
+                features: fitted.0, paymentProfileJSON: nil, notificationSoundJSON: groupSoundJSON),
+            decorated.count <= 58_000
+        {
+            fitted.1 = decorated
+            activeSoundJSON = groupSoundJSON
         }
         if behavior.broadcastPaymentProfile, message.features?.reaction == nil {
             if let pp = try PeerPaymentProfileStore.outboundProfileForPiggybackInTransaction(
                 vault, peer: roster.id, peerDevice: deviceID, requireDirectTrust: false, now: nowMs)
             {
                 let ppJSON = String(decoding: try encoder.encode(EncodedPaymentProfile(pp)), as: UTF8.self)
-                if let decorated = try? buildWirePayload(features: fitted.0, paymentProfileJSON: ppJSON),
+                if let decorated = try? buildWirePayload(
+                    features: fitted.0, paymentProfileJSON: ppJSON, notificationSoundJSON: activeSoundJSON),
                     decorated.count <= 58_000
                 {
                     fitted.1 = decorated
@@ -209,7 +229,32 @@ enum GroupsV2BroadcastCodec: Sendable {
             try VipiCollabStore.applyIncomingInTransaction(
                 store.vault, ref: .group(group.id), payload: validCollab, sender: item.sender_id, now: nowMs)
         }
+        try receiveGroupCustomSoundInTransaction(
+            rawSound: payload.notificationSoundJSON, groupKey: gid, senderKey: senderKey,
+            vault: store.vault, nowMs: nowMs)
         return (message, !existed)
+    }
+
+    private static func receiveGroupCustomSoundInTransaction(
+        rawSound: String?,
+        groupKey: String,
+        senderKey: String,
+        vault: MessageVault,
+        nowMs: Int64
+    ) throws {
+        guard let rawSound, let wireSound = NotificationSoundWirePayload.decodeWire(json: rawSound) else { return }
+        let senderBlocked = try vault.get("blocked", senderKey) != nil
+        let senderChanged = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)
+        _ = try CustomSoundStore.receiveManifestInTransaction(
+            vault,
+            entityId: groupKey,
+            expectedSlot: .group,
+            incoming: wireSound,
+            isTrusted: true,
+            isBlocked: senderBlocked,
+            hasUnreviewedIdentityChange: senderChanged,
+            nowMs: nowMs
+        )
     }
 
     static func decodeAttachments(_ rawJSON: String?, decoder: JSONDecoder = JSONDecoder()) -> [AttachmentManifest]? {

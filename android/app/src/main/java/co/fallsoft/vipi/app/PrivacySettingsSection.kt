@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CustomSoundSettingsSection
 import co.fallsoft.vipi.chat.PaymentProfileSettingsSheet
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.PeerPaymentProfileStore
@@ -169,6 +170,7 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
         )
 
         EtiquetteSettingsSection(chat = chat, vault = vault)
+        CustomSoundSettingsSection(chat = chat, vault = vault)
 
         if (Build.VERSION.SDK_INT >= VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
             val optInStore = remember(context) { VoiceCaptionOptInPrefs.shared(context) }

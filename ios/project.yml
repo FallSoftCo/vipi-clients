@@ -269,6 +269,7 @@ targets:
       - path: Vipi/Chat/PeerTimezoneStore.swift
       - path: Vipi/Chat/LocalRoutineStore.swift
       - path: Vipi/Chat/EtiquetteHoldStore.swift
+      - path: Vipi/Chat/CustomSoundStore.swift
       - path: Vipi/Chat/VipiCollabStore.swift
       - path: Vipi/Chat/CallMeStore.swift
       - path: Vipi/Chat/PeerPaymentProfileStore.swift

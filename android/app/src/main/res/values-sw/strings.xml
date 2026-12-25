@@ -1657,4 +1657,46 @@
     <string name="etiquette_time_picker_done">Nimemaliza</string>
     <string name="etiquette_settings_urgent_knock">Ruhusu arifa za dharura kutoka kwa VIP</string>
     <string name="etiquette_settings_urgent_knock_detail">Imezimwa kwa chaguo-msingi. Huruhusu watu uliowatia alama ya VIP kupiga wakati wa saa tulivu kwa muda wa kusubiri.</string>
+    <string name="custom_sound_channel_peer" formatted="false">Arifa ya rafiki</string>
+    <string name="custom_sound_channel_call_me" formatted="false">Arifa za Nipigie</string>
+    <string name="custom_sound_channel_call_me_desc" formatted="false">Maombi ya simu kutoka kwa marafiki unaowaamini.</string>
+    <string name="custom_sound_channel_groups" formatted="false">Arifa za kikundi</string>
+    <string name="custom_sound_channel_groups_desc" formatted="false">Arifa za gumzo la kikundi lililosimbwa.</string>
+    <string name="custom_sound_channel_dynamic_desc" formatted="false">Sauti maalum ya arifa iliyosimbwa mwanzo hadi mwisho.</string>
+    <string name="custom_sound_settings_title" formatted="false">Sauti za arifa za marafiki</string>
+    <string name="custom_sound_settings_detail" formatted="false">Sauti maalum za marafiki unaowaamini husawazishwa sauti na kunyamazishwa wakati wa mapumziko, mfululizo wa ujumbe, maombi, au gumzo zilizozuiwa.</string>
+    <string name="custom_sound_my_sounds_action" formatted="false">Sauti zangu za arifa</string>
+    <string name="custom_sound_manage_action" formatted="false">Geuza kukufaa</string>
+    <string name="custom_sound_policy_allow_trusted" formatted="false">Ruhusu marafiki wanaoaminika</string>
+    <string name="custom_sound_policy_ask_per_friend" formatted="false">Uliza kwa kila rafiki</string>
+    <string name="custom_sound_policy_always_default" formatted="false">Tumia sauti yangu chaguo-msingi kila mara</string>
+    <string name="custom_sound_menu_action" formatted="false">Sauti ya arifa</string>
+    <string name="custom_sound_group_button" formatted="false">Sauti ya arifa ya kikundi</string>
+    <string name="custom_sound_peer_title">Sauti kwa %1$s</string>
+    <string name="custom_sound_group_title">Sauti kwa %1$s</string>
+    <string name="custom_sound_override_heading" formatted="false">Sauti ya arifa hapa</string>
+    <string name="custom_sound_override_inherit" formatted="false">Tumia mpangilio wa jumla</string>
+    <string name="custom_sound_override_allow" formatted="false">Ruhusu sauti maalum</string>
+    <string name="custom_sound_override_default" formatted="false">Tumia chaguo-msingi langu</string>
+    <string name="custom_sound_override_silent" formatted="false">Kimya</string>
+    <string name="custom_sound_slot_message" formatted="false">Ujumbe</string>
+    <string name="custom_sound_slot_call_me" formatted="false">Nipigie</string>
+    <string name="custom_sound_presets_heading" formatted="false">Sauti tulivu za awali</string>
+    <string name="custom_sound_preset_default" formatted="false">Chaguo-msingi</string>
+    <string name="custom_sound_preset_chime" formatted="false">Kengele</string>
+    <string name="custom_sound_preset_drop" formatted="false">Tone</string>
+    <string name="custom_sound_preset_pebble" formatted="false">Kokoto</string>
+    <string name="custom_sound_preset_wood" formatted="false">Mbao</string>
+    <string name="custom_sound_record_heading" formatted="false">Rekodi sauti maalum</string>
+    <string name="custom_sound_record_hint" formatted="false">Inapendekezwa sekunde 0.5–4.0 (juu zaidi sekunde 5.0). Husawazishwa kiotomatiki kwa sauti tulivu na mwanzo laini.</string>
+    <string name="custom_sound_start_recording" formatted="false">Rekodi</string>
+    <string name="custom_sound_stop_recording">Simamisha (%1$ss)</string>
+    <string name="custom_sound_preview_action" formatted="false">Sikiliza</string>
+    <string name="custom_sound_save_action" formatted="false">Hifadhi sauti</string>
+    <string name="custom_sound_revert_action" formatted="false">Rejesha chaguo-msingi</string>
+    <string name="custom_sound_saved_notice" formatted="false">Sauti maalum imehifadhiwa.</string>
+    <string name="custom_sound_reverted_notice" formatted="false">Imerejeshwa kwenye sauti chaguo-msingi.</string>
+    <string name="custom_sound_save_failed" formatted="false">Imeshindwa kuhifadhi sauti maalum. Jaribu tena.</string>
+    <string name="custom_sound_record_failed" formatted="false">Imeshindwa kurekodi sauti sasa hivi.</string>
+    <string name="custom_sound_too_quiet" formatted="false">Sauti ni ndogo sana kusikika — jaribu kurekodi mlio laini na wazi.</string>
 </resources>

@@ -16,6 +16,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.CustomSoundChannelManager
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -33,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -551,6 +553,17 @@ internal fun ChatSession.createGroupSession(
             committed = { message ->
                 enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
                 notifyIncomingGroupMessage(message)
+                sessionVault?.let { activeVault ->
+                    if (!isGuest) {
+                        sessionMediaScope.launch {
+                            CustomSoundSyncCoordinator.hydrateGroupSoundIfNeeded(
+                                chat = this@createGroupSession,
+                                vault = activeVault,
+                                groupId = message.group,
+                            )
+                        }
+                    }
+                }
             },
             onGroupLeft = { groupId ->
                 PushDelivery.clearGroup(appContext, userID, groupId)
@@ -561,6 +574,7 @@ internal fun ChatSession.createGroupSession(
                     isGroup = true,
                     accountUserId = userID,
                 )
+                CustomSoundChannelManager.onGroupRemoved(appContext, sessionVault, groupId)
             },
             blockedPeersProvider = { blockedPeers },
             uploadAttachment =

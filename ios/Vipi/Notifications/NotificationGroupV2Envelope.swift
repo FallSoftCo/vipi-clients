@@ -46,6 +46,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let repeated: Bool
         let didCommitNewMessage: Bool
         let badgeCount: Int
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome
     }
 
     let kind: String
@@ -285,6 +286,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         device: DeviceCredential,
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil,
+        soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (card: PreviewCard?, dropReason: String?) {
@@ -341,7 +343,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             }
             return try buildCardInTransaction(
                 checked: checked, grant: grant, vault: vault, committedNew: committedNew,
-                targetDropReason: targetDropReason, serverSenderNameByID: serverSenderNameByID)
+                targetDropReason: targetDropReason, serverSenderNameByID: serverSenderNameByID,
+                nowMs: effectiveNowMs, soundDirectories: soundDirectories)
         }
         if Self.isMutedDropReason(resolution.dropReason) {
             throw ChatNotificationSuppression.muted(
@@ -384,7 +387,9 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         vault: MessageVault,
         committedNew: Bool,
         targetDropReason: String?,
-        serverSenderNameByID: [UUID: String]
+        serverSenderNameByID: [UUID: String],
+        nowMs: Int64,
+        soundDirectories: [URL]
     ) throws -> (card: PreviewCard?, dropReason: String?) {
         let groupKey = group_id.uuidString.lowercased()
         let broadcastKey = broadcast_id.uuidString.lowercased()
@@ -420,6 +425,17 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let repeated = try vault.get("notification-shown", shownKey) == fingerprint
         if !repeated { try vault.put("notification-shown", shownKey, fingerprint) }
 
+        let resolvedSound: CustomSoundStore.NotificationSoundOutcome =
+            repeated
+            ? .silent
+            : (try? CustomSoundStore.evaluateGroupNotificationSoundInTransaction(
+                vault: vault,
+                groupID: group_id,
+                sender: saved.sender,
+                nowMs: nowMs,
+                directories: soundDirectories
+            ).outcome) ?? .defaultSound
+
         let badge = try Self.totalUnreadCountInTransaction(vault, account: grant.account)
         return (
             PreviewCard(
@@ -429,7 +445,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 body: "\(senderName): \(previewBody)",
                 repeated: repeated,
                 didCommitNewMessage: committedNew,
-                badgeCount: badge),
+                badgeCount: badge,
+                resolvedSound: resolvedSound),
             nil
         )
     }
@@ -623,6 +640,23 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         try persistGroupMessageInTransaction(
             stored, item: item, roster: roster, paymentProfile: paymentProfile, vault: vault, encoder: encoder,
             nowMs: nowMs)
+        if let rawSound = payload.notificationSoundJSON,
+            let wireSound = NotificationSoundWirePayload.decodeWire(json: rawSound)
+        {
+            let senderBlocked = try vault.get("blocked", senderKey) != nil
+            let senderChanged = try SignalKeys.hasUnreviewedIdentityChangeInTransaction(
+                vault, peerKey: senderKey)
+            _ = try CustomSoundStore.receiveManifestInTransaction(
+                vault,
+                entityId: groupKey,
+                expectedSlot: .group,
+                incoming: wireSound,
+                isTrusted: true,
+                isBlocked: senderBlocked,
+                hasUnreviewedIdentityChange: senderChanged,
+                nowMs: nowMs
+            )
+        }
         return true
     }
 

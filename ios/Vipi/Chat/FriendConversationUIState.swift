@@ -64,6 +64,7 @@ import VipiCore
     var showMediaDrawer = false
     var showSearch = false
     var showEtiquetteSheet = false
+    var showCustomSoundSheet = false
     var reactionCornerRetired = false
     var translationHelpPair: TranslationPair?
     var showMessageStatus = false

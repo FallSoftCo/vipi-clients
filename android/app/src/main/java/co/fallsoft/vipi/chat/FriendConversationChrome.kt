@@ -246,6 +246,7 @@ internal data class FriendTopBarMenuActions(
     val onOpenMediaDrawer: (() -> Unit)? = null,
     val onOpenSearch: (() -> Unit)? = null,
     val onOpenCallMe: (() -> Unit)? = null,
+    val onOpenCustomSound: (() -> Unit)? = null,
 )
 
 @androidx.compose.runtime.Immutable
@@ -442,6 +443,13 @@ private fun FriendConversationOptionsMenu(
                 text = { Text(stringResource(R.string.callme_menu_action)) },
                 modifier = Modifier.testTag("conversation-call-me"),
                 onClick = menuActions.onOpenCallMe,
+            )
+        }
+        if (!isMessageRequest && !blocked && menuActions.onOpenCustomSound != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.custom_sound_menu_action)) },
+                modifier = Modifier.testTag("conversation-custom-sound"),
+                onClick = menuActions.onOpenCustomSound,
             )
         }
         if (!isMessageRequest && menuActions.onOpenMediaDrawer != null) {

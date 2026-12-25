@@ -109,6 +109,10 @@ private fun buildFriendTopBarMenuActions(
         onOpenCallMe =
             if (env.drawerAllowed && !env.blocked) menuOption { dialogs.showCallMeSheet = true }
             else null,
+        onOpenCustomSound =
+            if (env.drawerAllowed && !env.blocked) {
+                menuOption { dialogs.showCustomSoundSheet = true }
+            } else null,
     )
 }
 
