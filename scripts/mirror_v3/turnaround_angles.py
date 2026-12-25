@@ -404,8 +404,10 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=153)
     elif sid == "capybara":
         add("markings", "head", [
-            Prim(d=ellipse_d(cx + 4, s.head_top_y - 1.0, 11.5, 9.2), grad=rad_grad(cx + 1, s.head_top_y - 4.0, 12.5, (0.0, "#FFE078", 1.0), (1.0, "#D47D27", 1.0))),
-            Prim(d=f"{move(cx + 4, s.head_top_y - 9)} {cubic(cx + 10, s.head_top_y - 15, cx + 17, s.head_top_y - 12, cx + 12, s.head_top_y - 7)} Z", fill="#6C995A"),
+            Prim(d=ellipse_d(cx + 4, s.head_top_y + 6.8, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(cx + 4, s.head_top_y - 1.0, 11.5, 9.2), grad=rad_grad(cx + 1, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(cx + 0.5, s.head_top_y - 4.5, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(cx + 4, s.head_top_y - 9)} {cubic(cx + 10, s.head_top_y - 15, cx + 17, s.head_top_y - 12, cx + 12, s.head_top_y - 7)} Z", fill="#5E8E52"),
         ], z=80)
 
     return parts, slots
@@ -507,21 +509,35 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20, 32), fill="#FAF1E4"))
     add("head", "head", hp, z=60)
 
-    # Single side-profile eye + nose/beak tip!
+    # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
     ey = s.eye_y
-    add("eyes", "eyes", [
-        Prim(d=ellipse_d(144, ey, 7.2 * s.eye_scale, 7.6 * s.eye_scale), fill="#33202E"),
-        Prim(d=ellipse_d(142, ey - 2, 2.2, 1.9), fill=CREAM_HI),
-        Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
-    ], z=90)
+    if sid == "capybara":
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(142, ey, 7.2, 4.9), fill=INK_LIGHT),
+            Prim(d=f"{move(134, ey - 1.6)} {quad(142, ey - 6.8, 150, ey - 1.6)}", stroke=INK_LIGHT, sw=2.3),
+            Prim(d=ellipse_d(140.2, ey - 1.0, 1.5, 1.3), fill=CREAM_HI, opacity=0.80),
+            Prim(d=ellipse_d(131, ey + 15.0, 9.0, 5.4), grad=rad_grad(131, ey + 15.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))),
+        ], z=90)
+    else:
+        add("eyes", "eyes", [
+            Prim(d=ellipse_d(144, ey, 7.2 * s.eye_scale, 7.6 * s.eye_scale), fill="#33202E"),
+            Prim(d=ellipse_d(142, ey - 2, 2.2, 1.9), fill=CREAM_HI),
+            Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
+        ], z=90)
     if s.is_bird:
         add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
-    else:
-        nx = 174 if sid == "capybara" else 166
-        jcol = "#8E6240" if sid == "capybara" else s.fur_secondary
+    elif sid == "capybara":
+        # Iconic broad square-ended Capybara snout box in true side-profile!
+        ny_c = s.nose_y
         add("nose_muzzle", "nose_muzzle", [
-            Prim(d=ellipse_d(nx, s.nose_y, 5.5, 4.5), fill=s.nose_color),
-            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=jcol),
+            Prim(d=rounded_rect_d(144, ny_c - 14, 34, 35, 13), grad=lin_grad(144, ny_c - 14, 178, ny_c + 21, "#9E714B", "#865A38", "#6B4429")),
+            Prim(d=tilted_ellipse_d(169, ny_c - 3.5, 3.2, 2.1, -18), fill=INK_LIGHT),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col="#865A38"),
+        ], z=110)
+    else:
+        add("nose_muzzle", "nose_muzzle", [
+            Prim(d=ellipse_d(166, s.nose_y, 5.5, 4.5), fill=s.nose_color),
+            *render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_secondary),
         ], z=110)
 
     if s.default_glasses:
@@ -543,8 +559,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=153)
     elif sid == "capybara":
         add("markings", "head", [
-            Prim(d=ellipse_d(128, s.head_top_y - 1, 11.5, 9), fill="#F5B44A"),
-            Prim(d=f"{move(128, s.head_top_y - 9)} {quad(138, s.head_top_y - 14, 136, s.head_top_y - 7)} Z", fill="#6C995A"),
+            Prim(d=ellipse_d(128, s.head_top_y + 6.6, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(128, s.head_top_y - 1, 11.5, 9), grad=rad_grad(124, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(124.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(128, s.head_top_y - 9)} {quad(138, s.head_top_y - 14, 136, s.head_top_y - 7)} Z", fill="#5E8E52"),
         ], z=80)
     return parts, slots
 
@@ -652,7 +670,12 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             Prim(d=ellipse_d(cx, s.head_top_y - 25, 8.8, 7.6), fill="accent_secondary"),
         ], z=153)
     elif sid == "capybara":
-        add("markings", "head", [Prim(d=ellipse_d(cx, s.head_top_y - 1, 11.5, 9), fill="#E8A23B")], z=80)
+        add("markings", "head", [
+            Prim(d=ellipse_d(cx, s.head_top_y + 6.6, 10.0, 2.6), fill="#3E241C", opacity=0.22),
+            Prim(d=ellipse_d(cx, s.head_top_y - 1, 11.5, 9), grad=rad_grad(cx - 3, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
+            Prim(d=ellipse_d(cx - 3.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
+            Prim(d=f"{move(cx, s.head_top_y - 9)} {cubic(cx + 6, s.head_top_y - 15, cx + 13, s.head_top_y - 12, cx + 9, s.head_top_y - 7)} Z", fill="#5E8E52"),
+        ], z=80)
 
     # HERO FOREGROUND TAIL emerging cleanly from lower back (ON TOP of hoodie/trench!)
     if sid == "red_fox":

@@ -452,17 +452,20 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx, ry, ox * 0.6), fill=col, opacity=op))
 
     elif sid == "capybara":
-        # Cute little yuzu citrus orange perched serenely on Capybara's crown!
+        # Cute little yuzu citrus orange perched serenely on Capybara's crown with grounded contact shadow!
         if s.extras.get("yuzu_hat"):
+            prims.append(Prim(d=ellipse_d(cx + 2, s.head_top_y + 7.2, 10.5, 2.8), fill="#3E241C", opacity=0.22))
             prims.append(Prim(
                 d=ellipse_d(cx + 2, s.head_top_y - 1.0, 12.0, 9.5),
-                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE078", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#D47D27", 1.0)),
-                stroke=INK_LIGHT, sw=1.9,
+                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE584", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#CE7622", 1.0)),
             ))
+            prims.append(Prim(d=ellipse_d(cx - 2.5, s.head_top_y - 4.5, 3.4, 2.0), fill="#FFF6D6", opacity=0.72))
             prims.append(Prim(
                 d=f"{move(cx + 2, s.head_top_y - 9.5)} {cubic(cx + 8, s.head_top_y - 15.5, cx + 15, s.head_top_y - 13.0, cx + 11, s.head_top_y - 8.0)} Z",
-                fill="#6C995A", stroke=INK_LIGHT, sw=1.4,
+                fill="#5E8E52",
             ))
+            # Soft ambient occlusion crescent under the boxy snout pad!
+            prims.append(Prim(d=ellipse_d(cx, s.nose_y + 24.5, 20.0, 4.0), fill="#4E2B20", opacity=0.16))
 
     elif sid == "hedgehog":
         # Soft cream heart face patch
