@@ -37,6 +37,17 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render004Lauterbrunnen() {
+        renderNamed(
+            id = "ch/bernese_oberland/lauterbrunnen",
+            outName = "biome_004_lauterbrunnen_master_proof.png",
+            title = "004 · Switzerland · Bernese Oberland · Lauterbrunnen",
+            friendsSpec = "alpaca:0.28:46:66:true,highland_cow:0.62:48:64:false,snow_leopard:0.86:44:62:false",
+            cropsSpec = "gh:840:30:720:540:Crop A · Staubbach Waterfall,twi:220:160:640:500:Crop B · Church & Chalet,gh:1560:220:760:520:Crop C · Chalets & Spruces,twi:780:360:760:440:Crop D · Stream & Footbridge",
+        )
+    }
+
+    @Test
     fun render003ParkSlope() {
         renderNamed(
             id = "us/nyc/brooklyn/park_slope",

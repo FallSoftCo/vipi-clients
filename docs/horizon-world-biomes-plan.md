@@ -2,7 +2,7 @@
 
 Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.gz` is crafted **strictly one by one** — bespoke multi-plane lineless vector illustration, faceted 2-plane lighting, organic ground planes (zero uniform brick grids), water reflections, and high-res visual inspection at `MediaResolution=high` before marking `crafted`.
 
-**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `3 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
+**Total Places:** `221`  ·  **Crafted:** `10 / 221`  ·  **Studio-Crafted (v6 1-by-1):** `4 / 221` (tracked live in `scripts/horizon_v4/biome_craft_plan.json`)
 
 ## Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)
 
@@ -11,7 +11,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 001 | `us/nyc/brooklyn/williamsburg` | Williamsburg | T3 | `studio_crafted` | Williamsburg Bridge (3D sunlit flanges + rivets + J/M/Z train), 3-plane Lower Manhattan (1WTC, Woolworth, 40 Wall, 30 Park, ESB), East River tug/ferry/sailboat, Domino Refinery (weathered brick courses, dentils, copper downspout, Edison interiors, marquee), sculpted botanical Bezier London plane trees & cast-shadow promenade (`1,614` primitives, `23.2 KiB` gz) |
 | 002 | `us/nyc/manhattan/midtown` | Midtown | T3 | `studio_crafted` | Empire State & Chrysler sunburst crown, Rockefeller slab, Broadway Theater marquee & blade sign, green-globe subway entrance, cruising yellow taxi w/ headlight beam, ConEd steam, rain-slick avenue (`1,320` primitives, `+14.9 KiB` gz) |
 | 003 | `us/nyc/brooklyn/park_slope` | Park Slope | T3 | `studio_crafted` | 7 terraced Brooklyn brownstones (cornices, bay windows, stoops, fanlights, chimneys, ivy), Grand Army Plaza Arch w/ Quadriga crest & urns, 5 botanical autumn trees, limestone flagstone walk & drifting leaves (`1,295` primitives, `+17.3 KiB` gz) |
-| 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `crafted` | Faceted 2-plane sunlit/cool-indigo snow peaks, layered uneven alpine spruce boughs, undulating meadow trail, foaming glacial stream & timber footbridge, edelweiss wildflowers |
+| 004 | `ch/bernese_oberland/lauterbrunnen` | Lauterbrunnen | T2 | `studio_crafted` | Asymmetrical Bernese Oberland massifs w/ couloirs, craggy Staubbach cliff w/ waterfall spray & clinging pines, 2-tier spruce/larch forest, village church (clock, stained glass), honey-pine chalets, Lütschine stream & footbridge (`1,316` primitives, `+15.4 KiB` gz) |
 | 005 | `ma/marrakech/medina/jemaa` | Jemaa el-Fnaa | T3 | `crafted` | Faceted apricot/plum sand dunes & striated mesas, wind-rippled packed-earth plaza, stone-rimmed turquoise oasis pool reflecting mosque & arched palms, reeds & terracotta amphorae |
 | 006 | `jp/kyoto/higashiyama/gion` | Gion | T3 | `crafted` | Misty layered Fuji/cedar hills, stepped granite tobi-ishi garden path through raked gravel & mossy verge, glowing stone toro lantern, hanging paper lanterns, falling cherry petals |
 | 007 | `au/sydney/manly/beachfront` | Manly Beachfront | T3 | `crafted` | Weathered timber pier boardwalk & pilings over sparkling ocean waves with upside-down vertical water reflections, distant sailboats, headland lighthouse beam & gulls |
