@@ -191,6 +191,39 @@ struct GrammarLexRow: Sendable {
     let register: String
     let extraJson: String
     let freqRank: Int
+    let usageNotes: String
+
+    init(
+        surf: String,
+        reading: String,
+        pos: String,
+        subpos: String,
+        lemma: String,
+        shortGloss: String,
+        senses: String,
+        etymo: String,
+        example: String,
+        register: String,
+        extraJson: String,
+        freqRank: Int,
+        usageNotes: String = ""
+    ) {
+        self.surf = surf
+        self.reading = reading
+        self.pos = pos
+        self.subpos = subpos
+        self.lemma = lemma
+        self.shortGloss = shortGloss
+        self.senses = senses
+        self.etymo = etymo
+        self.example = example
+        self.register = register
+        self.extraJson = extraJson
+        self.freqRank = freqRank
+        self.usageNotes = usageNotes
+    }
+
+    var preferredNote: String { usageNotes.isEmpty ? etymo : usageNotes }
 }
 
 struct GrammarInflRow: Sendable {
@@ -217,9 +250,11 @@ final class GrammarV2PackStore {
     let phrases: [GrammarPhraseRule]
     let registerMarkers: [String: UniversalRegisterFlag]
     let subjTriggers: [String]
+    let futSubjTriggers: Set<String>
     let koParticles: [(surface: String, gloss: String, cardId: String)]
     let jaParticles: Set<String>
     let sepPrefixes: Set<String>
+    private let hasUsageNotesColumn: Bool
 
     private let lexCache = GrammarLRUCache<String, [GrammarLexRow]>(capacity: 1024)
     private let inflCache = GrammarLRUCache<String, [GrammarInflRow]>(capacity: 1024)
@@ -322,12 +357,18 @@ final class GrammarV2PackStore {
         self.registerMarkers = loadedReg
 
         var loadedSubj: [String] = []
+        var loadedFutSubj = Set<String>()
         var loadedKoParts: [(String, String, String)] = []
         var loadedSepPrefixes = Set<String>()
-        if lang == "es" {
+        if lang == "es" || lang == "fr" {
             loadedSubj = db.queryStrings(
                 "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC"
             )
+        } else if lang == "pt" {
+            loadedSubj = db.queryStrings(
+                "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC"
+            )
+            loadedFutSubj = Set(db.queryStrings("SELECT surface FROM morph_rules WHERE kind='fut_subj_trigger'"))
         } else if lang == "ko" {
             db.forEachRow(
                 "SELECT surface, gloss, card_id FROM morph_rules WHERE kind='particle' ORDER BY priority ASC, LENGTH(surface) DESC"
@@ -344,14 +385,25 @@ final class GrammarV2PackStore {
             loadedSepPrefixes = Set(db.queryStrings("SELECT surface FROM morph_rules WHERE kind='sep_prefix'"))
         }
         self.subjTriggers = loadedSubj
+        self.futSubjTriggers = loadedFutSubj
         self.koParticles = loadedKoParts
         self.sepPrefixes = loadedSepPrefixes
+        var lexCols = Set<String>()
+        db.forEachRow("PRAGMA table_info(lexicon)") { stmt in
+            if sqlite3_column_count(stmt) > 1 {
+                lexCols.insert(GrammarSQLiteConnection.columnText(stmt, 1))
+            }
+        }
+        self.hasUsageNotesColumn = lexCols.isEmpty || lexCols.contains("usage_notes")
     }
 
     func queryLex(_ sql: String, bindings: [String], cacheKey: String) -> [GrammarLexRow] {
         lexCache.getOrLoad(cacheKey) {
+            let effectiveSQL =
+                hasUsageNotesColumn
+                ? sql : sql.replacingOccurrences(of: ", usage_notes", with: ", '' AS usage_notes")
             var out: [GrammarLexRow] = []
-            db.forEachRow(sql, bindings: bindings) { stmt in
+            db.forEachRow(effectiveSQL, bindings: bindings) { stmt in
                 out.append(
                     GrammarLexRow(
                         surf: GrammarSQLiteConnection.columnText(stmt, 0),
@@ -365,7 +417,9 @@ final class GrammarV2PackStore {
                         example: GrammarSQLiteConnection.columnText(stmt, 8),
                         register: GrammarSQLiteConnection.columnText(stmt, 9),
                         extraJson: GrammarSQLiteConnection.columnText(stmt, 10),
-                        freqRank: GrammarSQLiteConnection.columnInt(stmt, 11)
+                        freqRank: GrammarSQLiteConnection.columnInt(stmt, 11),
+                        usageNotes: sqlite3_column_count(stmt) > 12
+                            ? GrammarSQLiteConnection.columnText(stmt, 12) : ""
                     )
                 )
             }
@@ -373,15 +427,23 @@ final class GrammarV2PackStore {
         }
     }
 
-    func queryInfl(_ surf: String, byNorm: Bool = true) -> [GrammarInflRow] {
-        let key = "\(byNorm ? "1" : "0"):\(surf)"
+    func queryInfl(_ surf: String, byNorm: Bool = true, limit: Int = 12) -> [GrammarInflRow] {
+        let key = "\(byNorm ? "1" : "0"):\(limit):\(surf)"
         return inflCache.getOrLoad(key) {
-            let col = byNorm ? "surf_norm" : "surf"
+            let sql: String
+            if byNorm {
+                if limit >= 18 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
+                } else if limit >= 16 {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                } else {
+                    sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
+                }
+            } else {
+                sql = "SELECT surf, lemma, pos, features FROM inflections WHERE surf = ? LIMIT 12"
+            }
             var out: [GrammarInflRow] = []
-            db.forEachRow(
-                "SELECT surf, lemma, pos, features FROM inflections WHERE \(col) = ? LIMIT 12",
-                bindings: [surf]
-            ) { stmt in
+            db.forEachRow(sql, bindings: [surf]) { stmt in
                 out.append(
                     GrammarInflRow(
                         surf: GrammarSQLiteConnection.columnText(stmt, 0),

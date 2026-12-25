@@ -501,6 +501,9 @@ internal class ImmersionBillingClient(
                 "purchase_account_mismatch",
                 "purchase_environment_mismatch",
                 "entitlement_revoked",
+                "full_account_required",
+                "account_unavailable",
+                "purchases_unavailable",
             )
     }
 }

@@ -57,8 +57,8 @@ internal class GuardedGrammarPackEngine(private val delegate: GrammarPackEngine)
 }
 
 /**
- * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 8
- * flagship grammar languages (`ar, es, de, ru, tr, ja, ko, zh`), wrapped in
+ * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 10
+ * flagship grammar languages (`ar, es, fr, pt, de, ru, tr, ja, ko, zh`), wrapped in
  * [GuardedGrammarPackEngine].
  */
 internal object GrammarEngine {
@@ -67,6 +67,8 @@ internal object GrammarEngine {
             when (val code = canonicalLanguageTag(language)) {
                 "ar" -> ArabicGrammarEngine(dbFile)
                 "es" -> EsGrammarAnalyzer(dbFile)
+                "fr" -> FrGrammarAnalyzer(dbFile)
+                "pt" -> PtGrammarAnalyzer(dbFile)
                 "ja" -> JaGrammarAnalyzer(dbFile)
                 "ko" -> KoGrammarAnalyzer(dbFile)
                 "zh" -> ZhGrammarAnalyzer(dbFile)

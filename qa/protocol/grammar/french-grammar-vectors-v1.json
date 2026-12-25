@@ -1,0 +1,915 @@
+{
+  "schema": "vipi-french-grammar-vectors-v1",
+  "language": "fr",
+  "vectors": [
+    {
+      "name": "fr_clitic_chain_pc",
+      "input": "Je le lui ai donné hier à l'école.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "passe_compose",
+        "clitic_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Je",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "je",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "le",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "pron",
+          "short_gloss": "him / it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lui",
+          "start_utf16": 6,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "lui",
+          "pos": "pron",
+          "short_gloss": "to him/her · him",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ai",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "donné",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "donner",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hier",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "hier",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "/jɛʁ/"
+        },
+        {
+          "kind": "word",
+          "raw": "à",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "à",
+          "pos": "prep",
+          "short_gloss": "to / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "l'",
+          "start_utf16": 26,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": "/l/"
+        },
+        {
+          "kind": "word",
+          "raw": "école",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "école",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": "/e.kɔl/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 33,
+          "end_utf16": 34
+        }
+      ]
+    },
+    {
+      "name": "fr_neg_etre_pc",
+      "input": "Elle n'est jamais allée jusqu'au musée, mais j'y vais.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "negation_bracket",
+        "passe_compose",
+        "clitic_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Elle",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "elle",
+          "pos": "pron",
+          "short_gloss": "she / it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n'",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ne",
+          "pos": "adv",
+          "short_gloss": "not (ne…)",
+          "reading": "/n/"
+        },
+        {
+          "kind": "word",
+          "raw": "est",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "être",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jamais",
+          "start_utf16": 11,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "jamais",
+          "pos": "adv",
+          "short_gloss": "never / ever",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "allée",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "aller",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jusqu'",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "jusqu'",
+          "pos": "prep",
+          "short_gloss": "until / up to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "au",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "à + le",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "musée",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "musée",
+          "pos": "noun",
+          "short_gloss": "museum",
+          "reading": "/my.ze/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 38,
+          "end_utf16": 39
+        },
+        {
+          "kind": "word",
+          "raw": "mais",
+          "start_utf16": 40,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "mais",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "j'",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "je",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "/ʒ/"
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 47,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "pron",
+          "short_gloss": "there / to it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vais",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "aller",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "fr_ne_que_en_subj",
+      "input": "Il faut que tu en prennes; nous n'avons que deux billets.",
+      "register_status": "informal_tu",
+      "phrases": [],
+      "constructions": [
+        "restrictive_ne_que",
+        "clitic_chain",
+        "subjunctive_trigger",
+        "register_tu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Il",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "il",
+          "pos": "pron",
+          "short_gloss": "he / it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "faut",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "falloir",
+          "pos": "verb",
+          "short_gloss": "be necessary",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / than / only",
+          "reading": "/kə/"
+        },
+        {
+          "kind": "word",
+          "raw": "tu",
+          "start_utf16": 12,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "tu",
+          "pos": "pron",
+          "short_gloss": "you (informal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "pron",
+          "short_gloss": "some / of it",
+          "reading": "/ɑ̃/"
+        },
+        {
+          "kind": "word",
+          "raw": "prennes",
+          "start_utf16": 18,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "prendre",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "nous",
+          "start_utf16": 27,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "nous",
+          "pos": "pron",
+          "short_gloss": "we / us",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "n'",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ne",
+          "pos": "adv",
+          "short_gloss": "not (ne…)",
+          "reading": "/n/"
+        },
+        {
+          "kind": "word",
+          "raw": "avons",
+          "start_utf16": 34,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 40,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / than / only",
+          "reading": "/kə/"
+        },
+        {
+          "kind": "word",
+          "raw": "deux",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "deux",
+          "pos": "num",
+          "short_gloss": "two",
+          "reading": "/dø/"
+        },
+        {
+          "kind": "word",
+          "raw": "billets",
+          "start_utf16": 49,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "billet",
+          "pos": "noun",
+          "short_gloss": "note",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "fr_vous_inversion_liaison",
+      "input": "Avez-vous vu les amis dont je vous ai parlé ?",
+      "register_status": "formal_vous",
+      "phrases": [],
+      "constructions": [
+        "passe_compose",
+        "register_vous"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Avez",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "-vous",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "vous",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vu",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "vu",
+          "pos": "prep",
+          "short_gloss": "given",
+          "reading": "/vy/"
+        },
+        {
+          "kind": "word",
+          "raw": "les",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "le",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amis",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "ami",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dont",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "dont",
+          "pos": "pron",
+          "short_gloss": "whose / of which",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "je",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vous",
+          "start_utf16": 30,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "vous",
+          "pos": "pron",
+          "short_gloss": "you (polite/pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ai",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "parlé",
+          "start_utf16": 38,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "parler",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 44,
+          "end_utf16": 45
+        }
+      ]
+    },
+    {
+      "name": "fr_spoken_contractions_chat",
+      "input": "T'as vu ? J'suis au boulot, c'est ouf, du coup on y va https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "fr:phr:du_coup"
+      ],
+      "constructions": [
+        "passe_compose",
+        "clitic_chain",
+        "register_tu"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "T'",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "tu",
+          "pos": "pron",
+          "short_gloss": "you (tu)",
+          "reading": "/t/"
+        },
+        {
+          "kind": "word",
+          "raw": "as",
+          "start_utf16": 2,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "has / have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vu",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "pourvoir",
+          "pos": "verb",
+          "short_gloss": "equip",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "J'",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "je",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "/ʒ/"
+        },
+        {
+          "kind": "word",
+          "raw": "suis",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "être",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "au",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "à + le",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "boulot",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "boulot",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "/bu.lo/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "c'",
+          "start_utf16": 28,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "ce",
+          "pos": "pron",
+          "short_gloss": "it / that",
+          "reading": "/s/"
+        },
+        {
+          "kind": "word",
+          "raw": "est",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "être",
+          "pos": "aux",
+          "short_gloss": "is / are",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ouf",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ouf",
+          "pos": "intj",
+          "short_gloss": "phew!",
+          "reading": "/uf/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "de + le",
+          "pos": "contraction",
+          "short_gloss": "of the / some",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "coup",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "coup",
+          "pos": "noun",
+          "short_gloss": "blow",
+          "reading": "/ku/"
+        },
+        {
+          "kind": "word",
+          "raw": "on",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "we / one",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "y",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "y",
+          "pos": "pron",
+          "short_gloss": "there / to it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "va",
+          "start_utf16": 52,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "aller",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 55,
+          "end_utf16": 76
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 77,
+          "end_utf16": 79
+        }
+      ]
+    },
+    {
+      "name": "fr_pqp_partitive_en",
+      "input": "Ils avaient déjà mangé du pain et ils en voulaient encore.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "plus_que_parfait",
+        "clitic_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ils",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "il",
+          "pos": "pron",
+          "short_gloss": "they (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "avaient",
+          "start_utf16": 4,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "avoir",
+          "pos": "aux",
+          "short_gloss": "had",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "déjà",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "déjà",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mangé",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "manger",
+          "pos": "verb",
+          "short_gloss": "eat",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "de + le",
+          "pos": "contraction",
+          "short_gloss": "of the / some",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pain",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "pain",
+          "pos": "noun",
+          "short_gloss": "bread",
+          "reading": "/pɛ̃/"
+        },
+        {
+          "kind": "word",
+          "raw": "et",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "et",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ils",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "il",
+          "pos": "pron",
+          "short_gloss": "they (m.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "pron",
+          "short_gloss": "some / of it",
+          "reading": "/ɑ̃/"
+        },
+        {
+          "kind": "word",
+          "raw": "voulaient",
+          "start_utf16": 41,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "vouloir",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "encore",
+          "start_utf16": 51,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "encore",
+          "pos": "adv",
+          "short_gloss": "still / again",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    }
+  ]
+}

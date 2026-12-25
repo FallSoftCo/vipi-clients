@@ -38,7 +38,7 @@ internal class TrGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun queryLex(norm: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8""",
             arrayOf(norm),
             "tr:$norm",
@@ -278,9 +278,11 @@ internal class TrGrammarAnalyzer internal constructor(private val support: Gramm
             emptyMap(),
             emptyMap(),
             emptyList(),
-            l.etymo,
+            l.preferredNote,
             emptyList(),
             support.collectConcepts(l.pos, emptyList()),
+            wiktUsageNotes = l.usageNotes,
+            wiktEtymology = l.etymo,
         )
 
     private fun matchTrInflection(raw: String, norm: String): UniversalEntry? {
@@ -363,9 +365,11 @@ internal class TrGrammarAnalyzer internal constructor(private val support: Gramm
             f,
             mapOf("dict" to inf.lemma),
             emptyList(),
-            base?.etymo.orEmpty(),
+            base?.preferredNote.orEmpty(),
             cl,
             support.collectConcepts(inf.pos, cl, exc),
+            wiktUsageNotes = base?.usageNotes.orEmpty(),
+            wiktEtymology = base?.etymo.orEmpty(),
         )
     }
 

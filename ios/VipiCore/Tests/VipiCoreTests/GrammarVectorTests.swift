@@ -19,8 +19,10 @@ final class GrammarVectorTests: XCTestCase {
         ("ar", "arabic-grammar-vectors-v1.json", "arabic-grammar-msa-v1.sqlite"),
         ("de", "de-grammar-vectors-v1.json", "german-grammar-v1.sqlite"),
         ("es", "es-grammar-vectors-v1.json", "spanish-grammar-v1.sqlite"),
+        ("fr", "french-grammar-vectors-v1.json", "french-grammar-v1.sqlite"),
         ("ja", "ja-grammar-vectors-v1.json", "japanese-grammar-v1.sqlite"),
         ("ko", "ko-grammar-vectors-v1.json", "korean-grammar-v1.sqlite"),
+        ("pt", "portuguese-grammar-vectors-v1.json", "portuguese-grammar-v1.sqlite"),
         ("ru", "ru-grammar-vectors-v1.json", "russian-grammar-v1.sqlite"),
         ("tr", "tr-grammar-vectors-v1.json", "turkish-grammar-v1.sqlite"),
         ("zh", "zh-grammar-vectors-v1.json", "chinese-grammar-v1.sqlite")
@@ -99,7 +101,9 @@ final class GrammarVectorTests: XCTestCase {
             CREATE TABLE lexicon (
                 surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT,
                 lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT,
-                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER
+                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER,
+                is_colloquial INTEGER NOT NULL DEFAULT 0,
+                usage_notes TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT);
             CREATE TABLE char_info (
@@ -117,7 +121,7 @@ final class GrammarVectorTests: XCTestCase {
             throw GrammarError.databaseQueryFailed(code: sqlite3_errcode(handle))
         }
         var stmt: OpaquePointer?
-        let insertSQL = "INSERT INTO lexicon VALUES (?, ?, ?, ?, '', ?, ?, ?, '', '', '', '{}', 10)"
+        let insertSQL = "INSERT INTO lexicon VALUES (?, ?, ?, ?, '', ?, ?, ?, '', '', '', '{}', 10, 0, '')"
         guard sqlite3_prepare_v2(handle, insertSQL, -1, &stmt, nil) == SQLITE_OK, let ins = stmt else {
             throw GrammarError.databaseQueryFailed(code: -1)
         }
@@ -143,8 +147,8 @@ final class GrammarVectorTests: XCTestCase {
         let data = try Data(contentsOf: catalogURL)
         let catalog = try GrammarCatalogParser.parse(data)
         XCTAssertEqual(catalog.schema, "vipi-grammar-cdn-catalog-1")
-        XCTAssertEqual(catalog.packCount, 8)
-        XCTAssertEqual(catalog.packs.count, 8)
+        XCTAssertEqual(catalog.packCount, 10)
+        XCTAssertEqual(catalog.packs.count, 10)
         for lang in GrammarLanguage.allCases {
             let pack = try XCTUnwrap(catalog.pack(for: lang.rawValue), "Missing pack for \(lang.rawValue)")
             XCTAssertTrue(pack.zeroGplLgplNc)
@@ -168,9 +172,13 @@ final class GrammarVectorTests: XCTestCase {
         XCTAssertEqual(GrammarLanguage.resolve("ar-EG"), .ar)
         XCTAssertEqual(GrammarLanguage.resolve("zh_Hans"), .zh)
         XCTAssertEqual(GrammarLanguage.resolve("JA-jp"), .ja)
+        XCTAssertEqual(GrammarLanguage.resolve("fr-FR"), .fr)
+        XCTAssertEqual(GrammarLanguage.resolve("pt-BR"), .pt)
         XCTAssertNil(GrammarLanguage.resolve("xx"))
         XCTAssertTrue(GrammarLanguage.ar.isRTL)
         XCTAssertFalse(GrammarLanguage.es.isRTL)
+        XCTAssertFalse(GrammarLanguage.fr.isRTL)
+        XCTAssertFalse(GrammarLanguage.pt.isRTL)
 
         XCTAssertEqual(ArabicGrammarNormalizer.normAr("أَرِيدُ"), "اريد")
         XCTAssertEqual(ArabicGrammarNormalizer.normAr("إِلَى"), "الي")
@@ -180,6 +188,8 @@ final class GrammarVectorTests: XCTestCase {
 
         XCTAssertEqual(EsGrammarAnalyzer.foldEs("Español"), "español")
         XCTAssertEqual(EsGrammarAnalyzer.foldEs("está"), "esta")
+        XCTAssertEqual(FrGrammarAnalyzer.foldFr("Cœur d’école"), "coeur d'ecole")
+        XCTAssertEqual(PtGrammarAnalyzer.foldPt("Estação à manhã"), "estacao a manha")
         XCTAssertEqual(RuGrammarAnalyzer.foldRu("Ёлка\u{0301}"), "елка")
         XCTAssertEqual(TrGrammarAnalyzer.foldTr("İSTANBUL"), "istanbul")
         XCTAssertEqual(TrGrammarAnalyzer.foldTr("IŞIK"), "ışık")
@@ -328,7 +338,7 @@ final class GrammarVectorTests: XCTestCase {
         await engine.closeAll()
     }
 
-    func testCanonicalGoldenVectorsManifestContainsAll54Sentences() throws {
+    func testCanonicalGoldenVectorsManifestContainsAll66Sentences() throws {
         let grammarDir = Self.repoRoot.appendingPathComponent("qa/protocol/grammar")
         var total = 0
         for item in Self.packFiles {
@@ -338,10 +348,224 @@ final class GrammarVectorTests: XCTestCase {
             let vectors = try XCTUnwrap(obj["vectors"] as? [[String: Any]])
             total += vectors.count
         }
-        XCTAssertEqual(total, 54)
+        XCTAssertEqual(total, 66)
     }
 
-    func testAll54CanonicalVectorsAndCrossLanguageBridgesWhenPacksPresent() async throws {
+    func testFrenchPortugueseAndUsageNotesFallbackWithMinimalV2Database() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-frpt-mini-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let frDB = dir.appendingPathComponent("french-grammar-v1.sqlite")
+        try Self.createMinimalV2GrammarDatabase(at: frDB, lexiconEntries: [])
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(frDB.path, &db), SQLITE_OK)
+        defer { if let db { sqlite3_close(db) } }
+        let seedFrSQL = """
+            INSERT INTO lexicon VALUES ('école','ecole','/e.kɔl/','noun','f','école','school','school','From Latin schola.','','','{}',10,0,'Always feminine: l''école.');
+            INSERT INTO lexicon VALUES ('ami','ami','/a.mi/','noun','m','ami','friend','friend','From Latin amicus.','','','{}',20,0,'');
+            INSERT INTO lexicon VALUES ('haricots','haricots','','noun','m','haricot','beans','beans','','','','{"h_asp":true}',30,0,'');
+            INSERT INTO lexicon VALUES ('donner','donner','','verb','','donner','give','give','','','','{}',40,0,'');
+            INSERT INTO inflections VALUES ('donné','donne','donner','verb','V.PTCP;PST;MASC;SG');
+            """
+        XCTAssertEqual(sqlite3_exec(db, seedFrSQL, nil, nil, nil), SQLITE_OK)
+
+        let engine = GrammarEngine()
+        let frMsg = try await engine.explain(
+            text: "Avez-vous donné les amis, mon ami et les haricots à l'école?",
+            language: "fr",
+            databaseURL: frDB
+        )
+        XCTAssertEqual(frMsg.registerStatus, "formal_vous")
+        let ecoleTok = try XCTUnwrap(frMsg.tokens.first { $0.raw == "école" })
+        XCTAssertEqual(ecoleTok.primary?.extraNote, "Always feminine: l'école.")
+        let amiTok = try XCTUnwrap(frMsg.tokens.first { $0.raw == "ami" })
+        XCTAssertEqual(amiTok.primary?.extraNote, "From Latin amicus.")
+        let lesToks = frMsg.tokens.filter { $0.raw == "les" }
+        XCTAssertEqual(lesToks.count, 2)
+        XCTAssertTrue(lesToks[0].chatNotes.contains { $0.contains("Liaison:") })
+        XCTAssertFalse(lesToks[1].chatNotes.contains { $0.contains("Liaison:") })
+
+        let ptDB = dir.appendingPathComponent("portuguese-grammar-v1.sqlite")
+        try Self.createMinimalV2GrammarDatabase(at: ptDB, lexiconEntries: [])
+        var ptHandle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(ptDB.path, &ptHandle), SQLITE_OK)
+        defer { if let ptHandle { sqlite3_close(ptHandle) } }
+        let seedPtSQL = """
+            INSERT INTO morph_rules VALUES ('fut_subj_trigger','quando','','',1);
+            INSERT INTO morph_rules VALUES ('fut_subj_trigger','se','','',2);
+            INSERT INTO lexicon VALUES ('dar','dar','','verb','','dar','give','give','','','','{}',10,0,'');
+            INSERT INTO lexicon VALUES ('fazer','fazer','','verb','','fazer','do / make','do / make','From Latin facere.','','','{}',15,0,'Irregular future subjunctive: fizer.');
+            INSERT INTO lexicon VALUES ('dizer','dizer','','verb','','dizer','say / tell','say / tell','','','','{}',20,0,'');
+            INSERT INTO lexicon VALUES ('livro','livro','','noun','m','livro','book','book','From Latin liber.','','','{}',30,0,'');
+            INSERT INTO inflections VALUES ('dar','dar','dar','verb','V;NFIN');
+            INSERT INTO inflections VALUES ('fazer','fazer','fazer','verb','V;NFIN');
+            INSERT INTO inflections VALUES ('fazermos','fazermos','fazer','verb','V;NFIN;1;PL');
+            """
+        XCTAssertEqual(sqlite3_exec(ptHandle, seedPtSQL, nil, nil, nil), SQLITE_OK)
+
+        let ptMsg = try await engine.explain(
+            text: "dar-te fazê-lo dir-te-ei para fazermos o livro",
+            language: "pt",
+            databaseURL: ptDB
+        )
+        XCTAssertEqual(
+            ptMsg.constructions.map(\.type),
+            ["enclisis", "enclisis", "mesoclisis", "personal_infinitive"]
+        )
+        XCTAssertEqual(
+            ptMsg.tokens.first { $0.raw == "fazermos" }?.primary?.extraNote,
+            "Irregular future subjunctive: fizer."
+        )
+        XCTAssertEqual(
+            ptMsg.tokens.first { $0.raw == "livro" }?.primary?.extraNote,
+            "From Latin liber."
+        )
+
+        // Adversarial regression checks:
+        // 1. French static h-aspiré (without extra_json h_asp), phrase/subjunctive word boundaries,
+        //    NFD combining marks + emoji + U+2028 UTF-16 offsets, and 10k-char chained elisions.
+        let seedFrExtraSQL = """
+            INSERT INTO chat_phrases VALUES ('fr:phr:ca_va','ca va','Ça va ?','How is it going?','Greeting');
+            INSERT INTO chat_phrases VALUES ('fr:phr:sil_vous_plait','s''il vous plait','s’il vous plaît','please','Polite');
+            INSERT INTO chat_phrases VALUES ('fr:phr:cest_parti','c''est parti','c’est parti !','here we go','Idiom');
+            INSERT INTO morph_rules VALUES ('subj_trigger','bien que','','',1);
+            INSERT INTO lexicon VALUES ('héros','heros','/e.ʁo/','noun','m','héros','hero','hero','','','','{}',12,0,'');
+            INSERT INTO lexicon VALUES ('héroïne','heroine','','noun','f','héroïne','heroine','heroine','','','','{}',14,0,'');
+            INSERT INTO lexicon VALUES ('lent','lent','','adj','m','lent','slow','slow','','','','{}',25,0,'');
+            """
+        XCTAssertEqual(sqlite3_exec(db, seedFrExtraSQL, nil, nil, nil), SQLITE_OK)
+        await engine.closePack("fr")
+
+        let frHeroMsg = try await engine.explain(
+            text: "les héros et les héroïnes", language: "fr", databaseURL: frDB
+        )
+        let heroLes = frHeroMsg.tokens.filter { $0.raw == "les" }
+        XCTAssertEqual(heroLes.count, 2)
+        XCTAssertFalse(heroLes[0].chatNotes.contains { $0.contains("Liaison:") })
+        XCTAssertTrue(heroLes[1].chatNotes.contains { $0.contains("Liaison:") })
+
+        let frNoFalsePhrase = try await engine.explain(text: "Ça vaut dix euros.", language: "fr")
+        XCTAssertTrue(frNoFalsePhrase.phrases.isEmpty)
+        let frElidedPhrases = try await engine.explain(text: "S'il vous plaît, c'est parti !", language: "fr")
+        XCTAssertEqual(frElidedPhrases.phrases.map(\.phraseId), ["fr:phr:sil_vous_plait", "fr:phr:cest_parti"])
+        let frNoFalseSubj = try await engine.explain(text: "Combien que tu veux", language: "fr")
+        XCTAssertFalse(frNoFalseSubj.constructions.contains { $0.type == "subjunctive_trigger" })
+
+        let nfdFrText = "😀 A\u{0300} l'e\u{0301}cole\u{2028}lenteme\u{0301}nt ٢ - -- ' ''"
+        let nfdFrNS = nfdFrText as NSString
+        let nfdFrMsg = try await engine.explain(text: nfdFrText, language: "fr")
+        for tok in nfdFrMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(nfdFrNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "A\u{0300}" }?.primary?.lemma, "à")
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "e\u{0301}cole" }?.primary?.lemma, "école")
+        XCTAssertEqual(
+            nfdFrMsg.tokens.first { $0.raw == "lenteme\u{0301}nt" }?.primary?.morphemes.first?.form,
+            "lente"
+        )
+        XCTAssertEqual(nfdFrMsg.tokens.first { $0.raw == "٢" }?.kind, "other")
+
+        let tenKElision = String(repeating: "l'", count: 5_000) + "ami"
+        let tenKMsg = try await engine.explain(text: tenKElision, language: "fr")
+        XCTAssertEqual(tenKMsg.tokens.count, 5_001)
+        XCTAssertEqual(tenKMsg.tokens.last?.primary?.lemma, "ami")
+
+        // 2. Portuguese multi-word fut_subj_trigger ("assim que") across subject pronoun + NFD crase/enclisis
+        let seedPtExtraSQL = """
+            INSERT INTO morph_rules VALUES ('fut_subj_trigger','assim que','','',3);
+            INSERT INTO lexicon VALUES ('chegar','chegar','','verb','','chegar','arrive','arrive','','','','{}',12,0,'');
+            INSERT INTO lexicon VALUES ('avisar','avisar','','verb','','avisar','notify','notify','','','','{}',18,0,'');
+            INSERT INTO lexicon VALUES ('estação','estacao','','noun','f','estação','station','station','','','','{}',22,0,'');
+            INSERT INTO inflections VALUES ('chegar','chegar','chegar','verb','V;NFIN');
+            INSERT INTO inflections VALUES ('chegar','chegar','chegar','verb','V;SBJV;FUT;3;SG');
+            INSERT INTO inflections VALUES ('avise','avise','avisar','verb','V;SBJV;PRS;3;SG');
+            """
+        XCTAssertEqual(sqlite3_exec(ptHandle, seedPtExtraSQL, nil, nil, nil), SQLITE_OK)
+        await engine.closePack("pt")
+
+        let ptFutText = "Assim que voce\u{0302} chegar, avise."
+        let ptFutNS = ptFutText as NSString
+        let ptFutMsg = try await engine.explain(text: ptFutText, language: "pt", databaseURL: ptDB)
+        for tok in ptFutMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(ptFutNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(ptFutMsg.tokens.first { $0.raw == "chegar" }?.primary?.features["mood"], "fut_subj")
+        XCTAssertEqual(ptFutMsg.tokens.first { $0.raw == "avise" }?.primary?.features["mood"], "subj")
+        XCTAssertEqual(ptFutMsg.constructions.map(\.type), ["future_subjunctive"])
+        XCTAssertEqual(ptFutMsg.constructions.first?.surface, "Assim … chegar")
+
+        let nfdPtText = "😀 a\u{0300} estac\u{0327}a\u{0303}o\u{2028}faze\u{0302}-lo 1-o ٢"
+        let nfdPtNS = nfdPtText as NSString
+        let nfdPtMsg = try await engine.explain(text: nfdPtText, language: "pt")
+        for tok in nfdPtMsg.tokens {
+            let range = NSRange(location: tok.startUtf16, length: tok.endUtf16 - tok.startUtf16)
+            XCTAssertEqual(nfdPtNS.substring(with: range), tok.raw)
+        }
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "a\u{0300}" }?.primary?.lemma, "a + a")
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "estac\u{0327}a\u{0303}o" }?.primary?.lemma, "estação")
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "faze\u{0302}-lo" }?.primary?.lemma, "fazer")
+        XCTAssertNil(nfdPtMsg.tokens.first { $0.raw == "1-o" }?.primary?.features["clitic"])
+        XCTAssertEqual(nfdPtMsg.tokens.first { $0.raw == "٢" }?.kind, "other")
+        let tenKHyphen = String(repeating: "a-", count: 5_000) + "livro"
+        let tenKPtMsg = try await engine.explain(text: tenKHyphen, language: "pt")
+        XCTAssertEqual(tenKPtMsg.tokens.count, 1)
+
+        // 3. Legacy v6 SQLite schema without usage_notes column loads cleanly without SQL prepare failure
+        let legacyDB = dir.appendingPathComponent("legacy-de.sqlite")
+        var legHandle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(legacyDB.path, &legHandle), SQLITE_OK)
+        defer { if let legHandle { sqlite3_close(legHandle) } }
+        let legacySQL = """
+            CREATE TABLE concepts (
+                concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT,
+                level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT
+            );
+            CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT);
+            CREATE TABLE concept_cross_lang (
+                concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT
+            );
+            CREATE TABLE grammar_cards (
+                card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT,
+                title TEXT, explanation TEXT, example TEXT
+            );
+            CREATE TABLE chat_phrases (
+                phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT
+            );
+            CREATE TABLE register_markers (
+                marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT
+            );
+            CREATE TABLE morph_rules (
+                kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER
+            );
+            CREATE TABLE lexicon (
+                surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT,
+                lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT,
+                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER
+            );
+            CREATE TABLE inflections (
+                surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT
+            );
+            CREATE TABLE char_info (
+                ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT,
+                radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT
+            );
+            INSERT INTO lexicon VALUES (
+                'Haus','haus','','noun','n','Haus','house','house',
+                'From Proto-Germanic husa.','','','{}',10
+            );
+            """
+        XCTAssertEqual(sqlite3_exec(legHandle, legacySQL, nil, nil, nil), SQLITE_OK)
+        let legMsg = try await engine.explain(text: "Haus", language: "de", databaseURL: legacyDB)
+        XCTAssertEqual(legMsg.tokens.first?.primary?.shortGloss, "house")
+        XCTAssertEqual(legMsg.tokens.first?.primary?.extraNote, "From Proto-Germanic husa.")
+        await engine.closeAll()
+    }
+
+    func testAll66CanonicalVectorsAndCrossLanguageBridgesWhenPacksPresent() async throws {
         let rawEnv = ProcessInfo.processInfo.environment["VIPI_GRAMMAR_PACKS_DIR"]?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let packsDir: URL
@@ -351,7 +575,7 @@ final class GrammarVectorTests: XCTestCase {
             packsDir = Self.repoRoot.appendingPathComponent("vendor/grammar-packs", isDirectory: true)
         }
         guard FileManager.default.fileExists(atPath: packsDir.path) else {
-            throw XCTSkip("Set VIPI_GRAMMAR_PACKS_DIR to run full 54-sentence SQLite pack verification")
+            throw XCTSkip("Set VIPI_GRAMMAR_PACKS_DIR to run full 66-sentence SQLite pack verification")
         }
 
         let engine = GrammarEngine()
@@ -366,10 +590,10 @@ final class GrammarVectorTests: XCTestCase {
             try await engine.openPack(language: item.lang, databaseURL: packURL)
 
             let crossLangTotal = await engine.allCrossLanguageCount(language: item.lang)
-            XCTAssertEqual(crossLangTotal, 80, "\(item.lang): expected 10 topics x 8 languages = 80 cross_lang rows")
+            XCTAssertEqual(crossLangTotal, 100, "\(item.lang): expected 10 topics x 10 languages = 100 cross_lang rows")
 
             let bridgeRows = await engine.crossLanguageRows(conceptId: "core:negation", language: item.lang)
-            XCTAssertEqual(bridgeRows.count, 8, "\(item.lang): expected 8 languages for core:negation")
+            XCTAssertEqual(bridgeRows.count, 10, "\(item.lang): expected 10 languages for core:negation")
 
             let vecData = try Data(contentsOf: grammarDir.appendingPathComponent(item.vectorFile))
             let vecObj = try XCTUnwrap(JSONSerialization.jsonObject(with: vecData) as? [String: Any])
@@ -379,6 +603,16 @@ final class GrammarVectorTests: XCTestCase {
                 let name = vector["name"] as? String ?? "unnamed"
                 let input = try XCTUnwrap(vector["input"] as? String, name)
                 let result = try await engine.explain(text: input, language: item.lang)
+                if item.lang == "fr" || item.lang == "pt" {
+                    XCTAssertEqual(
+                        result.registerStatus, vector["register_status"] as? String, "\(item.lang)/\(name) register")
+                    XCTAssertEqual(
+                        result.phrases.map(\.phraseId), vector["phrases"] as? [String], "\(item.lang)/\(name) phrases")
+                    XCTAssertEqual(
+                        result.constructions.map(\.type), vector["constructions"] as? [String],
+                        "\(item.lang)/\(name) constructions"
+                    )
+                }
                 let expectedTokens = try XCTUnwrap(vector["tokens"] as? [[String: Any]], name)
                 XCTAssertEqual(result.tokens.count, expectedTokens.count, "\(item.lang)/\(name) token count")
 
@@ -411,11 +645,23 @@ final class GrammarVectorTests: XCTestCase {
                         if let expPos = exp["pos"] as? String {
                             XCTAssertEqual(primary.pos, expPos, "\(item.lang)/\(name)[\(idx)] pos")
                         }
+                        if (item.lang == "fr" || item.lang == "pt"), let expGloss = exp["short_gloss"] as? String {
+                            XCTAssertEqual(primary.shortGloss, expGloss, "\(item.lang)/\(name)[\(idx)] shortGloss")
+                        }
                     }
                 }
                 verifiedCount += 1
             }
         }
+
+        let frUsage = try await engine.explain(text: "J'en veux.", language: "fr")
+        XCTAssertTrue(
+            frUsage.tokens.first { $0.raw == "en" }?.primary?.extraNote.contains("Clitic pronoun") == true
+        )
+        let ptUsage = try await engine.explain(text: "Estou aqui.", language: "pt")
+        XCTAssertTrue(
+            ptUsage.tokens.first { $0.raw == "Estou" }?.primary?.extraNote.contains("Temporary state") == true
+        )
 
         let egyMsg = try await engine.explain(text: "ليه ما رديتش عليه؟", language: "ar")
         let egyTok = try XCTUnwrap(egyMsg.tokens.first(where: { $0.raw == "رديتش" }))
@@ -434,7 +680,7 @@ final class GrammarVectorTests: XCTestCase {
         }
 
         await engine.closeAll()
-        XCTAssertEqual(verifiedCount, 54)
+        XCTAssertEqual(verifiedCount, 66)
     }
 
     func testLRUCacheEvictionBounded() {

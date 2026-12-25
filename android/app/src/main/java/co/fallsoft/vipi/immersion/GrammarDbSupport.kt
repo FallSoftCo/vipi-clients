@@ -23,6 +23,8 @@ internal interface GrammarSqlCursor : AutoCloseable {
     fun getInt(index: Int): Int
 
     fun getDouble(index: Int): Double
+
+    fun columnCount(): Int
 }
 
 internal interface GrammarSqlBackend : AutoCloseable {
@@ -49,6 +51,8 @@ internal class AndroidGrammarSqlBackend(dbFile: File) : GrammarSqlBackend {
 
             override fun getDouble(index: Int): Double = cursor.getDouble(index)
 
+            override fun columnCount(): Int = cursor.columnCount
+
             override fun close() = cursor.close()
         }
     }
@@ -69,7 +73,11 @@ internal data class GrammarLexRow(
     val register: String,
     val extraJson: String,
     val freqRank: Int,
-)
+    val usageNotes: String = "",
+) {
+    val preferredNote: String
+        get() = usageNotes.ifEmpty { etymo }
+}
 
 internal data class GrammarInflRow(
     val surf: String,
@@ -96,8 +104,10 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
     val regMarkers: Map<String, UniversalRegisterFlag>
     val jaParticles: Set<String>
     val subjTriggers: List<String>
+    val futSubjTriggers: Set<String>
     val koParticles: List<Triple<String, String, String>>
     val sepPrefixes: Set<String>
+    private val hasUsageNotesColumn: Boolean
 
     private val lexCache =
         GrammarBoundedCache<String, List<GrammarLexRow>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
@@ -115,8 +125,10 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
         regMarkers = loaded.regMarkers
         jaParticles = loaded.jaParticles
         subjTriggers = loaded.subjTriggers
+        futSubjTriggers = loaded.futSubjTriggers
         koParticles = loaded.koParticles
         sepPrefixes = loaded.sepPrefixes
+        hasUsageNotesColumn = detectUsageNotesColumn(backend)
     }
 
     override fun close() {
@@ -128,8 +140,11 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
 
     fun queryLex(sql: String, args: Array<String>, cacheKey: String): List<GrammarLexRow> =
         lexCache.getOrPut(cacheKey) {
+            val effectiveSql =
+                if (hasUsageNotesColumn) sql
+                else sql.replace(", usage_notes", ", '' AS usage_notes")
             val out = mutableListOf<GrammarLexRow>()
-            backend.rawQuery(sql, args).use { c ->
+            backend.rawQuery(effectiveSql, args).use { c ->
                 while (c.moveToNext()) {
                     out +=
                         GrammarLexRow(
@@ -145,31 +160,37 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                             register = c.getString(9),
                             extraJson = c.getString(10),
                             freqRank = c.getInt(11),
+                            usageNotes =
+                                if (c.columnCount() > 12) c.optString(12).orEmpty() else "",
                         )
                 }
             }
             out
         }
 
-    fun getInflByNorm(surf: String): List<GrammarInflRow> =
-        inflCache.getOrPut("n:$surf") {
-            val out = mutableListOf<GrammarInflRow>()
-            backend
-                .rawQuery(
-                    "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12",
-                    arrayOf(surf),
-                )
-                .use { c ->
-                    while (c.moveToNext()) {
-                        out +=
-                            GrammarInflRow(
-                                c.getString(0),
-                                c.getString(1),
-                                c.getString(2),
-                                c.getString(3),
-                            )
-                    }
+    fun getInflByNorm(surf: String, limit: Int = 12): List<GrammarInflRow> =
+        inflCache.getOrPut("n$limit:$surf") {
+            val sql =
+                when {
+                    limit >= 18 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 18"
+                    limit >= 16 ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 16"
+                    else ->
+                        "SELECT surf, lemma, pos, features FROM inflections WHERE surf_norm = ? LIMIT 12"
                 }
+            val out = mutableListOf<GrammarInflRow>()
+            backend.rawQuery(sql, arrayOf(surf)).use { c ->
+                while (c.moveToNext()) {
+                    out +=
+                        GrammarInflRow(
+                            c.getString(0),
+                            c.getString(1),
+                            c.getString(2),
+                            c.getString(3),
+                        )
+                }
+            }
             out
         }
 
@@ -242,6 +263,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
         val regMarkers: Map<String, UniversalRegisterFlag>,
         val jaParticles: Set<String>,
         val subjTriggers: List<String>,
+        val futSubjTriggers: Set<String>,
         val koParticles: List<Triple<String, String, String>>,
         val sepPrefixes: Set<String>,
     )
@@ -266,6 +288,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                 "classifier" to "core:classifier",
                 "counter" to "core:classifier",
                 "det" to "core:definite",
+                "aux" to "core:verb",
             )
 
         fun splitProtected(text: String): List<Triple<Boolean, String, Int>> {
@@ -291,11 +314,26 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
             return out
         }
 
+        private fun detectUsageNotesColumn(backend: GrammarSqlBackend): Boolean {
+            val cols = HashSet<String>()
+            try {
+                backend.rawQuery("PRAGMA table_info(lexicon)", null).use { c ->
+                    while (c.moveToNext()) {
+                        if (c.columnCount() > 1) cols += c.getString(1)
+                    }
+                }
+            } catch (_: Exception) {
+                return true
+            }
+            return cols.isEmpty() || "usage_notes" in cols
+        }
+
         private fun loadAllMetadata(backend: GrammarSqlBackend, lang: String): LoadedMetadata {
             val (concepts, crossLang) = loadConceptsAndCrossLang(backend)
             val (cards, jaParticles, phrases, regMarkers) =
                 loadCardsPhrasesAndRegisters(backend, lang)
-            val (subjTriggers, koParticles, sepPrefixes) = loadMorphRules(backend, lang)
+            val (subjTriggers, futSubjTriggers, koParticles, sepPrefixes) =
+                loadMorphRules(backend, lang)
             return LoadedMetadata(
                 concepts = concepts,
                 crossLang = crossLang,
@@ -304,6 +342,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                 regMarkers = regMarkers,
                 jaParticles = jaParticles,
                 subjTriggers = subjTriggers,
+                futSubjTriggers = futSubjTriggers,
                 koParticles = koParticles,
                 sepPrefixes = sepPrefixes,
             )
@@ -441,21 +480,41 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
             return CardsPhrasesBundle(cards, jaParticles, phrases, regMarkers)
         }
 
-        private fun loadMorphRules(
-            backend: GrammarSqlBackend,
-            lang: String,
-        ): Triple<List<String>, List<Triple<String, String, String>>, Set<String>> {
+        private data class MorphRulesBundle(
+            val subjTriggers: List<String>,
+            val futSubjTriggers: Set<String>,
+            val koParticles: List<Triple<String, String, String>>,
+            val sepPrefixes: Set<String>,
+        )
+
+        private fun loadMorphRules(backend: GrammarSqlBackend, lang: String): MorphRulesBundle {
             val subjTriggers = mutableListOf<String>()
+            val futSubjTriggers = HashSet<String>()
             val koParticles = mutableListOf<Triple<String, String, String>>()
             val sepPrefixes = HashSet<String>()
             when (lang) {
-                "es" ->
+                "es",
+                "fr" ->
                     backend
                         .rawQuery(
                             "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC",
                             null,
                         )
                         .use { c -> while (c.moveToNext()) subjTriggers += c.getString(0) }
+                "pt" -> {
+                    backend
+                        .rawQuery(
+                            "SELECT surface FROM morph_rules WHERE kind='subj_trigger' ORDER BY priority ASC",
+                            null,
+                        )
+                        .use { c -> while (c.moveToNext()) subjTriggers += c.getString(0) }
+                    backend
+                        .rawQuery(
+                            "SELECT surface FROM morph_rules WHERE kind='fut_subj_trigger'",
+                            null,
+                        )
+                        .use { c -> while (c.moveToNext()) futSubjTriggers += c.getString(0) }
+                }
                 "ko" ->
                     backend
                         .rawQuery(
@@ -473,7 +532,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
                         .rawQuery("SELECT surface FROM morph_rules WHERE kind='sep_prefix'", null)
                         .use { c -> while (c.moveToNext()) sepPrefixes += c.getString(0) }
             }
-            return Triple(subjTriggers, koParticles, sepPrefixes)
+            return MorphRulesBundle(subjTriggers, futSubjTriggers, koParticles, sepPrefixes)
         }
     }
 }

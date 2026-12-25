@@ -581,6 +581,18 @@ import VipiCore
                 } catch is CancellationError {
                     return
                 } catch {
+                    if VipiErrorCopy.isHardBillingPurchaseRejection(error) {
+                        isBackendReachable = true
+                        entitlementCache.backendTier = .free
+                        entitlementCache.backendExpiresAtMs = nil
+                        entitlementCache.outageGraceUntilMs = nil
+                        entitlementCache.backendExplicitlyRevoked = true
+                        entitlementCache.offlineSignedJws = nil
+                        entitlementCache.lastSyncedTransactionId = nil
+                        persistState()
+                        entitlementRevision += 1
+                        return
+                    }
                     if VipiErrorCopy.isTransientBillingOutage(error) {
                         isBackendReachable = false
                         entitlementRevision += 1
@@ -948,10 +960,15 @@ import VipiCore
             entitlementRevision += 1
             return true
         case .hardRejected:
+            isBackendReachable = true
             ringState = preUnlockRingState
             entitlementCache.offlineSignedJws = nil
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
+            if !entitlementCache.backendTier.grantsUnlimitedImmersion {
+                entitlementCache.backendExplicitlyRevoked = true
+                entitlementCache.outageGraceUntilMs = nil
+            }
             pendingFinishActions.removeValue(forKey: tx.transactionId)
             recordHardRejectedTransactionId(tx.transactionId)
             persistState()
@@ -1021,6 +1038,11 @@ import VipiCore
             }
             return true
         case .hardRejected:
+            isBackendReachable = true
+            if !entitlementCache.backendTier.grantsUnlimitedImmersion {
+                entitlementCache.backendExplicitlyRevoked = true
+                entitlementCache.outageGraceUntilMs = nil
+            }
             recordHardRejectedTransactionId(tx.transactionId)
             persistState()
             if closeCheckoutOnUnlock || checkoutPresented {
@@ -1100,12 +1122,17 @@ import VipiCore
             }
             return true
         case .hardRejected:
+            isBackendReachable = true
             if let txId = entitlementCache.pendingSyncTransactionId {
                 recordHardRejectedTransactionId(txId)
             }
             entitlementCache.offlineSignedJws = nil
             entitlementCache.pendingSyncJws = nil
             entitlementCache.pendingSyncTransactionId = nil
+            if !entitlementCache.backendTier.grantsUnlimitedImmersion {
+                entitlementCache.backendExplicitlyRevoked = true
+                entitlementCache.outageGraceUntilMs = nil
+            }
             persistState()
             entitlementRevision += 1
             return false

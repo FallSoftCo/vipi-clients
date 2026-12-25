@@ -1754,4 +1754,79 @@ final class ImmersionQuotaHardwareTests: XCTestCase {
         coordinator.closeSession()
         try vault.close()
     }
+
+    // MARK: 15. Phase 0 HTTP 403 / 410 / 422 Authoritative Rejection Parity
+
+    func testBillingRejects403FullAccountAnd410PurchasesUnavailableWithoutOptimisticUnlock() async throws {
+        for (status, code) in [
+            (403, "full_account_required"),
+            (403, "account_unavailable"),
+            (410, "purchases_unavailable"),
+            (410, "account_unavailable"),
+            (400, "purchase_reference_corrupt"),
+            (403, "entitlement_revoked"),
+            (422, "validation_error")
+        ] {
+            XCTAssertTrue(
+                VipiErrorCopy.isHardBillingPurchaseRejection(ServiceFailure(status: status, code: code)),
+                "HTTP \(status) \(code) must be classified as authoritative hard rejection"
+            )
+        }
+        // Unrecognized proxy/WAF 403 remains non-hard-rejected so paying users preserve offline grace.
+        XCTAssertFalse(
+            VipiErrorCopy.isHardBillingPurchaseRejection(ServiceFailure(status: 403, code: "edge_waf_temporary"))
+        )
+
+        let baseMs: Int64 = 1_761_400_000_000
+        for (status, code) in [(403, "full_account_required"), (410, "purchases_unavailable")] {
+            let account = UUID()
+            let vault = try makeVault(account: account)
+            let clock = MutableQuotaClock(baseMs)
+            let driver = QuotaControlledStoreKitDriver()
+            let transport = QuotaControlledTransport()
+            let coordinator = ImmersionQuotaCoordinator(storeKit: driver, nowProvider: { clock.nowMs })
+            coordinator.bind(vault: vault, accountID: account, transport: transport, startStoreKit: false)
+
+            // 1. Fresh purchase POST /v1/purchases/apple returning 403/410 must NEVER hold optimistic local unlock
+            transport.setApplePurchaseError(ServiceFailure(status: status, code: code))
+            let tx = driver.makeTransaction(
+                id: "tx-reject-\(status)-\(code)",
+                jws: "signed.jws.reject.\(status)",
+                appAccountToken: account,
+                expiresAtMs: baseMs + 365 * 86_400_000
+            )
+            driver.setPurchaseOutcome(.verified(tx))
+            let ok = await coordinator.purchaseAnnual()
+            XCTAssertFalse(ok, "HTTP \(status) \(code) must reject purchaseAnnual()")
+            XCTAssertFalse(
+                coordinator.hasUnlimitedImmersion,
+                "HTTP \(status) \(code) must never leave optimistic local unlock"
+            )
+            XCTAssertTrue(coordinator.entitlementCache.backendExplicitlyRevoked)
+            XCTAssertNil(coordinator.entitlementCache.offlineSignedJws)
+
+            // 2. Prior active cache must be revoked if GET /v1/entitlements returns authoritative 403/410
+            transport.setEntitlementsResponse([
+                "immersion_unlimited": [
+                    "active": true,
+                    "expires_at_ms": baseMs + 365 * 86_400_000,
+                    "access_source": "store"
+                ],
+                "server_now_ms": baseMs
+            ])
+            await coordinator.refreshEntitlements()
+            XCTAssertTrue(coordinator.hasUnlimitedImmersion)
+
+            transport.setEntitlementsError(ServiceFailure(status: status, code: code))
+            await coordinator.refreshEntitlements()
+            XCTAssertFalse(
+                coordinator.hasUnlimitedImmersion,
+                "GET /v1/entitlements HTTP \(status) \(code) must revoke cached unlimited entitlement"
+            )
+            XCTAssertTrue(coordinator.entitlementCache.backendExplicitlyRevoked)
+
+            coordinator.closeSession()
+            try vault.close()
+        }
+    }
 }

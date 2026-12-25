@@ -1,9 +1,9 @@
 {
   "schema": "vipi-grammar-cdn-catalog-1",
   "generated_at": "2026-12-25T00:21:31Z",
-  "pack_count": 8,
-  "total_gzip_bytes": 96279576,
-  "total_raw_bytes": 318328832,
+  "pack_count": 10,
+  "total_gzip_bytes": 120116750,
+  "total_raw_bytes": 387522560,
   "packs": [
     {
       "language": "ar",
@@ -111,6 +111,36 @@
       ]
     },
     {
+      "language": "fr",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "french-grammar-v1.sqlite",
+      "path": "grammar-v1/fr/french-grammar-v1-5fab5614.sqlite.gz",
+      "bytes": 33718272,
+      "sha256": "74a5eeb8ba21181402c4a82373dffc68ff82b3d5a9fc9f1cc5402aa21e988a61",
+      "gzip_bytes": 12370386,
+      "gzip_sha256": "5fab56144a10833b9c066bc6a93b56c254f1ae3385eceb160e8812b49e04661d",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary French",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/French/"
+        },
+        {
+          "name": "UniMorph French (unimorph/fra)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/fra"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (fr_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "ja",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -170,6 +200,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (ko_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "pt",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "portuguese-grammar-v1.sqlite",
+      "path": "grammar-v1/pt/portuguese-grammar-v1-b4e3de3b.sqlite.gz",
+      "bytes": 35475456,
+      "sha256": "f2340d0dead722420fcfdbebf6699b4f3720d91ef9a6d57d8671c0ecb55d8a41",
+      "gzip_bytes": 11466788,
+      "gzip_sha256": "b4e3de3bc0eda2a8327af4f2234e859fd61c4f013c7080be524260ed32cccf45",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Portuguese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Portuguese/"
+        },
+        {
+          "name": "UniMorph Portuguese (unimorph/por)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/por"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (pt_50k.txt + pt_br_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }

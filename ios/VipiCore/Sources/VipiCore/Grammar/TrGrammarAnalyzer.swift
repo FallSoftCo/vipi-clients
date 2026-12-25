@@ -214,7 +214,7 @@ final class TrGrammarAnalyzer {
 
     private func trLex(_ norm: String) -> [GrammarLexRow] {
         store.queryLex(
-            "SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8",
+            "SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes FROM lexicon WHERE surf_norm = ? ORDER BY freq_rank ASC LIMIT 8",
             bindings: [norm],
             cacheKey: "tr:\(norm)"
         )
@@ -251,8 +251,9 @@ final class TrGrammarAnalyzer {
                 surface: raw, reading: "", shortGloss: l.shortGloss, senses: GrammarTextHelpers.splitPipe(l.senses),
                 lemma: l.lemma, pos: l.pos, subpos: l.subpos,
                 morphemes: [MorphemePiece(form: raw, gloss: l.shortGloss, role: l.pos)],
-                features: [:], paradigm: [:], chars: [], extraNote: l.etymo, cards: [],
-                conceptIds: GrammarTextHelpers.collectConcepts(pos: l.pos, cards: [], concepts: store.concepts)
+                features: [:], paradigm: [:], chars: [], extraNote: l.preferredNote, cards: [],
+                conceptIds: GrammarTextHelpers.collectConcepts(pos: l.pos, cards: [], concepts: store.concepts),
+                wiktUsageNotes: l.usageNotes, wiktEtymology: l.etymo
             )
         }
         if let infEntry = analyzeInflection(raw: raw, norm: norm) { return infEntry }
@@ -261,8 +262,9 @@ final class TrGrammarAnalyzer {
                 surface: raw, reading: "", shortGloss: l.shortGloss, senses: GrammarTextHelpers.splitPipe(l.senses),
                 lemma: l.lemma, pos: l.pos, subpos: l.subpos,
                 morphemes: [MorphemePiece(form: raw, gloss: l.shortGloss, role: l.pos)],
-                features: [:], paradigm: [:], chars: [], extraNote: l.etymo, cards: [],
-                conceptIds: GrammarTextHelpers.collectConcepts(pos: l.pos, cards: [], concepts: store.concepts)
+                features: [:], paradigm: [:], chars: [], extraNote: l.preferredNote, cards: [],
+                conceptIds: GrammarTextHelpers.collectConcepts(pos: l.pos, cards: [], concepts: store.concepts),
+                wiktUsageNotes: l.usageNotes, wiktEtymology: l.etymo
             )
         }
         return analyzeAgglutinated(raw: raw, norm: norm)
@@ -322,9 +324,10 @@ final class TrGrammarAnalyzer {
             senses: base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [inf.lemma],
             lemma: inf.lemma, pos: inf.pos, subpos: lbl,
             morphemes: [MorphemePiece(form: raw, gloss: lbl.isEmpty ? g : "\(g) (\(lbl))", role: inf.pos)],
-            features: f, paradigm: ["dict": inf.lemma], chars: [], extraNote: base?.etymo ?? "", cards: cl,
+            features: f, paradigm: ["dict": inf.lemma], chars: [], extraNote: base?.preferredNote ?? "", cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: inf.pos, cards: cl, concepts: store.concepts, extra: exc)
+                pos: inf.pos, cards: cl, concepts: store.concepts, extra: exc),
+            wiktUsageNotes: base?.usageNotes ?? "", wiktEtymology: base?.etymo ?? ""
         )
     }
 

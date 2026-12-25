@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Supported Languages & Catalog
 
 public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
-    case ar, es, de, ru, tr, ja, ko, zh
+    case ar, es, fr, pt, de, ru, tr, ja, ko, zh
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
@@ -24,7 +24,7 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         switch self {
         case .ar:
             "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
-        case .es, .ko, .de, .ru, .tr:
+        case .es, .fr, .pt, .ko, .de, .ru, .tr:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
         case .ja:
             "JMdict & KANJIDIC2 (EDRDG, CC BY-SA 4.0) · Kaikki/Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
@@ -37,6 +37,8 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         switch self {
         case .ar: "arabic-grammar-msa-v1.sqlite"
         case .es: "spanish-grammar-v1.sqlite"
+        case .fr: "french-grammar-v1.sqlite"
+        case .pt: "portuguese-grammar-v1.sqlite"
         case .de: "german-grammar-v1.sqlite"
         case .ru: "russian-grammar-v1.sqlite"
         case .tr: "turkish-grammar-v1.sqlite"
@@ -618,7 +620,8 @@ enum GrammarTextHelpers {
         "noun": "core:noun", "propn": "core:noun", "verb": "core:verb",
         "adj": "core:adjective", "adv": "core:adverb", "pron": "core:pronoun",
         "prep": "core:preposition", "conj": "core:conjunction", "part": "core:particle",
-        "classifier": "core:classifier", "counter": "core:classifier", "det": "core:definite"
+        "classifier": "core:classifier", "counter": "core:classifier", "det": "core:definite",
+        "aux": "core:verb"
     ]
 
     static func splitProtected(_ text: String) -> [(isProtected: Bool, segment: String, startUtf16: Int)] {

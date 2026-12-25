@@ -161,7 +161,7 @@ final class EsGrammarAnalyzer {
     private func esLex(_ norm: String) -> [GrammarLexRow] {
         store.queryLex(
             """
-            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
             FROM lexicon WHERE surf_norm = ?
             ORDER BY CASE WHEN short_gloss LIKE 'The name of%' THEN 2 ELSE 0 END,
               CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= 500 THEN 0 ELSE 1 END,
@@ -343,9 +343,10 @@ final class EsGrammarAnalyzer {
             lemma: infl.lemma, pos: outPos, subpos: flbl,
             morphemes: [MorphemePiece(form: raw, gloss: flbl.isEmpty ? g : "\(g) (\(flbl))", role: outPos)],
             features: fd, paradigm: infl.pos == "verb" ? esParadigm(infl.lemma) : [:], chars: [],
-            extraNote: base?.etymo ?? "", cards: cl,
+            extraNote: base?.preferredNote ?? "", cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: infl.pos, cards: cl, concepts: store.concepts, extra: ex)
+                pos: infl.pos, cards: cl, concepts: store.concepts, extra: ex),
+            wiktUsageNotes: base?.usageNotes ?? "", wiktEtymology: base?.etymo ?? ""
         )
     }
 
@@ -388,10 +389,11 @@ final class EsGrammarAnalyzer {
             lemma: lemOut, pos: posOut, subpos: lbl,
             morphemes: [MorphemePiece(form: raw, gloss: shortOut, role: posOut)],
             features: fd, paradigm: lex.pos == "verb" ? esParadigm(lemOut) : [:], chars: [],
-            extraNote: lex.etymo, cards: cl,
+            extraNote: lex.preferredNote, cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
                 pos: lex.pos, cards: cl, concepts: store.concepts, extra: ex),
-            wiktExample: lex.example, registerTag: lex.register
+            wiktUsageNotes: lex.usageNotes, wiktExample: lex.example,
+            wiktEtymology: lex.etymo, registerTag: lex.register
         )
     }
 

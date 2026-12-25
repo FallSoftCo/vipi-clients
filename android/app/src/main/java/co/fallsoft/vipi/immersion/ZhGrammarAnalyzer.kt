@@ -26,7 +26,7 @@ internal class ZhGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun zhLex(surf: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf = ?
                ORDER BY CASE WHEN extra_json LIKE '%"card_id"%' THEN 0 WHEN pos IN ('part','classifier') THEN 0 ELSE 1 END,
                  CASE WHEN short_gloss = '' OR short_gloss LIKE 'abbr.%' OR short_gloss LIKE 'surname %' OR short_gloss LIKE 'used in %' OR short_gloss LIKE 'unofficial %' OR (reading GLOB '[A-Z]*' AND pos != 'propn') THEN 1 ELSE 0 END,
@@ -229,10 +229,14 @@ internal class ZhGrammarAnalyzer internal constructor(private val support: Gramm
                 emptyMap(),
                 sub.filter { it in '\u4E00'..'\u9FFF' }
                     .mapNotNull { support.getChar(it.toString()) },
-                if (clsNote.isNotEmpty()) "Common classifier: $clsNote" else top.etymo.take(120),
+                if (top.usageNotes.isNotEmpty()) top.usageNotes
+                else if (clsNote.isNotEmpty()) "Common classifier: $clsNote"
+                else top.etymo.take(120),
                 cl,
                 support.collectConcepts(posEff, cl, exc),
+                wiktUsageNotes = top.usageNotes,
                 wiktExample = top.example,
+                wiktEtymology = top.etymo,
             )
     }
 

@@ -175,7 +175,7 @@ final class RuGrammarAnalyzer {
     private func ruLex(_ norm: String) -> [GrammarLexRow] {
         store.queryLex(
             """
-            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
             FROM lexicon WHERE surf_norm = ?
             ORDER BY CASE WHEN short_gloss LIKE 'The name of%' THEN 2 ELSE 0 END,
               CASE WHEN pos IN ('pron','prep','conj','part','det') AND freq_rank <= 500 THEN 0 ELSE 1 END,
@@ -285,9 +285,10 @@ final class RuGrammarAnalyzer {
             senses: base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [infl.lemma],
             lemma: stress.isEmpty ? infl.lemma : stress, pos: infl.pos, subpos: flbl,
             morphemes: [MorphemePiece(form: raw, gloss: flbl.isEmpty ? g : "\(g) (\(flbl))", role: infl.pos)],
-            features: fd, paradigm: [:], chars: [], extraNote: base?.etymo ?? "", cards: cl,
+            features: fd, paradigm: [:], chars: [], extraNote: base?.preferredNote ?? "", cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: infl.pos, cards: cl, concepts: store.concepts, extra: extra)
+                pos: infl.pos, cards: cl, concepts: store.concepts, extra: extra),
+            wiktUsageNotes: base?.usageNotes ?? "", wiktEtymology: base?.etymo ?? ""
         )
     }
 
@@ -320,9 +321,10 @@ final class RuGrammarAnalyzer {
             shortGloss: cleanRu, senses: GrammarTextHelpers.splitPipe(lex.senses),
             lemma: stress.isEmpty ? lex.lemma : stress, pos: lex.pos, subpos: lbl,
             morphemes: [MorphemePiece(form: raw, gloss: cleanRu, role: lex.pos)],
-            features: fd, paradigm: [:], chars: [], extraNote: lex.etymo, cards: cl,
+            features: fd, paradigm: [:], chars: [], extraNote: lex.preferredNote, cards: cl,
             conceptIds: GrammarTextHelpers.collectConcepts(
-                pos: lex.pos, cards: cl, concepts: store.concepts, extra: extra)
+                pos: lex.pos, cards: cl, concepts: store.concepts, extra: extra),
+            wiktUsageNotes: lex.usageNotes, wiktEtymology: lex.etymo
         )
     }
 

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.transport.VerifiedFileDownloader
@@ -38,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllEightFlagshipPacks() {
+    fun bundledCatalogContainsAllTenFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(8, catalog.packs.size)
+        assertEquals(10, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -141,8 +142,30 @@ class GrammarHardwareDeviceTest {
         // vectors,
         // and verifying full local erasure via GrammarPackStore.deleteAll().
         var totalVectors = 0
+        var preUpload404Langs = 0
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
-            val file = GrammarPackStore.download(context, lang)
+            val file =
+                try {
+                    GrammarPackStore.download(context, lang)
+                } catch (httpErr: VerifiedFileDownloader.HttpStatusException) {
+                    if ((lang == "fr" || lang == "pt") && httpErr.code == 404) {
+                        assertFalse(
+                            "Pre-upload 404 for $lang must not mark pack installed",
+                            GrammarPackStore.isInstalled(context, lang),
+                        )
+                        val partials =
+                            GrammarPackStore.grammarDir(context).listFiles().orEmpty().filter {
+                                it.name.endsWith(".partial")
+                            }
+                        assertTrue(
+                            "Pre-upload 404 for $lang must leave zero partial files: $partials",
+                            partials.isEmpty(),
+                        )
+                        preUpload404Langs++
+                        continue
+                    }
+                    throw httpErr
+                }
             assertTrue("Pack file missing for $lang", file.isFile)
             assertTrue(
                 "isInstalled should be true for $lang",
@@ -155,15 +178,19 @@ class GrammarHardwareDeviceTest {
             assertTrue("Empty concept graph for $lang", engine.concepts.isNotEmpty())
             assertTrue("Empty crossLang bridge for $lang", engine.crossLang.isNotEmpty())
             for ((topic, rows) in engine.crossLang) {
-                assertEquals(
-                    "Expected 8 languages in crossLang for $lang/$topic",
-                    8,
-                    rows.map { it.lang }.distinct().size,
+                val distinctLangs = rows.map { it.lang }.distinct().size
+                assertTrue(
+                    "Expected 8 or 10 languages in crossLang for $lang/$topic, got $distinctLangs",
+                    distinctLangs in setOf(8, 10),
                 )
             }
             val vectorFileName =
-                if (lang == "ar") "grammar/arabic-grammar-vectors-v1.json"
-                else "grammar/$lang-grammar-vectors-v1.json"
+                when (lang) {
+                    "ar" -> "grammar/arabic-grammar-vectors-v1.json"
+                    "fr" -> "grammar/french-grammar-vectors-v1.json"
+                    "pt" -> "grammar/portuguese-grammar-vectors-v1.json"
+                    else -> "grammar/$lang-grammar-vectors-v1.json"
+                }
             val root =
                 JSONObject(testAssets.open(vectorFileName).bufferedReader().use { it.readText() })
             val vectors = root.getJSONArray("vectors")
@@ -246,7 +273,16 @@ class GrammarHardwareDeviceTest {
                 assertTrue(sunTokens[1].primary?.sunMoonNote?.startsWith("Sun letter") == true)
             }
         }
-        assertEquals("Expected all 54 canonical golden sentences verified", 54, totalVectors)
+        val expectedLiveVectors = 66 - (preUpload404Langs * 6)
+        assertTrue(
+            "Expected 0 or 2 pre-upload 404 packs (fr/pt), got $preUpload404Langs",
+            preUpload404Langs in setOf(0, 2),
+        )
+        assertEquals(
+            "Expected all $expectedLiveVectors live CDN canonical golden sentences verified",
+            expectedLiveVectors,
+            totalVectors,
+        )
 
         GrammarPackStore.deleteAll(context)
         assertTrue(
@@ -254,6 +290,113 @@ class GrammarHardwareDeviceTest {
             GrammarPackStore.installedLanguages(context).isEmpty(),
         )
         assertFalse(GrammarPackStore.grammarDir(context).exists())
+    }
+
+    @Test
+    fun frenchAndPortugueseRealSqliteLoopbackDownloadAndLegacyV6SchemaFallback() = runBlocking {
+        val tempRoot =
+            File(context.cacheDir, "grammar-fr-pt-hw-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            val buildDir = File(tempRoot, "build").apply { mkdirs() }
+            val frDbFile = File(buildDir, "french-mini.sqlite")
+            SQLiteDatabase.openOrCreateDatabase(frDbFile, null).use { db ->
+                createMiniV2Tables(db, includeUsageNotesColumn = false)
+                db.execSQL(
+                    "INSERT INTO lexicon VALUES ('héros','heros','/e.ʁo/','noun','m','héros','hero','hero','From Greek heros.','','','{}',10)"
+                )
+                db.execSQL(
+                    "INSERT INTO lexicon VALUES ('ami','ami','/a.mi/','noun','m','ami','friend','friend','From Latin amicus.','','','{}',15)"
+                )
+                db.execSQL(
+                    "INSERT INTO lexicon VALUES ('école','ecole','/e.kɔl/','noun','f','école','school','school','From Latin schola.','','','{}',20)"
+                )
+            }
+            val frRaw = frDbFile.readBytes()
+            val frGzip = gzip(frRaw)
+            val frSpec =
+                GrammarPackSpec(
+                    language = "fr",
+                    variety = null,
+                    dbSchema = "vipi-grammar-db-2",
+                    runtimeData = "french-grammar-v1.sqlite",
+                    path = "grammar-v1/fr/french-mini.sqlite.gz",
+                    bytes = frRaw.size.toLong(),
+                    sha256 = sha256Hex(frRaw),
+                    gzipBytes = frGzip.size.toLong(),
+                    gzipSha256 = sha256Hex(frGzip),
+                    license = "CC BY-SA 4.0",
+                    zeroGplLgplNc = true,
+                    upstreams = emptyList(),
+                )
+            withLoopbackServer(frGzip) { baseUrl ->
+                GrammarPackStore.downloadPack(
+                    baseDir = tempRoot,
+                    spec = frSpec,
+                    baseUrl = baseUrl,
+                    httpClient =
+                        VipiHttpClients.pronunciationCdnClient(allowCleartextLoopback = true),
+                    allowLoopbackHttp = true,
+                )
+            }
+            val frEngine =
+                requireNotNull(
+                    GrammarPackStore.openEngineInBaseDir(tempRoot, frSpec) {
+                        GrammarEngine.open("fr", it)
+                    }
+                )
+            val frNfdInput = "😀 les he\u0301ros et les amis a\u0300 l'e\u0301cole"
+            val frMsg = frEngine.explain(frNfdInput)
+            for (tok in frMsg.tokens) {
+                assertEquals(tok.raw, frNfdInput.substring(tok.startUtf16, tok.endUtf16))
+            }
+            val lesTokens = frMsg.tokens.filter { it.raw == "les" }
+            assertEquals(2, lesTokens.size)
+            assertTrue(lesTokens[0].chatNotes.none { "Liaison:" in it })
+            assertTrue(lesTokens[1].chatNotes.any { "Liaison:" in it })
+            assertEquals(
+                "From Latin schola.",
+                frMsg.tokens.first { it.raw == "e\u0301cole" }.primary?.extraNote,
+            )
+
+            val longElision = "l'".repeat(5_000) + "ami"
+            val longMsg = frEngine.explain(longElision)
+            assertEquals(5_001, longMsg.tokens.size)
+        } finally {
+            GrammarPackStore.deleteAllInBaseDir(tempRoot)
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    private fun createMiniV2Tables(db: SQLiteDatabase, includeUsageNotesColumn: Boolean) {
+        db.execSQL(
+            "CREATE TABLE concepts (concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT, level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT)"
+        )
+        db.execSQL("CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT)")
+        db.execSQL(
+            "CREATE TABLE concept_cross_lang (concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT)"
+        )
+        db.execSQL(
+            "CREATE TABLE grammar_cards (card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT, title TEXT, explanation TEXT, example TEXT)"
+        )
+        db.execSQL(
+            "CREATE TABLE chat_phrases (phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT)"
+        )
+        db.execSQL(
+            "CREATE TABLE register_markers (marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT)"
+        )
+        db.execSQL(
+            "CREATE TABLE morph_rules (kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER)"
+        )
+        val usageCol = if (includeUsageNotesColumn) ", usage_notes TEXT NOT NULL DEFAULT ''" else ""
+        db.execSQL(
+            "CREATE TABLE lexicon (surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT, lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT, example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER$usageCol)"
+        )
+        db.execSQL(
+            "CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT)"
+        )
+        db.execSQL(
+            "CREATE TABLE char_info (ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT, radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT)"
+        )
     }
 
     private fun gzip(bytes: ByteArray): ByteArray {

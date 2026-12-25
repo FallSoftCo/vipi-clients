@@ -31,7 +31,7 @@ internal class RuGrammarAnalyzer internal constructor(private val support: Gramm
 
     private fun queryLex(norm: String): List<GrammarLexRow> =
         support.queryLex(
-            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf_norm = ?
                ORDER BY CASE WHEN short_gloss LIKE 'The name of%' THEN 2 ELSE 0 END,
                  CASE WHEN pos IN ('pron','prep','conj','part','det') AND freq_rank <= 500 THEN 0 ELSE 1 END,
@@ -244,7 +244,7 @@ internal class RuGrammarAnalyzer internal constructor(private val support: Gramm
                 fd,
                 emptyMap(),
                 emptyList(),
-                base?.etymo.orEmpty(),
+                base?.preferredNote.orEmpty(),
                 cl,
                 support.collectConcepts(
                     infl.pos,
@@ -252,6 +252,8 @@ internal class RuGrammarAnalyzer internal constructor(private val support: Gramm
                     if ("case" in fd) listOf("ru:six_cases")
                     else if (asp.isNotEmpty()) listOf("ru:aspect_pairs") else emptyList(),
                 ),
+                wiktUsageNotes = base?.usageNotes.orEmpty(),
+                wiktEtymology = base?.etymo.orEmpty(),
             )
         }
         if (lex != null) return buildRuLexEntry(raw, norm, lex, infl)
@@ -303,7 +305,7 @@ internal class RuGrammarAnalyzer internal constructor(private val support: Gramm
             fd,
             emptyMap(),
             emptyList(),
-            lex.etymo,
+            lex.preferredNote,
             cl,
             support.collectConcepts(
                 lex.pos,
@@ -312,6 +314,8 @@ internal class RuGrammarAnalyzer internal constructor(private val support: Gramm
                 else if (ex.optString("asp").isNotEmpty()) listOf("ru:aspect_pairs")
                 else emptyList(),
             ),
+            wiktUsageNotes = lex.usageNotes,
+            wiktEtymology = lex.etymo,
         )
     }
 
