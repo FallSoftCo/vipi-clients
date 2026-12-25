@@ -517,6 +517,97 @@ def _fit_wide_trousers(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
+def _chunky_shoe_front(cx: float, sole_y: float, rx: float, h: float, bone_id: str, dim: bool = False) -> list[Prim]:
+    """Lineless v6.1 chunky retro platform sneaker (0 strokes — filled lugs, pods & laces!)."""
+    up_hi, up_mid, up_lo = ("#EDE5D7", "#D9CEBC", "#BFB29F") if dim else ("#F9F4EA", "#EAE0CE", "#D1C5B2")
+    suede_hi, suede_lo = ("#BC654D", "#924231") if dim else ("#D4775C", "#AA503C")
+    mid_hi, mid_lo = ("#F2E9DB", "#D4C7B4") if dim else ("#FFFBF4", "#E2D6C5")
+    lug_col = "#36222E" if dim else "#452D3B"
+    pod_col = "#A84E3A" if dim else "#C9674E"
+    lace_col = "#F5ECE0" if dim else "#FFFDF9"
+
+    y_mid = sole_y - h * 0.36
+    y_out = sole_y - 3.6
+    y_top = sole_y - h
+    # 1. Lugged rubber outsole + chunky base
+    out_d = (
+        f"{move(cx - rx - 1.2, y_out)} {line(cx + rx + 1.2, y_out)} "
+        f"{cubic(cx + rx + 1.5, sole_y - 0.4, cx + rx - 1.0, sole_y + 0.6, cx + rx - 3.4, sole_y + 0.6)} "
+        f"{line(cx - rx + 3.4, sole_y + 0.6)} "
+        f"{cubic(cx - rx + 1.0, sole_y + 0.6, cx - rx - 1.5, sole_y - 0.4, cx - rx - 1.2, y_out)} Z"
+    )
+    # 2. Stacked sculpted EVA midsole
+    mid_d = (
+        f"{move(cx - rx - 1.0, y_mid - 1.2)} {quad(cx, y_mid + 0.6, cx + rx + 1.0, y_mid - 1.2)} "
+        f"{line(cx + rx + 1.4, y_out + 0.6)} {quad(cx, sole_y - 2.2, cx - rx - 1.4, y_out + 0.6)} Z"
+    )
+    # 3. Terracotta midsole accent stabilizer pods (2 crisp recessed outer cushioning pods!)
+    pw = rx * 0.42
+    pod_d = (
+        f"{rounded_rect_d(cx - rx + 1.8, y_mid + 0.7, pw, 2.6, 1.2)} "
+        f"{rounded_rect_d(cx + rx - 1.8 - pw, y_mid + 0.7, pw, 2.6, 1.2)}"
+    )
+    # 4. Rounded retro mesh/leather upper dome
+    up_d = (
+        f"{move(cx - rx - 0.2, y_mid - 0.5)} "
+        f"{cubic(cx - rx - 1.0, sole_y - h * 0.78, cx - rx * 0.66, y_top, cx, y_top)} "
+        f"{cubic(cx + rx * 0.66, y_top, cx + rx + 1.0, sole_y - h * 0.78, cx + rx + 0.2, y_mid - 0.5)} Z"
+    )
+    # 5. Terracotta suede toe mudguard crescent
+    mg_d = (
+        f"{move(cx - rx + 0.2, y_mid - 0.5)} "
+        f"{cubic(cx - rx * 0.88, y_mid - h * 0.40, cx + rx * 0.88, y_mid - h * 0.40, cx + rx - 0.2, y_mid - 0.5)} Z"
+    )
+    # 6. Padded collar tongue peek + recessed lace throat placket + top-left toe sheen + 2 sculpted lace bars
+    tongue_d = rounded_rect_d(cx - rx * 0.34, y_top - 2.4, rx * 0.68, 5.2, 2.2)
+    throat_d = (
+        f"{move(cx - rx * 0.38, y_top + 1.0)} {line(cx + rx * 0.38, y_top + 1.0)} "
+        f"{line(cx + rx * 0.44, y_mid - h * 0.24)} {line(cx - rx * 0.44, y_mid - h * 0.24)} Z"
+    )
+    hi_d = (
+        f"{move(cx - rx * 0.66, y_mid - h * 0.28)} "
+        f"{cubic(cx - rx * 0.56, y_top + 2.0, cx - rx * 0.30, y_top + 1.6, cx - rx * 0.16, y_top + 3.0)} "
+        f"{cubic(cx - rx * 0.28, y_top + 4.2, cx - rx * 0.50, y_top + 4.6, cx - rx * 0.66, y_mid - h * 0.28)} Z"
+    )
+    laces_d = (
+        f"{rounded_rect_d(cx - rx * 0.36, y_top + 2.4, rx * 0.72, 1.9, 0.9)} "
+        f"{rounded_rect_d(cx - rx * 0.40, y_top + 5.2, rx * 0.80, 1.9, 0.9)}"
+    )
+    return [
+        Prim(d=out_d, fill=lug_col, bone_id=bone_id),
+        Prim(d=mid_d, grad=lin_grad(cx - rx, y_mid, cx + rx, sole_y, mid_hi, mid_lo), bone_id=bone_id),
+        Prim(d=pod_d, fill=pod_col, bone_id=bone_id),
+        Prim(d=tongue_d, fill=suede_lo, bone_id=bone_id),
+        Prim(d=up_d, grad=lin_grad(cx - rx, y_top, cx + rx, y_mid, up_hi, up_mid, up_lo), bone_id=bone_id),
+        Prim(d=throat_d, fill="#BFB39E" if not dim else "#ABA08C", opacity=0.72, bone_id=bone_id),
+        Prim(d=mg_d, grad=lin_grad(cx - rx, y_mid - h * 0.36, cx + rx, y_mid, suede_hi, suede_lo), bone_id=bone_id),
+        Prim(d=hi_d, fill=CREAM_HI, opacity=0.34, bone_id=bone_id),
+        Prim(d=laces_d, fill=lace_col, bone_id=bone_id),
+    ]
+
+
+def _fit_chunky_sneakers(s: SpeciesSpec) -> SpeciesFit:
+    """#05 Chunky Sneakers — zero-stroke retro platform sneakers fitted cleanly to every species' stance."""
+    if s.species_id in ("emperor_penguin", "tree_frog"):
+        return SpeciesFit(hidden=True)
+    cx = 128.0
+    dx = s.leg_dx + (0.5 if s.species_id in _V4_IDS else 1.5)
+    rx = max(13.8, min(16.8, s.foot_rx * 0.94))
+    h = 15.8 if s.species_id in _V4_IDS else 15.2
+    if s.species_id in ("atlantic_puffin", "flamingo", "kingfisher"):
+        rx = max(14.8, rx)  # Completely wrap bird webbed toes!
+    elif s.species_id == "octopus":
+        rx = 14.5  # Grounded over rounded tentacle pads!
+        h = 16.0
+    b_l = "leg_l" if s.species_id in _V4_IDS else "foot_l"
+    b_r = "leg_r" if s.species_id in _V4_IDS else "foot_r"
+    prims = [
+        *_chunky_shoe_front(cx - dx, 318.0, rx, h, b_l, dim=True),
+        *_chunky_shoe_front(cx + dx, 318.0, rx, h, b_r, dim=False),
+    ]
+    return SpeciesFit(paths=prims)
+
+
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
@@ -582,10 +673,8 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.append(PartDef("turtleneck_blazer", "Turtleneck & Blazer", "outfit_outer", "torso", (128, 205), blazer_fits["red_fox"].paths or [], base_z=54, biome="urban", species_fits=blazer_fits))
     trousers_fits = {s.species_id: _fit_wide_trousers(s) for s in ALL_SPECIES}
     parts.append(PartDef("wide_trousers", "Wide Trousers", "bottoms", "hips", (128, 274), trousers_fits["red_fox"].paths or [], base_z=38, biome="urban", species_fits=trousers_fits))
-    parts.append(PartDef("chunky_sneakers", "Chunky Sneakers", "shoes", "hips", (128, 308), [
-        *draw_shoe_front(113, 318, 15.5, 14.5, "#EAE2D3", sole_col="#3E2735", foxing_col="#C9674E"),
-        *draw_shoe_front(143, 318, 15.5, 14.5, "#EAE2D3", sole_col="#3E2735", foxing_col="#C9674E"),
-    ], base_z=39, biome="urban"))
+    sneaker_fits = {s.species_id: _fit_chunky_sneakers(s) for s in ALL_SPECIES}
+    parts.append(PartDef("chunky_sneakers", "Chunky Sneakers", "shoes", "foot_l", (128, 308), sneaker_fits["red_fox"].paths or [], base_z=39, biome="urban", species_fits=sneaker_fits))
     parts.append(PartDef("bucket_hat", "Bucket Hat", "headwear", "headwear", (128, 70), [
         Prim(d=f"{move(cx - 42, 74)} {cubic(cx - 38, 44, cx + 38, 44, cx + 42, 74)} Z", grad=lin_grad(86, 44, 170, 74, "#5E8B7C", "#4D7A6C")),
         Prim(d=f"{move(cx - 52, 82)} {quad(cx, 72, cx + 52, 82)} {quad(cx, 88, cx - 52, 82)} Z", fill="#3F665A"),
