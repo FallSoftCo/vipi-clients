@@ -259,12 +259,81 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
+def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
+    """#37 Matcha Latte Cup — studio ceramic mug, corrugated sleeve, latte heart & steam (0 strokes, 36 fits!)."""
+    hx, hy = hand_anchor(s)
+    is_v4 = s.species_id in V4_IDS
+    mcx = hx - (4.5 if is_v4 else 0.5)
+    mcy = hy - (4.0 if is_v4 else 2.0)
+    tw, bw, mh = 11.2, 8.8, 22.0
+    top_y, bot_y = mcy - mh * 0.5, mcy + mh * 0.5
+
+    # Filled curling gouache steam wisps (0 strokes!)
+    steam_l = (
+        f"{move(mcx - 4.2, top_y - 4.5)} "
+        f"{cubic(mcx - 7.8, top_y - 10.5, mcx - 1.2, top_y - 15.0, mcx - 4.4, top_y - 22.0)} "
+        f"{cubic(mcx - 1.0, top_y - 16.0, mcx - 4.4, top_y - 10.5, mcx - 2.0, top_y - 4.5)} Z"
+    )
+    srx = mcx + 5.8
+    steam_r = (
+        f"{move(mcx + 2.8, top_y - 6.0)} "
+        f"{cubic(mcx - 0.6, top_y - 12.0, srx, top_y - 16.0, mcx + 2.8, top_y - 23.0)} "
+        f"{cubic(srx + 1.8, top_y - 15.5, srx - 2.4, top_y - 11.0, srx - 1.0, top_y - 6.0)} Z"
+    )
+    # Sculpted filled ceramic C-handle (0 strokes!)
+    handle_d = (
+        f"{move(mcx + tw - 2.0, top_y + 4.0)} "
+        f"{cubic(mcx + tw + 8.5, top_y + 3.0, mcx + tw + 8.5, bot_y - 4.0, mcx + bw - 1.5, bot_y - 4.5)} "
+        f"{line(mcx + bw - 1.5, bot_y - 7.5)} "
+        f"{cubic(mcx + tw + 4.8, bot_y - 7.0, mcx + tw + 4.8, top_y + 6.5, mcx + tw - 2.0, top_y + 7.2)} Z"
+    )
+    mug_d = (
+        f"{move(mcx - tw, top_y)} {line(mcx + tw, top_y)} "
+        f"{line(mcx + bw, bot_y - 2.5)} {quad(mcx + bw, bot_y + 1.2, mcx + bw - 3.0, bot_y + 1.4)} "
+        f"{quad(mcx, bot_y + 3.0, mcx - bw + 3.0, bot_y + 1.4)} "
+        f"{quad(mcx - bw, bot_y + 1.2, mcx - bw, bot_y - 2.5)} Z"
+    )
+    # Corrugated matcha-sage kraft sleeve + underside shadow + subtle vertical flute ribs
+    sy0, sy1 = top_y + 6.8, bot_y - 4.4
+    sleeve_sh = f"{move(mcx - bw - 0.8, sy1)} {line(mcx + bw + 0.8, sy1)} {line(mcx + bw + 0.3, sy1 + 1.8)} {line(mcx - bw - 0.3, sy1 + 1.8)} Z"
+    sleeve_d = f"{move(mcx - tw + 0.6, sy0)} {line(mcx + tw - 0.6, sy0)} {line(mcx + bw + 0.8, sy1)} {line(mcx - bw - 0.8, sy1)} Z"
+    flutes_d = " ".join(
+        rounded_rect_d(mcx + ox - 0.7, sy0 + 0.8, 1.4, sy1 - sy0 - 1.6, 0.6)
+        for ox in (-6.5, -3.2, 0.0, 3.2, 6.5)
+    )
+    # Matcha espresso cream ellipse + warm cream heart latte-art swirl
+    heart_d = (
+        f"{move(mcx, top_y + 1.6)} "
+        f"{cubic(mcx - 3.6, top_y - 0.4, mcx - 2.8, top_y - 2.4, mcx, top_y - 0.9)} "
+        f"{cubic(mcx + 2.8, top_y - 2.4, mcx + 3.6, top_y - 0.4, mcx, top_y + 1.6)} Z"
+    )
+    mug_hi = f"{move(mcx - tw + 2.0, top_y + 2.4)} {line(mcx - tw + 4.0, top_y + 2.4)} {line(mcx - bw + 3.0, bot_y - 2.0)} {line(mcx - bw + 1.2, bot_y - 2.0)} Z"
+    return SpeciesFit(
+        bone_id="arm_r",
+        paths=[
+            Prim(d=steam_l, fill=CREAM_HI, opacity=0.72),
+            Prim(d=steam_r, fill=CREAM_HI, opacity=0.64),
+            Prim(d=handle_d, grad=lin_grad(mcx + tw - 2, top_y + 4, mcx + tw + 8, bot_y - 4, "#F5EADC", "#C9B79F")),
+            Prim(d=mug_d, grad=lin_grad(mcx - tw, top_y, mcx + tw, bot_y + 2, "#FFFDF7", "#F0E4D2", "#D4C2AA")),
+            Prim(d=sleeve_sh, fill="#4E3B33", opacity=0.22),
+            Prim(d=sleeve_d, grad=lin_grad(mcx - tw, sy0, mcx + tw, sy1, "#8DAA85", "#6B8A64")),
+            Prim(d=flutes_d, fill="#4E6949", opacity=0.32),
+            Prim(d=mug_hi, fill="#FFFFFF", opacity=0.52),
+            Prim(d=ellipse_d(mcx, top_y, tw - 0.4, 3.2), fill="#EFE3D1"),
+            Prim(d=ellipse_d(mcx, top_y + 0.1, tw - 1.8, 2.3), fill="#5F3F2F"),
+            Prim(d=heart_d, fill="#FFF8EB", opacity=0.92),
+            Prim(d=ellipse_d(mcx - bw + 0.8, mcy + 2.5, 4.6, 3.8), fill=s.eff_paw),
+        ],
+    )
+
+
 def build_wave5b_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
         ("jeans_cuffed", "Cuffed Jeans", "bottoms", "hips", (128, 240), fit_jeans_cuffed, []),
         ("hoodie_cozy", "Cozy Raglan Hoodie", "outfit_base", "torso", (128, 198), fit_hoodie_cozy, []),
         ("trench_editorial", "Editorial Trench", "outfit_outer", "torso", (128, 206), fit_trench_editorial, []),
+        ("coffee_cup", "Matcha Latte Cup", "prop_hand", "arm_r", (176, 224), fit_coffee_cup, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
