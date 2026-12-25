@@ -222,23 +222,91 @@ def _bicycle_workshop() -> dict[str, Any]:
 
 def _community_dojo() -> dict[str, Any]:
     b = BuildingCanvas("community_dojo", "Dojo", "common", ["rural", "suburban"], "JP", "gym_pool")
-    b.poly([(24, 82), (100, 40), (176, 82)], lit("#465060"))
-    b.poly([(100, 40), (176, 82), (156, 82), (100, 52)], shade("#303846"))
-    b.two_plane_wall(36, 82, 96, 32, GROUND_Y - 82, "#C99F6E", texture="wood", seed=24)
-    b.eaves_shadow(36, 82, 128, 8)
-    # Warm backlit shoji sliding screens
-    for sx in (44, 68, 92):
-        b.rect(sx, 112, 22, 48, "#FBF2DC", rx=1.0)
-        b.rect(sx, 112, 22, 48, "#FFE69E", a=0.88, rx=1.0, is_lit=True)
-        for lx in (sx + 7, sx + 14):
-            b.rect(lx, 112, 1.4, 48, "#6E4A32", a=0.75)
-        for ly in (128, 144):
-            b.rect(sx, ly, 22, 1.4, "#6E4A32", a=0.75)
-    # River-stone base steps
-    for rx, rw in ((40, 24), (70, 28), (104, 22)):
-        b.ellipse(rx + rw * 0.5, GROUND_Y - 4, rw * 0.5, 4.5, "#B0A49A")
-    b.chochin_lantern(126, 108, 9.0, 14.0)
-    b.foliage(26, 152, 15, 20, "#385642", "#588058", "#8EB07A")
+    # Sweeping upturned Japanese kawara-slate tiled roof
+    roof_d = "M12,84Q38,68,54,48L146,48Q162,68,188,84Q144,78,100,78Q56,78,12,84Z"
+    b.path(roof_d, grad=lin_grad(12, 46, 188, 84, "#5E697D", "#2E3544"))
+    # Sunward left slope highlight & subtle vertical kawara tile ridges
+    b.path("M14,83Q40,68,55,49L100,49L94,78Q54,78,14,83Z", "#78849A", a=0.28)
+    for rx in range(44, 158, 12):
+        b.rect(rx, 52, 1.8, 26, "#242A36", a=0.42)
+    # Ridge beam & ornate bronze onigawara finial end caps
+    b.path("M52,48Q100,44,148,48L147,53.5Q100,49.5,53,53.5Z", "#3B4354")
+    b.path("M52,48Q100,44,148,48L147,50.0Q100,46.0,53,50.0Z", "#9EA8BA", a=0.68)
+    for fx in (52, 148):
+        b.ellipse(fx, 49.0, 4.2, 4.8, "#3B4354")
+        b.ellipse(fx, 49.0, 1.5, 1.5, "#D8B058")
+    # Under-eave dark timber beam & bracket corbels
+    b.rect(32, 77.5, 136, 5.2, "#4B3224")
+    for bx in range(40, 160, 16):
+        b.rect(bx, 82.0, 4.5, 4.2, "#3C261C", rx=0.4)
+    # Honey-cedar post-and-beam facade with shaded side wall
+    b.two_plane_wall(36, 82, 96, 32, GROUND_Y - 82, "#C99F6E", texture="wood", plinth=False, seed=24)
+    b.eaves_shadow(36, 82, 128, 7.5)
+    # Dark walnut structural pillars & horizontal shoji track lintel beam
+    for cx in (36, 60, 84, 108, 130):
+        b.rect(cx - 1.8, 82, 3.6, 74, "#4B3124")
+    b.rect(34, 104.5, 98, 3.5, "#4B3124")
+    # Centered cedar dojo nameplate plaque mounted cleanly over beam (AFTER pillars!)
+    b.rect(71, 86, 26, 15, "#2C1F1A", rx=1.2)
+    b.rect(72.6, 87.6, 22.8, 11.8, "#5A3628", rx=0.8)
+    b.rect(82.4, 90.0, 3.2, 7.2, "#E8C674", rx=0.6)
+    b.rect(77.4, 91.2, 2.2, 4.8, "#E8C674", rx=0.5, a=0.82)
+    b.rect(88.4, 91.2, 2.2, 4.8, "#E8C674", rx=0.5, a=0.82)
+    # Three luminous shoji sliding screens with crisp kumiko lattice in BOTH day & night!
+    for idx, sx in enumerate((40, 64, 88)):
+        b.rect(sx, 108, 18.5, 46, "#F8F0DA", rx=0.8)
+        b.rect(sx, 108, 18.5, 46, grad=lin_grad(sx, 108, sx, 154, "#FFF2BE", "#ECA248"), a=0.92, rx=0.8, is_lit=True)
+        # Soft interior bamboo/scroll silhouette behind translucent shoji paper
+        if idx == 1:
+            b.rect(sx + 6.5, 116, 5.5, 22, "#C89862", a=0.40, is_lit=True)
+        elif idx == 2:
+            b.rect(sx + 3.0, 138, 12.5, 2.0, "#A07046", a=0.38, is_lit=True)
+        for is_l in (False, True):
+            for lx in (sx + 6.0, sx + 12.2):
+                b.rect(lx, 108, 1.2, 46, "#5C3A28", a=0.86, is_lit=is_l)
+            for ly in (122, 137):
+                b.rect(sx, ly, 18.5, 1.2, "#5C3A28", a=0.86, is_lit=is_l)
+            b.rect(sx, 146, 18.5, 8.0, "#7C5236", a=0.88 if not is_l else 0.72, is_lit=is_l)
+    b.glow_halo(74, 131, 40, "#FFE088", "#E88E38", 0.30)
+    # Shaded right facade lattice window with recessed cedar frame
+    b.rect(138.2, 110.2, 21.6, 31.6, "#3C261C", rx=1.0)
+    b.rect(140, 112, 18, 28, "#F0E4C8", rx=0.6)
+    b.rect(140, 112, 18, 28, grad=lin_grad(140, 112, 140, 140, "#FFEAA8", "#E8983E"), a=0.86, rx=0.8, is_lit=True)
+    for is_l in (False, True):
+        b.rect(148.4, 112, 1.2, 28, "#4A3022", is_lit=is_l)
+        b.rect(140, 125.4, 18, 1.2, "#4A3022", is_lit=is_l)
+    # Raised cedar engawa veranda deck on cut-stone foundation blocks + stepstone
+    b.rect(32, 154, 104, 5.2, "#9E6E46", rx=0.8)
+    b.rect(32, 154, 104, 1.6, "#CFA06E")
+    b.rect(32, 159.2, 104, 2.2, "#2A1C1A", a=0.34)
+    for tx in (38, 66, 94, 122):
+        b.rect(tx, 159.2, 7.0, 12.8, "#5A3C2A")
+        b.ellipse(tx + 3.5, 170.5, 5.5, 2.8, "#9C9288")
+    b.ellipse(73, 169.0, 12.0, 4.0, "#B8AEA2")
+    b.ellipse(73, 167.8, 10.5, 2.2, "#DDD4C8", a=0.65)
+    # Twin hanging vermilion chochin paper lanterns on wooden eaves hooks
+    b.rect(34, 94.5, 4.5, 1.8, "#3C261C")
+    b.rect(125.5, 94.5, 4.5, 1.8, "#3C261C")
+    b.chochin_lantern(36, 106, 8.2, 13.5)
+    b.chochin_lantern(128, 106, 8.2, 13.5)
+    # Graceful staggered Kyoto bamboo culms & feathery angled leaf sprays (zero lollipop!)
+    for bx, bh, tilt in ((17, 36, -3.5), (22, 54, 1.5), (27, 44, 3.0)):
+        b.beam(bx, GROUND_Y, bx + tilt, GROUND_Y - bh, 2.2, "#5E8654")
+        for ny in range(int(GROUND_Y) - bh + 9, int(GROUND_Y), 10):
+            u = (GROUND_Y - ny) / bh
+            b.rect(bx + tilt * u - 1.6, ny, 3.2, 1.0, "#A8C688", a=0.72)
+    b.foliage(15, 136, 8.5, 6.2, "#36563E", "#5A8656", "#98BE7C", seed=91)
+    b.foliage(24, 118, 10.5, 6.8, "#32523A", "#568252", "#94BA7A", seed=94)
+    b.foliage(29, 130, 8.0, 5.4, "#3A5A42", "#628E5C", "#A0C482", seed=97)
+    # Traditional granite toro stone garden lantern on right
+    b.rect(164, 160, 8.0, 12.0, "#9E948C", rx=0.8)
+    b.rect(161.5, 158, 13.0, 2.6, "#B6ACA2", rx=0.6)
+    b.rect(164.5, 151, 7.0, 7.0, "#7C726C")
+    b.rect(165.8, 152.2, 4.4, 4.6, "#FFE8A2")
+    b.rect(165.8, 152.2, 4.4, 4.6, "#FFF4C4", is_lit=True)
+    b.glow_halo(168, 154.5, 13, "#FFE296", "#E88A38", 0.52)
+    b.poly([(159, 151.5), (168, 145), (177, 151.5)], "#8E847C")
+    b.ellipse(168, 144.2, 1.8, 1.8, "#B6ACA2")
     return b.to_dict()
 
 
