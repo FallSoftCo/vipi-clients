@@ -327,6 +327,70 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_open_book(s: SpeciesSpec) -> SpeciesFit:
+    """#38 Hardcover Book — clothbound open book with fanned ivory pages & silk ribbon (0 strokes, 36 fits!)."""
+    cx = 128.0
+    cy = max(s.shoulder_y + 42.0, s.chest_y + 8.0)
+
+    def cover_shape(dx: float = 0.0, dy: float = 0.0) -> str:
+        return (
+            f"{move(cx + dx, cy - 11.5 + dy)} {quad(cx - 18.0 + dx, cy - 17.0 + dy, cx - 31.0 + dx, cy - 10.0 + dy)} "
+            f"{line(cx - 33.5 + dx, cy + 16.5 + dy)} {quad(cx - 18.0 + dx, cy + 10.0 + dy, cx + dx, cy + 16.0 + dy)} "
+            f"{quad(cx + 18.0 + dx, cy + 10.0 + dy, cx + 33.5 + dx, cy + 16.5 + dy)} "
+            f"{line(cx + 31.0 + dx, cy - 10.0 + dy)} {quad(cx + 18.0 + dx, cy - 17.0 + dy, cx + dx, cy - 11.5 + dy)} Z"
+        )
+
+    # Stacked page block thickness edge peeking beneath open spread
+    edge_d = (
+        f"{move(cx, cy + 12.2)} {quad(cx - 14.0, cy + 6.5, cx - 28.2, cy + 12.0)} "
+        f"{line(cx - 29.0, cy + 14.8)} {quad(cx - 14.0, cy + 9.2, cx, cy + 15.0)} "
+        f"{quad(cx + 14.0, cy + 9.2, cx + 29.0, cy + 14.8)} {line(cx + 28.2, cy + 12.0)} "
+        f"{quad(cx + 14.0, cy + 6.5, cx, cy + 12.2)} Z"
+    )
+    page_l = (
+        f"{move(cx, cy - 12.0)} {quad(cx - 14.0, cy - 17.5, cx - 26.8, cy - 11.2)} "
+        f"{line(cx - 28.0, cy + 12.0)} {quad(cx - 14.0, cy + 6.2, cx, cy + 12.2)} Z"
+    )
+    page_r = (
+        f"{move(cx, cy - 12.0)} {quad(cx + 14.0, cy - 17.5, cx + 26.8, cy - 11.2)} "
+        f"{line(cx + 28.0, cy + 12.0)} {quad(cx + 14.0, cy + 6.2, cx, cy + 12.2)} Z"
+    )
+    gutter_d = f"{move(cx - 3.6, cy - 12.4)} {line(cx + 3.6, cy - 12.4)} {line(cx + 2.8, cy + 12.4)} {line(cx - 2.8, cy + 12.4)} Z"
+    # Filled typographic text-line bars on left page + editorial sunset print & caption bars on right
+    lines_l = " ".join(
+        f"{move(cx - 21.5, cy + dy)} {line(cx - 6.0, cy + dy - 1.2)} {line(cx - 6.0, cy + dy + 0.5)} {line(cx - 21.5, cy + dy + 1.7)} Z"
+        for dy in (-6.0, -2.0, 2.0, 6.0)
+    )
+    thumb_r = f"{move(cx + 6.5, cy - 8.2)} {line(cx + 21.0, cy - 7.0)} {line(cx + 21.5, cy + 1.4)} {line(cx + 6.5, cy + 0.2)} Z"
+    sun_r = ellipse_d(cx + 16.5, cy - 3.6, 2.0, 2.0)
+    lines_r = " ".join(
+        f"{move(cx + 6.5, cy + dy)} {line(cx + 21.5, cy + dy + 1.1)} {line(cx + 21.5, cy + dy + 2.7)} {line(cx + 6.5, cy + dy + 1.6)} Z"
+        for dy in (3.2, 6.8)
+    )
+    # Swallowtail crimson silk ribbon bookmark peeking down from center spine
+    ribbon_d = (
+        f"{move(cx - 1.6, cy + 11.0)} {line(cx + 2.2, cy + 11.0)} "
+        f"{line(cx + 2.8, cy + 25.0)} {line(cx + 0.6, cy + 22.2)} {line(cx - 1.8, cy + 25.0)} Z"
+    )
+    return SpeciesFit(
+        bone_id="torso",
+        paths=[
+            Prim(d=cover_shape(1.6, 3.6), fill="#2B1823", opacity=0.22),
+            Prim(d=ribbon_d, grad=lin_grad(cx - 2, cy + 11, cx + 3, cy + 25, "#D95748", "#9D2E2A")),
+            Prim(d=cover_shape(), grad=lin_grad(cx - 32, cy - 14, cx + 32, cy + 16, "#855264", "#553040")),
+            Prim(d=edge_d, fill="#D6C6AC"),
+            Prim(d=page_l, grad=lin_grad(cx - 28, cy - 14, cx, cy + 12, "#FFFDF7", "#F4E9D6")),
+            Prim(d=page_r, grad=lin_grad(cx, cy - 14, cx + 28, cy + 12, "#EFE3CE", "#FBF4E7")),
+            Prim(d=gutter_d, fill="#C5B298", opacity=0.45),
+            Prim(d=rounded_rect_d(cx - 0.8, cy - 12.2, 1.6, 24.4, 0.6), fill="#8D7568", opacity=0.62),
+            Prim(d=lines_l, fill="#8C766D", opacity=0.58),
+            Prim(d=thumb_r, grad=lin_grad(cx + 6, cy - 8, cx + 22, cy + 2, "#E38B6A", "#4F7D73")),
+            Prim(d=sun_r, fill="#FFF2D6", opacity=0.90),
+            Prim(d=lines_r, fill="#8C766D", opacity=0.55),
+        ],
+    )
+
+
 def build_wave5b_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
@@ -334,6 +398,7 @@ def build_wave5b_overrides() -> dict[str, PartDef]:
         ("hoodie_cozy", "Cozy Raglan Hoodie", "outfit_base", "torso", (128, 198), fit_hoodie_cozy, []),
         ("trench_editorial", "Editorial Trench", "outfit_outer", "torso", (128, 206), fit_trench_editorial, []),
         ("coffee_cup", "Matcha Latte Cup", "prop_hand", "arm_r", (176, 224), fit_coffee_cup, []),
+        ("open_book", "Hardcover Book", "prop_hand", "torso", (128, 210), fit_open_book, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
