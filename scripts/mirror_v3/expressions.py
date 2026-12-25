@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from .geometry import cubic, ellipse_d, line, move, quad, tilted_ellipse_d
+from .jaw_anchors import get_jaw_anchor, render_jaw_mouth
 from .schema import BLUSH_SOFT, BLUSH_WARM, CREAM_HI, INK_LIGHT, PartDef, Prim, SpeciesFit, rad_grad
 from .species_registry import SPECIES_LIST, SpeciesSpec
+from .species_v4_extra import NEW_V4_SPECIES
 
 EXPRESSION_IDS: tuple[str, ...] = (
     "calm_warm",
@@ -199,73 +201,20 @@ def _brows_for(s: SpeciesSpec, expr: str) -> list[Prim]:
     ]
 
 
-def _mouth_for(s: SpeciesSpec, expr: str) -> list[Prim]:
-    if s.is_bird:
-        # Birds express through eyes/brows + subtle under-beak open smile/chirp only on laugh/surprise!
-        ny = s.nose_y
-        if expr == "laughing_crinkle":
-            return [Prim(d=f"{move(123, ny + 8.5)} {quad(128, ny + 14.5, 133, ny + 8.5)} Z", fill="#8C4852")]
-        if expr == "surprised_oh":
-            return [Prim(d=ellipse_d(128, ny + 11.2, 3.0, 2.8), fill="#7A3D47")]
-        return []
-    my = s.mouth_y
-    ny = s.nose_y
-    sw = 8.4 if s.species_id in ("grizzly_bear", "sea_otter", "shiba_inu", "corgi") else 7.4
-    if s.species_id == "tree_frog":
-        if expr == "surprised_oh":
-            return [Prim(d=ellipse_d(128, my + 1.0, 6.2, 5.2), fill="#7E3E4A")]
-        if expr == "laughing_crinkle":
-            return [Prim(d=f"{move(105, my - 2.0)} {cubic(114, my + 12.0, 142, my + 12.0, 151, my - 2.0)} Z", fill="#C96764")]
-        if expr == "determined":
-            return [Prim(d=f"{move(110, my + 1.5)} {quad(128, my - 1.5, 146, my + 1.5)}", stroke=INK_LIGHT, sw=2.1)]
-        if expr == "curious_tilt":
-            return [Prim(d=f"{move(116, my + 1.0)} {quad(129, my - 1.5, 140, my + 2.8)}", stroke=INK_LIGHT, sw=2.1)]
-        if expr == "playful_wink":
-            return [Prim(d=f"{move(106, my + 1.0)} {quad(128, my + 9.0, 150, my - 4.0)}", stroke=INK_LIGHT, sw=2.2)]
-        return [Prim(d=f"{move(105, my - 2.0)} {cubic(114, my + 8.0, 142, my + 8.0, 151, my - 2.0)}", stroke=INK_LIGHT, sw=2.1)]
-
-    if expr == "laughing_crinkle":
-        return [
-            Prim(d=f"{move(128 - sw, my - 2.0)} {cubic(128 - sw * 0.5, my + 10.0, 128 + sw * 0.5, my + 10.0, 128 + sw, my - 2.0)} Z", fill="#B85B5E"),
-            Prim(d=f"{move(128 - sw, my - 2.0)} {cubic(128 - sw * 0.5, my + 3.0, 128 + sw * 0.5, my + 3.0, 128 + sw, my - 2.0)}", stroke=INK_LIGHT, sw=1.8),
-        ]
-    if expr == "surprised_oh":
-        return [Prim(d=ellipse_d(128, my + 1.0, 4.4, 5.2), fill="#7A3C49")]
-    if expr == "curious_tilt":
-        return [Prim(d=f"{move(128 - 4.2, my + 0.6)} {quad(128, my - 1.6, 128 + 4.8, my + 2.2)}", stroke=INK_LIGHT, sw=1.9)]
-    if expr == "sleepy_cozy":
-        return [Prim(d=f"{move(128 - 4.6, my + 0.2)} {quad(128, my + 3.0, 128 + 4.6, my + 0.2)}", stroke=INK_LIGHT, sw=1.8)]
-    if expr == "focused_reading":
-        return [Prim(d=f"{move(128 - 5.2, my + 0.6)} {line(128 + 5.2, my + 0.6)}", stroke=INK_LIGHT, sw=1.8)]
-    if expr == "shy_blush":
-        return [Prim(d=f"{move(128 - 4.5, my + 0.2)} {quad(128 - 1.5, my + 2.6, 128, my + 0.4)} {quad(128 + 1.5, my + 2.6, 128 + 4.5, my + 0.2)}", stroke=INK_LIGHT, sw=1.8)]
-    if expr == "determined":
-        return [Prim(d=f"{move(128 - 7.0, my + 1.4)} {quad(128, my - 1.0, 128 + 7.2, my - 1.2)}", stroke=INK_LIGHT, sw=2.0)]
-    if expr == "playful_wink":
-        return [Prim(d=f"{move(128 - sw * 0.75, my - 0.8)} {quad(128 + 1.0, my + 4.6, 128 + sw * 1.0, my - 3.6)}", stroke=INK_LIGHT, sw=2.0)]
-    # calm_warm / joyful_smile
-    if s.species_id == "capybara":
-        return [Prim(d=f"{move(117, my - 3.5)} {cubic(121, my + 3.0, 126, my + 2.0, 128, my - 2.0)} {cubic(130, my + 2.0, 135, my + 3.0, 139, my - 3.5)}", stroke=INK_LIGHT, sw=2.0)]
-    if s.species_id == "koala":
-        return [Prim(d=f"{move(121, my)} {quad(128, my + 4.6, 135, my)}", stroke=INK_LIGHT, sw=2.0)]
-    return [
-        Prim(
-            d=f"{move(128, ny + 4.4)} {line(128, my - 3.5)} {move(128 - sw, my - 2.6)} {cubic(128 - sw * 0.55, my + 3.8, 128 - 1.5, my + 2.2, 128, my - 3.5)} {cubic(128 + 1.5, my + 2.2, 128 + sw * 0.55, my + 3.8, 128 + sw, my - 2.6)}",
-            stroke=INK_LIGHT,
-            sw=2.0,
-        )
-    ]
+def _mouth_for(s: SpeciesSpec, expr: str, angle: str = "front") -> list[Prim]:
+    return render_jaw_mouth(get_jaw_anchor(s.species_id, angle), expr, angle)
 
 
 def build_expression_parts() -> list[PartDef]:
-    """Generate 10 cohesive editorial eye/brow/mouth part triplets across all 18 species."""
+    """Generate 10 cohesive editorial eye/brow/mouth part triplets across ALL 36 species."""
+    all_species = list(SPECIES_LIST) + list(NEW_V4_SPECIES)
     out: list[PartDef] = []
     for expr in EXPRESSION_IDS:
-        eye_fits = {s.species_id: SpeciesFit(paths=_eyes_for(s, expr)) for s in SPECIES_LIST}
-        brow_fits = {s.species_id: SpeciesFit(paths=_brows_for(s, expr)) for s in SPECIES_LIST}
+        eye_fits = {s.species_id: SpeciesFit(paths=_eyes_for(s, expr)) for s in all_species}
+        brow_fits = {s.species_id: SpeciesFit(paths=_brows_for(s, expr)) for s in all_species}
         mouth_fits: dict[str, SpeciesFit] = {}
-        for s in SPECIES_LIST:
-            mp = _mouth_for(s, expr)
+        for s in all_species:
+            mp = _mouth_for(s, expr, "front")
             mouth_fits[s.species_id] = SpeciesFit(paths=mp) if mp else SpeciesFit(hidden=True)
 
         out.append(PartDef(f"expr_eyes_{expr}", f"Eyes {expr}", "eyes", "eyes", (128, 114), eye_fits["red_fox"].paths or [], species_fits=eye_fits))

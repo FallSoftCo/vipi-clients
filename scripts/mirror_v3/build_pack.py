@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from scripts.mirror_v3.clips import build_all_clips
 from scripts.mirror_v3.expressions import build_expression_parts
 from scripts.mirror_v3.eyes_and_faces import build_brows_parts, build_eyes_parts, build_muzzle_and_mouth_parts
+from scripts.mirror_v3.jaw_anchors import validate_jaw_anchors
 from scripts.mirror_v3.schema import (
     DEFAULT_CLIP_MASKS,
     FULL_BODY_SKELETON,
@@ -25,7 +26,7 @@ from scripts.mirror_v3.schema import (
     sha256_hex,
 )
 from scripts.mirror_v3.pose_frames import build_all_pose_parts
-from scripts.mirror_v3.shape_style import apply_shape_first_style
+from scripts.mirror_v3.shape_style import FACIAL_SHAPE_FIRST_SLOTS, apply_shape_first_style
 from scripts.mirror_v3.species_anatomy import build_species_parts
 from scripts.mirror_v3.species_registry import SPECIES_LIST
 from scripts.mirror_v3.species_v4_extra import NEW_V4_SPECIES, get_family_for_species
@@ -41,6 +42,7 @@ from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 
 
 def build_catalog_dict() -> dict[str, Any]:
+    validate_jaw_anchors()
     species_obj: dict[str, Any] = {}
     all_parts: dict[str, dict[str, Any]] = {}
 
@@ -202,8 +204,27 @@ def build_catalog_dict() -> dict[str, Any]:
     return apply_shape_first_style(catalog)
 
 
+def validate_zero_facial_strokes(catalog: dict[str, Any]) -> None:
+    """Automated Mirror v4.4 gate: assert literally ZERO uniform stroke lines in facial slots!"""
+    offenders: list[str] = []
+    for part in catalog["parts"]:
+        slot = part["slot"]
+        if slot not in FACIAL_SHAPE_FIRST_SLOTS:
+            continue
+        pid = part["partId"]
+        for pr in part.get("paths", []):
+            if pr.get("strokeRole") or pr.get("strokeWidth"):
+                offenders.append(f"{pid}")
+        for sid, fit in (part.get("speciesFits") or {}).items():
+            for pr in fit.get("paths") or []:
+                if pr.get("strokeRole") or pr.get("strokeWidth"):
+                    offenders.append(f"{pid}:{sid}")
+    assert not offenders, f"Found {len(offenders)} facial stroke lines: {offenders[:10]}"
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
+    validate_zero_facial_strokes(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))
