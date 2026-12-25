@@ -36,6 +36,70 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render020Oaxaca() {
+        renderNamed(
+            id = "mx/oaxaca",
+            outName = "biome_020_oaxaca_master_proof.png",
+            title = "020 · Mexico · Oaxaca",
+            friendsSpec =
+                "axolotl:0.22:18:62:true,alpaca:0.50:18:64:true,fennec_fox:0.84:18:60:false",
+            cropsSpec =
+                "gh:660:40:600:500:Crop A · Santo Domingo & Domes,twi:20:140:560:500:Crop B · Gallery & Barro Negro,gh:1320:120:600:520:Crop C · Mezcaleria & Bougainvillea,twi:460:260:960:440:Crop D · Organ Cacti & Cantera Verde",
+        )
+    }
+
+    @Test
+    fun render019RomaNorte() {
+        renderNamed(
+            id = "mx/cdmx/roma_norte",
+            outName = "biome_019_roma_norte_master_proof.png",
+            title = "019 · Mexico · Mexico City · Roma Norte",
+            friendsSpec =
+                "axolotl:0.24:18:62:true,tuxedo_cat:0.55:18:60:true,corgi:0.84:18:62:false",
+            cropsSpec =
+                "gh:10:60:640:540:Crop A · Blush Casona & Turret,twi:620:80:660:520:Crop B · Jacaranda & Festoons,gh:1300:60:600:540:Crop C · Sage Art Deco & Café,twi:260:300:960:440:Crop D · Travertine & Ciclovía",
+        )
+    }
+
+    @Test
+    fun render018Coyoacan() {
+        renderNamed(
+            id = "mx/cdmx/coyoacan",
+            outName = "biome_018_coyoacan_master_proof.png",
+            title = "018 · Mexico · Mexico City · Coyoacán",
+            friendsSpec =
+                "axolotl:0.20:18:62:true,capybara:0.50:18:62:true,fennec_fox:0.84:18:60:false",
+            cropsSpec =
+                "gh:10:120:640:520:Crop A · Casa Azul & Bougainvillea,twi:660:120:540:500:Crop B · Fountain & Papel Picado,gh:1160:120:720:520:Crop C · Colonial Arcade & Cart,twi:280:320:960:420:Crop D · Adoquín Cobbles & Lanterns",
+        )
+    }
+
+    @Test
+    fun render017Cdmx() {
+        renderNamed(
+            id = "mx/cdmx",
+            outName = "biome_017_cdmx_master_proof.png",
+            title = "017 · Mexico · Mexico City",
+            friendsSpec =
+                "axolotl:0.28:18:62:true,fennec_fox:0.60:18:60:true,red_fox:0.84:18:62:false",
+            cropsSpec =
+                "gh:720:10:480:520:Crop A · El Ángel & Glorieta,gh:500:40:440:400:Crop B · Torre Latino & Volcanoes,twi:20:140:580:500:Crop C · Jacaranda & Mansion,twi:1060:260:760:440:Crop D · CDMX Taxi & Bookshop",
+        )
+    }
+
+    @Test
+    fun render016Kitsilano() {
+        renderNamed(
+            id = "ca/vancouver/kitsilano",
+            outName = "biome_016_kitsilano_master_proof.png",
+            title = "016 · Canada · Vancouver · Kitsilano",
+            friendsSpec = "capybara:0.22:18:62:true,corgi:0.56:18:62:true,alpaca:0.82:18:64:false",
+            cropsSpec =
+                "gh:460:200:760:460:Crop A · Saltwater Kits Pool & Bathhouse,twi:1240:140:640:500:Crop B · Lifeguard Stand & Surfboards,gh:720:40:560:440:Crop C · Sunset & Sailboats,twi:520:320:960:420:Crop D · Driftwood & Seawall",
+        )
+    }
+
+    @Test
     fun render015Gastown() {
         renderNamed(
             id = "ca/vancouver/gastown",

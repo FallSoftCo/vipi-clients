@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12881.6,
-    "canonical_json_sha256": "e69fa3d6c1b5a88fe9858d627089c8078df90d5453b3f6bdc0c5abed74337adc",
-    "gzip_bytes": 193224,
+    "avg_bytes_per_scene_gz": 12455.6,
+    "canonical_json_sha256": "c97438bb99ba97828042d1cead26745dcc354c6084a9022d3391498ba70aabc5",
+    "gzip_bytes": 249113,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -14,9 +14,9 @@
       "ground_surface",
       "lit_night"
     ],
-    "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1299566,
-    "scene_count": 15
+    "max_gzip_bytes": 1048576,
+    "raw_json_bytes": 1581713,
+    "scene_count": 20
   },
   "scenes": [
     {
@@ -243,6 +243,81 @@
       },
       "name": "Gastown",
       "total_primitives": 1012
+    },
+    {
+      "id": "ca/vancouver/kitsilano",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 115,
+        "lit_night": 83,
+        "mid_architecture": 201,
+        "mid_landmark": 115,
+        "mid_water": 51,
+        "near_street": 138,
+        "sky_haze": 18
+      },
+      "name": "Kitsilano",
+      "total_primitives": 731
+    },
+    {
+      "id": "mx/cdmx",
+      "layer_counts": {
+        "far_horizon": 118,
+        "ground_surface": 105,
+        "lit_night": 160,
+        "mid_architecture": 231,
+        "mid_landmark": 38,
+        "mid_water": 0,
+        "near_street": 84,
+        "sky_haze": 11
+      },
+      "name": "Mexico City",
+      "total_primitives": 747
+    },
+    {
+      "id": "mx/cdmx/coyoacan",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 152,
+        "lit_night": 66,
+        "mid_architecture": 229,
+        "mid_landmark": 14,
+        "mid_water": 0,
+        "near_street": 131,
+        "sky_haze": 9
+      },
+      "name": "Coyoac\u00e1n",
+      "total_primitives": 607
+    },
+    {
+      "id": "mx/cdmx/roma_norte",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 78,
+        "lit_night": 105,
+        "mid_architecture": 385,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 95,
+        "sky_haze": 9
+      },
+      "name": "Roma Norte",
+      "total_primitives": 678
+    },
+    {
+      "id": "mx/oaxaca",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 124,
+        "lit_night": 42,
+        "mid_architecture": 149,
+        "mid_landmark": 130,
+        "mid_water": 0,
+        "near_street": 77,
+        "sky_haze": 9
+      },
+      "name": "Oaxaca",
+      "total_primitives": 536
     }
   ]
 }

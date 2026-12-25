@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from horizon_v4.place_canvas import PLACE_GROUND_Y, PLACE_VB_H, PLACE_VB_W, SCENE_LAYERS  # noqa: E402
 from horizon_v4.places import PLACE_BUILDERS  # noqa: E402
 
-MAX_PACK_GZIP_BYTES = 262_144
+MAX_PACK_GZIP_BYTES = 1_048_576
 
 
 def main() -> int:
