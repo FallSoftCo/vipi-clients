@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .builder import BuildingCanvas, GROUND_Y, deep, lin_grad, lit, mix, rad_grad, shade
@@ -19,26 +20,73 @@ def build_sacred_places() -> list[dict[str, Any]]:
 
 def _village_church() -> dict[str, Any]:
     b = BuildingCanvas("village_church", "Church", "sacred", ["rural", "suburban"], "global", "library")
-    # Slender slate steeple & gilded finial
-    b.poly([(84, 58), (100, 10), (116, 58)], lit("#4C5466"))
-    b.poly([(100, 10), (116, 58), (124, 58), (106, 18)], shade("#323846"))
-    b.rect(99.0, 2, 2.0, 11, "#D8B058")
-    b.rect(95.5, 5, 9.0, 2.0, "#D8B058")
-    # Honey-stone nave + pitched chapel roof
-    b.poly([(36, 96), (78, 72), (164, 96)], shade("#564E5C"))
-    b.two_plane_wall(76, 58, 48, 18, GROUND_Y - 58, "#E6D8C2", texture="stone", seed=51)
-    b.two_plane_wall(36, 96, 40, 0, GROUND_Y - 96, "#DDD0B8", texture="stone", seed=53)
-    b.two_plane_wall(124, 96, 36, 16, GROUND_Y - 96, "#DDD0B8", texture="stone", seed=55)
-    # Glowing stained-glass rose window
-    b.ellipse(100, 96, 12, 12, "#5E4C6C")
-    b.ellipse(100, 96, 9.2, 9.2, "#E89854")
-    b.ellipse(100, 96, 9.2, 9.2, "#FFD978", a=0.88, is_lit=True)
-    b.ellipse(100, 96, 4.6, 4.6, "#78B2C6", a=0.85)
-    b.ellipse(100, 96, 16, 16, grad=rad_grad(100, 96, 16, "#FFE8A8", "#FFE8A8", 0.42, 0.0), is_lit=True)
-    for wx in (48, 134):
-        b.cutout_window(wx, 112, 14, 28, arched=True, day_tint="#E8B878")
-    b.arch(88, 128, 24, 44, "#5E3E2E")
-    b.foliage(26, 156, 14, 15, "#3A5A44", "#5C845A", "#90B47C")
+    # Tall Welsh-slate steeple spire with shaded right facet & gilded brass cross finial
+    b.poly([(81, 56), (100, 12), (115, 56)], grad=lin_grad(81, 12, 115, 56, "#586376", "#353E4D"))
+    b.poly([(100, 12), (115, 56), (124, 56), (106, 20)], shade("#2A303E", 0.34))
+    b.rect(98.9, 2.0, 2.2, 11.4, "#D9B058", rx=0.4)
+    b.rect(95.2, 5.2, 9.6, 2.2, "#D9B058", rx=0.4)
+    # Pitched Welsh-slate side nave roofs behind tower shoulders
+    b.poly([(30, 98), (76, 76), (76, 98)], grad=lin_grad(30, 76, 76, 98, "#566070", "#343D4B"))
+    b.poly([(124, 76), (168, 98), (124, 98)], shade("#343C4A", 0.30))
+    # Honey-limestone central bell tower + lower side nave wings
+    b.two_plane_wall(76, 56, 48, 18, GROUND_Y - 56, "#E6D8C2", texture="stone", plinth=False, seed=51)
+    b.two_plane_wall(34, 98, 42, 0, GROUND_Y - 98, "#DDD0B8", texture="stone", plinth=False, seed=53)
+    b.two_plane_wall(124, 98, 36, 16, GROUND_Y - 98, "#DDD0B8", texture="stone", plinth=False, seed=55)
+    # Crisp stone cornice moldings, corner pinnacle spirelets & water-table plinth course
+    b.cornice_dentils(73, 55, 70, 4.4, "#F2E6D2", hi="#FFFBF2", shadow_col="#2C2224", step=6.5, side_split_x=124)
+    for px in (77.5, 121.5):
+        b.poly([(px - 3.2, 54.0), (px, 43.0), (px + 3.2, 54.0)], "#EAE0CC" if px < 100 else "#D6C8B2")
+    b.rect(32, 162, 138, 10, "#B8A994")
+    b.rect(142, 162, 34, 10, "#948878")
+    b.rect(31, 161, 146, 2.0, "#F2E8D8", a=0.72)
+    # Louvered Gothic belfry lancet window on bell tower stage
+    b.arch(93, 66, 14, 15, "#3E3434")
+    b.arch(94.6, 67.6, 10.8, 12.2, "#4C403E")
+    for ly in (70.0, 73.2, 76.4):
+        b.rect(94.6, ly, 10.8, 1.3, "#2A2022")
+    # Glowing stained-glass radial rose window with razor-sharp tracery spokes in Blue Hour!
+    b.glow_halo(100, 99, 20.0, "#FFE6A0", "#E8883C", 0.50)
+    b.ellipse(100, 99, 12.0, 12.0, "#504054")
+    b.ellipse(100, 99, 9.6, 9.6, "#D88248")
+    b.ellipse(100, 99, 9.6, 9.6, grad=rad_grad(100, 99, 9.8, "#FFF4C0", "#E6723E", 0.96, 0.80), is_lit=True)
+    b.ellipse(100, 99, 4.8, 4.8, "#4E92A8", a=0.86)
+    b.ellipse(100, 99, 4.8, 4.8, "#FFE69C", a=0.72, is_lit=True)
+    for is_l in (False, True):
+        for ang_d in (0, 45, 90, 135):
+            dx_s, dy_s = math.cos(math.radians(ang_d)) * 9.2, math.sin(math.radians(ang_d)) * 9.2
+            b.beam(100 - dx_s, 99 - dy_s, 100 + dx_s, 99 + dy_s, 0.9, "#3E3036", a=0.88, is_lit=is_l)
+    # Tall pointed stained-glass nave lancets with leaded mullions
+    for wx in (47, 134):
+        b.cutout_window(
+            wx, 114, 14, 28, arched=True, mullions=False, day_tint="#4A6478",
+            lintel_col="#EFE4D2", sill_col="#EFE4D2",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.5, y + 1.4, 1.0, h - 2.0, "#3A2C2C", a=0.88, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.42, w - 1.2, 0.9, "#3A2C2C", a=0.86, is_lit=l),
+                c.rect(x + 0.6, y + h * 0.72, w - 1.2, 0.9, "#3A2C2C", a=0.86, is_lit=l),
+            ],
+        )
+    # Deep recessed arched double oak church doors with iron strap hinges & stone doorstep
+    b.arch(86, 120, 28, 52, "#F0E4D2")
+    b.arch(88.8, 122.8, 22.4, 49.2, "#38241E")
+    b.rect(90.4, 134, 19.2, 34.4, "#5C3A28")
+    b.rect(99.4, 134, 1.2, 34.4, "#2C1B15")
+    for hy in (142, 158):
+        b.rect(90.4, hy, 5.8, 1.3, "#262024")
+        b.rect(103.8, hy, 5.8, 1.3, "#262024")
+    # Glowing amber gothic lancet transom pane inside arched door hood
+    b.arch(91.4, 125.0, 17.2, 9.0, grad=lin_grad(91, 125, 91, 134, "#FFF0B8", "#E8983E"), a=0.88, is_lit=True)
+    for is_l in (False, True):
+        b.rect(99.5, 125.2, 1.0, 8.8, "#38241E", is_lit=is_l)
+        b.rect(90.2, 133.6, 19.6, 1.6, "#38241E", is_lit=is_l)
+    b.rect(84, 168.4, 32, 3.6, "#E6DACA", rx=0.5)
+    b.brass_sconce(83.2, 132, 3.0)
+    b.brass_sconce(116.8, 132, 3.0)
+    # Slender dark-emerald churchyard cypress trees framing outer nave corners
+    for tx in (22, 178):
+        b.rect(tx - 1.2, 158, 2.4, 14, "#3A2C26")
+        b.path(f"M{tx:.1f},128.0Q{tx - 6.0:.1f},146.0,{tx - 3.8:.1f},160.0L{tx + 3.8:.1f},160.0Q{tx + 6.0:.1f},146.0,{tx:.1f},128.0Z", "#2B4C38")
+        b.path(f"M{tx:.1f},130.0Q{tx - 3.6:.1f},145.0,{tx - 2.2:.1f},158.0L{tx + 0.6:.1f},158.0Q{tx + 0.4:.1f},145.0,{tx:.1f},130.0Z", "#4D7C52", a=0.70)
     return b.to_dict()
 
 
