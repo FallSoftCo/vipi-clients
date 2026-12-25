@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render016Kitsilano() {
+        renderNamed(
+            id = "ca/vancouver/kitsilano",
+            outName = "biome_016_kitsilano_master_proof.png",
+            title = "016 · Canada · Vancouver · Kitsilano",
+            friendsSpec =
+                "capybara:0.22:18:62:true,corgi:0.56:18:62:true,alpaca:0.82:18:64:false",
+            cropsSpec =
+                "gh:460:200:760:460:Crop A · Saltwater Kits Pool & Bathhouse,twi:1240:140:640:500:Crop B · Lifeguard Stand & Surfboards,gh:720:40:560:440:Crop C · Sunset & Sailboats,twi:520:320:960:420:Crop D · Driftwood & Seawall",
+        )
+    }
+
+    @Test
     fun render015Gastown() {
         renderNamed(
             id = "ca/vancouver/gastown",

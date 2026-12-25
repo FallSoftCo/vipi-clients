@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12881.6,
-    "canonical_json_sha256": "e69fa3d6c1b5a88fe9858d627089c8078df90d5453b3f6bdc0c5abed74337adc",
-    "gzip_bytes": 193224,
+    "avg_bytes_per_scene_gz": 12900.0,
+    "canonical_json_sha256": "a8590eafa327ce4e0592bbedb825eb2f086d5f8583c268a983abaa5111ff0e8a",
+    "gzip_bytes": 206400,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -14,9 +14,9 @@
       "ground_surface",
       "lit_night"
     ],
-    "max_gzip_bytes": 262144,
-    "raw_json_bytes": 1299566,
-    "scene_count": 15
+    "max_gzip_bytes": 1048576,
+    "raw_json_bytes": 1362733,
+    "scene_count": 16
   },
   "scenes": [
     {
@@ -243,6 +243,21 @@
       },
       "name": "Gastown",
       "total_primitives": 1012
+    },
+    {
+      "id": "ca/vancouver/kitsilano",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 115,
+        "lit_night": 83,
+        "mid_architecture": 201,
+        "mid_landmark": 115,
+        "mid_water": 51,
+        "near_street": 138,
+        "sky_haze": 18
+      },
+      "name": "Kitsilano",
+      "total_primitives": 731
     }
   ]
 }
