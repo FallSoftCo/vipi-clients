@@ -182,6 +182,14 @@ struct HomeView: View {
                 onSkip: { authentication.dismissPostClaimDeveloperPrompt() }
             )
             .vipiBannerTransition()
+        } else if let chat, chat.showingImmersionTrendCard, !showsFundingBanner {
+            ImmersionTrendPromptCard(
+                languageName: languageName,
+                activeDays14d: chat.immersionTrendActiveDays14d
+            ) { response in
+                chat.respondToImmersionTrendPrompt(response)
+            }
+            .vipiBannerTransition()
         }
     }
 

@@ -79,6 +79,14 @@ extension ConversationImmersion {
 
         let targetIdentity = identity(messageID: messageID, text: prepared.originalText)
         guard translations[targetIdentity] == nil else { return }
+        let alreadyTarget = prepared.translation.inputLanguage == prepared.translation.practiceLanguage
+        let hasImmersedContent = (prepared.mode == .fullMessages) || !(prepared.translation.words ?? []).isEmpty
+        if !alreadyTarget && hasImmersedContent {
+            guard quotaPreCheckBeforeTranslation(for: targetIdentity, isAlreadyTargetLanguage: false) else {
+                return
+            }
+            quotaCommitSuccessfulImmersion(for: targetIdentity, isAlreadyTargetLanguage: false)
+        }
 
         if mode == .incremental, let shallowSeed = prepared.shallowSeed {
             let plan = MessagePlan(

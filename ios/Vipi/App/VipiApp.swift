@@ -122,6 +122,7 @@ import VipiCore
                     ShareInboxStore.wipeAll()
                     ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
+                    ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
                     Task { await GrammarEngine.shared.closeAll() }
                 }
             }

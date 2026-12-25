@@ -282,6 +282,9 @@ struct AuthenticatedChatProfile: Decodable {
     var surveyUnavailable = false
     var uploadingFundingChoice = false
     var showingFundingSurvey = false
+    var showingImmersionTrendCard = false
+    var immersionTrendActiveDays14d = 0
+    var immersionQuota: ImmersionQuotaCoordinator?
     var translationOwner: ConversationImmersion?
     var translationReplay: Task<Void, Never>?
     @ObservationIgnored var needsTranslationReplayResume = false
@@ -376,6 +379,18 @@ struct AuthenticatedChatProfile: Decodable {
     var now: Int64 { ServerClock.shared.effectiveServerNowMs() }
     var rawWallNow: Int64 { ServerClock.wallNowMs() }
     var certValidationNow: Int64 { ServerClock.shared.sealedCertCheckNowMs() }
+
+    func visiblePausedImmersionIDs() -> [String] {
+        var seen = Set<String>()
+        var ids: [String] = []
+        let owners = [translationOwner].compactMap(\.self) + Array(translationOwners.values)
+        for owner in owners {
+            for id in owner.visiblePausedMessageIDs() where seen.insert(id).inserted {
+                ids.append(id)
+            }
+        }
+        return ids
+    }
     func ensureOpen() throws {
         guard !closed else { throw CancellationError() }
         try Task.checkCancellation()

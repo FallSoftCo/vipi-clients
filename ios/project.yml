@@ -390,6 +390,8 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/attestation-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/immersion-quota-vectors-v1.json
+        buildPhase: resources
     dependencies:
       - target: Vipi
     settings:

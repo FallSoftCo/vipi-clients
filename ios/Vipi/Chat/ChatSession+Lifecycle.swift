@@ -130,9 +130,23 @@ extension ChatSession {
                 guard let vault else { return [] }
                 return ChatSession.protectedOutboxBlobIDs(in: vault)
             }
+            let quota = immersionQuota ?? ImmersionQuotaCoordinator()
+            let gate = backgroundGate
+            quota.bind(
+                vault: vault,
+                accountID: value.id,
+                transport: api,
+                isGuest: isGuestAccount,
+                shouldAbortVaultIO: { gate.isInBackground }
+            )
+            immersionQuota = quota
             try? saveNotificationLanguage(in: vault)
             translationOwner?.attachCache(vault)
-            for owner in translationOwners.values { owner.attachCache(vault) }
+            translationOwner?.attachQuotaCoordinator(quota)
+            for owner in translationOwners.values {
+                owner.attachCache(vault)
+                owner.attachQuotaCoordinator(quota)
+            }
             conversationLanguages = (try? ConversationLanguageStore(vault: vault).all()) ?? [:]
             installNSECommitObserverIfNeeded()
         }
@@ -232,6 +246,7 @@ extension ChatSession {
         nextUsernameChangeAt = response.nextUsernameChangeAt
         if response.isGuest {
             isGuestAccount = true
+            immersionQuota?.updateGuestState(true)
             if let origin = response.guestOrigin { guestOrigin = origin }
             if let peerID = response.guestAllowedPeerID { guestAllowedPeerID = peerID }
             if let cap = response.guestOutboundCap, cap > 0 { guestOutboundCap = cap }
@@ -252,6 +267,7 @@ extension ChatSession {
             return
         }
         isGuestAccount = false
+        immersionQuota?.updateGuestState(false)
         guestCapReached = false
         guestExpired = false
         if response.pushRegistered == false {
@@ -400,6 +416,12 @@ extension ChatSession {
         persistPendingChatFeaturesIfNeeded()
         reconcileTimezoneTravelIfNeeded()
         reconcileDueDeferredAlerts()
+        if !closed && ready && !isGuestAccount, let quota = immersionQuota {
+            quota.flushPendingVaultPersistIfNeeded()
+            Task { @MainActor [weak quota] in
+                await quota?.refreshEntitlements()
+            }
+        }
     }
 
     func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {
@@ -473,6 +495,11 @@ extension ChatSession {
         busy = false
         if ready {
             if !isGuestAccount {
+                if let quota = immersionQuota {
+                    Task { @MainActor [weak quota] in
+                        await quota?.refreshEntitlements()
+                    }
+                }
                 if serverReportedPushUnregistered {
                     await PushNotifications.shared.recoverRetiredRegistration(for: self)
                 }
@@ -781,6 +808,7 @@ extension ChatSession {
         let reopenGroups = groups != nil
         closeGroups()
         try core.confirmDeviceReplacement(candidate)
+        _ = immersionQuota?.wipeForErasure(trigger: .deviceReplacement, vault: vault)
         await DeferredAlertScheduler.cancelAll()
         let newCore = try MessagingCore(vault: vault)
         self.core = newCore
@@ -955,6 +983,9 @@ extension ChatSession {
         mediaRegistration = nil
         advertisedMediaDevice = nil
         closeTranslationOwners()
+        immersionQuota?.closeSession()
+        immersionQuota = nil
+        showingImmersionTrendCard = false
         activity?.close()
         activity = nil
         clearPreview()

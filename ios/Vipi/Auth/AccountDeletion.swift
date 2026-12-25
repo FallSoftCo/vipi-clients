@@ -275,6 +275,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         AttachmentRepository.sweepTemporaryFiles()
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
         ConversationImmersion.evictActiveMemoryCaches()
+        ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .accountDeletion)
         try KeychainStore.deleteChecked(account: "pending-identity-link")
         try KeychainStore.deleteChecked(account: GuestProtocol.keychainAccount)
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)

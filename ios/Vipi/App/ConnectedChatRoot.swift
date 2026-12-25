@@ -391,6 +391,13 @@ struct ConnectedChatRoot: View {
         }
         .vipiRootCrossfade(value: rootPhase)
         .modifier(VoiceCallOverlayHostModifier(chat: chat))
+        .modifier(
+            ImmersionQuotaSheetModifier(
+                coordinator: chat?.immersionQuota,
+                hostTarget: .root,
+                visiblePausedItemIds: { chat?.visiblePausedImmersionIDs() ?? [] }
+            )
+        )
         .background(VipiDesign.canvas)
         .background { if let owner = chat?.translationOwner { ConversationTranslationTask(immersion: owner) } }
         .task(

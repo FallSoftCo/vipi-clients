@@ -74,6 +74,7 @@ extension ChatSession {
             owner.pauseForBackground()
         }
         if let vault { owner.attachCache(vault) }
+        owner.attachQuotaCoordinator(immersionQuota)
         translationOwners[pair] = owner
         scheduleOwnerConfigureAndRefresh(owner, pair: pair, mode: translationMode)
         return owner

@@ -86,15 +86,13 @@ extension ConversationImmersion {
         }
 
         let requestedPair = TranslationPair(source: input, target: pair.target)
-        requiredPairs[identity] = requestedPair
-        let observed = await modelStatus(requestedPair)
-        guard valid() else { return nil }
-        availability = observed
-        guard observed == .installed else {
-            if observed == .downloadable, !missingPairs.contains(requestedPair) {
-                missingPairs.append(requestedPair)
-            }
-            return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
+        let isRestored = (try? restoredFromHistory(identity)) == true
+        switch await checkDirectionInstalledAndQuota(
+            identity: identity, direction: requestedPair, active: active, isRestoredHistory: isRestored)
+        {
+        case .proceed: break
+        case .failed(let phase): return fail(phase, calls: 0)
+        case .paused, .aborted: return nil
         }
 
         var providerCalls = 0
@@ -119,15 +117,9 @@ extension ConversationImmersion {
             let base = FullMessageTranslation(
                 original: identity.text, practiceText: practice, meaningText: identity.text,
                 inputLanguage: input, practiceLanguage: pair.target, meaningLanguage: pair.source)
-            let value = await refreshReading(base, for: identity)
-            guard valid(), encodedTranslation(value, identity: identity) != nil else {
-                return fail(.failed, calls: providerCalls)
-            }
-            readingRevision += 1
-            saveTranslation(value, identity: identity)
-            remember(value, for: identity)
-            lastOutcome = .init(localTranslationCalls: providerCalls)
-            return value
+            return await finishFullMessageCommit(
+                base: base, identity: identity, active: active, providerCalls: providerCalls,
+                isRestoredHistory: isRestored || !accepted)
         } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
             .modelNotReady
         { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
@@ -203,23 +195,24 @@ extension ConversationImmersion {
         let allowNew = try !restoredFromHistory(identity)
         let eligible = await eligibleRomanizedTokens(nativeTokens, known: known, input: input, allowNew: allowNew)
         guard valid() else { return nil }
+        if !nativeTokens.isEmpty {
+            switch await checkShallowDirectionAndQuota(
+                identity: identity, input: input, hasTokens: true,
+                hasUnknownCandidates: !eligible.isEmpty, isRestoredHistory: !allowNew, active: active)
+            {
+            case .proceed: break
+            case .failed(let phase):
+                phases[identity] = phase
+                touchResident(identity)
+                return nil
+            case .paused, .aborted: return nil
+            }
+        }
 
         var introduced: IntroducedWord?
         var providerCalls = 0
         if !eligible.isEmpty {
             let direction = TranslationPair(source: input, target: pair.target)
-            requiredPairs[identity] = direction
-            let available = await modelStatus(direction)
-            guard valid() else { return nil }
-            availability = available
-            guard available == .installed else {
-                if available == .downloadable, !missingPairs.contains(direction) {
-                    missingPairs.append(direction)
-                }
-                phases[identity] = available == .unsupported ? .unsupported : .needsDownload
-                touchResident(identity)
-                return nil
-            }
             let remFull = ContinuousClock.now.duration(to: deadline)
             guard remFull > .zero else { throw ProviderError.timedOut }
             providerCalls += 1
@@ -321,6 +314,9 @@ extension ConversationImmersion {
         try commit(value, plan: plan, introduced: introduced, identity: identity, recordExposure: allowNew)
         guard valid() else { return nil }
         remember(value, for: identity)
+        if !words.isEmpty || introduced != nil {
+            quotaCommitSuccessfulImmersion(for: identity, isRestoredHistory: !allowNew)
+        }
         readingRevision += 1
         lastOutcome = .init(localTranslationCalls: providerCalls)
         return value

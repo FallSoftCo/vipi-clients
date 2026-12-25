@@ -114,7 +114,7 @@ struct ChatMessageArrival {
             self.cacheHit = cacheHit
         }
     }
-    enum Phase: Equatable { case translating, ready, needsDownload, unsupported, failed, timedOut }
+    enum Phase: Equatable { case translating, ready, needsDownload, unsupported, failed, timedOut, quotaPaused }
     enum ProviderError: Error, Equatable {
         case unavailable, timedOut, cancelled, modelNotReady, unsupported, preparation
     }
@@ -146,6 +146,9 @@ struct ChatMessageArrival {
     var encounteredEntries: [SpacedExposureStore.Entry] = []
     @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
     @ObservationIgnored weak var cacheVault: MessageVault?
+    @ObservationIgnored weak var quotaCoordinator: ImmersionQuotaCoordinator?
+    @ObservationIgnored var quotaUnlockObserverID: UUID?
+    @ObservationIgnored var quotaExemptExistingMessageIDs = Set<String>()
     @ObservationIgnored var cacheWriter = ImmersionCacheWriter()
     @ObservationIgnored var cacheWriteTail: (id: UUID, task: Task<Void, Never>)?
 
@@ -433,6 +436,10 @@ struct ChatMessageArrival {
     }
     func retry(_ identity: ImmersionRequestIdentity) {
         guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text) else { return }
+        if phases[identity] == .quotaPaused {
+            handleExplicitPausedTap(identity)
+            return
+        }
         foregroundRetryExhausted.remove(identity)
         inFlight.removeValue(forKey: identity)?.1.cancel()
         phases.removeValue(forKey: identity)
@@ -537,6 +544,8 @@ struct ChatMessageArrival {
 
     func close() {
         Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
+        detachQuotaCoordinator()
+        quotaExemptExistingMessageIDs.removeAll()
         cacheWriter.invalidate()
         cacheWriteTail = nil
         introducedWords.close()
