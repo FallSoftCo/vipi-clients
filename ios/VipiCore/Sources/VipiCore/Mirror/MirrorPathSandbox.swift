@@ -215,7 +215,7 @@ public enum MirrorPathSandbox: Sendable {
         if !prim.opacity.isFinite || !(0.0...1.0).contains(prim.opacity) {
             return "invalid_opacity"
         }
-        if prim.fillRole == nil && prim.strokeRole == nil {
+        if prim.fillRole == nil && prim.strokeRole == nil && prim.fillGradient == nil {
             return "invisible_primitive_missing_fill_and_stroke"
         }
         if let fill = prim.fillRole, !isValidPaintReference(fill, partTintRoles: partTintRoles) {
@@ -226,16 +226,87 @@ public enum MirrorPathSandbox: Sendable {
         {
             return "invalid_stroke_role"
         }
+        if let grad = prim.fillGradient,
+            let err = validateGradient(grad, partTintRoles: partTintRoles)
+        {
+            return err
+        }
+        if let sh = prim.shadow, let err = validateShadow(sh, partTintRoles: partTintRoles) {
+            return err
+        }
         return nil
+    }
+
+    private static func validateGradient(
+        _ grad: MirrorGradientSpec,
+        partTintRoles: [String: String]
+    ) -> String? {
+        guard grad.x0.isFinite, grad.y0.isFinite, grad.x1.isFinite, grad.y1.isFinite,
+            grad.radius.isFinite
+        else { return "invalid_gradient_geometry" }
+        let range = MirrorPolicy.minCoordinate...MirrorPolicy.maxCoordinate
+        guard range.contains(grad.x0), range.contains(grad.y0),
+            range.contains(grad.x1), range.contains(grad.y1)
+        else { return "invalid_gradient_geometry" }
+        if grad.kind == .radial && !(0.5...256.0).contains(grad.radius) {
+            return "invalid_gradient_radius"
+        }
+        if !(2...6).contains(grad.stops.count) {
+            return "invalid_gradient_stop_count"
+        }
+        for stop in grad.stops {
+            if !stop.offset.isFinite || !(0.0...1.0).contains(stop.offset) {
+                return "invalid_gradient_stop_offset"
+            }
+            if !stop.opacity.isFinite || !(0.0...1.0).contains(stop.opacity) {
+                return "invalid_gradient_stop_opacity"
+            }
+            if !isValidPaintReference(stop.colorRef, partTintRoles: partTintRoles) {
+                return "invalid_gradient_stop_color"
+            }
+        }
+        return nil
+    }
+
+    private static func validateShadow(
+        _ sh: MirrorShadowSpec,
+        partTintRoles: [String: String]
+    ) -> String? {
+        guard sh.dx.isFinite, sh.dy.isFinite, sh.blur.isFinite,
+            (-48.0...48.0).contains(sh.dx), (-48.0...48.0).contains(sh.dy),
+            (0.0...32.0).contains(sh.blur)
+        else { return "invalid_shadow_geometry" }
+        if !sh.opacity.isFinite || !(0.0...1.0).contains(sh.opacity) {
+            return "invalid_shadow_opacity"
+        }
+        if !isValidPaintReference(sh.colorRef, partTintRoles: partTintRoles) {
+            return "invalid_shadow_color"
+        }
+        return nil
+    }
+
+    static func splitPaintShift(_ ref: String) -> (base: String, shift: Double?) {
+        guard let colonIdx = ref.firstIndex(of: ":"), colonIdx > ref.startIndex else {
+            return (ref, nil)
+        }
+        let base = String(ref[..<colonIdx])
+        let suffix = String(ref[ref.index(after: colonIdx)...])
+        guard suffix.hasPrefix("+") || suffix.hasPrefix("-"),
+            let parsed = Double(suffix),
+            parsed.isFinite,
+            (-0.85...0.85).contains(parsed)
+        else { return (ref, nil) }
+        return (base, parsed)
     }
 
     private static func isValidPaintReference(
         _ ref: String,
         partTintRoles: [String: String]
     ) -> Bool {
-        MirrorPolicy.canonicalTintRoles.contains(ref)
-            || partTintRoles[ref] != nil
-            || MirrorGuavaPalette.normalizeHexColor(ref) != nil
+        let base = splitPaintShift(ref).base
+        return MirrorPolicy.canonicalTintRoles.contains(base)
+            || partTintRoles[base] != nil
+            || MirrorGuavaPalette.normalizeHexColor(base) != nil
     }
 }
 

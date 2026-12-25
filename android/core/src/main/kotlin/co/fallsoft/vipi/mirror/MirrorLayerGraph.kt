@@ -330,6 +330,48 @@ object MirrorLayerGraph {
                         fillRule = prim.fillRule,
                         lineCap = prim.lineCap,
                         opacity = (prim.opacity * worldOpacity).coerceIn(0.0, 1.0),
+                        fillGradient =
+                            prim.fillGradient?.let { grad ->
+                                MirrorResolvedGradient(
+                                    kind = grad.kind,
+                                    x0 = grad.x0,
+                                    y0 = grad.y0,
+                                    x1 = grad.x1,
+                                    y1 = grad.y1,
+                                    radius = grad.radius,
+                                    stops =
+                                        grad.stops.map { stop ->
+                                            MirrorResolvedGradientStop(
+                                                offset = stop.offset,
+                                                hex =
+                                                    resolvePaintHex(
+                                                        stop.colorRef,
+                                                        part.tintRoles,
+                                                        tintPalette,
+                                                    ) ?: MirrorGuavaPalette.LIGHT_INK,
+                                                opacity =
+                                                    (stop.opacity * prim.opacity * worldOpacity)
+                                                        .coerceIn(0.0, 1.0),
+                                            )
+                                        },
+                                )
+                            },
+                        shadow =
+                            prim.shadow?.let { sh ->
+                                MirrorResolvedShadow(
+                                    dx = sh.dx,
+                                    dy = sh.dy,
+                                    blur = sh.blur,
+                                    hex =
+                                        resolvePaintHex(sh.colorRef, part.tintRoles, tintPalette)
+                                            ?: MirrorGuavaPalette.LIGHT_INK,
+                                    opacity =
+                                        (sh.opacity * prim.opacity * worldOpacity).coerceIn(
+                                            0.0,
+                                            1.0,
+                                        ),
+                                )
+                            },
                     )
                 }
             MirrorCompiledLayer(
@@ -352,14 +394,34 @@ object MirrorLayerGraph {
         tintPalette: Map<String, String>,
     ): String? {
         if (paintRef == null) return null
-        MirrorGuavaPalette.normalizeHexColor(paintRef)?.let {
-            return it
-        }
-        val mapped = partTintRoles[paintRef] ?: paintRef
-        MirrorGuavaPalette.normalizeHexColor(mapped)?.let {
-            return it
-        }
-        return tintPalette[mapped] ?: MirrorGuavaPalette.LIGHT_INK
+        val (baseRef, shift) = MirrorPathSandbox.splitPaintShift(paintRef)
+        val baseHex =
+            MirrorGuavaPalette.normalizeHexColor(baseRef)
+                ?: run {
+                    val mapped = partTintRoles[baseRef] ?: baseRef
+                    MirrorGuavaPalette.normalizeHexColor(mapped)
+                        ?: tintPalette[mapped]
+                        ?: MirrorGuavaPalette.LIGHT_INK
+                }
+        return if (shift == null) baseHex else shiftPaintTemperature(baseHex, shift)
+    }
+
+    /**
+     * Deterministic watercolor color-temperature shift: positive values warm toward cream paper
+     * (`#FFF7EC`), negative values deepen toward warm plum-espresso ink (`#2E1C26`).
+     */
+    internal fun shiftPaintTemperature(baseHex: String, shift: Double): String {
+        val rgb = baseHex.substring(1).toInt(16)
+        val r = ((rgb shr 16) and 0xFF).toDouble()
+        val g = ((rgb shr 8) and 0xFF).toDouble()
+        val b = (rgb and 0xFF).toDouble()
+        val t = kotlin.math.abs(shift).coerceIn(0.0, 0.85)
+        val (tr, tg, tb) =
+            if (shift >= 0.0) Triple(255.0, 247.0, 236.0) else Triple(46.0, 28.0, 38.0)
+        val nr = kotlin.math.floor(r + (tr - r) * t + 0.5).toInt().coerceIn(0, 255)
+        val ng = kotlin.math.floor(g + (tg - g) * t + 0.5).toInt().coerceIn(0, 255)
+        val nb = kotlin.math.floor(b + (tb - b) * t + 0.5).toInt().coerceIn(0, 255)
+        return String.format(java.util.Locale.ROOT, "#%02X%02X%02X", nr, ng, nb)
     }
 
     private fun failedScene(

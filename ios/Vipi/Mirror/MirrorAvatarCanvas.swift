@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import VipiCore
 
-///Exported `.vipiavatarpack` gift result verified by `MirrorPackCodec`.
+/// Exported `.vipiavatarpack` gift result verified by `MirrorPackCodec`.
 struct ExportedMirrorGiftPack: Sendable {
     let envelope: MirrorAvatarPackEnvelope
     let canonicalJson: String
@@ -13,9 +13,32 @@ struct ExportedMirrorGiftPack: Sendable {
 
 /// Pure CoreGraphics & SwiftUI Canvas vector bridge for `VipiCore` `MirrorCompiledScene`.
 enum MirrorVectorGraphics {
+    struct GrainSpeck: Sendable {
+        let x: CGFloat
+        let y: CGFloat
+        let r: CGFloat
+        let warm: Bool
+    }
+
     static let defaultIdleClips: [MirrorActiveClipInstance] = [
         MirrorActiveClipInstance(clipId: "idle_alive")
     ]
+
+    static let paperGrainSpecks: [GrainSpeck] = {
+        var list: [GrainSpeck] = []
+        list.reserveCapacity(180)
+        var s: UInt64 = 0x517C_C1B7_2722_0A95
+        for i in 0..<180 {
+            s ^= s << 13
+            s ^= s >> 7
+            s ^= s << 17
+            let x = 18.0 + CGFloat(s & 0xFFFF) / 65535.0 * 220.0
+            let y = 18.0 + CGFloat((s >> 16) & 0xFFFF) / 65535.0 * 220.0
+            let r = 0.55 + CGFloat((s >> 32) & 0xFF) / 255.0 * 0.95
+            list.append(GrainSpeck(x: x, y: y, r: r, warm: (i & 1) == 0))
+        }
+        return list
+    }()
 
     static func buildCGPath(commands: [MirrorPathCommand]) -> CGPath {
         let path = CGMutablePath()
@@ -26,10 +49,7 @@ enum MirrorVectorGraphics {
             case .lineTo(let x, let y):
                 path.addLine(to: CGPoint(x: x, y: y))
             case .quadTo(let x1, let y1, let x, let y):
-                path.addQuadCurve(
-                    to: CGPoint(x: x, y: y),
-                    control: CGPoint(x: x1, y: y1)
-                )
+                path.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x1, y: y1))
             case .cubicTo(let x1, let y1, let x2, let y2, let x, let y):
                 path.addCurve(
                     to: CGPoint(x: x, y: y),
@@ -89,6 +109,18 @@ enum MirrorVectorGraphics {
         )
     }
 
+    static func buildSwiftUIGradient(_ grad: MirrorResolvedGradient) -> Gradient? {
+        guard grad.stops.count >= 2 else { return nil }
+        let sorted = grad.stops.sorted { $0.offset < $1.offset }
+        var stops: [Gradient.Stop] = []
+        stops.reserveCapacity(sorted.count)
+        for stop in sorted {
+            guard let color = parseColor(hex: stop.hex, opacity: stop.opacity) else { return nil }
+            stops.append(Gradient.Stop(color: color, location: min(1.0, max(0.0, stop.offset))))
+        }
+        return Gradient(stops: stops)
+    }
+
     static func resolveAppearance(
         colorScheme: ColorScheme,
         contrast: ColorSchemeContrast
@@ -127,7 +159,12 @@ enum MirrorVectorGraphics {
 
     /// Rasterizes a compiled `MirrorCompiledScene` into an sRGB `CGImage` using top-left `256×256`
     /// coordinates for hardware test verification and snapshot export.
-    static func renderToCGImage(scene: MirrorCompiledScene, pixelSize: Int = 256) -> CGImage? {
+    static func renderToCGImage(
+        scene: MirrorCompiledScene,
+        pixelSize: Int = 256,
+        facingLeft: Bool = false,
+        borderless: Bool = false
+    ) -> CGImage? {
         guard scene.valid, pixelSize > 0 else { return nil }
         let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
@@ -143,7 +180,6 @@ enum MirrorVectorGraphics {
             )
         else { return nil }
 
-        // Flip CoreGraphics origin from bottom-left to canonical top-left `256×256` space.
         ctx.translateBy(x: 0, y: CGFloat(pixelSize))
         let scale = CGFloat(pixelSize) / CGFloat(MirrorPolicy.viewboxSize)
         ctx.scaleBy(x: scale, y: -scale)
@@ -153,11 +189,23 @@ enum MirrorVectorGraphics {
         let outerR = CGFloat(MirrorPolicy.outerMaskRadius)
         let cx = CGFloat(MirrorPolicy.opticalCenterX)
         let cy = CGFloat(MirrorPolicy.opticalCenterY)
-        ctx.addEllipse(in: CGRect(x: cx - outerR, y: cy - outerR, width: outerR * 2, height: outerR * 2))
-        ctx.clip()
+        if !borderless {
+            ctx.addEllipse(
+                in: CGRect(x: cx - outerR, y: cy - outerR, width: outerR * 2, height: outerR * 2)
+            )
+            ctx.clip()
+        }
+        if facingLeft {
+            ctx.translateBy(x: CGFloat(MirrorPolicy.viewboxSize), y: 0)
+            ctx.scaleBy(x: -1, y: 1)
+        }
 
+        let hasMedallion = scene.layers.contains { $0.slot == "bg_shape" } && !borderless
         for layer in scene.layers {
             drawLayerInCGContext(ctx, layer: layer, colorSpace: colorSpace)
+        }
+        if hasMedallion {
+            drawPaperGrainAndRimCG(ctx, colorSpace: colorSpace)
         }
         return ctx.makeImage()
     }
@@ -178,7 +226,27 @@ enum MirrorVectorGraphics {
 
         for primitive in layer.primitives where primitive.opacity > 0.0 {
             let cgPath = buildCGPath(commands: primitive.commands)
-            if let fillHex = primitive.fillHex,
+            if let sh = primitive.shadow,
+                let rgba = parseRGBA(hex: sh.hex, opacity: sh.opacity),
+                let cgColor = CGColor(
+                    colorSpace: colorSpace,
+                    components: [rgba.red, rgba.green, rgba.blue, rgba.alpha]
+                )
+            {
+                ctx.saveGState()
+                ctx.setShadow(
+                    offset: CGSize(width: sh.dx, height: sh.dy),
+                    blur: CGFloat(sh.blur),
+                    color: cgColor
+                )
+                ctx.addPath(cgPath)
+                ctx.setFillColor(cgColor.copy(alpha: 0.01) ?? cgColor)
+                ctx.fillPath(using: primitive.fillRule == .evenodd ? .evenOdd : .winding)
+                ctx.restoreGState()
+            }
+            if let grad = primitive.fillGradient {
+                drawCGGradient(ctx, path: cgPath, grad: grad, rule: primitive.fillRule, colorSpace: colorSpace)
+            } else if let fillHex = primitive.fillHex,
                 let rgba = parseRGBA(hex: fillHex, opacity: primitive.opacity),
                 let cgColor = CGColor(
                     colorSpace: colorSpace,
@@ -210,11 +278,91 @@ enum MirrorVectorGraphics {
             }
         }
     }
+
+    private static func drawCGGradient(
+        _ ctx: CGContext,
+        path: CGPath,
+        grad: MirrorResolvedGradient,
+        rule: MirrorFillRule,
+        colorSpace: CGColorSpace
+    ) {
+        let sorted = grad.stops.sorted { $0.offset < $1.offset }
+        guard sorted.count >= 2 else { return }
+        var cgColors: [CGColor] = []
+        var locations: [CGFloat] = []
+        for stop in sorted {
+            guard let rgba = parseRGBA(hex: stop.hex, opacity: stop.opacity),
+                let cgColor = CGColor(
+                    colorSpace: colorSpace,
+                    components: [rgba.red, rgba.green, rgba.blue, rgba.alpha]
+                )
+            else { return }
+            cgColors.append(cgColor)
+            locations.append(CGFloat(min(1.0, max(0.0, stop.offset))))
+        }
+        guard
+            let cgGradient = CGGradient(
+                colorsSpace: colorSpace,
+                colors: cgColors as CFArray,
+                locations: locations
+            )
+        else { return }
+        ctx.saveGState()
+        ctx.addPath(path)
+        ctx.clip(using: rule == .evenodd ? .evenOdd : .winding)
+        switch grad.kind {
+        case .linear:
+            ctx.drawLinearGradient(
+                cgGradient,
+                start: CGPoint(x: grad.x0, y: grad.y0),
+                end: CGPoint(x: grad.x1, y: grad.y1),
+                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+            )
+        case .radial:
+            let center = CGPoint(x: grad.x0, y: grad.y0)
+            ctx.drawRadialGradient(
+                cgGradient,
+                startCenter: center,
+                startRadius: 0,
+                endCenter: center,
+                endRadius: CGFloat(max(0.5, grad.radius)),
+                options: [.drawsAfterEndLocation]
+            )
+        }
+        ctx.restoreGState()
+    }
+
+    private static func drawPaperGrainAndRimCG(_ ctx: CGContext, colorSpace: CGColorSpace) {
+        guard
+            let warmColor = CGColor(colorSpace: colorSpace, components: [1.0, 0.973, 0.933, 0.105]),
+            let inkColor = CGColor(colorSpace: colorSpace, components: [0.227, 0.141, 0.176, 0.052]),
+            let fiberColor = CGColor(colorSpace: colorSpace, components: [0.227, 0.141, 0.176, 0.032]),
+            let rimColor = CGColor(colorSpace: colorSpace, components: [1.0, 0.992, 0.973, 0.88])
+        else { return }
+        for speck in paperGrainSpecks {
+            ctx.setFillColor(speck.warm ? warmColor : inkColor)
+            ctx.fillEllipse(
+                in: CGRect(x: speck.x - speck.r, y: speck.y - speck.r, width: speck.r * 2, height: speck.r * 2)
+            )
+        }
+        ctx.setStrokeColor(fiberColor)
+        ctx.setLineWidth(0.95)
+        ctx.setLineCap(.round)
+        for i in stride(from: 0, to: paperGrainSpecks.count, by: 4) {
+            let sp = paperGrainSpecks[i]
+            ctx.move(to: CGPoint(x: sp.x, y: sp.y))
+            ctx.addLine(to: CGPoint(x: sp.x + 6.0, y: sp.y + 1.9))
+            ctx.strokePath()
+        }
+        ctx.setStrokeColor(rimColor)
+        ctx.setLineWidth(3.6)
+        ctx.strokeEllipse(in: CGRect(x: 26.8, y: 26.8, width: 202.4, height: 202.4))
+    }
 }
 
 /// Live SwiftUI `Canvas` + `TimelineView` vector character view (`32pt` chat token -> `240pt`
-/// Floor `-1` Mirror Studio stage) with 3-way `avatar | photo | hybrid` presentation and strict
-/// `accessibilityReduceMotion` calm hero-frame fallback.
+/// Floor `-1` Mirror Studio stage, plus borderless `facingLeft` promenade support for `+0.5`
+/// Living Horizon streets).
 struct MirrorAvatarCanvas: View {
     let identity: MirrorIdentityDescriptor?
     var catalog: MirrorCatalog = MirrorStarterAnimalPack.catalog
@@ -224,6 +372,8 @@ struct MirrorAvatarCanvas: View {
     var profilePhoto: UIImage?
     var monogramText: String = "?"
     var showHybridCornerBadge: Bool = true
+    var facingLeft: Bool = false
+    var borderless: Bool = false
     var accessibilityLabelText: String?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -292,7 +442,11 @@ struct MirrorAvatarCanvas: View {
                 reduceMotion: effectiveReduceMotion
             )
             ZStack(alignment: .bottomTrailing) {
-                MirrorCompiledSceneCanvasView(scene: scene)
+                MirrorCompiledSceneCanvasView(
+                    scene: scene,
+                    facingLeft: facingLeft,
+                    borderless: borderless
+                )
                 if showHybridCornerBadge,
                     activeIdentity.mode == .hybrid,
                     let photo = profilePhoto,
@@ -306,7 +460,11 @@ struct MirrorAvatarCanvas: View {
                             .frame(width: pip, height: pip)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(VipiDesign.outline, lineWidth: 1.5))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                            .frame(
+                                maxWidth: .infinity,
+                                maxHeight: .infinity,
+                                alignment: .bottomTrailing
+                            )
                     }
                 }
             }
@@ -377,6 +535,8 @@ struct MirrorAvatarCanvas: View {
 
 struct MirrorCompiledSceneCanvasView: View {
     let scene: MirrorCompiledScene
+    var facingLeft: Bool = false
+    var borderless: Bool = false
 
     var body: some View {
         Canvas(opaque: false, rendersAsynchronously: false) { context, size in
@@ -393,11 +553,23 @@ struct MirrorCompiledSceneCanvasView: View {
             let r = CGFloat(MirrorPolicy.outerMaskRadius)
             let cx = CGFloat(MirrorPolicy.opticalCenterX)
             let cy = CGFloat(MirrorPolicy.opticalCenterY)
-            let outerFrame = Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
-            rootCtx.clip(to: outerFrame)
+            if !borderless {
+                let outerFrame = Path(
+                    ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
+                )
+                rootCtx.clip(to: outerFrame)
+            }
+            if facingLeft {
+                rootCtx.translateBy(x: CGFloat(MirrorPolicy.viewboxSize), y: 0)
+                rootCtx.scaleBy(x: -1, y: 1)
+            }
 
+            let hasMedallion = scene.layers.contains { $0.slot == "bg_shape" } && !borderless
             for layer in scene.layers {
                 drawLayer(layer, into: rootCtx)
+            }
+            if hasMedallion {
+                drawPaperGrainAndRim(into: rootCtx)
             }
         }
     }
@@ -413,7 +585,53 @@ struct MirrorCompiledSceneCanvasView: View {
 
         for primitive in layer.primitives where primitive.opacity > 0.0 {
             let path = Path(MirrorVectorGraphics.buildCGPath(commands: primitive.commands))
-            if let fillHex = primitive.fillHex,
+            if let sh = primitive.shadow,
+                let shColor = MirrorVectorGraphics.parseColor(hex: sh.hex, opacity: sh.opacity)
+            {
+                let taps = 3
+                for i in 0..<taps {
+                    let factor = CGFloat(0.55 + Double(i) * 0.45)
+                    let alphaScale = (0.48 / Double(taps)) * (1.2 - Double(i) * 0.28)
+                    let c = shColor.opacity(min(1.0, max(0.0, alphaScale)))
+                    var sCtx = layerCtx
+                    sCtx.translateBy(x: CGFloat(sh.dx) * factor, y: CGFloat(sh.dy) * factor)
+                    sCtx.fill(path, with: .color(c), style: FillStyle(eoFill: primitive.fillRule == .evenodd))
+                    if sh.blur > 0.5 {
+                        sCtx.stroke(
+                            path,
+                            with: .color(c.opacity(0.55)),
+                            style: StrokeStyle(
+                                lineWidth: CGFloat(sh.blur * 0.55) * factor,
+                                lineJoin: .round
+                            )
+                        )
+                    }
+                }
+            }
+            if let grad = primitive.fillGradient,
+                let swiftGrad = MirrorVectorGraphics.buildSwiftUIGradient(grad)
+            {
+                var gCtx = layerCtx
+                gCtx.opacity = primitive.opacity
+                let shading: GraphicsContext.Shading =
+                    grad.kind == .linear
+                    ? .linearGradient(
+                        swiftGrad,
+                        startPoint: CGPoint(x: grad.x0, y: grad.y0),
+                        endPoint: CGPoint(x: grad.x1, y: grad.y1)
+                    )
+                    : .radialGradient(
+                        swiftGrad,
+                        center: CGPoint(x: grad.x0, y: grad.y0),
+                        startRadius: 0,
+                        endRadius: CGFloat(max(0.5, grad.radius))
+                    )
+                gCtx.fill(
+                    path,
+                    with: shading,
+                    style: FillStyle(eoFill: primitive.fillRule == .evenodd)
+                )
+            } else if let fillHex = primitive.fillHex,
                 let color = MirrorVectorGraphics.parseColor(hex: fillHex, opacity: primitive.opacity)
             {
                 layerCtx.fill(
@@ -424,7 +642,10 @@ struct MirrorCompiledSceneCanvasView: View {
             }
             if let strokeHex = primitive.strokeHex,
                 primitive.strokeWidth > 0.0,
-                let color = MirrorVectorGraphics.parseColor(hex: strokeHex, opacity: primitive.opacity)
+                let color = MirrorVectorGraphics.parseColor(
+                    hex: strokeHex,
+                    opacity: primitive.opacity
+                )
             {
                 let strokeStyle = StrokeStyle(
                     lineWidth: CGFloat(primitive.strokeWidth),
@@ -434,5 +655,28 @@ struct MirrorCompiledSceneCanvasView: View {
                 layerCtx.stroke(path, with: .color(color), style: strokeStyle)
             }
         }
+    }
+
+    private func drawPaperGrainAndRim(into ctx: GraphicsContext) {
+        let warm = Color(.sRGB, red: 1.0, green: 0.973, blue: 0.933, opacity: 0.105)
+        let ink = Color(.sRGB, red: 0.227, green: 0.141, blue: 0.176, opacity: 0.052)
+        let fiber = Color(.sRGB, red: 0.227, green: 0.141, blue: 0.176, opacity: 0.032)
+        for sp in MirrorVectorGraphics.paperGrainSpecks {
+            let dot = Path(ellipseIn: CGRect(x: sp.x - sp.r, y: sp.y - sp.r, width: sp.r * 2, height: sp.r * 2))
+            ctx.fill(dot, with: .color(sp.warm ? warm : ink))
+        }
+        for i in stride(from: 0, to: MirrorVectorGraphics.paperGrainSpecks.count, by: 4) {
+            let sp = MirrorVectorGraphics.paperGrainSpecks[i]
+            var line = Path()
+            line.move(to: CGPoint(x: sp.x, y: sp.y))
+            line.addLine(to: CGPoint(x: sp.x + 6.0, y: sp.y + 1.9))
+            ctx.stroke(line, with: .color(fiber), style: StrokeStyle(lineWidth: 0.95, lineCap: .round))
+        }
+        let rim = Path(ellipseIn: CGRect(x: 26.8, y: 26.8, width: 202.4, height: 202.4))
+        ctx.stroke(
+            rim,
+            with: .color(Color(.sRGB, red: 1.0, green: 0.992, blue: 0.973, opacity: 0.88)),
+            style: StrokeStyle(lineWidth: 3.6)
+        )
     }
 }

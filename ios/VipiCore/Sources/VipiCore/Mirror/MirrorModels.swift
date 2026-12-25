@@ -318,6 +318,77 @@ public enum MirrorPathCommand: Equatable, Sendable {
     case close
 }
 
+public enum MirrorGradientKind: String, Equatable, Sendable {
+    case linear = "linear"
+    case radial = "radial"
+
+    public static func fromWireName(_ raw: String) -> MirrorGradientKind? {
+        Self(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+}
+
+public struct MirrorGradientStop: Equatable, Sendable {
+    public let offset: Double
+    public let colorRef: String
+    public let opacity: Double
+
+    public init(offset: Double, colorRef: String, opacity: Double = 1.0) {
+        self.offset = offset
+        self.colorRef = colorRef
+        self.opacity = opacity
+    }
+}
+
+public struct MirrorGradientSpec: Equatable, Sendable {
+    public let kind: MirrorGradientKind
+    public let x0: Double
+    public let y0: Double
+    public let x1: Double
+    public let y1: Double
+    public let radius: Double
+    public let stops: [MirrorGradientStop]
+
+    public init(
+        kind: MirrorGradientKind,
+        x0: Double,
+        y0: Double,
+        x1: Double = 0.0,
+        y1: Double = 0.0,
+        radius: Double = 0.0,
+        stops: [MirrorGradientStop]
+    ) {
+        self.kind = kind
+        self.x0 = x0
+        self.y0 = y0
+        self.x1 = x1
+        self.y1 = y1
+        self.radius = radius
+        self.stops = stops
+    }
+}
+
+public struct MirrorShadowSpec: Equatable, Sendable {
+    public let dx: Double
+    public let dy: Double
+    public let blur: Double
+    public let colorRef: String
+    public let opacity: Double
+
+    public init(
+        dx: Double,
+        dy: Double,
+        blur: Double,
+        colorRef: String = "line_ink",
+        opacity: Double = 0.24
+    ) {
+        self.dx = dx
+        self.dy = dy
+        self.blur = blur
+        self.colorRef = colorRef
+        self.opacity = opacity
+    }
+}
+
 public struct MirrorVectorPrimitive: Equatable, Sendable {
     public let d: String
     public let fillRole: String?
@@ -326,6 +397,8 @@ public struct MirrorVectorPrimitive: Equatable, Sendable {
     public let fillRule: MirrorFillRule
     public let lineCap: MirrorLineCap
     public let opacity: Double
+    public let fillGradient: MirrorGradientSpec?
+    public let shadow: MirrorShadowSpec?
 
     public init(
         d: String,
@@ -334,7 +407,9 @@ public struct MirrorVectorPrimitive: Equatable, Sendable {
         strokeWidth: Double = 0.0,
         fillRule: MirrorFillRule = .nonzero,
         lineCap: MirrorLineCap = .round,
-        opacity: Double = 1.0
+        opacity: Double = 1.0,
+        fillGradient: MirrorGradientSpec? = nil,
+        shadow: MirrorShadowSpec? = nil
     ) {
         self.d = d
         self.fillRole = fillRole
@@ -343,6 +418,8 @@ public struct MirrorVectorPrimitive: Equatable, Sendable {
         self.fillRule = fillRule
         self.lineCap = lineCap
         self.opacity = opacity
+        self.fillGradient = fillGradient
+        self.shadow = shadow
     }
 }
 
@@ -707,6 +784,62 @@ public struct MirrorRigEvaluationResult: Equatable, Sendable {
     }
 }
 
+public struct MirrorResolvedGradientStop: Equatable, Sendable {
+    public let offset: Double
+    public let hex: String
+    public let opacity: Double
+
+    public init(offset: Double, hex: String, opacity: Double) {
+        self.offset = offset
+        self.hex = hex
+        self.opacity = opacity
+    }
+}
+
+public struct MirrorResolvedGradient: Equatable, Sendable {
+    public let kind: MirrorGradientKind
+    public let x0: Double
+    public let y0: Double
+    public let x1: Double
+    public let y1: Double
+    public let radius: Double
+    public let stops: [MirrorResolvedGradientStop]
+
+    public init(
+        kind: MirrorGradientKind,
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+        radius: Double,
+        stops: [MirrorResolvedGradientStop]
+    ) {
+        self.kind = kind
+        self.x0 = x0
+        self.y0 = y0
+        self.x1 = x1
+        self.y1 = y1
+        self.radius = radius
+        self.stops = stops
+    }
+}
+
+public struct MirrorResolvedShadow: Equatable, Sendable {
+    public let dx: Double
+    public let dy: Double
+    public let blur: Double
+    public let hex: String
+    public let opacity: Double
+
+    public init(dx: Double, dy: Double, blur: Double, hex: String, opacity: Double) {
+        self.dx = dx
+        self.dy = dy
+        self.blur = blur
+        self.hex = hex
+        self.opacity = opacity
+    }
+}
+
 public struct MirrorResolvedPrimitive: Equatable, Sendable {
     public let commands: [MirrorPathCommand]
     public let fillHex: String?
@@ -715,6 +848,8 @@ public struct MirrorResolvedPrimitive: Equatable, Sendable {
     public let fillRule: MirrorFillRule
     public let lineCap: MirrorLineCap
     public let opacity: Double
+    public let fillGradient: MirrorResolvedGradient?
+    public let shadow: MirrorResolvedShadow?
 
     public init(
         commands: [MirrorPathCommand],
@@ -723,7 +858,9 @@ public struct MirrorResolvedPrimitive: Equatable, Sendable {
         strokeWidth: Double,
         fillRule: MirrorFillRule,
         lineCap: MirrorLineCap,
-        opacity: Double
+        opacity: Double,
+        fillGradient: MirrorResolvedGradient? = nil,
+        shadow: MirrorResolvedShadow? = nil
     ) {
         self.commands = commands
         self.fillHex = fillHex
@@ -732,6 +869,8 @@ public struct MirrorResolvedPrimitive: Equatable, Sendable {
         self.fillRule = fillRule
         self.lineCap = lineCap
         self.opacity = opacity
+        self.fillGradient = fillGradient
+        self.shadow = shadow
     }
 }
 

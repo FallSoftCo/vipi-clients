@@ -678,4 +678,96 @@ final class MirrorAvatarVectorTests: XCTestCase {
             )
         }
     }
+
+    func testV2GradientsShadowsTemperatureShiftAndPackRoundTripAreStrictlyEnforced() throws {
+        let cat = MirrorStarterAnimalPack.catalog
+        let foxScene = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: "red_fox",
+                parts: ["headwear": "beret"]
+            ),
+            catalog: cat,
+            appearance: .light
+        )
+        XCTAssertTrue(foxScene.valid)
+
+        let bgGrad = try XCTUnwrap(foxScene.layers.first { $0.slot == "bg_shape" }?.primitives.first?.fillGradient)
+        XCTAssertEqual(bgGrad.kind, .radial)
+        XCTAssertEqual(bgGrad.stops.map(\.hex), ["#FBDCC0", "#FAD2AF", "#EAC3A4"])
+
+        let headPrim = try XCTUnwrap(foxScene.layers.first { $0.slot == "head" }?.primitives.first)
+        XCTAssertEqual(headPrim.fillGradient?.kind, .linear)
+        XCTAssertEqual(headPrim.fillGradient?.stops.map(\.hex), ["#E18C67", "#D86E42", "#C0633E"])
+        XCTAssertEqual(headPrim.shadow?.hex, "#3B242D")
+        XCTAssertEqual(headPrim.shadow?.blur ?? -1.0, 6.0, accuracy: 1e-6)
+
+        let beretPrim = try XCTUnwrap(foxScene.layers.first { $0.slot == "headwear" }?.primitives.first)
+        XCTAssertEqual(beretPrim.fillGradient?.stops.map(\.hex), ["#AF7E89", "#8A455A", "#783D50"])
+        XCTAssertEqual(beretPrim.shadow?.blur ?? -1.0, 5.5, accuracy: 1e-6)
+
+        let walkScene = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: "red_fox",
+                parts: ["bg_shape": MirrorPolicy.removedPartSentinel],
+                phaseSeed: "horizon-maya"
+            ),
+            catalog: cat,
+            activeClips: [MirrorActiveClipInstance(clipId: "walking_stroll")],
+            timeMs: 275
+        )
+        XCTAssertTrue(walkScene.valid)
+        XCTAssertFalse(walkScene.layers.contains { $0.slot == "bg_shape" })
+        XCTAssertGreaterThan(walkScene.rig.phaseOffsetsByClip["walking_stroll"] ?? 0, 0)
+
+        let validGrad = MirrorGradientSpec(
+            kind: .linear,
+            x0: 0.0,
+            y0: 0.0,
+            x1: 100.0,
+            y1: 100.0,
+            stops: [
+                MirrorGradientStop(offset: 0.0, colorRef: "fur_primary:+0.20"),
+                MirrorGradientStop(offset: 1.0, colorRef: "fur_primary:-0.20")
+            ]
+        )
+        let validSh = MirrorShadowSpec(dx: 0.0, dy: 4.0, blur: 6.0, colorRef: "line_ink", opacity: 0.22)
+        let draft = MirrorPartDefinition(
+            partId: "vp1:pending",
+            name: "Grad Test",
+            slot: "headwear",
+            paths: [MirrorVectorPrimitive(d: "M 10 10 L 40 40", fillGradient: validGrad, shadow: validSh)]
+        )
+        let signedPart = MirrorPartDefinition(
+            partId: MirrorPackCodec.computeContentAddressedPartId(draft),
+            name: draft.name,
+            slot: draft.slot,
+            paths: draft.paths
+        )
+        XCTAssertTrue(MirrorPathSandbox.validatePart(signedPart).valid)
+        let unsignedPack = MirrorAvatarPackEnvelope(
+            packId: "vpack1:pending",
+            kind: .singlePartGift,
+            title: "Shaded Gift",
+            createdAtMs: 1_766_000_000_000,
+            parts: [signedPart]
+        )
+        let signedPack = MirrorAvatarPackEnvelope(
+            packId: MirrorPackCodec.computeContentAddressedPackId(unsignedPack),
+            kind: unsignedPack.kind,
+            title: unsignedPack.title,
+            createdAtMs: unsignedPack.createdAtMs,
+            parts: unsignedPack.parts
+        )
+        let encoded = MirrorPackCodec.encodePackJson(signedPack)
+        let decoded = MirrorPackCodec.validateAndDecodePackJson(encoded)
+        XCTAssertTrue(decoded.valid, decoded.errorReason ?? "")
+        XCTAssertEqual(decoded.envelope?.parts.first?.paths.first?.fillGradient, validGrad)
+        XCTAssertEqual(decoded.envelope?.parts.first?.paths.first?.shadow, validSh)
+        XCTAssertEqual(
+            MirrorPackCodec.validateAndDecodePackJson(encoded.replacingOccurrences(of: "\"b\":6", with: "\"b\":7")).errorReason,
+            "part_sha256_mismatch"
+        )
+    }
 }

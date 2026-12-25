@@ -180,7 +180,7 @@ object MirrorPathSandbox {
         if (!prim.opacity.isFinite() || prim.opacity !in 0.0..1.0) {
             return "invalid_opacity"
         }
-        if (prim.fillRole == null && prim.strokeRole == null) {
+        if (prim.fillRole == null && prim.strokeRole == null && prim.fillGradient == null) {
             return "invisible_primitive_missing_fill_and_stroke"
         }
         if (prim.fillRole != null && !isValidPaintReference(prim.fillRole, partTintRoles)) {
@@ -189,13 +189,97 @@ object MirrorPathSandbox {
         if (prim.strokeRole != null && !isValidPaintReference(prim.strokeRole, partTintRoles)) {
             return "invalid_stroke_role"
         }
+        prim.fillGradient?.let { grad ->
+            validateGradient(grad, partTintRoles)?.let {
+                return it
+            }
+        }
+        prim.shadow?.let { sh ->
+            validateShadow(sh, partTintRoles)?.let {
+                return it
+            }
+        }
         return null
     }
 
-    private fun isValidPaintReference(ref: String, partTintRoles: Map<String, String>): Boolean =
-        ref in MirrorPolicy.CANONICAL_TINT_ROLES ||
-            ref in partTintRoles ||
-            MirrorGuavaPalette.normalizeHexColor(ref) != null
+    private fun validateGradient(
+        grad: MirrorGradientSpec,
+        partTintRoles: Map<String, String>,
+    ): String? {
+        if (
+            !grad.x0.isFinite() ||
+                !grad.y0.isFinite() ||
+                !grad.x1.isFinite() ||
+                !grad.y1.isFinite() ||
+                !grad.radius.isFinite()
+        ) {
+            return "invalid_gradient_geometry"
+        }
+        val coordRange = MirrorPolicy.MIN_COORDINATE..MirrorPolicy.MAX_COORDINATE
+        if (
+            grad.x0 !in coordRange ||
+                grad.y0 !in coordRange ||
+                grad.x1 !in coordRange ||
+                grad.y1 !in coordRange
+        ) {
+            return "invalid_gradient_geometry"
+        }
+        if (grad.kind == MirrorGradientKind.RADIAL && grad.radius !in 0.5..256.0) {
+            return "invalid_gradient_radius"
+        }
+        if (grad.stops.size !in 2..6) {
+            return "invalid_gradient_stop_count"
+        }
+        for (stop in grad.stops) {
+            if (!stop.offset.isFinite() || stop.offset !in 0.0..1.0) {
+                return "invalid_gradient_stop_offset"
+            }
+            if (!stop.opacity.isFinite() || stop.opacity !in 0.0..1.0) {
+                return "invalid_gradient_stop_opacity"
+            }
+            if (!isValidPaintReference(stop.colorRef, partTintRoles)) {
+                return "invalid_gradient_stop_color"
+            }
+        }
+        return null
+    }
+
+    private fun validateShadow(
+        sh: MirrorShadowSpec,
+        partTintRoles: Map<String, String>,
+    ): String? {
+        if (!sh.dx.isFinite() || !sh.dy.isFinite() || !sh.blur.isFinite()) {
+            return "invalid_shadow_geometry"
+        }
+        if (sh.dx !in -48.0..48.0 || sh.dy !in -48.0..48.0 || sh.blur !in 0.0..32.0) {
+            return "invalid_shadow_geometry"
+        }
+        if (!sh.opacity.isFinite() || sh.opacity !in 0.0..1.0) {
+            return "invalid_shadow_opacity"
+        }
+        if (!isValidPaintReference(sh.colorRef, partTintRoles)) {
+            return "invalid_shadow_color"
+        }
+        return null
+    }
+
+    internal fun splitPaintShift(ref: String): Pair<String, Double?> {
+        val colonIdx = ref.indexOf(':')
+        if (colonIdx <= 0) return ref to null
+        val base = ref.substring(0, colonIdx)
+        val suffix = ref.substring(colonIdx + 1)
+        if (!suffix.startsWith("+") && !suffix.startsWith("-")) return ref to null
+        val parsed = suffix.toDoubleOrNull() ?: return ref to null
+        if (!parsed.isFinite() || parsed !in -0.85..0.85) return ref to null
+        return base to parsed
+    }
+
+    private fun isValidPaintReference(ref: String, partTintRoles: Map<String, String>): Boolean {
+        val (base, _) = splitPaintShift(ref)
+        return base in MirrorPolicy.CANONICAL_TINT_ROLES ||
+            base in partTintRoles ||
+            MirrorGuavaPalette.normalizeHexColor(base) != null
+    }
 }
 
 private class PathCursor(private val src: String, private val maxCommands: Int) {

@@ -400,7 +400,7 @@ public enum MirrorPackCodec: Sendable {
             "name": .string(part.name),
             "paths": .array(
                 part.paths.map { prim in
-                    .object([
+                    var pm: [String: CollabJsonValue] = [
                         "d": .string(prim.d),
                         "fillRole": prim.fillRole.map { .string($0) } ?? .null,
                         "fillRule": .string(prim.fillRule.rawValue),
@@ -408,7 +408,10 @@ public enum MirrorPackCodec: Sendable {
                         "opacity": .double(prim.opacity),
                         "strokeRole": prim.strokeRole.map { .string($0) } ?? .null,
                         "strokeWidth": .double(prim.strokeWidth)
-                    ])
+                    ]
+                    if let grad = prim.fillGradient { pm["fillGradient"] = gradientToJsonObj(grad) }
+                    if let sh = prim.shadow { pm["shadow"] = shadowToJsonObj(sh) }
+                    return .object(pm)
                 }
             ),
             "slot": .string(part.slot),
@@ -806,6 +809,82 @@ public enum MirrorPackCodec: Sendable {
         )
     }
 
+    private static func gradientToJsonObj(_ grad: MirrorGradientSpec) -> CollabJsonValue {
+        var m: [String: CollabJsonValue] = [
+            "kind": .string(grad.kind.rawValue),
+            "stops": .array(
+                grad.stops.map { s in
+                    .object([
+                        "c": .string(s.colorRef),
+                        "o": .double(s.offset),
+                        "op": .double(s.opacity)
+                    ])
+                }
+            ),
+            "x0": .double(grad.x0),
+            "y0": .double(grad.y0)
+        ]
+        if grad.kind == .radial { m["r"] = .double(grad.radius) }
+        if grad.kind == .linear {
+            m["x1"] = .double(grad.x1)
+            m["y1"] = .double(grad.y1)
+        }
+        return .object(m)
+    }
+
+    private static func shadowToJsonObj(_ sh: MirrorShadowSpec) -> CollabJsonValue {
+        .object([
+            "b": .double(sh.blur),
+            "c": .string(sh.colorRef),
+            "dx": .double(sh.dx),
+            "dy": .double(sh.dy),
+            "op": .double(sh.opacity)
+        ])
+    }
+
+    private static func decodeGradient(_ raw: CollabJsonValue?) -> MirrorGradientSpec? {
+        guard let m = raw?.objectValue,
+            let kindStr = m["kind"]?.stringValue,
+            let kind = MirrorGradientKind.fromWireName(kindStr),
+            let x0 = m["x0"]?.doubleValue,
+            let y0 = m["y0"]?.doubleValue,
+            let rawStops = m["stops"]?.arrayValue
+        else { return nil }
+        let x1 = m["x1"]?.doubleValue ?? 0.0
+        let y1 = m["y1"]?.doubleValue ?? 0.0
+        let radius = m["r"]?.doubleValue ?? 0.0
+        var stops: [MirrorGradientStop] = []
+        stops.reserveCapacity(rawStops.count)
+        for item in rawStops {
+            guard let sm = item.objectValue,
+                let offset = sm["o"]?.doubleValue,
+                let colorRef = sm["c"]?.stringValue
+            else { return nil }
+            let opacity = sm["op"]?.doubleValue ?? 1.0
+            stops.append(MirrorGradientStop(offset: offset, colorRef: colorRef, opacity: opacity))
+        }
+        return MirrorGradientSpec(
+            kind: kind,
+            x0: x0,
+            y0: y0,
+            x1: x1,
+            y1: y1,
+            radius: radius,
+            stops: stops
+        )
+    }
+
+    private static func decodeShadow(_ raw: CollabJsonValue?) -> MirrorShadowSpec? {
+        guard let m = raw?.objectValue,
+            let dx = m["dx"]?.doubleValue,
+            let dy = m["dy"]?.doubleValue,
+            let blur = m["b"]?.doubleValue
+        else { return nil }
+        let colorRef = m["c"]?.stringValue ?? "line_ink"
+        let opacity = m["op"]?.doubleValue ?? 0.24
+        return MirrorShadowSpec(dx: dx, dy: dy, blur: blur, colorRef: colorRef, opacity: opacity)
+    }
+
     private static func decodePrimitive(_ raw: CollabJsonValue) -> MirrorVectorPrimitive? {
         guard let m = raw.objectValue,
             let d = m["d"]?.stringValue,
@@ -816,6 +895,20 @@ public enum MirrorPackCodec: Sendable {
         let strokeRole = optBoundedString(m["strokeRole"], maxLen: 32)?.value
         let strokeWidth = m["strokeWidth"]?.doubleValue ?? 0.0
         let opacity = m["opacity"]?.doubleValue ?? 1.0
+        let fillGradient: MirrorGradientSpec?
+        if let rawGrad = m["fillGradient"], rawGrad != .null {
+            guard let decoded = decodeGradient(rawGrad) else { return nil }
+            fillGradient = decoded
+        } else {
+            fillGradient = nil
+        }
+        let shadow: MirrorShadowSpec?
+        if let rawSh = m["shadow"], rawSh != .null {
+            guard let decoded = decodeShadow(rawSh) else { return nil }
+            shadow = decoded
+        } else {
+            shadow = nil
+        }
         return MirrorVectorPrimitive(
             d: d,
             fillRole: fillRole,
@@ -823,7 +916,9 @@ public enum MirrorPackCodec: Sendable {
             strokeWidth: strokeWidth,
             fillRule: fillRule,
             lineCap: lineCap,
-            opacity: opacity
+            opacity: opacity,
+            fillGradient: fillGradient,
+            shadow: shadow
         )
     }
 

@@ -1023,4 +1023,275 @@ class MirrorAvatarVectorsCoreTest {
         assertTrue(abs(headBone.worldOpacity - 0.5) < 1e-6)
         assertNotEquals(1.0, pulseScene.rig.bones.getValue("torso").localScaleX, 1e-6)
     }
+
+    @Test
+    fun v2GradientsShadowsTemperatureShiftAndPackRoundTripAreStrictlyEnforced() {
+        val cat = MirrorStarterAnimalPack.CATALOG
+        val foxScene =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "red_fox",
+                        parts = mapOf("headwear" to "beret"),
+                    ),
+                catalog = cat,
+                appearance = MirrorAppearance.LIGHT,
+            )
+        assertTrue(foxScene.valid)
+
+        val bgPrim = foxScene.layers.first { it.slot == "bg_shape" }.primitives.first()
+        val bgGrad = requireNotNull(bgPrim.fillGradient)
+        assertEquals(MirrorGradientKind.RADIAL, bgGrad.kind)
+        assertEquals(listOf("#FBDCC0", "#FAD2AF", "#EAC3A4"), bgGrad.stops.map { it.hex })
+
+        val headPrim = foxScene.layers.first { it.slot == "head" }.primitives.first()
+        val headGrad = requireNotNull(headPrim.fillGradient)
+        assertEquals(MirrorGradientKind.LINEAR, headGrad.kind)
+        assertEquals(listOf("#E18C67", "#D86E42", "#C0633E"), headGrad.stops.map { it.hex })
+        val headShadow = requireNotNull(headPrim.shadow)
+        assertEquals("#3B242D", headShadow.hex)
+        assertEquals(6.0, headShadow.blur, 1e-6)
+
+        val beretPrim = foxScene.layers.first { it.slot == "headwear" }.primitives.first()
+        assertEquals(
+            listOf("#AF7E89", "#8A455A", "#783D50"),
+            requireNotNull(beretPrim.fillGradient).stops.map { it.hex },
+        )
+        assertEquals(5.5, requireNotNull(beretPrim.shadow).blur, 1e-6)
+
+        // Borderless +0.5 Horizon promenade omits bg_shape cleanly.
+        val walkScene =
+            MirrorLayerGraph.compileScene(
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = "red_fox",
+                        parts = mapOf("bg_shape" to MirrorPolicy.REMOVED_PART_SENTINEL),
+                        phaseSeed = "horizon-maya",
+                    ),
+                catalog = cat,
+                activeClips = listOf(MirrorActiveClipInstance("walking_stroll")),
+                timeMs = 275L,
+            )
+        assertTrue(walkScene.valid)
+        assertFalse(walkScene.layers.any { it.slot == "bg_shape" })
+        assertTrue(walkScene.rig.phaseOffsetsByClip.getValue("walking_stroll") > 0L)
+
+        // Sandbox validation rejects invalid gradient radius, stop count, offset, color, and shadow
+        // blur/opacity.
+        val validGrad =
+            MirrorGradientSpec(
+                kind = MirrorGradientKind.LINEAR,
+                x0 = 0.0,
+                y0 = 0.0,
+                x1 = 100.0,
+                y1 = 100.0,
+                stops =
+                    listOf(
+                        MirrorGradientStop(0.0, "fur_primary:+0.20"),
+                        MirrorGradientStop(1.0, "fur_primary:-0.20"),
+                    ),
+            )
+        val validSh = MirrorShadowSpec(0.0, 4.0, 6.0, "line_ink", 0.22)
+        val basePart =
+            MirrorPartDefinition(
+                partId = "vp1:test",
+                name = "Grad Test",
+                slot = "headwear",
+                paths =
+                    listOf(
+                        MirrorVectorPrimitive(
+                            d = "M 10 10 L 40 40",
+                            fillGradient = validGrad,
+                            shadow = validSh,
+                        )
+                    ),
+            )
+        assertTrue(MirrorPathSandbox.validatePart(basePart).valid)
+        assertEquals(
+            "invalid_gradient_radius",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(
+                                        fillGradient =
+                                            validGrad.copy(
+                                                kind = MirrorGradientKind.RADIAL,
+                                                radius = 0.0,
+                                            )
+                                    )
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_gradient_stop_count",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(
+                                        fillGradient =
+                                            validGrad.copy(
+                                                stops =
+                                                    listOf(MirrorGradientStop(0.0, "fur_primary"))
+                                            )
+                                    )
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_gradient_stop_offset",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(
+                                        fillGradient =
+                                            validGrad.copy(
+                                                stops =
+                                                    listOf(
+                                                        MirrorGradientStop(-0.1, "fur_primary"),
+                                                        MirrorGradientStop(1.0, "line_ink"),
+                                                    )
+                                            )
+                                    )
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_gradient_stop_opacity",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(
+                                        fillGradient =
+                                            validGrad.copy(
+                                                stops =
+                                                    listOf(
+                                                        MirrorGradientStop(0.0, "fur_primary", 1.5),
+                                                        MirrorGradientStop(1.0, "line_ink"),
+                                                    )
+                                            )
+                                    )
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_gradient_stop_color",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(
+                                        fillGradient =
+                                            validGrad.copy(
+                                                stops =
+                                                    listOf(
+                                                        MirrorGradientStop(0.0, "javascript:bad"),
+                                                        MirrorGradientStop(1.0, "line_ink"),
+                                                    )
+                                            )
+                                    )
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_gradient_geometry",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(fillGradient = validGrad.copy(x0 = 999.0))
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_shadow_geometry",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(basePart.paths.first().copy(shadow = validSh.copy(blur = 40.0)))
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_shadow_opacity",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths.first().copy(shadow = validSh.copy(opacity = -0.1))
+                            )
+                    )
+                )
+                .errorReason,
+        )
+        assertEquals(
+            "invalid_shadow_color",
+            MirrorPathSandbox.validatePart(
+                    basePart.copy(
+                        paths =
+                            listOf(
+                                basePart.paths
+                                    .first()
+                                    .copy(shadow = validSh.copy(colorRef = "NOPE"))
+                            )
+                    )
+                )
+                .errorReason,
+        )
+
+        // Signed v2 pack round-trip preserves fillGradient & shadow and detects 1-byte tamper.
+        val draft = basePart.copy(partId = "vp1:pending")
+        val signedPart = draft.copy(partId = MirrorPackCodec.computeContentAddressedPartId(draft))
+        val unsignedPack =
+            MirrorAvatarPackEnvelope(
+                packId = "vpack1:pending",
+                kind = MirrorPackKind.SINGLE_PART_GIFT,
+                title = "Shaded Gift",
+                createdAtMs = 1_766_000_000_000L,
+                parts = listOf(signedPart),
+            )
+        val signedPack =
+            unsignedPack.copy(packId = MirrorPackCodec.computeContentAddressedPackId(unsignedPack))
+        val encoded = MirrorPackCodec.encodePackJson(signedPack)
+        val decoded = MirrorPackCodec.validateAndDecodePackJson(encoded)
+        assertTrue("Expected valid v2 pack: ${decoded.errorReason}", decoded.valid)
+        val rtPrim = decoded.envelope!!.parts.first().paths.first()
+        assertEquals(validGrad, rtPrim.fillGradient)
+        assertEquals(validSh, rtPrim.shadow)
+        assertEquals(
+            "part_sha256_mismatch",
+            MirrorPackCodec.validateAndDecodePackJson(encoded.replace("\"b\":6", "\"b\":7"))
+                .errorReason,
+        )
+    }
 }

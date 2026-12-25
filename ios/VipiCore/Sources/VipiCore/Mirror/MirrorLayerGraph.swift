@@ -291,7 +291,41 @@ public enum MirrorLayerGraph: Sendable {
             let worldOpacity = bone?.worldOpacity ?? 1.0
             let parsedPaths = parsedByPartId[part.partId] ?? []
             let primitives: [MirrorResolvedPrimitive] = part.paths.enumerated().map { idx, prim in
-                MirrorResolvedPrimitive(
+                let resolvedGradient: MirrorResolvedGradient? = prim.fillGradient.map { grad in
+                    MirrorResolvedGradient(
+                        kind: grad.kind,
+                        x0: grad.x0,
+                        y0: grad.y0,
+                        x1: grad.x1,
+                        y1: grad.y1,
+                        radius: grad.radius,
+                        stops: grad.stops.map { stop in
+                            MirrorResolvedGradientStop(
+                                offset: stop.offset,
+                                hex: resolvePaintHex(
+                                    stop.colorRef,
+                                    partTintRoles: part.tintRoles,
+                                    tintPalette: tintPalette
+                                ) ?? MirrorGuavaPalette.lightInk,
+                                opacity: min(1.0, max(0.0, stop.opacity * prim.opacity * worldOpacity))
+                            )
+                        }
+                    )
+                }
+                let resolvedShadow: MirrorResolvedShadow? = prim.shadow.map { sh in
+                    MirrorResolvedShadow(
+                        dx: sh.dx,
+                        dy: sh.dy,
+                        blur: sh.blur,
+                        hex: resolvePaintHex(
+                            sh.colorRef,
+                            partTintRoles: part.tintRoles,
+                            tintPalette: tintPalette
+                        ) ?? MirrorGuavaPalette.lightInk,
+                        opacity: min(1.0, max(0.0, sh.opacity * prim.opacity * worldOpacity))
+                    )
+                }
+                return MirrorResolvedPrimitive(
                     commands: parsedPaths[idx],
                     fillHex: resolvePaintHex(
                         prim.fillRole,
@@ -306,7 +340,9 @@ public enum MirrorLayerGraph: Sendable {
                     strokeWidth: prim.strokeWidth,
                     fillRule: prim.fillRule,
                     lineCap: prim.lineCap,
-                    opacity: min(1.0, max(0.0, prim.opacity * worldOpacity))
+                    opacity: min(1.0, max(0.0, prim.opacity * worldOpacity)),
+                    fillGradient: resolvedGradient,
+                    shadow: resolvedShadow
                 )
             }
             return MirrorCompiledLayer(
@@ -329,10 +365,36 @@ public enum MirrorLayerGraph: Sendable {
         tintPalette: [String: String]
     ) -> String? {
         guard let paintRef else { return nil }
-        if let direct = MirrorGuavaPalette.normalizeHexColor(paintRef) { return direct }
-        let mapped = partTintRoles[paintRef] ?? paintRef
-        if let mappedHex = MirrorGuavaPalette.normalizeHexColor(mapped) { return mappedHex }
-        return tintPalette[mapped] ?? MirrorGuavaPalette.lightInk
+        let parts = MirrorPathSandbox.splitPaintShift(paintRef)
+        let baseHex: String
+        if let direct = MirrorGuavaPalette.normalizeHexColor(parts.base) {
+            baseHex = direct
+        } else {
+            let mapped = partTintRoles[parts.base] ?? parts.base
+            if let mappedHex = MirrorGuavaPalette.normalizeHexColor(mapped) {
+                baseHex = mappedHex
+            } else {
+                baseHex = tintPalette[mapped] ?? MirrorGuavaPalette.lightInk
+            }
+        }
+        guard let shift = parts.shift else { return baseHex }
+        return shiftPaintTemperature(baseHex: baseHex, shift: shift)
+    }
+
+    static func shiftPaintTemperature(baseHex: String, shift: Double) -> String {
+        let hexDigits = String(baseHex.dropFirst())
+        guard let rgb = UInt32(hexDigits, radix: 16) else { return baseHex }
+        let r = Double((rgb >> 16) & 0xFF)
+        let g = Double((rgb >> 8) & 0xFF)
+        let b = Double(rgb & 0xFF)
+        let t = min(0.85, max(0.0, abs(shift)))
+        let tr = shift >= 0.0 ? 255.0 : 46.0
+        let tg = shift >= 0.0 ? 247.0 : 28.0
+        let tb = shift >= 0.0 ? 236.0 : 38.0
+        let nr = min(255, max(0, Int(floor(r + (tr - r) * t + 0.5))))
+        let ng = min(255, max(0, Int(floor(g + (tg - g) * t + 0.5))))
+        let nb = min(255, max(0, Int(floor(b + (tb - b) * t + 0.5))))
+        return String(format: "#%02X%02X%02X", nr, ng, nb)
     }
 
     private static func failedScene(

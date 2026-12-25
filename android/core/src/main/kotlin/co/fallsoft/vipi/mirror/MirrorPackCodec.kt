@@ -344,11 +344,13 @@ object MirrorPackCodec {
                 part.paths.map { prim ->
                     val pm = LinkedHashMap<String, CollabJsonValue>()
                     pm["d"] = CollabJsonValue.Str(prim.d)
+                    prim.fillGradient?.let { grad -> pm["fillGradient"] = gradientToJsonObj(grad) }
                     pm["fillRole"] =
                         prim.fillRole?.let(CollabJsonValue::Str) ?: CollabJsonValue.Null
                     pm["fillRule"] = CollabJsonValue.Str(prim.fillRule.wireName)
                     pm["lineCap"] = CollabJsonValue.Str(prim.lineCap.wireName)
                     pm["opacity"] = CollabJsonValue.DoubleNum(prim.opacity)
+                    prim.shadow?.let { sh -> pm["shadow"] = shadowToJsonObj(sh) }
                     pm["strokeRole"] =
                         prim.strokeRole?.let(CollabJsonValue::Str) ?: CollabJsonValue.Null
                     pm["strokeWidth"] = CollabJsonValue.DoubleNum(prim.strokeWidth)
@@ -736,6 +738,77 @@ object MirrorPackCodec {
         )
     }
 
+    private fun gradientToJsonObj(grad: MirrorGradientSpec): CollabJsonValue.Obj {
+        val m = LinkedHashMap<String, CollabJsonValue>()
+        m["kind"] = CollabJsonValue.Str(grad.kind.wireName)
+        if (grad.kind == MirrorGradientKind.RADIAL) {
+            m["r"] = CollabJsonValue.DoubleNum(grad.radius)
+        }
+        m["stops"] =
+            CollabJsonValue.Arr(
+                grad.stops.map { s ->
+                    CollabJsonValue.Obj(
+                        linkedMapOf(
+                            "c" to CollabJsonValue.Str(s.colorRef),
+                            "o" to CollabJsonValue.DoubleNum(s.offset),
+                            "op" to CollabJsonValue.DoubleNum(s.opacity),
+                        )
+                    )
+                }
+            )
+        m["x0"] = CollabJsonValue.DoubleNum(grad.x0)
+        if (grad.kind == MirrorGradientKind.LINEAR) {
+            m["x1"] = CollabJsonValue.DoubleNum(grad.x1)
+        }
+        m["y0"] = CollabJsonValue.DoubleNum(grad.y0)
+        if (grad.kind == MirrorGradientKind.LINEAR) {
+            m["y1"] = CollabJsonValue.DoubleNum(grad.y1)
+        }
+        return CollabJsonValue.Obj(m)
+    }
+
+    private fun shadowToJsonObj(sh: MirrorShadowSpec): CollabJsonValue.Obj =
+        CollabJsonValue.Obj(
+            linkedMapOf(
+                "b" to CollabJsonValue.DoubleNum(sh.blur),
+                "c" to CollabJsonValue.Str(sh.colorRef),
+                "dx" to CollabJsonValue.DoubleNum(sh.dx),
+                "dy" to CollabJsonValue.DoubleNum(sh.dy),
+                "op" to CollabJsonValue.DoubleNum(sh.opacity),
+            )
+        )
+
+    private fun decodeGradient(raw: CollabJsonValue?): MirrorGradientSpec? {
+        if (raw == null || raw == CollabJsonValue.Null) return null
+        val m = (raw as? CollabJsonValue.Obj)?.entries ?: return null
+        val kind = m["kind"]?.asStringOrNull()?.let(MirrorGradientKind::fromWireName) ?: return null
+        val x0 = jsonDouble(m["x0"]) ?: return null
+        val y0 = jsonDouble(m["y0"]) ?: return null
+        val x1 = jsonDouble(m["x1"]) ?: 0.0
+        val y1 = jsonDouble(m["y1"]) ?: 0.0
+        val radius = jsonDouble(m["r"]) ?: 0.0
+        val rawStops = (m["stops"] as? CollabJsonValue.Arr)?.items ?: return null
+        val stops = rawStops.map { item ->
+            val sm = (item as? CollabJsonValue.Obj)?.entries ?: return null
+            val offset = jsonDouble(sm["o"]) ?: return null
+            val colorRef = sm["c"]?.asStringOrNull() ?: return null
+            val opacity = jsonDouble(sm["op"]) ?: 1.0
+            MirrorGradientStop(offset, colorRef, opacity)
+        }
+        return MirrorGradientSpec(kind, x0, y0, x1, y1, radius, stops)
+    }
+
+    private fun decodeShadow(raw: CollabJsonValue?): MirrorShadowSpec? {
+        if (raw == null || raw == CollabJsonValue.Null) return null
+        val m = (raw as? CollabJsonValue.Obj)?.entries ?: return null
+        val dx = jsonDouble(m["dx"]) ?: return null
+        val dy = jsonDouble(m["dy"]) ?: return null
+        val blur = jsonDouble(m["b"]) ?: return null
+        val colorRef = m["c"]?.asStringOrNull() ?: "line_ink"
+        val opacity = jsonDouble(m["op"]) ?: 0.24
+        return MirrorShadowSpec(dx, dy, blur, colorRef, opacity)
+    }
+
     private fun decodePrimitive(raw: CollabJsonValue): MirrorVectorPrimitive? {
         val m = (raw as? CollabJsonValue.Obj)?.entries ?: return null
         val d = m["d"]?.asStringOrNull() ?: return null
@@ -749,6 +822,18 @@ object MirrorPackCodec {
             (m["lineCap"]?.asStringOrNull() ?: "round").let(MirrorLineCap::fromWireName)
                 ?: return null
         val opacity = jsonDouble(m["opacity"]) ?: 1.0
+        val fillGradient =
+            if (m["fillGradient"] != null && m["fillGradient"] != CollabJsonValue.Null) {
+                decodeGradient(m["fillGradient"]) ?: return null
+            } else {
+                null
+            }
+        val shadow =
+            if (m["shadow"] != null && m["shadow"] != CollabJsonValue.Null) {
+                decodeShadow(m["shadow"]) ?: return null
+            } else {
+                null
+            }
         return MirrorVectorPrimitive(
             d,
             fillRole,
@@ -757,6 +842,8 @@ object MirrorPackCodec {
             fillRule,
             lineCap,
             opacity,
+            fillGradient,
+            shadow,
         )
     }
 

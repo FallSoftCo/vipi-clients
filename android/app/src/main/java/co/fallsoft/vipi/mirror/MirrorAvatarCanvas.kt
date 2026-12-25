@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
@@ -73,12 +74,29 @@ data class MirrorPathBounds(
 }
 
 /**
- * Pure geometry, color, and `3×3` affine matrix bridge between `:core` [MirrorCompiledScene] and
- * Android Jetpack Compose [Canvas].
+ * Pure geometry, color, gradient, shadow, and `3×3` affine matrix bridge between `:core`
+ * [MirrorCompiledScene] and Android Jetpack Compose [Canvas].
  */
 object MirrorVectorGraphics {
     val DEFAULT_IDLE_CLIPS: List<MirrorActiveClipInstance> =
         listOf(MirrorActiveClipInstance(clipId = "idle_alive"))
+
+    internal data class GrainSpeck(val x: Float, val y: Float, val r: Float, val warm: Boolean)
+
+    internal val PAPER_GRAIN_SPECKS: List<GrainSpeck> by lazy {
+        val list = ArrayList<GrainSpeck>(180)
+        var s = 0x517CC1B727220A95uL
+        repeat(180) { i ->
+            s = (s xor (s shl 13))
+            s = (s xor (s shr 7))
+            s = (s xor (s shl 17))
+            val x = 18f + ((s and 0xFFFFuL).toFloat() / 65535f) * 220f
+            val y = 18f + (((s shr 16) and 0xFFFFuL).toFloat() / 65535f) * 220f
+            val r = 0.55f + (((s shr 32) and 0xFFuL).toFloat() / 255f) * 0.95f
+            list.add(GrainSpeck(x, y, r, warm = (i and 1) == 0))
+        }
+        list
+    }
 
     fun buildComposePath(
         commands: List<MirrorPathCommand>,
@@ -166,6 +184,32 @@ object MirrorVectorGraphics {
     fun parseComposeColor(rawHex: String, opacity: Double = 1.0): Color? {
         val argb = parseHexArgb(rawHex, opacity) ?: return null
         return Color(argb.toInt())
+    }
+
+    fun buildComposeBrush(gradient: MirrorResolvedGradient): Brush? {
+        if (gradient.stops.size < 2) return null
+        val colorStops =
+            gradient.stops
+                .sortedBy { it.offset }
+                .map { stop ->
+                    val color = parseComposeColor(stop.hex, stop.opacity) ?: return null
+                    stop.offset.toFloat().coerceIn(0f, 1f) to color
+                }
+                .toTypedArray()
+        return when (gradient.kind) {
+            MirrorGradientKind.LINEAR ->
+                Brush.linearGradient(
+                    colorStops = colorStops,
+                    start = Offset(gradient.x0.toFloat(), gradient.y0.toFloat()),
+                    end = Offset(gradient.x1.toFloat(), gradient.y1.toFloat()),
+                )
+            MirrorGradientKind.RADIAL ->
+                Brush.radialGradient(
+                    colorStops = colorStops,
+                    center = Offset(gradient.x0.toFloat(), gradient.y0.toFloat()),
+                    radius = gradient.radius.toFloat().coerceAtLeast(0.5f),
+                )
+        }
     }
 
     /** Computes exact control/endpoint bounds of [commands] transformed by [transform]. */
@@ -302,10 +346,18 @@ object MirrorMotionPolicy {
 }
 
 /**
- * Live animated Guava & Ink vector character renderer (`32dp` chat token -> `240dp` Floor `-1`
- * Mirror Studio stage) supporting 3-way identity presentation (`AVATAR`, `PHOTO`, `HYBRID`),
- * hierarchical bone kinematics, clip masks (`crop_top_hair`, `tuck_collar`), deterministic
- * `splitmix64` peer phase offsets, and strict `Reduce Motion` static hero frames.
+ * Optional presentation transforms for `MirrorAvatarCanvas` (e.g., borderless `facingLeft`
+ * promenading on the `+0.5` Living Horizon street).
+ */
+data class MirrorAvatarStageOptions(
+    val facingLeft: Boolean = false,
+    val borderless: Boolean = false,
+)
+
+/**
+ * Live animated Guava & Ink v2 storybook vector character renderer (`32dp` chat token -> `240dp`
+ * Floor `-1` Mirror Studio stage, plus borderless `facingLeft` promenade support for the `+0.5`
+ * Living Horizon street).
  */
 @Composable
 fun MirrorAvatarCanvas(
@@ -318,6 +370,7 @@ fun MirrorAvatarCanvas(
     profilePhoto: ImageBitmap? = null,
     monogramText: String = "?",
     showHybridCornerBadge: Boolean = true,
+    stageOptions: MirrorAvatarStageOptions = MirrorAvatarStageOptions(),
     contentDescription: String? = null,
 ) {
     val context = LocalContext.current
@@ -405,7 +458,12 @@ fun MirrorAvatarCanvas(
                     )
                 }
             Box(modifier = a11yMod, contentAlignment = Alignment.BottomEnd) {
-                MirrorCompiledSceneCanvas(scene = scene, modifier = Modifier.fillMaxSize())
+                MirrorCompiledSceneCanvas(
+                    scene = scene,
+                    modifier = Modifier.fillMaxSize(),
+                    facingLeft = stageOptions.facingLeft,
+                    borderless = stageOptions.borderless,
+                )
                 if (
                     showHybridCornerBadge &&
                         activeIdentity.mode == MirrorIdentityMode.HYBRID &&
@@ -481,6 +539,8 @@ fun MirrorAvatarCanvas(
 internal fun MirrorCompiledSceneCanvas(
     scene: MirrorCompiledScene,
     modifier: Modifier = Modifier,
+    facingLeft: Boolean = false,
+    borderless: Boolean = false,
 ) {
     val outerClipPath = remember {
         Path().apply {
@@ -500,10 +560,25 @@ internal fun MirrorCompiledSceneCanvas(
         withTransform({
             translate(left = offsetX, top = offsetY)
             scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero)
-            clipPath(outerClipPath)
+            if (!borderless) clipPath(outerClipPath)
+            if (facingLeft) {
+                scale(
+                    scaleX = -1f,
+                    scaleY = 1f,
+                    pivot =
+                        Offset(
+                            MirrorPolicy.OPTICAL_CENTER_X.toFloat(),
+                            MirrorPolicy.OPTICAL_CENTER_Y.toFloat(),
+                        ),
+                )
+            }
         }) {
+            val hasMedallion = scene.layers.any { it.slot == "bg_shape" } && !borderless
             for (layer in scene.layers) {
                 drawMirrorLayer(layer)
+            }
+            if (hasMedallion) {
+                drawPaperGrainAndRimLight()
             }
         }
     }
@@ -528,10 +603,26 @@ private fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
                     commands = primitive.commands,
                     fillRule = primitive.fillRule,
                 )
-            val fillHex = primitive.fillHex
-            if (fillHex != null) {
-                MirrorVectorGraphics.parseComposeColor(fillHex, primitive.opacity)?.let { color ->
-                    drawPath(path = path, color = color, style = Fill)
+            primitive.shadow?.let { sh ->
+                drawSoftShadowPass(path, sh)
+            }
+            val grad = primitive.fillGradient
+            if (grad != null) {
+                MirrorVectorGraphics.buildComposeBrush(grad)?.let { brush ->
+                    drawPath(
+                        path = path,
+                        brush = brush,
+                        alpha = primitive.opacity.toFloat(),
+                        style = Fill,
+                    )
+                }
+            } else {
+                val fillHex = primitive.fillHex
+                if (fillHex != null) {
+                    MirrorVectorGraphics.parseComposeColor(fillHex, primitive.opacity)?.let { color
+                        ->
+                        drawPath(path = path, color = color, style = Fill)
+                    }
                 }
             }
             val strokeHex = primitive.strokeHex
@@ -551,6 +642,75 @@ private fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
             }
         }
     }
+}
+
+private fun DrawScope.drawSoftShadowPass(path: Path, sh: MirrorResolvedShadow) {
+    val baseColor = MirrorVectorGraphics.parseComposeColor(sh.hex, sh.opacity) ?: return
+    val taps = 3
+    for (i in 0 until taps) {
+        val factor = 0.55f + i * 0.45f
+        val alphaScale = (0.48f / taps.toFloat()) * (1.2f - i * 0.28f)
+        val c = baseColor.copy(alpha = (baseColor.alpha * alphaScale).coerceIn(0f, 1f))
+        withTransform({
+            translate(left = sh.dx.toFloat() * factor, top = sh.dy.toFloat() * factor)
+        }) {
+            drawPath(path = path, color = c, style = Fill)
+            if (sh.blur > 0.5) {
+                drawPath(
+                    path = path,
+                    color = c.copy(alpha = c.alpha * 0.55f),
+                    style =
+                        Stroke(
+                            width = (sh.blur * 0.55 * factor).toFloat(),
+                            join = StrokeJoin.Round,
+                        ),
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawPaperGrainAndRimLight() {
+    val warmSpeck = Color(0xFFFFF8EE).copy(alpha = 0.105f)
+    val inkSpeck = Color(0xFF3A242D).copy(alpha = 0.052f)
+    for (speck in MirrorVectorGraphics.PAPER_GRAIN_SPECKS) {
+        drawCircle(
+            color = if (speck.warm) warmSpeck else inkSpeck,
+            radius = speck.r,
+            center = Offset(speck.x, speck.y),
+        )
+    }
+    val fiberColor = Color(0xFF3A242D).copy(alpha = 0.032f)
+    for (i in MirrorVectorGraphics.PAPER_GRAIN_SPECKS.indices step 4) {
+        val sp = MirrorVectorGraphics.PAPER_GRAIN_SPECKS[i]
+        drawLine(
+            color = fiberColor,
+            start = Offset(sp.x, sp.y),
+            end = Offset(sp.x + 6.0f, sp.y + 1.9f),
+            strokeWidth = 0.95f,
+        )
+    }
+    drawCircle(
+        brush =
+            Brush.radialGradient(
+                colorStops =
+                    arrayOf(
+                        0f to Color(0xFFFFF8EC).copy(alpha = 0.12f),
+                        0.55f to Color.Transparent,
+                        1f to Color(0xFF3A232B).copy(alpha = 0.04f),
+                    ),
+                center = Offset(96f, 84f),
+                radius = 175f,
+            ),
+        radius = 100f,
+        center = Offset(128f, 128f),
+    )
+    drawCircle(
+        color = Color(0xFFFFFDF8).copy(alpha = 0.88f),
+        radius = 101.2f,
+        center = Offset(128f, 128f),
+        style = Stroke(width = 3.6f),
+    )
 }
 
 @Composable

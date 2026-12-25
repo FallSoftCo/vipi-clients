@@ -334,6 +334,41 @@ sealed interface MirrorPathCommand {
     data object Close : MirrorPathCommand
 }
 
+enum class MirrorGradientKind(val wireName: String) {
+    LINEAR("linear"),
+    RADIAL("radial");
+
+    companion object {
+        fun fromWireName(raw: String): MirrorGradientKind? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase(Locale.ROOT)
+        }
+    }
+}
+
+data class MirrorGradientStop(
+    val offset: Double,
+    val colorRef: String,
+    val opacity: Double = 1.0,
+)
+
+data class MirrorGradientSpec(
+    val kind: MirrorGradientKind,
+    val x0: Double,
+    val y0: Double,
+    val x1: Double = 0.0,
+    val y1: Double = 0.0,
+    val radius: Double = 0.0,
+    val stops: List<MirrorGradientStop>,
+)
+
+data class MirrorShadowSpec(
+    val dx: Double,
+    val dy: Double,
+    val blur: Double,
+    val colorRef: String = "line_ink",
+    val opacity: Double = 0.24,
+)
+
 data class MirrorVectorPrimitive(
     val d: String,
     val fillRole: String? = null,
@@ -342,6 +377,8 @@ data class MirrorVectorPrimitive(
     val fillRule: MirrorFillRule = MirrorFillRule.NONZERO,
     val lineCap: MirrorLineCap = MirrorLineCap.ROUND,
     val opacity: Double = 1.0,
+    val fillGradient: MirrorGradientSpec? = null,
+    val shadow: MirrorShadowSpec? = null,
 )
 
 data class MirrorClipMaskDefinition(
@@ -550,6 +587,30 @@ data class MirrorRigEvaluationResult(
     val slotPartOverrides: Map<String, String>,
 )
 
+data class MirrorResolvedGradientStop(
+    val offset: Double,
+    val hex: String,
+    val opacity: Double,
+)
+
+data class MirrorResolvedGradient(
+    val kind: MirrorGradientKind,
+    val x0: Double,
+    val y0: Double,
+    val x1: Double,
+    val y1: Double,
+    val radius: Double,
+    val stops: List<MirrorResolvedGradientStop>,
+)
+
+data class MirrorResolvedShadow(
+    val dx: Double,
+    val dy: Double,
+    val blur: Double,
+    val hex: String,
+    val opacity: Double,
+)
+
 data class MirrorResolvedPrimitive(
     val commands: List<MirrorPathCommand>,
     val fillHex: String?,
@@ -558,6 +619,8 @@ data class MirrorResolvedPrimitive(
     val fillRule: MirrorFillRule,
     val lineCap: MirrorLineCap,
     val opacity: Double,
+    val fillGradient: MirrorResolvedGradient? = null,
+    val shadow: MirrorResolvedShadow? = null,
 )
 
 data class MirrorResolvedClipMask(
