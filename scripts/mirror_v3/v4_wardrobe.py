@@ -6,10 +6,7 @@ so every module stays well below the 600 soft LOC cap (0 wireframe strokes, <=32
 
 from __future__ import annotations
 
-from .geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, tilted_ellipse_d
-from .pose_frames import draw_shoe_front
-from .schema import PartDef, Prim, lin_grad
-from .wardrobe.helpers import rect_garment
+from .schema import PartDef
 from .wardrobe.wave1_urban import build_wave1_urban
 from .wardrobe.wave2_rural import build_wave2_rural
 from .wardrobe.wave3_cultural import build_wave3_cultural
@@ -19,22 +16,8 @@ from .wardrobe.wave4_props import build_wave4_props
 def build_v4_biome_wardrobe() -> list[PartDef]:
     """28 biome-tagged rural, suburban, urban & cultural garments, headwear, glasses, shoes, and props."""
     parts: list[PartDef] = []
-    cx = 128.0
-
-    # --- RURAL (Wave 2 #08..#14) ---
-    parts.extend(build_wave2_rural())
-
-    # --- SUBURBAN (Wave 3 #15..#18) ---
-    parts.extend(build_wave3_cultural())
-
-    # --- URBAN (Wave 1 #01..#07) ---
-    parts.extend(build_wave1_urban())
-
-    # --- CULTURAL & PROPS (Wave 4 #22..#28) ---
-    parts.extend(build_wave4_props())
-    parts.append(PartDef("canvas_tote", "Canvas Tote", "prop_hand", "prop_right", (178, 236), [
-        Prim(d=f"{move(168, 220)} {cubic(168, 200, 188, 200, 188, 220)}", stroke="#8C7B68", sw=3.0),
-        Prim(d=rounded_rect_d(162, 220, 32, 30, 4), fill="#EFE6D6"),
-        Prim(d=ellipse_d(178, 235, 6.0, 6.0), fill="#C9674E", opacity=0.75),
-    ], base_z=160, biome="suburban"))
+    parts.extend(build_wave2_rural())      # Rural (#08..#14)
+    parts.extend(build_wave3_cultural())   # Suburban & Cultural (#15..#21)
+    parts.extend(build_wave1_urban())      # Urban (#01..#07)
+    parts.extend(build_wave4_props())      # Headwear, Eyewear & Props (#22..#28)
     return parts

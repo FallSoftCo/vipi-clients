@@ -401,6 +401,74 @@ def fit_umbrella(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_canvas_tote(s: SpeciesSpec) -> SpeciesFit:
+    """#28 Canvas Tote — heavyweight unbleached bookshop tote with book & baguette (0 strokes!)."""
+    hx, hy = hand_anchor(s)
+    is_v4 = s.species_id in V4_IDS
+    # Loop webbing handle snugly over paw/wingtip/tentacle with bag resting beside hip
+    tcx = hx - (6.0 if is_v4 else -2.5)
+    top_y = hy + (10.0 if is_v4 else 12.0)
+    tw, bw, bh = 16.5, 19.0, 34.0
+    bot_y = top_y + bh
+
+    def strap_arch(dx: float, arch_h: float, thick: float) -> str:
+        x0, x1 = tcx - 8.5 + dx, tcx + 8.5 + dx
+        return (
+            f"{move(x0, top_y + 3.0)} {cubic(x0, top_y - arch_h, x1, top_y - arch_h, x1, top_y + 3.0)} "
+            f"{line(x1 - thick, top_y + 3.0)} {cubic(x1 - thick, top_y - arch_h + thick + 1.5, x0 + thick, top_y - arch_h + thick + 1.5, x0 + thick, top_y + 3.0)} Z"
+        )
+
+    # Slight trapezoid flare of heavyweight cotton duck canvas with dark inner mouth lining
+    bag_d = (
+        f"{move(tcx - tw, top_y)} {line(tcx + tw, top_y)} "
+        f"{line(tcx + bw, bot_y - 3.0)} {quad(tcx + bw, bot_y, tcx + bw - 3.5, bot_y)} "
+        f"{line(tcx - bw + 3.5, bot_y)} {quad(tcx - bw, bot_y, tcx - bw, bot_y - 3.0)} Z"
+    )
+    gusset_r = (
+        f"{move(tcx + tw - 4.0, top_y)} {line(tcx + tw, top_y)} "
+        f"{line(tcx + bw, bot_y - 3.0)} {quad(tcx + bw, bot_y, tcx + bw - 3.5, bot_y)} "
+        f"{line(tcx + bw - 6.5, bot_y)} Z"
+    )
+    # Hardcover book peeking out left side (slate-teal linen cover + ivory page block + gold band)
+    book_cov = f"{move(tcx - 12.0, top_y + 2.0)} {line(tcx - 14.2, top_y - 11.5)} {line(tcx - 3.0, top_y - 13.5)} {line(tcx - 0.8, top_y + 2.0)} Z"
+    book_pg = f"{move(tcx - 3.0, top_y - 13.5)} {line(tcx - 0.4, top_y - 12.2)} {line(tcx + 1.6, top_y + 2.0)} {line(tcx - 0.8, top_y + 2.0)} Z"
+    book_band = f"{move(tcx - 13.4, top_y - 7.0)} {line(tcx - 2.2, top_y - 9.0)} {line(tcx - 1.9, top_y - 7.0)} {line(tcx - 13.1, top_y - 5.0)} Z"
+    # Scored golden French baguette peeking out right side
+    baguette_d = (
+        f"{move(tcx + 1.8, top_y + 2.0)} {line(tcx + 8.5, top_y - 17.5)} "
+        f"{cubic(tcx + 10.5, top_y - 22.0, tcx + 16.5, top_y - 20.0, tcx + 15.0, top_y - 15.2)} "
+        f"{line(tcx + 9.2, top_y + 2.0)} Z"
+    )
+    scores_d = (
+        f"{move(tcx + 7.2, top_y - 12.2)} {line(tcx + 12.0, top_y - 13.8)} {line(tcx + 11.6, top_y - 12.3)} {line(tcx + 6.8, top_y - 10.7)} Z "
+        f"{move(tcx + 5.2, top_y - 6.6)} {line(tcx + 10.0, top_y - 8.2)} {line(tcx + 9.6, top_y - 6.7)} {line(tcx + 4.8, top_y - 5.1)} Z"
+    )
+    # Botanical graphic patch on canvas front (terracotta sun + twin olive leaves + caption rule)
+    py_c = top_y + 18.0
+    leaf_l = f"{move(tcx - 1.0, py_c + 7.0)} {cubic(tcx - 8.0, py_c + 6.5, tcx - 8.5, py_c + 1.0, tcx - 2.0, py_c + 1.5)} {quad(tcx - 0.5, py_c + 4.0, tcx - 1.0, py_c + 7.0)} Z"
+    leaf_r = f"{move(tcx + 1.0, py_c + 7.0)} {cubic(tcx + 8.0, py_c + 6.5, tcx + 8.5, py_c + 1.0, tcx + 2.0, py_c + 1.5)} {quad(tcx + 0.5, py_c + 4.0, tcx + 1.0, py_c + 7.0)} Z"
+    return SpeciesFit(paths=[
+        Prim(d=strap_arch(1.5, 22.0, 2.8), fill="#B39B7E"),
+        Prim(d=ellipse_d(tcx, top_y + 0.8, tw - 0.8, 3.0), fill="#73604B"),
+        Prim(d=baguette_d, grad=lin_grad(tcx + 2, top_y - 20, tcx + 15, top_y + 2, "#F2C678", "#CC893B")),
+        Prim(d=scores_d, fill="#8F541E", opacity=0.68),
+        Prim(d=book_cov, grad=lin_grad(tcx - 14, top_y - 13, tcx, top_y + 2, "#4F7D85", "#2F5159")),
+        Prim(d=book_pg, fill="#FBF4E4"),
+        Prim(d=book_band, fill="#E8C26A", opacity=0.90),
+        Prim(d=bag_d, grad=lin_grad(tcx - tw, top_y, tcx + bw, bot_y, "#F7EFE2", "#E6D7C0", "#CEBA9C")),
+        Prim(d=gusset_r, fill="#B29A7A", opacity=0.46),
+        Prim(d=rounded_rect_d(tcx - bw + 3.0, bot_y - 3.2, (bw - 3.0) * 2.0, 2.6, 1.0), fill="#B09878", opacity=0.42),
+        Prim(d=rounded_rect_d(tcx - tw + 0.2, top_y, tw * 2.0 - 0.4, 3.6, 1.4), fill="#EBE0CE"),
+        Prim(d=rounded_rect_d(tcx - 11.0, py_c - 6.2, 22.0, 17.8, 2.6), fill="#FDF8F0", opacity=0.72),
+        Prim(d=ellipse_d(tcx, py_c - 1.0, 4.6, 4.6), fill="#C9674E"),
+        Prim(d=leaf_l, fill="#557359"),
+        Prim(d=leaf_r, fill="#435E47"),
+        Prim(d=rounded_rect_d(tcx - 6.2, py_c + 8.6, 12.4, 1.4, 0.7), fill="#7A6B59", opacity=0.58),
+        Prim(d=strap_arch(-1.0, 21.0, 2.9), fill="#D8C5AA"),
+        Prim(d=f"{rounded_rect_d(tcx - 9.8, top_y + 1.8, 3.4, 4.8, 0.8)} {rounded_rect_d(tcx + 6.4, top_y + 1.8, 3.4, 4.8, 0.8)}", fill="#AD9272"),
+    ])
+
+
 def build_wave4_props() -> list[PartDef]:
     specs = [
         ("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), 150, "universal", fit_dastar_turban),
@@ -409,6 +477,7 @@ def build_wave4_props() -> list[PartDef]:
         ("film_camera", "Film Camera", "prop_hand", "torso", (132, 210), 160, "urban", fit_film_camera),
         ("boba_tea", "Boba Milk Tea", "prop_hand", "prop_right", (174, 216), 160, "urban", fit_boba_tea),
         ("umbrella", "Walking Umbrella", "prop_hand", "prop_right", (174, 180), 160, "rural", fit_umbrella),
+        ("canvas_tote", "Canvas Tote", "prop_hand", "prop_right", (178, 236), 160, "suburban", fit_canvas_tote),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:
