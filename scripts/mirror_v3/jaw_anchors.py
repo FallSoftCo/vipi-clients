@@ -119,8 +119,8 @@ def _build_all_jaw_anchors() -> dict[tuple[str, str], JawAnchor]:
             edge_x = min(fx - 4.0, 158.0 if is_narrow else 160.0)
             a[(sid, "three_quarter_right")] = JawAnchor((edge_x, ny + 6.5), (140.0, ny + 8.0), cy, style, ctrl_y_bias=2.4, nose_y=ny)
 
-        # PROFILE_RIGHT for flagships (Wave 1 + red_panda)
-        if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda"):
+        # PROFILE_RIGHT for flagships (Wave 1 + red_panda + shiba_inu)
+        if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu"):
             px = _v3_prof_snout_x(sid)
             if sid == "barn_owl":
                 # Beak path: M 160,ny-5 C 178,ny 178,ny+6 160,ny+10 Z
