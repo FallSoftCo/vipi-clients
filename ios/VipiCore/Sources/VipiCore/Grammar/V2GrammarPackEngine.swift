@@ -90,12 +90,15 @@ final class V2GrammarPackHelper {
     let store: GrammarV2PackStore
     let isRtl: Bool
     let paradigmCache = GrammarLRUCache<String, [String: String]>(capacity: 1024)
+    private let inflFreqCache = GrammarLRUCache<String, [GrammarInflRow]>(capacity: 1024)
     private let hasIsColloquialColumn: Bool
+    private let hasWordFreqTable: Bool
 
     init(store: GrammarV2PackStore, isRtl: Bool) {
         self.store = store
         self.isRtl = isRtl
         self.hasIsColloquialColumn = Self.detectColumn(db: store.db, table: "lexicon", column: "is_colloquial")
+        self.hasWordFreqTable = store.db.hasTable("word_freq")
     }
 
     var lang: String { store.lang }
@@ -180,6 +183,52 @@ final class V2GrammarPackHelper {
             LIMIT 10
             """
         return store.queryLex(sql, bindings: [norm], cacheKey: "\(lang):\(norm)")
+    }
+
+    func queryLexWave4(_ norm: String, closedFreqCap: Int = 700, useColloquialOrder: Bool = false) -> [GrammarLexRow] {
+        let collOrder = (useColloquialOrder && hasIsColloquialColumn) ? "is_colloquial ASC, " : ""
+        let sql = """
+            SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+            FROM lexicon WHERE surf_norm = ?
+            ORDER BY
+              CASE WHEN short_gloss LIKE 'The name of%' OR short_gloss LIKE 'letter %' THEN 2 ELSE 0 END,
+              CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= \(closedFreqCap) THEN 0 ELSE 1 END,
+              \(collOrder)freq_rank ASC
+            LIMIT 10
+            """
+        return store.queryLex(sql, bindings: [norm], cacheKey: "\(lang):\(closedFreqCap):\(useColloquialOrder):\(norm)")
+    }
+
+    func queryInflByFreq(_ norm: String, limit: Int = 18) -> [GrammarInflRow] {
+        guard hasWordFreqTable else { return queryInfl(norm, limit: limit) }
+        let effLimit = limit >= 18 ? 18 : 16
+        return inflFreqCache.getOrLoad("\(effLimit):\(norm)") {
+            let sql = """
+                SELECT i.surf, i.lemma, i.pos, i.features
+                FROM inflections i
+                LEFT JOIN word_freq w ON w.word_norm = lower(i.lemma)
+                WHERE i.surf_norm = ?
+                ORDER BY COALESCE(w.rank, 999999) ASC
+                LIMIT \(effLimit)
+                """
+            var out: [GrammarInflRow] = []
+            store.db.forEachRow(sql, bindings: [norm]) { stmt in
+                out.append(
+                    GrammarInflRow(
+                        surf: GrammarSQLiteConnection.columnText(stmt, 0),
+                        lemma: GrammarSQLiteConnection.columnText(stmt, 1),
+                        pos: GrammarSQLiteConnection.columnText(stmt, 2),
+                        features: GrammarSQLiteConnection.columnText(stmt, 3)
+                    )
+                )
+            }
+            return out
+        }
+    }
+
+    func loadOrderedSepPrefixes() -> [String] {
+        store.db.queryStrings("SELECT surface FROM morph_rules WHERE kind='sep_prefix' ORDER BY priority ASC")
+            .filter { !$0.isEmpty }
     }
 
     func queryInfl(_ norm: String, limit: Int = 16) -> [GrammarInflRow] {
@@ -389,6 +438,16 @@ final class V2GrammarPackHelper {
         Array(raw.components(separatedBy: " | ").filter { !$0.isEmpty }.prefix(limit))
     }
 
+    static func extractJsonField(_ extraJson: String, key: String) -> String {
+        guard extraJson.hasPrefix("{") else { return "" }
+        return GrammarTextHelpers.jsonString(GrammarTextHelpers.jsonDict(extraJson), key: key)
+    }
+
+    static func capitalizeFirst(_ text: String) -> String {
+        guard let first = text.first else { return "" }
+        return String(first).uppercased() + text.dropFirst()
+    }
+
     static func extractSenseCount(_ extraJson: String) -> Int {
         guard extraJson.hasPrefix("{") else { return 1 }
         let dict = GrammarTextHelpers.jsonDict(extraJson)
@@ -478,5 +537,74 @@ final class V2GrammarPackHelper {
             }
         }
         return cols.contains(column)
+    }
+
+    static func beforeFirst(_ sep: Character, in text: String) -> String {
+        guard let idx = text.firstIndex(of: sep) else { return text }
+        return String(text[..<idx])
+    }
+
+    static func afterLast(_ sep: Character, in text: String) -> String {
+        guard let idx = text.lastIndex(of: sep) else { return text }
+        return String(text[text.index(after: idx)...])
+    }
+}
+
+extension UniversalEntry {
+    func replacing(
+        surface: String? = nil,
+        reading: String? = nil,
+        shortGloss: String? = nil,
+        senses: [String]? = nil,
+        lemma: String? = nil,
+        pos: String? = nil,
+        subpos: String? = nil,
+        morphemes: [MorphemePiece]? = nil,
+        features: [String: String]? = nil,
+        extraNote: String? = nil,
+        cards: [UniversalCard]? = nil,
+        conceptIds: [String]? = nil
+    ) -> UniversalEntry {
+        UniversalEntry(
+            surface: surface ?? self.surface,
+            reading: reading ?? self.reading,
+            shortGloss: shortGloss ?? self.shortGloss,
+            senses: senses ?? self.senses,
+            lemma: lemma ?? self.lemma,
+            pos: pos ?? self.pos,
+            subpos: subpos ?? self.subpos,
+            morphemes: morphemes ?? self.morphemes,
+            features: features ?? self.features,
+            paradigm: self.paradigm,
+            chars: self.chars,
+            extraNote: extraNote ?? self.extraNote,
+            cards: cards ?? self.cards,
+            conceptIds: conceptIds ?? self.conceptIds,
+            root: self.root,
+            rootSiblings: self.rootSiblings,
+            altReadings: self.altReadings,
+            sunMoonNote: self.sunMoonNote,
+            dialectTag: self.dialectTag,
+            wiktVerbInfo: self.wiktVerbInfo,
+            wiktUsageNotes: self.wiktUsageNotes,
+            wiktExample: self.wiktExample,
+            wiktEtymology: self.wiktEtymology,
+            plurals: self.plurals,
+            registerTag: self.registerTag
+        )
+    }
+}
+
+extension UniversalToken {
+    func replacing(primary: UniversalEntry?) -> UniversalToken {
+        UniversalToken(
+            kind: kind,
+            raw: raw,
+            startUtf16: startUtf16,
+            endUtf16: endUtf16,
+            resolved: primary != nil,
+            chatNotes: chatNotes,
+            primary: primary
+        )
     }
 }

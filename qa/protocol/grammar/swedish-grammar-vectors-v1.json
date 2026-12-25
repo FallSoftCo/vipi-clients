@@ -1,0 +1,1154 @@
+{
+  "schema": "vipi-swedish-grammar-vectors-v1",
+  "language": "sv",
+  "vectors": [
+    {
+      "name": "sv_suffixed_double_def",
+      "input": "Boken ligger på bordet vid den nya tågstationen bredvid det stora sjukhuset.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "double_definiteness"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Boken",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "bok",
+          "pos": "noun",
+          "short_gloss": "book:",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ligger",
+          "start_utf16": 6,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "ligga",
+          "pos": "verb",
+          "short_gloss": "lie",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "på",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "på",
+          "pos": "prep",
+          "short_gloss": "on / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bordet",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "bord",
+          "pos": "noun",
+          "short_gloss": "a table",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vid",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "vid",
+          "pos": "prep",
+          "short_gloss": "next to",
+          "reading": "/viːd/"
+        },
+        {
+          "kind": "word",
+          "raw": "den",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "den",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nya",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "ny",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tågstationen",
+          "start_utf16": 35,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "tågstation",
+          "pos": "noun",
+          "short_gloss": "a train station",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bredvid",
+          "start_utf16": 48,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "bredvid",
+          "pos": "prep",
+          "short_gloss": "next to / beside",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "det",
+          "start_utf16": 56,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "stora",
+          "start_utf16": 60,
+          "end_utf16": 65,
+          "resolved": true,
+          "lemma": "stor",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sjukhuset",
+          "start_utf16": 66,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "sjukhus",
+          "pos": "noun",
+          "short_gloss": "a hospital",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "sv_v2_and_biff_inte",
+      "input": "Igår ringde hon mig och sa att hon inte kan komma ikväll.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "biff_subclause",
+        "v2_inversion"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Igår",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "igår",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ringde",
+          "start_utf16": 5,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ringa",
+          "pos": "verb",
+          "short_gloss": "ring",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hon",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "hon",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mig",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "jag",
+          "pos": "pron",
+          "short_gloss": "me / myself",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "och",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "och",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sa",
+          "start_utf16": 24,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "säga",
+          "pos": "verb",
+          "short_gloss": "say",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "att",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "att",
+          "pos": "conj_sub",
+          "short_gloss": "that",
+          "reading": "/atː/"
+        },
+        {
+          "kind": "word",
+          "raw": "hon",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "hon",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "inte",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "inte",
+          "pos": "part_neg",
+          "short_gloss": "not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kan",
+          "start_utf16": 40,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "kunna",
+          "pos": "aux",
+          "short_gloss": "can",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "komma",
+          "start_utf16": 44,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "komma",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "/²kɔma/"
+        },
+        {
+          "kind": "word",
+          "raw": "ikväll",
+          "start_utf16": 50,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ikväll",
+          "pos": "adv",
+          "short_gloss": "tonight",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "sv_en_ett_sin_genitive",
+      "input": "Hon tog sin röda cykel och ett nytt paraply till stadens centrum.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hon",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "hon",
+          "pos": "pron",
+          "short_gloss": "she",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tog",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ta",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sin",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "sin",
+          "pos": "det",
+          "short_gloss": "his/her/their own (en)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "röda",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "röd",
+          "pos": "adj",
+          "short_gloss": "red",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cykel",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "cykel",
+          "pos": "noun",
+          "short_gloss": "a bicycle",
+          "reading": "/ˈsʏkel/"
+        },
+        {
+          "kind": "word",
+          "raw": "och",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "och",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ett",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "det",
+          "short_gloss": "a / one (neutrum)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nytt",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ny",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "paraply",
+          "start_utf16": 36,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "paraply",
+          "pos": "noun",
+          "short_gloss": "an umbrella",
+          "reading": "/para¹plyː/"
+        },
+        {
+          "kind": "word",
+          "raw": "till",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "till",
+          "pos": "prep",
+          "short_gloss": "to / until",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "stadens",
+          "start_utf16": 49,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "stad",
+          "pos": "noun",
+          "short_gloss": "a city",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "centrum",
+          "start_utf16": 57,
+          "end_utf16": 64,
+          "resolved": true,
+          "lemma": "centrum",
+          "pos": "noun",
+          "short_gloss": "centre",
+          "reading": "/²sɛnːtrɵm/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 64,
+          "end_utf16": 65
+        }
+      ]
+    },
+    {
+      "name": "sv_supine_s_passive",
+      "input": "Jag har redan skrivit meddelandet; dörren öppnas snart och det finns kaffe.",
+      "register_status": "standard",
+      "phrases": [
+        "sv:phr:det_finns"
+      ],
+      "constructions": [
+        "har_supine"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Jag",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "jag",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "har",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "ha",
+          "pos": "aux",
+          "short_gloss": "have / has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "redan",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "redan",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "skrivit",
+          "start_utf16": 14,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "skriva",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "meddelandet",
+          "start_utf16": 22,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "meddelande",
+          "pos": "noun",
+          "short_gloss": "a message",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "dörren",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "dörr",
+          "pos": "noun",
+          "short_gloss": "a door",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "öppnas",
+          "start_utf16": 42,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "öppna",
+          "pos": "verb",
+          "short_gloss": "open",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "snart",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "snart",
+          "pos": "adv",
+          "short_gloss": "soon",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "och",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "och",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "det",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it (ett)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "finns",
+          "start_utf16": 63,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "finnas",
+          "pos": "verb",
+          "short_gloss": "exists / there is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kaffe",
+          "start_utf16": 69,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "kaffe",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": "/²kafːɛ/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 74,
+          "end_utf16": 75
+        }
+      ]
+    },
+    {
+      "name": "sv_spoken_particles",
+      "input": "Du vet ju att det går nog bra, du kommer väl ikväll?",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Du",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "du",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vet",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "veta",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ju",
+          "start_utf16": 7,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "ju",
+          "pos": "part",
+          "short_gloss": "as you know / after all",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "att",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "att",
+          "pos": "conj_sub",
+          "short_gloss": "that",
+          "reading": "/atː/"
+        },
+        {
+          "kind": "word",
+          "raw": "det",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it (ett)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "går",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "gå",
+          "pos": "verb",
+          "short_gloss": "go / goes / works",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nog",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "nog",
+          "pos": "part",
+          "short_gloss": "probably / enough",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bra",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "bra",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "/brɑː/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 29,
+          "end_utf16": 30
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "du",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kommer",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "komma",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "väl",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "väl",
+          "pos": "part",
+          "short_gloss": "surely / right? / well",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ikväll",
+          "start_utf16": 45,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "ikväll",
+          "pos": "adv",
+          "short_gloss": "tonight",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 51,
+          "end_utf16": 52
+        }
+      ]
+    },
+    {
+      "name": "sv_chat_slang_url",
+      "input": "Tjena! Det tar typ tio minuter liksom, och jag ba vad kul, dom ses på fika https://mambovipi.app @erik 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "sv:phr:vad_kul"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Tjena",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "tjena",
+          "pos": "intj",
+          "short_gloss": "hey",
+          "reading": "/ˈɕeːna/"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "Det",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it (ett)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tar",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ta",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "typ",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "typ",
+          "pos": "part",
+          "short_gloss": "like / roughly",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tio",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "tio",
+          "pos": "num",
+          "short_gloss": "ten",
+          "reading": "/ˈtiːˌʊ/"
+        },
+        {
+          "kind": "word",
+          "raw": "minuter",
+          "start_utf16": 23,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "minut",
+          "pos": "noun",
+          "short_gloss": "minute",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "liksom",
+          "start_utf16": 31,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "liksom",
+          "pos": "part",
+          "short_gloss": "kinda / like",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 37,
+          "end_utf16": 38
+        },
+        {
+          "kind": "word",
+          "raw": "och",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "och",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jag",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "jag",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ba",
+          "start_utf16": 47,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "bara",
+          "pos": "part",
+          "short_gloss": "was like / just (slang)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vad",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "vad",
+          "pos": "pron",
+          "short_gloss": "what",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kul",
+          "start_utf16": 54,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "kul",
+          "pos": "adj",
+          "short_gloss": "fun / nice (invariant!)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 57,
+          "end_utf16": 58
+        },
+        {
+          "kind": "word",
+          "raw": "dom",
+          "start_utf16": 59,
+          "end_utf16": 62,
+          "resolved": true,
+          "lemma": "de",
+          "pos": "pron",
+          "short_gloss": "they / them (spoken)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ses",
+          "start_utf16": 63,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "på",
+          "start_utf16": 67,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "på",
+          "pos": "prep",
+          "short_gloss": "on / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fika",
+          "start_utf16": 70,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "fika",
+          "pos": "noun",
+          "short_gloss": "having coffee",
+          "reading": "/²fiːka/"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 75,
+          "end_utf16": 96
+        },
+        {
+          "kind": "protected",
+          "raw": "@erik",
+          "start_utf16": 97,
+          "end_utf16": 102
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 103,
+          "end_utf16": 105
+        }
+      ]
+    },
+    {
+      "name": "sv_future_ska_kommer",
+      "input": "Vi ska resa till Göteborg på fredag och det kommer att bli fint väder.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Vi",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "vi",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ska",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "ska",
+          "pos": "aux",
+          "short_gloss": "shall / going to",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "resa",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "resa",
+          "pos": "verb",
+          "short_gloss": "travel",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "till",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "till",
+          "pos": "prep",
+          "short_gloss": "to / until",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Göteborg",
+          "start_utf16": 17,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "Göteborg",
+          "pos": "propn",
+          "short_gloss": "Gothenburg",
+          "reading": "/jœtɛˈbɔrj/"
+        },
+        {
+          "kind": "word",
+          "raw": "på",
+          "start_utf16": 26,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "på",
+          "pos": "prep",
+          "short_gloss": "on / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fredag",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "fredag",
+          "pos": "noun",
+          "short_gloss": "Friday",
+          "reading": "/ˈfreːdɑːɡ/"
+        },
+        {
+          "kind": "word",
+          "raw": "och",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "och",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "det",
+          "start_utf16": 40,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it (ett)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kommer",
+          "start_utf16": 44,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "komma",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "att",
+          "start_utf16": 51,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "att",
+          "pos": "part",
+          "short_gloss": "to (inf.)",
+          "reading": "/ɔ/"
+        },
+        {
+          "kind": "word",
+          "raw": "bli",
+          "start_utf16": 55,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "bli",
+          "pos": "verb",
+          "short_gloss": "become (inf.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fint",
+          "start_utf16": 59,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "fin",
+          "pos": "adj",
+          "short_gloss": "nice to look at or",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "väder",
+          "start_utf16": 64,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "väder",
+          "pos": "noun",
+          "short_gloss": "weather",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 69,
+          "end_utf16": 70
+        }
+      ]
+    }
+  ]
+}

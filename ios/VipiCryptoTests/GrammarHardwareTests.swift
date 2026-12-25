@@ -252,11 +252,11 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let store = GrammarPackStore(storageRoot: tempRoot)
         XCTAssertEqual(store.redirectPolicy, .disallow)
         let bundled = try XCTUnwrap(GrammarPackStore.loadBundledCatalog())
-        XCTAssertEqual(bundled.packCount, 16)
+        XCTAssertEqual(bundled.packCount, 26)
         let catalog = try await store.fetchCatalog(allowCellular: true)
         XCTAssertTrue(
-            [8, 10, 16].contains(catalog.packCount),
-            "Expected 8, 10, or 16 live CDN packs, got \(catalog.packCount)"
+            [8, 10, 16, 26].contains(catalog.packCount),
+            "Expected 8, 10, 16, or 26 live CDN packs, got \(catalog.packCount)"
         )
         XCTAssertTrue(
             Set(catalog.packs.map(\.language)).isSubset(of: Set(bundled.packs.map(\.language)))
@@ -474,9 +474,9 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertFalse(store.isInstalled("ja"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: installedJa.path))
 
-        // 4. Pre-upload subset remote catalog (14 packs without fr/pt) validates cleanly against 16-pack bundled pin,
+        // 4. Pre-upload subset remote catalog (24 packs without fr/pt) validates cleanly against 26-pack bundled pin,
         //    while tapping ensurePackInstalled("fr") before CDN upload fails cleanly with HTTP 404 & zero partial files.
-        XCTAssertEqual(pinnedPacks.count, 16)
+        XCTAssertEqual(pinnedPacks.count, 26)
         let subsetPacks = pinnedPacks.filter { $0.language != "fr" && $0.language != "pt" }
         XCTAssertEqual(subsetPacks.count, pinnedPacks.count - 2)
         let subsetRemoteCatalog = GrammarCatalog(
@@ -591,13 +591,45 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         let linkedConcepts = styled.runs.compactMap { $0.link.flatMap(GrammarConceptURL.parseConceptID) }
         XCTAssertEqual(linkedConcepts, ["ar:genitive"])
 
-        // 4. P2-4: Language detector cleanly skips unsupported "nl" while detecting supported packs (including Wave 2/3)
+        // 4. P2-4: Language detector cleanly skips unsupported "fi" while detecting supported packs (including Wave 2-4)
         XCTAssertNil(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Hyvää huomenta ystävä, mitä sinulle kuuluu tänään?",
+                targetLanguage: "fi",
+                knownLanguage: "fi"
+            )
+        )
+        XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "Goedemorgen vriend, hoe gaat het vandaag met jou?",
                 targetLanguage: "nl",
-                knownLanguage: "nl"
-            )
+                knownLanguage: "en"
+            )?.language,
+            .nl
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Привіт, друже! Ми п'ємо каву у кав'ярні.",
+                targetLanguage: "fi",
+                knownLanguage: "en"
+            )?.language,
+            .uk
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Ο φίλος της Μαρίας πηγαίνει στο γραφείο.",
+                targetLanguage: "fi",
+                knownLanguage: "en"
+            )?.language,
+            .el
+        )
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveTarget(
+                rawText: "Det store huset og den nye bilen står nær jenta.",
+                targetLanguage: "no",
+                knownLanguage: "en"
+            )?.language,
+            .nb
         )
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
@@ -610,7 +642,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "מה קורה? אני בדרך לתחנת הרכבת.",
-                targetLanguage: "nl",
+                targetLanguage: "fi",
                 knownLanguage: "en"
             )?.language,
             .he
@@ -618,7 +650,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "मैं अभी स्टेशन पहुँच रहा हूँ।",
-                targetLanguage: "nl",
+                targetLanguage: "fi",
                 knownLanguage: "en"
             )?.language,
             .hi
@@ -626,7 +658,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "میں ابھی اسٹیشن پہنچ رہا ہوں۔",
-                targetLanguage: "nl",
+                targetLanguage: "fi",
                 knownLanguage: "en"
             )?.language,
             .ur
@@ -634,7 +666,7 @@ private final class GrammarLoopbackServer: @unchecked Sendable {
         XCTAssertEqual(
             GrammarLanguageDetector.resolveTarget(
                 rawText: "دارم به ایستگاه قطار می‌روم.",
-                targetLanguage: "nl",
+                targetLanguage: "fi",
                 knownLanguage: "en"
             )?.language,
             .fa

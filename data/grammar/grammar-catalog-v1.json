@@ -1,9 +1,9 @@
 {
   "schema": "vipi-grammar-cdn-catalog-1",
-  "generated_at": "2026-12-25T09:37:00Z",
-  "pack_count": 16,
-  "total_gzip_bytes": 161574460,
-  "total_raw_bytes": 520642560,
+  "generated_at": "2026-12-25T16:30:00Z",
+  "pack_count": 26,
+  "total_gzip_bytes": 279081982,
+  "total_raw_bytes": 925732864,
   "packs": [
     {
       "language": "ar",
@@ -51,6 +51,96 @@
       ]
     },
     {
+      "language": "ca",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "catalan-grammar-v1.sqlite",
+      "path": "grammar-v1/ca/catalan-grammar-v1-31b776e6.sqlite.gz",
+      "bytes": 26537984,
+      "sha256": "ca3aec9ca59322e229ea4a00ecf5dab06d7527682b453267147dff4077a3b610",
+      "gzip_bytes": 8143564,
+      "gzip_sha256": "31b776e6ff2cf6285e76751a0e3fa68c10afb571b3d7c82cd02c579cf8bf3f93",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Catalan",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Catalan/"
+        },
+        {
+          "name": "UniMorph Catalan (unimorph/cat)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/cat"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ca_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "cs",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "czech-grammar-v1.sqlite",
+      "path": "grammar-v1/cs/czech-grammar-v1-e534968b.sqlite.gz",
+      "bytes": 42295296,
+      "sha256": "c79ce9bb6d39dcc6106992a1f4c864daf3ac670609bf9ed5e47c9cfcf9b8d76d",
+      "gzip_bytes": 12510600,
+      "gzip_sha256": "e534968b0735aa53d3f8e1894550c79bd682e9a3e3f8de3f9983ac3fd5569dfe",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Czech",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Czech/"
+        },
+        {
+          "name": "UniMorph Czech Wiktionary extract (unimorph/ces `ces`)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ces"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (cs_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "da",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "danish-grammar-v1.sqlite",
+      "path": "grammar-v1/da/danish-grammar-v1-bb74792a.sqlite.gz",
+      "bytes": 24272896,
+      "sha256": "8ab1016c768f973e9fb9d10f0cc8bca39a1a00274a0370dee54900c62401eb84",
+      "gzip_bytes": 7797791,
+      "gzip_sha256": "bb74792a805e0ff0aa5ada6457e8d3a65c472c9f0c13a209df72cb1be1352b7c",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Danish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Danish/"
+        },
+        {
+          "name": "UniMorph Danish (unimorph/dan)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/dan"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (da_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "de",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -75,6 +165,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (de_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "el",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "greek-grammar-v1.sqlite",
+      "path": "grammar-v1/el/greek-grammar-v1-236f16ec.sqlite.gz",
+      "bytes": 55382016,
+      "sha256": "62ecfba8f85062c4a1a23bb987d42138976ba8f803bae8949a807c1c32c36fde",
+      "gzip_bytes": 12551259,
+      "gzip_sha256": "236f16ecc5dd6f8bbda2762adb7e9e82828642347dfd576891b32519ca6aac32",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Greek",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Greek/"
+        },
+        {
+          "name": "UniMorph Modern Greek (unimorph/ell)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ell"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (el_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -366,6 +486,96 @@
       ]
     },
     {
+      "language": "nb",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "norwegian-grammar-v1.sqlite",
+      "path": "grammar-v1/nb/norwegian-grammar-v1-4a5f78bd.sqlite.gz",
+      "bytes": 22421504,
+      "sha256": "c3ec19a31cad53623aa60c3ef76356bc97684fb6ff0fc466a999e5af1a5ffec0",
+      "gzip_bytes": 7334534,
+      "gzip_sha256": "4a5f78bd5d1ac993af407289fd9b25793abf357460d3067960e9a668940f304f",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Norwegian Bokm\u00e5l",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Norwegian%20Bokm%C3%A5l/"
+        },
+        {
+          "name": "UniMorph Norwegian Bokm\u00e5l (unimorph/nob)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/nob"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (no_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "nl",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "dutch-grammar-v1.sqlite",
+      "path": "grammar-v1/nl/dutch-grammar-v1-b89170c5.sqlite.gz",
+      "bytes": 33124352,
+      "sha256": "22e70c8c006a995127c054d5aa8b717878434d50058f910f40e71bc4bfa6e120",
+      "gzip_bytes": 11647488,
+      "gzip_sha256": "b89170c56db6c3c156c306178cdd23346cb47cc37814bbe2724743c3f920473a",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Dutch",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Dutch/"
+        },
+        {
+          "name": "UniMorph Dutch (unimorph/nld)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/nld"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (nl_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "pl",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "polish-grammar-v1.sqlite",
+      "path": "grammar-v1/pl/polish-grammar-v1-cd00c213.sqlite.gz",
+      "bytes": 46583808,
+      "sha256": "eac69e8873070994529cd623140465f9d31438c02bbec752029a9ece71472f62",
+      "gzip_bytes": 15145930,
+      "gzip_sha256": "cd00c213463d679412e9766148319520cb25b9d91620b70c1b82dc01f7c9c0ba",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Polish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Polish/"
+        },
+        {
+          "name": "UniMorph Polish (unimorph/pol)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/pol"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (pl_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "pt",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -390,6 +600,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (pt_50k.txt + pt_br_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ro",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "romanian-grammar-v1.sqlite",
+      "path": "grammar-v1/ro/romanian-grammar-v1-d2474d10.sqlite.gz",
+      "bytes": 44224512,
+      "sha256": "541a1dde68d8fa3ce5fcc65d5da3e521cb8cca9c7dcb43193991cbeb332ededf",
+      "gzip_bytes": 13897136,
+      "gzip_sha256": "d2474d1078a91bccc24ababc200da802955a142d47f09e7f3be9ec5cb8d5cf51",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Romanian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Romanian/"
+        },
+        {
+          "name": "UniMorph Romanian (unimorph/ron)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ron"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ro_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }
@@ -426,6 +666,36 @@
       ]
     },
     {
+      "language": "sv",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "swedish-grammar-v1.sqlite",
+      "path": "grammar-v1/sv/swedish-grammar-v1-3eda62ea.sqlite.gz",
+      "bytes": 37437440,
+      "sha256": "d3f4ee45955b0b455552a354ca20e9b4c5cdefe37e794b91a23cfddb318edfcb",
+      "gzip_bytes": 12341760,
+      "gzip_sha256": "3eda62ea29322f40075516e7f590bacb36aad6d1290f15b6f525d54c562677a7",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Swedish",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Swedish/"
+        },
+        {
+          "name": "UniMorph Swedish (unimorph/swe)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/swe"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (sv_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
       "language": "tr",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -450,6 +720,36 @@
         },
         {
           "name": "HermitDave FrequencyWords 2018 (tr_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "uk",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "ukrainian-grammar-v1.sqlite",
+      "path": "grammar-v1/uk/ukrainian-grammar-v1-79e88cf3.sqlite.gz",
+      "bytes": 72810496,
+      "sha256": "449d9c99d51e79825ad341fe2e7d0307e85e75d3343b74ef8746689ebdde1d89",
+      "gzip_bytes": 16137460,
+      "gzip_sha256": "79e88cf3002c0f8c876fa99e3fb2b695a475c23deb1d611272008d75767c14ca",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Ukrainian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Ukrainian/"
+        },
+        {
+          "name": "UniMorph Ukrainian Wiktionary (unimorph/ukr)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ukr"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (uk_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
         }

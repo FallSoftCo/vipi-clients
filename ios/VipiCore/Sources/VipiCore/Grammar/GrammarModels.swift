@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Supported Languages & Catalog
 
 public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
-    case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh
+    case ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el, cs, ro, ca, da, nb
 
     public static let supportedCodes: Set<String> = Set(allCases.map(\.rawValue))
 
@@ -19,6 +19,7 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         switch rawBase {
         case "iw": base = "he"
         case "cmn": base = "zh"
+        case "no": base = "nb"
         default: base = rawBase
         }
         return GrammarLanguage(rawValue: base)
@@ -30,7 +31,7 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         switch self {
         case .ar:
             "Camel Morph MSA & EGY (CC BY 4.0) · Wiktionary (CC BY-SA 4.0) · FrequencyWords (MIT)"
-        case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi:
+        case .en, .es, .fr, .pt, .it, .ko, .de, .ru, .tr, .hi, .nl, .pl, .uk, .sv, .el, .cs, .ro, .ca, .da, .nb:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
         case .he:
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT) · Vipi Hebrew Reading Lexicon (CC BY 4.0 / CC BY-SA 4.0 / MIT)"
@@ -63,6 +64,16 @@ public enum GrammarLanguage: String, CaseIterable, Codable, Sendable {
         case .ja: "japanese-grammar-v1.sqlite"
         case .ko: "korean-grammar-v1.sqlite"
         case .zh: "chinese-grammar-v1.sqlite"
+        case .nl: "dutch-grammar-v1.sqlite"
+        case .pl: "polish-grammar-v1.sqlite"
+        case .uk: "ukrainian-grammar-v1.sqlite"
+        case .sv: "swedish-grammar-v1.sqlite"
+        case .el: "greek-grammar-v1.sqlite"
+        case .cs: "czech-grammar-v1.sqlite"
+        case .ro: "romanian-grammar-v1.sqlite"
+        case .ca: "catalan-grammar-v1.sqlite"
+        case .da: "danish-grammar-v1.sqlite"
+        case .nb: "norwegian-grammar-v1.sqlite"
         }
     }
 }

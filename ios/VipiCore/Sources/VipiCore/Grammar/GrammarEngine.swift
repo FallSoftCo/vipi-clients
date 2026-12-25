@@ -1,8 +1,9 @@
 import Foundation
 
-/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 16 flagship
-/// languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`). Each open SQLite handle
-/// is strictly isolated inside this actor with deterministic cleanup on close/deinit.
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 26 flagship
+/// languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el,
+/// cs, ro, ca, da, nb`). Each open SQLite handle is strictly isolated inside this actor with
+/// deterministic cleanup on close/deinit.
 public actor GrammarEngine {
     public static let shared = GrammarEngine()
 
@@ -189,23 +190,42 @@ public actor GrammarEngine {
         }
         let db = try GrammarSQLiteConnection(path: path)
         let store = GrammarV2PackStore(lang: lang.rawValue, db: db)
+        if let v2 = makeV2Analyzer(lang: lang, store: store) {
+            return .v2(store, v2, path: path)
+        }
         switch lang {
-        case .ar: fatalError("Unreachable")
-        case .en: return .v2(store, EnGrammarAnalyzer(store: store), path: path)
         case .es: return .es(store, EsGrammarAnalyzer(store: store), path: path)
         case .fr: return .fr(store, FrGrammarAnalyzer(store: store), path: path)
         case .pt: return .pt(store, PtGrammarAnalyzer(store: store), path: path)
-        case .it: return .v2(store, ItGrammarAnalyzer(store: store), path: path)
         case .ja: return .ja(store, JaGrammarAnalyzer(store: store), path: path)
         case .ko: return .ko(store, KoGrammarAnalyzer(store: store), path: path)
         case .zh: return .zh(store, ZhGrammarAnalyzer(store: store), path: path)
         case .de: return .de(store, DeGrammarAnalyzer(store: store), path: path)
         case .ru: return .ru(store, RuGrammarAnalyzer(store: store), path: path)
         case .tr: return .tr(store, TrGrammarAnalyzer(store: store), path: path)
-        case .he: return .v2(store, HeGrammarAnalyzer(store: store), path: path)
-        case .fa: return .v2(store, FaGrammarAnalyzer(store: store), path: path)
-        case .hi: return .v2(store, HiGrammarAnalyzer(store: store), path: path)
-        case .ur: return .v2(store, UrGrammarAnalyzer(store: store), path: path)
+        default: throw GrammarError.unsupportedLanguage(lang.rawValue)
+        }
+    }
+
+    private static func makeV2Analyzer(lang: GrammarLanguage, store: GrammarV2PackStore) -> (any V2GrammarAnalyzing)? {
+        switch lang {
+        case .en: EnGrammarAnalyzer(store: store)
+        case .it: ItGrammarAnalyzer(store: store)
+        case .he: HeGrammarAnalyzer(store: store)
+        case .fa: FaGrammarAnalyzer(store: store)
+        case .hi: HiGrammarAnalyzer(store: store)
+        case .ur: UrGrammarAnalyzer(store: store)
+        case .nl: NlGrammarAnalyzer(store: store)
+        case .pl: PlGrammarAnalyzer(store: store)
+        case .uk: UkGrammarAnalyzer(store: store)
+        case .sv: SvGrammarAnalyzer(store: store)
+        case .el: ElGrammarAnalyzer(store: store)
+        case .cs: CsGrammarAnalyzer(store: store)
+        case .ro: RoGrammarAnalyzer(store: store)
+        case .ca: CaGrammarAnalyzer(store: store)
+        case .da: DaGrammarAnalyzer(store: store)
+        case .nb: NbGrammarAnalyzer(store: store)
+        default: nil
         }
     }
 }

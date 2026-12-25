@@ -57,32 +57,46 @@ internal class GuardedGrammarPackEngine(private val delegate: GrammarPackEngine)
 }
 
 /**
- * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 16
- * flagship grammar languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`),
- * wrapped in [GuardedGrammarPackEngine].
+ * Factory opening the appropriate read-only SQLite [GrammarPackEngine] for each of Vipi's 26
+ * flagship grammar languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl,
+ * pl, uk, sv, el, cs, ro, ca, da, nb`), wrapped in [GuardedGrammarPackEngine].
  */
 internal object GrammarEngine {
+    private val FACTORIES: Map<String, (File) -> GrammarPackEngine> =
+        mapOf(
+            "ar" to ::ArabicGrammarEngine,
+            "en" to ::EnGrammarAnalyzer,
+            "es" to ::EsGrammarAnalyzer,
+            "fr" to ::FrGrammarAnalyzer,
+            "pt" to ::PtGrammarAnalyzer,
+            "it" to ::ItGrammarAnalyzer,
+            "ja" to ::JaGrammarAnalyzer,
+            "ko" to ::KoGrammarAnalyzer,
+            "zh" to ::ZhGrammarAnalyzer,
+            "de" to ::DeGrammarAnalyzer,
+            "ru" to ::RuGrammarAnalyzer,
+            "tr" to ::TrGrammarAnalyzer,
+            "he" to ::HeGrammarAnalyzer,
+            "fa" to ::FaGrammarAnalyzer,
+            "hi" to ::HiGrammarAnalyzer,
+            "ur" to ::UrGrammarAnalyzer,
+            "nl" to ::NlGrammarAnalyzer,
+            "pl" to ::PlGrammarAnalyzer,
+            "uk" to ::UkGrammarAnalyzer,
+            "sv" to ::SvGrammarAnalyzer,
+            "el" to ::ElGrammarAnalyzer,
+            "cs" to ::CsGrammarAnalyzer,
+            "ro" to ::RoGrammarAnalyzer,
+            "ca" to ::CaGrammarAnalyzer,
+            "da" to ::DaGrammarAnalyzer,
+            "nb" to ::NbGrammarAnalyzer,
+        )
+
     fun open(language: String, dbFile: File): GrammarPackEngine {
-        val raw =
-            when (val code = canonicalLanguageTag(language)) {
-                "ar" -> ArabicGrammarEngine(dbFile)
-                "en" -> EnGrammarAnalyzer(dbFile)
-                "es" -> EsGrammarAnalyzer(dbFile)
-                "fr" -> FrGrammarAnalyzer(dbFile)
-                "pt" -> PtGrammarAnalyzer(dbFile)
-                "it" -> ItGrammarAnalyzer(dbFile)
-                "ja" -> JaGrammarAnalyzer(dbFile)
-                "ko" -> KoGrammarAnalyzer(dbFile)
-                "zh" -> ZhGrammarAnalyzer(dbFile)
-                "de" -> DeGrammarAnalyzer(dbFile)
-                "ru" -> RuGrammarAnalyzer(dbFile)
-                "tr" -> TrGrammarAnalyzer(dbFile)
-                "he" -> HeGrammarAnalyzer(dbFile)
-                "fa" -> FaGrammarAnalyzer(dbFile)
-                "hi" -> HiGrammarAnalyzer(dbFile)
-                "ur" -> UrGrammarAnalyzer(dbFile)
-                else -> throw IllegalArgumentException("Unsupported grammar pack language: $code")
-            }
-        return GuardedGrammarPackEngine(raw)
+        val code = GrammarCatalog.canonicalGrammarLanguage(language)
+        val factory =
+            FACTORIES[code]
+                ?: throw IllegalArgumentException("Unsupported grammar pack language: $code")
+        return GuardedGrammarPackEngine(factory(dbFile))
     }
 }

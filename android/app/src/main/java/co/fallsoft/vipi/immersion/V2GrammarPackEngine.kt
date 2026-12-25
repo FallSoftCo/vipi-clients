@@ -62,10 +62,14 @@ internal abstract class V2GrammarPackEngine(
         GrammarBoundedCache<String, Map<String, String>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
 
     private val hasIsColloquialColumn: Boolean = detectColumn("lexicon", "is_colloquial")
+    private val hasWordFreqTable: Boolean = detectTable("word_freq")
+    private val inflFreqCache =
+        GrammarBoundedCache<String, List<GrammarInflRow>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
 
     override fun close() {
         try {
             paradigmCache.clear()
+            inflFreqCache.clear()
         } finally {
             support.close()
         }
@@ -169,6 +173,72 @@ internal abstract class V2GrammarPackEngine(
             arrayOf(norm),
             "$lang:$norm",
         )
+    }
+
+    protected fun queryLexWave4(
+        norm: String,
+        closedFreqCap: Int = 700,
+        useColloquialOrder: Boolean = false,
+    ): List<GrammarLexRow> {
+        val collOrder =
+            if (useColloquialOrder && hasIsColloquialColumn) "is_colloquial ASC, " else ""
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'The name of%' OR short_gloss LIKE 'letter %' THEN 2 ELSE 0 END,
+                 CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= $closedFreqCap THEN 0 ELSE 1 END,
+                 ${collOrder}freq_rank ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "$lang:$closedFreqCap:$useColloquialOrder:$norm",
+        )
+    }
+
+    protected fun queryInflByFreq(norm: String, limit: Int = 18): List<GrammarInflRow> {
+        if (!hasWordFreqTable) return queryInfl(norm, limit = limit)
+        val effLimit = if (limit >= 18) 18 else 16
+        return inflFreqCache.getOrPut("$effLimit:$norm") {
+            val out = mutableListOf<GrammarInflRow>()
+            support.backend
+                .rawQuery(
+                    """SELECT i.surf, i.lemma, i.pos, i.features
+                       FROM inflections i
+                       LEFT JOIN word_freq w ON w.word_norm = lower(i.lemma)
+                       WHERE i.surf_norm = ?
+                       ORDER BY COALESCE(w.rank, 999999) ASC
+                       LIMIT $effLimit""",
+                    arrayOf(norm),
+                )
+                .use { c ->
+                    while (c.moveToNext()) {
+                        out +=
+                            GrammarInflRow(
+                                c.getString(0),
+                                c.getString(1),
+                                c.getString(2),
+                                c.getString(3),
+                            )
+                    }
+                }
+            out
+        }
+    }
+
+    protected fun loadOrderedSepPrefixes(): List<String> {
+        val out = mutableListOf<String>()
+        support.backend
+            .rawQuery(
+                "SELECT surface FROM morph_rules WHERE kind='sep_prefix' ORDER BY priority ASC",
+                null,
+            )
+            .use { c ->
+                while (c.moveToNext()) {
+                    val v = c.getString(0)
+                    if (v.isNotEmpty()) out += v
+                }
+            }
+        return out
     }
 
     protected fun queryInfl(norm: String, limit: Int = 16): List<GrammarInflRow> =
@@ -379,6 +449,19 @@ internal abstract class V2GrammarPackEngine(
             tokens = tokens,
         )
 
+    private fun detectTable(table: String): Boolean {
+        return try {
+            support.backend
+                .rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                    arrayOf(table),
+                )
+                .use { c -> c.moveToNext() }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun detectColumn(table: String, column: String): Boolean {
         val cols = HashSet<String>()
         try {
@@ -399,6 +482,8 @@ internal abstract class V2GrammarPackEngine(
 
         private val WS_SPLIT_RE = Regex("""\s+""")
         private val SC_FIELD_RE = Regex(""""sc"\s*:\s*(\d+)""")
+        private val ASP_FIELD_RE = Regex(""""asp"\s*:\s*"([^"]*)"""")
+        private val GEN_FIELD_RE = Regex(""""gen"\s*:\s*"([^"]*)"""")
 
         fun splitSenses(raw: String, limit: Int = 3): List<String> =
             raw.split(" | ").filter(String::isNotEmpty).take(limit)
@@ -406,6 +491,22 @@ internal abstract class V2GrammarPackEngine(
         fun extractSenseCount(extraJson: String): Int {
             if (!extraJson.startsWith("{")) return 1
             return SC_FIELD_RE.find(extraJson)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+        }
+
+        fun extractJsonField(extraJson: String, key: String): String {
+            if (!extraJson.startsWith("{")) return ""
+            val re =
+                when (key) {
+                    "asp" -> ASP_FIELD_RE
+                    "gen" -> GEN_FIELD_RE
+                    else -> Regex(""""${Regex.escape(key)}"\s*:\s*"([^"]*)"""")
+                }
+            return re.find(extraJson)?.groupValues?.get(1).orEmpty()
+        }
+
+        fun capitalizeFirst(text: String): String {
+            if (text.isEmpty()) return ""
+            return text.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) }
         }
 
         fun stripNonSpacingMarks(text: String): String {

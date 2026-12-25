@@ -125,8 +125,9 @@ internal fun GrammarOverlayHost(
     val supportedLangs = remember(context) { GrammarPackStore.supportedLanguages(context) }
     var activeLang by
         remember(target.messageId, target.text.hashCode(), target.language) {
+            val resolvedTarget = GrammarCatalog.canonicalGrammarLanguage(target.language)
             mutableStateOf(
-                if (target.language in supportedLangs) target.language
+                if (resolvedTarget in supportedLangs) resolvedTarget
                 else supportedLangs.firstOrNull() ?: "es"
             )
         }
@@ -138,7 +139,7 @@ internal fun GrammarOverlayHost(
     var downloadError by remember(activeLang) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val canonicalConvTarget = conversationTarget?.let(::canonicalLanguageTag)
+    val canonicalConvTarget = conversationTarget?.let(GrammarCatalog::canonicalGrammarLanguage)
     val useConversationSpeech = conversationSpeech != null && canonicalConvTarget == activeLang
     val altSpeech =
         remember(context, activeLang, useConversationSpeech, onSpeakOverride) {

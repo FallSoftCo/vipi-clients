@@ -1,0 +1,959 @@
+{
+  "schema": "vipi-greek-grammar-vectors-v1",
+  "language": "el",
+  "vectors": [
+    {
+      "name": "el_articles_cases_se_contr",
+      "input": "Ο φίλος της Μαρίας πηγαίνει στο γραφείο και μετά στην αγορά.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ο",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "ο",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": "O"
+        },
+        {
+          "kind": "word",
+          "raw": "φίλος",
+          "start_utf16": 2,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "φίλος",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "fílos"
+        },
+        {
+          "kind": "word",
+          "raw": "της",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ο",
+          "pos": "det",
+          "short_gloss": "of the",
+          "reading": "tis"
+        },
+        {
+          "kind": "word",
+          "raw": "Μαρίας",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "Μαρία",
+          "pos": "propn",
+          "short_gloss": "Mary",
+          "reading": "Marías"
+        },
+        {
+          "kind": "word",
+          "raw": "πηγαίνει",
+          "start_utf16": 19,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "πάω",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "pigaínei"
+        },
+        {
+          "kind": "word",
+          "raw": "στο",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "σε + το",
+          "pos": "contraction",
+          "short_gloss": "in/at/to the",
+          "reading": "sto"
+        },
+        {
+          "kind": "word",
+          "raw": "γραφείο",
+          "start_utf16": 32,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "γραφείο",
+          "pos": "noun",
+          "short_gloss": "office / desk",
+          "reading": "grafeío"
+        },
+        {
+          "kind": "word",
+          "raw": "και",
+          "start_utf16": 40,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "και",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": "kai"
+        },
+        {
+          "kind": "word",
+          "raw": "μετά",
+          "start_utf16": 44,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "μετά",
+          "pos": "adv",
+          "short_gloss": "after / afterward",
+          "reading": "metá"
+        },
+        {
+          "kind": "word",
+          "raw": "στην",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "σε + την",
+          "pos": "contraction",
+          "short_gloss": "in/at/to the",
+          "reading": "stin"
+        },
+        {
+          "kind": "word",
+          "raw": "αγορά",
+          "start_utf16": 54,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "αγορά",
+          "pos": "noun",
+          "short_gloss": "agora",
+          "reading": "agorá"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "el_na_subj_aspect_stems",
+      "input": "Θέλω να γράφω κάθε μέρα, αλλά σήμερα πρέπει να γράψω ένα μήνυμα.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "na_subjunctive"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Θέλω",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "θέλω",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": "thélo"
+        },
+        {
+          "kind": "word",
+          "raw": "να",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "να",
+          "pos": "part",
+          "short_gloss": "to (subjunctive)",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "γράφω",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "γράφω",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": "gráfo"
+        },
+        {
+          "kind": "word",
+          "raw": "κάθε",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "κάθε",
+          "pos": "det",
+          "short_gloss": "every / each",
+          "reading": "káthe"
+        },
+        {
+          "kind": "word",
+          "raw": "μέρα",
+          "start_utf16": 19,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "μέρα",
+          "pos": "noun",
+          "short_gloss": "μέρα",
+          "reading": "méra"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "αλλά",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "αλλά",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "allá"
+        },
+        {
+          "kind": "word",
+          "raw": "σήμερα",
+          "start_utf16": 30,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "σήμερα",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "símera"
+        },
+        {
+          "kind": "word",
+          "raw": "πρέπει",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "πρέπει",
+          "pos": "aux",
+          "short_gloss": "must / have to",
+          "reading": "prépei"
+        },
+        {
+          "kind": "word",
+          "raw": "να",
+          "start_utf16": 44,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "να",
+          "pos": "part",
+          "short_gloss": "to (subjunctive)",
+          "reading": "na"
+        },
+        {
+          "kind": "word",
+          "raw": "γράψω",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "γράφω",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": "grápso"
+        },
+        {
+          "kind": "word",
+          "raw": "ένα",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "ένας",
+          "pos": "det",
+          "short_gloss": "a / one (n.)",
+          "reading": "éna"
+        },
+        {
+          "kind": "word",
+          "raw": "μήνυμα",
+          "start_utf16": 57,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "μήνυμα",
+          "pos": "noun",
+          "short_gloss": "message",
+          "reading": "mínyma"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "el_tha_future_neg_split",
+      "input": "Αύριο θα έρθω νωρίς, δεν ξέρω ακόμα, αλλά μην ανησυχείς.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tha_future"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Αύριο",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "αύριο",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "Ávrio"
+        },
+        {
+          "kind": "word",
+          "raw": "θα",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "θα",
+          "pos": "part_fut",
+          "short_gloss": "will / would",
+          "reading": "tha"
+        },
+        {
+          "kind": "word",
+          "raw": "έρθω",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "έρχομαι",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "értho"
+        },
+        {
+          "kind": "word",
+          "raw": "νωρίς",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "νωρίς",
+          "pos": "adv",
+          "short_gloss": "early",
+          "reading": "norís"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 19,
+          "end_utf16": 20
+        },
+        {
+          "kind": "word",
+          "raw": "δεν",
+          "start_utf16": 21,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "δεν",
+          "pos": "part",
+          "short_gloss": "not (indicative)",
+          "reading": "den"
+        },
+        {
+          "kind": "word",
+          "raw": "ξέρω",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ξέρω",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": "xéro"
+        },
+        {
+          "kind": "word",
+          "raw": "ακόμα",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "ακόμα",
+          "pos": "adv",
+          "short_gloss": "still / yet",
+          "reading": "akóma"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "αλλά",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "αλλά",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "allá"
+        },
+        {
+          "kind": "word",
+          "raw": "μην",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "μην",
+          "pos": "part",
+          "short_gloss": "not / don’t (subj.)",
+          "reading": "min"
+        },
+        {
+          "kind": "word",
+          "raw": "ανησυχείς",
+          "start_utf16": 46,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "ανησυχώ",
+          "pos": "verb",
+          "short_gloss": "worry",
+          "reading": "anisycheís"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 55,
+          "end_utf16": 56
+        }
+      ]
+    },
+    {
+      "name": "el_weak_clitics_poss_obj",
+      "input": "Η αδελφή μου μου έστειλε το βιβλίο και θα σε δω αύριο.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tha_future",
+        "postnominal_possessive"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Η",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "ο",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": "I"
+        },
+        {
+          "kind": "word",
+          "raw": "αδελφή",
+          "start_utf16": 2,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "αδελφή",
+          "pos": "noun",
+          "short_gloss": "sister",
+          "reading": "adelfí"
+        },
+        {
+          "kind": "word",
+          "raw": "μου",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "εγώ",
+          "pos": "pron",
+          "short_gloss": "my",
+          "reading": "mou"
+        },
+        {
+          "kind": "word",
+          "raw": "μου",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "εγώ",
+          "pos": "pron",
+          "short_gloss": "to me",
+          "reading": "mou"
+        },
+        {
+          "kind": "word",
+          "raw": "έστειλε",
+          "start_utf16": 17,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "στέλνω",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": "ésteile"
+        },
+        {
+          "kind": "word",
+          "raw": "το",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ο",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": "to"
+        },
+        {
+          "kind": "word",
+          "raw": "βιβλίο",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "βιβλίο",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "vivlío"
+        },
+        {
+          "kind": "word",
+          "raw": "και",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "και",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": "kai"
+        },
+        {
+          "kind": "word",
+          "raw": "θα",
+          "start_utf16": 39,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "θα",
+          "pos": "part_fut",
+          "short_gloss": "will / would",
+          "reading": "tha"
+        },
+        {
+          "kind": "word",
+          "raw": "σε",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "εσύ",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": "se"
+        },
+        {
+          "kind": "word",
+          "raw": "δω",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "βλέπω",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "do"
+        },
+        {
+          "kind": "word",
+          "raw": "αύριο",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "αύριο",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "ávrio"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "el_vocative_greek_qmark",
+      "input": "Γεια σου φίλε, πού είσαι και τι κάνεις σήμερα;",
+      "register_status": "standard",
+      "phrases": [
+        "el:phr:ti_kaneis",
+        "el:phr:geia_sou"
+      ],
+      "constructions": [
+        "greek_question_mark"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Γεια",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "γεια",
+          "pos": "intj",
+          "short_gloss": "hi",
+          "reading": "geia"
+        },
+        {
+          "kind": "word",
+          "raw": "σου",
+          "start_utf16": 5,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "εσύ",
+          "pos": "pron",
+          "short_gloss": "your",
+          "reading": "sou"
+        },
+        {
+          "kind": "word",
+          "raw": "φίλε",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "φίλος",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "fíle"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 13,
+          "end_utf16": 14
+        },
+        {
+          "kind": "word",
+          "raw": "πού",
+          "start_utf16": 15,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "πού",
+          "pos": "adv",
+          "short_gloss": "where?",
+          "reading": "poú"
+        },
+        {
+          "kind": "word",
+          "raw": "είσαι",
+          "start_utf16": 19,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "είμαι",
+          "pos": "aux",
+          "short_gloss": "you are",
+          "reading": "eísai"
+        },
+        {
+          "kind": "word",
+          "raw": "και",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "και",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": "kai"
+        },
+        {
+          "kind": "word",
+          "raw": "τι",
+          "start_utf16": 29,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "τι",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "ti"
+        },
+        {
+          "kind": "word",
+          "raw": "κάνεις",
+          "start_utf16": 32,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "κάνω",
+          "pos": "verb",
+          "short_gloss": "do / make",
+          "reading": "káneis"
+        },
+        {
+          "kind": "word",
+          "raw": "σήμερα",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "σήμερα",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "símera"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 45,
+          "end_utf16": 46
+        }
+      ]
+    },
+    {
+      "name": "el_colloquial_chat_url",
+      "input": "Έλα ρε, εντάξει τέλεια! Δηλαδή καλά, τίποτα, πάμε τώρα https://mambovipi.app @nikos 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Έλα",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "έρχομαι",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "Éla"
+        },
+        {
+          "kind": "word",
+          "raw": "ρε",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "ρε",
+          "pos": "part",
+          "short_gloss": "hey / dude (colloq.)",
+          "reading": "re"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 6,
+          "end_utf16": 7
+        },
+        {
+          "kind": "word",
+          "raw": "εντάξει",
+          "start_utf16": 8,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "εντάξει",
+          "pos": "adv",
+          "short_gloss": "OK",
+          "reading": "entáxei"
+        },
+        {
+          "kind": "word",
+          "raw": "τέλεια",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "τέλεια",
+          "pos": "adv",
+          "short_gloss": "perfectly",
+          "reading": "téleia"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "Δηλαδή",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "δηλαδή",
+          "pos": "conj",
+          "short_gloss": "specifically",
+          "reading": "diladí"
+        },
+        {
+          "kind": "word",
+          "raw": "καλά",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "καλά",
+          "pos": "adv",
+          "short_gloss": "well",
+          "reading": "kalá"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 35,
+          "end_utf16": 36
+        },
+        {
+          "kind": "word",
+          "raw": "τίποτα",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "τίποτα",
+          "pos": "pron",
+          "short_gloss": "nothing / you’re welcome",
+          "reading": "típota"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "πάμε",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "πάω",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": "páme"
+        },
+        {
+          "kind": "word",
+          "raw": "τώρα",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "τώρα",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "tóra"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 55,
+          "end_utf16": 76
+        },
+        {
+          "kind": "protected",
+          "raw": "@nikos",
+          "start_utf16": 77,
+          "end_utf16": 83
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 84,
+          "end_utf16": 86
+        }
+      ]
+    },
+    {
+      "name": "el_mediopassive_perfect",
+      "input": "Έρχομαι αμέσως, έχω ήδη διαβάσει ό,τι έγραψες.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Έρχομαι",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "έρχομαι",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": "érchomai"
+        },
+        {
+          "kind": "word",
+          "raw": "αμέσως",
+          "start_utf16": 8,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "αμέσως",
+          "pos": "adv",
+          "short_gloss": "immediately",
+          "reading": "amésos"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "έχω",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "έχω",
+          "pos": "verb",
+          "short_gloss": "I have",
+          "reading": "écho"
+        },
+        {
+          "kind": "word",
+          "raw": "ήδη",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "ήδη",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": "ídi"
+        },
+        {
+          "kind": "word",
+          "raw": "διαβάσει",
+          "start_utf16": 24,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "διαβάζω",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "diavásei"
+        },
+        {
+          "kind": "word",
+          "raw": "ό,τι",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "ό,τι",
+          "pos": "pron",
+          "short_gloss": "whatever / anything",
+          "reading": "ó,ti"
+        },
+        {
+          "kind": "word",
+          "raw": "έγραψες",
+          "start_utf16": 38,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "γράφω",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": "égrapses"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 45,
+          "end_utf16": 46
+        }
+      ]
+    }
+  ]
+}
