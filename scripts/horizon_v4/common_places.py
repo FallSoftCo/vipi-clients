@@ -578,23 +578,94 @@ def _corner_bodega() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _ceramic_vessel(b: BuildingCanvas, cx: float, by: float, w: float, h: float, col: str, is_lit: bool = False) -> None:
+    """Sculpted glazed vase/amphora silhouette (body + tapered neck + flared rim)."""
+    b.ellipse(cx, by - h * 0.40, w * 0.50, h * 0.42, col, is_lit=is_lit)
+    b.rect(cx - w * 0.22, by - h, w * 0.44, h * 0.42, col, rx=0.5, is_lit=is_lit)
+    b.rect(cx - w * 0.32, by - h - 1.2, w * 0.64, 1.8, lit(col, 0.20) if not is_lit else col, rx=0.6, is_lit=is_lit)
+
+
+def _pottery_window_interior(b: BuildingCanvas, x: float, y: float, w: float, h: float, is_lit: bool) -> None:
+    b.pendant_lamp(x + w * 0.26, y + 2.5, 5.2, "#382620", is_lit=is_lit)
+    b.pendant_lamp(x + w * 0.74, y + 2.5, 5.2, "#382620", is_lit=is_lit)
+    sy1, sy2 = y + h * 0.62, y + h * 0.90
+    b.rect(x + 2.0, sy1, w - 4.0, 2.0, "#5C3A28", is_lit=is_lit)
+    b.rect(x + 2.0, sy2, w - 4.0, 2.2, "#4C2E20", is_lit=is_lit)
+    # Upper shelf vessels cleanly flanking center vertical mullion
+    c_set = ("#C45E48", "#568A82", "#D8A44C") if not is_lit else ("#7A3A2C", "#365652", "#8E682C")
+    _ceramic_vessel(b, x + w * 0.19, sy1, 6.8, 8.6, c_set[0], is_lit=is_lit)
+    _ceramic_vessel(b, x + w * 0.37, sy1, 6.0, 10.6, c_set[1], is_lit=is_lit)
+    _ceramic_vessel(b, x + w * 0.67, sy1, 7.2, 8.4, c_set[2], is_lit=is_lit)
+    _ceramic_vessel(b, x + w * 0.84, sy1, 6.6, 6.8, c_set[0], is_lit=is_lit)
+    # Lower shelf bowls & tall pitcher
+    _ceramic_vessel(b, x + w * 0.28, sy2, 8.4, 8.0, c_set[1], is_lit=is_lit)
+    _ceramic_vessel(b, x + w * 0.72, sy2, 9.2, 6.2, c_set[0], is_lit=is_lit)
+
+
 def _artisan_pottery_studio() -> dict[str, Any]:
     b = BuildingCanvas("artisan_pottery_studio", "Pottery Studio", "common", ["rural", "suburban"], "global", "office")
-    b.rect(128, 38, 14, 34, shade("#B86852"), rx=1.5)
-    b.steam(135, 36, 0.85)
-    b.poly([(36, 76), (86, 48), (134, 76)], lit("#C47258"))
-    b.poly([(86, 48), (154, 48), (168, 76), (134, 76)], shade("#965042"))
-    b.two_plane_wall(40, 76, 92, 34, GROUND_Y - 76, "#EFE0CC", texture="plaster", seed=14)
-    b.eaves_shadow(40, 76, 126, 8)
-    b.cutout_window(48, 102, 50, 36, arched=True, flowerbox=False)
-    # Ceramic vessels lined along sunlit windowsill
-    for vx, vc, vh in ((58, "#C6644E", 10), (72, "#5E8C84", 13), (86, "#D9A652", 9)):
-        b.ellipse(vx, 138 - vh * 0.45, 4.4, vh * 0.52, vc)
-        b.rect(vx - 2.2, 138 - vh, 4.4, 3.2, lit(vc))
-    b.arch(106, 124, 20, 48, "#7D503E")
-    b.cutout_window(138, 114, 18, 24, arched=True)
-    b.foliage(32, 158, 14, 13, "#4A6648", "#6F9464", "#A4C488")
-    b.brass_sconce(102, 122, 3.6)
+    # Tall brick kiln chimney with clay flue pot & curling smoke
+    b.roof_chimney(132, 30, 13.0, 32.0, "#B05E46", with_steam=True)
+    # Warm terracotta-tiled pitched gable roof with ridge beam & shaded right slope
+    b.poly([(86, 44), (156, 44), (172, 76), (132, 76)], grad=lin_grad(86, 44, 172, 76, "#9A5240", "#68362C"))
+    b.tile_roof_courses(86, 156, 44, 132, 172, 76, "#7A3E32", rows=3)
+    b.poly([(28, 76), (86, 42), (138, 76), (128, 76), (86, 50), (38, 76)], "#B85E46")
+    b.poly([(36, 76), (86, 48), (130, 76)], "#EAD8BF")
+    # Sun-baked stucco walls with shaded return wall & stone foundation plinth (drawn before eaves & plaque!)
+    b.two_plane_wall(36, 76, 94, 38, GROUND_Y - 76, "#F0DEC6", texture="plaster", seed=14)
+    b.eaves_shadow(36, 76, 132, 7)
+    # Timber tie-beam & exposed rafter tails anchoring gable cleanly to stucco wall
+    b.rect(34, 75.0, 96, 3.0, "#6E4632", rx=0.5)
+    for rx in range(40, 128, 12):
+        b.rect(rx, 77.6, 3.2, 3.6, "#543424", rx=0.4)
+    # Hand-painted terracotta & cream studio fascia plaque above arched window
+    b.rect(48, 84, 70, 9.8, "#5A3628", rx=1.4)
+    b.rect(50, 85.4, 66, 7.0, "#8C4A38", rx=0.8)
+    for gx, gw in ((56, 12), (71, 8), (82, 14), (99, 10)):
+        b.rect(gx, 87.9, gw, 2.0, "#F6E2BE", rx=0.5, a=0.88)
+        b.rect(gx, 87.9, gw, 2.0, "#FFF2C0", rx=0.5, a=0.90, is_lit=True)
+    # Circular attic oculus window in front gable glowing softly at night
+    b.ellipse(84, 64, 8.8, 8.8, "#6E4632")
+    b.ellipse(84, 64, 6.8, 6.8, "#4A5E70")
+    b.ellipse(84, 64, 6.8, 6.8, grad=rad_grad(84, 64, 7.0, "#FFF4C0", "#E89C42", 0.94, 0.72), is_lit=True)
+    for is_l in (False, True):
+        b.rect(83.3, 57.2, 1.4, 13.6, "#3C261E", is_lit=is_l)
+        b.rect(77.2, 63.3, 13.6, 1.4, "#3C261E", is_lit=is_l)
+    # Wrought-iron hanging amphora sign on LEFT wall
+    b.rect(18.5, 92, 17.5, 1.8, "#362824")
+    b.beam(29.0, 93.0, 35.8, 99.5, 1.3, "#362824")
+    b.ellipse(23.0, 102.0, 6.2, 6.8, "#4A2E26")
+    b.ellipse(23.0, 102.0, 4.8, 5.4, "#F2DFC2")
+    _ceramic_vessel(b, 23.0, 105.6, 5.2, 6.8, "#C25E46", is_lit=False)
+    # Wide arched workshop window lined with sculpted ceramics & Edison pendants
+    b.cutout_window(44, 100, 50, 42, arched=True, day_tint="#445668",
+                    lintel_col="#8C543E", sill_col="#DFCEB6", frame_col="#3B2820",
+                    interior=_pottery_window_interior)
+    # Wooden outdoor drying bench with curing terracotta & celadon pots
+    b.rect(44, 155, 48, 3.2, "#7C5236", rx=0.6)
+    b.rect(47, 158.2, 3.0, 13.8, "#5A3826")
+    b.rect(86, 158.2, 3.0, 13.8, "#5A3826")
+    _ceramic_vessel(b, 54, 155, 7.6, 7.8, "#C46246")
+    _ceramic_vessel(b, 68, 155, 6.4, 9.6, "#5C8E84")
+    _ceramic_vessel(b, 82, 155, 8.2, 6.2, "#D8A450")
+    # Recessed walnut arched studio door with glowing fanlight
+    b.panel_door(101, 120, 22, 52, "#744734", arched=True, transom=True, step_col="#DFCEB6")
+    b.brass_sconce(97.5, 118, 3.2)
+    # Shaded right facade: upper kiln-loft shuttered window + arched lower ceramic window
+    b.cutout_window(140, 82, 16, 18, day_tint="#3A4E62", lintel_col="#6E4434",
+                    sill_col="#BFAEA0", frame_col="#302220", shutters="#5C7E76",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 1.5, 3.8, "#2C201C", il))
+    b.cutout_window(138, 112, 20, 28, arched=True, day_tint="#3C4E62", lintel_col="#7A4C3C",
+                    sill_col="#BFAEA0", frame_col="#302220",
+                    interior=lambda c, x, y, w, h, il: (
+                        c.pendant_lamp(x + w * 0.30, y + 3.0, 4.4, "#2C201C", il),
+                        c.rect(x + 2, y + h - 4, w - 4, 2.0, "#503224", is_lit=il),
+                        _ceramic_vessel(c, x + w * 0.62, y + h - 4, 6.6, 7.8, "#3B645E" if il else "#5C8E84", is_lit=il),
+                    ))
+    # Left Mediterranean olive bush & right cobalt glazed ceramic planter
+    b.foliage(26, 158, 14, 14, "#3A5A42", "#628E5C", "#9EC080", blossom="#F4D898", seed=63)
+    b.potted_plant(168, GROUND_Y, pot_w=12.5, pot_h=12.0, pot_col="#3C648E",
+                   deep_col="#385842", mid_col="#608E5C", lit_col="#9EC282", blossom="#EE9692", seed=67)
     return b.to_dict()
 
 
