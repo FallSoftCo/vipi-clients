@@ -96,9 +96,8 @@ fun HorizonWrappedParcelBadge(
 
     Surface(
         shape = RoundedCornerShape(if (compact) 18.dp else 22.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.outgoingOutline),
-        shadowElevation = if (compact) 1.dp else 3.dp,
+        color = palette.surface.copy(alpha = 0.96f),
+        shadowElevation = if (compact) 3.dp else 8.dp,
         modifier =
             modifier
                 .semantics(mergeDescendants = true) {
@@ -210,8 +209,8 @@ fun HorizonParcelUnwrapSlot(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = palette.subdued,
-                border = BorderStroke(1.dp, palette.separator),
+                color = palette.subdued.copy(alpha = 0.85f),
+                shadowElevation = 2.dp,
                 modifier =
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clickable {
                         actions.onAcknowledgeArchiveNote()
@@ -258,10 +257,9 @@ private fun HorizonParcelPlaygroundCard(
     val isTried = currentCard.cardId in session.triedCardIds
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         color = palette.surface,
-        border = BorderStroke(1.dp, palette.outgoingOutline),
-        shadowElevation = 4.dp,
+        shadowElevation = 10.dp,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -409,9 +407,8 @@ private fun HorizonParcelInteractiveMiniSandbox(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(palette.subdued)
-                .border(1.dp, palette.separator, RoundedCornerShape(18.dp))
-                .padding(14.dp)
+                .background(palette.subdued.copy(alpha = 0.72f))
+                .padding(16.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

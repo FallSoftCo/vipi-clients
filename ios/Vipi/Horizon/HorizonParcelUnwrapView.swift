@@ -88,13 +88,10 @@ public struct HorizonWrappedParcelBadge: View {
                 .padding(.horizontal, compact ? 12 : 14)
                 .padding(.vertical, compact ? 7 : 10)
                 .background(
-                    VipiDesign.surface,
+                    VipiDesign.surface.opacity(0.96),
                     in: RoundedRectangle(cornerRadius: compact ? 18 : 22, style: .continuous)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: compact ? 18 : 22, style: .continuous)
-                        .strokeBorder(VipiPalette.color(.outgoingEdge), lineWidth: 1)
-                )
+                .shadow(color: VipiDesign.ink.opacity(0.14), radius: compact ? 3 : 8, y: 3)
             }
             .buttonStyle(VipiPressStyle())
             .accessibilityElement(children: .combine)
@@ -188,12 +185,9 @@ public struct HorizonParcelUnwrapView: View {
             .padding(18)
             .background(
                 VipiDesign.surface,
-                in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 26, style: .continuous)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(VipiPalette.color(.outgoingEdge), lineWidth: 1)
-            )
+            .shadow(color: VipiDesign.ink.opacity(0.12), radius: 14, y: 6)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }
@@ -327,12 +321,8 @@ public struct HorizonParcelUnwrapView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            VipiDesign.subdued,
+            VipiDesign.subdued.opacity(0.72),
             in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(VipiDesign.separator, lineWidth: 1)
         )
     }
 

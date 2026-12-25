@@ -38,15 +38,15 @@ import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -97,51 +99,57 @@ fun MeSpaceScreen(
         }
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
-
-    Column(
-        modifier =
-            modifier.fillMaxSize().background(colors.canvas).navigationBarsPadding().imePadding()
-    ) {
-        MeSpaceHeaderBar(
-            store = store,
-            colors = colors,
-            onStepMirror = {
-                VipiHaptics.selectionTick(view)
-                callbacks.onStepLeadingMirror()
-            },
-            onStepAloneTime = {
-                VipiHaptics.selectionTick(view)
-                callbacks.onStepTrailingAloneTime()
-            },
+    val density = LocalDensity.current
+    val grainBrush =
+        co.fallsoft.vipi.horizon.rememberHorizonPaperGrain(
+            densityScale = density.density,
+            ink = colors.ink,
+            darkTheme = colors.isDark,
         )
 
-        AnimatedVisibility(
-            visible = store.undoDepth > 0,
-            enter = VipiMotion.bannerEnter(motionEnabled),
-            exit = VipiMotion.bannerExit(motionEnabled),
-        ) {
-            MeSpaceUndoBar(
-                undoDepth = store.undoDepth,
+    Box(modifier = modifier.fillMaxSize().background(colors.canvas).background(grainBrush)) {
+        Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+            MeSpaceHeaderBar(
+                store = store,
                 colors = colors,
-                onUndo = {
+                onStepMirror = {
                     VipiHaptics.selectionTick(view)
-                    store.undoLast()
+                    callbacks.onStepLeadingMirror()
+                },
+                onStepAloneTime = {
+                    VipiHaptics.selectionTick(view)
+                    callbacks.onStepTrailingAloneTime()
                 },
             )
+
+            AnimatedVisibility(
+                visible = store.undoDepth > 0,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
+                MeSpaceUndoBar(
+                    undoDepth = store.undoDepth,
+                    colors = colors,
+                    onUndo = {
+                        VipiHaptics.selectionTick(view)
+                        store.undoLast()
+                    },
+                )
+            }
+
+            MeSpaceTimeline(
+                store = store,
+                colors = colors,
+                onOpenPeerChat = callbacks.onOpenPeerChat,
+                modifier = Modifier.weight(1f),
+            )
+
+            MeSpaceComposer(
+                store = store,
+                colors = colors,
+                onCommitted = { VipiHaptics.sendCommit(view) },
+            )
         }
-
-        MeSpaceTimeline(
-            store = store,
-            colors = colors,
-            onOpenPeerChat = callbacks.onOpenPeerChat,
-            modifier = Modifier.weight(1f),
-        )
-
-        MeSpaceComposer(
-            store = store,
-            colors = colors,
-            onCommitted = { VipiHaptics.sendCommit(view) },
-        )
     }
 
     if (store.isThemePickerOpen) {
@@ -203,47 +211,53 @@ private fun MeSpaceHeaderBar(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            colors.horizonSky.skyTop.copy(alpha = 0.42f),
-                            colors.horizonSky.skyMid.copy(alpha = 0.22f),
-                            colors.canvas,
+                            colors.horizonSky.skyTop.copy(alpha = 0.56f),
+                            colors.horizonSky.skyMid.copy(alpha = 0.24f),
+                            colors.canvas.copy(alpha = 0f),
                         )
                     )
                 )
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            OutlinedButton(
-                onClick = onStepMirror,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, colors.separator),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            Surface(
+                color = colors.surface.copy(alpha = 0.72f),
+                shape = RoundedCornerShape(999.dp),
+                shadowElevation = 2.dp,
+                modifier =
+                    Modifier.defaultMinSize(minHeight = 42.dp).clickable(onClick = onStepMirror),
             ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = null,
-                    tint = colors.ink,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    mirrorDesc,
-                    color = colors.ink,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = null,
+                        tint = colors.ink,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        mirrorDesc,
+                        color = colors.ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stringResource(R.string.me_space_title),
                     color = colors.ink,
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
                 )
                 Text(
                     text = stringResource(store.activeTheme.titleRes),
@@ -252,32 +266,41 @@ private fun MeSpaceHeaderBar(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = onStepAloneTime,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.separator),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Surface(
+                    color = colors.surface.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(999.dp),
+                    shadowElevation = 2.dp,
+                    modifier =
+                        Modifier.defaultMinSize(minHeight = 42.dp)
+                            .clickable(onClick = onStepAloneTime),
                 ) {
-                    Text(
-                        aloneDesc,
-                        color = colors.ink,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        tint = colors.ink,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    ) {
+                        Text(
+                            aloneDesc,
+                            color = colors.ink,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = null,
+                            tint = colors.ink,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
                 IconButton(
                     onClick = { store.openThemePicker() },
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = themesDesc },
+                    modifier = Modifier.size(42.dp).semantics { contentDescription = themesDesc },
                 ) {
                     Icon(
                         Icons.Outlined.Palette,
@@ -288,7 +311,7 @@ private fun MeSpaceHeaderBar(
 
                 IconButton(
                     onClick = { store.openDirectory() },
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = moreDesc },
+                    modifier = Modifier.size(42.dp).semantics { contentDescription = moreDesc },
                 ) {
                     Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = colors.ink)
                 }
@@ -296,7 +319,7 @@ private fun MeSpaceHeaderBar(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -308,9 +331,10 @@ private fun MeSpaceHeaderBar(
             )
             Box(
                 modifier =
-                    Modifier.clip(RoundedCornerShape(12.dp))
+                    Modifier.clip(RoundedCornerShape(999.dp))
                         .background(
-                            if (store.isHoldingToReveal) colors.actionFill else colors.botCardFill
+                            if (store.isHoldingToReveal) colors.actionFill
+                            else colors.surface.copy(alpha = 0.72f)
                         )
                         .pointerInput(store) {
                             detectTapGestures(
@@ -321,7 +345,7 @@ private fun MeSpaceHeaderBar(
                                 }
                             )
                         }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
                     text = stringResource(R.string.me_space_hold_to_reveal),
@@ -331,6 +355,8 @@ private fun MeSpaceHeaderBar(
                 )
             }
         }
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
     }
 }
 
@@ -340,41 +366,38 @@ private fun MeSpaceUndoBar(
     colors: MeThemeResolvedColors,
     onUndo: () -> Unit,
 ) {
-    Surface(
-        color = colors.botCardFill,
-        border = BorderStroke(1.dp, colors.separator),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(14.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = stringResource(R.string.me_space_undo_count, undoDepth),
-                color = colors.ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                color = colors.secondaryInk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
             )
             TextButton(
                 onClick = onUndo,
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
             ) {
                 Icon(
                     Icons.Outlined.Undo,
                     contentDescription = null,
                     tint = colors.accentSwatch,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.me_space_undo_count, undoDepth),
                     color = colors.accentSwatch,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
+        HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
     }
 }
 
@@ -392,20 +415,13 @@ private fun MeSpaceTimeline(
     ) {
         if (store.timeline.isEmpty()) {
             item(key = "welcome-empty") {
-                Surface(
-                    color = colors.botCardFill,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, colors.separator),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.me_empty_welcome),
-                        color = colors.secondaryInk,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.me_empty_welcome),
+                    color = colors.secondaryInk,
+                    fontSize = 16.sp,
+                    lineHeight = 25.sp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 20.dp),
+                )
             }
         }
         items(store.timeline, key = { it.id }) { entry ->
@@ -430,42 +446,56 @@ private fun MeSpaceTimelineRow(
     when (entry.kind) {
         MeTimelineEntryKind.JOURNAL_NOTE -> {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalAlignment = Alignment.End,
             ) {
                 Surface(
                     color = colors.noteBubbleFill,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, colors.separator),
+                    shape =
+                        RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 20.dp,
+                            bottomEnd = 6.dp,
+                        ),
+                    shadowElevation = 3.dp,
                 ) {
                     Text(
                         text = entry.text,
                         color = colors.ink,
                         fontSize = 16.sp,
-                        lineHeight = 23.sp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        lineHeight = 24.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
                 if (entry.cueChips.isNotEmpty()) {
                     FlowRow(
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         for (chip in entry.cueChips) {
-                            OutlinedButton(
-                                onClick = {
-                                    store.activateCueChip(
-                                        entry = entry,
-                                        chip = chip,
-                                        onOpenPeerChat = onOpenPeerChat,
-                                    )
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, colors.separator),
-                                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                            Surface(
+                                color = colors.surface.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(999.dp),
+                                shadowElevation = 1.dp,
+                                modifier =
+                                    Modifier.defaultMinSize(minHeight = 38.dp).clickable {
+                                        store.activateCueChip(
+                                            entry = entry,
+                                            chip = chip,
+                                            onOpenPeerChat = onOpenPeerChat,
+                                        )
+                                    },
                             ) {
-                                Text(chip.label, color = colors.ink, fontSize = 13.sp)
+                                Text(
+                                    text = chip.label,
+                                    color = colors.ink,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier =
+                                        Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                )
                             }
                         }
                     }
@@ -473,49 +503,46 @@ private fun MeSpaceTimelineRow(
             }
         }
         MeTimelineEntryKind.CHECKLIST -> {
-            Surface(
-                color = colors.surface,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, colors.separator),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = stringResource(R.string.me_composer_mode_checklist),
-                        color = colors.accentSwatch,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    entry.checklistItems.forEachIndexed { idx, item ->
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .clickable { store.toggleChecklistItem(entry.id, idx) }
-                                    .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector =
-                                    if (item.checked) Icons.Outlined.CheckBox
-                                    else Icons.Outlined.CheckBoxOutlineBlank,
-                                contentDescription = null,
-                                tint =
-                                    if (item.checked) colors.accentSwatch else colors.secondaryInk,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = item.text,
-                                color = if (item.checked) colors.secondaryInk else colors.ink,
-                                textDecoration =
-                                    if (item.checked) TextDecoration.LineThrough
-                                    else TextDecoration.None,
-                                fontSize = 16.sp,
-                            )
-                        }
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.me_composer_mode_checklist).uppercase(),
+                    color = colors.accentSwatch,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.0.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                entry.checklistItems.forEachIndexed { idx, item ->
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .defaultMinSize(minHeight = 44.dp)
+                                .clickable { store.toggleChecklistItem(entry.id, idx) }
+                                .padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector =
+                                if (item.checked) Icons.Outlined.CheckBox
+                                else Icons.Outlined.CheckBoxOutlineBlank,
+                            contentDescription = null,
+                            tint = if (item.checked) colors.accentSwatch else colors.secondaryInk,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = item.text,
+                            color = if (item.checked) colors.secondaryInk else colors.ink,
+                            textDecoration =
+                                if (item.checked) TextDecoration.LineThrough
+                                else TextDecoration.None,
+                            fontSize = 16.sp,
+                        )
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
             }
         }
         MeTimelineEntryKind.PROMPT_CARD -> {
@@ -534,17 +561,17 @@ private fun MeSpaceTimelineRow(
                     MeBotIntent.UNDO_LAST.wire -> stringResource(R.string.me_receipt_undone)
                     else -> stringResource(R.string.me_receipt_action_applied, entry.text)
                 }
-            Surface(
-                color = colors.botCardFill,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, colors.separator),
+            Box(
+                modifier =
+                    Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(colors.botCardFill.copy(alpha = 0.78f))
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = receiptLabel,
                     color = colors.secondaryInk,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }
@@ -559,19 +586,20 @@ private fun MeSpacePromptCard(
     colors: MeThemeResolvedColors,
 ) {
     Surface(
-        color = colors.botCardFill,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, colors.separator),
-        modifier = Modifier.fillMaxWidth(),
+        color = colors.botCardFill.copy(alpha = 0.72f),
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = entry.text,
                 color = colors.ink,
                 fontSize = 15.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -593,8 +621,9 @@ private fun MeSpacePromptCard(
                                 containerColor = colors.actionFill,
                                 contentColor = colors.onAction,
                             ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp),
                     ) {
                         Text(
                             text =
@@ -606,13 +635,20 @@ private fun MeSpacePromptCard(
                         )
                     }
                 }
-                OutlinedButton(
-                    onClick = { store.keepPromptAsJournalNote(entry.id, entry.text) },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, colors.separator),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                Surface(
+                    color = colors.surface.copy(alpha = 0.88f),
+                    shape = RoundedCornerShape(999.dp),
+                    modifier =
+                        Modifier.defaultMinSize(minHeight = 44.dp).clickable {
+                            store.keepPromptAsJournalNote(entry.id, entry.text)
+                        },
                 ) {
-                    Text(stringResource(R.string.me_keep_as_note_action), color = colors.ink)
+                    Text(
+                        text = stringResource(R.string.me_keep_as_note_action),
+                        color = colors.ink,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                    )
                 }
             }
         }
@@ -627,32 +663,49 @@ private fun MeSpaceComposer(
 ) {
     var draftText by rememberSaveable { mutableStateOf("") }
 
-    Surface(
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.separator),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilterChip(
-                    selected = store.composerMode == MeComposerMode.NOTE,
-                    onClick = { store.setComposerModeValue(MeComposerMode.NOTE) },
-                    label = { Text(stringResource(R.string.me_composer_mode_note)) },
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                    MeComposerMode.NOTE to R.string.me_composer_mode_note,
+                    MeComposerMode.CHECKLIST to R.string.me_composer_mode_checklist,
                 )
-                FilterChip(
-                    selected = store.composerMode == MeComposerMode.CHECKLIST,
-                    onClick = { store.setComposerModeValue(MeComposerMode.CHECKLIST) },
-                    label = { Text(stringResource(R.string.me_composer_mode_checklist)) },
-                )
-            }
-            Spacer(Modifier.height(6.dp))
+                .forEach { (mode, labelRes) ->
+                    val selected = store.composerMode == mode
+                    Box(
+                        modifier =
+                            Modifier.clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (selected) colors.actionFill
+                                    else colors.botCardFill.copy(alpha = 0.72f)
+                                )
+                                .clickable { store.setComposerModeValue(mode) }
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            color = if (selected) colors.onAction else colors.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+        }
+        Surface(
+            color = colors.surface.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 8.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val placeholderText =
                     if (store.composerMode == MeComposerMode.CHECKLIST) {
@@ -660,12 +713,20 @@ private fun MeSpaceComposer(
                     } else {
                         store.resolveChrome("composer")
                     }
-                OutlinedTextField(
+                TextField(
                     value = draftText,
                     onValueChange = { draftText = it },
                     placeholder = { Text(placeholderText, color = colors.secondaryInk) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            focusedTextColor = colors.ink,
+                            unfocusedTextColor = colors.ink,
+                        ),
                     maxLines = 4,
                 )
                 Button(
@@ -692,8 +753,9 @@ private fun MeSpaceComposer(
                             containerColor = colors.actionFill,
                             contentColor = colors.onAction,
                         ),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 46.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.me_composer_send_action),

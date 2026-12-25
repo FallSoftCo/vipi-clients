@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,13 +28,15 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -179,14 +183,16 @@ fun UniversalOmnibarAndAtlas(
     val jumpToMeA11y = stringResource(R.string.omnibar_jump_to_me_a11y)
     val openAtlasA11y = stringResource(R.string.omnibar_open_atlas_a11y)
 
-    Surface(
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.separator),
-        modifier = modifier.fillMaxWidth().navigationBarsPadding(),
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (controller.query.isNotBlank()) {
                 OmnibarLiveRouteActionRow(
@@ -196,78 +202,95 @@ fun UniversalOmnibarAndAtlas(
                 )
             }
 
-            Row(
+            Surface(
+                color = colors.surface.copy(alpha = 0.96f),
+                shape = RoundedCornerShape(999.dp),
+                shadowElevation = 10.dp,
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(
-                    onClick = {
-                        VipiHaptics.selectionTick(view)
-                        callbacks.onJumpToMe()
-                    },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = colors.botCardFill,
-                            contentColor = colors.ink,
-                        ),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                    modifier =
-                        Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 48.dp).semantics {
-                            contentDescription = jumpToMeA11y
-                        },
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.me_space_title),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                    )
-                }
-
-                OutlinedTextField(
-                    value = controller.query,
-                    onValueChange = { next ->
-                        controller.updateQuery(next)
-                        callbacks.onSearchQueryChanged(next)
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.omnibar_placeholder),
-                            color = colors.secondaryInk,
-                            fontSize = 14.sp,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = colors.secondaryInk,
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f),
-                )
-
-                Surface(
-                    color = colors.botCardFill,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.separator),
-                ) {
-                    IconButton(
+                    Button(
                         onClick = {
                             VipiHaptics.selectionTick(view)
-                            controller.tapOpenAtlas()
+                            callbacks.onJumpToMe()
                         },
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = colors.botCardFill,
+                                contentColor = colors.ink,
+                            ),
+                        shape = RoundedCornerShape(999.dp),
+                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 10.dp),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                         modifier =
-                            Modifier.size(48.dp).semantics { contentDescription = openAtlasA11y },
+                            Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 46.dp).semantics {
+                                contentDescription = jumpToMeA11y
+                            },
                     ) {
-                        Icon(
-                            Icons.Outlined.GridView,
-                            contentDescription = null,
-                            tint = colors.accentSwatch,
+                        Text(
+                            text = stringResource(R.string.me_space_title),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
                         )
+                    }
+
+                    TextField(
+                        value = controller.query,
+                        onValueChange = { next ->
+                            controller.updateQuery(next)
+                            callbacks.onSearchQueryChanged(next)
+                        },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.omnibar_placeholder),
+                                color = colors.secondaryInk,
+                                fontSize = 14.sp,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = colors.secondaryInk,
+                            )
+                        },
+                        singleLine = true,
+                        colors =
+                            TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                focusedTextColor = colors.ink,
+                                unfocusedTextColor = colors.ink,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    Surface(
+                        color = colors.botCardFill,
+                        shape = RoundedCornerShape(999.dp),
+                    ) {
+                        IconButton(
+                            onClick = {
+                                VipiHaptics.selectionTick(view)
+                                controller.tapOpenAtlas()
+                            },
+                            modifier =
+                                Modifier.size(46.dp).semantics {
+                                    contentDescription = openAtlasA11y
+                                },
+                        ) {
+                            Icon(
+                                Icons.Outlined.GridView,
+                                contentDescription = null,
+                                tint = colors.accentSwatch,
+                            )
+                        }
                     }
                 }
             }
@@ -401,34 +424,56 @@ private fun LiveCapabilityAtlasSheetContent(
         modifier =
             Modifier.fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = stringResource(R.string.atlas_sheet_title),
-            color = colors.ink,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.atlas_sheet_subtitle),
-            color = colors.secondaryInk,
-            fontSize = 14.sp,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.atlas_sheet_title),
+                color = colors.ink,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+            )
+            Text(
+                text = stringResource(R.string.atlas_sheet_subtitle),
+                color = colors.secondaryInk,
+                fontSize = 14.sp,
+            )
+        }
 
-        OutlinedTextField(
-            value = controller.atlasFilterQuery,
-            onValueChange = { controller.updateAtlasFilter(it) },
-            placeholder = {
-                Text(stringResource(R.string.omnibar_placeholder), color = colors.secondaryInk)
-            },
-            leadingIcon = {
-                Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.secondaryInk)
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+        Surface(
+            color = colors.canvas,
+            shape = RoundedCornerShape(999.dp),
+            shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth(),
-        )
+        ) {
+            TextField(
+                value = controller.atlasFilterQuery,
+                onValueChange = { controller.updateAtlasFilter(it) },
+                placeholder = {
+                    Text(stringResource(R.string.omnibar_placeholder), color = colors.secondaryInk)
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colors.secondaryInk,
+                    )
+                },
+                singleLine = true,
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedTextColor = colors.ink,
+                        unfocusedTextColor = colors.ink,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -437,16 +482,16 @@ private fun LiveCapabilityAtlasSheetContent(
         ) {
             for (dest in visibleDestinations) {
                 Surface(
-                    color = colors.botCardFill,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, colors.separator),
+                    color = colors.botCardFill.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(18.dp),
+                    shadowElevation = 1.dp,
                     modifier =
                         Modifier.defaultMinSize(minWidth = 148.dp, minHeight = 52.dp).clickable {
                             onSelectDestination(dest)
                         },
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -468,7 +513,9 @@ private fun LiveCapabilityAtlasSheetContent(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalDivider(thickness = 0.75.dp, color = colors.separator.copy(alpha = 0.65f))
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = stringResource(R.string.atlas_parcels_title),
                 color = colors.ink,
@@ -479,25 +526,26 @@ private fun LiveCapabilityAtlasSheetContent(
                 text = stringResource(R.string.atlas_parcels_subtitle),
                 color = colors.secondaryInk,
                 fontSize = 13.sp,
+                modifier = Modifier.padding(bottom = 6.dp),
             )
-            for (parcel in archivedParcels) {
-                Surface(
-                    color = colors.botCardFill,
-                    shape = RoundedCornerShape(14.dp),
+            archivedParcels.forEachIndexed { idx, parcel ->
+                Row(
                     modifier =
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable {
-                            onSelectParcel(parcel)
-                        },
+                        Modifier.fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable { onSelectParcel(parcel) }
+                            .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(parcel.title, color = colors.ink, fontWeight = FontWeight.Medium)
-                        Text(parcel.monthTag, color = colors.secondaryInk, fontSize = 13.sp)
-                    }
+                    Text(parcel.title, color = colors.ink, fontWeight = FontWeight.Medium)
+                    Text(parcel.monthTag, color = colors.secondaryInk, fontSize = 13.sp)
+                }
+                if (idx < archivedParcels.lastIndex) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = colors.separator.copy(alpha = 0.5f),
+                    )
                 }
             }
         }
