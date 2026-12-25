@@ -2,7 +2,7 @@
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
   "crafted_count": 10,
-  "studio_crafted_count": 1,
+  "studio_crafted_count": 5,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -34,6 +34,7 @@
       "parentId": "us/nyc/manhattan",
       "baseBiome": "dense_metropolis",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Rain-kissed boulevard with vertical window/lamp reflections, perspective crosswalk & streetcar rails, Art-Deco stepped spires (Empire/Chrysler), 3-plane lit window skyline"
     },
     {
@@ -45,6 +46,7 @@
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "suburban_neighborhood",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Prospect Park multi-lobed autumn oak/cherry canopy, warm limestone flagstones with dappled leaf shadows, wrought-iron tree guards & garden railings, vintage park bench"
     },
     {
@@ -56,6 +58,7 @@
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Faceted 2-plane sunlit/cool-indigo snow peaks, layered uneven alpine spruce boughs, undulating meadow trail, foaming glacial stream & timber footbridge, edelweiss wildflowers"
     },
     {
@@ -67,6 +70,7 @@
       "parentId": "ma/marrakech/medina",
       "baseBiome": "desert_oasis",
       "status": "crafted",
+      "studio_crafted": true,
       "craftBrief": "Faceted apricot/plum sand dunes & striated mesas, wind-rippled packed-earth plaza, stone-rimmed turquoise oasis pool reflecting mosque & arched palms, reeds & terracotta amphorae"
     },
     {
