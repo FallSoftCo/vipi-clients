@@ -6,6 +6,7 @@ from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d, taper
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
 from ..species_registry import SpeciesSpec
 from .helpers import ALL_SPECIES, V4_IDS, sleeve_pair, torso_body_d, v4_grounded_foot_prims
+from .wave3_cultural import wrist_paws
 from .wave4_props import hand_anchor
 
 
@@ -77,10 +78,113 @@ def fit_jeans_cuffed(s: SpeciesSpec) -> SpeciesFit:
     return SpeciesFit(paths=prims)
 
 
+def fit_hoodie_cozy(s: SpeciesSpec) -> SpeciesFit:
+    """#35 Cozy Raglan Hoodie — plush fleece pullover, hood collar, drawstrings & kangaroo pocket (0 strokes, 36 fits!)."""
+    cx, ny = 128.0, s.neck_y
+    is_v4 = s.species_id in V4_IDS
+    sh = s.shoulder_hw + 3.2
+    wh = max(s.waist_hw, s.hip_hw - 3.5) + 3.8
+    hh = s.hip_hw + (4.5 if is_v4 else 3.2)
+    hem_y = max(s.crotch_y + 10.0, s.waist_y + 28.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = 264.0
+    oc = "outfit_tint"
+
+    # Plush sculpted crossover hood collar + dark inner neck well
+    hood_d = (
+        f"{move(cx - s.neck_hw - 6.0, ny + 4.0)} "
+        f"{cubic(cx - s.neck_hw - 9.0, ny - 9.0, cx - 10.0, ny - 10.0, cx, ny - 3.5)} "
+        f"{cubic(cx + 10.0, ny - 10.0, cx + s.neck_hw + 9.0, ny - 9.0, cx + s.neck_hw + 6.0, ny + 4.0)} "
+        f"{quad(cx, ny + 15.5, cx - s.neck_hw - 6.0, ny + 4.0)} Z"
+    )
+    hood_in = f"{move(cx - s.neck_hw - 1.5, ny + 1.0)} {quad(cx, ny - 2.0, cx + s.neck_hw + 1.5, ny + 1.0)} {quad(cx, ny + 12.0, cx - s.neck_hw - 1.5, ny + 1.0)} Z"
+    hood_sh = f"{move(cx - s.neck_hw - 5.5, ny + 6.5)} {quad(cx, ny + 21.0, cx + s.neck_hw + 5.5, ny + 6.5)} {quad(cx, ny + 16.0, cx - s.neck_hw - 5.5, ny + 6.5)} Z"
+    # Ribbed waist cuff + vertical knit ticks
+    wb_d = f"{move(cx - hh + 0.5, hem_y - 9.5)} {quad(cx, hem_y - 4.0, cx + hh - 0.5, hem_y - 9.5)} {line(cx + hh - 2.2, hem_y + 1.5)} {quad(cx, hem_y + 6.0, cx - hh + 2.2, hem_y + 1.5)} Z"
+    wb_ribs = " ".join(
+        rounded_rect_d(cx + hh * fr - 0.9, hem_y - 6.6 + 2.6 * (1.0 - fr * fr), 1.8, 7.6, 0.8)
+        for fr in (-0.70, -0.46, -0.22, 0.0, 0.22, 0.46, 0.70)
+    )
+    # Cozy kangaroo pocket with sloped hand-entry openings, top seam & underside cast shadow
+    pw = wh * 0.62
+    py0, py1 = hem_y - 30.0, hem_y - 10.2
+    kp_d = (
+        f"{move(cx - pw * 0.82, py0)} {line(cx + pw * 0.82, py0)} "
+        f"{cubic(cx + pw * 1.04, py0 + 6.0, cx + pw * 1.06, py1 - 2.0, cx + pw * 0.86, py1)} "
+        f"{quad(cx, py1 + 3.0, cx - pw * 0.86, py1)} "
+        f"{cubic(cx - pw * 1.06, py1 - 2.0, cx - pw * 1.04, py0 + 6.0, cx - pw * 0.82, py0)} Z"
+    )
+    kp_sh = f"{move(cx - pw * 0.84, py1 + 0.5)} {quad(cx, py1 + 6.0, cx + pw * 0.84, py1 + 0.5)} {quad(cx, py1 + 2.8, cx - pw * 0.84, py1 + 0.5)} Z"
+    kp_hi = rounded_rect_d(cx - pw * 0.78, py0 + 0.8, pw * 1.56, 1.8, 0.8)
+    entry_l = f"{move(cx - pw * 0.84, py0 + 1.0)} {cubic(cx - pw * 1.02, py0 + 7.0, cx - pw * 1.02, py1 - 4.0, cx - pw * 0.86, py1 - 1.5)} {line(cx - pw * 0.74, py1 - 1.5)} {cubic(cx - pw * 0.88, py0 + 8.0, cx - pw * 0.88, py0 + 5.0, cx - pw * 0.72, py0 + 1.0)} Z"
+    entry_r = f"{move(cx + pw * 0.84, py0 + 1.0)} {cubic(cx + pw * 1.02, py0 + 7.0, cx + pw * 1.02, py1 - 4.0, cx + pw * 0.86, py1 - 1.5)} {line(cx + pw * 0.74, py1 - 1.5)} {cubic(cx + pw * 0.88, py0 + 8.0, cx + pw * 0.88, py0 + 5.0, cx + pw * 0.72, py0 + 1.0)} Z"
+    # Filled cotton hood drawstrings + silver aglet tips (0 strokes!)
+    cord_l = f"{move(cx - 8.2, ny + 10.0)} {quad(cx - 10.8, ny + 21.0, cx - 7.8, ny + 31.5)} {line(cx - 5.4, ny + 31.5)} {quad(cx - 8.4, ny + 21.0, cx - 5.8, ny + 10.0)} Z"
+    cord_r = f"{move(cx + 5.8, ny + 10.0)} {quad(cx + 8.4, ny + 20.0, cx + 6.4, ny + 28.5)} {line(cx + 8.8, ny + 28.5)} {quad(cx + 10.8, ny + 20.0, cx + 8.2, ny + 10.0)} Z"
+    aglets = f"{rounded_rect_d(cx - 8.1, ny + 30.8, 3.0, 4.2, 0.9)} {rounded_rect_d(cx + 6.1, ny + 27.8, 3.0, 4.2, 0.9)}"
+    sh_hi = f"{move(cx - sh + 5.0, s.shoulder_y + 4.0)} {quad(cx - sh * 0.42, s.shoulder_y - 5.0, cx - 10.0, ny + 10.0)} {quad(cx - sh * 0.36, s.shoulder_y - 0.5, cx - sh + 7.0, s.shoulder_y + 7.5)} Z"
+
+    # Theme-reactive raglan sleeves (preserves `outfit_tint` role tokens for runtime theme switching)
+    sl_prims: list[Prim] = []
+    if is_v4:
+        sy = s.shoulder_y + 5.0
+        for side, bid in ((-1, "arm_l"), (1, "arm_r")):
+            sx = cx + side * (s.shoulder_hw - 2.0)
+            ex = sx + side * 12.0
+            ey_a = sy + 26.0
+            wx = sx + side * 15.0
+            wy = sy + 50.0
+            arm_d = (
+                f"{move(sx - side * 7.5, sy - 4.0)} "
+                f"{cubic(sx + side * 16.0, sy, ex + side * 16.0, ey_a, wx + side * 11.6, wy)} "
+                f"{line(wx - side * 11.6, wy)} "
+                f"{cubic(ex - side * 9.5, ey_a + 1.0, sx - side * 9.5, sy + 21.0, sx - side * 7.5, sy - 4.0)} Z"
+            )
+            hi_t = f"{oc}:+0.10" if side < 0 else f"{oc}:+0.16"
+            lo_t = f"{oc}:-0.24" if side < 0 else f"{oc}:-0.18"
+            sl_prims.append(Prim(d=arm_d, grad=lin_grad(sx - 8, sy, wx + 8, wy, hi_t, oc, lo_t), bone_id=bid))
+            sl_prims.append(Prim(d=rounded_rect_d(wx - 11.2, wy - 5.4, 22.4, 6.8, 2.8), fill=f"{oc}:-0.28", bone_id=bid))
+    elif not s.is_bird:
+        for side, bid in ((-1, "arm_l"), (1, "arm_r")):
+            sx = cx + side * (s.shoulder_hw - 4.5)
+            sy = s.shoulder_y + 3.2
+            ex = sx + side * (s.arm_dx_end * 0.78 + 0.5)
+            ey = sy + s.arm_len * 0.78 + 0.5
+            hi_t = f"{oc}:+0.10" if side < 0 else f"{oc}:+0.16"
+            lo_t = f"{oc}:-0.24" if side < 0 else f"{oc}:-0.18"
+            sl_prims.append(Prim(
+                d=tapered_limb_d(sx, sy, ex, ey, s.arm_w_top + 4.2, s.arm_w_end + 2.2, bend_x=side * s.arm_bend_x * 0.82, bend_y=2.8, cap_end=False),
+                grad=lin_grad(sx, sy, ex, ey, hi_t, oc, lo_t),
+                bone_id=bid,
+            ))
+            sl_prims.append(Prim(d=ellipse_d(ex, ey, s.arm_w_end + 2.4, 3.8), fill=f"{oc}:-0.28", bone_id=bid))
+
+    prims: list[Prim] = [
+        *wrist_paws(s),
+        *sl_prims,
+        Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, f"{oc}:+0.20", oc, f"{oc}:-0.22"), bone_id="torso"),
+        Prim(d=sh_hi, fill=CREAM_HI, opacity=0.18, bone_id="torso"),
+        Prim(d=wb_d, fill=f"{oc}:-0.24", bone_id="torso"),
+        Prim(d=wb_ribs, fill=f"{oc}:-0.36", opacity=0.38, bone_id="torso"),
+        Prim(d=kp_sh, fill="#2E1C28", opacity=0.18, bone_id="torso"),
+        Prim(d=kp_d, grad=lin_grad(cx - pw, py0, cx + pw, py1, f"{oc}:+0.06", f"{oc}:-0.14"), bone_id="torso"),
+        Prim(d=kp_hi, fill=CREAM_HI, opacity=0.20, bone_id="torso"),
+        Prim(d=f"{entry_l} {entry_r}", fill=f"{oc}:-0.32", opacity=0.58, bone_id="torso"),
+        Prim(d=hood_sh, fill="#2E1C28", opacity=0.18, bone_id="torso"),
+        Prim(d=hood_d, grad=lin_grad(cx - 18, ny - 6, cx + 18, ny + 16, f"{oc}:+0.24", oc, f"{oc}:-0.20"), bone_id="torso"),
+        Prim(d=hood_in, fill=f"{oc}:-0.38", opacity=0.68, bone_id="torso"),
+        Prim(d=f"{ellipse_d(cx - 7.0, ny + 10.2, 2.0, 2.0)} {ellipse_d(cx + 7.0, ny + 10.2, 2.0, 2.0)}", fill="#35242F", bone_id="torso"),
+        Prim(d=f"{cord_l} {cord_r}", fill=CREAM_HI, bone_id="torso"),
+        Prim(d=aglets, fill="#C8C2B8", bone_id="torso"),
+    ]
+    return SpeciesFit(z_offset=4 if is_v4 else 0, paths=prims)
+
+
 def build_wave5b_overrides() -> dict[str, PartDef]:
     """Return upgraded v6.1 lineless gouache PartDefs keyed by part_id."""
     specs = [
         ("jeans_cuffed", "Cuffed Jeans", "bottoms", "hips", (128, 240), fit_jeans_cuffed, []),
+        ("hoodie_cozy", "Cozy Raglan Hoodie", "outfit_base", "torso", (128, 198), fit_hoodie_cozy, []),
     ]
     out: dict[str, PartDef] = {}
     for pid, name, slot, bone, anchor, fn, masks in specs:
