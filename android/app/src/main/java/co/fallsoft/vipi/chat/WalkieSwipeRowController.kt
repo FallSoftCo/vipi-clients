@@ -1,0 +1,436 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.walkieflow.CaptureCommitStatus
+import co.fallsoft.vipi.walkieflow.ChatRowGestureState
+import co.fallsoft.vipi.walkieflow.ChatRowReleaseKind
+import co.fallsoft.vipi.walkieflow.ChatRowReleaseOutcome
+import co.fallsoft.vipi.walkieflow.ChatRowSwipeConfig
+import co.fallsoft.vipi.walkieflow.ChatRowSwipeEngine
+import co.fallsoft.vipi.walkieflow.ChatRowSwipePhase
+import co.fallsoft.vipi.walkieflow.ChatThreadKind
+import co.fallsoft.vipi.walkieflow.CommittedExpressCapture
+import co.fallsoft.vipi.walkieflow.ExpressCaptureMode
+import co.fallsoft.vipi.walkieflow.SwipeDirectionLock
+import co.fallsoft.vipi.walkieflow.TriageActionKind
+import co.fallsoft.vipi.walkieflow.WalkieFlowSessionState
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Semantic haptic cue emitted by [WalkieSwipeRowController] on detent crossings and releases. */
+enum class WalkieRowHapticCue {
+    WALKIE_START,
+    VIDEO_CIRCLE_LOCK,
+    CANCEL_ZONE_WARN,
+    TRIAGE_ARM,
+    CAPTURE_COMMIT,
+}
+
+/**
+ * Deterministic countdown & ring progress snapshot for Walkie PTT (`<= 30s`) and Video Circle (`<=
+ * 15s`).
+ */
+data class ExpressCaptureCountdown(
+    val mode: ExpressCaptureMode,
+    val elapsedMs: Long,
+    val maxDurationMs: Long,
+    val remainingMs: Long,
+    val remainingSecondsCeil: Int,
+    val progressFraction: Float,
+    val formattedElapsed: String,
+    val formattedMax: String,
+    val shouldAutoCommit: Boolean,
+)
+
+/** Immutable per-row UI configuration for [WalkieSwipeChatRow]. */
+data class WalkieSwipeRowUiState(
+    val threadId: String,
+    val displayName: String,
+    val threadKind: ChatThreadKind = ChatThreadKind.DIRECT,
+    val isTrusted: Boolean = true,
+    val isGuest: Boolean = false,
+    val isPinned: Boolean = false,
+    val isMuted: Boolean = false,
+    val isArchived: Boolean = false,
+    val isUnread: Boolean = false,
+    val captionsEnabled: Boolean = true,
+    val captionLanguageTag: String? = null,
+    val liveAudioLevel: Float = 0.62f,
+    val selectionMode: Boolean = false,
+    val allowSystemEdgeGuard: Boolean = true,
+) {
+    fun toSwipeConfig(isRtl: Boolean, reduceMotion: Boolean): ChatRowSwipeConfig =
+        ChatRowSwipeConfig(
+            threadId = threadId,
+            threadKind = threadKind,
+            isRtl = isRtl,
+            isTrusted = isTrusted,
+            isGuest = isGuest,
+            isPinned = isPinned,
+            isMuted = isMuted,
+            isArchived = isArchived,
+            isUnread = isUnread,
+            isIosPlatform = false,
+            hasPtChannelEntitlement = false,
+            captionsEnabled = captionsEnabled,
+            captionLanguageTag = captionLanguageTag,
+            allowSystemEdgeGuard = allowSystemEdgeGuard,
+            reduceMotion = reduceMotion,
+        )
+}
+
+/** Action callbacks emitted by [WalkieSwipeChatRow]. */
+data class WalkieSwipeRowActions(
+    val onOpenThread: () -> Unit = {},
+    val onExpressCommitted: (CommittedExpressCapture) -> Unit = {},
+    val onExpressCancelled: () -> Unit = {},
+    val onQuickWalkieAction: () -> Unit = {},
+    val onQuickVideoCircleAction: () -> Unit = {},
+    val onTriageAction: (TriageActionKind) -> Unit = {},
+)
+
+/** Pure timer & waveform geometry helpers shared by Compose rendering and JVM unit tests. */
+object WalkieSwipeRowMath {
+    const val WAVEFORM_BAR_COUNT = 12
+
+    fun computeCountdown(
+        mode: ExpressCaptureMode,
+        startedAtMs: Long,
+        nowMs: Long,
+    ): ExpressCaptureCountdown {
+        val maxMs = mode.maxDurationMs
+        val elapsed = (nowMs - startedAtMs).coerceIn(0L, maxMs)
+        val remaining = (maxMs - elapsed).coerceAtLeast(0L)
+        val remainingSec = ((remaining + 999L) / 1_000L).toInt()
+        val progress = (elapsed.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f)
+        return ExpressCaptureCountdown(
+            mode = mode,
+            elapsedMs = elapsed,
+            maxDurationMs = maxMs,
+            remainingMs = remaining,
+            remainingSecondsCeil = remainingSec,
+            progressFraction = progress,
+            formattedElapsed = formatDurationClock(elapsed),
+            formattedMax = formatDurationClock(maxMs),
+            shouldAutoCommit = (nowMs - startedAtMs) >= maxMs,
+        )
+    }
+
+    fun formatDurationClock(durationMs: Long): String {
+        val totalSeconds = (durationMs.coerceAtLeast(0L) / 1_000L).toInt()
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        return "%d:%02d".format(java.util.Locale.ROOT, minutes, seconds)
+    }
+
+    fun computeWaveformBars(
+        elapsedMs: Long,
+        audioLevel: Float,
+        reduceMotion: Boolean,
+    ): List<Float> {
+        val clampedLevel = audioLevel.coerceIn(0f, 1f)
+        val phaseRad = if (reduceMotion) 0.85 else (elapsedMs.coerceAtLeast(0L).toDouble() / 160.0)
+        return List(WAVEFORM_BAR_COUNT) { idx ->
+            val wave = sin(phaseRad + idx * (PI / 3.4)) * 0.5 + 0.5
+            val envelope = sin(((idx + 1).toDouble() / (WAVEFORM_BAR_COUNT + 1)) * PI)
+            val raw = 0.18 + (0.82 * clampedLevel * (0.35 + 0.65 * wave) * (0.55 + 0.45 * envelope))
+            raw.toFloat().coerceIn(0.18f, 1.0f)
+        }
+    }
+}
+
+/**
+ * Deterministic per-row Floor `0` swipe & capture controller wrapping [ChatRowSwipeEngine] and
+ * [WalkieFlowSessionState]. Enforces leading-edge OS back-gesture protection, RTL mirroring,
+ * hysteresis cancel thresholds (`32dp` Walkie / `88dp` Video Circle), single-owner capture
+ * preemption across pinned rows, and hard `<= 15s` Video Circle / `<= 30s` Walkie auto-commit.
+ */
+@Stable
+class WalkieSwipeRowController(
+    val sessionState: WalkieFlowSessionState = WalkieFlowSessionState()
+) {
+    var gestureState by mutableStateOf(ChatRowSwipeEngine.initialState())
+        private set
+
+    var isDragging by mutableStateOf(false)
+        private set
+
+    var settledLogicalOffsetDp by mutableIntStateOf(0)
+        private set
+
+    var startXInRowDp by mutableIntStateOf(100)
+        private set
+
+    var rowWidthDp by mutableIntStateOf(375)
+        private set
+
+    var captureNowMs by mutableLongStateOf(0L)
+        private set
+
+    var lastHapticCue by mutableStateOf<WalkieRowHapticCue?>(null)
+        private set
+
+    var lastReleaseOutcome by mutableStateOf<ChatRowReleaseOutcome?>(null)
+        private set
+
+    fun activeCaptureFor(threadId: String) =
+        sessionState.activeCapture?.takeIf { it.boundThreadId == threadId.trim() }
+
+    fun activeCountdownFor(threadId: String): ExpressCaptureCountdown? {
+        val active = activeCaptureFor(threadId) ?: return null
+        return WalkieSwipeRowMath.computeCountdown(
+            mode = active.mode,
+            startedAtMs = active.startedAtMs,
+            nowMs = captureNowMs,
+        )
+    }
+
+    fun currentVisualTranslationDp(isRtl: Boolean): Int {
+        val sign = ChatRowSwipeEngine.directionSign(isRtl)
+        return if (isDragging) gestureState.visualTranslationXSignedDp
+        else settledLogicalOffsetDp * sign
+    }
+
+    fun currentLogicalOffsetDp(): Int =
+        if (isDragging) gestureState.logicalOffsetDp else settledLogicalOffsetDp
+
+    fun closeSettledTray() {
+        isDragging = false
+        settledLogicalOffsetDp = 0
+        gestureState = ChatRowSwipeEngine.initialState()
+    }
+
+    fun onDragBegan(
+        config: ChatRowSwipeConfig,
+        startXInRowDp: Int,
+        rowWidthDp: Int,
+        nowMs: Long,
+        selectionMode: Boolean = false,
+    ): Boolean {
+        if (selectionMode) {
+            closeSettledTray()
+            return false
+        }
+        this.startXInRowDp = startXInRowDp
+        this.rowWidthDp = rowWidthDp.coerceAtLeast(1)
+        this.captureNowMs = nowMs
+        this.lastHapticCue = null
+        this.isDragging = true
+        this.gestureState = ChatRowSwipeEngine.initialState()
+        return true
+    }
+
+    fun onDragDelta(
+        config: ChatRowSwipeConfig,
+        rawDxDp: Int,
+        rawDyDp: Int,
+        nowMs: Long,
+    ): WalkieRowHapticCue? {
+        if (!isDragging) return null
+        captureNowMs = nowMs
+        val previousPhase = gestureState.phase
+        val effectiveRawDx =
+            if (settledLogicalOffsetDp != 0) {
+                rawDxDp + settledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(config.isRtl)
+            } else {
+                rawDxDp
+            }
+        val next =
+            ChatRowSwipeEngine.onDragStep(
+                state = gestureState,
+                config = config,
+                rawDxDp = effectiveRawDx,
+                rawDyDp = rawDyDp,
+                startXInRowDp = startXInRowDp,
+                rowWidthDp = rowWidthDp,
+            )
+        gestureState = next
+        if (next.directionLock == SwipeDirectionLock.EXPRESS && settledLogicalOffsetDp != 0) {
+            settledLogicalOffsetDp = 0
+        }
+        return syncSessionAndHaptics(previousPhase, next, config, nowMs)
+    }
+
+    private fun syncSessionAndHaptics(
+        previousPhase: ChatRowSwipePhase,
+        next: ChatRowGestureState,
+        config: ChatRowSwipeConfig,
+        nowMs: Long,
+    ): WalkieRowHapticCue? {
+        var cue: WalkieRowHapticCue? = null
+        when (next.phase) {
+            ChatRowSwipePhase.EXPRESS_WALKIE_PTT -> {
+                if (activeCaptureFor(config.threadId) == null) {
+                    sessionState.startCapture(config, ExpressCaptureMode.WALKIE_PTT, nowMs)
+                }
+                if (previousPhase != ChatRowSwipePhase.EXPRESS_WALKIE_PTT && !config.reduceMotion) {
+                    cue = WalkieRowHapticCue.WALKIE_START
+                }
+            }
+            ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE -> {
+                val active = activeCaptureFor(config.threadId)
+                if (active == null) {
+                    sessionState.startCapture(config, ExpressCaptureMode.VIDEO_CIRCLE, nowMs)
+                } else if (active.mode != ExpressCaptureMode.VIDEO_CIRCLE) {
+                    sessionState.escalateActiveToVideoCircle(config.threadId, nowMs)
+                }
+                if (
+                    previousPhase != ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE && !config.reduceMotion
+                ) {
+                    cue = WalkieRowHapticCue.VIDEO_CIRCLE_LOCK
+                }
+            }
+            ChatRowSwipePhase.EXPRESS_CANCEL_ZONE -> {
+                if (
+                    previousPhase != ChatRowSwipePhase.EXPRESS_CANCEL_ZONE && !config.reduceMotion
+                ) {
+                    cue = WalkieRowHapticCue.CANCEL_ZONE_WARN
+                }
+            }
+            ChatRowSwipePhase.TRIAGE_ARMED -> {
+                if (previousPhase != ChatRowSwipePhase.TRIAGE_ARMED && !config.reduceMotion) {
+                    cue = WalkieRowHapticCue.TRIAGE_ARM
+                }
+            }
+            else -> Unit
+        }
+        lastHapticCue = cue
+        return cue
+    }
+
+    /**
+     * Advances the live capture clock and enforces the hard `<= 15s` Video Circle / `<= 30s` Walkie
+     * PTT ceiling by auto-committing immediately once `elapsedMs >= maxDurationMs`.
+     */
+    fun onTimerTick(config: ChatRowSwipeConfig, nowMs: Long): ChatRowReleaseOutcome? {
+        captureNowMs = nowMs
+        val active = activeCaptureFor(config.threadId) ?: return null
+        val countdown =
+            WalkieSwipeRowMath.computeCountdown(
+                mode = active.mode,
+                startedAtMs = active.startedAtMs,
+                nowMs = nowMs,
+            )
+        if (!countdown.shouldAutoCommit || gestureState.isInCancelZone) return null
+        return finalizeExpressCommit(config, nowMs)
+    }
+
+    fun onDragEnded(config: ChatRowSwipeConfig, nowMs: Long): ChatRowReleaseOutcome {
+        if (!isDragging) {
+            return ChatRowReleaseOutcome(
+                kind = ChatRowReleaseKind.DISMISSED_NOOP,
+                settledLogicalOffsetDp = settledLogicalOffsetDp,
+                settledVisualOffsetXSignedDp =
+                    settledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(config.isRtl),
+            )
+        }
+        captureNowMs = nowMs
+        return when (gestureState.phase) {
+            ChatRowSwipePhase.EXPRESS_CANCEL_ZONE -> {
+                sessionState.cancelActiveCapture()
+                resetGestureToIdle()
+                ChatRowReleaseOutcome(
+                        kind = ChatRowReleaseKind.CANCELLED_IN_CANCEL_ZONE,
+                        settledLogicalOffsetDp = 0,
+                        settledVisualOffsetXSignedDp = 0,
+                    )
+                    .also { lastReleaseOutcome = it }
+            }
+            ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+            ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE -> finalizeExpressCommit(config, nowMs)
+            ChatRowSwipePhase.TRIAGE_ARMED -> {
+                val outcome =
+                    ChatRowSwipeEngine.onGestureRelease(
+                        state = gestureState,
+                        config = config,
+                        elapsedCaptureMs = 0L,
+                    )
+                isDragging = false
+                settledLogicalOffsetDp = outcome.settledLogicalOffsetDp
+                gestureState =
+                    gestureState.copy(
+                        phase = ChatRowSwipePhase.TRIAGE_SETTLED_OPEN,
+                        logicalOffsetDp = outcome.settledLogicalOffsetDp,
+                        visualTranslationXSignedDp = outcome.settledVisualOffsetXSignedDp,
+                        emitsDetentHaptic = false,
+                    )
+                lastReleaseOutcome = outcome
+                outcome
+            }
+            else -> {
+                if (activeCaptureFor(config.threadId) != null) {
+                    sessionState.cancelActiveCapture()
+                }
+                resetGestureToIdle()
+                ChatRowReleaseOutcome(
+                        kind = ChatRowReleaseKind.DISMISSED_NOOP,
+                        settledLogicalOffsetDp = 0,
+                        settledVisualOffsetXSignedDp = 0,
+                    )
+                    .also { lastReleaseOutcome = it }
+            }
+        }
+    }
+
+    fun onDragCancelled(threadId: String) {
+        if (activeCaptureFor(threadId) != null) {
+            sessionState.cancelActiveCapture()
+        }
+        resetGestureToIdle()
+    }
+
+    private fun finalizeExpressCommit(
+        config: ChatRowSwipeConfig,
+        nowMs: Long,
+    ): ChatRowReleaseOutcome {
+        val commit =
+            sessionState.commitActiveCapture(expectedThreadId = config.threadId, nowMs = nowMs)
+        resetGestureToIdle()
+        val outcome =
+            when (commit.status) {
+                CaptureCommitStatus.COMMITTED -> {
+                    val payload = commit.committedCapture!!
+                    val kind =
+                        if (payload.mode == ExpressCaptureMode.VIDEO_CIRCLE) {
+                            ChatRowReleaseKind.COMMITTED_VIDEO_CIRCLE
+                        } else {
+                            ChatRowReleaseKind.COMMITTED_WALKIE_PTT
+                        }
+                    if (!config.reduceMotion) {
+                        lastHapticCue = WalkieRowHapticCue.CAPTURE_COMMIT
+                    }
+                    ChatRowReleaseOutcome(
+                        kind = kind,
+                        settledLogicalOffsetDp = 0,
+                        settledVisualOffsetXSignedDp = 0,
+                        committedCapture = payload,
+                    )
+                }
+                CaptureCommitStatus.DISCARDED_TOO_SHORT ->
+                    ChatRowReleaseOutcome(
+                        kind = ChatRowReleaseKind.DISCARDED_TOO_SHORT,
+                        settledLogicalOffsetDp = 0,
+                        settledVisualOffsetXSignedDp = 0,
+                    )
+                else ->
+                    ChatRowReleaseOutcome(
+                        kind = ChatRowReleaseKind.DISMISSED_NOOP,
+                        settledLogicalOffsetDp = 0,
+                        settledVisualOffsetXSignedDp = 0,
+                    )
+            }
+        lastReleaseOutcome = outcome
+        return outcome
+    }
+
+    private fun resetGestureToIdle() {
+        isDragging = false
+        settledLogicalOffsetDp = 0
+        gestureState = ChatRowSwipeEngine.initialState()
+    }
+}
