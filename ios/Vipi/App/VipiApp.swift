@@ -123,6 +123,7 @@ import VipiCore
                     ShareInboxStore.sweepDocumentsInbox()
                     ShareDirectDonations.deleteAllDonations()
                     StudioPhrasesStore.shared.clearForAccountSwitch()
+                    MirrorLocalVault.shared.clearForAccountSwitch()
                     ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
                     Task { await GrammarEngine.shared.closeAll() }
                 }

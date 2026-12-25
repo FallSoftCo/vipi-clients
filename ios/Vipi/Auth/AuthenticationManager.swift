@@ -819,6 +819,7 @@ import WorkOS
         if pronunciationStore === NativePronunciationStore.shared {
             StudioPhrasesStore.shared.clearForAccountSwitch()
         }
+        MirrorLocalVault.shared.clearForAccountSwitch()
         try? MessageSpeechCache.erase()
         CustomSoundStore.wipeAllCachedSoundFiles()
         AttachmentRepository.sweepCachesOnLaunch()
