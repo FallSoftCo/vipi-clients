@@ -268,8 +268,9 @@ final class MirrorStudioHardwareTests: XCTestCase {
             XCTAssertEqual(center.a, 255, "Face center pixel for \(speciesId) must be opaque")
         }
 
-        // 3. Verify EVENODD hijab face cutout on Moon Bear reveals the cream snout (#F6DB8D) at (128, 140)
-        //    rather than filling over the face with hijab plum (#873852)!
+        // 3. Verify EVENODD hijab face cutout on Moon Bear reveals the cream snout (#F3DB99) at (118, 146)
+        //    (beside the centered dark philtrum/mouth stroke at x=128) while the draped hijab crown at (128, 60)
+        //    stays hijab plum (#873852)!
         let hijabBearScene = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
@@ -283,9 +284,27 @@ final class MirrorStudioHardwareTests: XCTestCase {
         let hijabImage = try XCTUnwrap(
             MirrorVectorGraphics.renderToCGImage(scene: hijabBearScene, pixelSize: 256)
         )
-        let snoutPixel = readPixelRGBA(hijabImage, x: 128, y: 142)
-        // Cream gold snout (#F6DB8D -> R~246, G~219, B~141) has high green (> 190), whereas #873852 has G~56!
+        let hijabCrownPixel = readPixelRGBA(hijabImage, x: 128, y: 60)
+        XCTAssertLessThan(hijabCrownPixel.g, 120, "Hijab crown must render plum fabric")
+        let snoutPixel = readPixelRGBA(hijabImage, x: 118, y: 146)
+        // Cream gold snout (#F3DB99 -> R~243, G~219, B~153) has high green (> 190), whereas #873852 has G~56!
         XCTAssertGreaterThan(snoutPixel.g, 190, "EVENODD hijab cutout must expose cream bear snout")
+
+        // 3b. Verify bundled Mirror v3.1 corePackV3 (18 full-body species & 5-angle turnaround) rasterizes on iOS hardware.
+        let v3Catalog = MirrorV3CatalogCodec.corePackV3
+        XCTAssertEqual(v3Catalog.species.count, 18)
+        for angle: MirrorViewAngle in [.front, .threeQuarterRight, .threeQuarterLeft, .profileRight, .back] {
+            let v3Scene = MirrorLayerGraph.compileScene(
+                identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_fox"),
+                catalog: v3Catalog,
+                appearance: .light,
+                viewAngle: angle
+            )
+            XCTAssertTrue(v3Scene.valid, "Mirror v3.1 scene invalid for angle \(angle)")
+            let v3Image = try XCTUnwrap(MirrorVectorGraphics.renderToCGImage(scene: v3Scene, pixelSize: 256))
+            XCTAssertEqual(v3Image.width, 256)
+            XCTAssertEqual(v3Image.height, 256)
+        }
 
         // 4. Verify crop_top_hair clip mask clips a tall hair plume above y=64 when beret is equipped!
         let tallPlume = MirrorPartDefinition(
