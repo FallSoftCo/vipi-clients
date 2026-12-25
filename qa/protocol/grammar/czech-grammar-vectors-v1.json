@@ -1,0 +1,765 @@
+{
+  "schema": "vipi-czech-grammar-vectors-v1",
+  "language": "cs",
+  "vectors": [
+    {
+      "name": "cs_wackernagel_clitics",
+      "input": "Včera jsem si ho koupil v Praze s kamarádem.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "wackernagel_clitics",
+        "prep_case"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Včera",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "včera",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jsem",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "být",
+          "pos": "aux",
+          "short_gloss": "am / [1sg past aux]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "si",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "pron",
+          "short_gloss": "for oneself (dat.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ho",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "on",
+          "pos": "pron",
+          "short_gloss": "him/it (clitic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "koupil",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "koupit",
+          "pos": "verb",
+          "short_gloss": "buy (pfv.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "v",
+          "start_utf16": 24,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "v",
+          "pos": "prep",
+          "short_gloss": "in / on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Praze",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "Praha",
+          "pos": "propn",
+          "short_gloss": "Prague",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "s",
+          "start_utf16": 32,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "s",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kamarádem",
+          "start_utf16": 34,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "kamarád",
+          "pos": "noun",
+          "short_gloss": "buddy",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 43,
+          "end_utf16": 44
+        }
+      ]
+    },
+    {
+      "name": "cs_vocative_ty_vy",
+      "input": "Ahoj Petře, dobrý den pane doktore, jak se máte?",
+      "register_status": "formal_vy",
+      "phrases": [
+        "cs:phr:dobry_den"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ahoj",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ahoj",
+          "pos": "intj",
+          "short_gloss": "hi / bye",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Petře",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "Petr",
+          "pos": "propn",
+          "short_gloss": "Petr (voc.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "dobrý",
+          "start_utf16": 12,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "dobrý",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": "[ˈdobriː]"
+        },
+        {
+          "kind": "word",
+          "raw": "den",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "den",
+          "pos": "noun",
+          "short_gloss": "day",
+          "reading": "[ˈdɛn]"
+        },
+        {
+          "kind": "word",
+          "raw": "pane",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "pán",
+          "pos": "noun",
+          "short_gloss": "sir / Mr. (voc.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "doktore",
+          "start_utf16": 27,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "doktor",
+          "pos": "noun",
+          "short_gloss": "doctor (voc.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 34,
+          "end_utf16": 35
+        },
+        {
+          "kind": "word",
+          "raw": "jak",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "jak",
+          "pos": "adv",
+          "short_gloss": "how",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "se",
+          "start_utf16": 40,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "pron",
+          "short_gloss": "self (refl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "máte",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "mít",
+          "pos": "verb",
+          "short_gloss": "you have (pl/pol)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 47,
+          "end_utf16": 48
+        }
+      ]
+    },
+    {
+      "name": "cs_ne_negation_concord",
+      "input": "Nevím, proč tady nikdo není a nemám čas.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "negation_ne"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Nevím",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "vědět",
+          "pos": "verb",
+          "short_gloss": "not know (fact)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 5,
+          "end_utf16": 6
+        },
+        {
+          "kind": "word",
+          "raw": "proč",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "proč",
+          "pos": "adv",
+          "short_gloss": "why",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tady",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "tady",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nikdo",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "nikdo",
+          "pos": "pron",
+          "short_gloss": "nobody",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "není",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "být",
+          "pos": "aux",
+          "short_gloss": "is not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 28,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nemám",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "mít",
+          "pos": "verb",
+          "short_gloss": "not have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "čas",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "čas",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "[ˈt͡ʃas]"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 39,
+          "end_utf16": 40
+        }
+      ]
+    },
+    {
+      "name": "cs_aspect_future",
+      "input": "Zítra napíšu zprávu a budu pracovat v Brně.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "future_impf",
+        "prep_case"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Zítra",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "zítra",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "napíšu",
+          "start_utf16": 6,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "napsat",
+          "pos": "verb",
+          "short_gloss": "write (pfv.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zprávu",
+          "start_utf16": 13,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "zpráva",
+          "pos": "noun",
+          "short_gloss": "message",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 20,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "budu",
+          "start_utf16": 22,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "být",
+          "pos": "aux",
+          "short_gloss": "will be / will",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pracovat",
+          "start_utf16": 27,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "pracovat",
+          "pos": "verb",
+          "short_gloss": "work",
+          "reading": "[ˈprat͡sovat]"
+        },
+        {
+          "kind": "word",
+          "raw": "v",
+          "start_utf16": 36,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "v",
+          "pos": "prep",
+          "short_gloss": "in / on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Brně",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "Brno",
+          "pos": "propn",
+          "short_gloss": "Brno",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 42,
+          "end_utf16": 43
+        }
+      ]
+    },
+    {
+      "name": "cs_cond_aby",
+      "input": "Chtěl bych kávu a chci, abys přišel zítra.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Chtěl",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "chtít",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bych",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "být",
+          "pos": "aux",
+          "short_gloss": "would (1sg)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kávu",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "káva",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 16,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "chci",
+          "start_utf16": 18,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "chtít",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "abys",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "aby",
+          "pos": "conj_sub",
+          "short_gloss": "so that you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "přišel",
+          "start_utf16": 29,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "přijít",
+          "pos": "verb",
+          "short_gloss": "reach a place by w",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "zítra",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "zítra",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 41,
+          "end_utf16": 42
+        }
+      ]
+    },
+    {
+      "name": "cs_obecna_chat",
+      "input": "Hele, jo, jasně, v pohodě, to je fakt dobrej nápad, tak jo https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "cs:phr:v_pohode",
+        "cs:phr:tak_jo"
+      ],
+      "constructions": [
+        "prep_case"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hele",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "hele",
+          "pos": "intj",
+          "short_gloss": "hey / look (spoken)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 4,
+          "end_utf16": 5
+        },
+        {
+          "kind": "word",
+          "raw": "jo",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "jo",
+          "pos": "part",
+          "short_gloss": "yeah (spoken)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 8,
+          "end_utf16": 9
+        },
+        {
+          "kind": "word",
+          "raw": "jasně",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "jasně",
+          "pos": "adv",
+          "short_gloss": "sure / clearly",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "v",
+          "start_utf16": 17,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "v",
+          "pos": "prep",
+          "short_gloss": "in / on",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pohodě",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "pohoda",
+          "pos": "noun",
+          "short_gloss": "ease",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 25,
+          "end_utf16": 26
+        },
+        {
+          "kind": "word",
+          "raw": "to",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "ten",
+          "pos": "det",
+          "short_gloss": "that / it (n.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "je",
+          "start_utf16": 30,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "být",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fakt",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "fakt",
+          "pos": "part",
+          "short_gloss": "really / seriously",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dobrej",
+          "start_utf16": 38,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "dobrý",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nápad",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "nápad",
+          "pos": "noun",
+          "short_gloss": "idea",
+          "reading": "[ˈnaːpat]"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 50,
+          "end_utf16": 51
+        },
+        {
+          "kind": "word",
+          "raw": "tak",
+          "start_utf16": 52,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "tak",
+          "pos": "adv",
+          "short_gloss": "so / thus",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jo",
+          "start_utf16": 56,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "jo",
+          "pos": "part",
+          "short_gloss": "yeah (spoken)",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 59,
+          "end_utf16": 80
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 81,
+          "end_utf16": 83
+        }
+      ]
+    }
+  ]
+}

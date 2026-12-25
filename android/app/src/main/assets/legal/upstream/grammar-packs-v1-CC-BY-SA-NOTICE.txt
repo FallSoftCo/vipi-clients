@@ -1,7 +1,7 @@
 Vipi Offline Grammar Packs v1 — Upstream Data Attributions & Licenses
 ====================================================================
 
-All on-demand Vipi Offline Grammar SQLite packs (ar, de, en, es, fa, fr, he, hi, it, ja, ko, pt, ru, tr, ur, zh)
+All on-demand Vipi Offline Grammar SQLite packs (ar, ca, cs, da, de, el, en, es, fa, fr, he, hi, it, ja, ko, nb, nl, pl, pt, ro, ru, sv, tr, uk, ur, zh)
 are strictly separate runtime data files (zero GPL, LGPL, or NC data).
 CC BY-SA runtime data files carry ShareAlike attribution below and inside the
 in-app 2x Grammar pane footer.
@@ -20,12 +20,40 @@ in-app 2x Grammar pane footer.
    - HermitDave FrequencyWords 2018 (ar_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
      Copyright (c) 2016 Hermit Dave (MIT License).
 
+## CA — catalan-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  ca3aec9ca59322e229ea4a00ecf5dab06d7527682b453267147dff4077a3b610
+   SHA-256 (gzip): 31b776e6ff2cf6285e76751a0e3fa68c10afb571b3d7c82cd02c579cf8bf3f93
+   - Kaikki.org / English Wiktionary Catalan (CC BY-SA 4.0) — https://kaikki.org/dictionary/Catalan/
+   - UniMorph Catalan (unimorph/cat) (CC BY-SA 3.0) — https://github.com/unimorph/cat
+   - HermitDave FrequencyWords 2018 (ca_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## CS — czech-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  c79ce9bb6d39dcc6106992a1f4c864daf3ac670609bf9ed5e47c9cfcf9b8d76d
+   SHA-256 (gzip): e534968b0735aa53d3f8e1894550c79bd682e9a3e3f8de3f9983ac3fd5569dfe
+   - Kaikki.org / English Wiktionary Czech (CC BY-SA 4.0) — https://kaikki.org/dictionary/Czech/
+   - UniMorph Czech Wiktionary extract (unimorph/ces `ces`) (CC BY-SA 3.0) — https://github.com/unimorph/ces
+   - HermitDave FrequencyWords 2018 (cs_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## DA — danish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  8ab1016c768f973e9fb9d10f0cc8bca39a1a00274a0370dee54900c62401eb84
+   SHA-256 (gzip): bb74792a805e0ff0aa5ada6457e8d3a65c472c9f0c13a209df72cb1be1352b7c
+   - Kaikki.org / English Wiktionary Danish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Danish/
+   - UniMorph Danish (unimorph/dan) (CC BY-SA 3.0) — https://github.com/unimorph/dan
+   - HermitDave FrequencyWords 2018 (da_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## DE — german-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  f9f5f6644466d59aff55da54f8d66d271ca53bc2ef4580ac98bb8d4c899f39a4
    SHA-256 (gzip): 79cb7baca5bce5381f9dc8c28cdd6a9e5dc1b4fdfa545c028c486c1f8ef4c9ad
    - Kaikki.org / English Wiktionary German (CC BY-SA 4.0) — https://kaikki.org/dictionary/German/
    - UniMorph German (unimorph/deu) (CC BY-SA 3.0) — https://github.com/unimorph/deu
    - HermitDave FrequencyWords 2018 (de_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## EL — greek-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  62ecfba8f85062c4a1a23bb987d42138976ba8f803bae8949a807c1c32c36fde
+   SHA-256 (gzip): 236f16ecc5dd6f8bbda2762adb7e9e82828642347dfd576891b32519ca6aac32
+   - Kaikki.org / English Wiktionary Greek (CC BY-SA 4.0) — https://kaikki.org/dictionary/Greek/
+   - UniMorph Modern Greek (unimorph/ell) (CC BY-SA 3.0) — https://github.com/unimorph/ell
+   - HermitDave FrequencyWords 2018 (el_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
 ## EN — english-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  4b0e28af4c2a529bb25a69cd5f9c99612168bee613803db65951a804754cffe7
@@ -47,7 +75,7 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Persian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Persian/
    - UniMorph Persian (unimorph/fas) (CC BY-SA 3.0) — https://github.com/unimorph/fas
    - HermitDave FrequencyWords 2018 (fa_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
-   - Vipi Persian Reading Lexicon (HomoRich-G2P CC0-1.0 + persian-g2p-tiny MIT/Apache-2.0) — https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian
+   - Vipi Persian Reading Lexicon (HomoRich-G2P CC0-1.0 + persian-g2p-tiny MIT/Apache-2.0) (CC0-1.0 + MIT + Apache-2.0 + CC BY-SA 4.0) — https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian
 
 ## FR — french-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  74a5eeb8ba21181402c4a82373dffc68ff82b3d5a9fc9f1cc5402aa21e988a61
@@ -62,7 +90,7 @@ in-app 2x Grammar pane footer.
    - Kaikki.org / English Wiktionary Hebrew (CC BY-SA 4.0) — https://kaikki.org/dictionary/Hebrew/
    - UniMorph Hebrew (unimorph/heb) (CC BY-SA 3.0) — https://github.com/unimorph/heb
    - HermitDave FrequencyWords 2018 (he_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
-   - Vipi Modern Israeli Hebrew Reading Lexicon (DictaBERT CC BY 4.0 + Nakdimon MIT + Wiktionary CC BY-SA 4.0) — https://github.com/aaronj/nakdimon
+   - Vipi Modern Israeli Hebrew Reading Lexicon (DictaBERT CC BY 4.0 + Nakdimon MIT + Wiktionary CC BY-SA 4.0) (CC BY 4.0 + CC BY-SA 4.0 + MIT) — https://github.com/aaronj/nakdimon
 
 ## HI — hindi-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  1482be7fa67540053ca1b85df3e1937d0d4e02d192253cca4020b9011bbf7f46
@@ -93,12 +121,40 @@ in-app 2x Grammar pane footer.
    - UniMorph Korean (unimorph/kor) (CC BY-SA 3.0) — https://github.com/unimorph/kor
    - HermitDave FrequencyWords 2018 (ko_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## NB — norwegian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  c3ec19a31cad53623aa60c3ef76356bc97684fb6ff0fc466a999e5af1a5ffec0
+   SHA-256 (gzip): 4a5f78bd5d1ac993af407289fd9b25793abf357460d3067960e9a668940f304f
+   - Kaikki.org / English Wiktionary Norwegian Bokmål (CC BY-SA 4.0) — https://kaikki.org/dictionary/Norwegian%20Bokm%C3%A5l/
+   - UniMorph Norwegian Bokmål (unimorph/nob) (CC BY-SA 3.0) — https://github.com/unimorph/nob
+   - HermitDave FrequencyWords 2018 (no_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## NL — dutch-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  22e70c8c006a995127c054d5aa8b717878434d50058f910f40e71bc4bfa6e120
+   SHA-256 (gzip): b89170c56db6c3c156c306178cdd23346cb47cc37814bbe2724743c3f920473a
+   - Kaikki.org / English Wiktionary Dutch (CC BY-SA 4.0) — https://kaikki.org/dictionary/Dutch/
+   - UniMorph Dutch (unimorph/nld) (CC BY-SA 3.0) — https://github.com/unimorph/nld
+   - HermitDave FrequencyWords 2018 (nl_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## PL — polish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  eac69e8873070994529cd623140465f9d31438c02bbec752029a9ece71472f62
+   SHA-256 (gzip): cd00c213463d679412e9766148319520cb25b9d91620b70c1b82dc01f7c9c0ba
+   - Kaikki.org / English Wiktionary Polish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Polish/
+   - UniMorph Polish (unimorph/pol) (CC BY-SA 3.0) — https://github.com/unimorph/pol
+   - HermitDave FrequencyWords 2018 (pl_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## PT — portuguese-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  f2340d0dead722420fcfdbebf6699b4f3720d91ef9a6d57d8671c0ecb55d8a41
    SHA-256 (gzip): b4e3de3bc0eda2a8327af4f2234e859fd61c4f013c7080be524260ed32cccf45
    - Kaikki.org / English Wiktionary Portuguese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Portuguese/
    - UniMorph Portuguese (unimorph/por) (CC BY-SA 3.0) — https://github.com/unimorph/por
    - HermitDave FrequencyWords 2018 (pt_50k.txt + pt_br_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
+## RO — romanian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  541a1dde68d8fa3ce5fcc65d5da3e521cb8cca9c7dcb43193991cbeb332ededf
+   SHA-256 (gzip): d2474d1078a91bccc24ababc200da802955a142d47f09e7f3be9ec5cb8d5cf51
+   - Kaikki.org / English Wiktionary Romanian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Romanian/
+   - UniMorph Romanian (unimorph/ron) (CC BY-SA 3.0) — https://github.com/unimorph/ron
+   - HermitDave FrequencyWords 2018 (ro_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
 ## RU — russian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  a84084ba813b24f21cad9e46f3c6b9ab8c4645523b62b63c56cb015b16becebd
@@ -107,6 +163,13 @@ in-app 2x Grammar pane footer.
    - UniMorph Russian (unimorph/rus) (CC BY-SA 3.0) — https://github.com/unimorph/rus
    - HermitDave FrequencyWords 2018 (ru_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## SV — swedish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  d3f4ee45955b0b455552a354ca20e9b4c5cdefe37e794b91a23cfddb318edfcb
+   SHA-256 (gzip): 3eda62ea29322f40075516e7f590bacb36aad6d1290f15b6f525d54c562677a7
+   - Kaikki.org / English Wiktionary Swedish (CC BY-SA 4.0) — https://kaikki.org/dictionary/Swedish/
+   - UniMorph Swedish (unimorph/swe) (CC BY-SA 3.0) — https://github.com/unimorph/swe
+   - HermitDave FrequencyWords 2018 (sv_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## TR — turkish-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
    SHA-256 (raw):  5c9a6c2031cfb6f7c3513f3eddf1134a0cb47fc149b7a8414d8afaca73fbb418
    SHA-256 (gzip): 4fcf2aa8f0b3d1857f30f9db9c273ad4e3ab272cf11bd28075e6d3d79cdc546c
@@ -114,13 +177,20 @@ in-app 2x Grammar pane footer.
    - UniMorph Turkish (unimorph/tur) (CC BY-SA 3.0) — https://github.com/unimorph/tur
    - HermitDave FrequencyWords 2018 (tr_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
 
+## UK — ukrainian-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + MIT)
+   SHA-256 (raw):  449d9c99d51e79825ad341fe2e7d0307e85e75d3343b74ef8746689ebdde1d89
+   SHA-256 (gzip): 79e88cf3002c0f8c876fa99e3fb2b695a475c23deb1d611272008d75767c14ca
+   - Kaikki.org / English Wiktionary Ukrainian (CC BY-SA 4.0) — https://kaikki.org/dictionary/Ukrainian/
+   - UniMorph Ukrainian Wiktionary (unimorph/ukr) (CC BY-SA 3.0) — https://github.com/unimorph/ukr
+   - HermitDave FrequencyWords 2018 (uk_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
+
 ## UR — urdu-grammar-v1.sqlite (CC BY-SA 4.0 + CC BY-SA 3.0 + Apache-2.0 + MIT)
    SHA-256 (raw):  eeec4b90cd0a72f4d6800055f4f03e76b18e2a601b342826ac0bb66906a2f219
    SHA-256 (gzip): ff18226ef9364414d567da5a73f548730df1b903e33f01a39f53162439642043
    - Kaikki.org / English Wiktionary Urdu & Hindi-Urdu Nastaliq Equivalents (CC BY-SA 4.0) — https://kaikki.org/dictionary/Urdu/
    - UniMorph Urdu (unimorph/urd) (CC BY-SA 3.0) — https://github.com/unimorph/urd
    - HermitDave FrequencyWords 2018 (ur_full.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
-   - Vipi Roman Urdu Reading Lexicon (humair025/zuhri Apache-2.0 + AI4Bharat IndicXlit MIT + Wiktionary CC BY-SA 4.0) — https://github.com/AI4Bharat/IndicXlit
+   - Vipi Roman Urdu Reading Lexicon (humair025/zuhri Apache-2.0 + AI4Bharat IndicXlit MIT + Wiktionary CC BY-SA 4.0) (CC BY-SA 4.0 + Apache-2.0 + MIT) — https://github.com/AI4Bharat/IndicXlit
 
 ## ZH — chinese-grammar-v1.sqlite (CC BY-SA 4.0 + MIT)
    SHA-256 (raw):  80a6a59369ec8e38e9c8697105aa42e01d83090aa2b62578e2ebf284a1a38a53
@@ -128,4 +198,3 @@ in-app 2x Grammar pane footer.
    - CC-CEDICT (MDBG) (CC BY-SA 4.0) — https://www.mdbg.net/chinese/dictionary?page=cc-cedict
    - Kaikki.org / English Wiktionary Chinese (CC BY-SA 4.0) — https://kaikki.org/dictionary/Chinese/
    - HermitDave FrequencyWords 2018 (zh_cn_50k.txt) (MIT) — https://github.com/hermitdave/FrequencyWords
-

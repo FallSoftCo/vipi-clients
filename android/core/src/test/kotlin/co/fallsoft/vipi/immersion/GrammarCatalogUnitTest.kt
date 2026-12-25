@@ -32,8 +32,10 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(16, catalog.packs.size)
+        assertEquals(26, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
+        assertEquals(catalog.specFor("nb"), catalog.specFor("no"))
+        assertEquals(catalog.specFor("nb"), catalog.specFor("nb-NO"))
 
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val spec = catalog.specFor(lang)
@@ -208,6 +210,46 @@ class GrammarCatalogUnitTest {
                 "en-US",
                 "es",
             ),
+        )
+        assertEquals(
+            "uk",
+            GrammarLanguageDetection.detectForMessage("Привіт, друже! Ми п'ємо каву.", "en", "en"),
+        )
+        assertEquals(
+            "el",
+            GrammarLanguageDetection.detectForMessage("Ο φίλος πηγαίνει στο γραφείο.", "en", "en"),
+        )
+        assertEquals(
+            "pl",
+            GrammarLanguageDetection.detectForMessage("Piję dobrą kawę z bratem.", null, "en"),
+        )
+        assertEquals(
+            "cs",
+            GrammarLanguageDetection.detectForMessage("Ahoj Petře, jak se máte?", null, "en"),
+        )
+        assertEquals(
+            "ro",
+            GrammarLanguageDetection.detectForMessage("Vreau să merg la școală.", null, "en"),
+        )
+        assertEquals(
+            "ca",
+            GrammarLanguageDetection.detectForMessage("Vam veure una pel·lícula.", null, "en"),
+        )
+        assertEquals(
+            "sv",
+            GrammarLanguageDetection.detectForMessage("Igår ringde hon mig.", null, "en"),
+        )
+        assertEquals(
+            "da",
+            GrammarLanguageDetection.detectForMessage("I morgen tager vi toget.", "da-DK", "en"),
+        )
+        assertEquals(
+            "nb",
+            GrammarLanguageDetection.detectForMessage("Det store huset står nær boka.", "no", "en"),
+        )
+        assertEquals(
+            "nl",
+            GrammarLanguageDetection.detectForMessage("Ik bel je morgen op.", "nl-NL", "en"),
         )
     }
 

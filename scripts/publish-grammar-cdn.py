@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package, verify, and publish all 10 Vipi Offline Grammar SQLite packs to BunnyCDN.
+"""Package, verify, and publish all 26 Vipi Offline Grammar SQLite packs to BunnyCDN.
 
 Publishes strictly additively under `grammar-v1/` on Bunny Storage (`voices.mambovipi.app`),
 never touching existing `/v1/`, `/studio-v1/`, or `/models/bergamot/v1/` files.
@@ -45,20 +45,30 @@ DEFAULT_REPO_CATALOG = ROOT / "data/grammar/grammar-catalog-v1.json"
 
 PACK_PROVENANCES = [
     "arabic-grammar-msa-v1.provenance.json",
+    "catalan-grammar-v1.provenance.json",
     "chinese-grammar-v1.provenance.json",
+    "czech-grammar-v1.provenance.json",
+    "danish-grammar-v1.provenance.json",
+    "dutch-grammar-v1.provenance.json",
     "english-grammar-v1.provenance.json",
     "french-grammar-v1.provenance.json",
     "german-grammar-v1.provenance.json",
+    "greek-grammar-v1.provenance.json",
     "hebrew-grammar-v1.provenance.json",
     "hindi-grammar-v1.provenance.json",
     "italian-grammar-v1.provenance.json",
     "japanese-grammar-v1.provenance.json",
     "korean-grammar-v1.provenance.json",
+    "norwegian-grammar-v1.provenance.json",
     "persian-grammar-v1.provenance.json",
+    "polish-grammar-v1.provenance.json",
     "portuguese-grammar-v1.provenance.json",
+    "romanian-grammar-v1.provenance.json",
     "russian-grammar-v1.provenance.json",
     "spanish-grammar-v1.provenance.json",
+    "swedish-grammar-v1.provenance.json",
     "turkish-grammar-v1.provenance.json",
+    "ukrainian-grammar-v1.provenance.json",
     "urdu-grammar-v1.provenance.json",
 ]
 

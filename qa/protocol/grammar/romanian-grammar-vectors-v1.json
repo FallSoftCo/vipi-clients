@@ -1,0 +1,871 @@
+{
+  "schema": "vipi-romanian-grammar-vectors-v1",
+  "language": "ro",
+  "vectors": [
+    {
+      "name": "ro_suffixed_definite",
+      "input": "Omul merge spre casa mare unde oamenii citesc cărțile.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "suffixed_definite"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Omul",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "om",
+          "pos": "noun",
+          "short_gloss": "the person / man",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "merge",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "merge",
+          "pos": "verb",
+          "short_gloss": "go / walk / work",
+          "reading": "/ˈmer.d͡ʒe/"
+        },
+        {
+          "kind": "word",
+          "raw": "spre",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "spre",
+          "pos": "prep",
+          "short_gloss": "toward",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "casa",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "casă",
+          "pos": "noun",
+          "short_gloss": "the house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mare",
+          "start_utf16": 21,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "mare",
+          "pos": "adj",
+          "short_gloss": "big",
+          "reading": "/ˈma.re/"
+        },
+        {
+          "kind": "word",
+          "raw": "unde",
+          "start_utf16": 26,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "unde",
+          "pos": "adv",
+          "short_gloss": "where",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "oamenii",
+          "start_utf16": 31,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "om",
+          "pos": "noun",
+          "short_gloss": "the person / man",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "citesc",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "citi",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cărțile",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "carte",
+          "pos": "noun",
+          "short_gloss": "the book",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "ro_pe_animate_dom",
+      "input": "Îl văd pe Ion și o aștept pe Maria la școală.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "pe_animate_dom"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Îl",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "pron",
+          "short_gloss": "him / it (m. clitic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "văd",
+          "start_utf16": 3,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "vedea",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pe",
+          "start_utf16": 7,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "pe",
+          "pos": "prep",
+          "short_gloss": "[obj. marker]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Ion",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "Ion",
+          "pos": "propn",
+          "short_gloss": "Ion",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "și",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "și",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 17,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "pron",
+          "short_gloss": "her / it (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aștept",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "aștepta",
+          "pos": "verb",
+          "short_gloss": "wait",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pe",
+          "start_utf16": 26,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "pe",
+          "pos": "prep",
+          "short_gloss": "[obj. marker]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Maria",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "Maria",
+          "pos": "propn",
+          "short_gloss": "Maria",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "prep",
+          "short_gloss": "at / to / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "școală",
+          "start_utf16": 38,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "școală",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": "/ˈʃko̯a.lə/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 44,
+          "end_utf16": 45
+        }
+      ]
+    },
+    {
+      "name": "ro_sa_subjunctive_fut",
+      "input": "Vreau să merg acasă și mâine o să vorbim cu prietenii.",
+      "register_status": "standard",
+      "phrases": [
+        "ro:phr:o_sa"
+      ],
+      "constructions": [
+        "sa_subjunctive",
+        "future_o_sa",
+        "suffixed_definite"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Vreau",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "vrea",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "să",
+          "start_utf16": 6,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "să",
+          "pos": "part",
+          "short_gloss": "[subjunctive]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "merg",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "merge",
+          "pos": "verb",
+          "short_gloss": "go / walk / work",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "acasă",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "acasă",
+          "pos": "adv",
+          "short_gloss": "at home / home",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "și",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "și",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mâine",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "mâine",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 29,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "vrea",
+          "pos": "aux",
+          "short_gloss": "will (o să)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "să",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "să",
+          "pos": "part",
+          "short_gloss": "[subjunctive]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vorbim",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "vorbi",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cu",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "cu",
+          "pos": "prep",
+          "short_gloss": "with / by",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "prietenii",
+          "start_utf16": 44,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "prieten",
+          "pos": "noun",
+          "short_gloss": "the friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "ro_clitic_hyphens_o",
+      "input": "Mi-a spus că s-a întors, n-am uitat cartea și am văzut-o!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "clitic_hyphen",
+        "perfect_compus",
+        "suffixed_definite",
+        "enclitic_o"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Mi-",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "eu",
+          "pos": "pron",
+          "short_gloss": "to me (dat. clitic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 3,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "aux",
+          "short_gloss": "has (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "spus",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "spune",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "că",
+          "start_utf16": 10,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "că",
+          "pos": "conj_sub",
+          "short_gloss": "that",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "s-",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "sine",
+          "pos": "pron",
+          "short_gloss": "self (refl. clitic)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 15,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "aux",
+          "short_gloss": "has (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "întors",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "întoarce",
+          "pos": "verb",
+          "short_gloss": "return",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "n-",
+          "start_utf16": 25,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "nu",
+          "pos": "part",
+          "short_gloss": "not (elided nu)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "am",
+          "start_utf16": 27,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "aux",
+          "short_gloss": "have (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "uitat",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "uita",
+          "pos": "verb",
+          "short_gloss": "forget",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cartea",
+          "start_utf16": 36,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "carte",
+          "pos": "noun",
+          "short_gloss": "the book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "și",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "și",
+          "pos": "conj",
+          "short_gloss": "and / also",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "am",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "aux",
+          "short_gloss": "have (past aux)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "văzut",
+          "start_utf16": 49,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "vedea",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "-o",
+          "start_utf16": 54,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "pron",
+          "short_gloss": "her / it (f. enclitic)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "ro_cond_formal_dvs",
+      "input": "Aș vrea o cafea, dumneavoastră aveți timp mâine?",
+      "register_status": "formal_dvs",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Aș",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "aux",
+          "short_gloss": "would (1sg cond.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vrea",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "vrea",
+          "pos": "verb",
+          "short_gloss": "want",
+          "reading": "/ˈvre̯a/"
+        },
+        {
+          "kind": "word",
+          "raw": "o",
+          "start_utf16": 8,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "un",
+          "pos": "det",
+          "short_gloss": "a / one (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "cafea",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "cafea",
+          "pos": "noun",
+          "short_gloss": "coffee",
+          "reading": "/kaˈfe̯a/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "dumneavoastră",
+          "start_utf16": 17,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "dumneavoastră",
+          "pos": "pron",
+          "short_gloss": "you (formal)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aveți",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "avea",
+          "pos": "verb",
+          "short_gloss": "you have (pl)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "timp",
+          "start_utf16": 37,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "timp",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "/ˈtimp/"
+        },
+        {
+          "kind": "word",
+          "raw": "mâine",
+          "start_utf16": 42,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "mâine",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 47,
+          "end_utf16": 48
+        }
+      ]
+    },
+    {
+      "name": "ro_colloquial_chat",
+      "input": "Hai măi, păi pe bune? Super, bine, gata, na, ms https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ro:phr:pe_bune"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hai",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "hai",
+          "pos": "intj",
+          "short_gloss": "come on! / let’s go!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "măi",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "măi",
+          "pos": "intj",
+          "short_gloss": "hey! (vocative)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "păi",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "păi",
+          "pos": "intj",
+          "short_gloss": "well… / so…",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pe",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "pe",
+          "pos": "prep",
+          "short_gloss": "on / through",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bune",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "bun",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 20,
+          "end_utf16": 21
+        },
+        {
+          "kind": "word",
+          "raw": "Super",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "super",
+          "pos": "adv",
+          "short_gloss": "super! / awesome",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 27,
+          "end_utf16": 28
+        },
+        {
+          "kind": "word",
+          "raw": "bine",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "bine",
+          "pos": "adv",
+          "short_gloss": "well / okay",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "gata",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "gata",
+          "pos": "adv",
+          "short_gloss": "done! / ready!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "na",
+          "start_utf16": 41,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "na",
+          "pos": "intj",
+          "short_gloss": "here / well then",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "ms",
+          "start_utf16": 45,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "mulțumesc",
+          "pos": "intj",
+          "short_gloss": "thanks! (chat)",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 48,
+          "end_utf16": 69
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 70,
+          "end_utf16": 72
+        }
+      ]
+    }
+  ]
+}

@@ -39,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllSixteenFlagshipPacks() {
+    fun bundledCatalogContainsAllTwentySixFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(16, catalog.packs.size)
+        assertEquals(26, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)
@@ -143,7 +143,27 @@ class GrammarHardwareDeviceTest {
         // and verifying full local erasure via GrammarPackStore.deleteAll().
         var totalVectors = 0
         val skippedPreUploadLangs = mutableListOf<String>()
-        val preUploadEligible = setOf("fr", "pt", "en", "it", "he", "fa", "hi", "ur")
+        val preUploadEligible =
+            setOf(
+                "fr",
+                "pt",
+                "en",
+                "it",
+                "he",
+                "fa",
+                "hi",
+                "ur",
+                "nl",
+                "pl",
+                "uk",
+                "sv",
+                "el",
+                "cs",
+                "ro",
+                "ca",
+                "da",
+                "nb",
+            )
         for (lang in GrammarCatalog.FLAGSHIP_LANGUAGES) {
             val vectorFileName =
                 when (lang) {
@@ -156,6 +176,16 @@ class GrammarHardwareDeviceTest {
                     "fa" -> "grammar/persian-grammar-vectors-v1.json"
                     "hi" -> "grammar/hindi-grammar-vectors-v1.json"
                     "ur" -> "grammar/urdu-grammar-vectors-v1.json"
+                    "nl" -> "grammar/dutch-grammar-vectors-v1.json"
+                    "pl" -> "grammar/polish-grammar-vectors-v1.json"
+                    "uk" -> "grammar/ukrainian-grammar-vectors-v1.json"
+                    "sv" -> "grammar/swedish-grammar-vectors-v1.json"
+                    "el" -> "grammar/greek-grammar-vectors-v1.json"
+                    "cs" -> "grammar/czech-grammar-vectors-v1.json"
+                    "ro" -> "grammar/romanian-grammar-vectors-v1.json"
+                    "ca" -> "grammar/catalan-grammar-vectors-v1.json"
+                    "da" -> "grammar/danish-grammar-vectors-v1.json"
+                    "nb" -> "grammar/norwegian-grammar-vectors-v1.json"
                     else -> "grammar/$lang-grammar-vectors-v1.json"
                 }
             val file =
@@ -281,13 +311,14 @@ class GrammarHardwareDeviceTest {
             }
         }
         val totalManifestVectors =
-            104 // 66 existing + 38 Wave 3 (7 en + 7 it + 6 he + 6 fa + 6 hi + 6 ur)
+            169 // 104 Wave 1-3 + 65 Wave 4 (7 each nl/pl/uk/sv/el + 6 each cs/ro/ca/da/nb)
+        val sevenVectorLangs = setOf("en", "it", "nl", "pl", "uk", "sv", "el")
         val skippedVectorCount = skippedPreUploadLangs.sumOf {
-            if (it == "en" || it == "it") 7 else 6
+            if (it in sevenVectorLangs) 7 else 6
         }
         val expectedLiveVectors = totalManifestVectors - skippedVectorCount
         assertTrue(
-            "Expected skipped pre-upload packs to be subset of Wave 2/3, got $skippedPreUploadLangs",
+            "Expected skipped pre-upload packs to be subset of Wave 2-4, got $skippedPreUploadLangs",
             preUploadEligible.containsAll(skippedPreUploadLangs),
         )
         assertEquals(

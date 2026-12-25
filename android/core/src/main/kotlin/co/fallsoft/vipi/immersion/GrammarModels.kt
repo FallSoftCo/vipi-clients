@@ -6,9 +6,9 @@ import java.util.Locale
  * Pure JVM immutable data models, strict CDN catalog parser, URL validator, and bounded LRU cache
  * for Vipi offline grammar explanations (`0× → 1× → 2×`).
  *
- * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 16
- * flagship languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`). Zero
- * Android/third-party imports.
+ * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 26
+ * flagship languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk,
+ * sv, el, cs, ro, ca, da, nb`). Zero Android/third-party imports.
  */
 data class GrammarUpstream(
     val name: String,
@@ -48,7 +48,9 @@ data class GrammarCatalog(
     val packs: Map<String, GrammarPackSpec>,
 ) {
     fun specFor(language: String): GrammarPackSpec? =
-        packs[canonicalLanguageTag(language)] ?: packs[language.trim().lowercase(Locale.ROOT)]
+        packs[canonicalGrammarLanguage(language)]
+            ?: packs[canonicalLanguageTag(language)]
+            ?: packs[language.trim().lowercase(Locale.ROOT)]
 
     companion object {
         const val CATALOG_SCHEMA = "vipi-grammar-cdn-catalog-1"
@@ -73,7 +75,23 @@ data class GrammarCatalog(
                 "ja",
                 "ko",
                 "zh",
+                "nl",
+                "pl",
+                "uk",
+                "sv",
+                "el",
+                "cs",
+                "ro",
+                "ca",
+                "da",
+                "nb",
             )
+
+        fun canonicalGrammarLanguage(tag: String): String =
+            when (val base = canonicalLanguageTag(tag)) {
+                "no" -> "nb"
+                else -> base
+            }
 
         private val LANG_CODE_REGEX = Regex("^[a-z]{2,8}$")
         private val RUNTIME_FILE_REGEX = Regex("^[a-z0-9][a-z0-9._-]{0,120}\\.sqlite$")
@@ -261,7 +279,7 @@ class GrammarBoundedCache<K : Any, V>(
 }
 
 /**
- * Heuristic language chooser for opening Grammar from chat messages across the 10 flagship packs.
+ * Heuristic language chooser for opening Grammar from chat messages across the 26 flagship packs.
  */
 object GrammarLanguageDetection {
     private val SUPPORTED_SET = GrammarCatalog.FLAGSHIP_LANGUAGES.toSet()
@@ -271,18 +289,25 @@ object GrammarLanguageDetection {
         preferredLanguage: String?,
         fallbackLanguage: String?,
     ): String {
-        val pref = preferredLanguage?.let(::canonicalLanguageTag)?.takeIf { it in SUPPORTED_SET }
-        val fall = fallbackLanguage?.let(::canonicalLanguageTag)?.takeIf { it in SUPPORTED_SET }
+        val pref =
+            preferredLanguage?.let(GrammarCatalog::canonicalGrammarLanguage)?.takeIf {
+                it in SUPPORTED_SET
+            }
+        val fall =
+            fallbackLanguage?.let(GrammarCatalog::canonicalGrammarLanguage)?.takeIf {
+                it in SUPPORTED_SET
+            }
         detectNonLatinScript(text, pref)?.let {
             return it
         }
         if (pref != null) return pref
-        return detectLatinAccentHint(text) ?: fall ?: "es"
+        return detectLatinAccentHint(text, fall) ?: fall ?: "es"
     }
 
     private data class ScriptFlags(
         var hasHebrew: Boolean = false,
         var hasDevanagari: Boolean = false,
+        var hasGreek: Boolean = false,
         var hasArabic: Boolean = false,
         var hasUrduDistinct: Boolean = false,
         var hasPersianDistinct: Boolean = false,
@@ -292,6 +317,8 @@ object GrammarLanguageDetection {
         var hasKana: Boolean = false,
         var hasHan: Boolean = false,
         var hasCyrillic: Boolean = false,
+        var hasUkrainianDistinct: Boolean = false,
+        var hasRussianDistinct: Boolean = false,
     )
 
     private fun detectNonLatinScript(text: String, pref: String?): String? {
@@ -307,6 +334,7 @@ object GrammarLanguageDetection {
         when {
             code in 0x0590..0x05FF -> flags.hasHebrew = true
             code in 0x0900..0x097F -> flags.hasDevanagari = true
+            code in 0x0370..0x03FF || code in 0x1F00..0x1FFF -> flags.hasGreek = true
             code == 0x200C -> flags.hasZwnj = true
             isArabicBlockCode(code) -> {
                 flags.hasArabic = true
@@ -320,7 +348,11 @@ object GrammarLanguageDetection {
             code in 0xAC00..0xD7A3 || code in 0x3130..0x318F -> flags.hasHangul = true
             code in 0x3040..0x30FF -> flags.hasKana = true
             code in 0x4E00..0x9FFF -> flags.hasHan = true
-            code in 0x0400..0x04FF -> flags.hasCyrillic = true
+            code in 0x0400..0x04FF -> {
+                flags.hasCyrillic = true
+                if (ch in "єЄіІїЇґҐ") flags.hasUkrainianDistinct = true
+                else if (ch in "ёЁъЪыЫэЭ") flags.hasRussianDistinct = true
+            }
         }
     }
 
@@ -334,11 +366,17 @@ object GrammarLanguageDetection {
         when {
             flags.hasHebrew -> "he"
             flags.hasDevanagari -> "hi"
+            flags.hasGreek -> "el"
             flags.hasArabic -> resolvePersoArabicLanguage(flags, pref)
             flags.hasHangul -> "ko"
             flags.hasKana -> "ja"
             flags.hasHan -> if (pref == "ja") "ja" else "zh"
-            flags.hasCyrillic -> "ru"
+            flags.hasCyrillic ->
+                when {
+                    flags.hasUkrainianDistinct -> "uk"
+                    !flags.hasRussianDistinct && pref == "uk" -> "uk"
+                    else -> "ru"
+                }
             else -> null
         }
 
@@ -350,28 +388,46 @@ object GrammarLanguageDetection {
             else -> "ar"
         }
 
-    private fun detectLatinAccentHint(text: String): String? {
-        var hasGerman = false
-        var hasSpanish = false
-        var hasPortuguese = false
-        var hasFrench = false
+    private fun detectLatinAccentHint(text: String, fall: String?): String? {
+        if ("l·l" in text || "L·L" in text || 'ŀ' in text || 'Ŀ' in text) return "ca"
+        var mask = 0
         for (ch in text) {
-            when {
-                ch in "ğĞşŞıİ" -> return "tr"
-                ch in "ßäÄ" -> hasGerman = true
-                ch in "¿¡ñÑ" -> hasSpanish = true
-                ch in "ãÃõÕ" -> hasPortuguese = true
-                ch in "œŒæÆ" -> hasFrench = true
-            }
+            mask = mask or classifyLatinHintBit(ch)
         }
-        return when {
-            hasGerman -> "de"
-            hasSpanish -> "es"
-            hasPortuguese -> "pt"
-            hasFrench -> "fr"
+        return resolveLatinHintMask(mask, fall)
+    }
+
+    private fun classifyLatinHintBit(ch: Char): Int =
+        when (ch) {
+            in "șȘțȚăĂţŢ" -> 1 shl 0
+            in "ğĞıİ" -> 1 shl 1
+            in "şŞ" -> 1 shl 2
+            in "łŁąĄęĘśŚźŹżŻćĆńŃ" -> 1 shl 3
+            in "řŘěĚůŮčČšŠžŽ" -> 1 shl 4
+            in "øØæÆ" -> 1 shl 5
+            in "åÅ" -> 1 shl 6
+            in "ßẞäÄ" -> 1 shl 7
+            in "¿¡ñÑ" -> 1 shl 8
+            in "ãÃõÕ" -> 1 shl 9
+            in "œŒ" -> 1 shl 10
+            else -> 0
+        }
+
+    private fun resolveLatinHintMask(mask: Int, fall: String?): String? =
+        when {
+            mask and (1 shl 0) != 0 -> "ro"
+            mask and (1 shl 1) != 0 -> "tr"
+            mask and (1 shl 3) != 0 -> "pl"
+            mask and (1 shl 4) != 0 -> "cs"
+            mask and (1 shl 2) != 0 -> "tr"
+            mask and (1 shl 5) != 0 -> if (fall == "da") "da" else "nb"
+            mask and (1 shl 6) != 0 -> if (fall == "da" || fall == "nb") fall else "sv"
+            mask and (1 shl 7) != 0 -> "de"
+            mask and (1 shl 8) != 0 -> "es"
+            mask and (1 shl 9) != 0 -> "pt"
+            mask and (1 shl 10) != 0 -> "fr"
             else -> null
         }
-    }
 }
 
 // ---------- Universal Cross-Language Display & Concept-Graph Models ----------

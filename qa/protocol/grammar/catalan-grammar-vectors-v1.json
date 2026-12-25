@@ -1,0 +1,878 @@
+{
+  "schema": "vipi-catalan-grammar-vectors-v1",
+  "language": "ca",
+  "vectors": [
+    {
+      "name": "ca_periphrastic_past",
+      "input": "Ahir vaig anar a Barcelona i vam sopar amb els amics.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "periphrastic_past"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ahir",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ahir",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vaig",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "anar",
+          "pos": "aux",
+          "short_gloss": "did (past aux!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "anar",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "anar",
+          "pos": "verb",
+          "short_gloss": "go / [past aux!]",
+          "reading": "[əˈna]"
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 15,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "prep",
+          "short_gloss": "to / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "Barcelona",
+          "start_utf16": 17,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "Barcelona",
+          "pos": "propn",
+          "short_gloss": "Barcelona",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 27,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vam",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "anar",
+          "pos": "aux",
+          "short_gloss": "did (past aux!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sopar",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "sopar",
+          "pos": "verb",
+          "short_gloss": "dine",
+          "reading": "[suˈpa]"
+        },
+        {
+          "kind": "word",
+          "raw": "amb",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "amb",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "els",
+          "start_utf16": 43,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amics",
+          "start_utf16": 47,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "amic",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 52,
+          "end_utf16": 53
+        }
+      ]
+    },
+    {
+      "name": "ca_pronoms_febles_combo",
+      "input": "M’ho pots dir? Dona-m’ho ara i te’n porto dues!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "clitic_combo",
+        "enclitic_pronoms_febles"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "M’",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "jo",
+          "pos": "pron",
+          "short_gloss": "me / to me",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ho",
+          "start_utf16": 2,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "ho",
+          "pos": "pron",
+          "short_gloss": "it (neuter)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pots",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "poder",
+          "pos": "verb",
+          "short_gloss": "can / be able",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dir",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "dir",
+          "pos": "verb",
+          "short_gloss": "say / tell",
+          "reading": "[ˈdi]"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 13,
+          "end_utf16": 14
+        },
+        {
+          "kind": "word",
+          "raw": "Dona-m’ho",
+          "start_utf16": 15,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "donar",
+          "pos": "verb",
+          "short_gloss": "give",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ara",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "ara",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 29,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "te",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "te",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": "[tə]"
+        },
+        {
+          "kind": "word",
+          "raw": "’n",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "pron",
+          "short_gloss": "some / of it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "porto",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "portar",
+          "pos": "verb",
+          "short_gloss": "carry",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dues",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "dos",
+          "pos": "num",
+          "short_gloss": "two (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 46,
+          "end_utf16": 47
+        }
+      ]
+    },
+    {
+      "name": "ca_contractions_elision",
+      "input": "Anem al parc pel carrer del centre prop de l’estació.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Anem",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "anar",
+          "pos": "verb",
+          "short_gloss": "go / [past aux!]",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "al",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "a + el",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "parc",
+          "start_utf16": 8,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "parc",
+          "pos": "noun",
+          "short_gloss": "park",
+          "reading": "[ˈpark]"
+        },
+        {
+          "kind": "word",
+          "raw": "pel",
+          "start_utf16": 13,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "per + el",
+          "pos": "contraction",
+          "short_gloss": "by/through the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "carrer",
+          "start_utf16": 17,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "carrer",
+          "pos": "noun",
+          "short_gloss": "street",
+          "reading": "[kəˈre̞]"
+        },
+        {
+          "kind": "word",
+          "raw": "del",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "de + el",
+          "pos": "contraction",
+          "short_gloss": "of/from the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "centre",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "centre",
+          "pos": "noun",
+          "short_gloss": "center",
+          "reading": "[ˈse̞n.tɾə]"
+        },
+        {
+          "kind": "word",
+          "raw": "prop",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "prop",
+          "pos": "adv",
+          "short_gloss": "near",
+          "reading": "[ˈpɾo̞p]"
+        },
+        {
+          "kind": "word",
+          "raw": "de",
+          "start_utf16": 40,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "de",
+          "pos": "prep",
+          "short_gloss": "of / from",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "l’",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "estació",
+          "start_utf16": 45,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "estació",
+          "pos": "noun",
+          "short_gloss": "season",
+          "reading": "[əs.tə.siˈu]"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 52,
+          "end_utf16": 53
+        }
+      ]
+    },
+    {
+      "name": "ca_geminated_l_haver",
+      "input": "Vam veure una pel·lícula excel·lent al col·legi i hi ha molta gent.",
+      "register_status": "standard",
+      "phrases": [
+        "ca:phr:hi_ha"
+      ],
+      "constructions": [
+        "periphrastic_past",
+        "geminated_l"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Vam",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "anar",
+          "pos": "aux",
+          "short_gloss": "did (past aux!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "veure",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "veure",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "[ˈbe̞w.ɾə]"
+        },
+        {
+          "kind": "word",
+          "raw": "una",
+          "start_utf16": 10,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "un",
+          "pos": "det",
+          "short_gloss": "a / one (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pel·lícula",
+          "start_utf16": 14,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "pel·lícula",
+          "pos": "noun",
+          "short_gloss": "film",
+          "reading": "[pəlˈli.ku.lə]"
+        },
+        {
+          "kind": "word",
+          "raw": "excel·lent",
+          "start_utf16": 25,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "excel·lent",
+          "pos": "adj",
+          "short_gloss": "excellent",
+          "reading": "[ək.səlˈle̞n]"
+        },
+        {
+          "kind": "word",
+          "raw": "al",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "a + el",
+          "pos": "contraction",
+          "short_gloss": "to/at the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "col·legi",
+          "start_utf16": 39,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "col·legi",
+          "pos": "noun",
+          "short_gloss": "school",
+          "reading": "[kulˈle̞.ʒi]"
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 48,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hi",
+          "start_utf16": 50,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "hi",
+          "pos": "pron",
+          "short_gloss": "there / to it",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ha",
+          "start_utf16": 53,
+          "end_utf16": 55,
+          "resolved": true,
+          "lemma": "haver",
+          "pos": "aux",
+          "short_gloss": "has / there is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "molta",
+          "start_utf16": 56,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "molt",
+          "pos": "det",
+          "short_gloss": "much / a lot (f.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "gent",
+          "start_utf16": 62,
+          "end_utf16": 66,
+          "resolved": true,
+          "lemma": "gent",
+          "pos": "noun",
+          "short_gloss": "people",
+          "reading": "[ˈʒe̞n]"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 66,
+          "end_utf16": 67
+        }
+      ]
+    },
+    {
+      "name": "ca_ser_estar_subj",
+      "input": "El museu és aquí, estic content i espero que vinguis demà.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "El",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "el",
+          "pos": "det",
+          "short_gloss": "the",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "museu",
+          "start_utf16": 3,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "museu",
+          "pos": "noun",
+          "short_gloss": "museum",
+          "reading": "[muˈze̞w]"
+        },
+        {
+          "kind": "word",
+          "raw": "és",
+          "start_utf16": 9,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "ser",
+          "pos": "aux",
+          "short_gloss": "is",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "aquí",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "aquí",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 16,
+          "end_utf16": 17
+        },
+        {
+          "kind": "word",
+          "raw": "estic",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "estar",
+          "pos": "aux",
+          "short_gloss": "am (state)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "content",
+          "start_utf16": 24,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "content",
+          "pos": "adj",
+          "short_gloss": "content",
+          "reading": "[kunˈte̞n]"
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 32,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "espero",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "esperar",
+          "pos": "verb",
+          "short_gloss": "wait",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "que",
+          "start_utf16": 41,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "que",
+          "pos": "conj_sub",
+          "short_gloss": "that / than",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vinguis",
+          "start_utf16": 45,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "venir",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "demà",
+          "start_utf16": 53,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "demà",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    },
+    {
+      "name": "ca_spoken_chat",
+      "input": "Apa, a veure, doncs genial, vale, cap problema, oi? https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ca:phr:cap_problema",
+        "ca:phr:a_veure"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Apa",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "apa",
+          "pos": "intj",
+          "short_gloss": "come on! / off we go!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "a",
+          "start_utf16": 5,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "a",
+          "pos": "prep",
+          "short_gloss": "to / at / in",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "veure",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "veure",
+          "pos": "verb",
+          "short_gloss": "see",
+          "reading": "[ˈbe̞w.ɾə]"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 12,
+          "end_utf16": 13
+        },
+        {
+          "kind": "word",
+          "raw": "doncs",
+          "start_utf16": 14,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "doncs",
+          "pos": "conj",
+          "short_gloss": "so / well then",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "genial",
+          "start_utf16": 20,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "genial",
+          "pos": "adj",
+          "short_gloss": "awesome / great",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "vale",
+          "start_utf16": 28,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "vale",
+          "pos": "intj",
+          "short_gloss": "okay / got it (chat)",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 32,
+          "end_utf16": 33
+        },
+        {
+          "kind": "word",
+          "raw": "cap",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "cap",
+          "pos": "det",
+          "short_gloss": "no / any / towards",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "problema",
+          "start_utf16": 38,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "problema",
+          "pos": "noun",
+          "short_gloss": "problem",
+          "reading": "[pɾuˈβle̞.mə]"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 46,
+          "end_utf16": 47
+        },
+        {
+          "kind": "word",
+          "raw": "oi",
+          "start_utf16": 48,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "oi",
+          "pos": "intj",
+          "short_gloss": "right? / isn’t it?",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 50,
+          "end_utf16": 51
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 52,
+          "end_utf16": 73
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 74,
+          "end_utf16": 76
+        }
+      ]
+    }
+  ]
+}

@@ -17,24 +17,29 @@ struct GrammarSheetTarget: Identifiable, Equatable {
 }
 
 /// Language-aware resolver ensuring chat actions and `ShareTranslateGrammarSheet` detect which
-/// of the 16 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh`)
-/// matches the text or its translated practice output instead of failing silently when `targetLanguage`
-/// is unsupported (e.g. `"nl"`).
+/// of the 26 offline grammar packs (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh,
+/// nl, pl, uk, sv, el, cs, ro, ca, da, nb`) matches the text or its translated practice output
+/// instead of failing silently when `targetLanguage` is unsupported (e.g. `"fi"`).
 enum GrammarLanguageDetector {
-    private static let nonRussianCyrillicCodes: Set<String> = ["uk", "bg", "sr", "be", "mk"]
+    private static let nonRussianUkrainianCyrillicCodes: Set<String> = ["bg", "sr", "be", "mk"]
     private static let unsupportedArabicScriptCodes: Set<String> = ["ug", "ps", "ckb"]
     private static let nonHindiDevanagariCodes: Set<String> = ["mr", "ne", "sa"]
     private static let nonHebrewScriptCodes: Set<String> = ["yi"]
+    private static let ukrainianDistinctChars = Set("єЄіІїЇґҐ")
+    private static let russianDistinctChars = Set("ёЁъЪыЫэЭ")
     private static let urduDistinctChars = Set(
         "\u{0679}\u{0688}\u{0691}\u{06BA}\u{06D2}\u{06BE}\u{06C1}\u{06C2}\u{06C3}\u{06D4}")
     private static let persianDistinctChars = Set("\u{067E}\u{0686}\u{0698}\u{06AF}\u{06A9}\u{06CC}")
     private static let arabicDistinctChars = Set("\u{0629}\u{0649}")
-    private static let turkishDistinctChars = Set("ğĞıİşŞ")
+    private static let romanianDistinctChars = Set("șȘțȚăĂţŢ")
+    private static let turkishUniqueChars = Set("ğĞıİ")
+    private static let polishDistinctChars = Set("łŁąĄęĘśŚźŹżŻ")
+    private static let czechDistinctChars = Set("řŘěĚůŮ")
     private static let spanishDistinctChars = Set("¿¡ñÑ")
     private static let portugueseDistinctChars = Set("ãÃõÕ")
-    private static let frenchDistinctChars = Set("œŒæÆ")
+    private static let frenchDistinctChars = Set("œŒ")
 
-    /// Detects if `text` itself is written in one of the 16 offline grammar pack languages.
+    /// Detects if `text` itself is written in one of the 26 offline grammar pack languages.
     static func detectTextLanguage(_ text: String, preferred: GrammarLanguage? = nil) -> GrammarLanguage? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return nil }
@@ -78,6 +83,7 @@ enum GrammarLanguageDetector {
         var hasHan = false
         var hasHebrew = false
         var hasDevanagari = false
+        var hasGreek = false
         var hasArabic = false
         var hasCyrillic = false
         for scalar in trimmed.unicodeScalars {
@@ -87,6 +93,7 @@ enum GrammarLanguageDetector {
             case .han: hasHan = true
             case .hebrew: hasHebrew = true
             case .devanagari: hasDevanagari = true
+            case .greek: hasGreek = true
             case .arabic: hasArabic = true
             case .cyrillic: hasCyrillic = true
             default: break
@@ -110,14 +117,33 @@ enum GrammarLanguageDetector {
             return matchesExcludedDominant(trimmed, excluded: nonHindiDevanagariCodes)
                 ? .unsupportedNonLatin : .matched(.hi)
         }
+        if hasGreek {
+            return .matched(.el)
+        }
         if hasArabic {
             return detectPersoArabicLanguage(trimmed, preferred: preferred)
         }
         if hasCyrillic {
-            return matchesExcludedDominant(trimmed, excluded: nonRussianCyrillicCodes)
-                ? .unsupportedNonLatin : .matched(.ru)
+            return detectCyrillicLanguage(trimmed, preferred: preferred)
         }
         return nil
+    }
+
+    private static func detectCyrillicLanguage(
+        _ trimmed: String, preferred: GrammarLanguage?
+    ) -> ScriptDetectionResult {
+        if trimmed.contains(where: { ukrainianDistinctChars.contains($0) }) { return .matched(.uk) }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        if let dom = recognizer.dominantLanguage?.rawValue {
+            let code = LocalLanguageCatalog.canonicalCode(dom)
+            if code == "uk" { return .matched(.uk) }
+            if nonRussianUkrainianCyrillicCodes.contains(code) { return .unsupportedNonLatin }
+        }
+        if !trimmed.contains(where: { russianDistinctChars.contains($0) }), preferred == .uk {
+            return .matched(.uk)
+        }
+        return .matched(.ru)
     }
 
     private static func detectPersoArabicLanguage(
@@ -158,7 +184,14 @@ enum GrammarLanguageDetector {
     }
 
     private static func detectLatinAccentLanguage(_ trimmed: String) -> GrammarLanguage? {
-        if trimmed.contains(where: { turkishDistinctChars.contains($0) }) { return .tr }
+        if trimmed.contains("l·l") || trimmed.contains("L·L") || trimmed.contains("ŀ") || trimmed.contains("Ŀ") {
+            return .ca
+        }
+        if trimmed.contains(where: { romanianDistinctChars.contains($0) }) { return .ro }
+        if trimmed.contains(where: { turkishUniqueChars.contains($0) }) { return .tr }
+        if trimmed.contains(where: { polishDistinctChars.contains($0) }) { return .pl }
+        if trimmed.contains(where: { czechDistinctChars.contains($0) }) { return .cs }
+        if trimmed.contains("ş") || trimmed.contains("Ş") { return .tr }
         if trimmed.contains("ß") || trimmed.contains("ẞ") { return .de }
         if trimmed.contains(where: { spanishDistinctChars.contains($0) }) { return .es }
         if trimmed.contains(where: { portugueseDistinctChars.contains($0) }) { return .pt }
@@ -171,7 +204,7 @@ enum GrammarLanguageDetector {
         guard !trimmed.isEmpty else { return true }
         let unsupportedScripts: Set<ScriptKind> = [
             .bengali, .gujarati, .kannada, .malayalam, .tamil,
-            .telugu, .greek, .georgian, .thai
+            .telugu, .georgian, .thai
         ]
         for scalar in trimmed.unicodeScalars {
             if let kind = ScriptKind.of(scalar), unsupportedScripts.contains(kind) {

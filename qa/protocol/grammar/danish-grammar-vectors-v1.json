@@ -1,0 +1,840 @@
+{
+  "schema": "vipi-danish-grammar-vectors-v1",
+  "language": "da",
+  "vectors": [
+    {
+      "name": "da_suffixed_definite_gender",
+      "input": "Bilen står ved huset og børnene leger med hundene i parken.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Bilen",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "bil",
+          "pos": "noun",
+          "short_gloss": "the car",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "står",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "stå",
+          "pos": "verb",
+          "short_gloss": "stand",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ved",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "ved",
+          "pos": "prep",
+          "short_gloss": "by / at / know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "huset",
+          "start_utf16": 15,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "hus",
+          "pos": "noun",
+          "short_gloss": "the house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "og",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "og",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "børnene",
+          "start_utf16": 24,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "barn",
+          "pos": "noun",
+          "short_gloss": "the child",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "leger",
+          "start_utf16": 32,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "lege",
+          "pos": "verb",
+          "short_gloss": "play",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "med",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "med",
+          "pos": "prep",
+          "short_gloss": "with",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hundene",
+          "start_utf16": 42,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "hund",
+          "pos": "noun",
+          "short_gloss": "the dog",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 50,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "parken",
+          "start_utf16": 52,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "park",
+          "pos": "noun",
+          "short_gloss": "the park",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "da_v2_subordinate_neg",
+      "input": "I morgen tager vi toget, fordi jeg ikke har tid i dag.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "v2_inversion",
+        "subordinate_neg_order"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "I",
+          "start_utf16": 0,
+          "end_utf16": 1,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "morgen",
+          "start_utf16": 2,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "morgen",
+          "pos": "noun",
+          "short_gloss": "morning",
+          "reading": "/ˈmɔrən/"
+        },
+        {
+          "kind": "word",
+          "raw": "tager",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "tage",
+          "pos": "verb",
+          "short_gloss": "take",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vi",
+          "start_utf16": 15,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "vi",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "toget",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "tog",
+          "pos": "noun",
+          "short_gloss": "the train",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "fordi",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "fordi",
+          "pos": "conj_sub",
+          "short_gloss": "because",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jeg",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "jeg",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ikke",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "ikke",
+          "pos": "adv",
+          "short_gloss": "not",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "har",
+          "start_utf16": 40,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "have",
+          "pos": "verb",
+          "short_gloss": "have / has",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tid",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "tid",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "[ˈtˢiˀð]"
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 48,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "dag",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "dag",
+          "pos": "noun",
+          "short_gloss": "day",
+          "reading": "/daːˀɣ/"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "da_compound_s_passive",
+      "input": "Butikken åbnes tidligt ved hovedbanegården på en arbejdsdag.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "s_passive"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Butikken",
+          "start_utf16": 0,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "butik",
+          "pos": "noun",
+          "short_gloss": "the store",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "åbnes",
+          "start_utf16": 9,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "åbne",
+          "pos": "verb",
+          "short_gloss": "open",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tidligt",
+          "start_utf16": 15,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "tidlig",
+          "pos": "adj",
+          "short_gloss": "early",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ved",
+          "start_utf16": 23,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "ved",
+          "pos": "prep",
+          "short_gloss": "by / at / know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hovedbanegården",
+          "start_utf16": 27,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "hovedbanegård",
+          "pos": "noun",
+          "short_gloss": "the central train ",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "på",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "på",
+          "pos": "prep",
+          "short_gloss": "on / at",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "det",
+          "short_gloss": "a / one (common)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "arbejdsdag",
+          "start_utf16": 49,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "arbejdsdag",
+          "pos": "noun",
+          "short_gloss": "workday",
+          "reading": "[ˈɑːb̥ɑɪ̯d̥sˌd̥æːˀ]"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 59,
+          "end_utf16": 60
+        }
+      ]
+    },
+    {
+      "name": "da_modal_particles",
+      "input": "Kan du lige hjælpe mig? Det ved du jo nok vel altså!",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "modal_particle"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kan",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "kunne",
+          "pos": "aux",
+          "short_gloss": "can / know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 4,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "du",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "lige",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "lige",
+          "pos": "adv",
+          "short_gloss": "just / briefly",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hjælpe",
+          "start_utf16": 12,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "hjælpe",
+          "pos": "verb",
+          "short_gloss": "help",
+          "reading": "[ˈjɛlb̥ə]"
+        },
+        {
+          "kind": "word",
+          "raw": "mig",
+          "start_utf16": 19,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "jeg",
+          "pos": "pron",
+          "short_gloss": "me",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 22,
+          "end_utf16": 23
+        },
+        {
+          "kind": "word",
+          "raw": "Det",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it / that / the (n.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ved",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "vide",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "du",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "du",
+          "pos": "pron",
+          "short_gloss": "you",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jo",
+          "start_utf16": 35,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "jo",
+          "pos": "adv",
+          "short_gloss": "as you know / yes!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nok",
+          "start_utf16": 38,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "nok",
+          "pos": "adv",
+          "short_gloss": "probably / enough",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vel",
+          "start_utf16": 42,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "vel",
+          "pos": "adv",
+          "short_gloss": "probably / right?",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "altså",
+          "start_utf16": 46,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "altså",
+          "pos": "adv",
+          "short_gloss": "really / I mean / so",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 51,
+          "end_utf16": 52
+        }
+      ]
+    },
+    {
+      "name": "da_genitive_blive_pass",
+      "input": "Dagens brev blev sendt i går til årets møde.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Dagens",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "dag",
+          "pos": "noun",
+          "short_gloss": "the day",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "brev",
+          "start_utf16": 7,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "brev",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": "/breːˀv/"
+        },
+        {
+          "kind": "word",
+          "raw": "blev",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "blive",
+          "pos": "aux",
+          "short_gloss": "became / was (pass.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sendt",
+          "start_utf16": 17,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "sende",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "i",
+          "start_utf16": 23,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "i",
+          "pos": "prep",
+          "short_gloss": "in / into",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "går",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "går",
+          "pos": "noun",
+          "short_gloss": "i går",
+          "reading": "/ɡɒːˀr/"
+        },
+        {
+          "kind": "word",
+          "raw": "til",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "til",
+          "pos": "prep",
+          "short_gloss": "to / for / until",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "årets",
+          "start_utf16": 33,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "år",
+          "pos": "noun",
+          "short_gloss": "the year",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "møde",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "møde",
+          "pos": "noun",
+          "short_gloss": "meeting",
+          "reading": "[ˈmøːðə]"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 43,
+          "end_utf16": 44
+        }
+      ]
+    },
+    {
+      "name": "da_spoken_chat",
+      "input": "Hej! Nå ej, mega fedt, bare rolig, det kan vi sagtens https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "da:phr:bare_rolig"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Hej",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "hej",
+          "pos": "intj",
+          "short_gloss": "hi! / bye!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 3,
+          "end_utf16": 4
+        },
+        {
+          "kind": "word",
+          "raw": "Nå",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "nå",
+          "pos": "intj",
+          "short_gloss": "oh! / well then",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ej",
+          "start_utf16": 8,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "ej",
+          "pos": "intj",
+          "short_gloss": "no way! / aw!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 10,
+          "end_utf16": 11
+        },
+        {
+          "kind": "word",
+          "raw": "mega",
+          "start_utf16": 12,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "mega",
+          "pos": "adv",
+          "short_gloss": "mega / super (chat)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "fedt",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "fed",
+          "pos": "adj",
+          "short_gloss": "awesome! / cool!",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "bare",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "bare",
+          "pos": "adv",
+          "short_gloss": "just / only",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "rolig",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "rolig",
+          "pos": "adj",
+          "short_gloss": "calm",
+          "reading": "/roːli/"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "det",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "det",
+          "pos": "pron",
+          "short_gloss": "it / that / the (n.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kan",
+          "start_utf16": 39,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "kunne",
+          "pos": "aux",
+          "short_gloss": "can / know",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vi",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "vi",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sagtens",
+          "start_utf16": 46,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "sagtens",
+          "pos": "adv",
+          "short_gloss": "easily / sure thing",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 54,
+          "end_utf16": 75
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 76,
+          "end_utf16": 78
+        }
+      ]
+    }
+  ]
+}
