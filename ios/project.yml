@@ -403,6 +403,10 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/personal-broadcasts-parcels-vectors-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/floor0-walkie-threadflow-vectors-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/media-radio-vectors-v1.json
+        buildPhase: resources
     dependencies:
       - target: Vipi
     settings:

@@ -86,6 +86,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "AloneTime": frozenset({"MeBot", "Crypto", "UI"}),
     "Horizon": frozenset({"AloneTime", "MeBot", "Crypto", "UI"}),
     "Broadcasts": frozenset({"Horizon", "Mirror", "Transport", "Crypto", "UI"}),
+    "WalkieFlow": frozenset({"Horizon", "AloneTime", "MeBot", "Crypto", "UI"}),
     "Pronunciation": frozenset({"Readings", "Transport", "Crypto"}),
     "Speech": frozenset({"Pronunciation", "Readings", "Transport", "Crypto"}),
     "Media": frozenset({"Transport", "Crypto", "UI"}),
@@ -115,6 +116,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Crypto",
             "Readings",
             "UI",
+            "WalkieFlow",
         }
     ),
     "Groups": frozenset(
@@ -135,6 +137,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Crypto",
             "Readings",
             "UI",
+            "WalkieFlow",
         }
     ),
     "App": frozenset(
@@ -157,6 +160,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Speech",
             "Transport",
             "UI",
+            "WalkieFlow",
         }
     ),
     "DebugQualification": frozenset(
@@ -180,6 +184,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
             "Speech",
             "Transport",
             "UI",
+            "WalkieFlow",
         }
     ),
 }
