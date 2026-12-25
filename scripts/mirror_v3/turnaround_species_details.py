@@ -113,6 +113,11 @@ def add_profile_head_details(s: SpeciesSpec, ht: float, hp: list[Prim]) -> None:
         hp.append(Prim(d=f"{move(112, 68)} {quad(108, 50, 121, 58)} {quad(124, 46, 132, 60)} {quad(138, 52, 135, 68)} Z", fill="#474166"))
         hp.append(Prim(d=ellipse_d(144, s.eye_y + 4, 24.0, 21.0), fill="#5B567E", opacity=0.68))
         hp.append(Prim(d=ellipse_d(132, s.eye_y + 15.0, 8.0, 4.6), grad=rad_grad(132, s.eye_y + 15.0, 8.8, (0.0, "#C97F84", 0.34), (1.0, "#E5A8AC", 0.0))))
+    elif sid == "tree_frog":
+        # Iconic perched frog eye-dome bump + glossy crown highlight + soft rosy blush!
+        hp.insert(0, Prim(d=ellipse_d(144.0, s.eye_y + 2.0, 14.5, 14.5), fill="fur_primary"))
+        hp.append(Prim(d=ellipse_d(122.0, ht + 16.0, 22.0, 8.0), fill="fur_primary:+0.22", opacity=0.34))
+        hp.append(Prim(d=ellipse_d(131.0, s.eye_y + 28.0, 9.0, 5.2), grad=rad_grad(131.0, s.eye_y + 28.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))))
     elif sid == "fennec_fox":
         # Lush arched cream fennec cheek-ruff + rosy desert blush!
         hp.append(Prim(
@@ -132,6 +137,13 @@ def build_profile_eyes_override(s: SpeciesSpec, ey: float) -> list[Prim] | None:
             Prim(d=ellipse_d(145, ey, er * 0.44, er * 0.72), fill="#241822"),
             Prim(d=ellipse_d(141.8, ey - 2.2, 2.1, 1.8), fill=CREAM_HI, opacity=0.90),
         ]
+    if sid == "tree_frog":
+        # Iconic warm golden-cream amphibian iris perched atop the frog dome!
+        return [
+            Prim(d=ellipse_d(144.0, ey, 9.6, 9.4), fill="#EFE0A4"),
+            Prim(d=ellipse_d(145.2, ey, 5.4, 5.6), fill="#2B1C25"),
+            Prim(d=ellipse_d(142.4, ey - 2.2, 2.2, 1.8), fill=CREAM_HI, opacity=0.90),
+        ]
     return None
 
 
@@ -145,6 +157,9 @@ def build_profile_nose_override(s: SpeciesSpec, ny: float) -> list[Prim] | None:
         ]
     if sid == "raven":
         return two_plane_split_beak(159, ny + 1.5, 188, ny + 2.5, "#7E799C", "#3D3952", height_up=9.2, height_dn=7.8, hook_dn=3.0)
+    if sid == "tree_frog":
+        # Delicate amphibian nostril dot — ZERO mammal button nose!
+        return [Prim(d=ellipse_d(164.0, ny - 2.0, 1.7, 1.4), fill="#365C32", opacity=0.88)]
     return None
 
 
@@ -173,6 +188,12 @@ def add_back_head_details(s: SpeciesSpec, cx: float, bh_prims: list[Prim]) -> No
     elif sid == "fennec_fox":
         bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, s.head_rx_cheek * 0.44, 10.0), fill="fur_primary:+0.18", opacity=0.26))
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, s.head_rx_cheek * 0.58, 5.0), fill="#8B6B46", opacity=0.14))
+    elif sid == "tree_frog":
+        # Symmetrical perched rear green frog eye-dome bumps + subtle dorsal moss spots!
+        for side in (-1, 1):
+            bh_prims.insert(0, Prim(d=ellipse_d(cx + side * s.eye_dx, s.eye_y + 2.0, 14.5, 14.5), fill="fur_primary:-0.08"))
+        for ox, oy, rx_d, ry_d in ((-16, 108, 4.5, 3.4), (18, 114, 4.0, 3.0), (0, 128, 5.0, 3.5)):
+            bh_prims.append(Prim(d=ellipse_d(cx + ox, oy, rx_d, ry_d), fill="#3B6947", opacity=0.32))
 
 
 def build_back_tail_parts(s: SpeciesSpec, cx: float) -> list[Prim] | None:

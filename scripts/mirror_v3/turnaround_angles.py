@@ -22,7 +22,7 @@ from .turnaround_species_details import (
     build_profile_tail_parts,
 )
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala", "corgi", "raven", "fennec_fox")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin", "tanuki", "snow_leopard", "koala", "corgi", "raven", "fennec_fox", "tree_frog")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -571,13 +571,15 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         if w3_tail is not None:
             add("tail", "tail", w3_tail, z=25)
 
-    # Overlapping side-profile legs & shoes facing pure RIGHT (webbed orange feet for penguin!)
-    if sid == "emperor_penguin":
+    # Overlapping side-profile legs & shoes facing pure RIGHT (webbed feet for penguin & tree frog!)
+    if sid in ("emperor_penguin", "tree_frog"):
+        ft_c = "#E68A3E" if sid == "emperor_penguin" else "#E8926E"
+        ft_b = "#D4762F" if sid == "emperor_penguin" else "#D07A56"
         add("bottoms", "hips", [
             Prim(d=rounded_rect_d(114, 236, 20, 74, 8), fill=_tint(s.fur_primary, -0.14)),
-            Prim(d=ellipse_d(129, 311.0, s.foot_rx * 0.96, s.foot_ry), fill="#D4762F"),
+            Prim(d=ellipse_d(129, 311.0, s.foot_rx * 0.96, s.foot_ry), fill=ft_b),
             Prim(d=rounded_rect_d(119, 236, 22, 77, 9), fill="fur_primary"),
-            Prim(d=ellipse_d(136, 313.5, s.foot_rx + 1.0, s.foot_ry), fill="#E68A3E"),
+            Prim(d=ellipse_d(136, 313.5, s.foot_rx + 1.0, s.foot_ry), fill=ft_c),
         ], z=38)
     else:
         add("bottoms", "hips", [
@@ -783,7 +785,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         if s.has_whiskers:
             for wy, dy in ((s.nose_y + 4.0, -1.6), (s.nose_y + 8.5, 1.4)):
                 np_prims.append(Prim(d=f"{move(152, wy - 0.8)} {quad(138, wy + dy * 0.4 - 0.5, 124, wy + dy)} {quad(138, wy + dy * 0.4 + 0.7, 152, wy + 0.8)} Z", fill=INK_LIGHT, opacity=0.42))
-        np_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_secondary))
+        np_prims.extend(render_jaw_mouth(get_jaw_anchor(sid, "profile_right"), "calm_warm", "profile_right", jaw_col=s.fur_primary if sid == "tree_frog" else s.fur_secondary))
         add("nose_muzzle", "nose_muzzle", np_prims, z=110)
 
     if s.default_glasses:
@@ -832,13 +834,14 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
 
     add("shadow_ground", "root", [Prim(d=ellipse_d(128.0, 318.5, 42.0, 9.0), grad=rad_grad(128.0, 318.5, 42.0, (0.0, "#352233", 0.22), (1.0, "#352233", 0.0)))], z=5)
 
-    # Rear legs & heel-view sneakers (webbed orange feet for penguin!)
-    if sid == "emperor_penguin":
+    # Rear legs & heel-view sneakers (webbed feet for penguin & tree frog!)
+    if sid in ("emperor_penguin", "tree_frog"):
+        ft_c = "#D97E34" if sid == "emperor_penguin" else "#E08862"
         add("bottoms", "hips", [
             Prim(d=rounded_rect_d(cx - s.leg_dx - 10, s.leg_top_y, 20, 310 - s.leg_top_y, 8), fill="fur_primary:-0.12"),
-            Prim(d=ellipse_d(cx - s.leg_dx - 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill="#D97E34"),
+            Prim(d=ellipse_d(cx - s.leg_dx - 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill=ft_c),
             Prim(d=rounded_rect_d(cx + s.leg_dx - 10, s.leg_top_y, 20, 310 - s.leg_top_y, 8), fill="fur_primary:-0.12"),
-            Prim(d=ellipse_d(cx + s.leg_dx + 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill="#D97E34"),
+            Prim(d=ellipse_d(cx + s.leg_dx + 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill=ft_c),
         ], z=38)
     else:
         add("bottoms", "hips", [
