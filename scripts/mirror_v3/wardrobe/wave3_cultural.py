@@ -419,6 +419,76 @@ def fit_serape_poncho(s: SpeciesSpec) -> SpeciesFit:
     ])
 
 
+def fit_hijab(s: SpeciesSpec) -> SpeciesFit:
+    """#21 Hijab Wrap — gracefully pleated modal-silk hijab framing every face cleanly (EVENODD cutout!)."""
+    cx = 128.0
+    hi, mid, lo, dk = "#83A39E", "#557974", "#375450", "#223634"
+    under_col = "#9AB7B2"
+
+    # Generous tailored face-opening hole guaranteeing eyes, brows, cheeks, smiles & beaks shine clearly!
+    f_top = min(s.brow_y - 10.0, s.eye_y - 20.0)
+    f_bot = s.chin_y + 2.5
+    f_cy = (f_top + f_bot) * 0.50
+    f_hw = max(s.eye_dx + 17.5, s.head_rx_cheek * 0.84)
+    if s.species_id == "atlantic_puffin":
+        f_hw = max(f_hw, 37.5)
+    o_top = min(s.head_top_y - 5.0, f_top - 12.0)
+    o_hw = max(s.head_rx_cheek + 6.5, f_hw + 10.5)
+    drape_y = s.shoulder_y + 20.0
+
+    # Flowing lower chest veil & diagonal pleated shoulder drape (behind face ring)
+    chest_d = (
+        f"{move(cx - o_hw + 3.0, f_bot - 16.0)} "
+        f"{cubic(cx - o_hw - 3.0, s.neck_y + 4.0, cx - s.shoulder_hw * 0.96, drape_y - 4.0, cx - s.shoulder_hw * 0.72, drape_y + 3.0)} "
+        f"{quad(cx, drape_y + 13.0, cx + s.shoulder_hw * 0.82, drape_y + 4.0)} "
+        f"{cubic(cx + s.shoulder_hw * 1.02, drape_y - 4.0, cx + o_hw + 3.0, s.neck_y + 4.0, cx + o_hw - 3.0, f_bot - 16.0)} Z"
+    )
+    tail_d = (
+        f"{move(cx + s.shoulder_hw * 0.24, f_bot)} "
+        f"{cubic(cx + s.shoulder_hw * 0.62, s.shoulder_y + 10.0, cx + s.shoulder_hw * 0.76, drape_y + 8.0, cx + s.shoulder_hw * 0.70, drape_y + 20.0)} "
+        f"{quad(cx + s.shoulder_hw * 0.42, drape_y + 19.0, cx + s.shoulder_hw * 0.22, drape_y + 11.0)} "
+        f"{cubic(cx + s.shoulder_hw * 0.16, s.shoulder_y + 10.0, cx + s.shoulder_hw * 0.08, f_bot + 5.0, cx + s.shoulder_hw * 0.24, f_bot)} Z"
+    )
+    # EVENODD main hood wrap hugging cranium & leaving clean open face frame!
+    wrap_d = (
+        f"{move(cx - o_hw, f_cy)} "
+        f"{cubic(cx - o_hw, o_top + 4.0, cx - o_hw * 0.62, o_top, cx, o_top)} "
+        f"{cubic(cx + o_hw * 0.62, o_top, cx + o_hw, o_top + 4.0, cx + o_hw, f_cy)} "
+        f"{cubic(cx + o_hw, f_bot + 10.0, cx + f_hw + 6.0, f_bot + 18.0, cx, f_bot + 20.0)} "
+        f"{cubic(cx - f_hw - 6.0, f_bot + 18.0, cx - o_hw, f_bot + 10.0, cx - o_hw, f_cy)} Z "
+        f"{move(cx - f_hw, f_cy)} "
+        f"{cubic(cx - f_hw, f_top + 2.0, cx - f_hw * 0.56, f_top, cx, f_top)} "
+        f"{cubic(cx + f_hw * 0.56, f_top, cx + f_hw, f_top + 2.0, cx + f_hw, f_cy)} "
+        f"{cubic(cx + f_hw, f_bot - 4.0, cx + f_hw * 0.54, f_bot, cx, f_bot)} "
+        f"{cubic(cx - f_hw * 0.54, f_bot, cx - f_hw, f_bot - 4.0, cx - f_hw, f_cy)} Z"
+    )
+    # Soft upper silk under-cap crescent peeking gracefully at crown hairline
+    undercap_d = (
+        f"{move(cx - f_hw * 0.80, f_top + 4.0)} {quad(cx, f_top - 4.5, cx + f_hw * 0.80, f_top + 4.0)} "
+        f"{quad(cx, f_top + 1.5, cx - f_hw * 0.80, f_top + 4.0)} Z"
+    )
+    # Draped neck pleat shadows + sunlit crown silk sheen
+    pl1 = f"{move(cx - f_hw * 0.78, f_bot + 1.0)} {quad(cx, f_bot + 9.5, cx + f_hw * 0.82, f_bot - 2.0)} {line(cx + f_hw * 0.74, f_bot + 2.0)} {quad(cx, f_bot + 13.0, cx - f_hw * 0.72, f_bot + 5.0)} Z"
+    pl2 = f"{move(cx - s.shoulder_hw * 0.55, s.neck_y + 10.0)} {quad(cx + 2.0, drape_y + 2.0, cx + s.shoulder_hw * 0.62, s.neck_y + 8.0)} {line(cx + s.shoulder_hw * 0.56, s.neck_y + 12.0)} {quad(cx + 2.0, drape_y + 6.0, cx - s.shoulder_hw * 0.48, s.neck_y + 14.0)} Z"
+    cr_hi = f"{move(cx - o_hw * 0.66, f_cy - 18.0)} {cubic(cx - o_hw * 0.62, o_top + 6.0, cx - 10.0, o_top + 2.5, cx + 6.0, o_top + 5.5)} {cubic(cx - 10.0, o_top + 8.0, cx - o_hw * 0.42, o_top + 12.0, cx - o_hw * 0.66, f_cy - 18.0)} Z"
+
+    return SpeciesFit(
+        z_offset=0,
+        paths=[
+            Prim(d=chest_d, grad=lin_grad(cx - o_hw, f_bot - 8, cx + o_hw, drape_y + 12, mid, lo, dk), bone_id="head"),
+            Prim(d=tail_d, grad=lin_grad(cx + 8, f_bot, cx + s.shoulder_hw, drape_y + 18, hi, mid, lo), bone_id="head"),
+            Prim(d=pl2, fill=dk, opacity=0.34, bone_id="head"),
+            Prim(d=wrap_d, fill_rule="evenodd", grad=lin_grad(cx - o_hw, o_top, cx + o_hw, f_bot + 20, hi, mid, lo), bone_id="head"),
+            Prim(d=undercap_d, fill=under_col, opacity=0.82, bone_id="head"),
+            Prim(d=cr_hi, fill=CREAM_HI, opacity=0.22, bone_id="head"),
+            Prim(d=pl1, fill=dk, opacity=0.36, bone_id="head"),
+            # Delicate gold-rimmed pearl chin pin
+            Prim(d=ellipse_d(cx, f_bot + 4.8, 2.8, 2.8), fill="#E3B868", bone_id="head"),
+            Prim(d=ellipse_d(cx - 0.3, f_bot + 4.5, 1.8, 1.8), fill="#FFFBF2", bone_id="head"),
+        ],
+    )
+
+
 def build_wave3_cultural() -> list[PartDef]:
     specs = [
         ("cozy_cardigan", "Cozy Cardigan", "outfit_base", "torso", (128, 200), 50, "suburban", fit_cozy_cardigan),
@@ -427,6 +497,7 @@ def build_wave3_cultural() -> list[PartDef]:
         ("breton_tee", "Breton Striped Tee", "outfit_base", "torso", (128, 200), 50, "suburban", fit_breton_tee),
         ("kimono_haori", "Kimono Haori", "outfit_outer", "torso", (128, 210), 54, "universal", fit_kimono_haori),
         ("serape_poncho", "Serape Poncho", "outfit_outer", "torso", (128, 208), 54, "universal", fit_serape_poncho),
+        ("hijab", "Hijab Wrap", "headwear", "head", (128, 118), 148, "universal", fit_hijab),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, biome, fn in specs:

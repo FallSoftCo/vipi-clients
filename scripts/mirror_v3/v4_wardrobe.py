@@ -30,18 +30,6 @@ def build_v4_biome_wardrobe() -> list[PartDef]:
     parts.extend(build_wave1_urban())
 
     # --- CULTURAL & PROPS ---
-    parts.append(PartDef("hijab", "Hijab Wrap", "headwear", "head", (128, 118), [
-        Prim(
-            d=(
-                f"{move(cx - 50, 114)} {cubic(cx - 50, 56, cx + 50, 56, cx + 50, 114)} "
-                f"{cubic(cx + 50, 158, cx + 38, 176, cx, 178)} {cubic(cx - 38, 176, cx - 50, 158, cx - 50, 114)} Z "
-                f"{move(cx - 36, 118)} {cubic(cx - 36, 82, cx + 36, 82, cx + 36, 118)} "
-                f"{cubic(cx + 36, 152, cx - 36, 152, cx - 36, 118)} Z"
-            ),
-            fill_rule="evenodd",
-            grad=lin_grad(78, 58, 178, 178, "#6E8582", "#4D6D6A", "#385250"),
-        ),
-    ], base_z=148, biome="universal"))
     parts.append(PartDef("dastar_turban", "Dastar Turban", "headwear", "headwear", (128, 72), [
         Prim(d=f"{move(cx - 44, 86)} {cubic(cx - 46, 40, cx + 46, 40, cx + 44, 86)} Z", grad=lin_grad(84, 42, 172, 86, "#E3A85A", "#C98536", "#9E6424")),
         Prim(d=f"{move(cx - 42, 74)} {quad(cx, 54, cx + 42, 74)}", stroke="#F2D08C", sw=4.0, opacity=0.72),
