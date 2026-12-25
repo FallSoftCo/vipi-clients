@@ -39,9 +39,9 @@ class GrammarHardwareDeviceTest {
         get() = InstrumentationRegistry.getInstrumentation().context.assets
 
     @Test
-    fun bundledCatalogContainsAllFiftyTwoFlagshipPacks() {
+    fun bundledCatalogContainsAllSixtyFiveFlagshipPacks() {
         val catalog = GrammarPackStore.catalog(context)
-        assertEquals(52, catalog.packs.size)
+        assertEquals(65, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         for (spec in catalog.packs.values) {
             assertTrue(spec.zeroGplLgplNc)

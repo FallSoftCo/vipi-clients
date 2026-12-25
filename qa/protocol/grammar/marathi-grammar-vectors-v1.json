@@ -1,0 +1,907 @@
+{
+  "schema": "vipi-marathi-grammar-vectors-v1",
+  "language": "mr",
+  "vectors": [
+    {
+      "name": "mr_three_genders_agreement",
+      "input": "तो मोठा भाऊ आला, ती मोठी बहीण आली आणि ते नवीन घर खूप छान आहे.",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "mr:phr:khup_chan"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "तो",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "तो",
+          "pos": "det",
+          "short_gloss": "he / that (masc. sg.)",
+          "reading": "to"
+        },
+        {
+          "kind": "word",
+          "raw": "मोठा",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "मोठा",
+          "pos": "adj",
+          "short_gloss": "big / elder (masc. sg.)",
+          "reading": "moṭhā"
+        },
+        {
+          "kind": "word",
+          "raw": "भाऊ",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "भाऊ",
+          "pos": "noun",
+          "short_gloss": "brother",
+          "reading": "bhāū"
+        },
+        {
+          "kind": "word",
+          "raw": "आला",
+          "start_utf16": 12,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "येणे",
+          "pos": "verb",
+          "short_gloss": "came (m.sg)",
+          "reading": "ālā"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "ती",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "तो",
+          "pos": "det",
+          "short_gloss": "she (f.sg) / those (n.pl)",
+          "reading": "tī"
+        },
+        {
+          "kind": "word",
+          "raw": "मोठी",
+          "start_utf16": 20,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "मोठा",
+          "pos": "adj",
+          "short_gloss": "big / elder (fem. sg.)",
+          "reading": "moṭhī"
+        },
+        {
+          "kind": "word",
+          "raw": "बहीण",
+          "start_utf16": 25,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "बहीण",
+          "pos": "noun",
+          "short_gloss": "sister",
+          "reading": "bahīṇ"
+        },
+        {
+          "kind": "word",
+          "raw": "आली",
+          "start_utf16": 30,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "येणे",
+          "pos": "verb",
+          "short_gloss": "came (f.sg)",
+          "reading": "ālī"
+        },
+        {
+          "kind": "word",
+          "raw": "आणि",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "आणि",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "āṇi"
+        },
+        {
+          "kind": "word",
+          "raw": "ते",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "तो",
+          "pos": "det",
+          "short_gloss": "it (n.sg) / they (m.pl/hon)",
+          "reading": "te"
+        },
+        {
+          "kind": "word",
+          "raw": "नवीन",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "नवीन",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "navīn"
+        },
+        {
+          "kind": "word",
+          "raw": "घर",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "घर",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "ghar"
+        },
+        {
+          "kind": "word",
+          "raw": "खूप",
+          "start_utf16": 49,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "खूप",
+          "pos": "adv",
+          "short_gloss": "very / a lot",
+          "reading": "khūp"
+        },
+        {
+          "kind": "word",
+          "raw": "छान",
+          "start_utf16": 53,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "छान",
+          "pos": "adj",
+          "short_gloss": "nice / lovely / great",
+          "reading": "chān"
+        },
+        {
+          "kind": "word",
+          "raw": "आहे",
+          "start_utf16": 57,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "am / is",
+          "reading": "āhe"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "mr_samanyarup_attached_postp",
+      "input": "माझा मित्र घरात काम करत आहे आणि मी मुलीला कामासाठी बोलावले.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "samanyarup_postposition",
+        "progressive_ahe",
+        "samanyarup_postposition",
+        "samanyarup_postposition"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "माझा",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "मी",
+          "pos": "pron",
+          "short_gloss": "my (masc. sg.)",
+          "reading": "mājhā"
+        },
+        {
+          "kind": "word",
+          "raw": "मित्र",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "मित्र",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "mitra"
+        },
+        {
+          "kind": "word",
+          "raw": "घरात",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "घर",
+          "pos": "noun",
+          "short_gloss": "home",
+          "reading": "gharāt"
+        },
+        {
+          "kind": "word",
+          "raw": "काम",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "काम",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kām"
+        },
+        {
+          "kind": "word",
+          "raw": "करत",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "करणे",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": "karat"
+        },
+        {
+          "kind": "word",
+          "raw": "आहे",
+          "start_utf16": 24,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "am / is",
+          "reading": "āhe"
+        },
+        {
+          "kind": "word",
+          "raw": "आणि",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "आणि",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "āṇi"
+        },
+        {
+          "kind": "word",
+          "raw": "मी",
+          "start_utf16": 32,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "मी",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "mī"
+        },
+        {
+          "kind": "word",
+          "raw": "मुलीला",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "मुलगी",
+          "pos": "noun",
+          "short_gloss": "girl",
+          "reading": "mulīlā"
+        },
+        {
+          "kind": "word",
+          "raw": "कामासाठी",
+          "start_utf16": 42,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "काम",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kāmāsāṭhī"
+        },
+        {
+          "kind": "word",
+          "raw": "बोलावले",
+          "start_utf16": 51,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "बोलावणे",
+          "pos": "verb",
+          "short_gloss": "call",
+          "reading": "bolāvle"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "mr_split_ergative_ne_2sg_s",
+      "input": "मुलाने काल एक नवीन पुस्तक वाचले आणि तू सगळे काम केलेस!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "samanyarup_postposition",
+        "split_ergative_ne",
+        "split_ergative_2sg_s"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "मुलाने",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "मुलगा",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": "mulāne"
+        },
+        {
+          "kind": "word",
+          "raw": "काल",
+          "start_utf16": 7,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "काल",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "kāl"
+        },
+        {
+          "kind": "word",
+          "raw": "एक",
+          "start_utf16": 11,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "एक",
+          "pos": "num",
+          "short_gloss": "one / a",
+          "reading": "ek"
+        },
+        {
+          "kind": "word",
+          "raw": "नवीन",
+          "start_utf16": 14,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "नवीन",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "navīn"
+        },
+        {
+          "kind": "word",
+          "raw": "पुस्तक",
+          "start_utf16": 19,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "पुस्तक",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "pustak"
+        },
+        {
+          "kind": "word",
+          "raw": "वाचले",
+          "start_utf16": 26,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "वाचणे",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "vācle"
+        },
+        {
+          "kind": "word",
+          "raw": "आणि",
+          "start_utf16": 32,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "आणि",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "āṇi"
+        },
+        {
+          "kind": "word",
+          "raw": "तू",
+          "start_utf16": 36,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "तू",
+          "pos": "pron",
+          "short_gloss": "you (intimate)",
+          "reading": "tū"
+        },
+        {
+          "kind": "word",
+          "raw": "सगळे",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "सगळा",
+          "pos": "pron",
+          "short_gloss": "everyone / all",
+          "reading": "sagḷe"
+        },
+        {
+          "kind": "word",
+          "raw": "काम",
+          "start_utf16": 44,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "काम",
+          "pos": "noun",
+          "short_gloss": "work",
+          "reading": "kām"
+        },
+        {
+          "kind": "word",
+          "raw": "केलेस",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "करणे",
+          "pos": "verb",
+          "short_gloss": "you (तू) did (n.sg + -स!)",
+          "reading": "keles"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "mr_inclusive_apan_exclusive_amhi",
+      "input": "आपण उद्या सकाळी एकत्र भेटूया; आम्ही काल पुण्याला गेलो होतो.",
+      "register_status": "polite_tumhi",
+      "phrases": [],
+      "constructions": [
+        "samanyarup_postposition",
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "आपण",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "आपण",
+          "pos": "pron",
+          "short_gloss": "we (inclusive!) · you (formal)",
+          "reading": "āpaṇ"
+        },
+        {
+          "kind": "word",
+          "raw": "उद्या",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "उद्या",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "udyā"
+        },
+        {
+          "kind": "word",
+          "raw": "सकाळी",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "सकाळी",
+          "pos": "adv",
+          "short_gloss": "in the morning",
+          "reading": "sakāḷī"
+        },
+        {
+          "kind": "word",
+          "raw": "एकत्र",
+          "start_utf16": 16,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "एकत्र",
+          "pos": "adv",
+          "short_gloss": "together",
+          "reading": "ekatra"
+        },
+        {
+          "kind": "word",
+          "raw": "भेटूया",
+          "start_utf16": 22,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "भेटणे",
+          "pos": "verb",
+          "short_gloss": "let’s meet! (आपण)",
+          "reading": "bheṭūyā"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 28,
+          "end_utf16": 29
+        },
+        {
+          "kind": "word",
+          "raw": "आम्ही",
+          "start_utf16": 30,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "आम्ही",
+          "pos": "pron",
+          "short_gloss": "we (exclusive — not you)",
+          "reading": "āmhī"
+        },
+        {
+          "kind": "word",
+          "raw": "काल",
+          "start_utf16": 36,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "काल",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "kāl"
+        },
+        {
+          "kind": "word",
+          "raw": "पुण्याला",
+          "start_utf16": 40,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "पुणे",
+          "pos": "propn",
+          "short_gloss": "Pune",
+          "reading": "puṇyālā"
+        },
+        {
+          "kind": "word",
+          "raw": "गेलो",
+          "start_utf16": 49,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "जाणे",
+          "pos": "verb",
+          "short_gloss": "went (1sg.m / 1pl)",
+          "reading": "gelo"
+        },
+        {
+          "kind": "word",
+          "raw": "होतो",
+          "start_utf16": 54,
+          "end_utf16": 58,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "was (1sg.m) / were (1pl)",
+          "reading": "hoto"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 58,
+          "end_utf16": 59
+        }
+      ]
+    },
+    {
+      "name": "mr_clause_final_ka_neg_naka",
+      "input": "तुम्ही आज येणार आहात का? मला माहीत नाही, काळजी करू नका.",
+      "register_status": "polite_tumhi",
+      "phrases": [
+        "mr:phr:mala_mahit_nahi",
+        "mr:phr:kalji_karu_naka"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "तुम्ही",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "तुम्ही",
+          "pos": "pron",
+          "short_gloss": "you (polite / plural)",
+          "reading": "tumhī"
+        },
+        {
+          "kind": "word",
+          "raw": "आज",
+          "start_utf16": 7,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "आज",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "āj"
+        },
+        {
+          "kind": "word",
+          "raw": "येणार",
+          "start_utf16": 10,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "येणार",
+          "pos": "verb",
+          "short_gloss": "going to come",
+          "reading": "yeṇār"
+        },
+        {
+          "kind": "word",
+          "raw": "आहात",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "are (तुम्ही)",
+          "reading": "āhāt"
+        },
+        {
+          "kind": "word",
+          "raw": "का",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "का",
+          "pos": "part",
+          "short_gloss": "yes/no Q?",
+          "reading": "kā"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 23,
+          "end_utf16": 24
+        },
+        {
+          "kind": "word",
+          "raw": "मला",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "मी",
+          "pos": "pron",
+          "short_gloss": "to me / I (dat.)",
+          "reading": "malā"
+        },
+        {
+          "kind": "word",
+          "raw": "माहीत",
+          "start_utf16": 29,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "माहीत",
+          "pos": "adj",
+          "short_gloss": "known",
+          "reading": "māhīt"
+        },
+        {
+          "kind": "word",
+          "raw": "नाही",
+          "start_utf16": 35,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "is not / no",
+          "reading": "nāhī"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 39,
+          "end_utf16": 40
+        },
+        {
+          "kind": "word",
+          "raw": "काळजी",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "काळजी",
+          "pos": "noun",
+          "short_gloss": "care",
+          "reading": "kāḷajī"
+        },
+        {
+          "kind": "word",
+          "raw": "करू",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "करणे",
+          "pos": "verb",
+          "short_gloss": "do (neg/hortative stem)",
+          "reading": "karū"
+        },
+        {
+          "kind": "word",
+          "raw": "नका",
+          "start_utf16": 51,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "नको",
+          "pos": "aux",
+          "short_gloss": "please don’t! (तुम्ही)",
+          "reading": "nakā"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 54,
+          "end_utf16": 55
+        }
+      ]
+    },
+    {
+      "name": "mr_spoken_chat_url",
+      "input": "हो नाही बरं धन्यवाद काय चाललंय काही हरकत नाही छान मस्त https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "mr:phr:kahi_harkat_nahi",
+        "mr:phr:kay_challay"
+      ],
+      "constructions": [
+        "spoken_contracted_ahe"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "हो",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "हो",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": "ho"
+        },
+        {
+          "kind": "word",
+          "raw": "नाही",
+          "start_utf16": 3,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "is not / no",
+          "reading": "nāhī"
+        },
+        {
+          "kind": "word",
+          "raw": "बरं",
+          "start_utf16": 8,
+          "end_utf16": 11,
+          "resolved": true,
+          "lemma": "बरे",
+          "pos": "intj",
+          "short_gloss": "okay / alright / fine (n.)",
+          "reading": "baraṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "धन्यवाद",
+          "start_utf16": 12,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "धन्यवाद",
+          "pos": "intj",
+          "short_gloss": "thank you",
+          "reading": "dhanyavād"
+        },
+        {
+          "kind": "word",
+          "raw": "काय",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "काय",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "kāy"
+        },
+        {
+          "kind": "word",
+          "raw": "चाललंय",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "चालणे",
+          "pos": "verb",
+          "short_gloss": "is going on (spoken n.)",
+          "reading": "cālalaṁy"
+        },
+        {
+          "kind": "word",
+          "raw": "काही",
+          "start_utf16": 31,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "काही",
+          "pos": "det",
+          "short_gloss": "some / any",
+          "reading": "kāhī"
+        },
+        {
+          "kind": "word",
+          "raw": "हरकत",
+          "start_utf16": 36,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "हरकत",
+          "pos": "noun",
+          "short_gloss": "objection / problem (f.)",
+          "reading": "harakat"
+        },
+        {
+          "kind": "word",
+          "raw": "नाही",
+          "start_utf16": 41,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "असणे",
+          "pos": "aux",
+          "short_gloss": "is not / no",
+          "reading": "nāhī"
+        },
+        {
+          "kind": "word",
+          "raw": "छान",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "छान",
+          "pos": "adj",
+          "short_gloss": "nice / lovely / great",
+          "reading": "chān"
+        },
+        {
+          "kind": "word",
+          "raw": "मस्त",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "मस्त",
+          "pos": "adj",
+          "short_gloss": "intoxicated",
+          "reading": "masta"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 55,
+          "end_utf16": 76
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 77,
+          "end_utf16": 79
+        }
+      ]
+    }
+  ]
+}

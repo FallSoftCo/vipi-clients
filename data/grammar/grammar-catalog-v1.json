@@ -1,9 +1,9 @@
 {
   "schema": "vipi-grammar-cdn-catalog-1",
-  "generated_at": "2026-12-25T19:30:00Z",
-  "pack_count": 52,
-  "total_gzip_bytes": 443778197,
-  "total_raw_bytes": 1494450176,
+  "generated_at": "2026-12-25T20:10:42Z",
+  "pack_count": 65,
+  "total_gzip_bytes": 477068653,
+  "total_raw_bytes": 1617375232,
   "packs": [
     {
       "language": "af",
@@ -172,6 +172,41 @@
           "name": "HermitDave FrequencyWords 2018 (bg_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "bn",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "bengali-grammar-v1.sqlite",
+      "path": "grammar-v1/bn/bengali-grammar-v1-fc134559.sqlite.gz",
+      "bytes": 14262272,
+      "sha256": "4dab9835b01b1dd1d473b3b19021d0411783c90e9e0ed8925b7ec68daee3c2ba",
+      "gzip_bytes": 3685032,
+      "gzip_sha256": "fc1345592087d21c46762b8fa49fc743c2f0b3c032d179fe214f25c0641dac7e",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Bengali",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Bengali/"
+        },
+        {
+          "name": "UniMorph Bengali (unimorph/ben)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/ben"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (bn_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Tatoeba Bengali Sentences (ben_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/ben/"
         }
       ]
     },
@@ -416,6 +451,36 @@
       ]
     },
     {
+      "language": "eo",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "esperanto-grammar-v1.sqlite",
+      "path": "grammar-v1/eo/esperanto-grammar-v1-273ad4fb.sqlite.gz",
+      "bytes": 4526080,
+      "sha256": "89869ef9e468bd2fa5355ef5388042c664c188ffc8d8564de673fe713430b433",
+      "gzip_bytes": 1932032,
+      "gzip_sha256": "273ad4fb7af7724a8781231664b86ee579303b7a1e2623d71c31a0e84b331944",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Esperanto",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Esperanto/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (eo_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "UD_Esperanto-Prago (held-out benchmark only)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Esperanto-Prago"
+        }
+      ]
+    },
+    {
       "language": "es",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -651,6 +716,36 @@
       ]
     },
     {
+      "language": "gu",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "gujarati-grammar-v1.sqlite",
+      "path": "grammar-v1/gu/gujarati-grammar-v1-4f9e8bc2.sqlite.gz",
+      "bytes": 6991872,
+      "sha256": "9234dc8211c75f7ad73619e52a0c3e20955598d8d5ea6d2d564e5490cef54f8e",
+      "gzip_bytes": 1788682,
+      "gzip_sha256": "4f9e8bc2bfaa7b7a291c43b0b9ae4f92402b8644193f01e4c3a3e464af4756ed",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Gujarati",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Gujarati/"
+        },
+        {
+          "name": "UniMorph Gujarati (unimorph/guj)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/guj"
+        },
+        {
+          "name": "Tatoeba Gujarati Sentences (guj_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/guj/"
+        }
+      ]
+    },
+    {
       "language": "he",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -747,6 +842,36 @@
           "name": "HermitDave FrequencyWords 2018 (hr_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ht",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "haitian-creole-grammar-v1.sqlite",
+      "path": "grammar-v1/ht/haitian-creole-grammar-v1-10ff2071.sqlite.gz",
+      "bytes": 1044480,
+      "sha256": "fd0d6417f2edcab2cc3891f640ceb74674b3098f4ff180e8359c83335287a88e",
+      "gzip_bytes": 376234,
+      "gzip_sha256": "10ff2071e95ee4edabc5d3dae2c3ef4d1f592b1bc8867f6b4acd561120f344d7",
+      "license": "CC BY-SA 4.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Haitian Creole",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Haitian%20Creole/"
+        },
+        {
+          "name": "UD_Haitian_Creole-Adolphe train/dev lexical forms (disjoint from Autogramm benchmark)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Haitian_Creole-Adolphe"
+        },
+        {
+          "name": "UD_Haitian_Creole-Autogramm (held-out benchmark only)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Haitian_Creole-Autogramm"
         }
       ]
     },
@@ -911,6 +1036,66 @@
       ]
     },
     {
+      "language": "ka",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "georgian-grammar-v1.sqlite",
+      "path": "grammar-v1/ka/georgian-grammar-v1-9163c64a.sqlite.gz",
+      "bytes": 10686464,
+      "sha256": "c5df3ee8a6ddcb90e0bcdb57344809451178b33d3d6f89e1545e0d58e109fc77",
+      "gzip_bytes": 2995238,
+      "gzip_sha256": "9163c64a923be5b64a09031602bf9c34330e508cc7e13b4720771d4b505334d4",
+      "license": "CC BY-SA 4.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Georgian",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Georgian/"
+        },
+        {
+          "name": "UD_Georgian-GLC train/dev morphological forms (disjoint from held-out test split)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Georgian-GLC"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ka_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "kn",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "kannada-grammar-v1.sqlite",
+      "path": "grammar-v1/kn/kannada-grammar-v1-24c9777e.sqlite.gz",
+      "bytes": 5439488,
+      "sha256": "11b5faf447bf0e4ef4500579f9350285936d2000123160a3aa1e121c6b9b0930",
+      "gzip_bytes": 1138789,
+      "gzip_sha256": "24c9777ee43ddfb7e51f8635b7d67edc3ae200e6fb5a560f98912b3bedbc48dd",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Kannada",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Kannada/"
+        },
+        {
+          "name": "UniMorph Kannada (unimorph/kan)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/kan"
+        },
+        {
+          "name": "Tatoeba Kannada Sentences (kan_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/kan/"
+        }
+      ]
+    },
+    {
       "language": "ko",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -1031,6 +1216,61 @@
       ]
     },
     {
+      "language": "ml",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "malayalam-grammar-v1.sqlite",
+      "path": "grammar-v1/ml/malayalam-grammar-v1-7524b40b.sqlite.gz",
+      "bytes": 12009472,
+      "sha256": "0374754c33d43f4e61aaf24e5340c1b9af2740e7244001e20209f9b80e39eade",
+      "gzip_bytes": 3346789,
+      "gzip_sha256": "7524b40b98e24a61c5eaf04230d41aba6bc18114f1f931c57b7e46c0977e6adb",
+      "license": "CC BY-SA 4.0 + CC BY 2.0 FR + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Malayalam",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Malayalam/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ml_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Tatoeba Malayalam Sentences (mal_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/mal/"
+        }
+      ]
+    },
+    {
+      "language": "mr",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "marathi-grammar-v1.sqlite",
+      "path": "grammar-v1/mr/marathi-grammar-v1-448bc0d5.sqlite.gz",
+      "bytes": 4648960,
+      "sha256": "eb2bf584eca7bb307f9c20a89a21674998a1014ce0386c4f68e5c58a004dc73e",
+      "gzip_bytes": 1326207,
+      "gzip_sha256": "448bc0d5844275b64a84ad696cfc848d5323a24f826b98ac003437d611928c5a",
+      "license": "CC BY-SA 4.0 + CC BY 2.0 FR",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Marathi",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Marathi/"
+        },
+        {
+          "name": "Tatoeba Marathi Sentences (mar_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/mar/"
+        }
+      ]
+    },
+    {
       "language": "ms",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -1052,6 +1292,36 @@
           "name": "HermitDave FrequencyWords 2018 (ms_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "mt",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "maltese-grammar-v1.sqlite",
+      "path": "grammar-v1/mt/maltese-grammar-v1-00f73f0d.sqlite.gz",
+      "bytes": 11825152,
+      "sha256": "5e386dcf430055fc28f77e7321c132e3adcdd28a6672ef63bd977f900615a741",
+      "gzip_bytes": 3453840,
+      "gzip_sha256": "00f73f0d2c9adc6620e3de7be8472983a1781e78245ebe2c307c7609522b15d5",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Maltese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Maltese/"
+        },
+        {
+          "name": "UniMorph Maltese (unimorph/mlt)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/mlt"
+        },
+        {
+          "name": "UD_Maltese-MUDT train/dev lexical forms (disjoint from held-out test split)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Maltese-MUDT"
         }
       ]
     },
@@ -1421,6 +1691,101 @@
       ]
     },
     {
+      "language": "ta",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "tamil-grammar-v1.sqlite",
+      "path": "grammar-v1/ta/tamil-grammar-v1-90f3cab0.sqlite.gz",
+      "bytes": 24821760,
+      "sha256": "7469289202ebb75d9824c4681e0c1827cfc1e6c5ecf293040b5dcb751ea49cbe",
+      "gzip_bytes": 4867420,
+      "gzip_sha256": "90f3cab00aec930e3d26a6ccc05685f653725311461f086bba8deb4ebe28279d",
+      "license": "CC BY-SA 4.0 + CC BY 2.0 FR + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Tamil",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Tamil/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (ta_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Tatoeba Tamil Sentences (tam_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/tam/"
+        }
+      ]
+    },
+    {
+      "language": "te",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "telugu-grammar-v1.sqlite",
+      "path": "grammar-v1/te/telugu-grammar-v1-673580de.sqlite.gz",
+      "bytes": 9838592,
+      "sha256": "50a2a7b13d16daee9ae3e548891f2618062e85ce7a698ce172508e99498a45ba",
+      "gzip_bytes": 2773241,
+      "gzip_sha256": "673580de9019df114877ace1a1fbfc7e3c9c5e4ef2982cfbf9195cc41a2d551d",
+      "license": "CC BY-SA 4.0 + CC BY-SA 3.0 + CC BY 2.0 FR + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Telugu",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Telugu/"
+        },
+        {
+          "name": "UniMorph Telugu (unimorph/tel)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://github.com/unimorph/tel"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (te_full.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Tatoeba Telugu Sentences (tel_sentences.tsv.bz2)",
+          "license": "CC BY 2.0 FR",
+          "url": "https://downloads.tatoeba.org/exports/per_language/tel/"
+        }
+      ]
+    },
+    {
+      "language": "th",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "thai-grammar-v1.sqlite",
+      "path": "grammar-v1/th/thai-grammar-v1-f747ab1d.sqlite.gz",
+      "bytes": 14512128,
+      "sha256": "79d147a9e62ebcbe43063ec3923d98e05fa3526f8460b5aab0c26134c92bce7a",
+      "gzip_bytes": 4800600,
+      "gzip_sha256": "f747ab1dd684e992b2da3b4ead36f86fea41f32a0158afb6f164cd8915a03341",
+      "license": "CC BY-SA 4.0 + CC0-1.0 + Apache-2.0 + Unicode-3.0 + MIT",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Thai (incl. Royal Institute RTGS)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Thai/"
+        },
+        {
+          "name": "HermitDave FrequencyWords 2018 (th_50k.txt)",
+          "license": "MIT",
+          "url": "https://github.com/hermitdave/FrequencyWords"
+        },
+        {
+          "name": "Vipi Thai RTGS Reading Lexicon (thai2rom CC0-1.0/Apache-2.0 + PyThaiNLP words_th/tnc_freq CC0-1.0 + ICU Thai BreakIterator Unicode-3.0)",
+          "license": "CC0-1.0 + Apache-2.0 + Unicode-3.0",
+          "url": "https://github.com/wannaphong/thai-romanization"
+        }
+      ]
+    },
+    {
       "language": "tl",
       "variety": null,
       "db_schema": "vipi-grammar-db-2",
@@ -1477,6 +1842,31 @@
           "name": "HermitDave FrequencyWords 2018 (tr_50k.txt)",
           "license": "MIT",
           "url": "https://github.com/hermitdave/FrequencyWords"
+        }
+      ]
+    },
+    {
+      "language": "ug",
+      "variety": null,
+      "db_schema": "vipi-grammar-db-2",
+      "runtime_data": "uyghur-grammar-v1.sqlite",
+      "path": "grammar-v1/ug/uyghur-grammar-v1-b831337d.sqlite.gz",
+      "bytes": 2318336,
+      "sha256": "b2630412f8c87d6438338b1c67d713a8cecbfd53f4177d3d12d9e1ea3694b04b",
+      "gzip_bytes": 806352,
+      "gzip_sha256": "b831337d21d7448549454ce8ed1dcec1121e02ce504021c9ecb998c0dce25f87",
+      "license": "CC BY-SA 4.0",
+      "zero_gpl_lgpl_nc": true,
+      "upstreams": [
+        {
+          "name": "Kaikki.org / English Wiktionary Uyghur",
+          "license": "CC BY-SA 4.0",
+          "url": "https://kaikki.org/dictionary/Uyghur/"
+        },
+        {
+          "name": "UD_Uyghur-UDT train/dev morphological forms (disjoint from held-out test split)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://github.com/UniversalDependencies/UD_Uyghur-UDT"
         }
       ]
     },

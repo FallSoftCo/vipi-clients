@@ -253,6 +253,82 @@ internal abstract class V2GrammarPackEngine(
         )
     }
 
+    protected fun queryLexThai(surf: String): List<GrammarLexRow> {
+        val usageOrder =
+            if (hasUsageNotesColumn) "CASE WHEN usage_notes != '' THEN 0 ELSE 1 END, " else ""
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf = ?
+               ORDER BY
+                 ${usageOrder}CASE WHEN pos IN ('part','aux','prep','conj','conj_sub','pron','det','classifier') AND freq_rank <= 2000 THEN 0 ELSE 1 END,
+                 freq_rank ASC
+               LIMIT 6""",
+            arrayOf(surf),
+            "th:$surf",
+        )
+    }
+
+    protected fun queryLexIndic(norm: String, closedFreqCap: Int = 1200): List<GrammarLexRow> {
+        val cap = if (closedFreqCap >= 1500) 1500 else 1200
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'letter %' OR short_gloss LIKE '% letter%' THEN 2 ELSE 0 END,
+                 CASE WHEN pos IN ('prep','pron','conj','part','adv','det') AND freq_rank <= $cap THEN 0 ELSE 1 END,
+                 freq_rank ASC
+               LIMIT 10""",
+            arrayOf(norm),
+            "ind:$lang:$cap:$norm",
+        )
+    }
+
+    protected fun queryLexWave7(
+        norm: String,
+        limit: Int = 8,
+        matchTheLetter: Boolean = true,
+    ): List<GrammarLexRow> {
+        val effLimit = if (limit >= 10) 10 else 8
+        val letterCond =
+            if (matchTheLetter) "short_gloss LIKE 'letter %' OR short_gloss LIKE 'The % letter%'"
+            else "short_gloss LIKE 'letter %'"
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY
+                 CASE WHEN $letterCond THEN 2 ELSE 0 END,
+                 freq_rank ASC
+               LIMIT $effLimit""",
+            arrayOf(norm),
+            "w7:$lang:$effLimit:$matchTheLetter:$norm",
+        )
+    }
+
+    protected fun queryLexSimple(norm: String, limit: Int = 6): List<GrammarLexRow> {
+        val effLimit = if (limit >= 8) 8 else 6
+        return support.queryLex(
+            """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
+               FROM lexicon WHERE surf_norm = ?
+               ORDER BY freq_rank ASC
+               LIMIT $effLimit""",
+            arrayOf(norm),
+            "smp:$lang:$effLimit:$norm",
+        )
+    }
+
+    protected fun loadSurfMinFreqRanks(): MutableMap<String, Int> {
+        val out = HashMap<String, Int>(4096)
+        support.backend
+            .rawQuery("SELECT surf, MIN(freq_rank) FROM lexicon GROUP BY surf", null)
+            .use { c ->
+                while (c.moveToNext()) {
+                    val s = c.getString(0)
+                    if (s.isNotEmpty()) out[s] = c.getInt(1)
+                }
+            }
+        return out
+    }
+
     protected fun loadSingleWordKnownRoots(
         includeInflectionLemmas: Boolean = false
     ): MutableSet<String> {

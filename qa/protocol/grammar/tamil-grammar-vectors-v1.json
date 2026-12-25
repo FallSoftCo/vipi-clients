@@ -1,0 +1,720 @@
+{
+  "schema": "vipi-tamil-grammar-vectors-v1",
+  "language": "ta",
+  "vectors": [
+    {
+      "name": "ta_cases_vallinam_sandhi",
+      "input": "இந்தப் பையன் அந்தப் புத்தகத்தைப் படித்தான் மற்றும் வீட்டுக்குப் போனான்.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "vallinam_sandhi_doubling",
+        "vallinam_sandhi_doubling",
+        "vallinam_sandhi_doubling",
+        "agglutinative_case_chain",
+        "tense_png_verb_chain",
+        "vallinam_sandhi_doubling",
+        "agglutinative_case_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "இந்தப்",
+          "start_utf16": 0,
+          "end_utf16": 6,
+          "resolved": true,
+          "lemma": "இந்த",
+          "pos": "det",
+          "short_gloss": "this (+ sandhi doubling!)",
+          "reading": "intap"
+        },
+        {
+          "kind": "word",
+          "raw": "பையன்",
+          "start_utf16": 7,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "பையன்",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": "paiyaṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "அந்தப்",
+          "start_utf16": 13,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "அந்த",
+          "pos": "det",
+          "short_gloss": "that (+ sandhi doubling!)",
+          "reading": "antap"
+        },
+        {
+          "kind": "word",
+          "raw": "புத்தகத்தைப்",
+          "start_utf16": 20,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "புத்தகம்",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "puttakattaip"
+        },
+        {
+          "kind": "word",
+          "raw": "படித்தான்",
+          "start_utf16": 33,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "படி",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "paṭittāṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "மற்றும்",
+          "start_utf16": 43,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "மற்றும்",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "maṟṟum"
+        },
+        {
+          "kind": "word",
+          "raw": "வீட்டுக்குப்",
+          "start_utf16": 51,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "வீடு",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "vīṭṭukkup"
+        },
+        {
+          "kind": "word",
+          "raw": "போனான்",
+          "start_utf16": 64,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "போ",
+          "pos": "verb",
+          "short_gloss": "went (3sg.m)",
+          "reading": "pōṉāṉ"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "ta_inclusive_vs_exclusive_we",
+      "input": "நாம் நாளை சேர்ந்து போகலாம், ஆனால் எங்கள் நண்பர்கள் நேற்று வந்தார்கள்.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "inclusive_exclusive_we"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "நாம்",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "நாம்",
+          "pos": "pron",
+          "short_gloss": "we (inclusive: you & I!)",
+          "reading": "nām"
+        },
+        {
+          "kind": "word",
+          "raw": "நாளை",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "நாளை",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "nāḷai"
+        },
+        {
+          "kind": "word",
+          "raw": "சேர்ந்து",
+          "start_utf16": 10,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "சேர்",
+          "pos": "verb",
+          "short_gloss": "become united",
+          "reading": "cērntu"
+        },
+        {
+          "kind": "word",
+          "raw": "போகலாம்",
+          "start_utf16": 19,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "போ",
+          "pos": "verb",
+          "short_gloss": "let’s go! / may go",
+          "reading": "pōkalām"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "ஆனால்",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "ஆனால்",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "āṉāl"
+        },
+        {
+          "kind": "word",
+          "raw": "எங்கள்",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "நாங்கள்",
+          "pos": "pron",
+          "short_gloss": "our (exclusive!)",
+          "reading": "eṅkaḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "நண்பர்கள்",
+          "start_utf16": 41,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "நண்பன்",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "naṇparkaḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "நேற்று",
+          "start_utf16": 51,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "நேற்று",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "nēṟṟu"
+        },
+        {
+          "kind": "word",
+          "raw": "வந்தார்கள்",
+          "start_utf16": 58,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "வா",
+          "pos": "verb",
+          "short_gloss": "came (3pl)",
+          "reading": "vantārkaḷ"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 68,
+          "end_utf16": 69
+        }
+      ]
+    },
+    {
+      "name": "ta_tense_png_dative_exp",
+      "input": "நான் இப்போது தமிழ் படிக்கிறேன்; எனக்குத் தமிழ் மொழி மிகவும் பிடிக்கும்.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "tense_png_verb_chain",
+        "vallinam_sandhi_doubling",
+        "agglutinative_case_chain"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "நான்",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "நான்",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "nāṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "இப்போது",
+          "start_utf16": 5,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "இப்போது",
+          "pos": "adv",
+          "short_gloss": "now",
+          "reading": "ippōtu"
+        },
+        {
+          "kind": "word",
+          "raw": "தமிழ்",
+          "start_utf16": 13,
+          "end_utf16": 18,
+          "resolved": true,
+          "lemma": "தமிழ்",
+          "pos": "adj",
+          "short_gloss": "of or pertaining t",
+          "reading": "tamiḻ"
+        },
+        {
+          "kind": "word",
+          "raw": "படிக்கிறேன்",
+          "start_utf16": 19,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "படி",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": "paṭikkiṟēṉ"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 30,
+          "end_utf16": 31
+        },
+        {
+          "kind": "word",
+          "raw": "எனக்குத்",
+          "start_utf16": 32,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "நான்",
+          "pos": "pron",
+          "short_gloss": "to me / I have-need",
+          "reading": "eṉakkut"
+        },
+        {
+          "kind": "word",
+          "raw": "தமிழ்",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "தமிழ்",
+          "pos": "adj",
+          "short_gloss": "of or pertaining t",
+          "reading": "tamiḻ"
+        },
+        {
+          "kind": "word",
+          "raw": "மொழி",
+          "start_utf16": 47,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "மொழி",
+          "pos": "noun",
+          "short_gloss": "language",
+          "reading": "moḻi"
+        },
+        {
+          "kind": "word",
+          "raw": "மிகவும்",
+          "start_utf16": 52,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "மிகவும்",
+          "pos": "adv",
+          "short_gloss": "very much (literary)",
+          "reading": "mikavum"
+        },
+        {
+          "kind": "word",
+          "raw": "பிடிக்கும்",
+          "start_utf16": 60,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "பிடி",
+          "pos": "verb",
+          "short_gloss": "like (+ dat)",
+          "reading": "piṭikkum"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 70,
+          "end_utf16": 71
+        }
+      ]
+    },
+    {
+      "name": "ta_pecchu_vs_centamil",
+      "input": "நான் இப்போ வீட்ல இருக்கேன், அப்புறம் போறேன் பண்றேன் வாங்க.",
+      "register_status": "chat_slang_detected",
+      "phrases": [],
+      "constructions": [
+        "agglutinative_case_chain",
+        "spoken_pecchu_tamil"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "நான்",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "நான்",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "nāṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "இப்போ",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "இப்போது",
+          "pos": "adv",
+          "short_gloss": "now (spoken)",
+          "reading": "ippō"
+        },
+        {
+          "kind": "word",
+          "raw": "வீட்ல",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "வீடு",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "vīṭla"
+        },
+        {
+          "kind": "word",
+          "raw": "இருக்கேன்",
+          "start_utf16": 17,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "இரு",
+          "pos": "verb",
+          "short_gloss": "am (spoken 1sg)",
+          "reading": "irukkēṉ"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 26,
+          "end_utf16": 27
+        },
+        {
+          "kind": "word",
+          "raw": "அப்புறம்",
+          "start_utf16": 28,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "அப்புறம்",
+          "pos": "prep",
+          "short_gloss": "after",
+          "reading": "appuṟam"
+        },
+        {
+          "kind": "word",
+          "raw": "போறேன்",
+          "start_utf16": 37,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "போ",
+          "pos": "verb",
+          "short_gloss": "am going (spoken 1sg)",
+          "reading": "pōṟēṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "பண்றேன்",
+          "start_utf16": 44,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "பண்ணு",
+          "pos": "verb",
+          "short_gloss": "am doing (spoken 1sg)",
+          "reading": "paṇṟēṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "வாங்க",
+          "start_utf16": 52,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "வா",
+          "pos": "verb",
+          "short_gloss": "welcome! / please come",
+          "reading": "vāṅka"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 57,
+          "end_utf16": 58
+        }
+      ]
+    },
+    {
+      "name": "ta_negation_illai_alla_cond",
+      "input": "இது என் புத்தகம் அல்ல, அவர் நேற்று வரவில்லை; நீங்கள் வந்தால் நல்லது.",
+      "register_status": "polite_ningal",
+      "phrases": [],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "இது",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "இது",
+          "pos": "pron",
+          "short_gloss": "this (non-human)",
+          "reading": "itu"
+        },
+        {
+          "kind": "word",
+          "raw": "என்",
+          "start_utf16": 4,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "நான்",
+          "pos": "pron",
+          "short_gloss": "my",
+          "reading": "eṉ"
+        },
+        {
+          "kind": "word",
+          "raw": "புத்தகம்",
+          "start_utf16": 8,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "புத்தகம்",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "puttakam"
+        },
+        {
+          "kind": "word",
+          "raw": "அல்ல",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "அல்",
+          "pos": "part",
+          "short_gloss": "is NOT (equational neg.)",
+          "reading": "alla"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "அவர்",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "அவர்",
+          "pos": "pron",
+          "short_gloss": "he / she (honorific)",
+          "reading": "avar"
+        },
+        {
+          "kind": "word",
+          "raw": "நேற்று",
+          "start_utf16": 28,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "நேற்று",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": "nēṟṟu"
+        },
+        {
+          "kind": "word",
+          "raw": "வரவில்லை",
+          "start_utf16": 35,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "வா",
+          "pos": "verb",
+          "short_gloss": "did not come",
+          "reading": "varavillai"
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 43,
+          "end_utf16": 44
+        },
+        {
+          "kind": "word",
+          "raw": "நீங்கள்",
+          "start_utf16": 45,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "நீங்கள்",
+          "pos": "pron",
+          "short_gloss": "you (polite / plural)",
+          "reading": "nīṅkaḷ"
+        },
+        {
+          "kind": "word",
+          "raw": "வந்தால்",
+          "start_utf16": 53,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "வா",
+          "pos": "verb",
+          "short_gloss": "if (one) comes",
+          "reading": "vantāl"
+        },
+        {
+          "kind": "word",
+          "raw": "நல்லது",
+          "start_utf16": 61,
+          "end_utf16": 67,
+          "resolved": true,
+          "lemma": "நல்லது",
+          "pos": "noun",
+          "short_gloss": "good",
+          "reading": "nallatu"
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 67,
+          "end_utf16": 68
+        }
+      ]
+    },
+    {
+      "name": "ta_spoken_chat_url",
+      "input": "வணக்கம்! ஆமா இல்ல சரி ரொம்ப நன்றி பரவாயில்லை https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "ta:phr:romba_nandri"
+      ],
+      "constructions": [
+        "spoken_pecchu_tamil"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "வணக்கம்",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "வணக்கம்",
+          "pos": "intj",
+          "short_gloss": "hello / greetings",
+          "reading": "vaṇakkam"
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "ஆமா",
+          "start_utf16": 9,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "ஆமாம்",
+          "pos": "intj",
+          "short_gloss": "yes / yeah (spoken)",
+          "reading": "āmā"
+        },
+        {
+          "kind": "word",
+          "raw": "இல்ல",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "இல்",
+          "pos": "part",
+          "short_gloss": "no / not (spoken)",
+          "reading": "illa"
+        },
+        {
+          "kind": "word",
+          "raw": "சரி",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "சரி",
+          "pos": "intj",
+          "short_gloss": "okay / alright / fine",
+          "reading": "cari"
+        },
+        {
+          "kind": "word",
+          "raw": "ரொம்ப",
+          "start_utf16": 22,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "ரொம்ப",
+          "pos": "adv",
+          "short_gloss": "very / a lot (spoken)",
+          "reading": "rompa"
+        },
+        {
+          "kind": "word",
+          "raw": "நன்றி",
+          "start_utf16": 28,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "நன்றி",
+          "pos": "noun",
+          "short_gloss": "thank you / gratitude",
+          "reading": "naṉṟi"
+        },
+        {
+          "kind": "word",
+          "raw": "பரவாயில்லை",
+          "start_utf16": 34,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "பரவாயில்லை",
+          "pos": "intj",
+          "short_gloss": "no problem / it’s okay",
+          "reading": "paravāyillai"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 45,
+          "end_utf16": 66
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 67,
+          "end_utf16": 69
+        }
+      ]
+    }
+  ]
+}

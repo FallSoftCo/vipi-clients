@@ -342,7 +342,9 @@ final class GrammarV2PackStore {
                 )
             )
         }
-        self.phrases = loadedPhrases.sorted { $0.patternNorm.count > $1.patternNorm.count }
+        self.phrases = loadedPhrases.sorted {
+            $0.patternNorm.unicodeScalars.count > $1.patternNorm.unicodeScalars.count
+        }
 
         var loadedReg: [String: UniversalRegisterFlag] = [:]
         db.forEachRow("SELECT marker_norm, variety, local_form, std_equiv, note FROM register_markers") { stmt in

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 52 flagship
+/// Unified pure Swift 6 actor facade dispatching offline grammar analysis across all 65 flagship
 /// languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk, sv, el,
 /// cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw, id, ms, vi, tl, af, az,
-/// eu, be, bs, mk, gl, ga, cy`). Each open SQLite handle is strictly isolated inside this actor
-/// with deterministic cleanup on close/deinit.
+/// eu, be, bs, mk, gl, ga, cy, th, bn, ta, te, mr, gu, kn, ml, ka, ug, eo, ht, mt`). Each open
+/// SQLite handle is strictly isolated inside this actor with deterministic cleanup on close/deinit.
 public actor GrammarEngine {
     public static let shared = GrammarEngine()
 
@@ -250,7 +250,20 @@ public actor GrammarEngine {
         .mk: MkGrammarAnalyzer.init,
         .gl: GlGrammarAnalyzer.init,
         .ga: GaGrammarAnalyzer.init,
-        .cy: CyGrammarAnalyzer.init
+        .cy: CyGrammarAnalyzer.init,
+        .th: ThGrammarAnalyzer.init,
+        .bn: BnGrammarAnalyzer.init,
+        .ta: TaGrammarAnalyzer.init,
+        .te: TeGrammarAnalyzer.init,
+        .mr: MrGrammarAnalyzer.init,
+        .gu: GuGrammarAnalyzer.init,
+        .kn: KnGrammarAnalyzer.init,
+        .ml: MlGrammarAnalyzer.init,
+        .ka: KaGrammarAnalyzer.init,
+        .ug: UgGrammarAnalyzer.init,
+        .eo: EoGrammarAnalyzer.init,
+        .ht: HtGrammarAnalyzer.init,
+        .mt: MtGrammarAnalyzer.init
     ]
 
     private static func makeV2Analyzer(lang: GrammarLanguage, store: GrammarV2PackStore) -> (any V2GrammarAnalyzing)? {

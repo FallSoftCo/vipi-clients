@@ -1,0 +1,596 @@
+import Foundation
+
+/// Static Malayalam (`ml`, മലയാളം + ISO-15919) chillu + ZWNJ/ZWJ normalization, romanizer,
+/// ZERO-PNG verb tables, 7 cases + gemination sandhi, and construction detector.
+enum MlGrammarRules {
+    struct FusedPronSpec: Sendable {
+        let pos: String
+        let lemma: String
+        let gloss: String
+        let stemDisp: String
+        let postpDisp: String
+        let postpGloss: String
+        let subpos: String
+        let card1: String
+        let card2: String
+    }
+
+    struct IrregVerbSpec: Sendable {
+        let lemma: String
+        let pos: String
+        let gloss: String
+        let subpos: String
+        let features: [String: String]
+        let cardId: String
+    }
+
+    struct ClosedSpec: Sendable {
+        let pos: String
+        let lemma: String
+        let gloss: String
+        let subpos: String
+        let cardId: String
+    }
+
+    struct CaseSuffixRule: Sendable {
+        let suffix: String
+        let gloss: String
+        let tag: String
+        let cardId: String
+    }
+
+    struct EncliticRule: Sendable {
+        let suffix: String
+        let display: String
+        let gloss: String
+        let role: String
+        let cardId: String
+    }
+
+    struct DerivRule: Sendable {
+        let suffix: String
+        let display: String
+        let label: String
+        let outPos: String
+    }
+
+    struct PluralRule: Sendable {
+        let suffix: String
+        let display: String
+        let repl: String
+    }
+
+    struct VerbEndingRule: Sendable {
+        let suffix: String
+        let label: String
+        let features: [String: String]
+        let cardId: String
+    }
+
+    static let chandrakkala: UnicodeScalar = "\u{0D4D}"
+    static let chilluSet: Set<UnicodeScalar> = [
+        "\u{0D7A}", "\u{0D7B}", "\u{0D7C}", "\u{0D7D}", "\u{0D7E}", "\u{0D7F}"
+    ]
+
+    static let tokenRegexMl = try! NSRegularExpression(
+        pattern:
+            #"[\u0D00-\u0D7F\u200c\u200d]++|[0-9൦-൯]++(?:[.,][0-9൦-൯]++)*+|[A-Za-z0-9]++|[.,!?;:।॥()\[\]"“”‘’«»—–\-…]++|\s++|."#,
+        options: [.dotMatchesLineSeparators]
+    )
+    static let punctRegexMl = try! NSRegularExpression(pattern: #"^[.,!?;:।॥()\[\]"“”‘’«»—–\-…]++$"#)
+    static let numRegexMl = try! NSRegularExpression(pattern: #"^[0-9൦-൯]++(?:[.,][0-9൦-൯]++)*+$"#)
+    static let mlCharRegex = try! NSRegularExpression(pattern: #"[\u0D00-\u0D7F]"#)
+
+    private static let legacyChilluMap: [(String, String)] = [
+        ("\u{0D23}\u{0D4D}\u{200D}", "\u{0D7A}"),
+        ("\u{0D28}\u{0D4D}\u{200D}", "\u{0D7B}"),
+        ("\u{0D30}\u{0D4D}\u{200D}", "\u{0D7C}"),
+        ("\u{0D32}\u{0D4D}\u{200D}", "\u{0D7D}"),
+        ("\u{0D33}\u{0D4D}\u{200D}", "\u{0D7E}"),
+        ("\u{0D15}\u{0D4D}\u{200D}", "\u{0D7F}")
+    ]
+
+    private static let indepV: [UnicodeScalar: String] = [
+        "അ": "a", "ആ": "ā", "ഇ": "i", "ഈ": "ī", "ഉ": "u", "ഊ": "ū",
+        "ഋ": "ṛ", "എ": "e", "ഏ": "ē", "ഐ": "ai", "ഒ": "o", "ഓ": "ō", "ഔ": "au"
+    ]
+    private static let matraV: [UnicodeScalar: String] = [
+        "ാ": "ā", "ി": "i", "ീ": "ī", "ു": "u", "ൂ": "ū",
+        "ൃ": "ṛ", "െ": "e", "േ": "ē", "ൈ": "ai", "ൊ": "o", "ോ": "ō", "ൌ": "au", "ൗ": "au"
+    ]
+    private static let cons: [UnicodeScalar: String] = [
+        "ക": "k", "ഖ": "kh", "ഗ": "g", "ഘ": "gh", "ങ": "ṅ",
+        "ച": "c", "ഛ": "ch", "ജ": "j", "ഝ": "jh", "ഞ": "ñ",
+        "ട": "ṭ", "ഠ": "ṭh", "ഡ": "ḍ", "ഢ": "ḍh", "ണ": "ṇ",
+        "ത": "t", "ഥ": "th", "ദ": "d", "ധ": "dh", "ന": "n",
+        "പ": "p", "ഫ": "ph", "ബ": "b", "ഭ": "bh", "മ": "m",
+        "യ": "y", "ര": "r", "റ": "ṟ", "ല": "l", "ള": "ḷ", "ഴ": "ḻ", "വ": "v",
+        "ശ": "ś", "ഷ": "ṣ", "സ": "s", "ഹ": "h"
+    ]
+    private static let chillus: [UnicodeScalar: String] = [
+        "\u{0D7A}": "ṇ", "\u{0D7B}": "n", "\u{0D7C}": "r",
+        "\u{0D7D}": "l", "\u{0D7E}": "ḷ", "\u{0D7F}": "k"
+    ]
+
+    static func translateMalayalamDigits(_ raw: String) -> String {
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(raw.unicodeScalars.count)
+        for sc in raw.unicodeScalars {
+            if sc.value >= 0x0D66 && sc.value <= 0x0D6F {
+                out.append(UnicodeScalar(0x30 + (sc.value - 0x0D66))!)
+            } else {
+                out.append(sc)
+            }
+        }
+        return String(out)
+    }
+
+    static func normMl(_ text: String) -> String {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for (legacy, atomic) in legacyChilluMap {
+            t = V2GrammarPackHelper.scalarReplace(t, of: legacy, with: atomic)
+        }
+        t = t.precomposedStringWithCanonicalMapping
+        for (legacy, atomic) in legacyChilluMap {
+            t = V2GrammarPackHelper.scalarReplace(t, of: legacy, with: atomic)
+        }
+        t = V2GrammarPackHelper.scalarReplace(t, of: "\u{0D7B}\u{0D31}", with: "\u{0D28}\u{0D4D}\u{0D31}")
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(t.unicodeScalars.count)
+        for sc in t.unicodeScalars where sc != "\u{200D}" && sc != "\u{200C}" {
+            out.append(sc)
+        }
+        return String(out)
+    }
+
+    static func foldMl(_ text: String) -> String {
+        V2GrammarPackHelper.collapseWhitespace(normMl(text))
+    }
+
+    static func romanizeMl(_ word: String) -> String {
+        let s = Array(normMl(word).unicodeScalars)
+        guard !s.isEmpty else { return "" }
+        var out = ""
+        out.reserveCapacity(s.count * 2)
+        var i = 0
+        let n = s.count
+        while i < n {
+            let ch = s[i]
+            if let cRom = cons[ch] {
+                if i + 1 < n && s[i + 1] == chandrakkala {
+                    out += cRom
+                    i += 2
+                } else if i + 1 < n, let mv = matraV[s[i + 1]] {
+                    out += cRom + mv
+                    i += 2
+                } else {
+                    out += cRom + "a"
+                    i += 1
+                }
+            } else {
+                appendNonConsonantMl(ch, into: &out)
+                i += 1
+            }
+        }
+        return out
+    }
+
+    private static func appendNonConsonantMl(_ ch: UnicodeScalar, into out: inout String) {
+        if let chillu = chillus[ch] {
+            out += chillu
+        } else if let iv = indepV[ch] {
+            out += iv
+        } else if ch == "\u{0D02}" {
+            out += "ṁ"
+        } else if ch == "\u{0D03}" {
+            out += "ḥ"
+        } else if ch == "\u{0D4E}" {
+            out += "r"
+        } else if ch.value >= 0x0D66 && ch.value <= 0x0D6F {
+            out.unicodeScalars.append(UnicodeScalar(0x30 + (ch.value - 0x0D66))!)
+        } else if ch.value >= 0x30 && ch.value <= 0x39 {
+            out.unicodeScalars.append(ch)
+        }
+    }
+
+    static let fusedPronMl: [String: FusedPronSpec] = Dictionary(
+        uniqueKeysWithValues: V2GrammarPackHelper.parseTableRows(
+            """
+            എന്നെ|pron|ഞാൻ|me (acc.)|എൻ|എ|acc.|1sg acc|ml:case:acc_inst|ml:pron:clusivity
+            എനിക്ക്|pron|ഞാൻ|to me / I have-feel|എനി|ക്ക്|dat.|1sg dat|ml:case:dat_ku|ml:pron:clusivity
+            എന്റെ|pron|ഞാൻ|my / mine|എൻ|ന്റെ|gen.|1sg gen|ml:case:gen_loc|ml:ortho:chillu
+            എന്നോട്|pron|ഞാൻ|to / with me (soc.)|എൻ|ഓട്|soc.|1sg soc|ml:case:acc_inst|ml:pron:clusivity
+            എന്നാൽ|pron|ഞാൻ|by me (or ‘however’)|എൻ|ആൽ|inst.|1sg inst|ml:case:acc_inst|ml:conj:core
+            നമ്മളെ|pron|നമ്മൾ|us (inclusive acc.)|നമ്മൾ|എ|acc.|1pl.incl acc|ml:pron:clusivity|ml:case:acc_inst
+            നമുക്ക്|pron|നമ്മൾ|to us / let’s! (incl.)|നമു|ക്ക്|dat.|1pl.incl dat|ml:pron:clusivity|ml:case:dat_ku
+            നമ്മുടെ|pron|നമ്മൾ|our (inclusive!)|നമ്മ|ഉടെ|gen.|1pl.incl gen|ml:pron:clusivity|ml:case:gen_loc
+            നമ്മോട്|pron|നമ്മൾ|with us (inclusive)|നമ്മ|ഓട്|soc.|1pl.incl soc|ml:pron:clusivity|ml:case:acc_inst
+            ഞങ്ങളെ|pron|ഞങ്ങൾ|us (exclusive acc.)|ഞങ്ങൾ|എ|acc.|1pl.excl acc|ml:pron:clusivity|ml:case:acc_inst
+            ഞങ്ങൾക്ക്|pron|ഞങ്ങൾ|to us (exclusive!)|ഞങ്ങൾ|ക്ക്|dat.|1pl.excl dat|ml:pron:clusivity|ml:case:dat_ku
+            ഞങ്ങളുടെ|pron|ഞങ്ങൾ|our (exclusive!)|ഞങ്ങൾ|ഉടെ|gen.|1pl.excl gen|ml:pron:clusivity|ml:case:gen_loc
+            നിന്നെ|pron|നീ|you (2sg acc.)|നിൻ|എ|acc.|2sg acc|ml:case:acc_inst|ml:polite:thankal_ningal
+            നിനക്ക്|pron|നീ|to you (2sg)|നിന|ക്ക്|dat.|2sg dat|ml:case:dat_ku|ml:polite:thankal_ningal
+            നിന്റെ|pron|നീ|your (2sg)|നിൻ|ന്റെ|gen.|2sg gen|ml:case:gen_loc|ml:polite:thankal_ningal
+            നിന്നോട്|pron|നീ|with / to you (2sg)|നിൻ|ഓട്|soc.|2sg soc|ml:case:acc_inst|ml:polite:thankal_ningal
+            നിങ്ങളെ|pron|നിങ്ങൾ|you (polite/pl. acc.)|നിങ്ങൾ|എ|acc.|2pl/hon acc|ml:polite:thankal_ningal|ml:case:acc_inst
+            നിങ്ങൾക്ക്|pron|നിങ്ങൾ|to you (polite/pl.)|നിങ്ങൾ|ക്ക്|dat.|2pl/hon dat|ml:polite:thankal_ningal|ml:case:dat_ku
+            നിങ്ങളുടെ|pron|നിങ്ങൾ|your (polite/pl.)|നിങ്ങൾ|ഉടെ|gen.|2pl/hon gen|ml:polite:thankal_ningal|ml:case:gen_loc
+            നിങ്ങളോട്|pron|നിങ്ങൾ|with / to you (polite)|നിങ്ങൾ|ഓട്|soc.|2pl/hon soc|ml:polite:thankal_ningal|ml:case:acc_inst
+            താങ്കളെ|pron|താങ്കൾ|you (formal hon. acc.)|താങ്കൾ|എ|acc.|formal acc|ml:polite:thankal_ningal|ml:case:acc_inst
+            താങ്കൾക്ക്|pron|താങ്കൾ|to you (formal hon.)|താങ്കൾ|ക്ക്|dat.|formal dat|ml:polite:thankal_ningal|ml:case:dat_ku
+            താങ്കളുടെ|pron|താങ്കൾ|your (formal hon.)|താങ്കൾ|ഉടെ|gen.|formal gen|ml:polite:thankal_ningal|ml:case:gen_loc
+            അവനെ|pron|അവൻ|him (acc.)|അവൻ|എ|acc.|3sg.m acc|ml:case:acc_inst|ml:ortho:chillu
+            അവന്|pron|അവൻ|to him|അവൻ|ന്|dat.|3sg.m dat|ml:case:dat_ku|ml:ortho:chillu
+            അവന്റെ|pron|അവൻ|his (gen.)|അവൻ|ന്റെ|gen.|3sg.m gen|ml:case:gen_loc|ml:ortho:chillu
+            അവനോട്|pron|അവൻ|to / with him|അവൻ|ഓട്|soc.|3sg.m soc|ml:case:acc_inst|ml:ortho:chillu
+            അവളെ|pron|അവൾ|her (acc.)|അവൾ|എ|acc.|3sg.f acc|ml:case:acc_inst|ml:ortho:chillu
+            അവൾക്ക്|pron|അവൾ|to her|അവൾ|ക്ക്|dat.|3sg.f dat|ml:case:dat_ku|ml:ortho:chillu
+            അവളുടെ|pron|അവൾ|her (gen.)|അവൾ|ഉടെ|gen.|3sg.f gen|ml:case:gen_loc|ml:ortho:chillu
+            അവരെ|pron|അവർ|them / hon. (acc.)|അവർ|എ|acc.|3pl/hon acc|ml:case:acc_inst|ml:ortho:chillu
+            അവർക്ക്|pron|അവർ|to them / hon.|അവർ|ക്ക്|dat.|3pl/hon dat|ml:case:dat_ku|ml:ortho:chillu
+            അവരുടെ|pron|അവർ|their / hon. (gen.)|അവർ|ഉടെ|gen.|3pl/hon gen|ml:case:gen_loc|ml:ortho:chillu
+            അതിനെ|pron|അത്|that / it (acc.)|അതിൻ|എ|acc.|3sg.n acc|ml:case:acc_inst|ml:pron:clusivity
+            അതിന്|pron|അത്|to/for that|അതി|ന്|dat.|3sg.n dat|ml:case:dat_ku|ml:pron:clusivity
+            അതിന്റെ|pron|അത്|its (gen.)|അതിൻ|ന്റെ|gen.|3sg.n gen|ml:case:gen_loc|ml:pron:clusivity
+            ഇതിനെ|pron|ഇത്|this (acc.)|ഇതിൻ|എ|acc.|3sg.n acc|ml:case:acc_inst|ml:pron:clusivity
+            ഇതിന്|pron|ഇത്|to/for this|ഇതി|ന്|dat.|3sg.n dat|ml:case:dat_ku|ml:pron:clusivity
+            തന്റെ|pron|താൻ|one’s own / your (peer)|തൻ|ന്റെ|gen.|refl/peer gen|ml:case:gen_loc|ml:polite:thankal_ningal
+            തനിക്ക്|pron|താൻ|to oneself / to you|തനി|ക്ക്|dat.|refl/peer dat|ml:case:dat_ku|ml:polite:thankal_ningal
+            ആർക്ക്|pron|ആര്|to whom?|ആർ|ക്ക്|dat.|q dat|ml:case:dat_ku|ml:part:question
+            ആരെ|pron|ആര്|whom?|ആർ|എ|acc.|q acc|ml:case:acc_inst|ml:part:question
+            """
+        ).map {
+            (
+                $0[0],
+                FusedPronSpec(
+                    pos: $0[1], lemma: $0[2], gloss: $0[3], stemDisp: $0[4],
+                    postpDisp: $0[5], postpGloss: $0[6], subpos: $0[7], card1: $0[8], card2: $0[9]
+                )
+            )
+        }
+    )
+
+    static let irregVerbsMl: [String: IrregVerbSpec] = Dictionary(
+        uniqueKeysWithValues: V2GrammarPackHelper.parseTableRows(
+            """
+            ആണ്|ആകുക|aux|is / am / are (copula)|equational copula (0-PNG!)|tense=pres,png_agreement=none|ml:verb:copula_split
+            ആണോ|ആകുക|aux|is it / are you? (+ -ഓ Q)|copula + -ഓ Q|tense=pres,q=yes,png_agreement=none|ml:part:question
+            ആയിരുന്നു|ആകുക|aux|was / were (0-PNG!)|past copula (0-PNG!)|tense=past,png_agreement=none|ml:verb:copula_split
+            ആയിരിക്കും|ആകുക|aux|will be / probably|fut copula (0-PNG!)|tense=fut,png_agreement=none|ml:verb:zero_png
+            അല്ല|ആകുക|aux|is NOT (equational neg.)|neg copula|neg=yes,png_agreement=none|ml:verb:copula_split
+            അല്ലേ|ആകുക|part|isn’t it / right?|tag question|q=yes|ml:register:spoken
+            ഉണ്ട്|ഉണ്ട്|aux|exists / there is / have|existential copula (0-PNG!)|tense=pres,png_agreement=none|ml:verb:copula_split
+            ഉണ്ടോ|ഉണ്ട്|aux|is there / do you have?|existential + -ഓ Q|tense=pres,q=yes,png_agreement=none|ml:part:question
+            ഉണ്ടായിരുന്നു|ഉണ്ട്|aux|there was / had|past existential|tense=past,png_agreement=none|ml:verb:copula_split
+            ഇല്ല|ഇല്ല|part|no / is not / have not|existential/verbal neg|neg=yes|ml:verb:copula_split
+            വന്നു|വരിക|verb|came (all persons: 0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            വരുന്നു|വരിക|verb|come / is coming (0-PNG!)|present (0-PNG)|tense=pres,png_agreement=none|ml:verb:zero_png
+            വരും|വരിക|verb|will come (all persons!)|future (0-PNG)|tense=fut,png_agreement=none|ml:verb:zero_png
+            വന്നോ|വരിക|verb|did (you/he/they) come?|past + -ഓ Q|tense=past,q=yes,png_agreement=none|ml:part:question
+            വന്നില്ല|വരിക|verb|did not come (0-PNG!)|past neg|tense=past,neg=yes,png_agreement=none|ml:verb:copula_split
+            വന്നാൽ|വരിക|verb|if (one) comes|conditional (-ആൽ)|mood=cond|ml:form:nonfin
+            വരൂ|വരിക|verb|please come! (-ഊ)|polite imp (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+            വാ|വരിക|verb|come! (2sg നീ)|intimate imp|mood=imp|ml:polite:thankal_ningal
+            പോയി|പോകുക|verb|went (all persons: 0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            പോകുന്നു|പോകുക|verb|go / is going (0-PNG!)|present (0-PNG)|tense=pres,png_agreement=none|ml:verb:zero_png
+            പോകും|പോകുക|verb|will go (all persons!)|future (0-PNG)|tense=fut,png_agreement=none|ml:verb:zero_png
+            പോകാം|പോകുക|verb|let’s go! / can go|hortative/abil (-ആം)|mood=hort,png_agreement=none|ml:verb:modal
+            പോയില്ല|പോകുക|verb|did not go (0-PNG!)|past neg|tense=past,neg=yes,png_agreement=none|ml:verb:copula_split
+            ചെയ്തു|ചെയ്യുക|verb|did (all persons: 0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            ചെയ്യുന്നു|ചെയ്യുക|verb|do / is doing (0-PNG!)|present (0-PNG)|tense=pres,png_agreement=none|ml:verb:zero_png
+            ചെയ്യും|ചെയ്യുക|verb|will do (all persons!)|future (0-PNG)|tense=fut,png_agreement=none|ml:verb:zero_png
+            ചെയ്യൂ|ചെയ്യുക|verb|please do! (-ഊ)|polite imp (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+            പറഞ്ഞു|പറയുക|verb|said / told (0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            പറയുന്നു|പറയുക|verb|say / is saying (0-PNG!)|present (0-PNG)|tense=pres,png_agreement=none|ml:verb:zero_png
+            പറയൂ|പറയുക|verb|please tell! (-ഊ)|polite imp (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+            കണ്ടു|കാണുക|verb|saw (all persons: 0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            കാണാം|കാണുക|verb|see you! / let’s see|hortative (-ആം)|mood=hort,png_agreement=none|ml:register:spoken
+            തന്നു|തരിക|verb|gave (to 1st/2nd, 0-PNG!)|past (0-PNG)|tense=past,png_agreement=none|ml:verb:zero_png
+            തരൂ|തരിക|verb|please give! (-ഊ)|polite imp (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+            ഇരിക്കൂ|ഇരിക്കുക|verb|please sit! (-ഊ)|polite imp (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+            അറിയാം|അറിയുക|verb|know (+ dative!)|abil/experiencer|modal=know,png_agreement=none|ml:verb:modal
+            അറിയില്ല|അറിയുക|verb|don’t know (+ dative!)|neg experiencer|neg=yes,png_agreement=none|ml:verb:copula_split
+            വേണം|വേണം|aux|want / need / must|modal|modal=need|ml:verb:modal
+            വേണ്ട|വേണ്ട|aux|don’t want / don’t!|neg modal|neg=yes,mood=imp|ml:verb:modal
+            കഴിയും|കഴിയുക|aux|can / able (+ dat)|modal|modal=can|ml:verb:modal
+            പറ്റും|പറ്റുക|aux|possible / can (spoken)|spoken modal|modal=can|ml:register:spoken
+            പറ്റില്ല|പറ്റുക|aux|can’t / impossible|spoken neg modal|neg=yes|ml:register:spoken
+            ഉണ്ടായ|ഉണ്ടാകുക|verb|occurred / that arose|past rel ptcp|tense=past,form=part|ml:form:nonfin
+            കറുത്ത|കറുക്കുക|adj|black / dark|rel ptcp adj||ml:pos:adj
+            """
+        ).map {
+            (
+                $0[0],
+                IrregVerbSpec(
+                    lemma: $0[1], pos: $0[2], gloss: $0[3], subpos: $0[4],
+                    features: V2GrammarPackHelper.parseFeatMap($0[5]), cardId: $0[6]
+                )
+            )
+        }
+    )
+
+    static let closedMl: [String: ClosedSpec] = Dictionary(
+        uniqueKeysWithValues: V2GrammarPackHelper.parseTableRows(
+            """
+            ഞാൻ|pron|ഞാൻ|I (chillu -ൻ!)|1sg|ml:ortho:chillu
+            നമ്മൾ|pron|നമ്മൾ|we (inclusive: you & I!)|1pl.incl|ml:pron:clusivity
+            നാം|pron|നാം|we (inclusive literary)|1pl.incl|ml:pron:clusivity
+            ഞങ്ങൾ|pron|ഞങ്ങൾ|we (exclusive: not you!)|1pl.excl|ml:pron:clusivity
+            നീ|pron|നീ|you (intimate sg.)|2sg|ml:polite:thankal_ningal
+            താൻ|pron|താൻ|you (friendly peer) / self|2sg peer / refl|ml:polite:thankal_ningal
+            നിങ്ങൾ|pron|നിങ്ങൾ|you (polite / plural)|2pl/hon|ml:polite:thankal_ningal
+            താങ്കൾ|pron|താങ്കൾ|you (formal honorific)|formal hon|ml:polite:thankal_ningal
+            അവൻ|pron|അവൻ|he (that man, chillu -ൻ)|3sg m|ml:ortho:chillu
+            ഇവൻ|pron|ഇവൻ|he (this man)|3sg m prox|ml:ortho:chillu
+            അവൾ|pron|അവൾ|she (that woman, chillu -ൾ)|3sg f|ml:ortho:chillu
+            ഇവൾ|pron|ഇവൾ|she (this woman)|3sg f prox|ml:ortho:chillu
+            അവർ|pron|അവർ|they / he-she (hon., chillu -ർ)|3pl/hon|ml:ortho:chillu
+            ഇവർ|pron|ഇവർ|they / he-she (hon. prox)|3pl/hon|ml:ortho:chillu
+            അത്|pron|അത്|that / it|3sg n|ml:pron:clusivity
+            ഇത്|pron|ഇത്|this / it|3sg n prox|ml:pron:clusivity
+            ഈ|det|ഈ|this / these|prox det|ml:pron:clusivity
+            ആ|det|ആ|that / those|dist det|ml:pron:clusivity
+            ഒരു|det|ഒരു|one / a|indef art|ml:pos:propn_num
+            ഏത്|det|ഏത്|which?|q det|ml:part:question
+            എന്ത്|pron|എന്ത്|what?|q|ml:part:question
+            എന്താ|pron|എന്ത്|what is it? (= എന്താണ്)|spoken q|ml:register:spoken
+            എന്താണ്|pron|എന്ത്|what is (it)?|എന്ത്+ആണ്|ml:part:question
+            ആര്|pron|ആര്|who?|q|ml:part:question
+            ആരാ|pron|ആര്|who is it? (= ആരാണ്)|spoken q|ml:register:spoken
+            എവിടെ|adv|എവിടെ|where?|q|ml:part:question
+            എവിടെയാ|adv|എവിടെ|where is (it)? (spoken)|spoken q|ml:register:spoken
+            എപ്പോൾ|adv|എപ്പോൾ|when?|q|ml:part:question
+            എങ്ങനെ|adv|എങ്ങനെ|how?|q|ml:part:question
+            എന്തുകൊണ്ട്|adv|എന്തുകൊണ്ട്|why?|q|ml:part:question
+            എന്തിനാ|adv|എന്തിന്|why / what for? (spoken)|spoken q|ml:register:spoken
+            എത്ര|det|എത്ര|how much / how many?|q|ml:part:question
+            അതെ|intj|അതെ|yes / that’s right|affirm|ml:polite:chat
+            ശരി|intj|ശരി|okay / alright / right|affirm|ml:polite:chat
+            നന്ദി|noun|നന്ദി|thank you|polite|ml:polite:chat
+            നമസ്കാരം|intj|നമസ്കാരം|hello / greetings|polite|ml:polite:chat
+            സുഖമാണോ|noun|സുഖം|how are you? (‘is it well?’)|സുഖം+ആണ്+ഓ|ml:polite:chat
+            കുഴപ്പമില്ല|noun|കുഴപ്പം|no problem / not bad!|കുഴപ്പം+ഇല്ല|ml:polite:chat
+            സാരമില്ല|intj|സാരമില്ല|never mind / it’s okay|reassurance|ml:polite:chat
+            ദയവായി|adv|ദയവായി|please / kindly|polite|ml:polite:thankal_ningal
+            വളരെ|adv|വളരെ|very / much|degree|ml:pos:adv
+            കുറച്ച്|adv|കുറച്ച്|a little / some|quant|ml:pos:adv
+            ഇപ്പോൾ|adv|ഇപ്പോൾ|now|temp|ml:pos:adv
+            ഇപ്പോ|adv|ഇപ്പോൾ|now (spoken)|spoken temp|ml:register:spoken
+            ഇന്ന്|adv|ഇന്ന്|today|temp|ml:pos:adv
+            ഇന്നലെ|adv|ഇന്നലെ|yesterday|temp|ml:pos:adv
+            നാളെ|adv|നാളെ|tomorrow|temp|ml:pos:adv
+            ഇവിടെ|adv|ഇവിടെ|here|place|ml:pos:adv
+            അവിടെ|adv|അവിടെ|there|place|ml:pos:adv
+            പിന്നീട്|adv|പിന്നീട്|later / afterwards|temp|ml:pos:adv
+            പിന്നെ|adv|പിന്നെ|then / by the way|discourse|ml:register:spoken
+            ഉം|conj|ഉം|and / also (-ഉം clitic)|coord/focus|ml:part:clitics
+            പക്ഷേ|conj|പക്ഷേ|but / however|advers|ml:conj:core
+            അല്ലെങ്കിൽ|conj|അല്ലെങ്കിൽ|or / otherwise|coord|ml:conj:core
+            എന്ന്|conj_sub|എന്ന്|that (quotative)|quot|ml:conj:core
+            എന്ന|part|എന്ന|called / that (attrib.)|quot rel|ml:conj:core
+            കൂടെ|prep|കൂടെ|with / along (+ gen)|postp|ml:case:gen_loc
+            വേണ്ടി|prep|വേണ്ടി|for (+ dat -ന്/-ക്ക്)|postp|ml:case:dat_ku
+            ശേഷം|prep|ശേഷം|after (+ dat/past)|postp|ml:case:dat_ku
+            മുമ്പ്|prep|മുമ്പ്|before|postp|ml:case:dat_ku
+            മുകളിൽ|prep|മുകളിൽ|on / above|postp|ml:case:gen_loc
+            താഴെ|prep|താഴെ|under / below|postp|ml:case:gen_loc
+            അടുത്ത്|prep|അടുത്ത്|near|postp|ml:case:gen_loc
+            കുറിച്ച്|prep|കുറിച്ച്|about (+ acc -എ)|postp|ml:case:acc_inst
+            ഒന്ന്|num|ഒന്ന്|one / please (softener)|card|ml:pos:propn_num
+            രണ്ട്|num|രണ്ട്|two|card|ml:pos:propn_num
+            മൂന്ന്|num|മൂന്ന്|three|card|ml:pos:propn_num
+            നാല്|num|നാല്|four|card|ml:pos:propn_num
+            അഞ്ച്|num|അഞ്ച്|five|card|ml:pos:propn_num
+            നല്ല|adj|നല്ല|good / nice||ml:pos:adj
+            പുതിയ|adj|പുതിയ|new||ml:pos:adj
+            വലിയ|adj|വലിയ|big / great||ml:pos:adj
+            ചെറിയ|adj|ചെറിയ|small||ml:pos:adj
+            ട്ടോ|part|കേട്ടോ|okay / mind you! (chat)|chat tag|ml:register:spoken
+            ൽ|prep|ഇൽ|in / at (-ഇൽ locative)|loc suffix|ml:case:gen_loc
+            മാത്രമല്ല|adv|മാത്രം|not only that|മാത്രം+അല്ല|ml:verb:copula_split
+            പിന്നാലെ|prep|പിന്നാലെ|behind / right after|postp|ml:case:gen_loc
+            മുന്നിൽ|prep|മുന്നിൽ|in front of|postp|ml:case:gen_loc
+            ഏതാനും|det|ഏതാനും|a few / some|quant|ml:pos:adj
+            എന്നിവ|pron|എന്നിവ|and so on / these things|quot pl|ml:conj:core
+            എന്നിവർ|pron|എന്നിവർ|and others (human)|quot hum pl|ml:conj:core
+            പുറമേ|prep|പുറമേ|besides / outside|postp|ml:case:dat_ku
+            ഗവൺമെന്റ്|noun|ഗവൺമെന്റ്|government|loan|ml:ortho:chillu
+            പ്രസിഡന്റ്|noun|പ്രസിഡന്റ്|president|loan|ml:ortho:chillu
+            സുപ്രീം|adj|സുപ്രീം|supreme|loan|ml:pos:adj
+            കേസ്|noun|കേസ്|case|loan|ml:pos:noun
+            തെരഞ്ഞെടുപ്പ്|noun|തെരഞ്ഞെടുപ്പ്|election||ml:pos:noun
+            ട്രെയിനർ|noun|ട്രെയിനർ|trainer|loan|ml:ortho:chillu
+            """
+        ).map { ($0[0], ClosedSpec(pos: $0[1], lemma: $0[2], gloss: $0[3], subpos: $0[4], cardId: $0[5])) }
+    )
+
+    static let caseSuffixesMl: [CaseSuffixRule] = V2GrammarPackHelper.parseTableRows(
+        """
+        ിൽനിന്ന്|ablative (‘from’)|abl|ml:case:gen_loc
+        യിലേക്ക്|allative (‘towards/into’)|dat|ml:case:dat_ku
+        ിലേക്ക്|allative (‘into’)|dat|ml:case:dat_ku
+        ത്തിന്റെ|genitive (-ം→-ത്തിന്റെ)|gen|ml:case:gen_loc
+        ത്തിന്|dative (-ം→-ത്തിന്)|dat|ml:case:dat_ku
+        ത്തിൽ|locative (-ം→-ത്തിൽ)|loc|ml:case:gen_loc
+        ത്തോട്|sociative (-ം→-ത്തോട്)|soc|ml:case:acc_inst
+        ത്താൽ|instrumental (-ം→-ത്താൽ)|inst|ml:case:acc_inst
+        ത്തെ|accusative (-ം→-ത്തെ)|acc|ml:case:acc_inst
+        യുടെ|genitive (-ഉടെ)|gen|ml:case:gen_loc
+        ുടെ|genitive (-ഉടെ)|gen|ml:case:gen_loc
+        ിന്റെ|genitive (-ന്റെ)|gen|ml:case:gen_loc
+        ന്റെ|genitive (-ന്റെ)|gen|ml:case:gen_loc
+        യ്ക്ക്|dative (-ക്ക്)|dat|ml:case:dat_ku
+        ക്ക്|dative (-ക്ക്)|dat|ml:case:dat_ku
+        ിന്|dative (-ന്)|dat|ml:case:dat_ku
+        ന്|dative (-ന്)|dat|ml:case:dat_ku
+        യോട്|sociative (‘with/to’)|soc|ml:case:acc_inst
+        ോട്|sociative (‘with/to’)|soc|ml:case:acc_inst
+        യാൽ|instrumental (-ആൽ)|inst|ml:case:acc_inst
+        ാൽ|instrumental (-ആൽ)|inst|ml:case:acc_inst
+        യിൽ|locative (-ഇൽ)|loc|ml:case:gen_loc
+        ിൽ|locative (-ഇൽ)|loc|ml:case:gen_loc
+        യെ|accusative (-എ)|acc|ml:case:acc_inst
+        ിനെ|accusative (-ഇനെ)|acc|ml:case:acc_inst
+        െ|accusative (-എ)|acc|ml:case:acc_inst
+        """
+    ).map { CaseSuffixRule(suffix: $0[0], gloss: $0[1], tag: $0[2], cardId: $0[3]) }
+
+    static let encliticsMl: [EncliticRule] = V2GrammarPackHelper.parseTableRows(
+        """
+        യാണോ|ആണോ|is it? (ആണ് + -ഓ Q)|copula_q|ml:part:question
+        മാണോ|ആണോ|is it? (-ം + ആണ് + -ഓ Q)|copula_q|ml:part:question
+        ആണോ|ആണോ|is it? (ആണ് + -ഓ Q)|copula_q|ml:part:question
+        യാണ്|ആണ്|is (equational copula)|copula|ml:verb:copula_split
+        മാണ്|ആണ്|is (-ം + ആണ്)|copula|ml:verb:copula_split
+        ാണ്|ആണ്|is (equational copula)|copula|ml:verb:copula_split
+        യല്ലേ|അല്ലേ|isn’t it? (tag Q)|q_clitic|ml:part:question
+        ല്ലേ|അല്ലേ|isn’t it? (tag Q)|q_clitic|ml:part:question
+        യല്ല|അല്ല|is NOT (equational neg.)|neg_copula|ml:verb:copula_split
+        മല്ല|അല്ല|is NOT (-ം + അല്ല)|neg_copula|ml:verb:copula_split
+        ല്ല|അല്ല|is NOT|neg_copula|ml:verb:copula_split
+        യില്ല|ഇല്ല|not / none (-ഇല്ല)|neg|ml:verb:copula_split
+        മില്ല|ഇല്ല|no / none (-ം + ഇല്ല)|neg|ml:verb:copula_split
+        മുണ്ട്|ഉണ്ട്|exists / has (-ം + ഉണ്ട്)|exist_copula|ml:verb:copula_split
+        യുണ്ട്|ഉണ്ട്|exists / has (-ഉണ്ട്)|exist_copula|ml:verb:copula_split
+        യും|ഉം|and / also (-ഉം)|clitic|ml:part:clitics
+        വും|ഉം|and / also (-ം + ഉം)|clitic|ml:part:clitics
+        ും|ഉം|and / also (-ഉം)|clitic|ml:part:clitics
+        ോ|ഓ|yes/no question? (-ഓ)|q_clitic|ml:part:question
+        """
+    ).map { EncliticRule(suffix: $0[0], display: $0[1], gloss: $0[2], role: $0[3], cardId: $0[4]) }
+
+    static let derivSuffixesMl: [DerivRule] = [
+        DerivRule(suffix: "മായി", display: "ആയി", label: "adverbial (-ആയി)", outPos: "adv"),
+        DerivRule(suffix: "യായി", display: "ആയി", label: "adverbial (-ആയി)", outPos: "adv"),
+        DerivRule(suffix: "ായി", display: "ആയി", label: "adverbial (-ആയി)", outPos: "adv"),
+        DerivRule(suffix: "മായ", display: "ആയ", label: "adjectival (-ആയ)", outPos: "adj"),
+        DerivRule(suffix: "യായ", display: "ആയ", label: "adjectival (-ആയ)", outPos: "adj"),
+        DerivRule(suffix: "ായ", display: "ആയ", label: "adjectival (-ആയ)", outPos: "adj")
+    ]
+
+    static let pluralSuffixesMl: [PluralRule] = [
+        PluralRule(suffix: "ങ്ങൾ", display: "കൾ", repl: "ം"),
+        PluralRule(suffix: "ങ്ങള", display: "കൾ", repl: "ം"),
+        PluralRule(suffix: "ക്കൾ", display: "കൾ", repl: ""),
+        PluralRule(suffix: "ക്കള", display: "കൾ", repl: ""),
+        PluralRule(suffix: "കൾ", display: "കൾ", repl: ""),
+        PluralRule(suffix: "കള", display: "കൾ", repl: ""),
+        PluralRule(suffix: "മാർ", display: "മാർ", repl: ""),
+        PluralRule(suffix: "മാര", display: "മാർ", repl: "")
+    ]
+
+    static let verbEndingsMl: [VerbEndingRule] = V2GrammarPackHelper.parseTableRows(
+        """
+        ുകൊണ്ടിരിക്കുന്നു|progressive (0-PNG!)|aspect=prog,png_agreement=none|ml:aspect:prog_perf
+        ിട്ടുണ്ട്|present perfect (0-PNG!)|aspect=perf,png_agreement=none|ml:aspect:prog_perf
+        ച്ചിട്ടുണ്ട്|present perfect (0-PNG!)|aspect=perf,png_agreement=none|ml:aspect:prog_perf
+        ുന്നില്ല|present neg (0-PNG!)|tense=pres,neg=yes,png_agreement=none|ml:verb:copula_split
+        ട്ടില്ല|perfect neg (0-PNG!)|neg=yes,png_agreement=none|ml:verb:copula_split
+        പ്പെടുന്നു|passive present (0-PNG!)|voice=pass,tense=pres,png_agreement=none|ml:voice:passive
+        പ്പെട്ടു|passive past (0-PNG!)|voice=pass,tense=past,png_agreement=none|ml:voice:passive
+        ുന്നതിന്|verbal noun dat. (-ഉന്നതിന്)|form=ger,case=dat|ml:form:nonfin
+        ുന്നതിൽ|verbal noun loc. (-ഉന്നതിൽ)|form=ger,case=loc|ml:form:nonfin
+        ുന്നത്|nominalized pres. (-ഉന്നത്)|form=ger,tense=pres|ml:form:nonfin
+        ച്ചത്|nominalized past (-ച്ചത്)|form=ger,tense=past|ml:form:nonfin
+        ഞ്ഞത്|nominalized past (-ഞ്ഞത്)|form=ger,tense=past|ml:form:nonfin
+        ത്തത്|nominalized past (-ത്തത്)|form=ger,tense=past|ml:form:nonfin
+        തത്|nominalized past (-തത്)|form=ger,tense=past|ml:form:nonfin
+        ുന്ന|pres. rel. participle (-ഉന്ന)|form=part,tense=pres|ml:form:nonfin
+        ുന്നു|present (-ഉന്നു, 0-PNG!)|tense=pres,png_agreement=none|ml:verb:zero_png
+        ും|future (-ഉം, 0-PNG!)|tense=fut,png_agreement=none|ml:verb:zero_png
+        ിച്ചു|past (-ഇച്ചു, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        ച്ചു|past (-ച്ചു, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        ഞ്ഞു|past (-ഞ്ഞു, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        ത്തു|past (-ത്തു, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        തു|past (-തു, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        ച്ച്|past converb (-ച്ച്)|form=conv,tense=past|ml:form:nonfin
+        ഞ്ഞ്|past converb (-ഞ്ഞ്)|form=conv,tense=past|ml:form:nonfin
+        ത്ത്|past converb (-ത്ത്)|form=conv,tense=past|ml:form:nonfin
+        ത്|past converb (-ത്)|form=conv,tense=past|ml:form:nonfin
+        ച്ച|past rel. participle (-ച്ച)|form=part,tense=past|ml:form:nonfin
+        ഞ്ഞ|past rel. participle (-ഞ്ഞ)|form=part,tense=past|ml:form:nonfin
+        ത്ത|past rel. participle (-ത്ത)|form=part,tense=past|ml:form:nonfin
+        ത|past rel. participle (-ത)|form=part,tense=past|ml:form:nonfin
+        ി|past (-ഇ, 0-PNG!)|tense=past,png_agreement=none|ml:verb:zero_png
+        ാൻ|purpose infinitive (-ആൻ)|form=inf|ml:form:nonfin
+        ാൽ|conditional (‘if’ -ആൽ)|mood=cond|ml:form:nonfin
+        ാം|hortative / ability (-ആം)|mood=hort,png_agreement=none|ml:verb:modal
+        ണം|obligation (‘must’ -ണം, 0-PNG!)|modal=must,png_agreement=none|ml:verb:modal
+        ൂ|polite imperative (-ഊ)|mood=imp,polite=ningal|ml:polite:thankal_ningal
+        രുത്|prohibitive (‘don’t!’ -അരുത്)|mood=imp,neg=yes|ml:verb:modal
+        """
+    ).map {
+        VerbEndingRule(
+            suffix: $0[0], label: $0[1], features: V2GrammarPackHelper.parseFeatMap($0[2]), cardId: $0[3]
+        )
+    }
+
+    static func detectConstructions(tokens: [UniversalToken], wordIdxs: [Int]) -> [ClauseBracket] {
+        var out: [ClauseBracket] = []
+        var subjWi = -1
+        for wi in wordIdxs {
+            let raw = tokens[wi].raw
+            let p1 = tokens[wi].primary
+            let f1 = p1?.features ?? [:]
+            let m1 = p1?.morphemes ?? []
+            let normW = foldMl(raw)
+            if p1?.pos == "pron" && (f1["case"] ?? "").isEmpty { subjWi = wi }
+            if let p1, f1["png_agreement"] == "none" && p1.pos == "verb" {
+                let stI = (subjWi >= 0 && subjWi < wi) ? subjWi : wi
+                let surfZ = stI < wi ? "\(tokens[subjWi].raw) … \(raw)" : raw
+                out.append(
+                    ClauseBracket(
+                        type: "zero_png_verb_agreement", shortLabel: "0-PNG verb!",
+                        label: "Malayalam zero-PNG-agreement finite verb (\(surfZ))", surface: surfZ,
+                        explanation:
+                            "Unlike Tamil/Telugu/Kannada, Malayalam finite verb “\(raw)” (\(p1.lemma)) carries ZERO subject person, number, or gender agreement!",
+                        startIdx: stI, endIdx: wi
+                    )
+                )
+            }
+            let ch = normW.unicodeScalars.filter { chilluSet.contains($0) }.sorted().map(String.init)
+            if !ch.isEmpty {
+                out.append(
+                    ClauseBracket(
+                        type: "chillu_consonant", shortLabel: "chillu ൺ/ൻ/ർ/ൽ/ൾ",
+                        label: "Malayalam chillu pure consonant (\(raw))", surface: raw,
+                        explanation:
+                            "Contains atomic Malayalam chillaksharam pure consonant (\(ch.joined(separator: ", "))).",
+                        startIdx: wi, endIdx: wi
+                    )
+                )
+            }
+            if let p1, p1.pos != "pron" && m1.contains(where: { $0.role == "case" }) {
+                let tail = !(f1["sandhi"] ?? "").isEmpty ? " with stop gemination/oblique sandhi." : "."
+                out.append(
+                    ClauseBracket(
+                        type: "agglutinative_case_sandhi", shortLabel: "വിഭക്തി case",
+                        label: "Malayalam case + sandhi (\(raw))", surface: raw,
+                        explanation: "Agglutinative Malayalam case suffix attached to “\(p1.lemma)”\(tail)",
+                        startIdx: wi, endIdx: wi
+                    )
+                )
+            }
+        }
+        appendClusivityBracket(tokens: tokens, wordIdxs: wordIdxs, out: &out)
+        return out
+    }
+
+    private static func appendClusivityBracket(
+        tokens: [UniversalToken], wordIdxs: [Int], out: inout [ClauseBracket]
+    ) {
+        let lemsSeen = Set(wordIdxs.compactMap { tokens[$0].primary?.lemma })
+        let hasIncl = lemsSeen.contains("നമ്മൾ") || lemsSeen.contains("നാം")
+        guard hasIncl || lemsSeen.contains("ഞങ്ങൾ") else { return }
+        let which = hasIncl ? "നമ്മൾ / നാം (inclusive ‘you & I’)" : "ഞങ്ങൾ (exclusive ‘we, not you’)"
+        let surf = lemsSeen.contains("നമ്മൾ") ? "നമ്മൾ" : (lemsSeen.contains("നാം") ? "നാം" : "ഞങ്ങൾ")
+        out.append(
+            ClauseBracket(
+                type: "inclusive_exclusive_we", shortLabel: "നമ്മൾ vs. ഞങ്ങൾ",
+                label: "Clusivity distinction: \(which)", surface: surf,
+                explanation:
+                    "Malayalam distinguishes inclusive നമ്മൾ/നാം from exclusive ഞങ്ങൾ — here using \(which)."
+            )
+        )
+    }
+}

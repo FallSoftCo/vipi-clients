@@ -1,0 +1,858 @@
+{
+  "schema": "vipi-bengali-grammar-vectors-v1",
+  "language": "bn",
+  "vectors": [
+    {
+      "name": "bn_classifiers_case_stack",
+      "input": "বইটা টেবিলের উপরে আছে এবং আমি ছেলেটাকে নতুন বইগুলো দিলাম।",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "classifier_enclitic",
+        "genitive_postposition",
+        "classifier_enclitic",
+        "classifier_enclitic"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "বইটা",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "বই",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "baiṭā"
+        },
+        {
+          "kind": "word",
+          "raw": "টেবিলের",
+          "start_utf16": 5,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "টেবিল",
+          "pos": "noun",
+          "short_gloss": "table",
+          "reading": "ṭebiler"
+        },
+        {
+          "kind": "word",
+          "raw": "উপরে",
+          "start_utf16": 13,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "উপরে",
+          "pos": "prep",
+          "short_gloss": "on / above",
+          "reading": "upre"
+        },
+        {
+          "kind": "word",
+          "raw": "আছে",
+          "start_utf16": 18,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "থাকা",
+          "pos": "verb",
+          "short_gloss": "is / there is / has",
+          "reading": "āche"
+        },
+        {
+          "kind": "word",
+          "raw": "এবং",
+          "start_utf16": 22,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "এবং",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ebaṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "আমি",
+          "start_utf16": 26,
+          "end_utf16": 29,
+          "resolved": true,
+          "lemma": "আমি",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "āmi"
+        },
+        {
+          "kind": "word",
+          "raw": "ছেলেটাকে",
+          "start_utf16": 30,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "ছেলে",
+          "pos": "noun",
+          "short_gloss": "boy",
+          "reading": "cheleṭāke"
+        },
+        {
+          "kind": "word",
+          "raw": "নতুন",
+          "start_utf16": 39,
+          "end_utf16": 43,
+          "resolved": true,
+          "lemma": "নতুন",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": "notun"
+        },
+        {
+          "kind": "word",
+          "raw": "বইগুলো",
+          "start_utf16": 44,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "বই",
+          "pos": "noun",
+          "short_gloss": "book",
+          "reading": "baigulo"
+        },
+        {
+          "kind": "word",
+          "raw": "দিলাম",
+          "start_utf16": 51,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "দেওয়া",
+          "pos": "verb",
+          "short_gloss": "gave (1st)",
+          "reading": "dilām"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 56,
+          "end_utf16": 57
+        }
+      ]
+    },
+    {
+      "name": "bn_politeness_apni_tumi_tui",
+      "input": "আপনি কেমন আছেন? তুমি এখানে বসো আর তুই কী করছিস?",
+      "register_status": "honorific_apni",
+      "phrases": [
+        "bn:phr:kemon_achen"
+      ],
+      "constructions": [
+        "politeness_apni"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "আপনি",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "আপনি",
+          "pos": "pron",
+          "short_gloss": "you (honorific)",
+          "reading": "āpni"
+        },
+        {
+          "kind": "word",
+          "raw": "কেমন",
+          "start_utf16": 5,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "কেমন",
+          "pos": "adv",
+          "short_gloss": "how?",
+          "reading": "keman"
+        },
+        {
+          "kind": "word",
+          "raw": "আছেন",
+          "start_utf16": 10,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "থাকা",
+          "pos": "verb",
+          "short_gloss": "are / is (আপনি/তিনি)",
+          "reading": "āchen"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 14,
+          "end_utf16": 15
+        },
+        {
+          "kind": "word",
+          "raw": "তুমি",
+          "start_utf16": 16,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "তুমি",
+          "pos": "pron",
+          "short_gloss": "you (familiar)",
+          "reading": "tumi"
+        },
+        {
+          "kind": "word",
+          "raw": "এখানে",
+          "start_utf16": 21,
+          "end_utf16": 26,
+          "resolved": true,
+          "lemma": "এখানে",
+          "pos": "adv",
+          "short_gloss": "here",
+          "reading": "ekhāne"
+        },
+        {
+          "kind": "word",
+          "raw": "বসো",
+          "start_utf16": 27,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "বসা",
+          "pos": "verb",
+          "short_gloss": "sit",
+          "reading": "baso"
+        },
+        {
+          "kind": "word",
+          "raw": "আর",
+          "start_utf16": 31,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "আর",
+          "pos": "conj",
+          "short_gloss": "and / more",
+          "reading": "ār"
+        },
+        {
+          "kind": "word",
+          "raw": "তুই",
+          "start_utf16": 34,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "তুই",
+          "pos": "pron",
+          "short_gloss": "you (intimate)",
+          "reading": "tui"
+        },
+        {
+          "kind": "word",
+          "raw": "কী",
+          "start_utf16": 38,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "কী",
+          "pos": "pron",
+          "short_gloss": "what?",
+          "reading": "kī"
+        },
+        {
+          "kind": "word",
+          "raw": "করছিস",
+          "start_utf16": 41,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "করা",
+          "pos": "verb",
+          "short_gloss": "do",
+          "reading": "karchis"
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 46,
+          "end_utf16": 47
+        }
+      ]
+    },
+    {
+      "name": "bn_light_verbs_experiencer",
+      "input": "আমার এই গানটা খুব ভালো লাগে এবং আমরা আগামীকাল কথা বলব।",
+      "register_status": "standard",
+      "phrases": [
+        "bn:phr:bhalo_lage",
+        "bn:phr:kotha_bola"
+      ],
+      "constructions": [
+        "classifier_enclitic",
+        "conjunct_light_verb",
+        "genitive_experiencer",
+        "conjunct_light_verb"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "আমার",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "আমি",
+          "pos": "pron",
+          "short_gloss": "my / mine",
+          "reading": "āmār"
+        },
+        {
+          "kind": "word",
+          "raw": "এই",
+          "start_utf16": 5,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "এই",
+          "pos": "det",
+          "short_gloss": "this / these",
+          "reading": "ei"
+        },
+        {
+          "kind": "word",
+          "raw": "গানটা",
+          "start_utf16": 8,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "গান",
+          "pos": "noun",
+          "short_gloss": "song",
+          "reading": "gānṭā"
+        },
+        {
+          "kind": "word",
+          "raw": "খুব",
+          "start_utf16": 14,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "খুব",
+          "pos": "adv",
+          "short_gloss": "very / really",
+          "reading": "khub"
+        },
+        {
+          "kind": "word",
+          "raw": "ভালো",
+          "start_utf16": 18,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "ভালো",
+          "pos": "adj",
+          "short_gloss": "good / well",
+          "reading": "bhālo"
+        },
+        {
+          "kind": "word",
+          "raw": "লাগে",
+          "start_utf16": 23,
+          "end_utf16": 27,
+          "resolved": true,
+          "lemma": "লাগা",
+          "pos": "verb",
+          "short_gloss": "feel",
+          "reading": "lāge"
+        },
+        {
+          "kind": "word",
+          "raw": "এবং",
+          "start_utf16": 28,
+          "end_utf16": 31,
+          "resolved": true,
+          "lemma": "এবং",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ebaṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "আমরা",
+          "start_utf16": 32,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "আমি",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": "āmrā"
+        },
+        {
+          "kind": "word",
+          "raw": "আগামীকাল",
+          "start_utf16": 37,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "আগামীকাল",
+          "pos": "adv",
+          "short_gloss": "tomorrow",
+          "reading": "āgāmīkāl"
+        },
+        {
+          "kind": "word",
+          "raw": "কথা",
+          "start_utf16": 46,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "কথা",
+          "pos": "prep",
+          "short_gloss": "about",
+          "reading": "kotha"
+        },
+        {
+          "kind": "word",
+          "raw": "বলব",
+          "start_utf16": 50,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "বলা",
+          "pos": "verb",
+          "short_gloss": "speak",
+          "reading": "balab"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 53,
+          "end_utf16": 54
+        }
+      ]
+    },
+    {
+      "name": "bn_post_verbal_neg_ni",
+      "input": "আমি কিছু জানি না এবং আজ সেখানে যাইনি, কিন্তু আমার কাছে সময় আছে।",
+      "register_status": "standard",
+      "phrases": [
+        "bn:phr:jani_na"
+      ],
+      "constructions": [
+        "post_verbal_negation",
+        "genitive_postposition"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "আমি",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "আমি",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": "āmi"
+        },
+        {
+          "kind": "word",
+          "raw": "কিছু",
+          "start_utf16": 4,
+          "end_utf16": 8,
+          "resolved": true,
+          "lemma": "কিছু",
+          "pos": "pron",
+          "short_gloss": "something / some",
+          "reading": "kichu"
+        },
+        {
+          "kind": "word",
+          "raw": "জানি",
+          "start_utf16": 9,
+          "end_utf16": 13,
+          "resolved": true,
+          "lemma": "জানা",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": "jāni"
+        },
+        {
+          "kind": "word",
+          "raw": "না",
+          "start_utf16": 14,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "না",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": "nā"
+        },
+        {
+          "kind": "word",
+          "raw": "এবং",
+          "start_utf16": 17,
+          "end_utf16": 20,
+          "resolved": true,
+          "lemma": "এবং",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ebaṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "আজ",
+          "start_utf16": 21,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "আজ",
+          "pos": "adv",
+          "short_gloss": "today",
+          "reading": "āj"
+        },
+        {
+          "kind": "word",
+          "raw": "সেখানে",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "সেখানে",
+          "pos": "adv",
+          "short_gloss": "there",
+          "reading": "sekhāne"
+        },
+        {
+          "kind": "word",
+          "raw": "যাইনি",
+          "start_utf16": 31,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "যাওয়া",
+          "pos": "verb",
+          "short_gloss": "didn’t go / haven’t gone",
+          "reading": "yāini"
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 36,
+          "end_utf16": 37
+        },
+        {
+          "kind": "word",
+          "raw": "কিন্তু",
+          "start_utf16": 38,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "কিন্তু",
+          "pos": "conj",
+          "short_gloss": "but",
+          "reading": "kintu"
+        },
+        {
+          "kind": "word",
+          "raw": "আমার",
+          "start_utf16": 45,
+          "end_utf16": 49,
+          "resolved": true,
+          "lemma": "আমি",
+          "pos": "pron",
+          "short_gloss": "my / mine",
+          "reading": "āmār"
+        },
+        {
+          "kind": "word",
+          "raw": "কাছে",
+          "start_utf16": 50,
+          "end_utf16": 54,
+          "resolved": true,
+          "lemma": "কাছে",
+          "pos": "prep",
+          "short_gloss": "near / with (have)",
+          "reading": "kāche"
+        },
+        {
+          "kind": "word",
+          "raw": "সময়",
+          "start_utf16": 55,
+          "end_utf16": 59,
+          "resolved": true,
+          "lemma": "সময়",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": "śomoẏ"
+        },
+        {
+          "kind": "word",
+          "raw": "আছে",
+          "start_utf16": 60,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "থাকা",
+          "pos": "verb",
+          "short_gloss": "is / there is / has",
+          "reading": "āche"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 63,
+          "end_utf16": 64
+        }
+      ]
+    },
+    {
+      "name": "bn_postpositions_genitive",
+      "input": "বাড়ি থেকে আপনার জন্য চা আনলাম এবং বন্ধুর সাথে বাজারে যাচ্ছি।",
+      "register_status": "honorific_apni",
+      "phrases": [],
+      "constructions": [
+        "genitive_postposition",
+        "genitive_postposition",
+        "politeness_apni"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "বাড়ি",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "বাড়ি",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": "baṛi"
+        },
+        {
+          "kind": "word",
+          "raw": "থেকে",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "থেকে",
+          "pos": "prep",
+          "short_gloss": "from / than",
+          "reading": "theke"
+        },
+        {
+          "kind": "word",
+          "raw": "আপনার",
+          "start_utf16": 11,
+          "end_utf16": 16,
+          "resolved": true,
+          "lemma": "আপনি",
+          "pos": "pron",
+          "short_gloss": "your (hon.)",
+          "reading": "āpnār"
+        },
+        {
+          "kind": "word",
+          "raw": "জন্য",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "জন্য",
+          "pos": "prep",
+          "short_gloss": "for (+ gen. -র)",
+          "reading": "janya"
+        },
+        {
+          "kind": "word",
+          "raw": "চা",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "চা",
+          "pos": "noun",
+          "short_gloss": "tea",
+          "reading": "ca"
+        },
+        {
+          "kind": "word",
+          "raw": "আনলাম",
+          "start_utf16": 25,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "আনা",
+          "pos": "verb",
+          "short_gloss": "bring",
+          "reading": "ānlām"
+        },
+        {
+          "kind": "word",
+          "raw": "এবং",
+          "start_utf16": 31,
+          "end_utf16": 34,
+          "resolved": true,
+          "lemma": "এবং",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": "ebaṁ"
+        },
+        {
+          "kind": "word",
+          "raw": "বন্ধুর",
+          "start_utf16": 35,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "বন্ধু",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": "bandhur"
+        },
+        {
+          "kind": "word",
+          "raw": "সাথে",
+          "start_utf16": 42,
+          "end_utf16": 46,
+          "resolved": true,
+          "lemma": "সাথে",
+          "pos": "prep",
+          "short_gloss": "with (+ gen. -র)",
+          "reading": "sāthe"
+        },
+        {
+          "kind": "word",
+          "raw": "বাজারে",
+          "start_utf16": 47,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "বাজার",
+          "pos": "noun",
+          "short_gloss": "market",
+          "reading": "bājāre"
+        },
+        {
+          "kind": "word",
+          "raw": "যাচ্ছি",
+          "start_utf16": 54,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "যাওয়া",
+          "pos": "verb",
+          "short_gloss": "am/are going",
+          "reading": "yācchi"
+        },
+        {
+          "kind": "punct",
+          "raw": "।",
+          "start_utf16": 60,
+          "end_utf16": 61
+        }
+      ]
+    },
+    {
+      "name": "bn_spoken_chat_url",
+      "input": "হ্যাঁ দাদা দিদি ঠিক আছে কোনো ব্যাপার না দারুণ একদম https://mambovipi.app 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "bn:phr:kono_byapar_na",
+        "bn:phr:thik_ache"
+      ],
+      "constructions": [],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "হ্যাঁ",
+          "start_utf16": 0,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "হ্যাঁ",
+          "pos": "intj",
+          "short_gloss": "yes",
+          "reading": "hyā̃"
+        },
+        {
+          "kind": "word",
+          "raw": "দাদা",
+          "start_utf16": 6,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "দাদা",
+          "pos": "noun",
+          "short_gloss": "elder brother / bro",
+          "reading": "dādā"
+        },
+        {
+          "kind": "word",
+          "raw": "দিদি",
+          "start_utf16": 11,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "দিদি",
+          "pos": "noun",
+          "short_gloss": "elder sister / ma’am",
+          "reading": "didi"
+        },
+        {
+          "kind": "word",
+          "raw": "ঠিক",
+          "start_utf16": 16,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "ঠিক",
+          "pos": "adj",
+          "short_gloss": "right / fine / exact",
+          "reading": "ṭhik"
+        },
+        {
+          "kind": "word",
+          "raw": "আছে",
+          "start_utf16": 20,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "থাকা",
+          "pos": "verb",
+          "short_gloss": "is / there is / has",
+          "reading": "āche"
+        },
+        {
+          "kind": "word",
+          "raw": "কোনো",
+          "start_utf16": 24,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "কোনো",
+          "pos": "det",
+          "short_gloss": "any / some",
+          "reading": "kono"
+        },
+        {
+          "kind": "word",
+          "raw": "ব্যাপার",
+          "start_utf16": 29,
+          "end_utf16": 36,
+          "resolved": true,
+          "lemma": "ব্যাপার",
+          "pos": "noun",
+          "short_gloss": "matter / issue",
+          "reading": "byāpār"
+        },
+        {
+          "kind": "word",
+          "raw": "না",
+          "start_utf16": 37,
+          "end_utf16": 39,
+          "resolved": true,
+          "lemma": "না",
+          "pos": "part",
+          "short_gloss": "not / no",
+          "reading": "nā"
+        },
+        {
+          "kind": "word",
+          "raw": "দারুণ",
+          "start_utf16": 40,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "দারুণ",
+          "pos": "adj",
+          "short_gloss": "amazing",
+          "reading": "darun"
+        },
+        {
+          "kind": "word",
+          "raw": "একদম",
+          "start_utf16": 46,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "একদম",
+          "pos": "adv",
+          "short_gloss": "at all",
+          "reading": "êkdom"
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 51,
+          "end_utf16": 72
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 73,
+          "end_utf16": 75
+        }
+      ]
+    }
+  ]
+}

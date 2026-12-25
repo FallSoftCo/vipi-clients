@@ -56,10 +56,10 @@ final class Wave6GrammarVectorTests: XCTestCase {
     func testWave6BundledCatalogPinsAnd69VectorManifest() throws {
         let catalogURL = Self.repoRoot.appendingPathComponent("data/grammar/grammar-catalog-v1.json")
         let bundled = try GrammarCatalogParser.parse(try Data(contentsOf: catalogURL))
-        XCTAssertEqual(bundled.packCount, 52)
-        XCTAssertEqual(bundled.packs.count, 52)
-        XCTAssertEqual(bundled.totalGzipBytes, 443_778_197)
-        XCTAssertEqual(bundled.totalRawBytes, 1_494_450_176)
+        XCTAssertEqual(bundled.packCount, 65)
+        XCTAssertEqual(bundled.packs.count, 65)
+        XCTAssertEqual(bundled.totalGzipBytes, 477_068_653)
+        XCTAssertEqual(bundled.totalRawBytes, 1_617_375_232)
         XCTAssertEqual(GrammarLanguage.resolve("in"), .id)
         XCTAssertEqual(GrammarLanguage.resolve("fil"), .tl)
         XCTAssertEqual(bundled.pack(for: "in")?.language, "id")
@@ -78,10 +78,10 @@ final class Wave6GrammarVectorTests: XCTestCase {
             )
         }
 
-        // Existing 39-pack Wave 1-5 subset must validate cleanly against the 52-pack bundled catalog pin.
+        // Existing 52-pack non-Wave-6 subset must validate cleanly against the 65-pack bundled catalog pin.
         let wave6Langs = Set(Self.wave6Specs.map(\.lang))
         let prevPacks = bundled.packs.filter { !wave6Langs.contains($0.language) }
-        XCTAssertEqual(prevPacks.count, 39)
+        XCTAssertEqual(prevPacks.count, 52)
         let simulatedPrevCatalog = GrammarCatalog(
             schema: bundled.schema,
             generatedAt: bundled.generatedAt,

@@ -1,0 +1,888 @@
+{
+  "schema": "vipi-eo-grammar-vectors-v1",
+  "language": "eo",
+  "vectors": [
+    {
+      "name": "eo_pos_plural_j_accusative_n",
+      "input": "Miaj bonaj amikoj legas belajn novajn librojn en la domo kaj ni iras hejmen.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "accusative_n_eo",
+        "accusative_n_eo",
+        "accusative_n_eo",
+        "accusative_n_eo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Miaj",
+          "start_utf16": 0,
+          "end_utf16": 4,
+          "resolved": true,
+          "lemma": "mia",
+          "pos": "pron",
+          "short_gloss": "I (poss.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "bonaj",
+          "start_utf16": 5,
+          "end_utf16": 10,
+          "resolved": true,
+          "lemma": "bona",
+          "pos": "adj",
+          "short_gloss": "good",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "amikoj",
+          "start_utf16": 11,
+          "end_utf16": 17,
+          "resolved": true,
+          "lemma": "amiko",
+          "pos": "noun",
+          "short_gloss": "friend",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "legas",
+          "start_utf16": 18,
+          "end_utf16": 23,
+          "resolved": true,
+          "lemma": "legi",
+          "pos": "verb",
+          "short_gloss": "read",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "belajn",
+          "start_utf16": 24,
+          "end_utf16": 30,
+          "resolved": true,
+          "lemma": "bela",
+          "pos": "adj",
+          "short_gloss": "beautiful",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "novajn",
+          "start_utf16": 31,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "nova",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "librojn",
+          "start_utf16": 38,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "libro",
+          "pos": "noun",
+          "short_gloss": "a book",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 46,
+          "end_utf16": 48,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "prep",
+          "short_gloss": "in (+Acc: into)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 49,
+          "end_utf16": 51,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (invariant)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "domo",
+          "start_utf16": 52,
+          "end_utf16": 56,
+          "resolved": true,
+          "lemma": "domo",
+          "pos": "noun",
+          "short_gloss": "house",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kaj",
+          "start_utf16": 57,
+          "end_utf16": 60,
+          "resolved": true,
+          "lemma": "kaj",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ni",
+          "start_utf16": 61,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "ni",
+          "pos": "pron",
+          "short_gloss": "we",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "iras",
+          "start_utf16": 64,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "iri",
+          "pos": "verb",
+          "short_gloss": "go",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hejmen",
+          "start_utf16": 69,
+          "end_utf16": 75,
+          "resolved": true,
+          "lemma": "hejme",
+          "pos": "adv",
+          "short_gloss": "at home",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 75,
+          "end_utf16": 76
+        }
+      ]
+    },
+    {
+      "name": "eo_correlatives_tabelvortoj_cxi",
+      "input": "Kiu scias, kio okazas ĉi tie kaj kiam ĉiuj tiuj junaj studentoj venos?",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "correlative_tabelvorto_eo",
+        "correlative_tabelvorto_eo",
+        "proximity_cxi_eo",
+        "correlative_tabelvorto_eo",
+        "correlative_tabelvorto_eo",
+        "correlative_tabelvorto_eo",
+        "correlative_tabelvorto_eo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Kiu",
+          "start_utf16": 0,
+          "end_utf16": 3,
+          "resolved": true,
+          "lemma": "kiu",
+          "pos": "pron",
+          "short_gloss": "who / which",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "scias",
+          "start_utf16": 4,
+          "end_utf16": 9,
+          "resolved": true,
+          "lemma": "scii",
+          "pos": "verb",
+          "short_gloss": "know",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 9,
+          "end_utf16": 10
+        },
+        {
+          "kind": "word",
+          "raw": "kio",
+          "start_utf16": 11,
+          "end_utf16": 14,
+          "resolved": true,
+          "lemma": "kio",
+          "pos": "pron",
+          "short_gloss": "what (thing)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "okazas",
+          "start_utf16": 15,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "okazi",
+          "pos": "verb",
+          "short_gloss": "happen",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ĉi",
+          "start_utf16": 22,
+          "end_utf16": 24,
+          "resolved": true,
+          "lemma": "ĉi",
+          "pos": "part",
+          "short_gloss": "this / here (proximity)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tie",
+          "start_utf16": 25,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "tie",
+          "pos": "adv",
+          "short_gloss": "there",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kaj",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "kaj",
+          "pos": "conj",
+          "short_gloss": "and",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kiam",
+          "start_utf16": 33,
+          "end_utf16": 37,
+          "resolved": true,
+          "lemma": "kiam",
+          "pos": "adv",
+          "short_gloss": "when",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "ĉiuj",
+          "start_utf16": 38,
+          "end_utf16": 42,
+          "resolved": true,
+          "lemma": "ĉiu",
+          "pos": "det",
+          "short_gloss": "every / everyone",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tiuj",
+          "start_utf16": 43,
+          "end_utf16": 47,
+          "resolved": true,
+          "lemma": "tiu",
+          "pos": "det",
+          "short_gloss": "that (one)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "junaj",
+          "start_utf16": 48,
+          "end_utf16": 53,
+          "resolved": true,
+          "lemma": "juna",
+          "pos": "adj",
+          "short_gloss": "young",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "studentoj",
+          "start_utf16": 54,
+          "end_utf16": 63,
+          "resolved": true,
+          "lemma": "studento",
+          "pos": "noun",
+          "short_gloss": "student",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "venos",
+          "start_utf16": 64,
+          "end_utf16": 69,
+          "resolved": true,
+          "lemma": "veni",
+          "pos": "verb",
+          "short_gloss": "come",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 69,
+          "end_utf16": 70
+        }
+      ]
+    },
+    {
+      "name": "eo_derivational_affixes_ig_igx",
+      "input": "Li malfermis la pordon en la nova kafejo; la filmo komenciĝis, bonvolu sidiĝi!",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "derivational_affix_eo",
+        "accusative_n_eo",
+        "derivational_affix_eo",
+        "derivational_affix_eo",
+        "derivational_affix_eo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Li",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "li",
+          "pos": "pron",
+          "short_gloss": "he",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "malfermis",
+          "start_utf16": 3,
+          "end_utf16": 12,
+          "resolved": true,
+          "lemma": "malfermi",
+          "pos": "verb",
+          "short_gloss": "open",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 13,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (invariant)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pordon",
+          "start_utf16": 16,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "pordo",
+          "pos": "noun",
+          "short_gloss": "door",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "en",
+          "start_utf16": 23,
+          "end_utf16": 25,
+          "resolved": true,
+          "lemma": "en",
+          "pos": "prep",
+          "short_gloss": "in (+Acc: into)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 26,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (invariant)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "nova",
+          "start_utf16": 29,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "nova",
+          "pos": "adj",
+          "short_gloss": "new",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "kafejo",
+          "start_utf16": 34,
+          "end_utf16": 40,
+          "resolved": true,
+          "lemma": "kafejo",
+          "pos": "noun",
+          "short_gloss": "café",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ";",
+          "start_utf16": 40,
+          "end_utf16": 41
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 42,
+          "end_utf16": 44,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (invariant)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "filmo",
+          "start_utf16": 45,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "filmo",
+          "pos": "noun",
+          "short_gloss": "film",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "komenciĝis",
+          "start_utf16": 51,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "komenciĝi",
+          "pos": "verb",
+          "short_gloss": "start",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 61,
+          "end_utf16": 62
+        },
+        {
+          "kind": "word",
+          "raw": "bonvolu",
+          "start_utf16": 63,
+          "end_utf16": 70,
+          "resolved": true,
+          "lemma": "bonvoli",
+          "pos": "verb",
+          "short_gloss": "please! (volitive -u)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sidiĝi",
+          "start_utf16": 71,
+          "end_utf16": 77,
+          "resolved": true,
+          "lemma": "sidiĝi",
+          "pos": "verb",
+          "short_gloss": "sit down",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 77,
+          "end_utf16": 78
+        }
+      ]
+    },
+    {
+      "name": "eo_six_participles_cond_vol",
+      "input": "Ĉu vi komprenas? Se mi havus pli da tempo, la letero skribita hieraŭ estus jam sendita.",
+      "register_status": "standard",
+      "phrases": [],
+      "constructions": [
+        "cxu_question_eo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Ĉu",
+          "start_utf16": 0,
+          "end_utf16": 2,
+          "resolved": true,
+          "lemma": "ĉu",
+          "pos": "part",
+          "short_gloss": "yes/no Q? · whether",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "vi",
+          "start_utf16": 3,
+          "end_utf16": 5,
+          "resolved": true,
+          "lemma": "vi",
+          "pos": "pron",
+          "short_gloss": "you (sg./pl.)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "komprenas",
+          "start_utf16": 6,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "kompreni",
+          "pos": "verb",
+          "short_gloss": "understand",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "?",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "Se",
+          "start_utf16": 17,
+          "end_utf16": 19,
+          "resolved": true,
+          "lemma": "se",
+          "pos": "conj_sub",
+          "short_gloss": "if",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mi",
+          "start_utf16": 20,
+          "end_utf16": 22,
+          "resolved": true,
+          "lemma": "mi",
+          "pos": "pron",
+          "short_gloss": "I",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "havus",
+          "start_utf16": 23,
+          "end_utf16": 28,
+          "resolved": true,
+          "lemma": "havi",
+          "pos": "verb",
+          "short_gloss": "have",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "pli",
+          "start_utf16": 29,
+          "end_utf16": 32,
+          "resolved": true,
+          "lemma": "pli",
+          "pos": "adv",
+          "short_gloss": "more (-er)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "da",
+          "start_utf16": 33,
+          "end_utf16": 35,
+          "resolved": true,
+          "lemma": "da",
+          "pos": "prep",
+          "short_gloss": "of (after quantity!)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "tempo",
+          "start_utf16": 36,
+          "end_utf16": 41,
+          "resolved": true,
+          "lemma": "tempo",
+          "pos": "noun",
+          "short_gloss": "time",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 41,
+          "end_utf16": 42
+        },
+        {
+          "kind": "word",
+          "raw": "la",
+          "start_utf16": 43,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "la",
+          "pos": "det",
+          "short_gloss": "the (invariant)",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "letero",
+          "start_utf16": 46,
+          "end_utf16": 52,
+          "resolved": true,
+          "lemma": "letero",
+          "pos": "noun",
+          "short_gloss": "letter",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "skribita",
+          "start_utf16": 53,
+          "end_utf16": 61,
+          "resolved": true,
+          "lemma": "skribi",
+          "pos": "verb",
+          "short_gloss": "write",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "hieraŭ",
+          "start_utf16": 62,
+          "end_utf16": 68,
+          "resolved": true,
+          "lemma": "hieraŭ",
+          "pos": "adv",
+          "short_gloss": "yesterday",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "estus",
+          "start_utf16": 69,
+          "end_utf16": 74,
+          "resolved": true,
+          "lemma": "esti",
+          "pos": "verb",
+          "short_gloss": "be",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "jam",
+          "start_utf16": 75,
+          "end_utf16": 78,
+          "resolved": true,
+          "lemma": "jam",
+          "pos": "adv",
+          "short_gloss": "already",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "sendita",
+          "start_utf16": 79,
+          "end_utf16": 86,
+          "resolved": true,
+          "lemma": "sendi",
+          "pos": "verb",
+          "short_gloss": "send",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ".",
+          "start_utf16": 86,
+          "end_utf16": 87
+        }
+      ]
+    },
+    {
+      "name": "eo_colloquial_chat_url",
+      "input": "Saluton! Dankon, bone, nedankinde, tre mojosa, ĝis revido https://mambovipi.app @ali 😀",
+      "register_status": "chat_slang_detected",
+      "phrases": [
+        "eo:phr:nedankinde",
+        "eo:phr:gxis_revido",
+        "eo:phr:saluton",
+        "eo:phr:dankon"
+      ],
+      "constructions": [
+        "accusative_n_eo",
+        "accusative_n_eo",
+        "derivational_affix_eo",
+        "derivational_affix_eo"
+      ],
+      "tokens": [
+        {
+          "kind": "word",
+          "raw": "Saluton",
+          "start_utf16": 0,
+          "end_utf16": 7,
+          "resolved": true,
+          "lemma": "saluto",
+          "pos": "noun",
+          "short_gloss": "greeting",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": "!",
+          "start_utf16": 7,
+          "end_utf16": 8
+        },
+        {
+          "kind": "word",
+          "raw": "Dankon",
+          "start_utf16": 9,
+          "end_utf16": 15,
+          "resolved": true,
+          "lemma": "danko",
+          "pos": "noun",
+          "short_gloss": "thanks",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 15,
+          "end_utf16": 16
+        },
+        {
+          "kind": "word",
+          "raw": "bone",
+          "start_utf16": 17,
+          "end_utf16": 21,
+          "resolved": true,
+          "lemma": "bone",
+          "pos": "adv",
+          "short_gloss": "well",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 21,
+          "end_utf16": 22
+        },
+        {
+          "kind": "word",
+          "raw": "nedankinde",
+          "start_utf16": 23,
+          "end_utf16": 33,
+          "resolved": true,
+          "lemma": "nedankinde",
+          "pos": "adv",
+          "short_gloss": "you're welcome",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 33,
+          "end_utf16": 34
+        },
+        {
+          "kind": "word",
+          "raw": "tre",
+          "start_utf16": 35,
+          "end_utf16": 38,
+          "resolved": true,
+          "lemma": "tre",
+          "pos": "adv",
+          "short_gloss": "very",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "mojosa",
+          "start_utf16": 39,
+          "end_utf16": 45,
+          "resolved": true,
+          "lemma": "mojosa",
+          "pos": "adj",
+          "short_gloss": "cool",
+          "reading": ""
+        },
+        {
+          "kind": "punct",
+          "raw": ",",
+          "start_utf16": 45,
+          "end_utf16": 46
+        },
+        {
+          "kind": "word",
+          "raw": "ĝis",
+          "start_utf16": 47,
+          "end_utf16": 50,
+          "resolved": true,
+          "lemma": "ĝis",
+          "pos": "prep",
+          "short_gloss": "until / up to / bye!",
+          "reading": ""
+        },
+        {
+          "kind": "word",
+          "raw": "revido",
+          "start_utf16": 51,
+          "end_utf16": 57,
+          "resolved": true,
+          "lemma": "revido",
+          "pos": "noun",
+          "short_gloss": "the act of seeing ag",
+          "reading": ""
+        },
+        {
+          "kind": "protected",
+          "raw": "https://mambovipi.app",
+          "start_utf16": 58,
+          "end_utf16": 79
+        },
+        {
+          "kind": "protected",
+          "raw": "@ali",
+          "start_utf16": 80,
+          "end_utf16": 84
+        },
+        {
+          "kind": "other",
+          "raw": "😀",
+          "start_utf16": 85,
+          "end_utf16": 87
+        }
+      ]
+    }
+  ]
+}

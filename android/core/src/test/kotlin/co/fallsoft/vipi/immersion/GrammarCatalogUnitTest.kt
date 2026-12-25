@@ -32,7 +32,7 @@ class GrammarCatalogUnitTest {
     fun parsesCanonicalRepositoryCatalog() {
         val catalog = GrammarCatalog.parse(loadRepoCatalogJson())
         assertEquals(GrammarCatalog.CATALOG_SCHEMA, catalog.schema)
-        assertEquals(52, catalog.packs.size)
+        assertEquals(65, catalog.packs.size)
         assertEquals(GrammarCatalog.FLAGSHIP_LANGUAGES.toSet(), catalog.packs.keys)
         assertEquals(catalog.specFor("nb"), catalog.specFor("no"))
         assertEquals(catalog.specFor("nb"), catalog.specFor("nb-NO"))
@@ -52,7 +52,7 @@ class GrammarCatalogUnitTest {
             val url = GrammarCatalog.resolveDownloadUrl(GrammarCatalog.CDN_BASE_URL, spec)
             assertTrue(url.startsWith("https://voices.mambovipi.app/grammar-v1/"))
             assertTrue(url.endsWith(".sqlite.gz"))
-            assertEquals(lang in setOf("ar", "he", "fa", "ur"), spec.isRtl)
+            assertEquals(lang in setOf("ar", "he", "fa", "ur", "ug"), spec.isRtl)
         }
     }
 
@@ -414,6 +414,110 @@ class GrammarCatalogUnitTest {
             GrammarLanguageDetection.detectForMessage(
                 "Tá an leabhar agam sa bhaile.",
                 "ga-IE",
+                "en",
+            ),
+        )
+        assertEquals(
+            "th",
+            GrammarLanguageDetection.detectForMessage(
+                "สวัสดีครับ วันนี้สบายดีไหม",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "bn",
+            GrammarLanguageDetection.detectForMessage(
+                "আমি আজ বাংলা বই পড়ছি।",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "ta",
+            GrammarLanguageDetection.detectForMessage(
+                "நான் இன்று புத்தகம் படிக்கிறேன்.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "te",
+            GrammarLanguageDetection.detectForMessage(
+                "నేను ఈరోజు పుస్తకం చదువుతున్నాను.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "mr",
+            GrammarLanguageDetection.detectForMessage(
+                "मी आज सकाळी शाळेत गेलो होतो.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "gu",
+            GrammarLanguageDetection.detectForMessage(
+                "હું આજે ગુજરાતી પુસ્તક વાંચું છું.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "kn",
+            GrammarLanguageDetection.detectForMessage(
+                "ನಾನು ಇಂದು ಪುಸ್ತಕ ಓದುತ್ತಿದ್ದೇನೆ.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "ml",
+            GrammarLanguageDetection.detectForMessage(
+                "ഞാൻ ഇന്ന് പുസ്തകം വായിക്കുന്നു.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "ka",
+            GrammarLanguageDetection.detectForMessage(
+                "მე დღეს წიგნს ვკითხულობ.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "ug",
+            GrammarLanguageDetection.detectForMessage(
+                "مەن بۈگۈن مەكتەپتە كىتاب ئوقۇۋاتىمەن.",
+                "en",
+                "en",
+            ),
+        )
+        assertEquals(
+            "eo",
+            GrammarLanguageDetection.detectForMessage(
+                "Ĉu vi ŝatas legi librojn ĉi tie?",
+                null,
+                "en",
+            ),
+        )
+        assertEquals(
+            "ht",
+            GrammarLanguageDetection.detectForMessage(
+                "Mwen pral lakay mwen demen.",
+                "ht-HT",
+                "en",
+            ),
+        )
+        assertEquals(
+            "mt",
+            GrammarLanguageDetection.detectForMessage(
+                "Il-ħobż u l-ġobon huma ħelu ħafna.",
+                null,
                 "en",
             ),
         )

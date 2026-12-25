@@ -6,10 +6,11 @@ import java.util.Locale
  * Pure JVM immutable data models, strict CDN catalog parser, URL validator, and bounded LRU cache
  * for Vipi offline grammar explanations (`0× → 1× → 2×`).
  *
- * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 52
+ * Ownership: Shared contract between `:core` unit tests and `:app` SQLite engines/UI across all 65
  * flagship languages (`ar, en, es, fr, pt, it, de, ru, tr, he, fa, hi, ur, ja, ko, zh, nl, pl, uk,
  * sv, el, cs, ro, ca, da, nb, sk, hr, sr, bg, sl, is, sq, fi, hu, et, lt, lv, sw, id, ms, vi, tl,
- * af, az, eu, be, bs, mk, gl, ga, cy`). Zero Android/third-party imports.
+ * af, az, eu, be, bs, mk, gl, ga, cy, th, bn, ta, te, mr, gu, kn, ml, ka, ug, eo, ht, mt`). Zero
+ * Android/third-party imports.
  */
 data class GrammarUpstream(
     val name: String,
@@ -33,7 +34,12 @@ data class GrammarPackSpec(
     val upstreams: List<GrammarUpstream>,
 ) {
     val isRtl: Boolean
-        get() = language == "ar" || language == "he" || language == "fa" || language == "ur"
+        get() =
+            language == "ar" ||
+                language == "he" ||
+                language == "fa" ||
+                language == "ur" ||
+                language == "ug"
 
     val attributionSummary: String
         get() =
@@ -112,6 +118,19 @@ data class GrammarCatalog(
                 "gl",
                 "ga",
                 "cy",
+                "th",
+                "bn",
+                "ta",
+                "te",
+                "mr",
+                "gu",
+                "kn",
+                "ml",
+                "ka",
+                "ug",
+                "eo",
+                "ht",
+                "mt",
             )
 
         fun canonicalGrammarLanguage(tag: String): String =
@@ -306,7 +325,7 @@ class GrammarBoundedCache<K : Any, V>(
 }
 
 /**
- * Heuristic language chooser for opening Grammar from chat messages across the 52 flagship packs.
+ * Heuristic language chooser for opening Grammar from chat messages across all 65 flagship packs.
  */
 object GrammarLanguageDetection {
     private val SUPPORTED_SET = GrammarCatalog.FLAGSHIP_LANGUAGES.toSet()
@@ -334,11 +353,22 @@ object GrammarLanguageDetection {
     private data class ScriptFlags(
         var hasHebrew: Boolean = false,
         var hasDevanagari: Boolean = false,
+        var hasMarathiDistinct: Boolean = false,
+        var hasBengali: Boolean = false,
+        var hasGujarati: Boolean = false,
+        var hasTamil: Boolean = false,
+        var hasTelugu: Boolean = false,
+        var hasKannada: Boolean = false,
+        var hasMalayalam: Boolean = false,
+        var hasThai: Boolean = false,
+        var hasGeorgian: Boolean = false,
         var hasGreek: Boolean = false,
         var hasArabic: Boolean = false,
+        var hasUyghurDistinct: Boolean = false,
         var hasUrduDistinct: Boolean = false,
         var hasPersianDistinct: Boolean = false,
         var hasArabicDistinct: Boolean = false,
+        var hasArabicTaMarbuta: Boolean = false,
         var hasZwnj: Boolean = false,
         var hasHangul: Boolean = false,
         var hasKana: Boolean = false,
@@ -367,7 +397,18 @@ object GrammarLanguageDetection {
         val code = ch.code
         when {
             code in 0x0590..0x05FF -> flags.hasHebrew = true
-            code in 0x0900..0x097F -> flags.hasDevanagari = true
+            code in 0x0900..0x097F && code != 0x0964 && code != 0x0965 -> {
+                flags.hasDevanagari = true
+                if (ch == '\u0933') flags.hasMarathiDistinct = true
+            }
+            code in 0x0980..0x09FF -> flags.hasBengali = true
+            code in 0x0A80..0x0AFF -> flags.hasGujarati = true
+            code in 0x0B80..0x0BFF -> flags.hasTamil = true
+            code in 0x0C00..0x0C7F -> flags.hasTelugu = true
+            code in 0x0C80..0x0CFF -> flags.hasKannada = true
+            code in 0x0D00..0x0D7F -> flags.hasMalayalam = true
+            code in 0x0E00..0x0E7F -> flags.hasThai = true
+            code in 0x10A0..0x10FF || code in 0x2D00..0x2D2F -> flags.hasGeorgian = true
             code in 0x0370..0x03FF || code in 0x1F00..0x1FFF -> flags.hasGreek = true
             code == 0x200C -> flags.hasZwnj = true
             isArabicBlockCode(code) -> classifyArabicChar(ch, flags)
@@ -381,10 +422,15 @@ object GrammarLanguageDetection {
     private fun classifyArabicChar(ch: Char, flags: ScriptFlags) {
         flags.hasArabic = true
         when (ch) {
+            in "\u06D5\u06D0\u06C6\u06C7\u06C8\u06CB\u06AD" -> flags.hasUyghurDistinct = true
             in "\u0679\u0688\u0691\u06BA\u06D2\u06BE\u06C1\u06C2\u06C3\u06D4" ->
                 flags.hasUrduDistinct = true
             in "\u067E\u0686\u0698\u06AF\u06A9\u06CC" -> flags.hasPersianDistinct = true
-            in "\u0629\u0649" -> flags.hasArabicDistinct = true
+            '\u0629' -> {
+                flags.hasArabicDistinct = true
+                flags.hasArabicTaMarbuta = true
+            }
+            '\u0649' -> flags.hasArabicDistinct = true
         }
     }
 
@@ -415,18 +461,32 @@ object GrammarLanguageDetection {
             code in 0xFB50..0xFDFF ||
             code in 0xFE70..0xFEFF
 
-    private fun resolveScriptLanguage(flags: ScriptFlags, pref: String?): String? =
+    private fun resolveSouthAndCaucasusScript(flags: ScriptFlags, pref: String?): String? =
         when {
-            flags.hasHebrew -> "he"
-            flags.hasDevanagari -> "hi"
-            flags.hasGreek -> "el"
-            flags.hasArabic -> resolvePersoArabicLanguage(flags, pref)
-            flags.hasHangul -> "ko"
-            flags.hasKana -> "ja"
-            flags.hasHan -> if (pref == "ja") "ja" else "zh"
-            flags.hasCyrillic -> resolveCyrillicLanguage(flags, pref)
+            flags.hasDevanagari -> if (flags.hasMarathiDistinct || pref == "mr") "mr" else "hi"
+            flags.hasBengali -> "bn"
+            flags.hasGujarati -> "gu"
+            flags.hasTamil -> "ta"
+            flags.hasTelugu -> "te"
+            flags.hasKannada -> "kn"
+            flags.hasMalayalam -> "ml"
+            flags.hasThai -> "th"
+            flags.hasGeorgian -> "ka"
             else -> null
         }
+
+    private fun resolveScriptLanguage(flags: ScriptFlags, pref: String?): String? =
+        resolveSouthAndCaucasusScript(flags, pref)
+            ?: when {
+                flags.hasHebrew -> "he"
+                flags.hasGreek -> "el"
+                flags.hasArabic -> resolvePersoArabicLanguage(flags, pref)
+                flags.hasHangul -> "ko"
+                flags.hasKana -> "ja"
+                flags.hasHan -> if (pref == "ja") "ja" else "zh"
+                flags.hasCyrillic -> resolveCyrillicLanguage(flags, pref)
+                else -> null
+            }
 
     private fun resolveCyrillicLanguage(flags: ScriptFlags, pref: String?): String =
         when {
@@ -446,8 +506,10 @@ object GrammarLanguageDetection {
 
     private fun resolvePersoArabicLanguage(flags: ScriptFlags, pref: String?): String =
         when {
+            flags.hasUyghurDistinct -> "ug"
             flags.hasUrduDistinct -> "ur"
             flags.hasPersianDistinct || flags.hasZwnj -> if (pref == "ur") "ur" else "fa"
+            !flags.hasArabicTaMarbuta && pref == "ug" -> "ug"
             !flags.hasArabicDistinct && (pref == "fa" || pref == "ur") -> pref
             else -> "ar"
         }
@@ -466,7 +528,7 @@ object GrammarLanguageDetection {
             "șȘțȚăĂţŢ" to (1 shl 0),
             "ğĞıİ" to (1 shl 1),
             "şŞ" to (1 shl 2),
-            "łŁąĄęĘśŚźŹżŻćĆńŃ" to (1 shl 3),
+            "łŁąĄęĘśŚźŹćĆńŃ" to (1 shl 3),
             "řŘěĚůŮ" to (1 shl 4),
             "øØæÆ" to (1 shl 5),
             "åÅ" to (1 shl 6),
@@ -485,6 +547,9 @@ object GrammarLanguageDetection {
             "əƏ" to (1 shl 19),
             "ŵŴŷŶ" to (1 shl 20),
             "¿¡" to (1 shl 21),
+            "ĉĈĝĜĥĤĵĴŝŜŭŬ" to (1 shl 22),
+            "ħĦċĊġĠ" to (1 shl 23),
+            "żŻ" to (1 shl 24),
         )
 
     private fun classifyLatinHintBit(ch: Char): Int {
@@ -498,6 +563,8 @@ object GrammarLanguageDetection {
     private val UNIQUE_MASK_ORDER: List<Pair<Int, String>> =
         listOf(
             (1 shl 18) to "vi",
+            (1 shl 22) to "eo",
+            (1 shl 23) to "mt",
             (1 shl 19) to "az",
             (1 shl 20) to "cy",
             (1 shl 11) to "is",
@@ -521,6 +588,7 @@ object GrammarLanguageDetection {
 
     private fun resolveSharedLatinHintMask(mask: Int, fall: String?): String? =
         when {
+            mask and (1 shl 24) != 0 -> if (fall == "mt") "mt" else "pl"
             (mask and ((1 shl 1) or (1 shl 2))) != 0 -> if (fall == "az") "az" else "tr"
             mask and (1 shl 16) != 0 -> if (fall == "sr" || fall == "bs") fall else "hr"
             mask and (1 shl 17) != 0 -> if (fall in CARON_FALLBACK_LANGS) fall else "cs"
