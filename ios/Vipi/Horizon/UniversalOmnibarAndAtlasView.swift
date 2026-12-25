@@ -152,11 +152,7 @@ struct UniversalOmnibarAndAtlasView: View {
                         .foregroundStyle(colors.ink)
                         .padding(.horizontal, 14)
                         .frame(minWidth: 48, minHeight: 44)
-                        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14)
-                                .stroke(colors.separator, lineWidth: 1)
-                        )
+                        .background(colors.botCardFill, in: Capsule())
                 }
                 .buttonStyle(VipiPressStyle())
                 .accessibilityLabel(Text("Jump to Me space"))
@@ -180,11 +176,6 @@ struct UniversalOmnibarAndAtlasView: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
-                .background(colors.canvas, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(colors.separator, lineWidth: 1)
-                )
 
                 Button {
                     VipiHaptics.selectionChanged()
@@ -194,22 +185,18 @@ struct UniversalOmnibarAndAtlasView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(colors.accentSwatch)
                         .frame(width: 44, height: 44)
-                        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14)
-                                .stroke(colors.separator, lineWidth: 1)
-                        )
+                        .background(colors.botCardFill, in: Circle())
                 }
                 .buttonStyle(VipiPressStyle())
                 .accessibilityLabel(Text("Open Capability Atlas"))
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(colors.surface.opacity(0.96), in: Capsule())
+            .shadow(color: colors.ink.opacity(0.12), radius: 12, y: 4)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(colors.surface)
-        .overlay(alignment: .top) {
-            Rectangle().fill(colors.separator).frame(height: 1)
-        }
         .sheet(
             isPresented: Binding(
                 get: { model.isAtlasOpen },
@@ -372,11 +359,8 @@ private struct LiveCapabilityAtlasSheet: View {
                             }
                             .padding(.horizontal, 14)
                             .frame(minHeight: 50)
-                            .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(colors.separator, lineWidth: 1)
-                            )
+                            .background(colors.botCardFill.opacity(0.72), in: RoundedRectangle(cornerRadius: 18))
+                            .shadow(color: colors.ink.opacity(0.05), radius: 3, y: 1)
                         }
                         .buttonStyle(VipiPressStyle())
                     }
@@ -403,11 +387,11 @@ private struct LiveCapabilityAtlasSheet: View {
                                     .font(.caption)
                                     .foregroundStyle(colors.secondaryInk)
                             }
-                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
                             .frame(minHeight: 46)
-                            .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
                         }
-                        .buttonStyle(VipiPressStyle())
+                        .buttonStyle(.plain)
+                        Divider().background(colors.separator.opacity(0.45))
                     }
                 }
             }

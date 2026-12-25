@@ -25,17 +25,31 @@ struct AloneTimeSanctuaryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 22) {
                 topHeaderBar
                 sessionHeroCard
+                Divider().background(colors.separator.opacity(0.55))
                 vipBreakthroughCard
+                Divider().background(colors.separator.opacity(0.55))
                 restorativeShelfCard
+                Divider().background(colors.separator.opacity(0.55))
                 momentsKeptCard
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 14)
         }
-        .background(colors.canvas.ignoresSafeArea())
+        .background(
+            LinearGradient(
+                colors: [
+                    colors.horizonSky.skyTop.opacity(0.42),
+                    colors.horizonSky.skyMid.opacity(0.16),
+                    colors.canvas
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        )
         .onAppear {
             if !reduceMotion {
                 withAnimation(.easeInOut(duration: 5.0).repeatForever(autoreverses: true)) {
@@ -60,11 +74,8 @@ struct AloneTimeSanctuaryView: View {
                 .foregroundStyle(colors.ink)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(colors.surface, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(colors.separator, lineWidth: 1)
-                )
+                .background(colors.surface.opacity(0.76), in: Capsule())
+                .shadow(color: colors.ink.opacity(0.08), radius: 4, y: 1)
             }
             .buttonStyle(VipiPressStyle())
 
@@ -121,12 +132,8 @@ struct AloneTimeSanctuaryView: View {
                 activeSanctuarySection
             }
         }
-        .padding(18)
-        .background(colors.surface, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(colors.separator, lineWidth: 1)
-        )
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
     }
 
     private var presetSelectorRow: some View {
@@ -308,13 +315,7 @@ struct AloneTimeSanctuaryView: View {
                 }
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(colors.separator, lineWidth: 1)
-        )
     }
 
     private var restorativeShelfCard: some View {
@@ -345,13 +346,7 @@ struct AloneTimeSanctuaryView: View {
                 .buttonStyle(VipiPressStyle())
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(colors.separator, lineWidth: 1)
-        )
     }
 
     private var momentsKeptCard: some View {
@@ -386,13 +381,7 @@ struct AloneTimeSanctuaryView: View {
             .font(.subheadline)
             .foregroundStyle(colors.secondaryInk)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(colors.separator, lineWidth: 1)
-        )
     }
 
     private func shelfItemTitle(_ kind: AloneTimeShelfKind) -> String {

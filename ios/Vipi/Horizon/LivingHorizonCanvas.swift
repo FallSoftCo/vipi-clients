@@ -135,8 +135,9 @@ public struct LivingHorizonCanvas: View {
                     onRoutineAdjusted: actions.onRoutineAdjusted
                 )
                 ForEach(layout.peerOrbs, id: \.peerId) { orb in
-                    HorizonPeerOrbOverlay(
+                    HorizonPromenadeFriendOverlay(
                         orb: orb,
+                        layout: layout,
                         onTap: { actions.onPeerOrbTapped(orb.peerId) }
                     )
                 }
@@ -219,17 +220,38 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 ? 0.35
                 : CGFloat((seconds.truncatingRemainder(dividingBy: 3.6)) / 3.6)
             Canvas { context, size in
-                drawSkyAndMeadow(in: &context, size: size)
+                let metrics = HorizonArchitectureCatalog.promenadeMetrics(
+                    canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
+                )
+                HorizonArtworkPainter.drawSkyAndHills(
+                    layout: layout, phase: phase, reduceMotion: reduceMotion,
+                    in: &context, size: size
+                )
                 drawPaperGrain(in: &context, size: size)
                 drawSolarArcAndLamp(in: &context)
                 if let shimmer = layout.wayfinderShimmer {
                     drawWayfinderShimmer(shimmer, phase: phase, in: &context)
                 }
                 for structure in layout.structures {
-                    drawOccupiedStructure(structure, in: &context)
+                    let seated = HorizonStructureLayout(
+                        structureId: structure.structureId,
+                        centerXPt: structure.centerXPt,
+                        baselineYPt: metrics.groundYPt,
+                        widthPt: structure.widthPt * metrics.buildingScaleMultiplier,
+                        heightPt: structure.heightPt * metrics.buildingScaleMultiplier,
+                        opacity: structure.opacity,
+                        occupantPeerIds: structure.occupantPeerIds
+                    )
+                    HorizonArtworkPainter.drawIllustratedStructure(
+                        seated, wash: layout.skyWash, phase: phase,
+                        reduceMotion: reduceMotion, in: &context
+                    )
                 }
                 for orb in layout.peerOrbs {
-                    drawPeerRipples(orb, phase: phase, in: &context)
+                    HorizonArtworkPainter.drawPromenadeFriendCharacter(
+                        orb, layout: layout, phase: phase,
+                        reduceMotion: reduceMotion, in: &context
+                    )
                 }
             }
         }
@@ -245,88 +267,6 @@ private struct HorizonWatercolorBackdropCanvas: View {
             return Text("Living Horizon, quiet sky")
         }
         return Text("Living Horizon, \(Int64(layout.peerOrbs.count)) friends around")
-    }
-
-    private func drawSkyAndMeadow(in context: inout GraphicsContext, size: CGSize) {
-        let wash = layout.skyWash
-        let rect = CGRect(origin: .zero, size: size)
-        let skyGradient = Gradient(stops: [
-            .init(color: argbColor(wash.zenithArgb), location: 0.00),
-            .init(color: argbColor(wash.upperMidArgb), location: 0.34),
-            .init(color: argbColor(wash.lowerMidArgb), location: 0.68),
-            .init(color: argbColor(wash.horizonGlowArgb), location: 1.00)
-        ])
-        context.fill(
-            Path(rect),
-            with: .linearGradient(
-                skyGradient,
-                startPoint: .zero,
-                endPoint: CGPoint(x: 0, y: size.height)
-            )
-        )
-
-        if wash.ritualVignetteAlpha > 0 {
-            let center = CGPoint(x: size.width * 0.5, y: layout.horizonRidgeYPt)
-            let ritualGradient = Gradient(colors: [
-                argbColor(wash.lampHaloArgb, opacity: Double(wash.ritualVignetteAlpha)),
-                .clear
-            ])
-            context.fill(
-                Path(rect),
-                with: .radialGradient(
-                    ritualGradient,
-                    center: center,
-                    startRadius: 4,
-                    endRadius: size.width * 0.72
-                )
-            )
-        }
-
-        let ridge = layout.horizonRidgeYPt
-        var backHill = Path()
-        backHill.move(to: CGPoint(x: 0, y: ridge + 8))
-        backHill.addCurve(
-            to: CGPoint(x: size.width, y: ridge - 6),
-            control1: CGPoint(x: size.width * 0.28, y: ridge - 18),
-            control2: CGPoint(x: size.width * 0.68, y: ridge + 14)
-        )
-        backHill.addLine(to: CGPoint(x: size.width, y: size.height))
-        backHill.addLine(to: CGPoint(x: 0, y: size.height))
-        backHill.closeSubpath()
-        context.fill(backHill, with: .color(argbColor(wash.distantHillArgb, opacity: 0.72)))
-
-        var meadow = Path()
-        meadow.move(to: CGPoint(x: 0, y: ridge + 4))
-        meadow.addCurve(
-            to: CGPoint(x: size.width, y: ridge + 8),
-            control1: CGPoint(x: size.width * 0.35, y: ridge + 16),
-            control2: CGPoint(x: size.width * 0.72, y: ridge - 8)
-        )
-        meadow.addLine(to: CGPoint(x: size.width, y: size.height))
-        meadow.addLine(to: CGPoint(x: 0, y: size.height))
-        meadow.closeSubpath()
-        context.fill(meadow, with: .color(argbColor(wash.foregroundMeadowArgb)))
-    }
-
-    private func drawPaperGrain(in context: inout GraphicsContext, size: CGSize) {
-        let wash = layout.skyWash
-        let step: CGFloat = 19
-        let cols = min(Int(size.width / step) + 1, 48)
-        let rows = min(Int(size.height / step) + 1, 36)
-        var dots = Path()
-        for row in 0..<rows {
-            for col in 0..<cols {
-                let hash = ((row * 31 + col * 17) % 13 + 13) % 13
-                let jitter = CGFloat(hash) / 13.0
-                let x = (CGFloat(col) + jitter) * step
-                let y = (CGFloat(row) + (1 - jitter)) * step
-                dots.addEllipse(in: CGRect(x: x, y: y, width: 1.1, height: 1.1))
-            }
-        }
-        context.fill(
-            dots,
-            with: .color(argbColor(wash.structureInkArgb, opacity: Double(wash.paperGrainAlpha)))
-        )
     }
 
     private func drawSolarArcAndLamp(in context: inout GraphicsContext) {
@@ -382,75 +322,25 @@ private struct HorizonWatercolorBackdropCanvas: View {
         }
     }
 
-    private func drawOccupiedStructure(
-        _ structure: HorizonStructureLayout,
-        in context: inout GraphicsContext
-    ) {
+    private func drawPaperGrain(in context: inout GraphicsContext, size: CGSize) {
         let wash = layout.skyWash
-        let outline = Path(HorizonSilhouettePaths.structureOutlinePath(for: structure))
-        let alpha = Double(structure.opacity)
-        context.fill(outline, with: .color(argbColor(wash.structureFillArgb, opacity: alpha)))
-        context.stroke(
-            outline,
-            with: .color(argbColor(wash.structureInkArgb, opacity: 0.58 * alpha)),
-            style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round)
+        let step: CGFloat = 19
+        let cols = min(Int(size.width / step) + 1, 48)
+        let rows = min(Int(size.height / step) + 1, 36)
+        var dots = Path()
+        for row in 0..<rows {
+            for col in 0..<cols {
+                let hash = ((row * 31 + col * 17) % 13 + 13) % 13
+                let jitter = CGFloat(hash) / 13.0
+                let x = (CGFloat(col) + jitter) * step
+                let y = (CGFloat(row) + (1 - jitter)) * step
+                dots.addEllipse(in: CGRect(x: x, y: y, width: 1.1, height: 1.1))
+            }
+        }
+        context.fill(
+            dots,
+            with: .color(argbColor(wash.structureInkArgb, opacity: Double(wash.paperGrainAlpha)))
         )
-
-        if structure.structureId.archetype != .parkCanopy {
-            let winW = structure.widthPt * 0.26
-            let winH = structure.heightPt * 0.22
-            let winRect = CGRect(
-                x: structure.centerXPt - winW * 0.5,
-                y: structure.baselineYPt - structure.heightPt * 0.40,
-                width: winW,
-                height: winH
-            )
-            context.fill(
-                Path(roundedRect: winRect, cornerRadius: 3),
-                with: .color(argbColor(wash.windowWarmGlowArgb, opacity: 0.86 * alpha))
-            )
-        }
-    }
-
-    private func drawPeerRipples(
-        _ orb: HorizonPeerOrbLayout,
-        phase: CGFloat,
-        in context: inout GraphicsContext
-    ) {
-        let wash = layout.skyWash
-        let center = CGPoint(x: orb.centerXPt, y: orb.centerYPt)
-        let baseRadius = orb.diameterPt * 0.5
-        for ring in 0..<orb.audioRippleRings {
-            let localPhase = (phase + CGFloat(ring) * 0.45).truncatingRemainder(dividingBy: 1.0)
-            let radius = baseRadius * (1.14 + 0.34 * localPhase)
-            let baseAlpha = wash.isSanctuaryDesaturated ? 0.16 : 0.30
-            let alpha = Double(1 - localPhase) * baseAlpha
-            let rect = CGRect(
-                x: center.x - radius,
-                y: center.y - radius,
-                width: radius * 2,
-                height: radius * 2
-            )
-            context.stroke(
-                Path(ellipseIn: rect),
-                with: .color(argbColor(wash.structureInkArgb, opacity: alpha)),
-                lineWidth: 1.3
-            )
-        }
-        if orb.showsChatterBubble {
-            let bubbleRect = CGRect(
-                x: center.x + baseRadius * 0.78 - 7,
-                y: center.y - baseRadius * 0.74 - 7,
-                width: 14,
-                height: 14
-            )
-            context.fill(Path(ellipseIn: bubbleRect), with: .color(argbColor(wash.structureFillArgb)))
-            context.stroke(
-                Path(ellipseIn: bubbleRect),
-                with: .color(argbColor(wash.structureInkArgb, opacity: 0.45)),
-                lineWidth: 1
-            )
-        }
     }
 
     private func drawWayfinderShimmer(
@@ -520,72 +410,36 @@ private struct HorizonLampInteractiveOverlay: View {
     }
 }
 
-private struct HorizonPeerOrbOverlay: View {
+private struct HorizonPromenadeFriendOverlay: View {
     let orb: HorizonPeerOrbLayout
+    let layout: HorizonSceneLayout
     let onTap: () -> Void
 
-    @State private var decodedImage: UIImage?
-    @State private var decodedKey: String?
-
-    private var imageKey: String? {
-        guard let data = orb.avatarJpeg else { return nil }
-        let maxPx = max(96, Int((orb.diameterPt * 3).rounded(.up)))
-        return "horizon-orb:\(orb.peerId):\(maxPx):\(DecodedImageCache.dataHashHex(data))"
-    }
-
     var body: some View {
-        let key = imageKey
-        let photo = key.flatMap { current in
-            DecodedImageCache.shared.cachedImage(for: current)
-                ?? (decodedKey == current ? decodedImage : nil)
-        }
+        let metrics = HorizonArchitectureCatalog.promenadeMetrics(
+            canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
+        )
+        let hitW = max(metrics.characterHeightPt * 0.85, 44)
+        let hitH = max(metrics.characterHeightPt + 18, 44)
+        let centerY = metrics.groundYPt - metrics.characterHeightPt * 0.5 + 2
         Button(action: onTap) {
-            Group {
-                if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Text(verbatim: orb.monogram)
-                        .font(
-                            .system(
-                                size: min(max(orb.diameterPt * 0.34, 13), 32),
-                                weight: .semibold,
-                                design: .rounded
-                            )
-                        )
+            VStack {
+                Spacer(minLength: 0)
+                if layout.expandFraction > 0.35 {
+                    Text(verbatim: String(orb.displayName.split(separator: " ").first ?? Substring(orb.displayName)))
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
                         .foregroundStyle(VipiDesign.ink)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(VipiDesign.surface.opacity(0.86), in: Capsule())
                 }
             }
-            .frame(width: orb.diameterPt, height: orb.diameterPt)
-            .background(VipiPalette.avatar(orb.avatarSlot % 4), in: Circle())
-            .clipShape(Circle())
-            .overlay(Circle().strokeBorder(VipiDesign.surface, lineWidth: 1.5))
+            .frame(width: hitW, height: hitH)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(VipiPressStyle())
-        .position(x: orb.centerXPt, y: orb.centerYPt)
+        .buttonStyle(.plain)
+        .position(x: orb.centerXPt, y: centerY)
         .accessibilityLabel(accessibilityText)
-        .task(id: key) {
-            guard let data = orb.avatarJpeg, let key else {
-                decodedKey = nil
-                decodedImage = nil
-                return
-            }
-            if let cached = DecodedImageCache.shared.cachedImage(for: key) {
-                decodedKey = key
-                decodedImage = cached
-                return
-            }
-            let maxPx = max(96, Int((orb.diameterPt * 3).rounded(.up)))
-            let loaded = await DecodedImageCache.shared.decodeAndCache(
-                data: data,
-                key: key,
-                maxPixelSize: maxPx
-            )
-            guard !Task.isCancelled else { return }
-            decodedKey = key
-            decodedImage = loaded
-        }
     }
 
     private var accessibilityText: Text {
@@ -603,26 +457,33 @@ private struct HorizonBroadcastClusterOverlay: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 4) {
-                ForEach(Array(cluster.previewMonograms.enumerated()), id: \.offset) { idx, mono in
-                    let slot = idx < cluster.previewAvatarSlots.count ? cluster.previewAvatarSlots[idx] : 0
-                    Text(verbatim: mono)
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
-                        .foregroundStyle(VipiDesign.ink)
-                        .frame(width: 22, height: 22)
-                        .background(VipiPalette.avatar(slot % 4), in: Circle())
-                        .overlay(Circle().strokeBorder(VipiDesign.separator, lineWidth: 0.75))
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(VipiDesign.surface.opacity(0.76))
+                    .frame(width: max(cluster.widthPt - 18, 40), height: max(cluster.heightPt - 8, 22))
+                    .rotationEffect(.degrees(-5))
+                    .offset(x: -10, y: 4)
+                    .shadow(color: VipiDesign.ink.opacity(0.12), radius: 3, y: 2)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(VipiDesign.surface.opacity(0.95))
+                    .frame(width: max(cluster.widthPt - 18, 40), height: max(cluster.heightPt - 6, 22))
+                    .rotationEffect(.degrees(1.5))
+                    .offset(x: -8, y: 0)
+                    .shadow(color: VipiDesign.ink.opacity(0.16), radius: 6, y: 3)
+                VStack(spacing: -6) {
+                    ForEach(Array(cluster.previewMonograms.prefix(3).enumerated()), id: \.offset) { idx, mono in
+                        let slot = idx < cluster.previewAvatarSlots.count ? cluster.previewAvatarSlots[idx] : 0
+                        Text(verbatim: mono)
+                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .foregroundStyle(VipiDesign.ink)
+                            .frame(width: 20, height: 20)
+                            .background(VipiPalette.avatar(slot % 4), in: Circle())
+                            .overlay(Circle().strokeBorder(VipiDesign.surface, lineWidth: 1.4))
+                            .shadow(color: VipiDesign.ink.opacity(0.14), radius: 2, y: 1)
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .frame(width: cluster.widthPt, height: cluster.heightPt)
-            .background(VipiDesign.surface.opacity(0.92), in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(
-                    cluster.hasFreshBroadcast ? VipiPalette.color(.outgoingEdge) : VipiDesign.separator,
-                    lineWidth: 1
-                )
-            )
+            .frame(width: cluster.widthPt, height: cluster.heightPt + 8)
         }
         .buttonStyle(VipiPressStyle())
         .position(x: cluster.centerXPt, y: cluster.centerYPt)

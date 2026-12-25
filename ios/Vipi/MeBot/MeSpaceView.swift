@@ -89,11 +89,8 @@ struct MeSpaceView: View {
                     .foregroundStyle(colors.ink)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
-                    .background(colors.surface, in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 13)
-                            .stroke(colors.separator, lineWidth: 1)
-                    )
+                    .background(colors.surface.opacity(0.76), in: Capsule())
+                    .shadow(color: colors.ink.opacity(0.08), radius: 4, y: 1)
                 }
                 .buttonStyle(VipiPressStyle())
 
@@ -124,11 +121,8 @@ struct MeSpaceView: View {
                         .foregroundStyle(colors.ink)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
-                        .background(colors.surface, in: RoundedRectangle(cornerRadius: 13))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 13)
-                                .stroke(colors.separator, lineWidth: 1)
-                        )
+                        .background(colors.surface.opacity(0.76), in: Capsule())
+                        .shadow(color: colors.ink.opacity(0.08), radius: 4, y: 1)
                     }
                     .buttonStyle(VipiPressStyle())
 
@@ -220,14 +214,12 @@ struct MeSpaceView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 4)
-        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(colors.separator, lineWidth: 1)
-        )
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottom) {
+            Divider().background(colors.separator.opacity(0.55))
+        }
         .padding(.horizontal, 14)
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 
     private var timelineSection: some View {
@@ -380,11 +372,14 @@ private struct MeSpaceTimelineEntryView: View {
                 .foregroundStyle(colors.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
-                .background(colors.noteBubbleFill, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(colors.separator, lineWidth: 1)
+                .background(
+                    colors.noteBubbleFill,
+                    in: UnevenRoundedRectangle(
+                        topLeadingRadius: 20, bottomLeadingRadius: 20,
+                        bottomTrailingRadius: 6, topTrailingRadius: 20
+                    )
                 )
+                .shadow(color: colors.ink.opacity(0.08), radius: 6, y: 2)
 
             if !entry.cueChips.isEmpty {
                 let layout =
@@ -443,13 +438,14 @@ private struct MeSpaceTimelineEntryView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.surface, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(colors.separator, lineWidth: 1)
-        )
+        .overlay(alignment: .top) {
+            Divider().background(colors.separator.opacity(0.55))
+        }
+        .overlay(alignment: .bottom) {
+            Divider().background(colors.separator.opacity(0.55))
+        }
     }
 
     private var promptCard: some View {
@@ -502,13 +498,10 @@ private struct MeSpaceTimelineEntryView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(colors.separator, lineWidth: 1)
-        )
+        .background(colors.botCardFill.opacity(0.72), in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: colors.ink.opacity(0.06), radius: 5, y: 2)
     }
 
     private var receiptPill: some View {
