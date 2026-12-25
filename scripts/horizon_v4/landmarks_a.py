@@ -191,23 +191,83 @@ def _vermilion_torii_gate() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _opera_shell(
+    b: BuildingCanvas,
+    base_x: float,
+    tip_x: float,
+    tip_y: float,
+    back_x: float,
+    glass_w: float,
+    base_y: float = 138.0,
+    sun_c0: str = "#FFFDF8",
+    sun_c1: str = "#DBD0C4",
+    rib_col: str = "#C6BBAE",
+    shade_col: str = "#5D596C",
+) -> None:
+    """Single sculptural spherical-ribbed Sydney Opera shell with cleanly clipped glass throat."""
+    cx1 = base_x + (tip_x - base_x) * 0.22
+    cy1 = base_y - (base_y - tip_y) * 0.62
+    cx2 = base_x + (tip_x - base_x) * 0.66
+    cy2 = tip_y + (base_y - tip_y) * 0.16
+    bx_mid = back_x + (tip_x - back_x) * 0.18
+    by_mid = base_y - (base_y - tip_y) * 0.34
+    d_shell = f"M{base_x:.1f},{base_y:.1f}C{cx1:.1f},{cy1:.1f},{cx2:.1f},{cy2:.1f},{tip_x:.1f},{tip_y:.1f}Q{bx_mid:.1f},{by_mid:.1f},{back_x:.1f},{base_y:.1f}Z"
+    b.path(d_shell, grad=lin_grad(base_x, tip_y, back_x, base_y, sun_c0, sun_c1))
+    # Subtle sculptural ceramic tile shell rib curve for authentic Utzon geometry
+    b.path(
+        f"M{base_x + (back_x - base_x) * 0.32:.1f},{base_y:.1f}"
+        f"Q{base_x + (tip_x - base_x) * 0.56:.1f},{base_y - (base_y - tip_y) * 0.42:.1f},{tip_x:.1f},{tip_y:.1f}"
+        f"Q{base_x + (tip_x - base_x) * 0.64:.1f},{base_y - (base_y - tip_y) * 0.38:.1f},{base_x + (back_x - base_x) * 0.42:.1f},{base_y:.1f}Z",
+        rib_col, a=0.45,
+    )
+    # Curved concave bronze glass curtain wall strictly clipped inside shell arch
+    if glass_w > 2.0:
+        gx0 = back_x - glass_w
+        gh = min(28.0, (base_y - tip_y) * 0.32)
+        d_glass = f"M{gx0:.1f},{base_y:.1f}Q{gx0 + glass_w * 0.50:.1f},{base_y - gh * 1.48:.1f},{back_x - 2.0:.1f},{base_y:.1f}Z"
+        b.path(d_glass, shade_col, a=0.92)
+        b.path(d_glass, grad=lin_grad(gx0, base_y - gh, gx0, base_y, "#465B70", "#2C3848"), a=0.90)
+        b.path(d_glass, grad=lin_grad(gx0, base_y - gh, gx0, base_y, "#FFF0B8", "#E68E3E"), a=0.88, is_lit=True)
+        # Radiating bronze mullions computed cleanly along exact quadratic parabola
+        for is_l in (False, True):
+            for k in (0.28, 0.50, 0.72):
+                mx = gx0 + (glass_w - 2.0) * k
+                mh = gh * 1.48 * (2.0 * k * (1.0 - k)) * 0.90
+                b.rect(mx - 0.45, base_y - mh, 0.9, mh, "#3A2C2A", a=0.88, is_lit=is_l)
+
+
 def _sydney_sail_opera() -> dict[str, Any]:
     b = BuildingCanvas("sydney_sail_opera", "Sail Opera", "landmark", ["urban"], "AU", "library")
-    b.water_pool(100, 162, 86, 11, "#488BA8")
-    # Stepped granite harbor podium
-    b.rect(20, 140, 160, 18, "#C6BCB0", rx=2.0)
-    # Layered sunlit cream vaulted shells
-    shells = [
-        ("M32,140C40,94,64,76,84,66C78,100,76,120,78,140Z", "#FAF5EC", "#DCD2C6"),
-        ("M62,140C72,82,102,52,126,38C118,86,118,118,122,140Z", "#FFFDF8", "#E0D6CA"),
-        ("M106,140C114,96,138,74,158,64C150,98,150,120,152,140Z", "#F5EFE6", "#D2C6BA"),
-        ("M134,140C142,110,160,96,174,88C168,112,168,128,170,140Z", "#EFE8DE", "#C6BAB0"),
-    ]
-    for d, c0, c1 in shells:
-        b.path(d, grad=lin_grad(40, 40, 160, 140, c0, c1))
-    # Warm golden interior window glow along shell bases
-    for gx in (58, 96, 136):
-        b.ellipse(gx, 134, 14, 7, "#FFE6A0", a=0.72, is_lit=True)
+    # Shimmering Sydney Harbour turquoise-sapphire water pool
+    b.water_pool(100, 164, 88, 10, "#3A82A4")
+    # Golden harbor reflections dancing beneath podium & lit shells at Blue Hour
+    for rx, rw in ((38, 18), (68, 22), (104, 24), (140, 16)):
+        b.rect(rx, 161.2, rw, 1.6, "#FFE096", a=0.40, rx=0.8, is_lit=True)
+        b.rect(rx + 3, 165.4, rw * 0.68, 1.4, "#FFC86E", a=0.28, rx=0.7, is_lit=True)
+    # Recessed shaded far-back sails for authentic 3D depth silhouette
+    _opera_shell(b, 26, 56, 78, 68, 0.0, base_y=138, sun_c0="#DDD3C8", sun_c1="#B2A69E", rib_col="#9C928E")
+    # Primary interlocking Concert Hall vaulted sails (iconic sweeping silhouette)
+    _opera_shell(b, 30, 86, 58, 92, 0.0, base_y=138, sun_c0="#FAF4EB", sun_c1="#D8CEC2", rib_col="#C2B6AA")
+    _opera_shell(b, 58, 124, 34, 124, 22.0, base_y=138, sun_c0="#FFFDF8", sun_c1="#DFD4C8", rib_col="#C4B8AC")
+    # Front-right Joan Sutherland Theatre & Bennelong sail shells (glass mouths cleanly unclipped!)
+    _opera_shell(b, 104, 156, 62, 152, 18.0, base_y=138, sun_c0="#F8F2E9", sun_c1="#D2C6BA", rib_col="#BDB0A4")
+    _opera_shell(b, 134, 178, 86, 172, 14.0, base_y=138, sun_c0="#F0E8DE", sun_c1="#C6BAAE", rib_col="#B0A49A")
+    # Warm bronze-pink Bennelong Point stepped granite harbor podium
+    b.rect(18, 138, 164, 20, "#B8A498", rx=1.2)
+    b.rect(18, 138, 164, 3.0, "#EFE4D6")
+    b.rect(18, 141, 164, 2.2, "#3C2E32", a=0.28)
+    # Recessed lower waterfront restaurant glass colonnade along podium wall
+    for cx in (28, 52, 76, 100, 124, 148):
+        b.rect(cx, 144.6, 16, 8.6, "#344656", rx=0.6)
+        b.rect(cx + 0.8, 145.4, 14.4, 7.0, grad=lin_grad(cx, 145, cx, 152, "#FFEEA8", "#E68E3E"), a=0.86, is_lit=True)
+        for is_l in (False, True):
+            b.rect(cx + 5.2, 144.6, 0.9, 8.6, "#3B2D2A", is_lit=is_l)
+            b.rect(cx + 10.4, 144.6, 0.9, 8.6, "#3B2D2A", is_lit=is_l)
+    # Monumental harbour promenade terrace lip & warm bollard beacons
+    b.rect(16, 154, 168, 4.4, "#8E7C72")
+    b.rect(16, 153.2, 168, 1.4, "#E2D6C8", a=0.72)
+    for px in range(26, 176, 24):
+        b.ellipse(px, 137.4, 1.3, 1.3, "#FFF0B8", is_lit=True)
     return b.to_dict()
 
 
