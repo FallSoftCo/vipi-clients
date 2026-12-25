@@ -183,7 +183,7 @@ object HorizonBuildingPackCodec {
     const val RESOURCE_PATH: String = "/horizon/buildings-pack-v1.json.gz"
     const val MAX_PACK_GZIP_BYTES: Int = 262_144
     const val PACK_V1_SHA256: String =
-        "105cff072859b0408916a78c70632fcfd24a133cdf1d3568a8e7f8503a6716d0"
+        "ee042248a8808bef5c712efe94a389ac89c5eaaf9246b7b4841e96a24683e432"
 
     val BUILDINGS_PACK_V1: HorizonBuildingPack by lazy {
         val gz =

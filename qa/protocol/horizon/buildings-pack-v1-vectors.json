@@ -63,7 +63,7 @@
       "village_church",
       "vinyl_record_store"
     ],
-    "canonical_json_sha256": "105cff072859b0408916a78c70632fcfd24a133cdf1d3568a8e7f8503a6716d0",
+    "canonical_json_sha256": "ee042248a8808bef5c712efe94a389ac89c5eaaf9246b7b4841e96a24683e432",
     "category_counts": {
       "civic": 5,
       "common": 12,
@@ -72,10 +72,10 @@
       "sacred": 5,
       "workplace": 8
     },
-    "gzip_bytes": 129773,
+    "gzip_bytes": 138495,
     "max_gzip_bytes": 262144,
-    "min_avg_bytes_per_building_gz": 2403.2,
-    "raw_json_bytes": 768891
+    "min_avg_bytes_per_building_gz": 2564.7,
+    "raw_json_bytes": 818911
   },
   "timezone_vectors": [
     {
