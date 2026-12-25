@@ -12,7 +12,7 @@ from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shif
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -140,9 +140,9 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(hx_t - 35.5, hy_t - 47)} {cubic(hx_t - 34, hy_t - 60, hx_t - 27, hy_t - 67, hx_t - 21.5, hy_t - 63)} {cubic(hx_t - 18, hy_t - 58, hx_t - 20.5, hy_t - 49, hx_t - 25.5, hy_t - 43)} {cubic(hx_t - 29, hy_t - 46, hx_t - 32.5, hy_t - 48, hx_t - 35.5, hy_t - 47)} Z", grad=lin_grad(hx_t - 36, hy_t - 64, hx_t - 20, hy_t - 44, "#FFFDF8", "#FFF7EC", "#E8E0D5")),
         ], z=25)
     elif sid == "sea_otter":
-        # Sleek low-slung rudder tail!
+        # Sleek low-slung plush rudder tail with warm gradient!
         add("tail", "tail", [
-            Prim(d=f"{move(hx_t + 4, hy_t - 2)} {cubic(hx_t - 36, hy_t + 10, hx_t - 46, hy_t + 36, hx_t - 16, hy_t + 40)} {cubic(hx_t - 6, hy_t + 24, hx_t, hy_t + 10, hx_t + 8, hy_t + 2)} Z", fill=s.fur_primary),
+            Prim(d=f"{move(hx_t + 4, hy_t - 2)} {cubic(hx_t - 36, hy_t + 10, hx_t - 46, hy_t + 36, hx_t - 16, hy_t + 40)} {cubic(hx_t - 6, hy_t + 24, hx_t, hy_t + 10, hx_t + 8, hy_t + 2)} Z", grad=lin_grad(hx_t - 40, hy_t, hx_t + 6, hy_t + 40, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.20")),
         ], z=25)
     elif sid in ("red_fox", "red_panda", "tanuki", "snow_leopard", "fennec_fox"):
         d_tail = f"{move(hx_t + 4, hy_t)} {cubic(hx_t - 44, hy_t - 8, hx_t - 58, hy_t - 52, hx_t - 30, hy_t - 72)} {cubic(hx_t - 10, hy_t - 60, hx_t - 8, hy_t - 22, hx_t + 8, hy_t - 10)} Z"
@@ -322,6 +322,9 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         h_prims.append(Prim(d=f"{move(cx - 5, ht + 3)} {quad(cx - 1, ht - 6.5, cx + 5, ht + 1)} {quad(cx + 9, ht - 4.5, cx + 13, ht + 3)} Z", fill="fur_primary:+0.10"))
         h_prims.append(Prim(d=ellipse_d(cx - 4, s.eye_y - 13.5, 4.8, 3.0), fill="#FFF6E8"))
         h_prims.append(Prim(d=ellipse_d(cx + 23, s.eye_y - 12.5, 4.0, 2.6), fill="#FFF6E8"))
+    elif sid == "sea_otter":
+        # Signature full velvet cream mask framing eyes & muzzle in 3/4 R!
+        h_prims.append(Prim(d=ellipse_d(cx + 9.0, s.eye_y + 10.0, 29.0, 24.5), grad=rad_grad(cx + 11.0, s.eye_y + 6.0, 31.0, (0.0, "#F9EFE4", 1.0), (0.76, "#ECD8C3", 1.0), (1.0, "#C9AB91", 0.0))))
     elif sid == "tanuki":
         h_prims.append(Prim(d=tilted_ellipse_d(cx - 4, s.eye_y + 1, 13.5, 11.0, -8), fill="#44302A", opacity=0.92))
         h_prims.append(Prim(d=tilted_ellipse_d(cx + 24, s.eye_y + 1, 10.8, 9.8, 8), fill="#44302A", opacity=0.92))
@@ -500,6 +503,11 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(hx_s + 4, hy_s)} {cubic(hx_s - 28, hy_s - 4, hx_s - 34, hy_s - 44, hx_s - 8, hy_s - 44)} {cubic(hx_s + 12, hy_s - 42, hx_s + 12, hy_s - 18, hx_s - 4, hy_s - 18)} {cubic(hx_s - 12, hy_s - 18, hx_s - 10, hy_s - 8, hx_s + 6, hy_s - 8)} Z", grad=lin_grad(hx_s - 30, hy_s - 44, hx_s + 10, hy_s, "fur_primary:+0.18", "fur_primary", "fur_primary:-0.16")),
             Prim(d=tilted_ellipse_d(hx_s - 14, hy_s - 26, 7.5, 4.5, -35), fill=s.fur_secondary),
         ], z=25)
+    elif sid == "sea_otter":
+        # Sleek low-slung plush otter rudder tail in pure side-profile!
+        add("tail", "tail", [
+            Prim(d=f"{move(108, 228)} {cubic(70, 236, 56, 266, 86, 272)} {cubic(98, 256, 104, 240, 114, 232)} Z", grad=lin_grad(62, 230, 112, 272, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.20")),
+        ], z=25)
     elif sid in ("red_fox", "red_panda"):
         d_tail = f"{move(108, 224)} {cubic(60, 218, 48, 174, 72, 152)} {cubic(88, 168, 92, 206, 114, 216)} Z"
         tp = [Prim(d=d_tail, grad=lin_grad(52, 152, 110, 224, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18"))]
@@ -604,6 +612,11 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         hp.append(Prim(d=ellipse_d(143, s.eye_y - 13.0, 4.6, 2.8), fill="#FFF6E8"))
         hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.4, 5.0), grad=rad_grad(130, s.eye_y + 15.0, 9.2, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
         hp.append(Prim(d=ellipse_d(145, s.chin_y - 3.2, 14.0, 2.8), fill="#7A4B28", opacity=0.12))
+    elif sid == "sea_otter":
+        # Full velvet cream otter face mask curving softly around eye & snout!
+        hp.append(Prim(d=f"{move(124, s.eye_y - 4)} {cubic(132, s.eye_y - 17, 152, s.eye_y - 15, 165, s.nose_y - 6)} {cubic(169, s.nose_y + 2, 166, s.chin_y - 1, 146, s.chin_y - 1)} {cubic(128, s.chin_y - 1, 118, s.eye_y + 12, 124, s.eye_y - 4)} Z", grad=rad_grad(147, s.eye_y + 6, 30.0, (0.0, "#F9EFE4", 1.0), (0.76, "#ECD8C3", 1.0), (1.0, "#D4B89D", 0.90))))
+        hp.append(Prim(d=ellipse_d(131, s.eye_y + 14.5, 8.0, 4.8), grad=rad_grad(131, s.eye_y + 14.5, 8.8, (0.0, "#EA8A7B", 0.38), (1.0, "#F5B8AA", 0.0))))
+        hp.append(Prim(d=ellipse_d(145, s.chin_y - 3.2, 13.5, 2.8), fill="#523626", opacity=0.12))
     elif sid == "barn_owl":
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 22.0, 34.0), fill="#9A6A46", opacity=0.45))
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20.0, 32.0), grad=rad_grad(148, s.eye_y + 2, 32, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0))))
@@ -816,6 +829,9 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
     elif sid == "grizzly_bear":
         bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, rx * 0.64, 5.5), fill="#3E241A", opacity=0.16))
         bh_prims.append(Prim(d=ellipse_d(cx - 9, s.head_top_y + 19, rx * 0.46, 11.0), fill="fur_primary:+0.18", opacity=0.26))
+    elif sid == "sea_otter":
+        bh_prims.append(Prim(d=ellipse_d(cx, s.chin_y - 5.5, rx * 0.62, 5.2), fill="#422B1E", opacity=0.16))
+        bh_prims.append(Prim(d=ellipse_d(cx - 8, s.head_top_y + 18, rx * 0.46, 10.5), fill="fur_primary:+0.18", opacity=0.26))
     add("head", "head", bh_prims, z=60)
 
     if s.default_headwear == "beret_guava":
@@ -866,6 +882,12 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         add("tail", "tail", [
             Prim(d=ellipse_d(cx, ty_b, 12.0, 11.5), grad=rad_grad(cx - 3.5, ty_b - 3.5, 13.5, (0.0, "fur_primary:+0.18", 1.0), (0.72, "fur_primary", 1.0), (1.0, "fur_primary:-0.20", 1.0))),
             Prim(d=ellipse_d(cx, ty_b + 10.5, 9.5, 2.8), fill="#2E1B16", opacity=0.18),
+        ], z=64)
+    elif sid == "sea_otter":
+        # HERO foreground sleek tapered otter rudder tail curving gracefully down-right!
+        ty_b = s.hip_y - 4.0
+        add("tail", "tail", [
+            Prim(d=f"{move(cx - 6, ty_b)} {cubic(cx - 2, ty_b + 20, cx + 12, ty_b + 42, cx + 22, ty_b + 48)} {cubic(cx + 28, ty_b + 38, cx + 20, ty_b + 14, cx + 10, ty_b - 2)} Z", grad=lin_grad(cx - 4, ty_b, cx + 24, ty_b + 48, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.20")),
         ], z=64)
     elif sid == "shiba_inu":
         # HERO foreground plump curled Shiba donut/cinnabon tail centered on lower back!
