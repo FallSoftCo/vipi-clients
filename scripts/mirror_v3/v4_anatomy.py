@@ -94,7 +94,7 @@ def _species_signature_head_back(s: SpeciesSpec, angle: str) -> list[Prim]:
             prims.extend(_axolotl_gills(cx, 118.0, 1))
         elif angle == "three_quarter_right":
             prims.extend(_axolotl_gills(cx - 2, 118.0, -1, 1.0))
-            prims.extend(_axolotl_gills(cx + 2, 118.0, 1, 0.72))
+            prims.extend(_axolotl_gills(cx, 118.0, 1, 0.72))
         elif angle == "profile_right":
             prims.extend(_axolotl_gills(cx - 10, 118.0, -1, 0.96))
         else:
@@ -126,26 +126,58 @@ def _species_signature_head_back(s: SpeciesSpec, angle: str) -> list[Prim]:
         else:
             prims.append(Prim(d=f"{move(118, 88)} {cubic(112, 34, 144, 34, 138, 88)} Z", grad=lin_grad(116, 34, 140, 88, s.accent_primary, s.fur_primary)))
     elif sid == "highland_cow":
-        # Iconic curved cream horns!
+        # Iconic curved cream horns (far horn foreshortened in 3/4 R!).
         for side in (-1, 1):
             if angle == "profile_right" and side > 0:
                 continue
-            hx = cx + side * (36.0 if angle in ("front", "back") else 28.0)
+            sc = 0.72 if (angle == "three_quarter_right" and side > 0) else 1.0
+            hx = cx + side * (36.0 if angle in ("front", "back") else (26.0 if side > 0 else 28.0))
             prims.append(Prim(
-                d=f"{move(hx, 82)} {cubic(hx + side * 24, 78, hx + side * 34, 52, hx + side * 22, 42)} {cubic(hx + side * 20, 56, hx + side * 12, 68, hx - side * 4, 72)} Z",
-                grad=lin_grad(hx, 42, hx + side * 28, 82, "#F6EEDB", "#D9C39E"),
+                d=f"{move(hx, 82)} {cubic(hx + side * 24 * sc, 78, hx + side * 34 * sc, 52, hx + side * 22 * sc, 42 + (1 - sc) * 14)} {cubic(hx + side * 20 * sc, 56, hx + side * 12 * sc, 68, hx - side * 4 * sc, 72)} Z",
+                grad=lin_grad(hx, 42, hx + side * 28 * sc, 82, "#F6EEDB", "#D9C39E"),
             ))
-    elif sid == "stegosaurus" and angle in ("front", "back"):
-        for ox, oy, ang in ((-16, 62, -16), (0, 52, 0), (16, 62, 16)):
-            prims.append(_stego_plate(cx + ox, oy, 13.0, ang, s.accent_primary))
+    elif sid == "alpaca":
+        # Tall sculpted alpaca ears (far ear foreshortened in 3/4 R, single ear in profile)!
+        for side in (-1, 1):
+            if angle == "profile_right" and side > 0:
+                continue
+            ex = cx + side * (28.0 if angle in ("front", "back") else (20.0 if side > 0 else 24.0))
+            tilt = side * (9.0 if angle != "profile_right" else -6.0)
+            tip_y = 26.0 if (angle != "three_quarter_right" or side < 0) else 34.0
+            sc = 0.80 if (angle == "three_quarter_right" and side > 0) else 1.0
+            prims.append(Prim(
+                d=f"{move(ex - 9 * sc, 76)} {cubic(ex - 8 * sc + tilt * 0.4, 48, ex + tilt - 4 * sc, tip_y, ex + tilt, tip_y)} {cubic(ex + tilt + 6 * sc, tip_y, ex + 10 * sc + tilt * 0.3, 50, ex + 9 * sc, 76)} Z",
+                grad=lin_grad(ex - 8, tip_y, ex + 8, 76, "#FAF6EE", "#E6DAC8", "#CFBEA5"),
+            ))
+            prims.append(Prim(
+                d=f"{move(ex - 4 * sc, 68)} {cubic(ex - 3 * sc + tilt * 0.3, 50, ex + tilt, tip_y + 10, ex + tilt, tip_y + 10)} {cubic(ex + 4 * sc + tilt * 0.2, 50, ex + 4 * sc, 68, ex - 4 * sc, 68)} Z",
+                fill="#D9A89C", opacity=0.72,
+            ))
+    elif sid == "stegosaurus":
+        if angle in ("front", "back"):
+            for ox, oy, ang in ((-16, 62, -16), (0, 52, 0), (16, 62, 16)):
+                prims.append(_stego_plate(cx + ox, oy, 13.0, ang, s.accent_primary))
+        else:
+            # Dorsal plates stepping cleanly up the nape & crown behind the head!
+            sh = -4.0 if angle == "three_quarter_right" else -8.0
+            for ox, oy, sz, ang in ((-14 + sh, 64, 9.5, -24), (-26 + sh, 82, 11.0, -34), (-32 + sh, 106, 11.5, -42), (-32 + sh, 134, 12.0, -44)):
+                prims.append(_stego_plate(cx + ox, oy, sz, ang, s.accent_primary))
+    elif sid == "pangolin" and angle in ("three_quarter_right", "profile_right"):
+        # Overlapping armored nape & back-of-head scales in 3/4 & Profile!
+        sh = -2.0 if angle == "three_quarter_right" else -6.0
+        for ox, oy in ((-26 + sh, 74), (-34 + sh, 90), (-36 + sh, 108), (-34 + sh, 126), (-30 + sh, 144)):
+            prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 10.5, 6.2, -32), fill=shift_hex(s.fur_primary, -0.18)))
+            prims.append(Prim(d=tilted_ellipse_d(cx + ox + 2.5, oy + 1.5, 8.2, 4.4, -32), fill=shift_hex(s.fur_primary, 0.10), opacity=0.78))
     elif sid == "t_rex" and angle in ("three_quarter_right", "profile_right"):
         for ox, oy in ((-24, 74), (-32, 92), (-36, 110)):
             prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 6.0, 4.0, -35), fill=s.accent_primary))
     elif sid == "narwhal":
         if angle == "front":
             prims.extend(_narwhal_tusk(128.0, 74.0, 128.0, 22.0))
-        elif angle in ("three_quarter_right", "profile_right"):
-            prims.extend(_narwhal_tusk(148.0, 82.0, 188.0, 32.0))
+        elif angle == "three_quarter_right":
+            prims.extend(_narwhal_tusk(150.0, 82.0, 189.0, 32.0))
+        elif angle == "profile_right":
+            prims.extend(_narwhal_tusk(155.0, 86.0, 196.0, 36.0))
         else:
             prims.extend(_narwhal_tusk(128.0, 74.0, 128.0, 26.0))
     return prims
@@ -157,67 +189,101 @@ def _species_signature_head_front(s: SpeciesSpec, angle: str) -> list[Prim]:
     cx = 128.0
     prims: list[Prim] = []
     if sid == "triceratops":
-        # 3 cream horns!
+        # 3 cream horns anchored flush on brow and projecting snout bridge!
         if angle == "front":
             for side in (-1, 1):
                 prims.append(Prim(d=f"{move(cx + side * 24, 88)} {line(cx + side * 34, 62)} {line(cx + side * 14, 84)} Z", fill="#F4EAD5"))
             prims.append(Prim(d=f"{move(cx - 6, 124)} {line(cx, 108)} {line(cx + 6, 124)} Z", fill="#F4EAD5"))
-        elif angle in ("three_quarter_right", "profile_right"):
-            prims.append(Prim(d=f"{move(cx + 12, 86)} {line(cx + 38, 60)} {line(cx + 22, 90)} Z", fill="#F4EAD5"))
-            prims.append(Prim(d=f"{move(cx + 38, 122)} {line(cx + 52, 106)} {line(cx + 46, 128)} Z", fill="#F4EAD5"))
+        elif angle == "three_quarter_right":
+            prims.append(Prim(d=f"{move(cx + 12, 86)} {line(cx + 36, 62)} {line(cx + 22, 90)} Z", fill="#F4EAD5"))
+            prims.append(Prim(d=f"{move(cx + 30, 118)} {line(cx + 42, 102)} {line(cx + 40, 124)} Z", fill="#F4EAD5"))
+        elif angle == "profile_right":
+            prims.append(Prim(d=f"{move(cx + 14, 86)} {line(cx + 40, 60)} {line(cx + 24, 90)} Z", fill="#F4EAD5"))
+            prims.append(Prim(d=f"{move(cx + 39, 119)} {line(cx + 51, 102)} {line(cx + 48, 125)} Z", fill="#F4EAD5"))
     elif sid == "highland_cow":
         # Shaggy copper-auburn fringe bangs across the forehead!
-        fx = cx + (6.0 if angle == "three_quarter_right" else 0.0)
+        fx = cx + (10.0 if angle == "three_quarter_right" else 12.0 if angle == "profile_right" else 0.0)
+        bw = 38.0 if angle == "front" else 34.0
         if angle != "back":
             prims.append(Prim(
-                d=f"{move(fx - 38, 88)} {quad(fx - 26, 114, fx - 14, 98)} {quad(fx - 4, 118, fx + 6, 98)} {quad(fx + 16, 116, fx + 26, 98)} {quad(fx + 36, 112, fx + 38, 86)} {cubic(fx + 22, 62, fx - 22, 62, fx - 38, 88)} Z",
-                grad=lin_grad(fx - 36, 66, fx + 36, 116, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.16)),
+                d=f"{move(fx - bw, 88)} {quad(fx - bw * 0.68, 112, fx - bw * 0.36, 97)} {quad(fx - 4, 116, fx + 6, 97)} {quad(fx + bw * 0.42, 114, fx + bw * 0.68, 97)} {quad(fx + bw * 0.94, 110, fx + bw, 86)} {cubic(fx + bw * 0.56, 62, fx - bw * 0.56, 62, fx - bw, 88)} Z",
+                grad=lin_grad(fx - bw, 66, fx + bw, 116, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.16)),
             ))
     elif sid == "alpaca":
-        # Fluffy cloud-cream fleece crown & puffy side cheeks!
-        fx = cx + (4.0 if angle == "three_quarter_right" else 0.0)
+        # Fluffy cloud-cream fleece crown shifted forward cleanly for 3/4 & Profile!
+        fx = cx + (8.0 if angle == "three_quarter_right" else 12.0 if angle == "profile_right" else 0.0)
         for ox, oy, rx, ry in ((-18, 70, 16, 13), (0, 64, 19, 15), (18, 70, 16, 13)):
             prims.append(Prim(d=ellipse_d(fx + ox, oy, rx, ry), fill="#FAF6EE"))
     elif sid == "octopus":
         # Soft sunlit coral mantle spots!
-        fx = cx + (8.0 if angle == "three_quarter_right" else 0.0)
+        fx = cx + (8.0 if angle == "three_quarter_right" else 10.0 if angle == "profile_right" else 0.0)
         for ox, oy, r in ((-18, 82, 5.2), (16, 78, 6.2), (24, 94, 4.0), (-26, 98, 3.8)):
             prims.append(Prim(d=ellipse_d(fx + ox, oy, r, r * 0.85), fill="#E9B8AC", opacity=0.68))
     elif sid == "brachiosaurus":
         # Warm terracotta dappled spots + cream brow highlight!
+        fx = cx + (6.0 if angle == "three_quarter_right" else 8.0 if angle == "profile_right" else 0.0)
         for ox, oy, rx, ry in ((-18, 86, 5.2, 4.0), (14, 78, 6.0, 4.6), (22, 96, 4.4, 3.4), (-22, 102, 3.8, 3.0)):
-            prims.append(Prim(d=ellipse_d(cx + ox, oy, rx, ry), fill="#C97852", opacity=0.68))
+            prims.append(Prim(d=ellipse_d(fx + ox, oy, rx, ry), fill="#C97852", opacity=0.68))
     elif sid == "raccoon" and angle != "back":
-        fx = cx + (4.0 if angle == "three_quarter_right" else 0.0)
-        for ex, rw in ((fx - 20.0, 14.5), (fx + 20.0, 14.5 if angle == "front" else 11.5)):
-            prims.append(Prim(d=tilted_ellipse_d(ex, s.eye_y, rw, 11.5, -8 if ex < fx else 8), fill="#3B3540", opacity=0.92))
+        # Bandit mask tightly synced to actual rendered eye positions!
+        if angle == "front":
+            for ex in (cx - s.eye_dx, cx + s.eye_dx):
+                prims.append(Prim(d=tilted_ellipse_d(ex, s.eye_y, 14.5, 11.5, -8 if ex < cx else 8), fill="#3B3540", opacity=0.92))
+        elif angle == "three_quarter_right":
+            prims.append(Prim(d=tilted_ellipse_d(cx - 2.0, s.eye_y, 14.5, 11.5, -6), fill="#3B3540", opacity=0.92))
+            prims.append(Prim(d=tilted_ellipse_d(cx + 25.0, s.eye_y, 11.2, 10.6, 8), fill="#3B3540", opacity=0.92))
+        else:
+            prims.append(Prim(d=tilted_ellipse_d(cx + 22.0, s.eye_y, 13.8, 10.6, -4), fill="#3B3540", opacity=0.92))
     elif sid == "atlantic_puffin" and angle != "back":
-        fx = cx + (10.0 if angle == "three_quarter_right" else 0.0)
-        prims.append(Prim(d=ellipse_d(fx, s.eye_y + 6, 30, 26), fill="#F7F2E8"))
+        if angle == "front":
+            prims.append(Prim(d=ellipse_d(cx, s.eye_y + 6, 30, 26), fill="#F7F2E8"))
+        elif angle == "three_quarter_right":
+            prims.append(Prim(d=ellipse_d(cx + 15.0, s.eye_y + 5, 29, 25), fill="#F7F2E8"))
+        else:
+            # Flush cream cheek mask extending right into the beak base — zero dark vertical gap!
+            prims.append(Prim(d=f"{move(cx - 4, s.eye_y - 18)} {cubic(cx + 22, s.eye_y - 20, cx + 44, s.eye_y - 6, cx + 44, s.eye_y + 12)} {cubic(cx + 42, s.eye_y + 28, cx + 14, s.eye_y + 32, cx - 2, s.eye_y + 24)} {cubic(cx - 12, s.eye_y + 12, cx - 14, s.eye_y - 8, cx - 4, s.eye_y - 18)} Z", fill="#F7F2E8"))
     elif sid == "blue_whale" and angle != "back":
-        fx = cx + (8.0 if angle == "three_quarter_right" else 0.0)
-        prims.append(Prim(d=ellipse_d(fx, 146, 30, 12), fill="#ECE8E0", opacity=0.92))
-        for ox in (-12, -4, 4, 12):
-            prims.append(Prim(d=f"{move(fx + ox, 138)} {line(fx + ox, 155)}", stroke="#8CA0B2", sw=1.3, opacity=0.55))
+        if angle == "front":
+            prims.append(Prim(d=ellipse_d(cx, 146, 30, 12), fill="#ECE8E0", opacity=0.92))
+            for ox in (-12, -4, 4, 12):
+                prims.append(Prim(d=f"{move(cx + ox, 138)} {line(cx + ox, 155)}", stroke="#8CA0B2", sw=1.3, opacity=0.55))
+        else:
+            # Smooth ventral jaw & throat pleats tucked flush inside the projecting whale chin!
+            j_end = cx + (51.0 if angle == "profile_right" else 41.0)
+            prims.append(Prim(
+                d=f"{move(cx - 24, 136)} {quad(cx + 14, 135, j_end, 137)} {cubic(j_end - 5, 151, cx + 14, 158, cx - 18, 155)} {cubic(cx - 31, 152, cx - 31, 140, cx - 24, 136)} Z",
+                fill="#ECE8E0", opacity=0.94,
+            ))
+            for py in (141.5, 146.5, 151.0):
+                prims.append(Prim(d=f"{move(cx - 18, py)} {quad(cx + 12, py + 2.0, j_end - 11, py - 0.5)}", stroke="#8CA0B2", sw=1.3, opacity=0.58))
     elif sid == "kingfisher" and angle != "back":
-        fx = cx + (8.0 if angle == "three_quarter_right" else 0.0)
-        # Signature cream throat bib + burnt-ochre cheek flashes + feathered crest!
-        prims.append(Prim(d=f"{move(fx - 18, 68)} {quad(fx - 10, 46, fx, 58)} {quad(fx + 10, 42, fx + 18, 60)} {quad(fx + 24, 52, fx + 22, 70)} Z", fill="#2D6A78"))
-        prims.append(Prim(d=ellipse_d(fx, 144, 24, 14), fill="#F6EFE2"))
-        prims.append(Prim(d=ellipse_d(fx - 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
-        prims.append(Prim(d=ellipse_d(fx + 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
+        if angle == "front":
+            prims.append(Prim(d=f"{move(cx - 18, 68)} {quad(cx - 10, 46, cx, 58)} {quad(cx + 10, 42, cx + 18, 60)} {quad(cx + 24, 52, cx + 22, 70)} Z", fill="#2D6A78"))
+            prims.append(Prim(d=ellipse_d(cx, 144, 24, 14), fill="#F6EFE2"))
+            prims.append(Prim(d=ellipse_d(cx - 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
+            prims.append(Prim(d=ellipse_d(cx + 26, 122, 10, 8), fill="#D67C46", opacity=0.90))
+        elif angle == "three_quarter_right":
+            prims.append(Prim(d=f"{move(cx - 16, 68)} {quad(cx - 12, 46, cx + 2, 56)} {quad(cx + 12, 44, cx + 22, 62)} {quad(cx + 26, 56, cx + 22, 70)} Z", fill="#2D6A78"))
+            prims.append(Prim(d=ellipse_d(cx + 14, 144, 24, 14), fill="#F6EFE2"))
+            prims.append(Prim(d=ellipse_d(cx - 18, 122, 10.5, 8.2), fill="#D67C46", opacity=0.90))
+        else:
+            # Sleek back-swept crest, single warm ochre ear-patch behind eye, flush throat bib!
+            prims.append(Prim(d=f"{move(cx - 32, 68)} {quad(cx - 22, 48, cx - 8, 56)} {quad(cx + 2, 44, cx + 12, 62)} {line(cx - 28, 72)} Z", fill="#2D6A78"))
+            prims.append(Prim(d=ellipse_d(cx + 24, 144, 22, 13), fill="#F6EFE2"))
+            prims.append(Prim(d=ellipse_d(cx - 4, 121, 10.8, 7.6), fill="#D67C46", opacity=0.92))
     elif sid == "flamingo" and angle != "back":
-        fx = cx + (8.0 if angle == "three_quarter_right" else 0.0)
-        prims.append(Prim(d=ellipse_d(fx, 126, 24, 16), fill="#F7DCE0", opacity=0.72))
+        fx = cx + (14.0 if angle == "three_quarter_right" else 20.0 if angle == "profile_right" else 0.0)
+        prims.append(Prim(d=ellipse_d(fx, 126, 22, 15), fill="#F7DCE0", opacity=0.72))
     elif sid == "pangolin":
         if angle == "back":
             for row_y in range(86, 150, 14):
                 for ox in (-18, -6, 6, 18):
                     prims.append(Prim(d=ellipse_d(cx + ox, row_y, 7.2, 5.2), fill=shift_hex(s.fur_primary, -0.14 if (row_y // 14) % 2 else 0.08)))
         else:
-            # Crown scalloped scale cap peeking over forehead so Pangolin reads immediately in FRONT/3Q!
+            # Crown scalloped scale cap shifted cleanly to match head angle!
+            fx = cx + (4.0 if angle == "three_quarter_right" else 6.0 if angle == "profile_right" else 0.0)
             for ox, oy in ((-22, 82), (-8, 76), (8, 76), (22, 82), (-14, 88), (0, 86), (14, 88)):
-                prims.append(Prim(d=ellipse_d(cx + ox, oy, 8.2, 5.6), fill=shift_hex(s.fur_primary, -0.16), opacity=0.82))
+                prims.append(Prim(d=ellipse_d(fx + ox, oy, 8.2, 5.6), fill=shift_hex(s.fur_primary, -0.16), opacity=0.82))
     return prims
 
 
@@ -272,9 +338,15 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             tp.append(Prim(d=tilted_ellipse_d(cx + ox, hy + oy, 11.5, 4.4, -24), fill="#3B3540"))
         return tp
     if sid == "pangolin":
-        return [
+        tp = [
             Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 64, hy + 2, cx - 78, hy + 28, cx - 64, hy + 42)} {cubic(cx - 46, hy + 28, cx - 34, hy + 18, cx - 16, hy + 10)} Z", fill=s.fur_primary),
         ]
+        if angle in ("three_quarter_right", "profile_right"):
+            # Layered overlapping scalloped armored scales down back & tail!
+            for ox, oy in ((-34, hy + 4), (-44, hy + 12), (-52, hy + 22), (-58, hy + 32)):
+                tp.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.8, 5.0, -30), fill=shift_hex(s.fur_primary, -0.18)))
+                tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.5, oy + 1.2, 6.8, 3.6, -30), fill=shift_hex(s.fur_primary, 0.12), opacity=0.72))
+        return tp
     if sid == "axolotl":
         return [Prim(d=f"{move(cx - 20, hy - 4)} {cubic(cx - 64, hy + 4, cx - 74, hy + 24, cx - 50, hy + 28)} {cubic(cx - 36, hy + 20, cx - 28, hy + 10, cx - 16, hy + 6)} Z", fill=s.inner_ear)]
     if sid == "flamingo":
@@ -412,17 +484,70 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     # Signature species head-back features (frills, gills, horns, crests, tusks, dorsal plates!)
     add("ears_back", "head", _species_signature_head_back(s, angle), z=58)
 
-    # Cranium
+    # Asymmetric 3D Cranium with true projecting jaw/snout for THREE_QUARTER_RIGHT & PROFILE_RIGHT!
     ht, hc, rx = s.head_top_y, s.head_y_cheek, s.head_rx_cheek
-    head_d = (
-        f"{move(cx, ht)} "
-        f"{cubic(cx + rx * 0.72, ht, cx + rx, s.head_y_upper, cx + rx * 0.96, hc)} "
-        f"{cubic(cx + rx * 0.98, s.head_y_jaw, cx + rx * 0.6, s.chin_y, cx, s.chin_y)} "
-        f"{cubic(cx - rx * 0.6, s.chin_y, cx - rx * 0.98, s.head_y_jaw, cx - rx * 0.96, hc)} "
-        f"{cubic(cx - rx, s.head_y_upper, cx - rx * 0.72, ht, cx, ht)} Z"
-    )
+    is_3q = angle == "three_quarter_right"
+    is_prof = angle == "profile_right"
+    if is_3q or is_prof:
+        # Species-specific snout forward projection!
+        proj_map = {
+            "t_rex": 28.0 if is_prof else 18.0,
+            "triceratops": 24.0 if is_prof else 15.0,
+            "stegosaurus": 20.0 if is_prof else 12.0,
+            "brachiosaurus": 22.0 if is_prof else 14.0,
+            "ankylosaurus": 18.0 if is_prof else 11.0,
+            "parasaurolophus": 26.0 if is_prof else 16.0,
+            "blue_whale": 24.0 if is_prof else 14.0,
+            "narwhal": 20.0 if is_prof else 12.0,
+            "sea_turtle": 18.0 if is_prof else 11.0,
+            "highland_cow": 22.0 if is_prof else 13.0,
+            "raccoon": 20.0 if is_prof else 12.0,
+            "alpaca": 20.0 if is_prof else 12.0,
+            "pangolin": 24.0 if is_prof else 14.0,
+        }
+        proj = proj_map.get(sid, 10.0 if is_prof else 6.0)
+        back_pull = 0.86 if is_prof else 0.94
+        if sid == "octopus":
+            # Gently tilted bulbous octopus mantle dome!
+            head_d = (
+                f"{move(cx - 8, ht)} "
+                f"{cubic(cx + rx * 0.78, ht - 4, cx + rx * 1.04, s.head_y_upper + 4, cx + rx * 0.94, hc + 4)} "
+                f"{cubic(cx + rx * 0.86, s.head_y_jaw + 2, cx + 18, s.chin_y, cx, s.chin_y)} "
+                f"{cubic(cx - 28, s.chin_y, cx - rx * 1.06, s.head_y_jaw, cx - rx * 1.02, hc - 4)} "
+                f"{cubic(cx - rx * 0.98, s.head_y_upper - 2, cx - rx * 0.62, ht + 2, cx - 8, ht)} Z"
+            )
+        elif sid in ("t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"):
+            # True projecting dinosaur cranium + arched brow + extended upper/lower jaw!
+            jaw_ext = cx + rx * 0.88 + proj
+            brow_dip = 12.0 if sid == "brachiosaurus" else 6.0
+            head_d = (
+                f"{move(cx - 4, ht)} "
+                f"{cubic(cx + rx * 0.54, ht, cx + rx * 0.78, s.head_y_upper - brow_dip * 0.2, cx + rx * 0.76, hc - 18)} "
+                f"{cubic(jaw_ext + 4, hc - 10, jaw_ext + 4, s.head_y_jaw - 6, jaw_ext - 4, s.head_y_jaw + 2)} "
+                f"{cubic(cx + rx * 0.68, s.chin_y + 2, cx + 8, s.chin_y + 2, cx - 18, s.chin_y)} "
+                f"{cubic(cx - rx * back_pull, s.head_y_jaw, cx - rx * back_pull - 4, hc, cx - rx * back_pull, s.head_y_upper)} "
+                f"{cubic(cx - rx * 0.68, ht + 2, cx - rx * 0.36, ht, cx - 4, ht)} Z"
+            )
+        else:
+            # Asymmetric 3/4 & profile forward-projecting head contour!
+            front_x = cx + rx * 0.82 + proj
+            head_d = (
+                f"{move(cx - 2, ht)} "
+                f"{cubic(cx + rx * 0.62, ht, cx + rx * 0.86, s.head_y_upper - 2, cx + rx * 0.82, hc - 12)} "
+                f"{cubic(front_x, hc - 4, front_x, s.head_y_jaw - 2, cx + rx * 0.72 + proj * 0.4, s.chin_y)} "
+                f"{cubic(cx - 18, s.chin_y + 1, cx - rx * back_pull, s.head_y_jaw, cx - rx * back_pull, hc)} "
+                f"{cubic(cx - rx * back_pull, s.head_y_upper, cx - rx * 0.68, ht, cx - 2, ht)} Z"
+            )
+    else:
+        head_d = (
+            f"{move(cx, ht)} "
+            f"{cubic(cx + rx * 0.72, ht, cx + rx, s.head_y_upper, cx + rx * 0.96, hc)} "
+            f"{cubic(cx + rx * 0.98, s.head_y_jaw, cx + rx * 0.6, s.chin_y, cx, s.chin_y)} "
+            f"{cubic(cx - rx * 0.6, s.chin_y, cx - rx * 0.98, s.head_y_jaw, cx - rx * 0.96, hc)} "
+            f"{cubic(cx - rx, s.head_y_upper, cx - rx * 0.72, ht, cx, ht)} Z"
+        )
     add("head", "head", [
-        Prim(d=head_d, grad=lin_grad(cx - rx * 0.7, ht, cx + rx * 0.8, s.chin_y, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.14))),
+        Prim(d=head_d, grad=lin_grad(cx - rx * 0.7, ht, cx + rx * 0.8 + (16.0 if is_prof else 8.0 if is_3q else 0.0), s.chin_y, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.14))),
     ], z=60)
 
     # Signature head-front features (horns, bangs, fleece, spots, puffin mask, whale pleats, pangolin scales!)
@@ -432,55 +557,105 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     if angle != "back":
         ey = s.eye_y
         e_prims: list[Prim] = []
-        eye_xs = [cx - s.eye_dx, cx + s.eye_dx] if angle == "front" else ([cx - 2.0, cx + 24.0] if angle == "three_quarter_right" else [cx + 18.0])
+        eye_xs = [cx - s.eye_dx, cx + s.eye_dx] if angle == "front" else ([cx - 2.0, cx + 25.0] if angle == "three_quarter_right" else [cx + 22.0])
         for idx, ex in enumerate(eye_xs):
-            sc = 0.86 if (angle == "three_quarter_right" and idx == 1) else 1.0
+            sc = 0.84 if (angle == "three_quarter_right" and idx == 1) else 1.0
             er = 6.8 * s.eye_scale * sc
             e_prims.append(Prim(d=ellipse_d(ex, ey, er, er * 1.02), fill="#33202E"))
             e_prims.append(Prim(d=ellipse_d(ex - 1.6 * sc, ey - 1.8 * sc, 1.6 * sc, 1.4 * sc), fill=CREAM_HI, opacity=0.84))
             e_prims.append(Prim(d=f"{move(ex - er - 1, ey - 1.2)} {quad(ex, ey - er - 1.2, ex + er + 1, ey - 1.2)}", stroke=INK_LIGHT, sw=2.0))
-        # Subtle warm watercolor cheek blushes matching v3.2 universe!
         if angle == "front":
             for side in (-1, 1):
                 bx = cx + side * (s.eye_dx + 9.0)
                 by = ey + 15.0
                 e_prims.append(Prim(d=ellipse_d(bx, by, 9.6, 5.8), grad=rad_grad(bx, by, 10.5, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))))
         elif angle == "three_quarter_right":
-            e_prims.append(Prim(d=ellipse_d(cx - 10.0, ey + 15.0, 9.2, 5.6), grad=rad_grad(cx - 10.0, ey + 15.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))))
+            e_prims.append(Prim(d=ellipse_d(cx - 8.0, ey + 15.0, 9.2, 5.6), grad=rad_grad(cx - 8.0, ey + 15.0, 10.0, (0.0, "#EA8A7B", 0.44), (1.0, "#F5B8AA", 0.0))))
+        else:
+            e_prims.append(Prim(d=ellipse_d(cx + 18.0, ey + 15.0, 8.6, 5.2), grad=rad_grad(cx + 18.0, ey + 15.0, 9.5, (0.0, "#EA8A7B", 0.40), (1.0, "#F5B8AA", 0.0))))
         add("eyes", "eyes", e_prims, z=90)
 
-        # Iconic beaks & snouts!
+        # True 3D side-projecting beaks, snouts & jaws!
         n_prims: list[Prim] = []
         ny_m = s.nose_y
-        nx_m = cx + tx * 1.25
-        if sid == "atlantic_puffin":
-            n_prims.append(Prim(d=f"{move(nx_m - 11, ny_m - 6)} {cubic(nx_m + 4, ny_m - 10, nx_m + 22, ny_m - 2, nx_m + 18, ny_m + 8)} {line(nx_m - 11, ny_m + 8)} Z", fill="#C9674E"))
-            n_prims.append(Prim(d=f"{move(nx_m - 2, ny_m - 6)} {line(nx_m - 2, ny_m + 8)}", stroke="#DFAE62", sw=3.2))
-            n_prims.append(Prim(d=f"{move(nx_m + 6, ny_m - 4)} {line(nx_m + 6, ny_m + 8)}", stroke="#F2E7D5", sw=2.0))
-        elif sid == "flamingo":
-            n_prims.append(Prim(d=f"{move(nx_m - 6, ny_m - 5)} {cubic(nx_m + 16, ny_m - 4, nx_m + 18, ny_m + 8, nx_m + 10, ny_m + 18)} {quad(nx_m + 2, ny_m + 10, nx_m - 6, ny_m + 4)} Z", fill="#EBB4B8"))
-            n_prims.append(Prim(d=f"{move(nx_m + 6, ny_m + 8)} {line(nx_m + 14, ny_m + 8)} {line(nx_m + 10, ny_m + 18)} Z", fill="#3E2735"))
-        elif sid == "kingfisher":
-            n_prims.append(Prim(d=f"{move(nx_m - 8, ny_m - 5)} {line(nx_m + 30, ny_m + 1)} {line(nx_m - 8, ny_m + 6)} Z", fill="#2E3648"))
-            n_prims.append(Prim(d=f"{move(nx_m - 5, ny_m - 2.5)} {line(nx_m + 24, ny_m + 0.5)}", stroke="#7A8CA6", sw=1.4, opacity=0.72))
-        elif sid == "pangolin":
-            n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 1, 6.2, 4.4), fill="#3E2735"))
-            n_prims.append(Prim(d=f"{move(nx_m - 7, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 4.8, nx_m + 7, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
-        elif sid == "highland_cow":
-            n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 4, 19.0, 12.0), fill="#C9988A"))
-            n_prims.append(Prim(d=ellipse_d(nx_m - 6.5, ny_m + 1, 2.8, 2.0), fill=INK_LIGHT))
-            n_prims.append(Prim(d=ellipse_d(nx_m + 6.5, ny_m + 1, 2.8, 2.0), fill=INK_LIGHT))
-        elif sid in ("t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"):
-            n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 3, 15.0 if sid == "t_rex" else 12.0, 9.0), fill=s.fur_secondary, opacity=0.85))
-            n_prims.append(Prim(d=ellipse_d(nx_m - 4.5, ny_m - 1, 2.2, 1.8), fill=s.nose_color))
-            n_prims.append(Prim(d=ellipse_d(nx_m + 4.5, ny_m - 1, 2.2, 1.8), fill=s.nose_color))
-            n_prims.append(Prim(d=f"{move(nx_m - 9, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 5.5, nx_m + 9, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=2.0))
-        elif sid == "raccoon":
-            n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 4, 14.0, 9.5), fill=s.fur_secondary))
-            n_prims.append(Prim(d=ellipse_d(nx_m, ny_m, 5.5, 4.0), fill=s.nose_color))
-            n_prims.append(Prim(d=f"{move(nx_m - 7, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 4, nx_m + 7, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
+        if is_3q or is_prof:
+            nx_edge = cx + (38.0 if is_prof else 26.0)
+            if sid == "atlantic_puffin":
+                bk_tip = nx_edge + (28.0 if is_prof else 22.0)
+                n_prims.append(Prim(d=f"{move(nx_edge - 12, ny_m - 10)} {cubic(nx_edge + 10, ny_m - 12, bk_tip + 2, ny_m - 2, bk_tip, ny_m + 10)} {line(nx_edge - 12, ny_m + 10)} Z", fill="#C9674E"))
+                n_prims.append(Prim(d=f"{move(nx_edge + 1, ny_m - 9)} {line(nx_edge + 1, ny_m + 10)}", stroke="#DFAE62", sw=3.4))
+                n_prims.append(Prim(d=f"{move(nx_edge + 9, ny_m - 6)} {line(nx_edge + 9, ny_m + 10)}", stroke="#F2E7D5", sw=2.2))
+            elif sid == "flamingo":
+                bk_tip = nx_edge + (26.0 if is_prof else 20.0)
+                n_prims.append(Prim(d=f"{move(nx_edge - 12, ny_m - 7)} {cubic(bk_tip - 2, ny_m - 6, bk_tip + 4, ny_m + 8, bk_tip - 2, ny_m + 24)} {cubic(nx_edge + 8, ny_m + 18, nx_edge + 2, ny_m + 6, nx_edge - 12, ny_m + 6)} Z", fill="#EBB4B8"))
+                n_prims.append(Prim(d=f"{move(nx_edge + 8, ny_m + 10)} {line(bk_tip + 2, ny_m + 10)} {line(bk_tip - 2, ny_m + 24)} Z", fill="#3E2735"))
+            elif sid == "kingfisher":
+                bk_tip = nx_edge + (44.0 if is_prof else 34.0)
+                n_prims.append(Prim(d=f"{move(nx_edge - 12, ny_m - 6)} {line(bk_tip, ny_m + 1)} {line(nx_edge - 12, ny_m + 7)} Z", fill="#2E3648"))
+                n_prims.append(Prim(d=f"{move(nx_edge - 6, ny_m - 3)} {line(bk_tip - 6, ny_m + 0.5)}", stroke="#899CB5", sw=1.5, opacity=0.78))
+            elif sid in ("t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"):
+                mu_x = cx + rx * 0.72 + (22.0 if is_prof else 14.0)
+                # Softly rounded cream lower jaw band & nostrils near projecting snout tip!
+                n_prims.append(Prim(d=f"{move(cx + 8, ny_m + 11)} {cubic(cx + 22, ny_m + 10, mu_x + 4, ny_m + 10, mu_x - 2, s.chin_y)} {cubic(mu_x - 14, s.chin_y + 2, cx + 10, s.chin_y + 2, cx + 6, s.chin_y - 2)} {quad(cx + 2, ny_m + 14, cx + 8, ny_m + 11)} Z", fill=s.fur_secondary, opacity=0.88))
+                n_prims.append(Prim(d=ellipse_d(mu_x - 6, ny_m - 4, 3.0, 2.2), fill=s.nose_color))
+                n_prims.append(Prim(d=f"{move(cx + 18, s.mouth_y + 1)} {quad(mu_x - 4, s.mouth_y + 6, mu_x + 2, s.mouth_y - 2)}", stroke=INK_LIGHT, sw=2.1))
+            elif sid == "highland_cow":
+                mu_x = cx + rx * 0.66 + (16.0 if is_prof else 10.0)
+                n_prims.append(Prim(d=ellipse_d(mu_x, ny_m + 5, 16.0, 12.0), fill="#C9988A"))
+                n_prims.append(Prim(d=ellipse_d(mu_x + 6, ny_m + 1, 3.0, 2.2), fill=INK_LIGHT))
+                n_prims.append(Prim(d=f"{move(mu_x - 8, s.mouth_y + 2)} {quad(mu_x, s.mouth_y + 6, mu_x + 8, s.mouth_y + 1)}", stroke=INK_LIGHT, sw=1.9))
+            elif sid == "raccoon":
+                mu_x = cx + rx * 0.64 + (16.0 if is_prof else 10.0)
+                n_prims.append(Prim(d=ellipse_d(mu_x - 2, ny_m + 4, 14.0, 9.0), fill=s.fur_secondary))
+                n_prims.append(Prim(d=ellipse_d(mu_x + 8, ny_m, 5.2, 3.8), fill=s.nose_color))
+                n_prims.append(Prim(d=f"{move(mu_x - 8, s.mouth_y)} {quad(mu_x, s.mouth_y + 4, mu_x + 6, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
+            elif sid == "alpaca":
+                mu_x = cx + rx * 0.66 + (14.0 if is_prof else 9.0)
+                n_prims.append(Prim(d=ellipse_d(mu_x, ny_m + 4, 13.0, 10.5), fill=s.fur_secondary))
+                n_prims.append(Prim(d=ellipse_d(mu_x + 7, ny_m + 1, 4.2, 3.0), fill=s.nose_color))
+            elif sid == "pangolin":
+                mu_x = cx + rx * 0.68 + (18.0 if is_prof else 11.0)
+                n_prims.append(Prim(d=ellipse_d(mu_x + 4, ny_m + 1, 5.5, 4.0), fill="#3E2735"))
+                n_prims.append(Prim(d=f"{move(mu_x - 10, s.mouth_y)} {quad(mu_x - 2, s.mouth_y + 5, mu_x + 5, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
+            elif sid == "sea_turtle":
+                mu_x = cx + rx * 0.66 + (14.0 if is_prof else 8.0)
+                n_prims.append(Prim(d=f"{move(cx + 14, s.mouth_y - 1)} {quad(mu_x - 2, s.mouth_y + 5, mu_x + 5, s.mouth_y - 2)}", stroke=INK_LIGHT, sw=2.0))
+                n_prims.append(Prim(d=ellipse_d(mu_x - 1, ny_m - 2, 2.4, 1.8), fill="#3F5642", opacity=0.65))
+            elif sid == "blue_whale":
+                mu_x = cx + rx * 0.68 + (16.0 if is_prof else 10.0)
+                n_prims.append(Prim(d=f"{move(cx + 6, s.mouth_y - 3)} {quad(mu_x - 4, s.mouth_y + 5, mu_x + 8, s.mouth_y - 3)}", stroke=INK_LIGHT, sw=2.1))
+            else:
+                n_prims.append(Prim(d=f"{move(cx + 12, s.mouth_y - 1)} {quad(cx + 26, s.mouth_y + 6, cx + 38, s.mouth_y - 2)}", stroke=INK_LIGHT, sw=2.0))
         else:
-            n_prims.append(Prim(d=f"{move(nx_m - 8, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 5.5, nx_m + 8, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=2.0))
+            nx_m = cx
+            if sid == "atlantic_puffin":
+                n_prims.append(Prim(d=f"{move(nx_m - 11, ny_m - 6)} {cubic(nx_m + 4, ny_m - 10, nx_m + 22, ny_m - 2, nx_m + 18, ny_m + 8)} {line(nx_m - 11, ny_m + 8)} Z", fill="#C9674E"))
+                n_prims.append(Prim(d=f"{move(nx_m - 2, ny_m - 6)} {line(nx_m - 2, ny_m + 8)}", stroke="#DFAE62", sw=3.2))
+                n_prims.append(Prim(d=f"{move(nx_m + 6, ny_m - 4)} {line(nx_m + 6, ny_m + 8)}", stroke="#F2E7D5", sw=2.0))
+            elif sid == "flamingo":
+                n_prims.append(Prim(d=f"{move(nx_m - 6, ny_m - 5)} {cubic(nx_m + 16, ny_m - 4, nx_m + 18, ny_m + 8, nx_m + 10, ny_m + 18)} {quad(nx_m + 2, ny_m + 10, nx_m - 6, ny_m + 4)} Z", fill="#EBB4B8"))
+                n_prims.append(Prim(d=f"{move(nx_m + 6, ny_m + 8)} {line(nx_m + 14, ny_m + 8)} {line(nx_m + 10, ny_m + 18)} Z", fill="#3E2735"))
+            elif sid == "kingfisher":
+                n_prims.append(Prim(d=f"{move(nx_m - 8, ny_m - 5)} {line(nx_m + 30, ny_m + 1)} {line(nx_m - 8, ny_m + 6)} Z", fill="#2E3648"))
+                n_prims.append(Prim(d=f"{move(nx_m - 5, ny_m - 2.5)} {line(nx_m + 24, ny_m + 0.5)}", stroke="#7A8CA6", sw=1.4, opacity=0.72))
+            elif sid == "pangolin":
+                n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 1, 6.2, 4.4), fill="#3E2735"))
+                n_prims.append(Prim(d=f"{move(nx_m - 7, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 4.8, nx_m + 7, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
+            elif sid == "highland_cow":
+                n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 4, 19.0, 12.0), fill="#C9988A"))
+                n_prims.append(Prim(d=ellipse_d(nx_m - 6.5, ny_m + 1, 2.8, 2.0), fill=INK_LIGHT))
+                n_prims.append(Prim(d=ellipse_d(nx_m + 6.5, ny_m + 1, 2.8, 2.0), fill=INK_LIGHT))
+            elif sid in ("t_rex", "triceratops", "stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus"):
+                n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 3, 15.0 if sid == "t_rex" else 12.0, 9.0), fill=s.fur_secondary, opacity=0.85))
+                n_prims.append(Prim(d=ellipse_d(nx_m - 4.5, ny_m - 1, 2.2, 1.8), fill=s.nose_color))
+                n_prims.append(Prim(d=ellipse_d(nx_m + 4.5, ny_m - 1, 2.2, 1.8), fill=s.nose_color))
+                n_prims.append(Prim(d=f"{move(nx_m - 9, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 5.5, nx_m + 9, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=2.0))
+            elif sid == "raccoon":
+                n_prims.append(Prim(d=ellipse_d(nx_m, ny_m + 4, 14.0, 9.5), fill=s.fur_secondary))
+                n_prims.append(Prim(d=ellipse_d(nx_m, ny_m, 5.5, 4.0), fill=s.nose_color))
+                n_prims.append(Prim(d=f"{move(nx_m - 7, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 4, nx_m + 7, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=1.9))
+            else:
+                n_prims.append(Prim(d=f"{move(nx_m - 8, s.mouth_y - 1)} {quad(nx_m, s.mouth_y + 5.5, nx_m + 8, s.mouth_y - 1)}", stroke=INK_LIGHT, sw=2.0))
         add("nose_muzzle", "nose_muzzle", n_prims, z=110)
 
     return parts, slots
