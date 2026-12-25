@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .builder import BuildingCanvas, GROUND_Y, lin_grad
+from .builder import BuildingCanvas, GROUND_Y, lin_grad, rad_grad
 
 
 def build_landmarks_b() -> list[dict[str, Any]]:
@@ -74,20 +74,59 @@ def _colosseum_arches() -> dict[str, Any]:
 
 def _mount_fuji_pagoda() -> dict[str, Any]:
     b = BuildingCanvas("mount_fuji_pagoda", "Fuji Pagoda", "landmark", ["rural"], "JP", "park")
-    # Iconic volcanic snow-capped cone
-    b.path("M20,172Q72,118,86,68L114,68Q128,118,180,172Z", grad=lin_grad(20, 68, 180, 172, "#5E6E96", "#3E4A72"))
-    b.path("M86,68L114,68Q119,86,126,98L112,92L100,102L88,90L74,98Q81,86,86,68Z", "#FAF8F6")
-    # Five-story vermilion pagoda foreground-left
-    px = 58
+    # Graceful concave volcanic Mount Fuji cone (sunlit lavender-blue left, deep indigo right)
+    b.path("M14,172Q74,122,94,66L118,66Q138,122,190,172Z", grad=lin_grad(14, 66, 190, 172, "#6E79A4", "#323B60"))
+    # Subtle sunlit rose-lavender west flank sheen
+    b.path("M14,172Q74,122,94,66L104,66Q92,118,64,172Z", "#8C8EB8", a=0.22)
+    # Sculpted wind-streaked snowcap fingers & crisp crater rim
+    b.path("M94,66L118,66Q124,84,134,100L121,93L114,104L106,91L98,103L90,92L79,101Q88,83,94,66Z", "#FAF7F5")
+    b.path("M108,66L118,66Q124,84,134,100L121,93L114,104L110,84Z", "#D8E0EE", a=0.65)
+    # Soft ukiyo-e feathered cloud mist wisps curling across Fuji's waist (zero clipped ellipse!)
+    b.path("M66,144Q88,136,112,140Q132,134,154,142Q138,148,112,146Q84,150,66,144Z", "#F4E6E8", a=0.26)
+    # Dressed stone Chureito pagoda base terrace plinth with masonry seams
+    b.rect(34, 158, 42, 14, "#8E847E", rx=1.0)
+    b.rect(33, 156.6, 44, 2.2, "#CEC4BA", rx=0.6)
+    for bx in (42, 54, 66):
+        b.rect(bx, 160, 0.9, 12, "#625A58", a=0.38)
+    b.rect(34, 165, 42, 0.9, "#625A58", a=0.38)
+    # Five-story vermilion Chureito pagoda with sweeping upturned slate roofs & balconies
+    px = 55.0
     for tier in range(5):
-        ty = 152 - tier * 18
-        tw = 36 - tier * 3.8
-        b.rect(px - tw * 0.34, ty, tw * 0.68, 14, "#C84E3C")
-        b.poly([(px - tw * 0.62, ty + 2), (px, ty - 8), (px + tw * 0.62, ty + 2)], "#384050")
-        b.rect(px - 2.5, ty + 4, 5, 5, "#FFEEA8", a=0.82, is_lit=True)
-    b.rect(px - 1.2, 56, 2.4, 24, "#D9B266")
-    # Cherry blossom foreground framing
-    b.foliage(146, 146, 26, 22, "#D68AA2", "#EEA8BC", "#FCE0E8", blossom="#FFF0F4")
+        ty = 144.0 - tier * 17.5
+        tw = 36.0 - tier * 3.8
+        # Vermilion core body with crisp white plaster recessed panel & glowing window
+        b.rect(px - tw * 0.34, ty, tw * 0.68, 13.0, grad=lin_grad(px - tw * 0.34, ty, px + tw * 0.34, ty, "#DE563E", "#9C3226"))
+        b.rect(px - tw * 0.24, ty + 2.6, tw * 0.48, 8.2, "#F2EAE0", a=0.72)
+        b.rect(px - 2.8, ty + 3.8, 5.6, 6.2, "#382824")
+        b.rect(px - 2.2, ty + 4.4, 4.4, 5.0, "#FFEEA8", a=0.90, is_lit=True)
+        b.rect(px - 0.35, ty + 3.8, 0.7, 6.2, "#382824", is_lit=True)
+        # Carved dark balcony balustrade
+        b.rect(px - tw * 0.42, ty + 11.4, tw * 0.84, 1.8, "#3B2824", rx=0.4)
+        # Sweeping upturned charcoal-slate tiled eaves & tiny hanging bronze furin bells
+        ew = tw * 0.72
+        b.path(
+            f"M{px - ew:.1f},{ty + 2.2:.1f}Q{px - ew * 0.46:.1f},{ty - 1.4:.1f},{px:.1f},{ty - 6.6:.1f}"
+            f"Q{px + ew * 0.46:.1f},{ty - 1.4:.1f},{px + ew:.1f},{ty + 2.2:.1f}"
+            f"Q{px:.1f},{ty + 0.6:.1f},{px - ew:.1f},{ty + 2.2:.1f}Z",
+            grad=lin_grad(px - ew, ty - 6.6, px + ew, ty + 2.2, "#4B5568", "#272D3B"),
+        )
+        b.rect(px - ew * 0.90, ty + 2.2, 1.0, 2.2, "#C69F4E")
+        b.rect(px + ew * 0.90 - 1.0, ty + 2.2, 1.0, 2.2, "#C69F4E")
+    # Ornate gilded sorin spire finial with stacked rings (kurin)
+    b.rect(px - 2.2, 61.5, 4.4, 4.0, "#C9A04A", rx=0.6)
+    b.rect(px - 0.9, 44.0, 1.8, 18.0, "#D9B45C")
+    for ry in (47.0, 50.2, 53.4, 56.6, 59.8):
+        b.rect(px - 2.4, ry, 4.8, 1.1, "#E8C872", rx=0.4)
+    # Dark-barked foreground cherry-blossom (sakura) tree framing right corner
+    b.rect(152.0, 142, 4.4, 30, "#432F2B")
+    b.beam(153.2, 148, 138.0, 132, 2.6, "#4E3630")
+    b.beam(155.0, 146, 170.0, 134, 2.4, "#3A2825")
+    b.foliage(139, 130, 17, 13, "#C4708C", "#E89CB4", "#F9D6E2", blossom="#FFF0F5", seed=32)
+    b.foliage(166, 132, 16, 12, "#BE6A86", "#E496AE", "#F6D0DE", blossom="#FFEEF4", seed=35)
+    b.foliage(152, 120, 19, 14, "#CE7A96", "#F0A8BE", "#FCE0EA", blossom="#FFF4F7", seed=38)
+    # Subtle drifting sakura petals floating on dusk breeze
+    for sx, sy in ((118, 126), (124, 142), (108, 152)):
+        b.ellipse(sx, sy, 1.5, 0.9, "#FCE0E8", a=0.85)
     return b.to_dict()
 
 
