@@ -263,15 +263,17 @@ public struct MeBotEngine: Sendable {
             contacts: contacts,
             entityAliases: entityAliases
         )
-        let slots = frameMatch?.1 ?? mergeAliasDefaults(
-            foldedPhrase: utterance.foldedText,
-            extracted: MeBotClassifier.extractSlots(
-                intent: top.0,
-                utterance: utterance,
-                contacts: contacts,
-                entityAliases: entityAliases
+        let slots =
+            frameMatch?.1
+            ?? mergeAliasDefaults(
+                foldedPhrase: utterance.foldedText,
+                extracted: MeBotClassifier.extractSlots(
+                    intent: top.0,
+                    utterance: utterance,
+                    contacts: contacts,
+                    entityAliases: entityAliases
+                )
             )
-        )
         let triggeredAlias = aliases[utterance.foldedText] != nil ? utterance.foldedText : nil
         return finalizeIntent(
             intent: top.0,
@@ -324,11 +326,13 @@ public struct MeBotEngine: Sendable {
         let pattern =
             #"^when\s+i\s+(?:say|type)\s+["']?(.+?)["']?\s*,?\s*(?:mean|do)\s+["']?(.+?)["']?$"#
         let trimmed = utterance.rawText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let groups = MeBotAdaptation.regexGroups(
-            pattern: pattern,
-            in: trimmed,
-            caseInsensitive: true
-        ) else {
+        guard
+            let groups = MeBotAdaptation.regexGroups(
+                pattern: pattern,
+                in: trimmed,
+                caseInsensitive: true
+            )
+        else {
             return nil
         }
         let triggerRaw = groups[1].trimmingCharacters(in: .whitespaces)
@@ -778,18 +782,22 @@ public struct MeBotEngine: Sendable {
 
     private mutating func trimAliasMap() {
         while aliases.count > Self.maxAliases {
-            guard let oldest = aliases.min(by: {
-                ($0.value.lastUsedMs, $0.key) < ($1.value.lastUsedMs, $1.key)
-            }) else { break }
+            guard
+                let oldest = aliases.min(by: {
+                    ($0.value.lastUsedMs, $0.key) < ($1.value.lastUsedMs, $1.key)
+                })
+            else { break }
             aliases.removeValue(forKey: oldest.key)
         }
     }
 
     private mutating func trimTypoMap() {
         while typos.count > Self.maxTypos {
-            guard let oldest = typos.min(by: {
-                ($0.value.lastUsedMs, $0.key) < ($1.value.lastUsedMs, $1.key)
-            }) else { break }
+            guard
+                let oldest = typos.min(by: {
+                    ($0.value.lastUsedMs, $0.key) < ($1.value.lastUsedMs, $1.key)
+                })
+            else { break }
             typos.removeValue(forKey: oldest.key)
         }
     }

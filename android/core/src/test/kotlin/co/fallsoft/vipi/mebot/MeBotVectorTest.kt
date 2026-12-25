@@ -1,15 +1,17 @@
 package co.fallsoft.vipi.mebot
 
 import co.fallsoft.vipi.chat.CollabJsonValue
+import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
+import co.fallsoft.vipi.etiquette.RoutineWindowKind
 import co.fallsoft.vipi.horizon.HorizonAmbientSignals
 import co.fallsoft.vipi.horizon.HorizonOmnibarRouter
+import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.HorizonRoomDraftStore
 import co.fallsoft.vipi.horizon.HorizonZoomStage
 import co.fallsoft.vipi.horizon.LivingHorizonPhysics
 import co.fallsoft.vipi.horizon.LocalPresenceArbiter
 import co.fallsoft.vipi.horizon.PresenceLocalGeofenceState
 import co.fallsoft.vipi.horizon.PresenceManualException
-import co.fallsoft.vipi.horizon.VipiTownZone
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,7 +139,7 @@ class MeBotVectorTest {
             assertEquals("[$name] mutated", v.bool("expected_mutated"), res.mutatedVault)
 
             v.optStr("expected_window_kind")?.let {
-                assertEquals("[$name] windowKind", it, res.slots.windowKind?.wire)
+                assertEquals("[$name] windowKind", it, res.slots.windowKind?.wireName)
             }
             v.optLong("expected_start_min")?.let {
                 assertEquals("[$name] startMin", it.toInt(), res.slots.startMin)
@@ -623,7 +625,7 @@ class MeBotVectorTest {
             val manual =
                 c.optStr("manual_zone")?.let { z ->
                     PresenceManualException(
-                        zone = requireNotNull(VipiTownZone.fromWire(z)),
+                        zone = requireNotNull(HorizonPresenceZone.fromWire(z)),
                         vibe = c.str("manual_vibe"),
                         expiresAtMs = c.long("manual_expires_ms"),
                         pausedQuiet = c.bool("manual_paused_quiet"),
@@ -632,7 +634,7 @@ class MeBotVectorTest {
             val gf =
                 c.optStr("geofence_zone")?.let { z ->
                     PresenceLocalGeofenceState(
-                        zone = requireNotNull(VipiTownZone.fromWire(z)),
+                        zone = requireNotNull(HorizonPresenceZone.fromWire(z)),
                         enteredAtMs = c.optLong("geofence_entered_ms"),
                     )
                 }
@@ -800,13 +802,13 @@ class MeBotVectorTest {
                 manualException = null,
                 geofence =
                     PresenceLocalGeofenceState(
-                        zone = VipiTownZone.CAFE,
+                        zone = HorizonPresenceZone.CAFE,
                         enteredAtMs = 100_000L,
                         exitedAtMs = 700_000L,
                     ),
                 routineWindows = emptyMap(),
             )
         assertEquals("default_routine", exitedGf.sourceTier)
-        assertEquals(VipiTownZone.HOME, exitedGf.zone)
+        assertEquals(HorizonPresenceZone.HOME, exitedGf.zone)
     }
 }

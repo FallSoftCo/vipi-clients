@@ -1,9 +1,9 @@
 package co.fallsoft.vipi.horizon
 
+import co.fallsoft.vipi.etiquette.RoutineWindowKind
 import co.fallsoft.vipi.mebot.MeBotEngine
 import co.fallsoft.vipi.mebot.MeBotIntent
 import co.fallsoft.vipi.mebot.MeBotNormalizer
-import co.fallsoft.vipi.mebot.RoutineWindowKind
 import co.fallsoft.vipi.mebot.RoutineWindowSpec
 
 /**
@@ -422,7 +422,7 @@ object HorizonOmnibarRouter {
     }
 }
 
-enum class VipiTownZone(val wire: String) {
+enum class HorizonPresenceZone(val wire: String) {
     HOME("home"),
     WORK("work"),
     CAFE("cafe"),
@@ -436,25 +436,25 @@ enum class VipiTownZone(val wire: String) {
     QUIET_OFF_MAP("quiet_off_map");
 
     companion object {
-        fun fromWire(raw: String?): VipiTownZone? = entries.firstOrNull { it.wire == raw }
+        fun fromWire(raw: String?): HorizonPresenceZone? = entries.firstOrNull { it.wire == raw }
     }
 }
 
 data class PresenceManualException(
-    val zone: VipiTownZone,
+    val zone: HorizonPresenceZone,
     val vibe: String,
     val expiresAtMs: Long,
     val pausedQuiet: Boolean = false,
 )
 
 data class PresenceLocalGeofenceState(
-    val zone: VipiTownZone,
+    val zone: HorizonPresenceZone,
     val enteredAtMs: Long?,
     val exitedAtMs: Long? = null,
 )
 
 data class PresenceResolution(
-    val zone: VipiTownZone,
+    val zone: HorizonPresenceZone,
     val vibe: String,
     val sourceTier: String,
     val aroundUntilMs: Long?,
@@ -479,9 +479,12 @@ object LocalPresenceArbiter {
         routineWindows: Map<RoutineWindowKind, RoutineWindowSpec>,
     ): PresenceResolution {
         if (manualException != null && nowMs < manualException.expiresAtMs) {
-            if (manualException.pausedQuiet || manualException.zone == VipiTownZone.QUIET_OFF_MAP) {
+            if (
+                manualException.pausedQuiet ||
+                    manualException.zone == HorizonPresenceZone.QUIET_OFF_MAP
+            ) {
                 return PresenceResolution(
-                    zone = VipiTownZone.QUIET_OFF_MAP,
+                    zone = HorizonPresenceZone.QUIET_OFF_MAP,
                     vibe = "quiet",
                     sourceTier = "manual_exception",
                     aroundUntilMs = manualException.expiresAtMs,
@@ -503,7 +506,7 @@ object LocalPresenceArbiter {
         if (geofence != null && isGeofenceSettledActive(nowMs, geofence)) {
             return PresenceResolution(
                 zone = geofence.zone,
-                vibe = if (geofence.zone == VipiTownZone.WORK) "focus" else "around",
+                vibe = if (geofence.zone == HorizonPresenceZone.WORK) "focus" else "around",
                 sourceTier = "local_geofence",
                 aroundUntilMs = nowMs + 2L * 60L * 60L * 1_000L,
                 emitsBroadcast = true,
@@ -514,11 +517,11 @@ object LocalPresenceArbiter {
         val activeRoutine = findActiveRoutineKind(localMinuteOfDay, localDayBit, routineWindows)
         val (zone, vibe) =
             when (activeRoutine) {
-                RoutineWindowKind.DOWNTIME -> VipiTownZone.SLEEPING to "sleeping"
-                RoutineWindowKind.FOCUS -> VipiTownZone.WORK to "focus"
-                RoutineWindowKind.LUNCH -> VipiTownZone.CAFE to "relaxed"
+                RoutineWindowKind.DOWNTIME -> HorizonPresenceZone.SLEEPING to "sleeping"
+                RoutineWindowKind.FOCUS -> HorizonPresenceZone.WORK to "focus"
+                RoutineWindowKind.LUNCH -> HorizonPresenceZone.CAFE to "relaxed"
                 RoutineWindowKind.AFTER_WORK,
-                null -> VipiTownZone.HOME to "relaxed"
+                null -> HorizonPresenceZone.HOME to "relaxed"
             }
         return PresenceResolution(
             zone = zone,

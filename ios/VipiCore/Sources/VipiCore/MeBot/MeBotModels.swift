@@ -60,19 +60,6 @@ public enum MeBotIntent: String, CaseIterable, Equatable, Hashable, Sendable {
     }
 }
 
-public enum RoutineWindowKind: String, CaseIterable, Equatable, Hashable, Sendable {
-    case downtime = "downtime"
-    case focus = "focus"
-    case lunch = "lunch"
-    case afterWork = "after_work"
-}
-
-public enum ContactEtiquetteOverride: String, CaseIterable, Equatable, Hashable, Sendable {
-    case standard = "default"
-    case vip = "vip"
-    case quiet = "quiet"
-}
-
 public enum MeBotDialogueState: String, Equatable, Hashable, Sendable {
     case idle = "idle"
     case awaitingDisambiguation = "awaiting_disambiguation"

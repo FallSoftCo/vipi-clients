@@ -2,7 +2,7 @@
 
 ## 1. Purpose & Architectural Guardrails
 
-**Vipi Alone Time** protects restorative downtime without surveillance, shame, or duplicate scheduling state. Instead of leaving users in an empty vacuum after interrupting a scroll loop, Alone Time pairs **Etiquette** messaging silence with concrete, user-chosen restorative off-ramps inside Vipi.
+**Vipi Alone Time** (the trailing sideways step off `-1 "Me"`, stepping off the endless scroll into restorative stillness) protects restorative downtime without surveillance, shame, or duplicate scheduling state. Instead of leaving users in an empty vacuum after interrupting a scroll loop, Alone Time pairs **Etiquette** messaging silence with concrete, user-chosen restorative off-ramps inside Vipi.
 
 ### Non-Negotiable Architecture & Privacy Invariants
 - **Single Unified Routine & Delivery Engine:** Alone Time reuses `LocalRoutineSchedule`, `LocalRoutineEngine`, and `EtiquettePolicy.resolve` directly (`co.fallsoft.vipi.alonetime.*` / `VipiCore/AloneTime/*`). There is zero duplicate routine scheduler or notification-hold database.
@@ -61,7 +61,7 @@
 
 ### 3.1 Anti-Habituation & Intention Budget State Machine
 - **Escalating Soft Waiting Room:** Verify `1st drift -> 3s`, `2nd drift -> 5s`, `3rd+ drift -> 8s` (hard-capped at `8s`), resetting cleanly back to `3s` after `COOLDOWN` or natural window completion.
-- **Non-Repeating Seeded Micro-Interrupts:** Verify deterministic SHA-256 rotation across `4s inhale / 6s exhale` haptic breath (`CoreHaptics` transient/continuous envelope on iOS; `VibrationEffect.createWaveform` on Android with crisp fallback when haptics disabled), 6 curated reflection prompts, and opt-in front-camera Mirror (strictly excluded whenever Mirror opt-in is `false` or OS camera permission is `denied`). Assert **zero back-to-back modality repeats** and **zero back-to-back reflection prompt repeats** even across intervening breath cues.
+- **Non-Repeating Seeded Micro-Interrupts:** Verify deterministic SHA-256 rotation across `4s inhale / 6s exhale` haptic breath (`CoreHaptics` transient/continuous envelope on iOS; `VibrationEffect.createWaveform` on Android with crisp fallback when haptics disabled), 6 curated reflection prompts, and opt-in front-camera Reflection (`front_camera_mirror`, distinct from the `-1 Mirror` avatar customizer — strictly excluded whenever opt-in is `false` or OS camera permission is `denied`). Assert **zero back-to-back modality repeats** and **zero back-to-back reflection prompt repeats** even across intervening breath cues.
 - **`"Quick check (5 min)"` Escape Hatch:** Verify `300s` pass pauses Tier 2 distraction nudges while keeping Tier 1 Etiquette message holding active, schedules a single calm 5-minute anchor ping (*"Done with your quick check? Your Alone Time window is still holding."*), and caps automatic passes at `2` per window before showing a gentle reflection prompt (from which 1-tap early exit remains unconditionally available).
 
 ### 3.2 Android Physical Device Qualification (Pixel 6 — `arm64`)

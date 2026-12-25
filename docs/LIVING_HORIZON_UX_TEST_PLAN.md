@@ -1,6 +1,8 @@
 # The Living Horizon (`0× / 1× / 2×`) & `"Me"` UX, Gesture & Accessibility Test Plan
 
-**Scope:** Phase 2 root Information Architecture (**The Living Horizon** — zero tabs, zero separate header, zero pager), **Bottom Universal Omnibar** + **`[ ⊞ ]` Live Capability Atlas**, **`"Me"`** zero-LLM adaptive endless-scroll vault thread, and **`LocalPresenceArbiter`** (`"I'm Around"` TTL + unified `LocalRoutine`).
+**Scope:** Spatial root Information Architecture (**The Living Horizon** — zero tabs, zero separate header, zero dashboards), **Bottom Universal Omnibar** + **`[ ⊞ ]` Live Capability Atlas**, **`"Me"`** zero-LLM adaptive endless-scroll vault thread (`-1`, flanked by sideways **`Mirror`** and **`Alone Time`**), and **`LocalPresenceArbiter`** (`"I'm Around"` TTL + unified `LocalRoutine`).
+
+> **Spatial Altitude Alignment:** The pure-core compaction, resting-band, full-fill snap detent, touch-axis arbitration, isolated drafts, and Omnibar routing engine below anchors the canonical vertical-altitude map (`-1` `"Me"` ← `Mirror` / → `Alone Time` · `0` Chat List · `+0.5` continuous scroll-to-fill Living Horizon · `+1` Broadcasts · `+2` occupied-only VipiTown → `Wayfinder` · `+3` Connections). First-Friday monthly feature releases are **Parcels** (replacing legacy *"Vipi Drops"*).
 
 **Canonical Golden Fixture:** [`qa/protocol/me-bot-intents-v1.json`](../qa/protocol/me-bot-intents-v1.json)
 - Pure-core Kotlin implementation: `android/core/src/main/kotlin/co/fallsoft/vipi/mebot/` & `android/core/src/main/kotlin/co/fallsoft/vipi/horizon/`
@@ -26,7 +28,7 @@ stateDiagram-v2
 | --- | :---: | --- |
 | **`0×` Compacted Sky Bar Height** | `52 pt / dp` | Displays `VipiMark`, practice-language pill, live `"N around"` count, and own posed Avatar without clipping at Dynamic Type XL. |
 | **`1×` Serene Empty-Day Sky Height** | `76 pt / dp` | Rendered when `aroundPeerCount == 0`, no active Ritual window (`05:00–11:30` / `20:00–02:00`), `untriedDropCount == 0`, and `commuteDelayMinutes < 6`. Never renders empty placeholder boxes or ghost-town tiles. |
-| **`1×` Live Peek Horizon Height** | `116 pt / dp` | Peeks live VipiTown avatars, active Ritual cluster, untried Drop parcel, or `>= +6m` commute pulse above the People River. |
+| **`1×` Live Peek Horizon Height** | `116 pt / dp` | Peeks live VipiTown avatars, active Ritual cluster, untried First-Friday Parcel, or `>= +6m` commute pulse above the Chat List. |
 | **`1× → 0×` Compaction / Hysteresis** | `>= 72 pt` / `<= 24 pt` | Prevents rapid `0× ↔ 1×` oscillation when resting a thumb near the threshold. |
 | **`1× ↔ 2×` Snap Detent & Fling** | `>= 35%` (`84 / 240 pt`) or `>= 650 pt/s` (`>= 10%` pull) | Fires exactly **1** light `VipiHaptics` detent tick on crossing/snapping; `< 35%` slow pull springs cleanly back to `1×` with `0` haptic ticks. |
 | **Momentum Carry-Over Guard** | `gestureStartedAtTop == true` | Fast upward fling from deep scroll (`420 pt → 0 pt`) stops cleanly at `1×` top of People River and **never** accidentally flings `2×` VipiTown open. |
@@ -136,4 +138,4 @@ Run with OS/app locale set to **`ar`** and **`he`**, and separately with OS loca
 
 ## 8. Integration Note for Android `:app` Wiring
 
-When wiring `ChatsInbox.kt` (`:app`) to import `co.fallsoft.vipi.mebot.*` and `co.fallsoft.vipi.horizon.*` from `:core`, add `"horizon"` and `"mebot"` to `PURE_CORE_ONLY_PACKAGES` in `scripts/check-android-architecture.py` (alongside `"core"` and `"pronunciation"`).
+`"horizon"`, `"mebot"`, and `"alonetime"` are registered in `PURE_CORE_ONLY_PACKAGES` in `scripts/check-android-architecture.py`, and both `qa/protocol/me-bot-intents-v1.json` and `qa/protocol/alone-time-vectors-v1.json` are registered in `scripts/prepare-client-source.py` so `:app` and `Vipi` can wire directly onto the pure-core spines cleanly.

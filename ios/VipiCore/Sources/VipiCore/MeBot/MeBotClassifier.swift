@@ -141,7 +141,8 @@ public enum MeBotClassifier: Sendable {
     }
 
     private static func extractImplicitListItems(_ rawText: String) -> [String] {
-        let bulletLines = rawText
+        let bulletLines =
+            rawText
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("- ") || $0.hasPrefix("* ") || $0.hasPrefix("• ") }
@@ -149,11 +150,13 @@ public enum MeBotClassifier: Sendable {
             .filter { !$0.isEmpty }
         if bulletLines.count >= 2 { return bulletLines }
 
-        guard let group = firstCapture(
-            pattern: #"\b(?:buy|pack|grab|bring|pick up|need)\s+([^.;!?\n]+)"#,
-            in: rawText,
-            caseInsensitive: true
-        ), group.contains(",") else {
+        guard
+            let group = firstCapture(
+                pattern: #"\b(?:buy|pack|grab|bring|pick up|need)\s+([^.;!?\n]+)"#,
+                in: rawText,
+                caseInsensitive: true
+            ), group.contains(",")
+        else {
             return []
         }
         let withoutAsk = replaceRegex(
@@ -193,7 +196,8 @@ public enum MeBotClassifier: Sendable {
         let matches = contacts.filter { contact in
             guard contact.trusted else { return false }
             let handleFolded = "@" + MeBotNormalizer.foldText(contact.handle)
-            let first = MeBotNormalizer.foldText(contact.displayName)
+            let first =
+                MeBotNormalizer.foldText(contact.displayName)
                 .split(separator: " ").first.map(String.init) ?? ""
             return utterance.handles.contains(handleFolded)
                 || (first.count >= 3 && utterance.rawTokens.contains(first))
@@ -257,7 +261,7 @@ public enum MeBotClassifier: Sendable {
     private static func detectEtiquetteOverride(_ tokens: [String]) -> ContactEtiquetteOverride? {
         if tokens.contains("vip") || tokens.contains("allow") { return .vip }
         if tokens.contains("quiet") || tokens.contains("silent") { return .quiet }
-        if tokens.contains("default") { return .standard }
+        if tokens.contains("default") { return .default }
         return nil
     }
 
@@ -456,10 +460,12 @@ public enum MeBotClassifier: Sendable {
         let neg = utterance.negatedTokens
         switch intent {
         case .toggleRoutineSharing:
-            return !(neg.contains("share") || neg.contains("sharing")
+            return
+                !(neg.contains("share") || neg.contains("sharing")
                 || neg.contains("quiet") || neg.contains("timezone"))
         case .toggleMessagePreviews:
-            return !(neg.contains("previews") || neg.contains("preview")
+            return
+                !(neg.contains("previews") || neg.contains("preview")
                 || utterance.canonicalTokens.contains("off"))
         case .muteContact:
             return !neg.contains("mute")
@@ -473,9 +479,10 @@ public enum MeBotClassifier: Sendable {
         let body: String
         if let colonRange = trimmed.range(of: ":") {
             let prefixLen = trimmed.distance(from: trimmed.startIndex, to: colonRange.lowerBound)
-            let commaDist = trimmed.range(of: ",").map {
-                trimmed.distance(from: trimmed.startIndex, to: $0.lowerBound)
-            } ?? Int.max
+            let commaDist =
+                trimmed.range(of: ",").map {
+                    trimmed.distance(from: trimmed.startIndex, to: $0.lowerBound)
+                } ?? Int.max
             if prefixLen >= 1 && prefixLen <= 24 && prefixLen < commaDist {
                 body = String(trimmed[colonRange.upperBound...])
                     .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -643,13 +650,15 @@ public enum MeBotClassifier: Sendable {
         if intent == .practiceSandbox {
             let verbs: Set<String> = ["practice", "try", "sandbox"]
             let targets: Set<String> = ["gestures", "shallow", "deep", "sandbox", "ocr"]
-            let hit = toks.contains(where: { verbs.contains($0) })
+            let hit =
+                toks.contains(where: { verbs.contains($0) })
                 && toks.contains(where: { targets.contains($0) })
             return hit ? 9_000 : 0
         }
         if intent == .languageLookup {
             let prefixes = ["how do i say ", "translate ", "grammar:"]
-            let hit = prefixes.contains(where: { f.hasPrefix($0) })
+            let hit =
+                prefixes.contains(where: { f.hasPrefix($0) })
                 || (toks.contains("grammar") && toks.contains("meaning"))
             return hit ? 9_200 : 0
         }
@@ -663,7 +672,8 @@ public enum MeBotClassifier: Sendable {
         let toks = utterance.canonicalTokens
         let f = utterance.foldedText
         if intent == .createChecklist {
-            let leadHit = toks.first == "checklist"
+            let leadHit =
+                toks.first == "checklist"
                 || Array(toks.prefix(2)) == ["make", "checklist"]
                 || f.hasPrefix("todo:")
             return leadHit ? 9_200 : 0
@@ -687,7 +697,8 @@ public enum MeBotClassifier: Sendable {
         let toks = Set(utterance.canonicalTokens)
         let f = utterance.foldedText
         if intent == .inspectLearnedMemory {
-            let hit = toks.contains("taught")
+            let hit =
+                toks.contains("taught")
                 || toks.isSuperset(of: ["my", "shortcuts"])
                 || toks.isSuperset(of: ["forget", "alias"])
             return hit ? 9_100 : 0
@@ -700,7 +711,8 @@ public enum MeBotClassifier: Sendable {
             return (exact.contains(f) || f.contains("what can you do")) ? 9_400 : 0
         }
         if intent == .openDeleteAccountSheet {
-            let hit = toks.isSuperset(of: ["delete", "my", "account"])
+            let hit =
+                toks.isSuperset(of: ["delete", "my", "account"])
                 && utterance.canonicalTokens.count <= 5
             return hit ? 9_500 : 0
         }
@@ -742,7 +754,8 @@ public enum MeBotClassifier: Sendable {
         if !u.handles.isEmpty { return true }
         if u.rawTokens.contains(where: { entityAliases[$0] != nil }) { return true }
         return contacts.contains { contact in
-            let first = MeBotNormalizer.foldText(contact.displayName)
+            let first =
+                MeBotNormalizer.foldText(contact.displayName)
                 .split(separator: " ").first.map(String.init) ?? ""
             return u.rawTokens.contains(first)
         }
@@ -771,7 +784,8 @@ public enum MeBotClassifier: Sendable {
     private static func scoreRoutineSharing(toks: [String]) -> Int {
         let verbs: Set<String> = ["share", "sharing"]
         let targets: Set<String> = ["quiet", "hours", "routine", "timezone"]
-        let hit = toks.contains(where: { verbs.contains($0) })
+        let hit =
+            toks.contains(where: { verbs.contains($0) })
             && toks.contains(where: { targets.contains($0) })
         return hit ? 9_000 : 0
     }
@@ -807,11 +821,13 @@ public enum MeBotClassifier: Sendable {
         in text: String,
         caseInsensitive: Bool
     ) -> String? {
-        guard let groups = MeBotAdaptation.regexGroups(
-            pattern: pattern,
-            in: text,
-            caseInsensitive: caseInsensitive
-        ), groups.count > 1 else {
+        guard
+            let groups = MeBotAdaptation.regexGroups(
+                pattern: pattern,
+                in: text,
+                caseInsensitive: caseInsensitive
+            ), groups.count > 1
+        else {
             return nil
         }
         return groups[1]

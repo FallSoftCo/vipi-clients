@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.mebot
 
+import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
+import co.fallsoft.vipi.etiquette.RoutineWindowKind
+
 /**
  * Closed-ontology intents for `"Me"` (zero-LLM personal vault reflection, routine, custom sound,
  * profile mirror, practice sandbox, and capture-first journal & braindump).
@@ -31,29 +34,6 @@ enum class MeBotIntent(val wire: String, val destructive: Boolean = false) {
 
     companion object {
         fun fromWire(raw: String?): MeBotIntent? = entries.firstOrNull { it.wire == raw }
-    }
-}
-
-enum class RoutineWindowKind(val wire: String) {
-    DOWNTIME("downtime"),
-    FOCUS("focus"),
-    LUNCH("lunch"),
-    AFTER_WORK("after_work");
-
-    companion object {
-        fun fromWire(raw: String?): RoutineWindowKind? = entries.firstOrNull { it.wire == raw }
-    }
-}
-
-enum class ContactEtiquetteOverride(val wire: String) {
-    DEFAULT("default"),
-    VIP("vip"),
-    QUIET("quiet");
-
-    companion object {
-        fun fromWire(raw: String?): ContactEtiquetteOverride? = entries.firstOrNull {
-            it.wire == raw
-        }
     }
 }
 

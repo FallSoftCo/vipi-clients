@@ -416,7 +416,7 @@ public enum HorizonOmnibarRouter: Sendable {
     }
 }
 
-public enum VipiTownZone: String, CaseIterable, Equatable, Hashable, Sendable {
+public enum HorizonPresenceZone: String, CaseIterable, Equatable, Hashable, Sendable {
     case home = "home"
     case work = "work"
     case cafe = "cafe"
@@ -431,12 +431,12 @@ public enum VipiTownZone: String, CaseIterable, Equatable, Hashable, Sendable {
 }
 
 public struct PresenceManualException: Equatable, Hashable, Sendable {
-    public let zone: VipiTownZone
+    public let zone: HorizonPresenceZone
     public let vibe: String
     public let expiresAtMs: Int64
     public let pausedQuiet: Bool
 
-    public init(zone: VipiTownZone, vibe: String, expiresAtMs: Int64, pausedQuiet: Bool = false) {
+    public init(zone: HorizonPresenceZone, vibe: String, expiresAtMs: Int64, pausedQuiet: Bool = false) {
         self.zone = zone
         self.vibe = vibe
         self.expiresAtMs = expiresAtMs
@@ -445,11 +445,11 @@ public struct PresenceManualException: Equatable, Hashable, Sendable {
 }
 
 public struct PresenceLocalGeofenceState: Equatable, Hashable, Sendable {
-    public let zone: VipiTownZone
+    public let zone: HorizonPresenceZone
     public let enteredAtMs: Int64?
     public let exitedAtMs: Int64?
 
-    public init(zone: VipiTownZone, enteredAtMs: Int64?, exitedAtMs: Int64? = nil) {
+    public init(zone: HorizonPresenceZone, enteredAtMs: Int64?, exitedAtMs: Int64? = nil) {
         self.zone = zone
         self.enteredAtMs = enteredAtMs
         self.exitedAtMs = exitedAtMs
@@ -457,7 +457,7 @@ public struct PresenceLocalGeofenceState: Equatable, Hashable, Sendable {
 }
 
 public struct PresenceResolution: Equatable, Hashable, Sendable {
-    public let zone: VipiTownZone
+    public let zone: HorizonPresenceZone
     public let vibe: String
     public let sourceTier: String
     public let aroundUntilMs: Int64?
@@ -514,7 +514,7 @@ public enum LocalPresenceArbiter: Sendable {
             dayBit: localDayBit,
             windows: routineWindows
         )
-        let (zone, vibe): (VipiTownZone, String)
+        let (zone, vibe): (HorizonPresenceZone, String)
         switch activeRoutine {
         case .downtime:
             (zone, vibe) = (.sleeping, "sleeping")

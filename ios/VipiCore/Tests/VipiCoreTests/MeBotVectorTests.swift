@@ -510,7 +510,7 @@ final class MeBotVectorTests: XCTestCase {
         let presenceCases = try XCTUnwrap(hz["presence_arbiter_cases"] as? [[String: Any]])
         for c in presenceCases {
             let manual: PresenceManualException? = (c["manual_zone"] as? String).flatMap { rawZone in
-                guard let z = VipiTownZone(rawValue: rawZone),
+                guard let z = HorizonPresenceZone(rawValue: rawZone),
                     let vibe = c["manual_vibe"] as? String,
                     let exp = (c["manual_expires_ms"] as? NSNumber)?.int64Value,
                     let pq = c["manual_paused_quiet"] as? Bool
@@ -518,7 +518,7 @@ final class MeBotVectorTests: XCTestCase {
                 return PresenceManualException(zone: z, vibe: vibe, expiresAtMs: exp, pausedQuiet: pq)
             }
             let gf: PresenceLocalGeofenceState? = (c["geofence_zone"] as? String).flatMap { rawZone in
-                guard let z = VipiTownZone(rawValue: rawZone) else { return nil }
+                guard let z = HorizonPresenceZone(rawValue: rawZone) else { return nil }
                 let ent = (c["geofence_entered_ms"] as? NSNumber)?.int64Value
                 return PresenceLocalGeofenceState(zone: z, enteredAtMs: ent)
             }

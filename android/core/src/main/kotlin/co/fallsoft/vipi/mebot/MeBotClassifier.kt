@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.mebot
 
+import co.fallsoft.vipi.etiquette.RoutineWindowKind
+
 /**
  * Stage 1.5 Capture-First Narrative-vs-Command Guard, Stage 2 Multi-Layer Deterministic Scorer, and
  * Stage 4 Typed Slot Extractors.
