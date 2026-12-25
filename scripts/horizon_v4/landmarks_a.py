@@ -19,30 +19,96 @@ def build_landmarks_a() -> list[dict[str, Any]]:
     ]
 
 
+def _eiffel_x(y: float, edge: str = "outer") -> float:
+    """True Eiffel sweeping exponential catenary half-width at viewBox y (26..172)."""
+    t = max(0.0, min(1.0, (y - 26.0) / 146.0))
+    outer = 4.2 + 44.0 * (t ** 1.72)
+    if edge == "outer":
+        return outer
+    # Inner leg cavity curves cleanly into the iconic lower semicircular Champ-de-Mars arch
+    return 1.8 + 20.0 * (t ** 1.85)
+
+
 def _eiffel_lattice_tower() -> dict[str, Any]:
     b = BuildingCanvas("eiffel_lattice_tower", "Eiffel Tower", "landmark", ["urban"], "FR", "travel_tower")
-    # Sweeping tapered wrought-bronze silhouette with lacy inner lattice cutouts
-    b.path("M52,172C68,140,86,98,94,30L106,30C114,98,132,140,148,172L124,172C116,144,108,134,100,134C92,134,84,144,76,172Z", grad=lin_grad(60, 30, 140, 172, "#C48A62", "#6E4A42"))
-    # Open truss bays (neutral soft haze in day; warm golden Paris uplight at night!)
-    b.poly([(86, 124), (114, 124), (108, 92), (92, 92)], "#DCE8EA", a=0.58)
-    b.poly([(93, 84), (107, 84), (103, 46), (97, 46)], "#C8DEE6", a=0.52)
-    b.poly([(86, 124), (114, 124), (108, 92), (92, 92)], "#5C3D38", a=0.72, is_lit=True)
-    b.poly([(93, 84), (107, 84), (103, 46), (97, 46)], "#4A3236", a=0.72, is_lit=True)
-    b.ellipse(100, 110, 16, 18, grad=rad_grad(100, 110, 18, "#FFE296", "#E88C46", 0.62, 0.0), is_lit=True)
-    # Cross-braced X struts inside cutouts
-    b.poly([(87, 124), (91, 124), (108, 92), (104, 92)], "#8E604C")
-    b.poly([(113, 124), (109, 124), (92, 92), (96, 92)], "#7A5042")
-    b.rect(70, 126, 60, 6, "#5C3D38", rx=1.5)
-    b.rect(82, 86, 36, 5, "#5C3D38", rx=1.2)
-    b.rect(94, 34, 12, 4, "#5C3D38", rx=1.0)
-    b.rect(98.5, 16, 3, 18, "#5C3D38")
-    # Warm amber evening sparkle glow + spire beacon
-    b.ellipse(100, 16, 16, 16, grad=rad_grad(100, 16, 16, "#FFE8A2", "#E88846", 0.9, 0.0), is_lit=True)
-    b.ellipse(100, 16, 3.2, 3.2, "#FFF4CC", is_lit=True)
-    for sx, sy in ((84, 108), (112, 114), (96, 68), (74, 146), (124, 148)):
-        b.ellipse(sx, sy, 2.2, 2.2, "#FFEEA8", is_lit=True)
-    b.foliage(36, 160, 16, 12, "#3E5C48", "#628860", "#9ABA82")
-    b.foliage(164, 160, 16, 12, "#3E5C48", "#628860", "#9ABA82")
+    cx = 100.0
+    # Soft warm golden floodlight uplight glow behind lattice at Blue Hour
+    b.ellipse(cx, 128, 34, 28, grad=rad_grad(cx, 128, 34, "#FFE296", "#E88842", 0.36, 0.0), is_lit=True)
+    b.ellipse(cx, 88, 22, 22, grad=rad_grad(cx, 88, 22, "#FFE6A0", "#E88E42", 0.34, 0.0), is_lit=True)
+    # Stone Champs-de-Mars masonry pier pedestals
+    for side in (-1.0, 1.0):
+        px = cx + side * 34.5
+        b.rect(px - 15.5, 165.0, 31.0, 7.0, "#B8A896" if side < 0 else "#8F8076", rx=1.0)
+        b.rect(px - 16.5, 164.0, 33.0, 2.2, "#DED0BE" if side < 0 else "#B8A89A", rx=0.6)
+    # True open wrought-iron leg trusses (outer & inner beams -> ZERO fake sky patches!)
+    leg_ys = [28, 42, 56, 70, 84, 98, 112, 126, 140, 154, 166]
+    for i in range(len(leg_ys) - 1):
+        y0, y1 = float(leg_ys[i]), float(leg_ys[i + 1])
+        for side in (-1.0, 1.0):
+            col_main = "#BA845C" if side < 0 else "#7F5444"
+            col_brace = "#9C6B4A" if side < 0 else "#6B453C"
+            ox0, ox1 = cx + side * _eiffel_x(y0, "outer"), cx + side * _eiffel_x(y1, "outer")
+            ix0, ix1 = cx + side * _eiffel_x(y0, "inner"), cx + side * _eiffel_x(y1, "inner")
+            # Solid tapering outer/inner wrought-iron leg segments
+            b.beam(ox0, y0, ox1, y1, 3.0 if y0 > 84 else 2.2, col_main)
+            if y0 >= 84:
+                b.beam(ix0, y0, ix1, y1, 2.4, col_brace)
+            # Horizontal girder & crisp X-brace lattice cross-bars inside every leg bay
+            b.beam(ox0, y0, ix0, y0, 1.4, "#5E3D34")
+            b.beam(ox0, y0, ix1, y1, 1.15, col_brace, a=0.92)
+            b.beam(ix0, y0, ox1, y1, 1.15, col_main, a=0.92)
+    # Center spine lattice connecting upper legs (y=28..84)
+    for y0, y1 in ((30, 44), (44, 58), (58, 72), (72, 84)):
+        l0, r0 = cx - _eiffel_x(y0, "outer") + 1.0, cx + _eiffel_x(y0, "outer") - 1.0
+        l1, r1 = cx - _eiffel_x(y1, "outer") + 1.0, cx + _eiffel_x(y1, "outer") - 1.0
+        b.beam(l0, y0, r1, y1, 1.15, "#8E5E48")
+        b.beam(r0, y0, l1, y1, 1.15, "#6E463C")
+    # Iconic decorative lower semicircular skirt arch spanning cleanly between inner piers
+    arch_pts_outer: list[tuple[float, float]] = []
+    arch_pts_inner: list[tuple[float, float]] = []
+    for k in range(13):
+        ang = math.pi * (k / 12.0)
+        arch_pts_outer.append((cx - math.cos(ang) * 23.8, 165.0 - math.sin(ang) * 32.0))
+        arch_pts_inner.append((cx - math.cos(ang) * 19.6, 165.0 - math.sin(ang) * 27.0))
+    b.poly(arch_pts_outer + list(reversed(arch_pts_inner)), "#8A5B46")
+    # Delicate iron radial spandrel struts above decorative arch
+    for sx, sy in ((80, 143), (88, 136), (100, 134), (112, 136), (120, 143)):
+        b.rect(sx - 0.6, 129.0, 1.2, sy - 129.0, "#6E473B")
+    # First observation deck (y=124..131) with recessed glowing glass restaurant gallery
+    b.rect(cx - 32.5, 125.0, 65.0, 5.4, "#6D463A", rx=0.8)
+    b.rect(cx - 33.8, 123.6, 67.6, 2.0, "#C9966E", rx=0.6)
+    b.rect(cx - 28.0, 120.2, 56.0, 3.6, "#4E332C")
+    for wx in range(-24, 24, 6):
+        b.rect(cx + wx, 121.0, 4.2, 2.2, "#FFEEA8", a=0.84, is_lit=True)
+    # Second observation deck (y=83..89)
+    b.rect(cx - 20.5, 84.0, 41.0, 4.6, "#664137", rx=0.8)
+    b.rect(cx - 21.6, 82.8, 43.2, 1.8, "#C9966E", rx=0.5)
+    for wx in range(-15, 15, 6):
+        b.rect(cx + wx, 85.0, 3.6, 1.8, "#FFEEA8", a=0.80, is_lit=True)
+    # Third summit deck, glass lantern cupola & antenna spire beacon
+    b.rect(cx - 8.2, 33.4, 16.4, 4.0, "#5E3C34", rx=0.7)
+    b.rect(cx - 9.0, 32.2, 18.0, 1.6, "#CFA076", rx=0.4)
+    b.rect(cx - 5.0, 26.8, 10.0, 5.6, "#4C312C")
+    b.rect(cx - 3.6, 27.6, 7.2, 3.8, "#FFEAA0", a=0.90, is_lit=True)
+    b.dome(cx, 26.8, 5.2, 4.6, "#7A5042", ribs=False)
+    b.rect(cx - 1.0, 12.0, 2.0, 11.0, "#5A3B34")
+    # Summit rotating Paris lighthouse beacon & iconic golden hourly sparkles!
+    b.glow_halo(cx, 12.6, 18.0, "#FFF0BA", "#E89242", 0.72)
+    b.poly([(cx, 12.6), (cx - 46, 2.0), (cx - 42, 18.0)], grad=lin_grad(cx, 12.6, cx - 44, 10.0, "#FFF4C4", "#FFF4C4", 0.24, 0.0), is_lit=True)
+    b.poly([(cx, 12.6), (cx + 46, 2.0), (cx + 42, 18.0)], grad=lin_grad(cx, 12.6, cx + 44, 10.0, "#FFF4C4", "#FFF4C4", 0.24, 0.0), is_lit=True)
+    b.ellipse(cx, 12.6, 2.4, 2.4, "#FFF8DE", is_lit=True)
+    for sx, sy in ((78, 146), (122, 148), (85, 112), (114, 106), (92, 68), (108, 72), (98, 48)):
+        b.poly([(sx, sy - 2.2), (sx + 0.7, sy - 0.7), (sx + 2.2, sy), (sx + 0.7, sy + 0.7), (sx, sy + 2.2), (sx - 0.7, sy + 0.7), (sx - 2.2, sy), (sx - 0.7, sy - 0.7)], "#FFF8DC", is_lit=True)
+        b.ellipse(sx, sy, 2.8, 2.8, grad=rad_grad(sx, sy, 2.8, "#FFE6A2", "#E88E38", 0.45, 0.0), is_lit=True)
+    # Flanking trimmed Parisian chestnut trees & wrought-iron Champs-de-Mars lamp posts
+    for side in (-1.0, 1.0):
+        tx = cx + side * 66.0
+        b.rect(tx - 1.8, 152, 3.6, 20, "#4F362B")
+        b.foliage(tx, 149, 17, 13, "#304F3C", "#527B52", "#8AB276", seed=25 if side < 0 else 28)
+        lx = cx + side * 52.0
+        b.rect(lx - 0.8, 154, 1.6, 18, "#2A2830")
+        b.glow_halo(lx, 152.5, 11, "#FFE8A4", "#E89238", 0.45)
+        b.ellipse(lx, 152.5, 2.4, 2.4, "#FFF4C4")
     return b.to_dict()
 
 
