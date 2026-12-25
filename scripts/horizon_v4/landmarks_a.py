@@ -112,26 +112,82 @@ def _eiffel_lattice_tower() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _toro_lantern(b: BuildingCanvas, cx: float, base_y: float) -> None:
+    """Sculpted Japanese granite toro shrine lantern glowing warmly at Blue Hour."""
+    b.rect(cx - 5.2, base_y - 3.6, 10.4, 3.6, "#7A7270", rx=0.6)
+    b.rect(cx - 2.6, base_y - 16.0, 5.2, 12.6, "#968E8A", rx=0.5)
+    b.rect(cx - 4.8, base_y - 18.0, 9.6, 2.4, "#867E7B", rx=0.5)
+    # Pierced firebox (hibukuro) glowing amber + warm light pool on shrine stone ground
+    b.rect(cx - 3.4, base_y - 24.4, 6.8, 6.6, "#4A4244")
+    b.glow_halo(cx, base_y - 21.0, 14.0, "#FFE498", "#E87A3A", 0.56)
+    b.ellipse(cx, base_y - 0.8, 12.0, 2.8, grad=rad_grad(cx, base_y - 0.8, 12.0, "#FFD882", "#E87A3A", 0.34, 0.0), is_lit=True)
+    b.rect(cx - 2.2, base_y - 23.4, 4.4, 4.6, "#FFF2C0", a=0.92, is_lit=True)
+    b.rect(cx - 2.0, base_y - 23.2, 4.0, 4.2, "#F2C678", a=0.55)
+    # Upturned carved stone pyramidal cap (kasa) & lotus jewel finial (hoju)
+    b.path(
+        f"M{cx - 7.8:.1f},{base_y - 24.0:.1f}Q{cx - 2.6:.1f},{base_y - 27.6:.1f},{cx:.1f},{base_y - 29.8:.1f}"
+        f"Q{cx + 2.6:.1f},{base_y - 27.6:.1f},{cx + 7.8:.1f},{base_y - 24.0:.1f}Z",
+        grad=lin_grad(cx - 7.8, base_y - 29.8, cx + 7.8, base_y - 24.0, "#B0A8A2", "#6A6262"),
+    )
+    b.ellipse(cx, base_y - 30.8, 1.8, 2.0, "#9E9690")
+
+
 def _vermilion_torii_gate() -> dict[str, Any]:
     b = BuildingCanvas("vermilion_torii_gate", "Torii Gate", "landmark", ["rural", "suburban"], "JP", "park")
-    # Misty distant cedars behind gate
-    b.foliage(48, 122, 28, 48, "#38524A", "#527264", "#7C9C88")
-    b.foliage(152, 126, 26, 44, "#38524A", "#527264", "#7C9C88")
-    # Dark stone base plinths
-    b.rect(50, 152, 20, 20, "#3A343E", rx=2.0)
-    b.rect(130, 152, 20, 20, "#3A343E", rx=2.0)
-    # Iconic curved vermilion-lacquer pillars & beams
-    b.rect(53, 52, 14, 102, grad=lin_grad(53, 52, 67, 52, "#DF5642", "#9E342C"))
-    b.rect(133, 52, 14, 102, grad=lin_grad(133, 52, 147, 52, "#DF5642", "#9E342C"))
-    b.rect(36, 74, 128, 10, "#CC4A38", rx=2.0)
-    b.path("M20,44Q100,56,180,44L174,56Q100,66,26,56Z", "#D84E3C")
-    b.path("M18,40Q100,52,182,40L180,46Q100,57,20,46Z", "#2C2832")
-    # Center tablet
-    b.rect(92, 54, 16, 22, "#2C2832", rx=2.0)
-    b.rect(96, 58, 8, 14, "#E4C06E", rx=1.0)
-    # Stone lantern glow at foot
-    b.ellipse(32, 150, 10, 10, grad=rad_grad(32, 150, 10, "#FFE296", "#E8823E", 0.72, 0.0), is_lit=True)
-    b.rect(28, 152, 8, 18, "#8C827E")
+    # Layered misty cedar grove & warm crimson autumn maple clusters behind gate
+    for tx in (38, 162):
+        b.rect(tx - 2.8, 108, 5.6, 64, "#3F2F2C")
+    b.foliage(40, 124, 24, 22, "#243E34", "#3C5E4E", "#648872", seed=26)
+    b.foliage(56, 102, 19, 17, "#2C483E", "#486C58", "#769C80", seed=29)
+    b.foliage(160, 124, 24, 22, "#243E34", "#3C5E4E", "#648872", seed=31)
+    b.foliage(146, 106, 18, 16, "#7A3032", "#AE4640", "#DC7862", seed=34)
+    b.foliage(52, 146, 16, 12, "#8A3636", "#BC5244", "#E28466", seed=37)
+    # Subtle stone stepping-stone sando shrine path leading under the gate
+    b.ellipse(100, 170.5, 22, 3.0, "#A69D94", a=0.65)
+    b.ellipse(100, 166.5, 16, 2.4, "#B8AFA4", a=0.58)
+    b.ellipse(100, 163.2, 12, 1.8, "#C6BDB2", a=0.48)
+    # Slightly inward-canted tapered vermilion-lacquer pillars (hashira)
+    for side, x_top, x_bot in ((-1.0, 62.0, 56.0), (1.0, 138.0, 144.0)):
+        b.poly(
+            [(x_top - 6.0, 54), (x_top + 6.0, 54), (x_bot + 7.2, 152), (x_bot - 7.2, 152)],
+            grad=lin_grad(x_bot - 7.2, 54, x_bot + 7.2, 54, "#E25A42", "#9A3026"),
+        )
+        # Sunlit left vermilion cylinder highlight edge
+        b.beam(x_top - 3.6, 56, x_bot - 4.2, 150, 2.2, "#F68A6E", a=0.38)
+        # Charcoal protective nemaki base collar + bronze ring band + granite plinth
+        b.poly([(x_bot - 8.2, 144), (x_bot + 8.2, 144), (x_bot + 9.0, 164), (x_bot - 9.0, 164)], "#2D2832")
+        b.rect(x_bot - 8.6, 143.0, 17.2, 2.2, "#8A6A4A", rx=0.6)
+        b.rect(x_bot - 11.2, 163.0, 22.4, 9.0, "#7D7674", rx=1.2)
+        b.rect(x_bot - 11.2, 163.0, 22.4, 1.8, "#A8A09A", rx=0.5)
+    # Cast shadow beneath nuki tie-beam onto pillars
+    b.rect(54, 83.4, 12, 3.6, "#2A181A", a=0.34)
+    b.rect(134, 83.4, 12, 3.6, "#2A181A", a=0.34)
+    # Lower horizontal nuki tie-beam with black locking wedge pins (kusabi)
+    b.rect(34, 74.0, 132, 9.6, grad=lin_grad(34, 74, 34, 83.6, "#DA503A", "#A63428"), rx=1.4)
+    b.rect(34, 74.0, 132, 1.8, "#F28468", a=0.45, rx=0.8)
+    for kx in (52, 66, 132, 146):
+        b.rect(kx, 72.2, 2.4, 13.0, "#26222B", rx=0.5)
+    # Braided hemp shimenawa sacred rope & 3 crisp white zig-zag shide paper streamers
+    b.path("M65,83.4Q100,91.0,135,83.4L135,86.2Q100,94.6,65,86.2Z", "#C8A670")
+    b.path("M65,83.4Q100,90.6,135,83.4L135,84.8Q100,92.0,65,84.8Z", "#E8CB94", a=0.65)
+    for sx in (80, 100, 120):
+        sy = 88.2 if sx == 100 else 86.2
+        b.poly([(sx - 2.0, sy), (sx + 2.0, sy), (sx + 0.4, sy + 5.2), (sx + 2.4, sy + 5.6), (sx + 0.6, sy + 11.4), (sx - 2.6, sy + 11.0), (sx - 0.8, sy + 6.0), (sx - 2.6, sy + 5.4)], "#FAF5EC")
+    # Graceful sweeping Myojin lower shimaki & upper kasagi lintels with black-slate cap
+    b.path("M20,46.0Q100,59.0,180,46.0L174,58.0Q100,69.0,26,58.0Z", grad=lin_grad(20, 46, 20, 65, "#DE543E", "#A03026"))
+    b.path("M14,39.5Q100,53.0,186,39.5L182,47.5Q100,60.0,18,47.5Z", "#27242E")
+    b.path("M14,39.5Q100,52.2,186,39.5L185.4,41.6Q100,54.0,14.6,41.6Z", "#525866", a=0.65)
+    # Ornate center lacquer name plaque (gakuzuka) with gold trim & brush strokes
+    b.rect(91.0, 56.0, 18.0, 22.0, "#24202A", rx=1.8)
+    b.rect(92.8, 57.8, 14.4, 18.4, "#D9B258", rx=1.0)
+    b.rect(94.4, 59.4, 11.2, 15.2, "#1E1B24", rx=0.6)
+    # Subtle stylized gold calligraphy glyphs on plaque
+    for gy, gw in ((62.2, 6.2), (66.4, 4.8), (70.4, 6.6)):
+        b.rect(100.0 - gw * 0.5, gy, gw, 1.3, "#EED082", rx=0.4)
+    b.rect(99.3, 61.2, 1.4, 11.2, "#EED082", rx=0.4)
+    # Flanking sculpted granite toro shrine lanterns glowing warmly at Blue Hour
+    _toro_lantern(b, 28, GROUND_Y)
+    _toro_lantern(b, 172, GROUND_Y)
     return b.to_dict()
 
 
