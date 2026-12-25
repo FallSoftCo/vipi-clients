@@ -12,7 +12,7 @@ from .schema import CREAM_HI, INK_LIGHT, PartDef, Prim, lin_grad, rad_grad, shif
 from .shape_style import _dim_paint as _tint
 from .species_registry import SPECIES_LIST, SpeciesSpec
 
-FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog")
+FLAGSHIP_TURNAROUND_IDS = ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "red_panda", "shiba_inu", "sea_otter", "hedgehog", "emperor_penguin")
 
 
 def _coat_colors(s: SpeciesSpec) -> tuple[str, str, str]:
@@ -351,8 +351,9 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             grad=rad_grad(cx + 10, s.eye_y + 2, 36, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0)),
         ))
     elif sid == "emperor_penguin":
-        h_prims.append(Prim(d=tilted_ellipse_d(cx + 15, s.eye_y + 15, 16, 22, -12), grad=lin_grad(cx + 15, s.eye_y - 6, cx + 15, s.eye_y + 36, "#FFF4C2", "#FFD668", "#F0A34D")))
-        h_prims.append(Prim(d=tilted_ellipse_d(cx + 10, s.eye_y + 12, 17, 21, -8), fill="#FFFBF2"))
+        # Sleek Emperor Penguin cheek mask with warm golden-apricot ear-patch crescent!
+        h_prims.append(Prim(d=tilted_ellipse_d(cx + 10, s.eye_y + 12, 19.5, 24.5, -10), grad=lin_grad(cx + 4, s.eye_y - 10, cx + 24, s.eye_y + 34, "#FFE68F", "#F2A84B", "#D97F36")))
+        h_prims.append(Prim(d=tilted_ellipse_d(cx + 14, s.eye_y + 10, 17.5, 21.5, -8), fill="#FFFBF2"))
     elif sid == "raven":
         h_prims.append(Prim(d=ellipse_d(cx + 10, s.eye_y + 4, 30, 22), fill="#5B567E", opacity=0.78))
     add("head", "head", h_prims, z=60)
@@ -405,6 +406,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 49, ny + 3.0, "#7E799C", "#3D3952", height_up=9.5, height_dn=8.0, hook_dn=3.2))
         elif sid == "barn_owl":
             n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 38, ny + 3.0, "#EAB868", "#C89242", height_up=7.2, height_dn=6.2, hook_dn=4.5))
+        elif sid == "emperor_penguin":
+            n_prims.extend(two_plane_split_beak(cx + 21, ny + 1.5, cx + 41, ny + 2.5, "#4E5973", "#E8893E", height_up=6.6, height_dn=5.2, hook_dn=2.4))
         else:
             n_prims.extend(two_plane_split_beak(cx + 21, ny + 2.0, cx + 40, ny + 2.5, "#55607A", "#323A4E", height_up=6.8, height_dn=6.0, hook_dn=2.4))
     elif sid == "capybara":
@@ -520,6 +523,11 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         add("tail", "tail", [
             Prim(d=f"{move(108, 228)} {cubic(70, 236, 56, 266, 86, 272)} {cubic(98, 256, 104, 240, 114, 232)} Z", grad=lin_grad(62, 230, 112, 272, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.20")),
         ], z=25)
+    elif sid == "emperor_penguin":
+        # Cute stubby sloped penguin wedge tail in pure side-profile!
+        add("tail", "tail", [
+            Prim(d=f"{move(108, 238)} {line(82, 266)} {quad(96, 272, 114, 254)} Z", fill="#2F384A"),
+        ], z=25)
     elif sid in ("red_fox", "red_panda"):
         d_tail = f"{move(108, 224)} {cubic(60, 218, 48, 174, 72, 152)} {cubic(88, 168, 92, 206, 114, 216)} Z"
         tp = [Prim(d=d_tail, grad=lin_grad(52, 152, 110, 224, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.18"))]
@@ -532,15 +540,23 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             tp.append(Prim(d=tilted_ellipse_d(72.5, 158.0, 9.2, 5.8, -18), fill="#3E2826"))
         add("tail", "tail", tp, z=25)
 
-    # Overlapping side-profile legs & shoes facing pure RIGHT!
-    add("bottoms", "hips", [
-        Prim(d=rounded_rect_d(114, 236, 20, 68, 8), fill="#4A6280"),
-        Prim(d=rounded_rect_d(113, 298, 22, 7.5, 3), fill="#BAC4CE"),
-        *draw_shoe_3q_right(127, 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=0.96),
-        Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
-        Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
-        *draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0),
-    ], z=38)
+    # Overlapping side-profile legs & shoes facing pure RIGHT (webbed orange feet for penguin!)
+    if sid == "emperor_penguin":
+        add("bottoms", "hips", [
+            Prim(d=rounded_rect_d(114, 236, 20, 74, 8), fill=_tint(s.fur_primary, -0.14)),
+            Prim(d=ellipse_d(129, 311.0, s.foot_rx * 0.96, s.foot_ry), fill="#D4762F"),
+            Prim(d=rounded_rect_d(119, 236, 22, 77, 9), fill="fur_primary"),
+            Prim(d=ellipse_d(136, 313.5, s.foot_rx + 1.0, s.foot_ry), fill="#E68A3E"),
+        ], z=38)
+    else:
+        add("bottoms", "hips", [
+            Prim(d=rounded_rect_d(114, 236, 20, 68, 8), fill="#4A6280"),
+            Prim(d=rounded_rect_d(113, 298, 22, 7.5, 3), fill="#BAC4CE"),
+            *draw_shoe_3q_right(127, 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=0.96),
+            Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
+            Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
+            *draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0),
+        ], z=38)
 
     # Side-profile torso & coat with natural anatomical S-curve posture (projecting chest, lumbar sway, flared hem)!
     ny = s.neck_y + 1.0
@@ -657,6 +673,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     elif sid == "barn_owl":
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 22.0, 34.0), fill="#9A6A46", opacity=0.45))
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20.0, 32.0), grad=rad_grad(148, s.eye_y + 2, 32, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0))))
+    elif sid == "emperor_penguin":
+        # Golden-apricot emperor ear-neck glow hugging crisp white cheek mask!
+        hp.append(Prim(d=tilted_ellipse_d(139, s.eye_y + 11, 20.0, 23.0, -10), grad=lin_grad(132, s.eye_y - 10, 154, s.eye_y + 34, "#FFE68F", "#F2A84B", "#D97F36")))
+        hp.append(Prim(d=tilted_ellipse_d(146, s.eye_y + 9, 17.5, 20.5, -8), fill="#FFFBF2"))
     add("head", "head", hp, z=60)
 
     # Single side-profile eye (preserve Capybara's iconic calm zen half-lidded eye!)
@@ -689,7 +709,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=f"{move(136, ey - 2)} {quad(144, ey - 10, 152, ey - 2)}", stroke=INK_LIGHT, sw=2.1),
         ], z=90)
     if s.is_bird:
-        add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
+        if sid == "emperor_penguin":
+            add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 180, s.nose_y + 2.0, "#4E5973", "#E8893E", height_up=6.6, height_dn=5.2, hook_dn=2.4), z=110)
+        else:
+            add("nose_muzzle", "nose_muzzle", two_plane_split_beak(159, s.nose_y + 1.0, 177, s.nose_y + 2.0, "#EAB868", "#C89242", height_up=6.8, height_dn=5.8, hook_dn=3.8), z=110)
     elif sid == "capybara":
         # Iconic broad square-ended Capybara snout box in true side-profile!
         ny_c = s.nose_y
@@ -761,16 +784,24 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
 
     add("shadow_ground", "root", [Prim(d=ellipse_d(128.0, 318.5, 42.0, 9.0), grad=rad_grad(128.0, 318.5, 42.0, (0.0, "#352233", 0.22), (1.0, "#352233", 0.0)))], z=5)
 
-    # Rear legs & heel-view sneakers!
-    add("bottoms", "hips", [
-        Prim(d=rounded_rect_d(cx - s.hip_hw + 2, s.waist_y + 3, (s.hip_hw - 2) * 2, 24, 8), fill="#49617D"),
-        Prim(d=rounded_rect_d(cx - s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
-        Prim(d=rounded_rect_d(cx - s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
-        *draw_shoe_back(cx - s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
-        Prim(d=rounded_rect_d(cx + s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
-        Prim(d=rounded_rect_d(cx + s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
-        *draw_shoe_back(cx + s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
-    ], z=38)
+    # Rear legs & heel-view sneakers (webbed orange feet for penguin!)
+    if sid == "emperor_penguin":
+        add("bottoms", "hips", [
+            Prim(d=rounded_rect_d(cx - s.leg_dx - 10, s.leg_top_y, 20, 310 - s.leg_top_y, 8), fill="fur_primary:-0.12"),
+            Prim(d=ellipse_d(cx - s.leg_dx - 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill="#D97E34"),
+            Prim(d=rounded_rect_d(cx + s.leg_dx - 10, s.leg_top_y, 20, 310 - s.leg_top_y, 8), fill="fur_primary:-0.12"),
+            Prim(d=ellipse_d(cx + s.leg_dx + 1.5, 313.0, s.foot_rx * 0.94, s.foot_ry), fill="#D97E34"),
+        ], z=38)
+    else:
+        add("bottoms", "hips", [
+            Prim(d=rounded_rect_d(cx - s.hip_hw + 2, s.waist_y + 3, (s.hip_hw - 2) * 2, 24, 8), fill="#49617D"),
+            Prim(d=rounded_rect_d(cx - s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
+            Prim(d=rounded_rect_d(cx - s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
+            *draw_shoe_back(cx - s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
+            Prim(d=rounded_rect_d(cx + s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
+            Prim(d=rounded_rect_d(cx + s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
+            *draw_shoe_back(cx + s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
+        ], z=38)
 
     # Rear torso + folded hoodie hood OR trench storm-flap & back belt!
     ny = s.neck_y + 1.0
@@ -940,6 +971,12 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
         ty_b = s.hip_y - 4.0
         add("tail", "tail", [
             Prim(d=f"{move(cx - 6, ty_b)} {cubic(cx - 2, ty_b + 20, cx + 12, ty_b + 42, cx + 22, ty_b + 48)} {cubic(cx + 28, ty_b + 38, cx + 20, ty_b + 14, cx + 10, ty_b - 2)} Z", grad=lin_grad(cx - 4, ty_b, cx + 24, ty_b + 48, "fur_primary:+0.14", "fur_primary", "fur_primary:-0.20")),
+        ], z=64)
+    elif sid == "emperor_penguin":
+        # Cute stubby penguin wedge tail emerging cleanly beneath hoodie hem!
+        ty_b = s.hip_y + 10.0
+        add("tail", "tail", [
+            Prim(d=f"{move(cx - 11, ty_b - 4)} {quad(cx, ty_b + 24, cx + 11, ty_b - 4)} Z", fill="#2F384A"),
         ], z=64)
     elif sid == "shiba_inu":
         # HERO foreground plump curled Shiba donut/cinnabon tail centered on lower back!
