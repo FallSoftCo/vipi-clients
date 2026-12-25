@@ -33,6 +33,7 @@ FILES = (
     "scripts/build-arabic-reading-lexicon.py",
     "scripts/curate-reading-lexicons.py",
     "qa/protocol/arabic-immersion-vectors-v1.json",
+    "qa/protocol/custom-sounds-vectors-v1.json",
     "qa/protocol/etiquette-vectors-v1.json",
     "qa/protocol/groups-v2-vectors-v1.json",
     "qa/protocol/multilang-immersion-vectors-v1.json",
