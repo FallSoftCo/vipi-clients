@@ -255,6 +255,7 @@ final class GrammarV2PackStore {
     let jaParticles: Set<String>
     let sepPrefixes: Set<String>
     private let hasUsageNotesColumn: Bool
+    private let hasIsColloquialColumn: Bool
 
     private let lexCache = GrammarLRUCache<String, [GrammarLexRow]>(capacity: 1024)
     private let inflCache = GrammarLRUCache<String, [GrammarInflRow]>(capacity: 1024)
@@ -395,13 +396,17 @@ final class GrammarV2PackStore {
             }
         }
         self.hasUsageNotesColumn = lexCols.isEmpty || lexCols.contains("usage_notes")
+        self.hasIsColloquialColumn = lexCols.isEmpty || lexCols.contains("is_colloquial")
     }
 
     func queryLex(_ sql: String, bindings: [String], cacheKey: String) -> [GrammarLexRow] {
         lexCache.getOrLoad(cacheKey) {
-            let effectiveSQL =
+            var effectiveSQL =
                 hasUsageNotesColumn
                 ? sql : sql.replacingOccurrences(of: ", usage_notes", with: ", '' AS usage_notes")
+            if !hasIsColloquialColumn {
+                effectiveSQL = effectiveSQL.replacingOccurrences(of: "is_colloquial ASC,", with: "")
+            }
             var out: [GrammarLexRow] = []
             db.forEachRow(effectiveSQL, bindings: bindings) { stmt in
                 out.append(

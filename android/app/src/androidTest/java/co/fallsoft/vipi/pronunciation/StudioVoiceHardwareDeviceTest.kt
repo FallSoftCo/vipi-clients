@@ -336,7 +336,7 @@ class StudioVoiceHardwareDeviceTest {
     }
 
     @Test
-    fun studioVoiceLoopbackCdnCrossIsolationHardwareOpusDecodeAndErasure() = runBlocking {
+    fun studioVoiceLoopbackCdnCrossIsolationHardwareOpusDecodeAndErasure(): Unit = runBlocking {
         assertTrue(
             "Expected arm64-v8a hardware device, got ${Build.SUPPORTED_ABIS.joinToString()}",
             Build.SUPPORTED_ABIS.any { it == "arm64-v8a" },
@@ -514,234 +514,247 @@ class StudioVoiceHardwareDeviceTest {
     }
 
     @Test
-    fun mixedHumanAndStudioVoiceStitchingCyclingHonestLabelsAndHardwarePlayback() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val realOpus = loadRealOpusAudioClips()
-        val workRoot = File(context.cacheDir, "studio-mix-${UUID.randomUUID()}").apply { mkdirs() }
-        val noBackup = File(workRoot, "noBackup").apply { mkdirs() }
-        val cache = File(workRoot, "cache").apply { mkdirs() }
-        try {
-            val studioStore =
-                StudioVoiceStore.create(
-                    noBackupFilesDir = noBackup,
-                    cacheDir = cache,
-                    cdnClient =
-                        PronunciationCdnClient.studio(
-                            baseUrl = "http://127.0.0.1:1",
-                            allowCleartextLoopback = true,
-                        ),
-                )
-            val humanStore =
-                PronunciationStoreInstance(
-                    noBackupFilesDir = noBackup,
-                    cacheDir = cache,
-                    cdnClient =
-                        PronunciationCdnClient(
-                            baseUrl = "http://127.0.0.1:1",
-                            allowCleartextLoopback = true,
-                        ),
-                    companionStudioStore = studioStore,
-                )
-
-            val humanEsBytes =
-                PronunciationHardwareTestFixtures.buildVpack(
-                    language = "es",
-                    packKind = VpackPackKind.CORE,
-                    terms = listOf("cómo", "estás", "cafetería"),
-                    audioBytes = realOpus["cafetería"]!!,
-                    accent = "es-MX",
-                    speakerName = "HumanSpeakerMX",
-                )
-            val studioEsBytes =
-                buildStudioVpackWithRealOpus(
-                    language = "es",
-                    packKind = VpackPackKind.CORE,
-                    entries =
-                        mapOf(
-                            "cómo estás" to realOpus["cómo estás"]!!,
-                            "cómo" to realOpus["cómo"]!!,
-                            "estás" to realOpus["estás"]!!,
-                            "cafetería" to realOpus["cafetería"]!!,
-                        ),
-                    accents = listOf("es-419", "es-ES"),
-                )
-            val studioAfBytes =
-                buildStudioVpackWithRealOpus(
-                    language = "af",
-                    packKind = VpackPackKind.CORE,
-                    entries = mapOf("dankie" to realOpus["cafetería"]!!),
-                    accents = listOf("af", "af"),
-                )
-
-            humanStore.installCorePackBytes("es", humanEsBytes)
-            studioStore.installCorePackBytes("es", studioEsBytes)
-            studioStore.installCorePackBytes("af", studioAfBytes)
-
-            // Audio Credits attribution ledger MUST NEVER include Studio Voice (license_id = 7)
-            val attributions = humanStore.collectAudioAttributions()
-            assertTrue(
-                "Expected open-licensed human speaker attribution",
-                attributions.isNotEmpty(),
-            )
-            assertFalse(
-                "Studio Voice must never appear in CC open-license attributions",
-                attributions.any { it.license == VpackLicense.STUDIO_VOICE },
-            )
-
-            // Verify multi-tap cycle on shared term ("cafetería"):
-            // Human -> Human Slow -> Studio Voice (es-419) -> Studio Voice Slow (es-ES)
-            var nowMs = 80_000L
-            val bridge =
-                HumanPronunciationBridge(
-                    store = humanStore,
-                    decoder = OggOpusDecoder,
-                    clockMs = { nowMs },
-                )
-            val target = "hw-studio-msg\u0000cafetería"
-            val t1 =
-                bridge.planNextTap(
-                    context,
-                    target,
-                    listOf("cafetería"),
-                    "es",
-                    allowNetwork = false,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
-                t1.decision.cycleDecision.mode,
-            )
-            assertTrue(t1.decision.isHumanMode)
-            bridge.onPlaybackEnded(target)
-            nowMs += 300L
-
-            val t2 =
-                bridge.planNextTap(
-                    context,
-                    target,
-                    listOf("cafetería"),
-                    "es",
-                    allowNetwork = false,
-                )!!
-            assertEquals(PronunciationPlaybackMode.HUMAN_SLOW, t2.decision.cycleDecision.mode)
-            bridge.onPlaybackEnded(target)
-            nowMs += 300L
-
-            val t3 =
-                bridge.planNextTap(
-                    context,
-                    target,
-                    listOf("cafetería"),
-                    "es",
-                    allowNetwork = false,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
-                t3.decision.cycleDecision.mode,
-            )
-            assertFalse("Studio Voice must never report isHumanMode=true", t3.decision.isHumanMode)
-            assertTrue(t3.decision.isRecordedMode)
-            assertEquals(
-                StudioVoiceLabel.format(accent = "es-419", slow = false),
-                t3.decision.label,
-            )
-            bridge.onPlaybackEnded(target)
-            nowMs += 300L
-
-            val t4 =
-                bridge.planNextTap(
-                    context,
-                    target,
-                    listOf("cafetería"),
-                    "es",
-                    allowNetwork = false,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
-                t4.decision.cycleDecision.mode,
-            )
-            assertEquals(0.78f, t4.decision.playbackRate, 0.001f)
-            assertEquals(StudioVoiceLabel.format(accent = "es-ES", slow = true), t4.decision.label)
-
-            // Studio-only expansion word (`af`: "dankie") starts directly on Studio Voice
-            val afTap =
-                bridge.planNextTap(
-                    context,
-                    "hw-af\u0000dankie",
-                    listOf("dankie"),
-                    "af",
-                    allowNetwork = false,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
-                afTap.decision.cycleDecision.mode,
-            )
-            assertEquals("Studio Voice", afTap.decision.label)
-
-            // Stitch real decoded Pixel 6 Studio Voice Opus clips + play through real AudioTrack
-            val stitcher = HumanSpeechStitcher(store = humanStore, decoder = OggOpusDecoder)
-            val plan =
-                stitcher.planUtterance(
-                    "cómo estás",
-                    "es",
-                    hasNeuralTts = true,
-                    allowNetwork = false,
-                )
-            val studioNormalDecision =
-                PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
-                    it.mode == PronunciationPlaybackMode.STUDIO_VOICE_NORMAL
-                }
-            val studioSlowDecision =
-                PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
-                    it.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
-                }
-
-            val stitchedNormal = stitcher.synthesize(plan, studioNormalDecision) { _, _ -> null }
-            assertNotNull("Expected stitched Studio Voice normal PCM", stitchedNormal)
-            assertTrue("Expected studioWordCount >= 1", stitchedNormal!!.studioWordCount >= 1)
-            assertEquals(0, stitchedNormal.humanWordCount)
-            assertNonSilentPcmWave24k("stitched:studio:normal", stitchedNormal.wave)
-
-            val stitchedSlow = stitcher.synthesize(plan, studioSlowDecision) { _, _ -> null }
-            assertNotNull("Expected stitched Studio Voice slow PCM", stitchedSlow)
-            assertTrue("Expected studioWordCount >= 1", stitchedSlow!!.studioWordCount >= 1)
-            assertNonSilentPcmWave24k("stitched:studio:slow", stitchedSlow.wave)
-
-            val attrs =
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            withContext(Dispatchers.IO) {
-                PcmSpeechPlayer(24_000, 1, attrs, playbackSpeed = 1.0f).use { player ->
-                    var started = false
-                    player.append(stitchedNormal.wave) { started = true }
-                    assertTrue("Pixel 6 AudioTrack must start Studio Voice 1.0x playback", started)
-                    player.finish()
-                    assertTrue(
-                        "AudioTrack must advance frames for Studio Voice",
-                        player.playedFrames > 0L,
+    fun mixedHumanAndStudioVoiceStitchingCyclingHonestLabelsAndHardwarePlayback(): Unit =
+        runBlocking {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val realOpus = loadRealOpusAudioClips()
+            val workRoot =
+                File(context.cacheDir, "studio-mix-${UUID.randomUUID()}").apply { mkdirs() }
+            val noBackup = File(workRoot, "noBackup").apply { mkdirs() }
+            val cache = File(workRoot, "cache").apply { mkdirs() }
+            try {
+                val studioStore =
+                    StudioVoiceStore.create(
+                        noBackupFilesDir = noBackup,
+                        cacheDir = cache,
+                        cdnClient =
+                            PronunciationCdnClient.studio(
+                                baseUrl = "http://127.0.0.1:1",
+                                allowCleartextLoopback = true,
+                            ),
                     )
-                }
-                PcmSpeechPlayer(24_000, 1, attrs, playbackSpeed = 0.78f).use { slowPlayer ->
-                    assertTrue(
-                        "Pixel 6 AudioTrack must apply 0.78x PlaybackParams for Studio Voice Slow",
-                        slowPlayer.playbackParamsApplied,
+                val humanStore =
+                    PronunciationStoreInstance(
+                        noBackupFilesDir = noBackup,
+                        cacheDir = cache,
+                        cdnClient =
+                            PronunciationCdnClient(
+                                baseUrl = "http://127.0.0.1:1",
+                                allowCleartextLoopback = true,
+                            ),
+                        companionStudioStore = studioStore,
                     )
-                    slowPlayer.append(stitchedSlow.wave) {}
-                    slowPlayer.finish()
-                    assertTrue(
-                        "AudioTrack must advance frames for Studio Voice Slow",
-                        slowPlayer.playedFrames > 0L,
+
+                val humanEsBytes =
+                    PronunciationHardwareTestFixtures.buildVpack(
+                        language = "es",
+                        packKind = VpackPackKind.CORE,
+                        terms = listOf("cómo", "estás", "cafetería"),
+                        audioBytes = realOpus["cafetería"]!!,
+                        accent = "es-MX",
+                        speakerName = "HumanSpeakerMX",
                     )
+                val studioEsBytes =
+                    buildStudioVpackWithRealOpus(
+                        language = "es",
+                        packKind = VpackPackKind.CORE,
+                        entries =
+                            mapOf(
+                                "cómo estás" to realOpus["cómo estás"]!!,
+                                "cómo" to realOpus["cómo"]!!,
+                                "estás" to realOpus["estás"]!!,
+                                "cafetería" to realOpus["cafetería"]!!,
+                            ),
+                        accents = listOf("es-419", "es-ES"),
+                    )
+                val studioAfBytes =
+                    buildStudioVpackWithRealOpus(
+                        language = "af",
+                        packKind = VpackPackKind.CORE,
+                        entries = mapOf("dankie" to realOpus["cafetería"]!!),
+                        accents = listOf("af", "af"),
+                    )
+
+                humanStore.installCorePackBytes("es", humanEsBytes)
+                studioStore.installCorePackBytes("es", studioEsBytes)
+                studioStore.installCorePackBytes("af", studioAfBytes)
+
+                // Audio Credits attribution ledger MUST NEVER include Studio Voice (license_id = 7)
+                val attributions = humanStore.collectAudioAttributions()
+                assertTrue(
+                    "Expected open-licensed human speaker attribution",
+                    attributions.isNotEmpty(),
+                )
+                assertFalse(
+                    "Studio Voice must never appear in CC open-license attributions",
+                    attributions.any { it.license == VpackLicense.STUDIO_VOICE },
+                )
+
+                // Verify multi-tap cycle on shared term ("cafetería"):
+                // Human -> Human Slow -> Studio Voice (es-419) -> Studio Voice Slow (es-ES)
+                var nowMs = 80_000L
+                val bridge =
+                    HumanPronunciationBridge(
+                        store = humanStore,
+                        decoder = OggOpusDecoder,
+                        clockMs = { nowMs },
+                    )
+                val target = "hw-studio-msg\u0000cafetería"
+                val t1 =
+                    bridge.planNextTap(
+                        context,
+                        target,
+                        listOf("cafetería"),
+                        "es",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                    t1.decision.cycleDecision.mode,
+                )
+                assertTrue(t1.decision.isHumanMode)
+                bridge.onPlaybackEnded(target)
+                nowMs += 300L
+
+                val t2 =
+                    bridge.planNextTap(
+                        context,
+                        target,
+                        listOf("cafetería"),
+                        "es",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(PronunciationPlaybackMode.HUMAN_SLOW, t2.decision.cycleDecision.mode)
+                bridge.onPlaybackEnded(target)
+                nowMs += 300L
+
+                val t3 =
+                    bridge.planNextTap(
+                        context,
+                        target,
+                        listOf("cafetería"),
+                        "es",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                    t3.decision.cycleDecision.mode,
+                )
+                assertFalse(
+                    "Studio Voice must never report isHumanMode=true",
+                    t3.decision.isHumanMode,
+                )
+                assertTrue(t3.decision.isRecordedMode)
+                assertEquals(
+                    StudioVoiceLabel.format(accent = "es-419", slow = false),
+                    t3.decision.label,
+                )
+                bridge.onPlaybackEnded(target)
+                nowMs += 300L
+
+                val t4 =
+                    bridge.planNextTap(
+                        context,
+                        target,
+                        listOf("cafetería"),
+                        "es",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                    t4.decision.cycleDecision.mode,
+                )
+                assertEquals(0.78f, t4.decision.playbackRate, 0.001f)
+                assertEquals(
+                    StudioVoiceLabel.format(accent = "es-ES", slow = true),
+                    t4.decision.label,
+                )
+
+                // Studio-only expansion word (`af`: "dankie") starts directly on Studio Voice
+                val afTap =
+                    bridge.planNextTap(
+                        context,
+                        "hw-af\u0000dankie",
+                        listOf("dankie"),
+                        "af",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                    afTap.decision.cycleDecision.mode,
+                )
+                assertEquals("Studio Voice", afTap.decision.label)
+
+                // Stitch real decoded Pixel 6 Studio Voice Opus clips + play through real
+                // AudioTrack
+                val stitcher = HumanSpeechStitcher(store = humanStore, decoder = OggOpusDecoder)
+                val plan =
+                    stitcher.planUtterance(
+                        "cómo estás",
+                        "es",
+                        hasNeuralTts = true,
+                        allowNetwork = false,
+                    )
+                val studioNormalDecision =
+                    PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
+                        it.mode == PronunciationPlaybackMode.STUDIO_VOICE_NORMAL
+                    }
+                val studioSlowDecision =
+                    PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
+                        it.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
+                    }
+
+                val stitchedNormal =
+                    stitcher.synthesize(plan, studioNormalDecision) { _, _ -> null }
+                assertNotNull("Expected stitched Studio Voice normal PCM", stitchedNormal)
+                assertTrue("Expected studioWordCount >= 1", stitchedNormal!!.studioWordCount >= 1)
+                assertEquals(0, stitchedNormal.humanWordCount)
+                assertNonSilentPcmWave24k("stitched:studio:normal", stitchedNormal.wave)
+
+                val stitchedSlow = stitcher.synthesize(plan, studioSlowDecision) { _, _ -> null }
+                assertNotNull("Expected stitched Studio Voice slow PCM", stitchedSlow)
+                assertTrue("Expected studioWordCount >= 1", stitchedSlow!!.studioWordCount >= 1)
+                assertNonSilentPcmWave24k("stitched:studio:slow", stitchedSlow.wave)
+
+                val attrs =
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                withContext(Dispatchers.IO) {
+                    PcmSpeechPlayer(24_000, 1, attrs, playbackSpeed = 1.0f).use { player ->
+                        var started = false
+                        player.append(stitchedNormal.wave) { started = true }
+                        assertTrue(
+                            "Pixel 6 AudioTrack must start Studio Voice 1.0x playback",
+                            started,
+                        )
+                        player.finish()
+                        assertTrue(
+                            "AudioTrack must advance frames for Studio Voice",
+                            player.playedFrames > 0L,
+                        )
+                    }
+                    PcmSpeechPlayer(24_000, 1, attrs, playbackSpeed = 0.78f).use { slowPlayer ->
+                        assertTrue(
+                            "Pixel 6 AudioTrack must apply 0.78x PlaybackParams for Studio Voice Slow",
+                            slowPlayer.playbackParamsApplied,
+                        )
+                        slowPlayer.append(stitchedSlow.wave) {}
+                        slowPlayer.finish()
+                        assertTrue(
+                            "AudioTrack must advance frames for Studio Voice Slow",
+                            slowPlayer.playedFrames > 0L,
+                        )
+                    }
                 }
+            } finally {
+                workRoot.deleteRecursively()
             }
-        } finally {
-            workRoot.deleteRecursively()
         }
-    }
 
     @Test
-    fun liveProductionStudioCdnProbeOrDownloadAndHardwareDecode() = runBlocking {
+    fun liveProductionStudioCdnProbeOrDownloadAndHardwareDecode(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val workDir =
             File(context.cacheDir, "live-studio-cdn-${UUID.randomUUID()}").apply { mkdirs() }
@@ -1093,169 +1106,175 @@ class StudioVoiceHardwareDeviceTest {
     }
 
     @Test
-    fun liveProductionStudioPhrasesCdnDownloadDecodeV1V2CycleAndLifecycleErasure() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val workDir =
-            File(context.cacheDir, "live-studio-phrases-${UUID.randomUUID()}").apply { mkdirs() }
-        try {
-            val phrasesClient = PronunciationCdnClient.studioPhrases()
-            val catalog = phrasesClient.fetchCatalog()
-            assertTrue(
-                "Live studio-phrases-v1 catalog must set isStudioCatalog=true",
-                catalog.isStudioCatalog,
-            )
-            assertTrue(
-                "Live studio-phrases-v1 catalog must set isStudioPhrasesCatalog=true",
-                catalog.isStudioPhrasesCatalog,
-            )
-            assertEquals(65, catalog.orderedLanguages.size)
-
-            // Cross-isolation: human v1/ and studio-v1/ clients must reject studio-phrases-v1.
-            val humanOnPhrases =
-                PronunciationCdnClient(
-                    catalogPath = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_PATH,
-                    allowStudio = false,
-                )
+    fun liveProductionStudioPhrasesCdnDownloadDecodeV1V2CycleAndLifecycleErasure(): Unit =
+        runBlocking {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val workDir =
+                File(context.cacheDir, "live-studio-phrases-${UUID.randomUUID()}").apply {
+                    mkdirs()
+                }
             try {
-                humanOnPhrases.fetchCatalog()
-                fail("Human v1 client must refuse live studio-phrases-v1 catalog")
-            } catch (_: Exception) {
-                // Expected fail-closed rejection
-            }
-
-            val enEntry =
-                catalog.entry("en") ?: error("Missing 'en' entry in live studio-phrases-v1 catalog")
-            assertEquals(64, enEntry.buckets.numBuckets)
-            val bloomSpec =
-                enEntry.bloom ?: error("Missing bloom entry for live studio-phrases-v1/en")
-            val bloomBytes = phrasesClient.fetchBloomFilter(bloomSpec)
-            val bloom = VpackBloomFilter.parse(bloomBytes)
-
-            val samplePhrase = "Have you seen it?"
-            val normalizedKey = PronunciationTextNormalizer.normalize(samplePhrase, "en")
-            assertEquals("have you seen it", normalizedKey)
-            assertTrue(StudioPhrasesStore.isEligiblePhrase(samplePhrase, "en"))
-            assertFalse(StudioPhrasesStore.isEligiblePhrase("hello", "en"))
-            assertTrue(
-                "Live VBF1 bloom must match '$normalizedKey'",
-                bloom.mightContain("en", normalizedKey),
-            )
-
-            // Fetch Stage-2 bucket dynamically using catalog num_buckets & url_template.
-            val bucketHex =
-                VpackBucketKey.bucketHex("en", normalizedKey, enEntry.buckets.numBuckets)
-            val bucketBytes =
-                phrasesClient.fetchBucket("en", bucketHex, enEntry.buckets)
-                    ?: error("Missing live studio-phrases-v1/en bucket $bucketHex")
-            val bucketReader = VpackReader.parseStudio(bucketBytes)
-            assertTrue(bucketReader.isStudioPack)
-            assertEquals(VpackPackKind.BUCKET, bucketReader.header.packKind)
-            assertFailsWithVpackError("Human reader must reject live studio-phrases-v1 bucket") {
-                VpackReader.parse(bucketBytes)
-            }
-            val liveTerm =
-                bucketReader.lookup(normalizedKey)
-                    ?: error("Missing '$normalizedKey' in live studio-phrases-v1/en/$bucketHex")
-            assertEquals(2, liveTerm.clips.size)
-            for (clip in liveTerm.clips) {
-                assertEquals(VpackLicense.STUDIO_VOICE, bucketReader.speakerFor(clip).license)
-                val pcm24k = OggOpusDecoder.decodeToPcm24k(bucketReader.readClipAudio(clip))
-                assertNonSilentPcm24k("live_phrases:en:${clip.sourceSlug}", pcm24k)
-            }
-
-            // Full isolated store lookup, v1 -> v2 cycling via HumanPronunciationBridge,
-            // Open Licenses exclusion, and atomic lifecycle erasure of studio_phrase_*.
-            val noBackup = File(workDir, "noBackup").apply { mkdirs() }
-            val cache = File(workDir, "cache").apply { mkdirs() }
-            val phrasesStore =
-                StudioPhrasesStore.create(
-                    noBackupFilesDir = noBackup,
-                    cacheDir = cache,
-                    cdnClient = phrasesClient,
+                val phrasesClient = PronunciationCdnClient.studioPhrases()
+                val catalog = phrasesClient.fetchCatalog()
+                assertTrue(
+                    "Live studio-phrases-v1 catalog must set isStudioCatalog=true",
+                    catalog.isStudioCatalog,
                 )
-            val humanStore =
-                PronunciationStoreInstance(
+                assertTrue(
+                    "Live studio-phrases-v1 catalog must set isStudioPhrasesCatalog=true",
+                    catalog.isStudioPhrasesCatalog,
+                )
+                assertEquals(65, catalog.orderedLanguages.size)
+
+                // Cross-isolation: human v1/ and studio-v1/ clients must reject studio-phrases-v1.
+                val humanOnPhrases =
+                    PronunciationCdnClient(
+                        catalogPath = PronunciationCatalogParser.STUDIO_PHRASES_CATALOG_PATH,
+                        allowStudio = false,
+                    )
+                try {
+                    humanOnPhrases.fetchCatalog()
+                    fail("Human v1 client must refuse live studio-phrases-v1 catalog")
+                } catch (_: Exception) {
+                    // Expected fail-closed rejection
+                }
+
+                val enEntry =
+                    catalog.entry("en")
+                        ?: error("Missing 'en' entry in live studio-phrases-v1 catalog")
+                assertEquals(64, enEntry.buckets.numBuckets)
+                val bloomSpec =
+                    enEntry.bloom ?: error("Missing bloom entry for live studio-phrases-v1/en")
+                val bloomBytes = phrasesClient.fetchBloomFilter(bloomSpec)
+                val bloom = VpackBloomFilter.parse(bloomBytes)
+
+                val samplePhrase = "Have you seen it?"
+                val normalizedKey = PronunciationTextNormalizer.normalize(samplePhrase, "en")
+                assertEquals("have you seen it", normalizedKey)
+                assertTrue(StudioPhrasesStore.isEligiblePhrase(samplePhrase, "en"))
+                assertFalse(StudioPhrasesStore.isEligiblePhrase("hello", "en"))
+                assertTrue(
+                    "Live VBF1 bloom must match '$normalizedKey'",
+                    bloom.mightContain("en", normalizedKey),
+                )
+
+                // Fetch Stage-2 bucket dynamically using catalog num_buckets & url_template.
+                val bucketHex =
+                    VpackBucketKey.bucketHex("en", normalizedKey, enEntry.buckets.numBuckets)
+                val bucketBytes =
+                    phrasesClient.fetchBucket("en", bucketHex, enEntry.buckets)
+                        ?: error("Missing live studio-phrases-v1/en bucket $bucketHex")
+                val bucketReader = VpackReader.parseStudio(bucketBytes)
+                assertTrue(bucketReader.isStudioPack)
+                assertEquals(VpackPackKind.BUCKET, bucketReader.header.packKind)
+                assertFailsWithVpackError(
+                    "Human reader must reject live studio-phrases-v1 bucket"
+                ) {
+                    VpackReader.parse(bucketBytes)
+                }
+                val liveTerm =
+                    bucketReader.lookup(normalizedKey)
+                        ?: error("Missing '$normalizedKey' in live studio-phrases-v1/en/$bucketHex")
+                assertEquals(2, liveTerm.clips.size)
+                for (clip in liveTerm.clips) {
+                    assertEquals(VpackLicense.STUDIO_VOICE, bucketReader.speakerFor(clip).license)
+                    val pcm24k = OggOpusDecoder.decodeToPcm24k(bucketReader.readClipAudio(clip))
+                    assertNonSilentPcm24k("live_phrases:en:${clip.sourceSlug}", pcm24k)
+                }
+
+                // Full isolated store lookup, v1 -> v2 cycling via HumanPronunciationBridge,
+                // Open Licenses exclusion, and atomic lifecycle erasure of studio_phrase_*.
+                val noBackup = File(workDir, "noBackup").apply { mkdirs() }
+                val cache = File(workDir, "cache").apply { mkdirs() }
+                val phrasesStore =
+                    StudioPhrasesStore.create(
                         noBackupFilesDir = noBackup,
                         cacheDir = cache,
-                        cdnClient = PronunciationCdnClient(),
+                        cdnClient = phrasesClient,
                     )
-                    .apply { companionStudioPhrasesStore = phrasesStore }
+                val humanStore =
+                    PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = PronunciationCdnClient(),
+                        )
+                        .apply { companionStudioPhrasesStore = phrasesStore }
 
-            var nowMs = 120_000L
-            val bridge =
-                HumanPronunciationBridge(
-                    store = humanStore,
-                    decoder = OggOpusDecoder,
-                    clockMs = { nowMs },
+                var nowMs = 120_000L
+                val bridge =
+                    HumanPronunciationBridge(
+                        store = humanStore,
+                        decoder = OggOpusDecoder,
+                        clockMs = { nowMs },
+                    )
+                val targetId = "live-phrases-en\u0000$samplePhrase"
+                val tap1 =
+                    bridge.planNextTap(
+                        context,
+                        targetId,
+                        listOf(samplePhrase),
+                        "en",
+                        allowNetwork = true,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
+                    tap1.decision.cycleDecision.mode,
                 )
-            val targetId = "live-phrases-en\u0000$samplePhrase"
-            val tap1 =
-                bridge.planNextTap(
-                    context,
-                    targetId,
-                    listOf(samplePhrase),
-                    "en",
-                    allowNetwork = true,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
-                tap1.decision.cycleDecision.mode,
-            )
-            assertTrue(tap1.decision.cycleDecision.usesWholePhraseClip)
-            val rendered1 = bridge.synthesizePiece(tap1.piecePlans.first(), tap1.decision)!!
-            assertNonSilentPcmWave24k("live_phrases:render:v1", rendered1.wave)
-            bridge.onPlaybackEnded(targetId)
-            nowMs += 300L
+                assertTrue(tap1.decision.cycleDecision.usesWholePhraseClip)
+                val rendered1 = bridge.synthesizePiece(tap1.piecePlans.first(), tap1.decision)!!
+                assertNonSilentPcmWave24k("live_phrases:render:v1", rendered1.wave)
+                bridge.onPlaybackEnded(targetId)
+                nowMs += 300L
 
-            val tap2 =
-                bridge.planNextTap(
-                    context,
-                    targetId,
-                    listOf(samplePhrase),
-                    "en",
-                    allowNetwork = false,
-                )!!
-            assertEquals(
-                PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
-                tap2.decision.cycleDecision.mode,
-            )
-            assertTrue(tap2.decision.cycleDecision.usesWholePhraseClip)
-            assertTrue(tap2.decision.cycleDecision.preferAlternateAccent)
-            val rendered2 = bridge.synthesizePiece(tap2.piecePlans.first(), tap2.decision)!!
-            assertNonSilentPcmWave24k("live_phrases:render:v2", rendered2.wave)
-            assertTrue(
-                "Tap 1 and Tap 2 must cycle distinct v1/v2 speakers (${rendered1.speakerName} vs ${rendered2.speakerName})",
-                rendered1.speakerName != rendered2.speakerName,
-            )
+                val tap2 =
+                    bridge.planNextTap(
+                        context,
+                        targetId,
+                        listOf(samplePhrase),
+                        "en",
+                        allowNetwork = false,
+                    )!!
+                assertEquals(
+                    PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
+                    tap2.decision.cycleDecision.mode,
+                )
+                assertTrue(tap2.decision.cycleDecision.usesWholePhraseClip)
+                assertTrue(tap2.decision.cycleDecision.preferAlternateAccent)
+                val rendered2 = bridge.synthesizePiece(tap2.piecePlans.first(), tap2.decision)!!
+                assertNonSilentPcmWave24k("live_phrases:render:v2", rendered2.wave)
+                assertTrue(
+                    "Tap 1 and Tap 2 must cycle distinct v1/v2 speakers (${rendered1.speakerName} vs ${rendered2.speakerName})",
+                    rendered1.speakerName != rendered2.speakerName,
+                )
 
-            assertTrue(phrasesStore.collectAudioAttributions().isEmpty())
-            assertTrue(phrasesStore.bucketFile("en", bucketHex).isFile)
-            assertEquals(
-                File(File(noBackup, StudioPhrasesStore.BUCKETS_DIR_NAME), "en"),
-                phrasesStore.bucketFile("en", bucketHex).parentFile,
-            )
+                assertTrue(phrasesStore.collectAudioAttributions().isEmpty())
+                assertTrue(phrasesStore.bucketFile("en", bucketHex).isFile)
+                assertEquals(
+                    File(File(noBackup, StudioPhrasesStore.BUCKETS_DIR_NAME), "en"),
+                    phrasesStore.bucketFile("en", bucketHex).parentFile,
+                )
 
-            // Account deletion & sign-out wipe StudioPhrasePacks / StudioPhraseBuckets cleanly.
-            val appPhrases = StudioPhrasesStore.instance(context)
-            appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
-            val appBucketFile = appPhrases.bucketFile("en", bucketHex)
-            assertTrue(appBucketFile.isFile)
-            StudioPhrasesStore.clearForAccountSwitch(context)
-            assertFalse(appBucketFile.exists())
-            appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
-            assertTrue(appPhrases.bucketFile("en", bucketHex).isFile)
-            StudioPhrasesStore.clearForAccountDeletion(context)
-            assertFalse(appPhrases.bucketFile("en", bucketHex).exists())
+                // Account deletion & sign-out wipe StudioPhrasePacks / StudioPhraseBuckets cleanly.
+                val appPhrases = StudioPhrasesStore.instance(context)
+                appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
+                val appBucketFile = appPhrases.bucketFile("en", bucketHex)
+                assertTrue(appBucketFile.isFile)
+                StudioPhrasesStore.clearForAccountSwitch(context)
+                assertFalse(appBucketFile.exists())
+                appPhrases.putVerifiedBucket("en", bucketHex, bucketBytes)
+                assertTrue(appPhrases.bucketFile("en", bucketHex).isFile)
+                StudioPhrasesStore.clearForAccountDeletion(context)
+                assertFalse(appPhrases.bucketFile("en", bucketHex).exists())
 
-            Log.i(
-                TAG,
-                "VIPI_STUDIO_PHRASES_LIVE platform=android phrase='$normalizedKey' bucket=$bucketHex " +
-                    "v1=${rendered1.speakerName} v2=${rendered2.speakerName} erasure=verified",
-            )
-        } finally {
-            workDir.deleteRecursively()
+                Log.i(
+                    TAG,
+                    "VIPI_STUDIO_PHRASES_LIVE platform=android phrase='$normalizedKey' bucket=$bucketHex " +
+                        "v1=${rendered1.speakerName} v2=${rendered2.speakerName} erasure=verified",
+                )
+            } finally {
+                workDir.deleteRecursively()
+            }
         }
-    }
 
     private fun extractTermKeys(bytes: ByteArray, reader: VpackReader, limit: Int): List<String> {
         val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

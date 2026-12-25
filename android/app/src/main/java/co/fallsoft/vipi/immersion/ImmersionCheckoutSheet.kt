@@ -25,7 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -99,18 +99,19 @@ internal fun ImmersionCheckoutSheet(
             ),
     ) {
         Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .clickable(enabled = !rpcBusy, onClick = onDismiss)
-                    .testTag("quota-checkout-sheet"),
+            modifier = Modifier.fillMaxSize().testTag("quota-checkout-sheet"),
             contentAlignment = Alignment.BottomCenter,
         ) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable(enabled = !rpcBusy, onClick = onDismiss)
+            )
             Surface(
                 modifier =
                     Modifier.widthIn(max = 560.dp)
                         .fillMaxWidth()
-                        .clickable(enabled = false) {}
                         .navigationBarsPadding()
                         .imePadding(),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -388,7 +389,7 @@ internal fun QuotaPausedBubbleChip(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    imageVector = Icons.Outlined.Translate,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(14.dp),

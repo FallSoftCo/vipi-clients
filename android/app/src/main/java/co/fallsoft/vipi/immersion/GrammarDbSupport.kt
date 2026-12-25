@@ -108,6 +108,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
     val koParticles: List<Triple<String, String, String>>
     val sepPrefixes: Set<String>
     private val hasUsageNotesColumn: Boolean
+    private val hasIsColloquialColumn: Boolean
 
     private val lexCache =
         GrammarBoundedCache<String, List<GrammarLexRow>>(GrammarCatalog.DEFAULT_CACHE_CAPACITY)
@@ -128,7 +129,8 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
         futSubjTriggers = loaded.futSubjTriggers
         koParticles = loaded.koParticles
         sepPrefixes = loaded.sepPrefixes
-        hasUsageNotesColumn = detectUsageNotesColumn(backend)
+        hasUsageNotesColumn = detectLexiconColumn(backend, "usage_notes")
+        hasIsColloquialColumn = detectLexiconColumn(backend, "is_colloquial")
     }
 
     override fun close() {
@@ -140,9 +142,12 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
 
     fun queryLex(sql: String, args: Array<String>, cacheKey: String): List<GrammarLexRow> =
         lexCache.getOrPut(cacheKey) {
-            val effectiveSql =
+            var effectiveSql =
                 if (hasUsageNotesColumn) sql
                 else sql.replace(", usage_notes", ", '' AS usage_notes")
+            if (!hasIsColloquialColumn) {
+                effectiveSql = effectiveSql.replace("is_colloquial ASC,", "")
+            }
             val out = mutableListOf<GrammarLexRow>()
             backend.rawQuery(effectiveSql, args).use { c ->
                 while (c.moveToNext()) {
@@ -314,7 +319,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
             return out
         }
 
-        private fun detectUsageNotesColumn(backend: GrammarSqlBackend): Boolean {
+        private fun detectLexiconColumn(backend: GrammarSqlBackend, column: String): Boolean {
             val cols = HashSet<String>()
             try {
                 backend.rawQuery("PRAGMA table_info(lexicon)", null).use { c ->
@@ -325,7 +330,7 @@ internal class GrammarDbSupport(val lang: String, val backend: GrammarSqlBackend
             } catch (_: Exception) {
                 return true
             }
-            return cols.isEmpty() || "usage_notes" in cols
+            return cols.isEmpty() || column in cols
         }
 
         private fun loadAllMetadata(backend: GrammarSqlBackend, lang: String): LoadedMetadata {
