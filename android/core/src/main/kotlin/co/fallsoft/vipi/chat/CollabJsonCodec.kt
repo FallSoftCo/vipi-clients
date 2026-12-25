@@ -164,9 +164,13 @@ sealed interface CollabJsonValue {
         const val MAX_ARRAY_ITEMS = 1_024
         const val MAX_OBJECT_ENTRIES = 1_024
 
-        fun parse(json: String, maxChars: Int = MAX_JSON_INPUT_CHARS): CollabJsonValue? {
+        fun parse(
+            json: String,
+            maxChars: Int = MAX_JSON_INPUT_CHARS,
+            maxArrayItems: Int = MAX_ARRAY_ITEMS,
+        ): CollabJsonValue? {
             if (json.length > maxChars) return null
-            return CollabJsonReader(json, maxChars).parseRoot()
+            return CollabJsonReader(json, maxChars, maxArrayItems).parseRoot()
         }
     }
 }
@@ -174,6 +178,7 @@ sealed interface CollabJsonValue {
 private class CollabJsonReader(
     private val src: String,
     private val maxChars: Int = CollabJsonValue.MAX_JSON_INPUT_CHARS,
+    private val maxArrayItems: Int = CollabJsonValue.MAX_ARRAY_ITEMS,
 ) {
     private var pos = 0
 
@@ -257,7 +262,7 @@ private class CollabJsonReader(
             return CollabJsonValue.Arr(items)
         }
         while (pos < src.length) {
-            if (items.size >= CollabJsonValue.MAX_ARRAY_ITEMS) return null
+            if (items.size >= maxArrayItems) return null
             val elem = parseValue(depth) ?: return null
             items.add(elem)
             skipWs()

@@ -106,6 +106,30 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "fun fromWireName(raw: String): MirrorExpression? = entries.firstOrNull {",
         "fun fromWireName(raw: String): MirrorExpression? = null; private fun _unused(raw: String): MirrorExpression? = entries.firstOrNull {",
     ),
+    (
+        "M17_ignore_species_family_decode",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorV3CatalogCodec.kt",
+        'm["family"]?.asStringOrNull()?.let(MirrorSpeciesFamily::fromWireName)',
+        "null",
+    ),
+    (
+        "M18_ignore_part_biome_decode",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorV3CatalogCodec.kt",
+        "speciesFits = fits,\n                    biome = biome,",
+        "speciesFits = fits,\n                    biome = MirrorOutfitBiome.UNIVERSAL,",
+    ),
+    (
+        "M19_break_dinosaur_family_wire",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
+        'DINOSAUR("dinosaur"),',
+        'DINOSAUR("dino_wrong"),',
+    ),
+    (
+        "M20_break_urban_biome_wire",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorModels.kt",
+        'URBAN("urban"),',
+        'URBAN("urban_wrong"),',
+    ),
 ]
 
 

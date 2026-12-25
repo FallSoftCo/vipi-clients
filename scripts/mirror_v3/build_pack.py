@@ -28,12 +28,15 @@ from scripts.mirror_v3.pose_frames import build_all_pose_parts
 from scripts.mirror_v3.shape_style import apply_shape_first_style
 from scripts.mirror_v3.species_anatomy import build_species_parts
 from scripts.mirror_v3.species_registry import SPECIES_LIST
+from scripts.mirror_v3.species_v4_extra import NEW_V4_SPECIES, get_family_for_species
 from scripts.mirror_v3.turnaround_angles import (
     FLAGSHIP_TURNAROUND_IDS,
     build_back_parts,
     build_profile_right_parts,
     build_three_quarter_parts,
 )
+from scripts.mirror_v3.v4_anatomy import build_v4_species_parts
+from scripts.mirror_v3.v4_wardrobe import build_v4_biome_wardrobe
 from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 
 
@@ -111,7 +114,57 @@ def build_catalog_dict() -> dict[str, Any]:
                 "line_ink": "#33202E",
                 "outfit_tint": s.outfit_color,
             },
+            "biome": s.biome,
             "displayName": s.display_name,
+            "family": get_family_for_species(s.species_id),
+            "fullBody": True,
+            "portraitCrop": {
+                "centerX": 128.0,
+                "centerY": s.portrait_cy,
+                "size": s.portrait_size,
+            },
+            "speciesClass": s.species_class,
+            "speciesId": s.species_id,
+        }
+
+    # --- Mirror v4.0: 18 NEW unique full-body species (Sea Creatures, Dinosaurs & Land/Sky) ---
+    for s in NEW_V4_SPECIES:
+        fr_parts, fr_slots = build_v4_species_parts(s, angle="front")
+        for p in fr_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps: dict[str, dict[str, str]] = {}
+        tq_parts, tq_slots = build_v4_species_parts(s, angle="three_quarter_right")
+        for p in tq_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps["three_quarter_right"] = dict(sorted(tq_slots.items()))
+        # Full 5-angle turnarounds for all 6 Sea Creatures + all 6 Dinosaurs + 6 new Land/Sky!
+        pr_parts, pr_slots = build_v4_species_parts(s, angle="profile_right")
+        for p in pr_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps["profile_right"] = dict(sorted(pr_slots.items()))
+        bk_parts, bk_slots = build_v4_species_parts(s, angle="back")
+        for p in bk_parts:
+            all_parts[p.part_id] = p.to_obj()
+        angle_maps["back"] = dict(sorted(bk_slots.items()))
+
+        species_obj[s.species_id] = {
+            "biome": s.biome,
+            "bonePivots": s.bone_pivots(),
+            "defaultParts": dict(sorted(fr_slots.items())),
+            "defaultPartsByAngle": angle_maps,
+            "defaultTints": {
+                "accent_primary": s.accent_primary,
+                "accent_secondary": s.accent_secondary,
+                "bg": s.bg_hex,
+                "eye": s.eye_color,
+                "fur_primary": s.fur_primary,
+                "fur_secondary": s.fur_secondary,
+                "inner_ear": s.inner_ear,
+                "line_ink": "#33202E",
+                "outfit_tint": s.outfit_color,
+            },
+            "displayName": s.display_name,
+            "family": s.family,
             "fullBody": True,
             "portraitCrop": {
                 "centerX": 128.0,
@@ -128,6 +181,7 @@ def build_catalog_dict() -> dict[str, Any]:
         + build_muzzle_and_mouth_parts()
         + build_expression_parts()
         + build_all_wardrobe_parts()
+        + build_v4_biome_wardrobe()
         + build_all_pose_parts()
     ):
         all_parts[shared_part.part_id] = shared_part.to_obj()

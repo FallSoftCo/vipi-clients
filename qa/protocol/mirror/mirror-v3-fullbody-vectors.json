@@ -793,37 +793,64 @@
     "determined",
     "playful_wink"
   ],
+  "family_counts": {
+    "amphibian": 1,
+    "bird": 5,
+    "companion": 3,
+    "dinosaur": 6,
+    "sea_creature": 7,
+    "wild_exotic": 7,
+    "woodland": 7
+  },
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "2363d84ac91836331654c6cb01ef1ddd45eafe40212fcd66ce2577c65750614c",
+    "canonical_json_sha256": "e3011577b12259d77cc8941fb7f86149987752b66ab708f5e8bed43b746bf6c1",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 209738,
-    "max_gzip_bytes": 262144,
-    "part_count": 633,
-    "species_count": 18,
+    "gzip_bytes": 262837,
+    "max_gzip_bytes": 491520,
+    "part_count": 1274,
+    "species_count": 36,
     "species_ids": [
+      "alpaca",
+      "ankylosaurus",
+      "atlantic_puffin",
+      "axolotl",
       "barn_owl",
+      "blue_whale",
+      "brachiosaurus",
       "capybara",
       "corgi",
       "cottontail_rabbit",
       "emperor_penguin",
       "fennec_fox",
+      "flamingo",
       "grizzly_bear",
       "hedgehog",
+      "highland_cow",
+      "kingfisher",
       "koala",
+      "narwhal",
+      "octopus",
+      "pangolin",
+      "parasaurolophus",
+      "raccoon",
       "raven",
       "red_fox",
       "red_panda",
       "sea_otter",
+      "sea_turtle",
       "shiba_inu",
       "snow_leopard",
+      "stegosaurus",
+      "t_rex",
       "tanuki",
       "tree_frog",
+      "triceratops",
       "tuxedo_cat"
     ]
   },
@@ -1015,7 +1042,79 @@
       "species_id": "corgi"
     }
   ],
-  "total_vector_count": 46,
+  "total_vector_count": 63,
+  "v4_biome_part_checks": [
+    {
+      "expected_biome": "rural",
+      "part_id": "fisherman_cable_knit"
+    },
+    {
+      "expected_biome": "rural",
+      "part_id": "denim_overalls"
+    },
+    {
+      "expected_biome": "suburban",
+      "part_id": "cozy_cardigan"
+    },
+    {
+      "expected_biome": "urban",
+      "part_id": "tailored_overcoat"
+    },
+    {
+      "expected_biome": "urban",
+      "part_id": "cropped_bomber"
+    },
+    {
+      "expected_biome": "universal",
+      "part_id": "hijab"
+    }
+  ],
+  "v4_species_family_checks": [
+    {
+      "expected_family": "sea_creature",
+      "species_id": "octopus"
+    },
+    {
+      "expected_family": "sea_creature",
+      "species_id": "narwhal"
+    },
+    {
+      "expected_family": "sea_creature",
+      "species_id": "axolotl"
+    },
+    {
+      "expected_family": "sea_creature",
+      "species_id": "sea_turtle"
+    },
+    {
+      "expected_family": "dinosaur",
+      "species_id": "t_rex"
+    },
+    {
+      "expected_family": "dinosaur",
+      "species_id": "triceratops"
+    },
+    {
+      "expected_family": "dinosaur",
+      "species_id": "stegosaurus"
+    },
+    {
+      "expected_family": "dinosaur",
+      "species_id": "parasaurolophus"
+    },
+    {
+      "expected_family": "woodland",
+      "species_id": "highland_cow"
+    },
+    {
+      "expected_family": "bird",
+      "species_id": "kingfisher"
+    },
+    {
+      "expected_family": "wild_exotic",
+      "species_id": "pangolin"
+    }
+  ],
   "view_angle_cases": [
     {
       "expected_bottoms_part_id": "jeans_cuffed",
