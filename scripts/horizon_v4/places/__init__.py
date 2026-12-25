@@ -20,6 +20,7 @@ from horizon_v4.places.mx_cdmx import build_cdmx
 from horizon_v4.places.mx_coyoacan import build_coyoacan
 from horizon_v4.places.mx_roma_norte import build_roma_norte
 from horizon_v4.places.mx_oaxaca import build_oaxaca
+from horizon_v4.places.mx_oaxaca_jalatlaco import build_jalatlaco
 from horizon_v4.places.pt_lisbon_alfama import build_alfama
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
@@ -47,4 +48,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_coyoacan,
     build_roma_norte,
     build_oaxaca,
+    build_jalatlaco,
 ]

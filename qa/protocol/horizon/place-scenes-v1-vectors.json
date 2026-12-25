@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 12455.6,
-    "canonical_json_sha256": "c97438bb99ba97828042d1cead26745dcc354c6084a9022d3391498ba70aabc5",
-    "gzip_bytes": 249113,
+    "avg_bytes_per_scene_gz": 12339.1,
+    "canonical_json_sha256": "01d368bdd9f279aa2ab93762d9f400bf8c68b106f274637db0ebc8a32e9558cc",
+    "gzip_bytes": 259122,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1581713,
-    "scene_count": 20
+    "raw_json_bytes": 1642838,
+    "scene_count": 21
   },
   "scenes": [
     {
@@ -318,6 +318,21 @@
       },
       "name": "Oaxaca",
       "total_primitives": 536
+    },
+    {
+      "id": "mx/oaxaca/jalatlaco",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 496,
+        "lit_night": 41,
+        "mid_architecture": 172,
+        "mid_landmark": 28,
+        "mid_water": 0,
+        "near_street": 36,
+        "sky_haze": 6
+      },
+      "name": "Jalatlaco",
+      "total_primitives": 780
     }
   ]
 }

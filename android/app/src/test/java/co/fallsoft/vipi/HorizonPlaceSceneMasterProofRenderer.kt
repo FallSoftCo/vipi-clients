@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render021Jalatlaco() {
+        renderNamed(
+            id = "mx/oaxaca/jalatlaco",
+            outName = "biome_021_jalatlaco_master_proof.png",
+            title = "021 · Mexico · Oaxaca · Jalatlaco",
+            friendsSpec =
+                "axolotl:0.24:18:62:true,tuxedo_cat:0.52:18:60:true,corgi:0.84:18:62:false",
+            cropsSpec =
+                "gh:260:120:460:460:Crop A · Oaxacan Folk Mural,twi:720:80:480:480:Crop B · San Matías & Farolitos,gh:1220:100:640:500:Crop C · Mustard Café & Bougainvillea,twi:340:300:960:440:Crop D · Piedra Bola Cobbles",
+        )
+    }
+
+    @Test
     fun render020Oaxaca() {
         renderNamed(
             id = "mx/oaxaca",
