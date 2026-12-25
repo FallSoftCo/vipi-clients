@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -616,10 +615,7 @@ fun DrawScope.drawWatercolorAtmosphereAndHills(
     ripplePhase: Float,
 ) {
     val wash = layout.skyWash
-    val darkTheme =
-        Color(wash.zenithArgb).let {
-            0.299f * it.red + 0.587f * it.green + 0.114f * it.blue < 0.35f
-        }
+    val darkTheme = isNightWash(wash)
     val atmo =
         HorizonArchitectureCatalog.atmosphereFor(wash.phase, darkTheme, wash.isSanctuaryDesaturated)
     val metrics =
@@ -628,8 +624,7 @@ fun DrawScope.drawWatercolorAtmosphereAndHills(
 
     drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx)
     drawSkyStarsAndClouds(layout, atmo, ripplePhase)
-    drawLayeredHills(wash, groundPx)
-    drawPromenadeSidewalkAndLamps(layout, metrics, atmo, groundPx)
+    drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
     drawRect(brush = grainBrush)
 }
 
@@ -729,7 +724,12 @@ private fun DrawScope.drawSkyStarsAndClouds(
     }
 }
 
-private fun DrawScope.drawLayeredHills(wash: HorizonSkyWash, groundPx: Float) {
+private fun DrawScope.drawLayeredHills(
+    wash: HorizonSkyWash,
+    groundPx: Float,
+    expand: Float,
+    isNight: Boolean,
+) {
     val far =
         Path().apply {
             moveTo(0f, groundPx - 14.dp.toPx())
@@ -746,7 +746,61 @@ private fun DrawScope.drawLayeredHills(wash: HorizonSkyWash, groundPx: Float) {
             lineTo(0f, size.height)
             close()
         }
-    drawPath(far, Color(wash.distantHillArgb).copy(alpha = 0.44f))
+    drawPath(far, Color(wash.distantHillArgb).copy(alpha = if (isNight) 0.52f else 0.32f))
+
+    // Delicate softened distant rooftop skyline silhouette (Plane 2 atmospheric perspective!)
+    val skyBase = groundPx - (10f + 16f * expand).dp.toPx()
+    val unitH = (26f + 30f * expand).dp.toPx()
+    val skyline =
+        Path().apply {
+            moveTo(0f, size.height)
+            val segs =
+                listOf(
+                    0.00f to 0.52f,
+                    0.08f to 0.52f,
+                    0.11f to 0.82f,
+                    0.14f to 0.54f,
+                    0.22f to 0.54f,
+                    0.25f to 0.76f,
+                    0.31f to 0.76f,
+                    0.34f to 0.48f,
+                    0.42f to 0.48f,
+                    0.45f to 0.96f,
+                    0.49f to 0.96f,
+                    0.52f to 0.60f,
+                    0.62f to 0.60f,
+                    0.66f to 1.02f,
+                    0.70f to 1.02f,
+                    0.73f to 0.62f,
+                    0.84f to 0.62f,
+                    0.88f to 0.84f,
+                    0.93f to 0.54f,
+                    1.00f to 0.60f,
+                )
+            for ((fx, hy) in segs) lineTo(size.width * fx, skyBase - unitH * hy)
+            lineTo(size.width, size.height)
+            close()
+        }
+    drawPath(skyline, Color(wash.distantHillArgb).copy(alpha = if (isNight) 0.58f else 0.28f))
+    if (isNight) {
+        val dotCol = Color(wash.windowWarmGlowArgb).copy(alpha = 0.40f)
+        for ((dx, dy) in
+            listOf(
+                0.11f to 0.56f,
+                0.27f to 0.58f,
+                0.46f to 0.74f,
+                0.67f to 0.82f,
+                0.88f to 0.60f,
+            )) {
+            drawRoundRect(
+                dotCol,
+                Offset(size.width * dx, skyBase - unitH * dy),
+                Size(2.5.dp.toPx(), 3.2.dp.toPx()),
+                CornerRadius(1f),
+            )
+        }
+    }
+
     val mid =
         Path().apply {
             moveTo(0f, groundPx - 6.dp.toPx())
@@ -762,85 +816,7 @@ private fun DrawScope.drawLayeredHills(wash: HorizonSkyWash, groundPx: Float) {
             lineTo(0f, size.height)
             close()
         }
-    drawPath(mid, Color(wash.distantHillArgb).copy(alpha = 0.74f))
-}
-
-private fun DrawScope.drawPromenadeSidewalkAndLamps(
-    layout: HorizonSceneLayout,
-    metrics: PromenadeHorizonMetrics,
-    atmo: HorizonAtmosphereSpec,
-    groundPx: Float,
-) {
-    val wash = layout.skyWash
-    val top = metrics.sidewalkTopYPt.dp.toPx()
-    val bot = metrics.curbBottomYPt.dp.toPx()
-    val endMeadow =
-        Color(
-            HorizonSceneGeometry.lerpArgb(wash.foregroundMeadowArgb, wash.structureFillArgb, 0.28f)
-        )
-    drawRect(
-        Brush.verticalGradient(
-            listOf(Color(wash.foregroundMeadowArgb), endMeadow),
-            top,
-            size.height,
-        ),
-        Offset(0f, top),
-        Size(size.width, (size.height - top).coerceAtLeast(1f)),
-    )
-    if (!layout.isCalmEmptyDaySky) {
-        val street =
-            Color(
-                HorizonSceneGeometry.lerpArgb(wash.structureFillArgb, wash.distantHillArgb, 0.32f)
-            )
-        val ink = Color(wash.structureInkArgb)
-        drawRect(
-            street.copy(alpha = 0.86f),
-            Offset(0f, top),
-            Size(size.width, (bot - top).coerceAtLeast(8f)),
-        )
-        drawLine(
-            Color(wash.horizonGlowArgb).copy(alpha = 0.72f),
-            Offset(0f, top),
-            Offset(size.width, top),
-            1.4.dp.toPx(),
-        )
-        drawLine(ink.copy(alpha = 0.22f), Offset(0f, bot), Offset(size.width, bot), 1.2.dp.toPx())
-        val lampH = HorizonSceneGeometry.lerpFloat(16f, 44f, layout.expandFraction).dp.toPx()
-        val glowCol = Color(wash.windowWarmGlowArgb)
-        for (frac in metrics.streetLampFracs) {
-            val lx = size.width * frac
-            val ly = groundPx - lampH
-            drawLine(ink.copy(alpha = 0.56f), Offset(lx, groundPx), Offset(lx, ly), 1.5.dp.toPx())
-            val hr = HorizonSceneGeometry.lerpFloat(10f, 26f, layout.expandFraction).dp.toPx()
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(glowCol.copy(alpha = 0.62f), Color.Transparent),
-                    Offset(lx, ly),
-                    hr,
-                ),
-                hr,
-                Offset(lx, ly),
-            )
-            drawCircle(glowCol, 3.dp.toPx(), Offset(lx, ly))
-        }
-    }
-    if (layout.expandFraction > 0.20f) {
-        val a = ((layout.expandFraction - 0.20f) / 0.80f).coerceIn(0f, 1f)
-        val tuftInk = Color(wash.structureInkArgb).copy(alpha = 0.24f * a)
-        for (t in atmo.grassTufts) {
-            val tx = size.width * t.xFrac
-            val ty = (bot + t.yOffsetFromRidgePt.dp.toPx()).coerceAtMost(size.height - 6.dp.toPx())
-            val s = t.scale * 4.2.dp.toPx()
-            drawLine(tuftInk, Offset(tx, ty), Offset(tx - s * 0.6f, ty - s), 0.9.dp.toPx())
-            drawLine(tuftInk, Offset(tx, ty), Offset(tx + s * 0.7f, ty - s * 0.85f), 0.9.dp.toPx())
-            if (t.hasBlossom)
-                drawCircle(
-                    Color(t.blossomArgb).copy(alpha = 0.80f * a),
-                    1.8.dp.toPx(),
-                    Offset(tx, ty - s * 1.1f),
-                )
-        }
-    }
+    drawPath(mid, Color(wash.distantHillArgb).copy(alpha = if (isNight) 0.68f else 0.38f))
 }
 
 fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePhase: Float) {
@@ -903,155 +879,6 @@ fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePha
             Color(wash.upperMidArgb),
             corePx * 0.78f,
             Offset(center.x + dx, center.y - corePx * 0.20f),
-        )
-    }
-}
-
-fun DrawScope.drawPromenadeFriendCharacter(
-    orb: HorizonPeerOrbLayout,
-    layout: HorizonSceneLayout,
-    ripplePhase: Float,
-) {
-    val metrics =
-        HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
-    val pose =
-        HorizonArchitectureCatalog.computeWalkPose(
-            orb.peerId,
-            layout.expandFraction,
-            ripplePhase,
-            layout.reduceMotion,
-        )
-    val wash = layout.skyWash
-    val cx = (orb.centerXPt + pose.xOffsetPt).dp.toPx()
-    val footY = metrics.groundYPt.dp.toPx() + pose.bobYPt.dp.toPx()
-    val h = metrics.characterHeightPt.dp.toPx()
-    val w = h * 0.56f
-    val ink = Color(wash.structureInkArgb).copy(alpha = 0.74f)
-    val stroke =
-        Stroke((h * 0.032f).coerceIn(0.8f, 1.7f), cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val arch = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)
-
-    drawPromenadeFriendRipples(orb, wash, cx, footY, w, ripplePhase, ink)
-    drawOval(
-        Color(wash.structureInkArgb).copy(alpha = 0.20f),
-        Offset(cx - w * 0.48f, footY - h * 0.06f),
-        Size(w * 0.96f, h * 0.14f),
-    )
-    scale(if (pose.facingRight) 1f else -1f, 1f, Offset(cx, footY)) {
-        drawFriendBodyAndHead(arch, cx, footY, w, h, pose.stridePhase, ink, stroke)
-    }
-    if (orb.showsChatterBubble) {
-        val bc = Offset(cx + w * 0.44f, footY - h * 0.98f)
-        drawCircle(Color(0xFFFFFCF6L).copy(alpha = 0.95f), (h * 0.10f).coerceIn(3.5f, 7f), bc)
-        drawCircle(
-            ink.copy(alpha = 0.42f),
-            (h * 0.10f).coerceIn(3.5f, 7f),
-            bc,
-            style = Stroke(0.9.dp.toPx()),
-        )
-    }
-}
-
-private fun DrawScope.drawFriendBodyAndHead(
-    arch: PromenadeFriendArchetype,
-    cx: Float,
-    footY: Float,
-    w: Float,
-    h: Float,
-    stride: Float,
-    ink: Color,
-    stroke: Stroke,
-) {
-    val (fur, sweater) =
-        when (arch) {
-            PromenadeFriendArchetype.FOX -> Color(0xFFD98756L) to Color(0xFFE7D3B8L)
-            PromenadeFriendArchetype.BEAR -> Color(0xFF9F7A61L) to Color(0xFFD98C82L)
-            PromenadeFriendArchetype.CAT -> Color(0xFFEAE3E1L) to Color(0xFFE3C677L)
-            PromenadeFriendArchetype.OWL -> Color(0xFFB39986L) to Color(0xFF8AA08DL)
-        }
-    val sx = stride * w * 0.16f
-    drawLine(
-        ink,
-        Offset(cx - w * 0.10f, footY - h * 0.20f),
-        Offset(cx - w * 0.10f + sx, footY - h * 0.02f),
-        (w * 0.14f).coerceAtLeast(1.8f),
-        StrokeCap.Round,
-    )
-    drawLine(
-        ink,
-        Offset(cx + w * 0.10f, footY - h * 0.20f),
-        Offset(cx + w * 0.10f - sx, footY - h * 0.02f),
-        (w * 0.14f).coerceAtLeast(1.8f),
-        StrokeCap.Round,
-    )
-    drawRoundRect(
-        sweater,
-        Offset(cx - w * 0.28f, footY - h * 0.56f),
-        Size(w * 0.56f, h * 0.38f),
-        CornerRadius(w * 0.24f),
-    )
-    drawRoundRect(
-        ink,
-        Offset(cx - w * 0.28f, footY - h * 0.56f),
-        Size(w * 0.56f, h * 0.38f),
-        CornerRadius(w * 0.24f),
-        stroke,
-    )
-    val hy = footY - h * 0.72f
-    val hr = w * 0.34f
-    if (arch == PromenadeFriendArchetype.BEAR) {
-        drawCircle(fur, hr * 0.38f, Offset(cx - hr * 0.68f, hy - hr * 0.72f))
-        drawCircle(fur, hr * 0.38f, Offset(cx + hr * 0.68f, hy - hr * 0.72f))
-    } else {
-        val ears =
-            Path().apply {
-                moveTo(cx - hr * 0.78f, hy - hr * 0.28f)
-                lineTo(cx - hr * 0.62f, hy - hr * 1.24f)
-                lineTo(cx - hr * 0.12f, hy - hr * 0.72f)
-                close()
-                moveTo(cx + hr * 0.12f, hy - hr * 0.72f)
-                lineTo(cx + hr * 0.62f, hy - hr * 1.24f)
-                lineTo(cx + hr * 0.78f, hy - hr * 0.28f)
-                close()
-            }
-        drawPath(ears, fur)
-        drawPath(ears, ink, style = stroke)
-    }
-    drawOval(fur, Offset(cx - hr, hy - hr * 0.88f), Size(hr * 2f, hr * 1.76f))
-    drawOval(ink, Offset(cx - hr, hy - hr * 0.88f), Size(hr * 2f, hr * 1.76f), style = stroke)
-    drawOval(
-        Color(0xFFFFF6EBL),
-        Offset(cx - hr * 0.42f, hy - hr * 0.04f),
-        Size(hr * 1.05f, hr * 0.66f),
-    )
-    drawCircle(ink, (h * 0.025f).coerceAtLeast(1.1f), Offset(cx + hr * 0.28f, hy - hr * 0.12f))
-    drawCircle(ink, (h * 0.025f).coerceAtLeast(1.1f), Offset(cx - hr * 0.10f, hy - hr * 0.12f))
-}
-
-private fun DrawScope.drawPromenadeFriendRipples(
-    orb: HorizonPeerOrbLayout,
-    wash: HorizonSkyWash,
-    cx: Float,
-    footY: Float,
-    w: Float,
-    phase: Float,
-    ink: Color,
-) {
-    for (ring in 0 until orb.audioRippleRings) {
-        val lp = (phase + ring * 0.45f) % 1f
-        val rx = w * (0.65f + 0.90f * lp)
-        val ry = rx * 0.30f
-        val a = (1f - lp) * (if (wash.isSanctuaryDesaturated) 0.20f else 0.42f)
-        drawOval(
-            Color(wash.lampHaloArgb).copy(alpha = a * 0.4f),
-            Offset(cx - rx, footY - ry),
-            Size(rx * 2f, ry * 2f),
-        )
-        drawOval(
-            ink.copy(alpha = a * 0.55f),
-            Offset(cx - rx, footY - ry),
-            Size(rx * 2f, ry * 2f),
-            style = Stroke(1.1.dp.toPx()),
         )
     }
 }

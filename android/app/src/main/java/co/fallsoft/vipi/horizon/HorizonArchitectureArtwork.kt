@@ -6,38 +6,37 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Grouped immutable drawing spec for all 10 hand-illustrated storybook VipiTown vignettes. */
-private data class StructureDrawSpec(
+/** Grouped immutable drawing spec for all 10 lineless cut-paper VipiTown vignettes. */
+internal data class StructureDrawSpec(
     val cx: Float,
     val baseY: Float,
     val w: Float,
     val h: Float,
-    val wall: Color,
-    val roof: Color,
-    val ink: Color,
+    val wallLit: Color,
+    val wallShade: Color,
+    val roofLit: Color,
+    val roofShade: Color,
+    val shadow: Color,
     val glow: Color,
     val recipe: HorizonStructureRecipe,
     val op: Float,
-    val stroke: Stroke,
     val ripplePhase: Float,
     val reduceMotion: Boolean,
+    val isNight: Boolean,
 ) {
     val smokeDrift: Float
         get() = if (reduceMotion) 0f else sin(ripplePhase * 2f * PI.toFloat()) * w * 0.04f
 }
 
 /**
- * Renders one of the 10 hand-illustrated storybook watercolor VipiTown vignettes seated flush on
- * the low sight-line ground promenade with contact shadow, amber glow, and light spill.
+ * Renders one of the 10 lineless Monument Valley × Studio Ghibli cut-paper VipiTown vignettes:
+ * two-plane 3/4 lighting (sunlit front + shaded return plane + cast eaves shadow), recessed cutout
+ * glowing windows with thin filled mullions, and ZERO dark wireframe outlines.
  */
 fun DrawScope.drawIllustratedStructure(
     structure: HorizonStructureLayout,
@@ -51,34 +50,42 @@ fun DrawScope.drawIllustratedStructure(
     val w = structure.widthPt.dp.toPx()
     val h = structure.heightPt.dp.toPx()
     val op = structure.opacity.coerceIn(0f, 1f)
+    val isNight = isNightWash(wash)
     val mix = if (wash.isSanctuaryDesaturated) 0.55f else 0.16f
     val roofMix = if (wash.isSanctuaryDesaturated) 0.50f else 0.10f
-    val strokeW = (w * 0.013f).coerceIn(0.85f, 1.55f).dp.toPx()
+    val wallBase = HorizonSceneGeometry.lerpArgb(recipe.wallTintArgb, wash.structureFillArgb, mix)
+    val roofBase = HorizonSceneGeometry.lerpArgb(recipe.roofTintArgb, wash.distantHillArgb, roofMix)
+    val shadeAnchor = if (isNight) 0xFF1F1930L else 0xFF6B5C6EL
+    val shadowCol =
+        Color(if (isNight) 0xFF0E0A1AL else 0xFF3E2C3EL)
+            .copy(alpha = (if (isNight) 0.44f else 0.18f) * op)
     val spec =
         StructureDrawSpec(
             cx = cx,
             baseY = baseY,
             w = w,
             h = h,
-            wall =
+            wallLit = Color(wallBase).copy(alpha = op),
+            wallShade =
                 Color(
                         HorizonSceneGeometry.lerpArgb(
-                            recipe.wallTintArgb,
-                            wash.structureFillArgb,
-                            mix,
+                            wallBase,
+                            shadeAnchor,
+                            if (isNight) 0.46f else 0.24f,
                         )
                     )
                     .copy(alpha = op),
-            roof =
+            roofLit = Color(roofBase).copy(alpha = op),
+            roofShade =
                 Color(
                         HorizonSceneGeometry.lerpArgb(
-                            recipe.roofTintArgb,
-                            wash.distantHillArgb,
-                            roofMix,
+                            roofBase,
+                            shadeAnchor,
+                            if (isNight) 0.52f else 0.30f,
                         )
                     )
                     .copy(alpha = op),
-            ink = Color(wash.structureInkArgb).copy(alpha = 0.66f * op),
+            shadow = shadowCol,
             glow =
                 Color(wash.windowWarmGlowArgb)
                     .copy(
@@ -86,16 +93,12 @@ fun DrawScope.drawIllustratedStructure(
                     ),
             recipe = recipe,
             op = op,
-            stroke = Stroke(strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round),
             ripplePhase = ripplePhase,
             reduceMotion = reduceMotion,
+            isNight = isNight,
         )
     if (recipe.hasGroundContactShadow) {
-        drawOval(
-            Color(wash.structureInkArgb).copy(alpha = 0.18f * op),
-            Offset(cx - w * 0.48f, baseY - h * 0.045f),
-            Size(w * 0.96f, h * 0.11f),
-        )
+        drawOval(shadowCol, Offset(cx - w * 0.48f, baseY - h * 0.035f), Size(w * 0.96f, h * 0.095f))
     }
     when (structure.structureId.archetype) {
         HorizonSilhouetteArchetype.CAFE_AWNING -> drawIllustratedCafe(spec)
@@ -103,39 +106,96 @@ fun DrawScope.drawIllustratedStructure(
         HorizonSilhouetteArchetype.GABLE_HOME -> drawIllustratedHome(spec)
         HorizonSilhouetteArchetype.QUIET_COTTAGE -> drawIllustratedSleepingCottage(spec)
         HorizonSilhouetteArchetype.ARCHED_LIBRARY -> drawIllustratedLibrary(spec)
-        HorizonSilhouetteArchetype.STUDIO_OFFICE -> drawIllustratedStudio(spec)
-        HorizonSilhouetteArchetype.TRANSIT_STATION -> drawIllustratedStation(spec)
-        HorizonSilhouetteArchetype.MARKET_STALLS -> drawIllustratedMarket(spec)
-        HorizonSilhouetteArchetype.PAVILION_GYM -> drawIllustratedGymPavilion(spec)
-        HorizonSilhouetteArchetype.TRAVEL_TOWER -> drawIllustratedAirportTower(spec)
+        HorizonSilhouetteArchetype.STUDIO_OFFICE -> drawIllustratedStudioV3(spec)
+        HorizonSilhouetteArchetype.TRANSIT_STATION -> drawIllustratedStationV3(spec)
+        HorizonSilhouetteArchetype.MARKET_STALLS -> drawIllustratedMarketV3(spec)
+        HorizonSilhouetteArchetype.PAVILION_GYM -> drawIllustratedGymPavilionV3(spec)
+        HorizonSilhouetteArchetype.TRAVEL_TOWER -> drawIllustratedAirportTowerV3(spec)
     }
 }
 
-private fun DrawScope.drawWindowLightSpill(
+internal fun DrawScope.drawTwoPlaneWall(
     spec: StructureDrawSpec,
-    centerOffset: Float,
-    halfWFrac: Float,
+    x: Float,
+    y: Float,
+    frontW: Float,
+    sideW: Float,
+    h: Float,
 ) {
-    val cx = spec.cx + spec.w * centerOffset
-    val hw = spec.w * halfWFrac
-    val spill =
-        Path().apply {
-            moveTo(cx - hw * 0.65f, spec.baseY - spec.h * 0.04f)
-            lineTo(cx + hw * 0.65f, spec.baseY - spec.h * 0.04f)
-            lineTo(cx + hw * 1.15f, spec.baseY + spec.h * 0.14f)
-            lineTo(cx - hw * 1.15f, spec.baseY + spec.h * 0.14f)
-            close()
-        }
-    val brush =
-        Brush.verticalGradient(
-            listOf(spec.glow.copy(alpha = spec.glow.alpha * 0.36f), Color.Transparent),
-            spec.baseY - spec.h * 0.04f,
-            spec.baseY + spec.h * 0.15f,
-        )
-    drawPath(spill, brush)
+    drawRect(spec.wallLit, Offset(x, y), Size(frontW + 0.5f, h))
+    if (sideW > 0.5f) drawRect(spec.wallShade, Offset(x + frontW, y), Size(sideW, h))
+    val ph = (h * 0.09f).coerceAtLeast(2.5f)
+    drawRect(spec.wallShade, Offset(x, y + h - ph), Size(frontW + sideW, ph))
 }
 
-private fun DrawScope.drawFoliageBush(spec: StructureDrawSpec, bx: Float, by: Float, s: Float) {
+internal fun DrawScope.drawCutoutWindowV3(
+    spec: StructureDrawSpec,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    shutters: Color? = null,
+    flowerbox: Boolean = false,
+) {
+    if (spec.isNight) {
+        val gr = maxOf(w, h) * 1.25f
+        val c = Offset(x + w * 0.5f, y + h * 0.5f)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(spec.glow.copy(alpha = 0.48f * spec.op), Color.Transparent),
+                c,
+                gr,
+            ),
+            gr,
+            c,
+        )
+    }
+    if (shutters != null) {
+        val shW = w * 0.26f
+        val sc = shutters.copy(alpha = spec.op)
+        drawRoundRect(sc, Offset(x - shW - 1.5f, y), Size(shW, h), CornerRadius(2f))
+        drawRoundRect(
+            sc.copy(alpha = 0.78f * spec.op),
+            Offset(x + w + 1.5f, y),
+            Size(shW, h),
+            CornerRadius(2f),
+        )
+    }
+    // Recessed reveal plane + warm luminous glass + thin filled mullion strips (ZERO strokes!)
+    drawRoundRect(
+        spec.shadow.copy(alpha = 0.48f * spec.op),
+        Offset(x - 1.5f, y - 1.5f),
+        Size(w + 3f, h + 3f),
+        CornerRadius(w * 0.16f),
+    )
+    drawRoundRect(spec.glow, Offset(x, y), Size(w, h), CornerRadius(w * 0.14f))
+    val mCol =
+        (if (spec.isNight) Color(0xFF281F34L) else Color(0xFFFFF8ECL)).copy(alpha = 0.85f * spec.op)
+    val mw = (w * 0.06f).coerceIn(1f, 2.2f)
+    drawRect(mCol, Offset(x + w * 0.5f - mw * 0.5f, y), Size(mw, h))
+    drawRect(mCol, Offset(x, y + h * 0.54f - mw * 0.5f), Size(w, mw))
+    if (flowerbox) {
+        val bh = (h * 0.22f).coerceAtLeast(3.5f)
+        drawRoundRect(
+            Color(0xFF9F5B48L).copy(alpha = spec.op),
+            Offset(x - 1f, y + h - 0.5f),
+            Size(w + 2f, bh),
+            CornerRadius(2f),
+        )
+        drawCircle(
+            Color(0xFFCF5C58L).copy(alpha = spec.op),
+            bh * 0.36f,
+            Offset(x + w * 0.26f, y + h - bh * 0.2f),
+        )
+        drawCircle(
+            Color(0xFFF29A8CL).copy(alpha = spec.op),
+            bh * 0.36f,
+            Offset(x + w * 0.68f, y + h - bh * 0.2f),
+        )
+    }
+}
+
+internal fun DrawScope.drawFoliageBush(spec: StructureDrawSpec, bx: Float, by: Float, s: Float) {
     drawCircle(
         Color(spec.recipe.foliageDeepArgb).copy(alpha = spec.op),
         s * 0.72f,
@@ -153,28 +213,7 @@ private fun DrawScope.drawFoliageBush(spec: StructureDrawSpec, bx: Float, by: Fl
     )
 }
 
-private fun DrawScope.drawSteamCurl(spec: StructureDrawSpec, x: Float, topY: Float) {
-    val d = spec.smokeDrift
-    val curl =
-        Path().apply {
-            moveTo(x, topY)
-            cubicTo(
-                x - spec.w * 0.06f + d,
-                topY - spec.h * 0.08f,
-                x + spec.w * 0.07f - d,
-                topY - spec.h * 0.16f,
-                x + d * 0.6f,
-                topY - spec.h * 0.25f,
-            )
-        }
-    drawPath(
-        curl,
-        Color.White.copy(alpha = 0.44f * spec.op),
-        style = Stroke((spec.w * 0.025f).coerceAtLeast(1.4f), cap = StrokeCap.Round),
-    )
-}
-
-private fun DrawScope.drawScallopedAwning(
+internal fun DrawScope.drawGouacheAwning(
     spec: StructureDrawSpec,
     left: Float,
     right: Float,
@@ -182,97 +221,134 @@ private fun DrawScope.drawScallopedAwning(
     botY: Float,
     primary: Color,
 ) {
+    drawRect(
+        spec.shadow,
+        Offset(left + 2f, botY),
+        Size((right - left - 4f).coerceAtLeast(1f), (botY - topY) * 0.52f),
+    )
     val segs = HorizonArchitectureCatalog.awningScallopCenters(left, right)
     segs.forEachIndexed { idx, (sx0, sx1) ->
         val band =
             Path().apply {
-                moveTo(sx0, topY)
-                lineTo(sx1, topY)
+                moveTo(sx0 + 1f, topY)
+                lineTo(sx1 + 1f, topY)
                 lineTo(sx1, botY)
-                quadraticTo((sx0 + sx1) * 0.5f, botY + (botY - topY) * 0.42f, sx0, botY)
+                lineTo(sx0, botY)
                 close()
             }
-        drawPath(band, if (idx % 2 == 0) primary else spec.wall)
-        drawPath(band, spec.ink, style = spec.stroke)
+        drawPath(band, if (idx % 2 == 0) primary else spec.wallLit)
+        val scallop =
+            Path().apply {
+                moveTo(sx0, botY)
+                lineTo(sx1, botY)
+                quadraticTo((sx0 + sx1) * 0.5f, botY + (botY - topY) * 0.52f, sx0, botY)
+                close()
+            }
+        drawPath(scallop, if (idx % 2 == 0) spec.roofShade else spec.wallShade)
     }
+}
+
+private fun DrawScope.drawSoftSteam(spec: StructureDrawSpec, x: Float, topY: Float) {
+    val d = spec.smokeDrift
+    drawCircle(
+        Color.White.copy(alpha = 0.42f * spec.op),
+        (spec.w * 0.032f).coerceAtLeast(2f),
+        Offset(x + d * 0.4f, topY - spec.h * 0.06f),
+    )
+    drawCircle(
+        Color.White.copy(alpha = 0.30f * spec.op),
+        (spec.w * 0.044f).coerceAtLeast(2.5f),
+        Offset(x + d, topY - spec.h * 0.14f),
+    )
 }
 
 private fun DrawScope.drawIllustratedCafe(spec: StructureDrawSpec) {
     val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val left = cx - w * 0.38f
-    val bw = w * 0.76f
-    val wallTop = baseY - h * 0.62f
-    drawWindowLightSpill(spec, -0.08f, 0.28f)
-    val chimX = cx + w * 0.19f
-    drawRoundRect(
-        spec.roof.copy(alpha = 0.92f * spec.op),
-        Offset(chimX - w * 0.04f, baseY - h * 0.92f),
-        Size(w * 0.08f, h * 0.20f),
-        CornerRadius(2f),
+    val left = cx - w * 0.39f
+    val fW = w * 0.58f
+    val sW = w * 0.18f
+    val eavesY = baseY - h * 0.68f
+    drawRect(
+        spec.roofShade,
+        Offset(left + fW + sW * 0.3f, baseY - h * 0.94f),
+        Size(w * 0.07f, h * 0.24f),
     )
-    drawSteamCurl(spec, chimX, baseY - h * 0.94f)
-    drawRoundRect(spec.wall, Offset(left, wallTop), Size(bw, h * 0.62f), CornerRadius(3f))
-    drawRoundRect(
-        spec.ink,
-        Offset(left, wallTop),
-        Size(bw, h * 0.62f),
-        CornerRadius(3f),
-        spec.stroke,
-    )
-    val roofPath =
+    drawSoftSteam(spec, left + fW + sW * 0.6f, baseY - h * 0.95f)
+    val mansardLit =
         Path().apply {
-            moveTo(left - w * 0.07f, wallTop + h * 0.02f)
-            lineTo(left + w * 0.04f, baseY - h * 0.81f)
-            lineTo(left + bw - w * 0.04f, baseY - h * 0.81f)
-            lineTo(left + bw + w * 0.07f, wallTop + h * 0.02f)
+            moveTo(left - w * 0.04f, eavesY)
+            lineTo(left + w * 0.06f, baseY - h * 0.89f)
+            lineTo(left + fW, baseY - h * 0.89f)
+            lineTo(left + fW, eavesY)
             close()
         }
-    drawPath(roofPath, spec.roof)
-    drawPath(roofPath, spec.ink, style = spec.stroke)
+    val mansardSh =
+        Path().apply {
+            moveTo(left + fW, baseY - h * 0.89f)
+            lineTo(left + fW + sW - w * 0.04f, baseY - h * 0.89f)
+            lineTo(left + fW + sW + w * 0.04f, eavesY)
+            lineTo(left + fW, eavesY)
+            close()
+        }
+    drawPath(mansardLit, Color(0xFF5D6B7AL).copy(alpha = spec.op))
+    drawPath(mansardSh, Color(0xFF424E5CL).copy(alpha = spec.op))
     drawRoundRect(
-        spec.glow,
-        Offset(left + w * 0.08f, baseY - h * 0.34f),
-        Size(w * 0.35f, h * 0.24f),
-        CornerRadius(w * 0.08f),
+        spec.wallLit,
+        Offset(left + fW * 0.34f, baseY - h * 0.92f),
+        Size(w * 0.19f, h * 0.24f),
+        CornerRadius(w * 0.09f),
     )
+    drawCutoutWindowV3(spec, left + fW * 0.38f, baseY - h * 0.86f, w * 0.11f, h * 0.13f)
+    drawTwoPlaneWall(spec, left, eavesY, fW, sW, h * 0.68f)
+    drawRect(spec.shadow, Offset(left, eavesY), Size(fW + sW, h * 0.055f))
     drawRoundRect(
-        spec.ink,
-        Offset(left + w * 0.08f, baseY - h * 0.34f),
-        Size(w * 0.35f, h * 0.24f),
-        CornerRadius(w * 0.08f),
-        spec.stroke,
+        Color(0xFF4C332DL).copy(alpha = spec.op),
+        Offset(left + fW * 0.12f, baseY - h * 0.63f),
+        Size(fW * 0.76f, h * 0.095f),
+        CornerRadius(3f),
     )
-    drawRoundRect(
-        Color(spec.recipe.trimAccentArgb).copy(alpha = 0.85f * spec.op),
-        Offset(left + w * 0.50f, baseY - h * 0.34f),
-        Size(w * 0.17f, h * 0.34f),
-        CornerRadius(w * 0.05f),
-    )
-    drawScallopedAwning(
+    drawCutoutWindowV3(
         spec,
-        left - w * 0.06f,
-        left + bw + w * 0.06f,
-        wallTop + h * 0.03f,
-        wallTop + h * 0.22f,
+        left + fW * 0.10f,
+        baseY - h * 0.31f,
+        fW * 0.44f,
+        h * 0.24f,
+        flowerbox = true,
+    )
+    drawCutoutWindowV3(spec, left + fW * 0.62f, baseY - h * 0.31f, fW * 0.28f, h * 0.31f)
+    drawGouacheAwning(
+        spec,
+        left - w * 0.04f,
+        left + fW + w * 0.02f,
+        baseY - h * 0.46f,
+        baseY - h * 0.34f,
         Color(spec.recipe.awningPrimaryArgb).copy(alpha = spec.op),
     )
-    drawFoliageBush(spec, left - w * 0.08f, baseY - h * 0.09f, w * 0.085f)
+    drawFoliageBush(spec, left + fW + sW + w * 0.04f, baseY, w * 0.085f)
 }
 
 private fun DrawScope.drawIllustratedPark(spec: StructureDrawSpec) {
     val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val trunkCol = Color(spec.recipe.roofTintArgb).copy(alpha = spec.op)
-    val trunks =
-        Path().apply {
-            moveTo(cx - w * 0.24f, baseY)
-            quadraticTo(cx - w * 0.20f, baseY - h * 0.25f, cx - w * 0.19f, baseY - h * 0.52f)
-            moveTo(cx + w * 0.22f, baseY)
-            quadraticTo(cx + w * 0.20f, baseY - h * 0.22f, cx + w * 0.21f, baseY - h * 0.46f)
-        }
+    val trunk = Color(spec.recipe.roofTintArgb).copy(alpha = spec.op)
     drawPath(
-        trunks,
-        trunkCol,
-        style = Stroke((w * 0.044f).coerceAtLeast(2.2f), cap = StrokeCap.Round),
+        Path().apply {
+            moveTo(cx - w * 0.34f, baseY)
+            lineTo(cx - w * 0.28f, baseY)
+            lineTo(cx - w * 0.23f, baseY - h * 0.54f)
+            lineTo(cx - w * 0.28f, baseY - h * 0.54f)
+            close()
+        },
+        trunk,
+    )
+    drawPath(
+        Path().apply {
+            moveTo(cx + w * 0.28f, baseY)
+            lineTo(cx + w * 0.33f, baseY)
+            lineTo(cx + w * 0.27f, baseY - h * 0.48f)
+            lineTo(cx + w * 0.22f, baseY - h * 0.48f)
+            close()
+        },
+        trunk,
     )
     for (puff in HorizonArchitectureCatalog.parkCanopyPuffs()) {
         val c = Offset(cx + w * puff.dxFrac, baseY + h * puff.dyFrac)
@@ -288,75 +364,106 @@ private fun DrawScope.drawIllustratedPark(spec: StructureDrawSpec) {
             c,
         )
     }
-    val lx = cx + w * 0.01f
-    val ly = baseY - h * 0.40f
-    drawLine(spec.ink, Offset(lx, baseY), Offset(lx, ly), 1.5.dp.toPx(), StrokeCap.Round)
-    drawCircle(spec.glow, (w * 0.032f).coerceAtLeast(2f), Offset(lx, ly))
-    val drift = if (spec.reduceMotion) 0f else spec.ripplePhase * h * 0.16f
-    drawCircle(
-        Color(0xFFF6C6C1L).copy(alpha = 0.78f * spec.op),
-        1.8.dp.toPx(),
-        Offset(cx - w * 0.08f, baseY - h * 0.56f + drift),
+    val gw = w * 0.40f
+    val gl = cx - gw * 0.5f
+    val roofY = baseY - h * 0.47f
+    drawRect(spec.wallLit, Offset(gl, baseY - h * 0.07f), Size(gw * 0.65f, h * 0.07f))
+    drawRect(
+        spec.wallShade,
+        Offset(gl + gw * 0.65f, baseY - h * 0.07f),
+        Size(gw * 0.35f, h * 0.07f),
     )
+    drawPath(
+        Path().apply {
+            moveTo(gl - w * 0.07f, roofY + h * 0.03f)
+            lineTo(cx, roofY - h * 0.26f)
+            lineTo(cx + gw * 0.06f, roofY + h * 0.03f)
+            close()
+        },
+        Color(0xFF6B9888L).copy(alpha = spec.op),
+    )
+    drawPath(
+        Path().apply {
+            moveTo(cx + gw * 0.06f, roofY + h * 0.03f)
+            lineTo(cx, roofY - h * 0.26f)
+            lineTo(gl + gw + w * 0.07f, roofY + h * 0.03f)
+            close()
+        },
+        Color(0xFF476B5EL).copy(alpha = spec.op),
+    )
+    val ly = roofY + h * 0.13f
+    drawCircle(
+        Brush.radialGradient(
+            listOf(spec.glow.copy(alpha = 0.72f), Color.Transparent),
+            Offset(cx, ly),
+            w * 0.14f,
+        ),
+        w * 0.14f,
+        Offset(cx, ly),
+    )
+    drawCircle(spec.glow, (w * 0.028f).coerceAtLeast(2f), Offset(cx, ly))
 }
 
 private fun DrawScope.drawIllustratedHome(spec: StructureDrawSpec) {
     val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val left = cx - w * 0.32f
-    val bw = w * 0.64f
+    val left = cx - w * 0.37f
+    val fW = w * 0.48f
+    val sW = w * 0.20f
     val wallTop = baseY - h * 0.50f
-    drawWindowLightSpill(spec, -0.08f, 0.24f)
-    drawRoundRect(
-        spec.roof.copy(alpha = 0.90f * spec.op),
-        Offset(cx + w * 0.125f, baseY - h * 0.88f),
-        Size(w * 0.09f, h * 0.26f),
-        CornerRadius(2f),
+    val peakX = left + fW * 0.50f
+    drawRect(
+        spec.roofShade,
+        Offset(left + fW * 0.18f, baseY - h * 0.92f),
+        Size(w * 0.08f, h * 0.28f),
     )
-    drawSteamCurl(spec, cx + w * 0.17f, baseY - h * 0.90f)
-    val body =
+    drawSoftSteam(spec, left + fW * 0.22f, baseY - h * 0.92f)
+    drawTwoPlaneWall(spec, left, wallTop, fW, sW, h * 0.50f)
+    drawPath(
         Path().apply {
-            moveTo(left, baseY)
-            lineTo(left, wallTop)
-            lineTo(cx, baseY - h * 0.82f)
-            lineTo(left + bw, wallTop)
-            lineTo(left + bw, baseY)
+            moveTo(left, wallTop)
+            lineTo(peakX, baseY - h * 0.85f)
+            lineTo(left + fW, wallTop)
             close()
-        }
-    drawPath(body, spec.wall)
-    drawPath(body, spec.ink, style = spec.stroke)
-    val rf =
+        },
+        spec.wallLit,
+    )
+    drawPath(
         Path().apply {
-            moveTo(left - w * 0.08f, wallTop + h * 0.05f)
-            lineTo(cx, baseY - h * 0.87f)
-            lineTo(left + bw + w * 0.08f, wallTop + h * 0.05f)
-            lineTo(left + bw + w * 0.02f, wallTop + h * 0.09f)
-            lineTo(cx, baseY - h * 0.77f)
+            moveTo(left - w * 0.07f, wallTop + h * 0.05f)
+            lineTo(peakX, baseY - h * 0.89f)
+            lineTo(peakX, baseY - h * 0.77f)
             lineTo(left - w * 0.02f, wallTop + h * 0.09f)
             close()
-        }
-    drawPath(rf, spec.roof)
-    drawPath(rf, spec.ink, style = spec.stroke)
-    drawRoundRect(
-        spec.glow,
-        Offset(cx - w * 0.22f, baseY - h * 0.34f),
-        Size(w * 0.20f, h * 0.19f),
-        CornerRadius(3f),
+        },
+        spec.roofLit,
+    )
+    drawPath(
+        Path().apply {
+            moveTo(peakX, baseY - h * 0.89f)
+            lineTo(left + fW + sW + w * 0.07f, wallTop + h * 0.20f)
+            lineTo(left + fW + sW + w * 0.02f, wallTop + h * 0.24f)
+            lineTo(left + fW, wallTop + h * 0.07f)
+            close()
+        },
+        spec.roofShade,
+    )
+    drawCutoutWindowV3(spec, peakX - w * 0.07f, baseY - h * 0.67f, w * 0.14f, w * 0.14f)
+    drawCutoutWindowV3(
+        spec,
+        left + fW * 0.14f,
+        baseY - h * 0.35f,
+        fW * 0.38f,
+        h * 0.21f,
+        shutters = Color(0xFF5D7A68L),
+        flowerbox = true,
     )
     drawRoundRect(
-        spec.ink,
-        Offset(cx - w * 0.22f, baseY - h * 0.34f),
-        Size(w * 0.20f, h * 0.19f),
-        CornerRadius(3f),
-        spec.stroke,
+        Color(spec.recipe.trimAccentArgb).copy(alpha = spec.op),
+        Offset(left + fW * 0.66f, baseY - h * 0.30f),
+        Size(fW * 0.24f, h * 0.30f),
+        CornerRadius(w * 0.06f),
     )
-    drawRoundRect(
-        Color(spec.recipe.trimAccentArgb).copy(alpha = 0.85f * spec.op),
-        Offset(cx + w * 0.05f, baseY - h * 0.30f),
-        Size(w * 0.16f, h * 0.30f),
-        CornerRadius(w * 0.07f),
-    )
-    drawFoliageBush(spec, left - w * 0.04f, baseY, w * 0.09f)
-    drawFoliageBush(spec, left + bw + w * 0.05f, baseY, w * 0.08f)
+    drawFoliageBush(spec, left - w * 0.03f, baseY, w * 0.09f)
 }
 
 private fun DrawScope.drawIllustratedSleepingCottage(spec: StructureDrawSpec) {
@@ -364,241 +471,64 @@ private fun DrawScope.drawIllustratedSleepingCottage(spec: StructureDrawSpec) {
     val lift =
         if (spec.reduceMotion) 0f else sin(spec.ripplePhase * 2f * PI.toFloat()) * spec.h * 0.04f
     drawCircle(
-        spec.glow.copy(alpha = 0.62f * spec.op),
-        2.0.dp.toPx(),
+        spec.glow.copy(alpha = 0.68f * spec.op),
+        2.2.dp.toPx(),
         Offset(spec.cx + spec.w * 0.24f, spec.baseY - spec.h * 0.92f + lift),
     )
 }
 
 private fun DrawScope.drawIllustratedLibrary(spec: StructureDrawSpec) {
     val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val left = cx - w * 0.38f
-    val bw = w * 0.76f
-    val wallTop = baseY - h * 0.56f
+    val left = cx - w * 0.41f
+    val bw = w * 0.82f
+    val wallTop = baseY - h * 0.50f
+    drawRect(spec.wallLit, Offset(cx - w * 0.22f, baseY - h * 0.64f), Size(w * 0.26f, h * 0.16f))
+    drawRect(spec.wallShade, Offset(cx + w * 0.04f, baseY - h * 0.64f), Size(w * 0.18f, h * 0.16f))
     drawArc(
-        spec.roof,
+        spec.roofLit,
         180f,
         180f,
         true,
-        Offset(cx - w * 0.22f, baseY - h * 0.88f),
-        Size(w * 0.44f, h * 0.64f),
+        Offset(cx - w * 0.23f, baseY - h * 0.88f),
+        Size(w * 0.46f, h * 0.56f),
     )
-    drawRoundRect(spec.wall, Offset(left, wallTop), Size(bw, h * 0.56f), CornerRadius(3f))
-    drawRoundRect(
-        spec.ink,
-        Offset(left, wallTop),
-        Size(bw, h * 0.56f),
-        CornerRadius(3f),
-        spec.stroke,
+    drawArc(
+        spec.roofShade,
+        270f,
+        90f,
+        true,
+        Offset(cx - w * 0.23f, baseY - h * 0.88f),
+        Size(w * 0.46f, h * 0.56f),
+    )
+    drawCircle(
+        Color(0xFFD9B266L).copy(alpha = spec.op),
+        (w * 0.028f).coerceAtLeast(2f),
+        Offset(cx, baseY - h * 0.94f),
+    )
+    drawTwoPlaneWall(spec, left, wallTop, bw * 0.78f, bw * 0.22f, h * 0.50f)
+    drawPath(
+        Path().apply {
+            moveTo(cx - w * 0.18f, wallTop)
+            lineTo(cx, wallTop - h * 0.12f)
+            lineTo(cx + w * 0.18f, wallTop)
+            close()
+        },
+        spec.wallLit,
     )
     for (i in -1..1) {
-        val wx = cx + i * w * 0.21f - w * 0.065f
-        drawRoundRect(
-            spec.glow,
-            Offset(wx, baseY - h * 0.40f),
-            Size(w * 0.13f, h * 0.28f),
-            CornerRadius(w * 0.065f),
-        )
-        drawRoundRect(
-            spec.ink,
-            Offset(wx, baseY - h * 0.40f),
-            Size(w * 0.13f, h * 0.28f),
-            CornerRadius(w * 0.065f),
-            spec.stroke,
+        drawCutoutWindowV3(
+            spec,
+            cx + i * w * 0.22f - w * 0.068f,
+            baseY - h * 0.39f,
+            w * 0.136f,
+            h * 0.28f,
         )
     }
-    drawFoliageBush(spec, left - w * 0.02f, baseY, w * 0.075f)
-    drawFoliageBush(spec, left + bw + w * 0.02f, baseY, w * 0.075f)
-}
-
-private fun DrawScope.drawIllustratedStudio(spec: StructureDrawSpec) {
-    val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val left = cx - w * 0.36f
-    val bw = w * 0.72f
-    val body =
-        Path().apply {
-            moveTo(left, baseY)
-            lineTo(left, baseY - h * 0.58f)
-            lineTo(cx - w * 0.04f, baseY - h * 0.84f)
-            lineTo(cx - w * 0.04f, baseY - h * 0.60f)
-            lineTo(left + bw, baseY - h * 0.84f)
-            lineTo(left + bw, baseY)
-            close()
-        }
-    drawPath(body, spec.wall)
-    drawPath(body, spec.ink, style = spec.stroke)
-    for (row in 0..1) {
-        for (col in 0..2) {
-            val pos =
-                Offset(left + w * 0.09f + col * w * 0.19f, baseY - h * 0.44f + row * h * 0.18f)
-            drawRoundRect(spec.glow, pos, Size(w * 0.13f, h * 0.13f), CornerRadius(2f))
-            drawRoundRect(spec.ink, pos, Size(w * 0.13f, h * 0.13f), CornerRadius(2f), spec.stroke)
-        }
-    }
-}
-
-private fun DrawScope.drawIllustratedStation(spec: StructureDrawSpec) {
-    val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    drawRoundRect(
-        spec.wall,
-        Offset(cx - w * 0.44f, baseY - h * 0.10f),
-        Size(w * 0.88f, h * 0.10f),
-        CornerRadius(3f),
-    )
-    val postCol = Color(spec.recipe.trimAccentArgb).copy(alpha = spec.op)
-    drawLine(
-        postCol,
-        Offset(cx - w * 0.28f, baseY - h * 0.10f),
-        Offset(cx - w * 0.28f, baseY - h * 0.60f),
-        2.6.dp.toPx(),
-    )
-    drawLine(
-        postCol,
-        Offset(cx + w * 0.28f, baseY - h * 0.10f),
-        Offset(cx + w * 0.28f, baseY - h * 0.60f),
-        2.6.dp.toPx(),
-    )
-    val canopy =
-        Path().apply {
-            moveTo(cx - w * 0.42f, baseY - h * 0.56f)
-            cubicTo(
-                cx - w * 0.22f,
-                baseY - h * 0.90f,
-                cx + w * 0.22f,
-                baseY - h * 0.90f,
-                cx + w * 0.42f,
-                baseY - h * 0.56f,
-            )
-            close()
-        }
-    drawPath(canopy, spec.roof)
-    drawPath(canopy, spec.ink, style = spec.stroke)
-    drawCircle(spec.glow, w * 0.032f, Offset(cx, baseY - h * 0.55f))
-    drawLine(
-        spec.ink.copy(alpha = 0.45f * spec.op),
-        Offset(cx - w * 0.48f, baseY + h * 0.04f),
-        Offset(cx + w * 0.48f, baseY + h * 0.04f),
-        1.3.dp.toPx(),
-    )
-}
-
-private fun DrawScope.drawIllustratedMarket(spec: StructureDrawSpec) {
-    val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val postCol = Color(spec.recipe.trimAccentArgb).copy(alpha = spec.op)
-    for (p in listOf(-0.38f, -0.05f, 0.05f, 0.38f)) {
-        drawLine(
-            postCol,
-            Offset(cx + w * p, baseY),
-            Offset(cx + w * p, baseY - h * 0.56f),
-            1.8.dp.toPx(),
-        )
-    }
-    drawRoundRect(
-        spec.wall,
-        Offset(cx - w * 0.38f, baseY - h * 0.22f),
-        Size(w * 0.32f, h * 0.22f),
-        CornerRadius(3f),
-    )
-    drawRoundRect(
-        spec.wall,
-        Offset(cx + w * 0.06f, baseY - h * 0.22f),
-        Size(w * 0.32f, h * 0.22f),
-        CornerRadius(3f),
-    )
-    drawScallopedAwning(
-        spec,
-        cx - w * 0.44f,
-        cx - w * 0.01f,
-        baseY - h * 0.72f,
-        baseY - h * 0.50f,
-        spec.roof,
-    )
-    drawScallopedAwning(
-        spec,
-        cx + w * 0.01f,
-        cx + w * 0.44f,
-        baseY - h * 0.72f,
-        baseY - h * 0.50f,
-        Color(spec.recipe.awningPrimaryArgb).copy(alpha = spec.op),
-    )
-}
-
-private fun DrawScope.drawIllustratedGymPavilion(spec: StructureDrawSpec) {
-    val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    drawOval(
-        spec.roof.copy(alpha = 0.26f * spec.op),
-        Offset(cx - w * 0.34f, baseY - h * 0.01f),
-        Size(w * 0.68f, h * 0.10f),
-    )
-    val dome =
-        Path().apply {
-            moveTo(cx - w * 0.40f, baseY)
-            lineTo(cx - w * 0.40f, baseY - h * 0.44f)
-            cubicTo(
-                cx - w * 0.20f,
-                baseY - h * 0.88f,
-                cx + w * 0.20f,
-                baseY - h * 0.88f,
-                cx + w * 0.40f,
-                baseY - h * 0.44f,
-            )
-            lineTo(cx + w * 0.40f, baseY)
-            close()
-        }
-    drawPath(dome, spec.wall)
-    drawPath(dome, spec.ink, style = spec.stroke)
-    drawRoundRect(
-        spec.glow,
-        Offset(cx - w * 0.14f, baseY - h * 0.34f),
-        Size(w * 0.28f, h * 0.34f),
-        CornerRadius(w * 0.14f),
-    )
-    drawRoundRect(
-        spec.ink,
-        Offset(cx - w * 0.14f, baseY - h * 0.34f),
-        Size(w * 0.28f, h * 0.34f),
-        CornerRadius(w * 0.14f),
-        spec.stroke,
-    )
-}
-
-private fun DrawScope.drawIllustratedAirportTower(spec: StructureDrawSpec) {
-    val (cx, baseY, w, h) = listOf(spec.cx, spec.baseY, spec.w, spec.h)
-    val wing =
-        Path().apply {
-            moveTo(cx - w * 0.42f, baseY)
-            lineTo(cx - w * 0.42f, baseY - h * 0.28f)
-            quadraticTo(cx - w * 0.12f, baseY - h * 0.46f, cx + w * 0.40f, baseY - h * 0.26f)
-            lineTo(cx + w * 0.40f, baseY)
-            close()
-        }
-    drawPath(wing, spec.wall)
-    drawPath(wing, spec.ink, style = spec.stroke)
-    val shaft =
-        Path().apply {
-            moveTo(cx - w * 0.09f, baseY - h * 0.26f)
-            lineTo(cx - w * 0.06f, baseY - h * 0.72f)
-            lineTo(cx + w * 0.06f, baseY - h * 0.72f)
-            lineTo(cx + w * 0.09f, baseY - h * 0.26f)
-            close()
-        }
-    drawPath(shaft, spec.wall)
-    drawPath(shaft, spec.ink, style = spec.stroke)
-    val cab =
-        Path().apply {
-            moveTo(cx - w * 0.11f, baseY - h * 0.72f)
-            lineTo(cx - w * 0.16f, baseY - h * 0.86f)
-            lineTo(cx + w * 0.16f, baseY - h * 0.86f)
-            lineTo(cx + w * 0.11f, baseY - h * 0.72f)
-            close()
-        }
-    drawPath(cab, spec.glow)
-    drawPath(cab, spec.ink, style = spec.stroke)
-    rotate(-14f, pivot = Offset(cx + w * 0.28f, baseY - h * 0.76f)) {
+    for (tx in listOf(left - w * 0.03f, left + bw + w * 0.03f)) {
         drawOval(
-            Color(spec.recipe.trimAccentArgb).copy(alpha = 0.55f * spec.op),
-            Offset(cx + w * 0.22f, baseY - h * 0.78f),
-            Size(w * 0.12f, h * 0.032f),
+            Color(0xFF456651L).copy(alpha = spec.op),
+            Offset(tx - w * 0.04f, baseY - h * 0.44f),
+            Size(w * 0.08f, h * 0.40f),
         )
     }
 }

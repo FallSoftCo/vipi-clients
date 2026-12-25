@@ -141,9 +141,10 @@ public struct LivingHorizonCanvas: View {
                         onTap: { actions.onPeerOrbTapped(orb.peerId) }
                     )
                 }
-                if let cluster = layout.broadcastCluster {
-                    HorizonBroadcastClusterOverlay(
-                        cluster: cluster,
+                if !state.broadcastItems.isEmpty && layout.expandFraction >= 0.18 {
+                    HorizonSpatialBroadcastStrip(
+                        items: state.broadcastItems,
+                        expandFraction: layout.expandFraction,
                         onTap: actions.onBroadcastClusterTapped
                     )
                 }
@@ -229,6 +230,9 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 )
                 drawPaperGrain(in: &context, size: size)
                 drawSolarArcAndLamp(in: &context)
+                HorizonArtworkPainter.drawMidgroundStreetInfill(
+                    layout: layout, in: &context, size: size
+                )
                 if let shimmer = layout.wayfinderShimmer {
                     drawWayfinderShimmer(shimmer, phase: phase, in: &context)
                 }
@@ -242,11 +246,14 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         opacity: structure.opacity,
                         occupantPeerIds: structure.occupantPeerIds
                     )
-                    HorizonArtworkPainter.drawIllustratedStructure(
+                    HorizonStructuresPainter.drawIllustratedStructure(
                         seated, wash: layout.skyWash, phase: phase,
                         reduceMotion: reduceMotion, in: &context
                     )
                 }
+                HorizonArtworkPainter.drawCobblestoneAndLamps(
+                    layout: layout, phase: phase, in: &context, size: size
+                )
                 for orb in layout.peerOrbs {
                     HorizonArtworkPainter.drawPromenadeFriendCharacter(
                         orb, layout: layout, phase: phase,
@@ -448,6 +455,52 @@ private struct HorizonPromenadeFriendOverlay: View {
             return Text("\(orb.displayName) at \(place), walkie ready")
         }
         return Text("\(orb.displayName) at \(place)")
+    }
+}
+
+/// Horizontally scrollable spatial strip distributing active `+1 Broadcasts` across the living
+/// Horizon sky as floating frosted postcard vignettes instead of a corner desktop badge.
+private struct HorizonSpatialBroadcastStrip: View {
+    let items: [HorizonBroadcastBubbleItem]
+    let expandFraction: CGFloat
+    let onTap: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(Array(items.enumerated()), id: \.element.senderId) { idx, item in
+                    let mono = HorizonSceneGeometry.monogramFor(item.senderName)
+                    let name = String(item.senderName.split(separator: " ").first ?? Substring(item.senderName))
+                    Button(action: onTap) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                Text(verbatim: mono)
+                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .frame(width: 24, height: 24)
+                                    .background(VipiPalette.avatar(item.avatarSlot % 4), in: Circle())
+                                Text(verbatim: name)
+                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(VipiDesign.surface.opacity(0.78), in: Capsule())
+                            Circle()
+                                .fill(VipiDesign.surface.opacity(0.78))
+                                .frame(width: 5, height: 5)
+                                .padding(.leading, 18)
+                        }
+                        .padding(.top, idx.isMultiple(of: 2) ? 0 : 10)
+                    }
+                    .buttonStyle(VipiPressStyle())
+                    .accessibilityLabel(Text("\(item.senderName) broadcast"))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, expandFraction < 0.6 ? 8 : 14)
+        }
     }
 }
 

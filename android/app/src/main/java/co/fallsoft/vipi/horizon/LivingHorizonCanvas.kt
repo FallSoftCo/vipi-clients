@@ -202,6 +202,12 @@ fun LivingHorizonCanvas(
                         layout.canvasHeightPt,
                         layout.expandFraction,
                     )
+                val atmo =
+                    HorizonArchitectureCatalog.atmosphereFor(
+                        layout.skyWash.phase,
+                        isNightWash(layout.skyWash),
+                        layout.skyWash.isSanctuaryDesaturated,
+                    )
                 drawWatercolorAtmosphereAndHills(
                     layout = layout,
                     grainBrush = grainBrush,
@@ -209,6 +215,7 @@ fun LivingHorizonCanvas(
                     ripplePhase = ripplePhase,
                 )
                 drawPainterlySolarArcAndLamp(layout = layout, ripplePhase = ripplePhase)
+                drawMidgroundStreetInfillAndHedge(layout = layout)
                 layout.wayfinderShimmer?.let { drawWayfinderShimmer(it, layout, ripplePhase) }
                 // Seat every occupied structure flush along the dense ground-level promenade
                 layout.structures.forEach { st ->
@@ -225,7 +232,14 @@ fun LivingHorizonCanvas(
                         layout.reduceMotion,
                     )
                 }
-                // Strolling animal friends walking back and forth right ON the horizon street
+                drawStreetLampsAndFestoonStrings(layout = layout)
+                drawCobblestoneAndGardenApron(
+                    layout = layout,
+                    metrics = metrics,
+                    atmo = atmo,
+                    ripplePhase = ripplePhase,
+                )
+                // Strolling animal friends walking back and forth right ON the cobblestone horizon
                 layout.peerOrbs.forEach { orb ->
                     drawPromenadeFriendCharacter(orb, layout, ripplePhase)
                 }
@@ -247,9 +261,10 @@ fun LivingHorizonCanvas(
                 )
             }
 
-            layout.broadcastCluster?.let { cluster ->
-                HorizonBroadcastClusterNode(
-                    cluster = cluster,
+            if (state.broadcastItems.isNotEmpty() && layout.expandFraction >= 0.18f) {
+                HorizonSpatialBroadcastStrip(
+                    items = state.broadcastItems,
+                    layout = layout,
                     palette = palette,
                     onTap = actions.onBroadcastClusterTapped,
                 )
@@ -516,7 +531,90 @@ private fun HorizonPromenadeFriendHitNode(
     }
 }
 
-/** Stacked frosted-paper thought-bubble cluster matching the north-star Broadcast vignette. */
+/**
+ * Horizontally scrollable spatial strip distributing active `+1 Broadcasts` across the living
+ * Horizon sky as breathing frosted postcard vignettes (never collated in a desktop corner pile).
+ */
+@Composable
+private fun HorizonSpatialBroadcastStrip(
+    items: List<HorizonBroadcastBubbleItem>,
+    layout: HorizonSceneLayout,
+    palette: VipiPalette,
+    onTap: () -> Unit,
+) {
+    val clusterA11y = stringResource(R.string.horizon_broadcast_cluster_a11y, items.size)
+    val topPadding = if (layout.expandFraction < 0.6f) 8.dp else 14.dp
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth().padding(top = topPadding).semantics(mergeDescendants = false) {
+                contentDescription = clusterA11y
+            },
+    ) {
+        items(items.size) { idx ->
+            val item = items[idx]
+            val mono = HorizonSceneGeometry.monogramFor(item.senderName)
+            val staggerDp = if (idx % 2 == 1) 10.dp else 0.dp
+            androidx.compose.foundation.layout.Column(
+                modifier =
+                    Modifier.padding(top = staggerDp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = item.senderName
+                            role = Role.Button
+                        }
+                        .clickable(onClick = onTap)
+            ) {
+                Box(
+                    modifier =
+                        Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(palette.surface.copy(alpha = 0.78f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement =
+                            androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier =
+                                Modifier.size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        palette.avatars[item.avatarSlot.mod(palette.avatars.size)]
+                                    ),
+                        ) {
+                            Text(
+                                text = mono,
+                                color = palette.avatarInk,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                        Text(
+                            text = item.senderName.substringBefore(' '),
+                            color = palette.ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Box(
+                    modifier =
+                        Modifier.padding(start = 18.dp, top = 4.dp)
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(palette.surface.copy(alpha = 0.78f))
+                )
+            }
+        }
+    }
+}
+
+/** Stacked frosted-paper thought-bubble cluster kept for backward-compat visual primitives. */
 @Composable
 private fun HorizonBroadcastClusterNode(
     cluster: HorizonBroadcastClusterLayout,
