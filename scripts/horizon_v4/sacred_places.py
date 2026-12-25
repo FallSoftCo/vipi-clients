@@ -164,24 +164,70 @@ def _eastern_temple() -> dict[str, Any]:
 
 def _neighborhood_mosque() -> dict[str, Any]:
     b = BuildingCanvas("neighborhood_mosque", "Mosque", "sacred", ["urban", "suburban", "rural"], "global", "library")
-    # Graceful pencil minaret on left
-    b.rect(32, 54, 12, 118, lit("#F0E4D0"))
-    b.rect(30, 50, 16, 6, "#CBB692", rx=1.2)
-    b.poly([(32, 50), (38, 22), (44, 50)], "#4E8680")
-    b.ellipse(38, 20, 2.2, 2.2, "#D9AE52")
-    # Luminous ivory-ochre dome with pure gold crescent finial (no sky-blue mask dot!)
-    b.dome(108, 92, 42, 40, "#EFE2C8", ribs=True)
-    b.rect(107, 42, 2.0, 12, "#D9AE52")
-    b.path("M108,33C103,33,102,42,108,42C105,40.5,105.5,35,108,33Z", "#E2B854")
-    # Warm sandstone prayer hall + scalloped keyhole arches
-    b.two_plane_wall(54, 92, 92, 24, GROUND_Y - 92, "#EAD8BA", texture="plaster", seed=57)
-    b.rect(52, 88, 120, 6, lit("#D4B890"), rx=1.2)
-    b.eaves_shadow(54, 94, 116, 6)
-    for ax in (68, 96, 124):
-        b.arch(ax, 118, 20, 54, "#3A5A5E")
-        b.ellipse(ax + 10, 134, 8, 12, "#FFE59E", a=0.72, is_lit=True)
-    b.brass_sconce(106, 118, 3.4)
-    b.foliage(168, 158, 12, 13, "#4A6E4E", "#709866", "#A4C488")
+    # Graceful tapered stone minaret with serefe balcony, turquoise spire & gold crescent
+    b.poly([(30, 172), (44, 172), (42.4, 54), (31.6, 54)], grad=lin_grad(30, 54, 44, 172, "#F6ECDC", "#C8B8A2"))
+    b.rect(30, 114, 14, 2.2, "#46827C")
+    b.rect(30.6, 86, 12.8, 2.0, "#46827C")
+    # Projecting carved stone serefe balcony & glowing doorway slit
+    b.rect(28.0, 50.0, 18.0, 4.6, "#CBB692", rx=0.8)
+    b.rect(27.2, 48.8, 19.6, 1.8, "#F2E6D2", rx=0.5)
+    b.rect(34.6, 44.0, 4.8, 5.0, "#3A5458")
+    b.rect(35.4, 44.8, 3.2, 3.8, "#FFE6A0", a=0.80, is_lit=True)
+    b.poly([(31.2, 44.2), (37.0, 19.0), (42.8, 44.2)], grad=lin_grad(31, 19, 43, 44, "#4E9088", "#2B5B58"))
+    b.rect(36.3, 14.0, 1.4, 5.5, "#D9AE52")
+    b.ellipse(37.0, 13.0, 2.0, 2.0, "#E8C668")
+    # Arched clerestory drum supporting luminous ribbed main dome (cleanly above dentil cornice!)
+    b.rect(72, 72, 68, 18, "#E8DAC0")
+    for dx in (77, 87, 97, 107, 117, 127):
+        b.arch(dx, 75.0, 6.2, 10.6, "#3C565A")
+        b.arch(dx + 0.9, 76.0, 4.4, 9.0, "#FFE6A0", a=0.78, is_lit=True)
+    b.rect(70, 70, 72, 2.8, "#F2E6D2", rx=0.6)
+    b.dome(106, 70.0, 34.0, 29.0, "#F0E5D0", ribs=True)
+    # Pure gold crescent finial crowning main dome
+    b.rect(105.0, 31.0, 2.0, 11.0, "#D9AE52")
+    b.path("M106,23.0C101.2,23.0,100.4,31.2,106,31.2C103.0,29.8,103.4,24.8,106,23.0Z", "#E6BE5C")
+    # Flanking tiny domed side cupolas
+    for cx in (62, 140):
+        b.dome(cx, 88.0, 9.0, 7.6, "#4A847E", ribs=False)
+        b.ellipse(cx, 79.4, 1.4, 1.4, "#D9AE52")
+    # Warm sandstone prayer hall + shaded return wall
+    b.two_plane_wall(52, 92, 94, 26, GROUND_Y - 92, "#EAD8BA", texture="plaster", plinth=False, seed=57)
+    # Vivid turquoise-gold geometric zellige frieze strictly inside front wall
+    b.rect(52, 94, 94, 7.4, "#3A7E78")
+    for zx in range(58, 142, 9):
+        b.poly([(zx, 95.0), (zx + 3.0, 97.7), (zx, 100.4), (zx - 3.0, 97.7)], "#E8C668", a=0.88)
+    b.cornice_dentils(49, 88, 126, 4.8, "#F2E6D2", hi="#FFFBF2", shadow_col="#2C2224", step=6.5, side_split_x=146)
+    b.eaves_shadow(52, 92.8, 120, 5.5)
+    # Stone lower plinth course continuing under minaret base
+    b.rect(28.5, 164, 17, 8, "#BFAEA0")
+    b.rect(51, 164, 95, 8, "#BFAEA0")
+    b.rect(146, 164, 26, 8, "#96887C")
+    # Three deep recessed arched mosque portals with glowing warm arches & hanging brass lanterns
+    for idx, ax in enumerate((59, 89, 119)):
+        b.arch(ax - 2.0, 114, 24, 58, "#F4EBD8")
+        b.arch(ax, 116, 20, 56, "#2D5258")
+        b.arch(ax + 2.4, 119, 15.2, 53, grad=lin_grad(ax, 119, ax, 172, "#3A6468", "#1E3A3E"))
+        b.arch(ax + 3.0, 121, 14.0, 32, grad=rad_grad(ax + 10, 134, 16, "#FFE8A4", "#E68E3E", 0.72, 0.0), is_lit=True)
+        # Fine pierced-brass hanging lantern silhouette inside center & flanking arches
+        lx = ax + 10.0
+        for is_l in (False, True):
+            b.rect(lx - 0.4, 119.2, 0.8, 6.2, "#241A18", is_lit=is_l)
+            b.poly([(lx, 125.0), (lx + 2.6, 128.4), (lx, 131.8), (lx - 2.6, 128.4)], "#FFEEA8" if is_l else "#D9AE54", is_lit=is_l)
+            b.rect(lx - 2.4, 128.0, 4.8, 0.8, "#38241E", is_lit=is_l)
+        # Double cedar doors inside center arch
+        if idx == 1:
+            b.rect(ax + 3.6, 144, 12.8, 25, "#5A3828")
+            b.rect(ax + 9.6, 144, 0.9, 25, "#2E1C16")
+    # Shaded return wall arched stained-glass lancet
+    b.arch(154, 116, 11, 24, "#28343A", a=0.58)
+    b.arch(155, 117.2, 9, 21.6, "#34585C")
+    b.arch(155.8, 118.0, 7.4, 20.0, "#F4CE82", a=0.64, is_lit=True)
+    for is_l in (False, True):
+        b.rect(155, 127.6, 9, 0.9, "#243A3E", is_lit=is_l)
+    # Anchored slender emerald courtyard cypress on far right
+    b.rect(176.8, 158, 2.4, 14, "#3A2C26")
+    b.path("M178.0,126.0Q172.0,145.0,174.2,160.0L181.8,160.0Q184.0,145.0,178.0,126.0Z", "#2E523A")
+    b.path("M178.0,128.0Q174.4,144.0,175.8,158.0L178.6,158.0Q178.4,144.0,178.0,128.0Z", "#528256", a=0.72)
     return b.to_dict()
 
 
