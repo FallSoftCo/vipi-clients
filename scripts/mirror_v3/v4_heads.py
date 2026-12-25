@@ -370,23 +370,33 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
                 eyes.extend(_eye(cx + 14, 108, 6.6, 0.90))
 
     elif sid == "narwhal":
-        # Rounded protruding cetacean MELON forehead + helical ivory spiral tusk!
+        # Rounded protruding cetacean MELON forehead + Arctic mottled spots + helical ivory tusk!
         if is_f or is_b:
             back.extend(_narwhal_tusk(cx, 72.0, cx, 18.0))
             head.append(Prim(d=f"{move(cx, 66)} {cubic(cx + 36, 66, cx + 48, 96, cx + 46, 128)} {cubic(cx + 44, 152, cx + 26, 162, cx, 162)} {cubic(cx - 26, 162, cx - 44, 152, cx - 46, 128)} {cubic(cx - 48, 96, cx - 36, 66, cx, 66)} Z", grad=_head_grad(s, cx - 46, 66, cx + 46, 162)))
+            mark.append(Prim(d=ellipse_d(cx - 10, 82, 20.0, 9.0), fill=shift_hex(s.fur_primary, 0.24), opacity=0.34))
+            spots_n = ((-20, 86, 5.2, 3.6), (18, 82, 4.8, 3.4), (24, 96, 3.8, 2.8), (-26, 100, 3.6, 2.6)) if is_f else ((-18, 90, 6.0, 3.8), (16, 86, 5.2, 3.4), (-6, 108, 6.4, 3.8), (20, 114, 4.8, 3.2), (-22, 128, 4.5, 3.0))
+            for ox, oy, rx_n, ry_n in spots_n:
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_n, ry_n), fill="#B8CFD9", opacity=0.38))
             if is_f:
                 eyes.extend(_eye(cx - 22, 118, 6.8, blush=(cx - 29, 132, 7.6)))
                 eyes.extend(_eye(cx + 22, 118, 6.8, blush=(cx + 29, 132, 7.6)))
         else:
             tx = cx + (46.0 if is_p else 38.0)
-            # Helically grooved ivory tusk emerging cleanly from the rounded melon brow!
             back.extend(_narwhal_tusk(tx - 16, 86.0, tx + 42, 32.0))
-            # Plump softly rounded cetacean melon dome curving smoothly into friendly chin!
             head.append(Prim(
                 d=f"{move(cx - 12, 68)} {cubic(cx + 24, 62, cx + 52, 84, cx + 50, 118)} {cubic(cx + 49, 138, cx + 40, 152, cx + 24, 158)} {cubic(cx + 8, 162, cx - 22, 162, cx - 34, 144)} {cubic(cx - 42, 124, cx - 38, 78, cx - 12, 68)} Z",
                 grad=_head_grad(s, cx - 36, 66, cx + 50, 160),
             ))
-            muzzle.append(Prim(d=f"{move(cx - 6, 143)} {quad(cx + 18, 138, cx + 40, 139)} {cubic(cx + 35, 152, cx + 12, 160, cx - 14, 156)} Z", fill=s.fur_secondary, opacity=0.88))
+            mark.append(Prim(d=tilted_ellipse_d(cx - 8, 82, 20.0, 9.0, -14), fill=shift_hex(s.fur_primary, 0.24), opacity=0.34))
+            for ox, oy, rx_n, ry_n in ((-18, 92, 5.4, 3.6), (-4, 84, 4.6, 3.2), (-24, 114, 4.8, 3.2), (10, 96, 3.8, 2.8)):
+                mark.append(Prim(d=ellipse_d(cx + ox, oy, rx_n, ry_n), fill="#B8CFD9", opacity=0.36))
+            # Smooth rounded cream belly-chin curve tucked gently beneath the smiling jaw!
+            muzzle.append(Prim(
+                d=f"{move(cx - 10, 146)} {cubic(cx + 8, 142, cx + 28, 141, cx + 41, 139)} {cubic(cx + 38, 152, cx + 16, 162, cx - 6, 158)} {cubic(cx - 18, 156, cx - 22, 149, cx - 10, 146)} Z",
+                grad=lin_grad(cx - 14, 139, cx + 40, 160, "#F8F3EA", s.fur_secondary, "#CBD2D6"),
+                opacity=0.88,
+            ))
             if is_3q:
                 eyes.extend(_eye(cx - 2, 116, 6.6, blush=(cx - 10, 130, 7.2)))
                 eyes.extend(_eye(cx + 26, 116, 6.1, 0.72))
@@ -718,7 +728,7 @@ def build_v4_head_layers(s: SpeciesSpec, angle: str, expr: str = "calm_warm") ->
     if not is_b:
         jcol = (
             "#CA988B" if sid == "highland_cow"
-            else s.fur_primary if sid in ("axolotl", "octopus", "stegosaurus", "pangolin")
+            else s.fur_primary if sid in ("axolotl", "octopus", "narwhal", "stegosaurus", "pangolin")
             else s.fur_secondary
         )
         muzzle.extend(render_jaw_mouth(get_jaw_anchor(sid, angle), expr, angle, jaw_col=jcol))
