@@ -290,20 +290,23 @@ final class MirrorStudioHardwareTests: XCTestCase {
         // Cream gold snout (#F3DB99 -> R~243, G~219, B~153) has high green (> 190), whereas #873852 has G~56!
         XCTAssertGreaterThan(snoutPixel.g, 190, "EVENODD hijab cutout must expose cream bear snout")
 
-        // 3b. Verify bundled Mirror v3.1 corePackV3 (18 full-body species & 5-angle turnaround) rasterizes on iOS hardware.
+        // 3b. Verify bundled Mirror v4.1 corePackV3 (36 full-body species across 7 families & 5-angle turnaround)
+        // rasterizes cleanly on physical iOS hardware including dinosaurs and sea creatures.
         let v3Catalog = MirrorV3CatalogCodec.corePackV3
-        XCTAssertEqual(v3Catalog.species.count, 18)
-        for angle: MirrorViewAngle in [.front, .threeQuarterRight, .threeQuarterLeft, .profileRight, .back] {
-            let v3Scene = MirrorLayerGraph.compileScene(
-                identity: MirrorIdentityDescriptor(revision: 1, speciesId: "red_fox"),
-                catalog: v3Catalog,
-                appearance: .light,
-                viewAngle: angle
-            )
-            XCTAssertTrue(v3Scene.valid, "Mirror v3.1 scene invalid for angle \(angle)")
-            let v3Image = try XCTUnwrap(MirrorVectorGraphics.renderToCGImage(scene: v3Scene, pixelSize: 256))
-            XCTAssertEqual(v3Image.width, 256)
-            XCTAssertEqual(v3Image.height, 256)
+        XCTAssertEqual(v3Catalog.species.count, 36)
+        for speciesId in ["red_fox", "t_rex", "triceratops", "octopus", "sea_turtle"] {
+            for angle: MirrorViewAngle in [.front, .threeQuarterRight, .threeQuarterLeft, .profileRight, .back] {
+                let v3Scene = MirrorLayerGraph.compileScene(
+                    identity: MirrorIdentityDescriptor(revision: 1, speciesId: speciesId),
+                    catalog: v3Catalog,
+                    appearance: .light,
+                    viewAngle: angle
+                )
+                XCTAssertTrue(v3Scene.valid, "Mirror v4.1 scene invalid for \(speciesId) angle \(angle)")
+                let v3Image = try XCTUnwrap(MirrorVectorGraphics.renderToCGImage(scene: v3Scene, pixelSize: 256))
+                XCTAssertEqual(v3Image.width, 256)
+                XCTAssertEqual(v3Image.height, 256)
+            }
         }
 
         // 4. Verify crop_top_hair clip mask clips a tall hair plume above y=64 when beret is equipped!
