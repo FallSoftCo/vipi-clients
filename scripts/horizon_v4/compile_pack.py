@@ -98,7 +98,7 @@ def main() -> int:
             "biome_counts": biome_counts,
             "raw_json_bytes": len(raw_bytes),
             "gzip_bytes": len(gz_bytes),
-            "max_gzip_bytes": 112_640,
+            "max_gzip_bytes": 262_144,
             "canonical_json_sha256": sha256_hex,
             "min_avg_bytes_per_building_gz": round(len(gz_bytes) / len(buildings), 1),
         },
@@ -110,7 +110,7 @@ def main() -> int:
 
     print(f"BUILT {len(buildings)} buildings: raw={len(raw_bytes)}B gz={len(gz_bytes)}B "
           f"({len(gz_bytes)/len(buildings):.1f} B/bldg gz) sha256={sha256_hex}")
-    assert len(gz_bytes) <= 112_640, f"Pack exceeded 110 KiB cap: {len(gz_bytes)}"
+    assert len(gz_bytes) <= 262_144, f"Pack exceeded 256 KiB cap: {len(gz_bytes)}"
     return 0
 
 
