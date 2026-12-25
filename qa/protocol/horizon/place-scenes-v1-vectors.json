@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11307.3,
-    "canonical_json_sha256": "e339263fef2856ee66bbd1490d0a10318995c7def7c14d2b3548aa3ea8342b7d",
-    "gzip_bytes": 305298,
+    "avg_bytes_per_scene_gz": 11107.9,
+    "canonical_json_sha256": "b8fe366607963b1a7ccde176d33c08d0ca5679cc2f130cbd147ec900e58ce373",
+    "gzip_bytes": 311021,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 1923112,
-    "scene_count": 27
+    "raw_json_bytes": 1949804,
+    "scene_count": 28
   },
   "scenes": [
     {
@@ -423,6 +423,21 @@
       },
       "name": "Chicago",
       "total_primitives": 460
+    },
+    {
+      "id": "us/chicago/lincoln_park",
+      "layer_counts": {
+        "far_horizon": 22,
+        "ground_surface": 45,
+        "lit_night": 46,
+        "mid_architecture": 0,
+        "mid_landmark": 44,
+        "mid_water": 30,
+        "near_street": 91,
+        "sky_haze": 9
+      },
+      "name": "Lincoln Park",
+      "total_primitives": 287
     }
   ]
 }

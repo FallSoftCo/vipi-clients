@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render028LincolnPark() {
+        renderNamed(
+            id = "us/chicago/lincoln_park",
+            outName = "biome_028_lincoln_park_master_proof.png",
+            title = "028 · United States · Chicago · Lincoln Park",
+            friendsSpec =
+                "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            cropsSpec =
+                "gh:260:120:460:420:Crop A · Glass Conservatory Dome,twi:740:140:440:400:Crop B · Honeycomb Pavilion,gh:1140:20:480:480:Crop C · John Hancock Skyline,twi:260:320:960:420:Crop D · Lily Pond & Timber Deck",
+        )
+    }
+
+    @Test
     fun render027Chicago() {
         renderNamed(
             id = "us/chicago",
