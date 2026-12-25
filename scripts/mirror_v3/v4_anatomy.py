@@ -175,13 +175,17 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
         return tp
     if sid == "pangolin":
         tp = [
-            Prim(d=f"{move(cx - 22, hy - 4)} {cubic(cx - 64, hy + 2, cx - 78, hy + 28, cx - 64, hy + 42)} {cubic(cx - 46, hy + 28, cx - 34, hy + 18, cx - 16, hy + 10)} Z", fill=s.fur_primary),
+            Prim(
+                d=f"{move(cx - 22, hy - 4)} {cubic(cx - 64, hy + 2, cx - 78, hy + 28, cx - 64, hy + 42)} {cubic(cx - 46, hy + 28, cx - 34, hy + 18, cx - 16, hy + 10)} Z",
+                grad=lin_grad(cx - 76, hy - 4, cx - 16, hy + 42, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.22)),
+            ),
         ]
-        if angle in ("three_quarter_right", "profile_right"):
-            # Layered overlapping scalloped armored scales down back & tail!
-            for ox, oy in ((-34, hy + 4), (-44, hy + 12), (-52, hy + 22), (-58, hy + 32)):
-                tp.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.8, 5.0, -30), fill=shift_hex(s.fur_primary, -0.18)))
-                tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.5, oy + 1.2, 6.8, 3.6, -30), fill=shift_hex(s.fur_primary, 0.12), opacity=0.72))
+        # Layered overlapping beveled keratin scales down tail across side & rear views
+        scale_pts = ((-34, hy + 4), (-44, hy + 12), (-52, hy + 22), (-58, hy + 32))
+        for ox, oy in scale_pts:
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox, oy, 8.8, 5.0, -30), fill=shift_hex(s.fur_primary, -0.20)))
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox + 1.2, oy + 0.8, 6.8, 3.4, -30), fill=shift_hex(s.fur_primary, 0.16), opacity=0.78))
+            tp.append(Prim(d=tilted_ellipse_d(cx + ox + 0.6, oy - 1.2, 5.0, 1.4, -30), fill=shift_hex(s.fur_primary, 0.34), opacity=0.45))
         return tp
     if sid == "axolotl":
         # Luminous translucent ruffled axolotl tail fin bordering soft rose tail core!

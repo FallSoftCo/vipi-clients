@@ -86,9 +86,11 @@ def _feathery_gill_stalk(sx: float, sy: float, ex: float, ey: float, side: int, 
 def _artichoke_scale_group(coords: list[tuple[float, float, float, float, float]], col: str) -> list[Prim]:
     dark_d = " ".join(tilted_ellipse_d(px, py, rx, ry, ang) for px, py, rx, ry, ang in coords)
     lit_d = " ".join(tilted_ellipse_d(px + 1.0, py - 0.8, rx * 0.78, ry * 0.68, ang) for px, py, rx, ry, ang in coords)
+    rim_d = " ".join(tilted_ellipse_d(px - 0.4, py - ry * 0.34, rx * 0.56, ry * 0.28, ang) for px, py, rx, ry, ang in coords)
     return [
-        Prim(d=dark_d, fill=shift_hex(col, -0.20)),
-        Prim(d=lit_d, fill=shift_hex(col, 0.14), opacity=0.85),
+        Prim(d=dark_d, fill=shift_hex(col, -0.22)),
+        Prim(d=lit_d, fill=shift_hex(col, 0.14), opacity=0.88),
+        Prim(d=rim_d, fill=shift_hex(col, 0.34), opacity=0.45),
     ]
 
 

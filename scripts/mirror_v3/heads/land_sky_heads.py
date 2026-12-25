@@ -261,16 +261,18 @@ def add_land_sky_head_layers(
             muzzle.append(Prim(d=ellipse_d(tx - 1, 126, 5.0, 3.8), fill=s.nose_color))
             muzzle.append(Prim(d=ellipse_d(tx - 2.4, 124.6, 1.7, 1.0), fill="#FFFFFF", opacity=0.48))
     elif sid == "pangolin":
-        # Long narrow DOWNWARD-TAPERED conical snout + thick layered artichoke scales!
+        # Long narrow DOWNWARD-TAPERED conical snout + thick layered gleaming artichoke scales!
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 32, 70, cx + 40, 98, cx + 36, 128)} {cubic(cx + 28, 148, cx + 14, 158, cx, 158)} {cubic(cx - 14, 158, cx - 28, 148, cx - 36, 128)} {cubic(cx - 40, 98, cx - 32, 70, cx, 70)} Z", grad=_head_grad(s, cx - 36, 70, cx + 36, 158)))
             if is_b:
                 mark.extend(_artichoke_scale_group([(cx + ox, row_y, 7.8, 5.4, 0.0) for row_y in range(84, 150, 14) for ox in (-18, -6, 6, 18)], s.fur_primary))
+                mark.append(Prim(d=f"{move(cx - 24, 151)} {quad(cx, 159, cx + 24, 151)} {line(cx + 21, 156)} {quad(cx, 162, cx - 21, 156)} Z", fill="#352233", opacity=0.18))
             else:
                 mark.extend(_artichoke_scale_group([(cx + ox, oy, 8.2, 5.2, 0.0) for ox, oy in ((-20, 82), (-6, 76), (8, 76), (22, 82), (-12, 90), (2, 88), (16, 90))], s.fur_primary))
-                eyes.extend(_eye(cx - 17, 114, 5.8))
-                eyes.extend(_eye(cx + 17, 114, 5.8))
-                muzzle.append(Prim(d=ellipse_d(cx, 136, 6.2, 4.4), fill="#3E2735"))
+                eyes.extend(_eye(cx - 17, 114, 5.8, blush=(cx - 24, 128, 6.4)))
+                eyes.extend(_eye(cx + 17, 114, 5.8, blush=(cx + 24, 128, 6.4)))
+                muzzle.append(Prim(d=ellipse_d(cx, 136, 5.6, 3.8), fill="#3E2735"))
+                muzzle.append(Prim(d=ellipse_d(cx - 1.5, 134.8, 1.8, 1.0), fill="#FFFFFF", opacity=0.38))
         else:
             ext = 60.0 if is_p else 48.0
             # Layered artichoke scales running down back of head & nape (compound paths)!
@@ -283,12 +285,13 @@ def add_land_sky_head_layers(
             ))
             mark.extend(_artichoke_scale_group([(cx + ox, oy, 7.6, 4.8, -12.0) for ox, oy in ((-10, 82), (4, 80), (16, 88), (-4, 92), (10, 96))], s.fur_primary))
             tx = cx + ext
-            muzzle.append(Prim(d=ellipse_d(tx - 1, 138, 5.2, 3.6), fill="#3E2735"))
+            muzzle.append(Prim(d=ellipse_d(tx - 1, 138, 4.8, 3.3), fill="#3E2735"))
+            muzzle.append(Prim(d=ellipse_d(tx - 2.3, 136.8, 1.5, 0.9), fill="#FFFFFF", opacity=0.38))
             if is_3q:
-                eyes.extend(_eye(cx - 2, 114, 5.6))
+                eyes.extend(_eye(cx - 2, 114, 5.6, blush=(cx - 10, 128, 6.2)))
                 eyes.extend(_eye(cx + 22, 114, 5.2, 0.72))
             else:
-                eyes.extend(_eye(cx + 14, 114, 5.6, 0.90))
+                eyes.extend(_eye(cx + 14, 114, 5.6, 0.90, blush=(cx + 5, 128, 6.0)))
 
 
     else:
