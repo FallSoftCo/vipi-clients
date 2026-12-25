@@ -90,28 +90,73 @@ def _kyoto_machiya_teahouse() -> dict[str, Any]:
     return b.to_dict()
 
 
+def _azulejo_tile(b: BuildingCanvas, x: float, y: float, s: float, a: float = 0.52) -> None:
+    """Crisp cobalt-blue & marigold-gold geometric Portuguese azulejo tile."""
+    h = s * 0.5
+    b.poly([(x + h, y), (x + s, y + h), (x + h, y + s), (x, y + h)], "#2E64A8", a=a)
+    b.ellipse(x + h, y + h, s * 0.16, s * 0.16, "#E6B84C", a=min(1.0, a + 0.16))
+
+
 def _lisbon_azulejo_townhouse() -> dict[str, Any]:
     b = BuildingCanvas("lisbon_azulejo_townhouse", "Lisbon Azulejo", "regional", ["urban", "suburban"], "PT", "home")
-    b.poly([(36, 56), (50, 38), (132, 38), (126, 56)], lit("#C05E44"))
-    b.poly([(126, 56), (132, 38), (154, 38), (166, 56)], shade("#944432"))
-    b.two_plane_wall(40, 56, 86, 36, GROUND_Y - 56, "#EFE8DC", texture="plaster", seed=9)
-    # Cobalt & cream azulejo tile bands
-    for row in range(6):
-        for col in range(6):
-            if (row + col) % 2 == 0:
-                b.rect(44 + col * 13, 62 + row * 16, 8, 8, "#3B6CA8", a=0.36, rx=1.0)
-            else:
-                b.ellipse(48 + col * 13, 66 + row * 16, 2.2, 2.2, "#E4B854", a=0.38)
-    b.eaves_shadow(40, 56, 122, 6)
-    b.cutout_window(50, 68, 22, 30, shutters="#C05E44")
-    b.cutout_window(90, 68, 22, 30, shutters="#C05E44")
-    # Wrought-iron balcony rail
-    b.rect(46, 96, 72, 2.5, "#2F2C38")
-    for rx in range(48, 118, 6):
-        b.rect(rx, 88, 1.5, 9, "#2F2C38")
-    b.cutout_window(50, 120, 26, 28, flowerbox=True)
-    b.arch(92, 124, 22, 48, "#C05E44")
-    b.brass_sconce(86, 124, 3.4)
+    # Classic Iberian terracotta chimney with clay pot
+    b.roof_chimney(124, 24, 10.5, 24.0, "#C05E44", with_steam=False)
+    # Terracotta barrel-tile hip roof with ridge cap & shingle courses
+    b.poly([(30, 56), (48, 34), (132, 34), (126, 56)], grad=lin_grad(30, 34, 128, 56, "#CC6648", "#964432"))
+    b.tile_roof_courses(48, 130, 34, 30, 126, 56, "#B4543C", rows=3)
+    b.poly([(126, 56), (132, 34), (156, 34), (170, 56)], grad=lin_grad(126, 34, 170, 56, "#863E30", "#5C2A24"))
+    b.tile_roof_courses(132, 156, 34, 126, 170, 56, "#723228", rows=3)
+    b.rect(47, 32.5, 110, 3.0, "#8E4030", rx=0.8)
+    # Warm cream facade with shaded return wall & crisp corner quoins
+    b.two_plane_wall(36, 56, 92, 38, GROUND_Y - 56, "#F2EAE0", texture="plaster", seed=9)
+    b.cornice_dentils(33, 52, 138, 6.4, "#E2D6C6", "#FAF4EC", "#2E2028", step=6.5, side_split_x=128)
+    # Authentic ordered cobalt-blue & marigold-gold azulejo tilework frieze & full lower dado grid!
+    for tx in range(40, 120, 9):
+        _azulejo_tile(b, tx, 61.5, 7.6, a=0.58)
+    for ty in (106, 116, 126, 136, 146):
+        for tx in range(40, 120, 9):
+            _azulejo_tile(b, tx, ty, 7.6, a=0.46)
+    # Thin cobalt horizontal tile borders framing the azulejo bands
+    b.rect(38, 60.0, 88, 1.3, "#2E64A8", a=0.65)
+    b.rect(38, 70.0, 88, 1.3, "#2E64A8", a=0.65)
+    b.rect(38, 104.2, 88, 1.3, "#2E64A8", a=0.65)
+    # Upper story shuttered French balcony doors with Edison pendants
+    for wx in (48, 88):
+        b.cutout_window(wx, 73, 20, 27, shutters="#B8523B", day_tint="#40566E",
+                        lintel_col="#2E64A8", sill_col="#EAE2D6", frame_col="#38282A",
+                        interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.5, 4.0, "#38282A", il))
+    # Continuous wrought-iron Lisbon Juliet balcony + stone slab + cast drop shadow
+    b.rect(42, 101.5, 78, 3.2, "#2A1E26", a=0.28)
+    b.rect(40, 99.5, 82, 2.8, "#DFD4C6", rx=0.6)
+    b.rect(41, 91.5, 80, 1.4, "#2A2834")
+    for rx in range(44, 120, 6):
+        b.rect(rx, 91.5, 1.2, 8.2, "#2A2834")
+    # Small decorative balcony geranium planters tucked behind rails
+    for gx in (58, 98):
+        b.ellipse(gx, 96.5, 5.2, 2.8, "#4A784C")
+        b.ellipse(gx - 2.0, 95.8, 1.9, 1.7, "#E05A5A")
+        b.ellipse(gx + 2.0, 96.0, 1.8, 1.6, "#F08480")
+    # Ground floor shuttered window w/ flowerbox & blue house-number plaque
+    b.cutout_window(46, 121, 24, 27, shutters="#B8523B", flowerbox=True, day_tint="#3E546A",
+                    lintel_col="#2E64A8", sill_col="#EAE2D6", frame_col="#38282A",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.5, 4.0, "#38282A", il))
+    b.rect(81, 128, 7.6, 5.4, "#2E64A8", rx=0.6)
+    b.rect(82.4, 129.6, 4.8, 2.2, "#F8F4EC", rx=0.4)
+    # Recessed terracotta-painted arched Lisbon paneled door with glowing transom
+    b.panel_door(92, 120, 23, 52, "#B4503B", arched=True, transom=True, step_col="#DFD4C4")
+    b.brass_sconce(84.8, 120, 3.0)
+    # Shaded right facade: upper shuttered window + petite lower arched window
+    b.cutout_window(140, 74, 16, 22, shutters="#8E3C2E", day_tint="#36485C",
+                    lintel_col="#284E82", sill_col="#C2B6AA", frame_col="#2E2224",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.0, 3.6, "#2E2224", il))
+    b.cutout_window(139, 124, 18, 24, arched=True, day_tint="#36485C",
+                    lintel_col="#284E82", sill_col="#C2B6AA", frame_col="#2E2224",
+                    interior=lambda c, x, y, w, h, il: c.pendant_lamp(x + w * 0.30, y + 2.5, 4.0, "#2E2224", il))
+    # Street-level terracotta potted bougainvillea shrub on right & olive pot on left
+    b.potted_plant(25, GROUND_Y, pot_w=10.5, pot_h=10.5, pot_col="#BC6248",
+                   deep_col="#385842", mid_col="#608E5A", lit_col="#A0C280", seed=141)
+    b.potted_plant(168, GROUND_Y, pot_w=11.5, pot_h=11.5, pot_col="#B45A40",
+                   deep_col="#36563E", mid_col="#5A8656", lit_col="#98BE7C", blossom="#D84E8A", seed=144)
     return b.to_dict()
 
 
