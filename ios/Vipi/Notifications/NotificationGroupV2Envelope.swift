@@ -71,8 +71,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let protocol_version: Int?
         let push_level: String?
         let member_count: Int?
-        let etiquette_mode: String?
-        let burst_hold_seconds: Int?
+        var etiquette_mode: String? = nil
+        var burst_hold_seconds: Int? = nil
 
         var effectiveProtocolVersion: Int { protocol_version ?? 1 }
         var effectiveMemberCount: Int { max(members?.count ?? 0, member_count ?? 0) }
