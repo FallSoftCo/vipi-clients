@@ -350,7 +350,8 @@ public enum CrossProviderTrackMatcher: Sendable {
         let coreTokens = strippedTokens.isEmpty ? tokenizeAlnumWords(titleWithoutFeat) : strippedTokens
 
         let artistSeparators: Set<Character> = [",", "&", ";", "/"]
-        let firstChunk = foldedArtist.split(whereSeparator: { artistSeparators.contains($0) }).first
+        let firstChunk =
+            foldedArtist.split(whereSeparator: { artistSeparators.contains($0) }).first
             .map(String.init) ?? ""
         let primarySegment = splitOnFeatKeyword(firstChunk).0
         let primaryTokens = Set(tokenizeAlnumWords(primarySegment).filter { !artistStopwords.contains($0) })
