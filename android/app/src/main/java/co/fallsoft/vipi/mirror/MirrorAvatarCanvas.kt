@@ -624,7 +624,7 @@ internal fun MirrorCompiledSceneCanvas(
     }
 }
 
-private fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
+internal fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
     val layerMatrix = MirrorVectorGraphics.toComposeMatrix(layer.worldTransform)
     val maskPaths =
         layer.appliedClipMasks.map { mask ->

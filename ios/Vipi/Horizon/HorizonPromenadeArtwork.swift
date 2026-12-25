@@ -363,6 +363,10 @@ enum HorizonArtworkPainter {
         }
     }
 
+    private static let promenadeMirrorSpecies: [String] = [
+        "red_fox", "grizzly_bear", "tuxedo_cat", "barn_owl", "shiba_inu", "red_panda"
+    ]
+
     static func drawPromenadeFriendCharacter(
         _ orb: HorizonPeerOrbLayout, layout: HorizonSceneLayout,
         phase: CGFloat, reduceMotion: Bool, in context: inout GraphicsContext
@@ -378,10 +382,8 @@ enum HorizonArtworkPainter {
         let cx = orb.centerXPt + pose.xOffsetPt
         let footY = metrics.groundYPt + pose.bobYPt
         let h = metrics.characterHeightPt
-        let w = h * 0.58
-        let ink = color(wash.structureInkArgb, opacity: 0.78)
-        let stroke = StrokeStyle(lineWidth: min(max(h * 0.030, 0.8), 1.7), lineCap: .round, lineJoin: .round)
-        let archetype = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)
+        let w = h * 0.62
+        let isNight = isNightWash(wash)
 
         for ring in 0..<orb.audioRippleRings {
             let lp = (phase + CGFloat(ring) * 0.45).truncatingRemainder(dividingBy: 1.0)
@@ -393,23 +395,79 @@ enum HorizonArtworkPainter {
             context.stroke(
                 Path(ellipseIn: rect), with: .color(color(wash.structureInkArgb, opacity: a * 0.55)), lineWidth: 1.1)
         }
+        // Warm amber rim-light halo harmonizing Mirror character into Dawn / Golden Hour / Night sky
+        let rimR = h * 0.60
+        let rimCy = footY - h * 0.48
         context.fill(
-            Path(ellipseIn: CGRect(x: cx - w * 0.50, y: footY - h * 0.06, width: w, height: h * 0.14)),
-            with: .color(color(wash.structureInkArgb, opacity: 0.22)))
+            Path(ellipseIn: CGRect(x: cx - rimR, y: rimCy - rimR, width: rimR * 2, height: rimR * 2)),
+            with: .radialGradient(
+                Gradient(colors: [color(wash.windowWarmGlowArgb, opacity: isNight ? 0.40 : 0.18), .clear]),
+                center: CGPoint(x: cx, y: rimCy), startRadius: 1, endRadius: rimR))
+        context.fill(
+            Path(ellipseIn: CGRect(x: cx - w * 0.48, y: footY - h * 0.05, width: w * 0.96, height: h * 0.12)),
+            with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.42 : 0.24)))
 
-        let (furArgb, sweaterArgb, scarfArgb): (UInt32, UInt32, UInt32)
-        switch archetype {
-        case .fox: (furArgb, sweaterArgb, scarfArgb) = (0xFFD9_804D, 0xFFF0_DFC6, 0xFFBC_5A52)
-        case .bear: (furArgb, sweaterArgb, scarfArgb) = (0xFF9C_7258, 0xFFD9_8A7C, 0xFF5D_7A68)
-        case .cat: (furArgb, sweaterArgb, scarfArgb) = (0xFFEA_E2DC, 0xFFE4_C573, 0xFF6B_8494)
-        case .owl: (furArgb, sweaterArgb, scarfArgb) = (0xFFAC_8F7A, 0xFF7E_987F, 0xFFE0_B462)
+        let count = promenadeMirrorSpecies.count
+        let slotIdx = ((orb.avatarSlot % count) + count) % count
+        let speciesId = promenadeMirrorSpecies[slotIdx]
+        let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / 30) * 30
+        let viewAngle: MirrorViewAngle = pose.facingRight ? .threeQuarterRight : .threeQuarterLeft
+        let scene = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(revision: 1, speciesId: speciesId),
+            catalog: MirrorV3CatalogCodec.corePackV3,
+            appearance: isNight ? .dark : .light,
+            activeClips: [
+                MirrorActiveClipInstance(clipId: "idle_alive"),
+                MirrorActiveClipInstance(clipId: "walking_stroll")
+            ],
+            timeMs: quantizedMs,
+            reduceMotion: reduceMotion,
+            framing: .fullBody,
+            viewAngle: viewAngle
+        )
+        if scene.valid {
+            let vbW = max(1.0, CGFloat(scene.viewBoxWidth))
+            let vbH = max(1.0, CGFloat(scene.viewBoxHeight))
+            let visFrac = CGFloat((MirrorPolicy.fullBodyGroundY - 18.0) / Double(vbH))
+            let sc = (h / visFrac) / vbH
+            let groundOff = CGFloat(MirrorPolicy.fullBodyGroundY) * sc
+            let flipH = scene.mirrorHorizontal
+            var charCtx = context
+            charCtx.translateBy(x: cx - vbW * sc * 0.5, y: footY - groundOff)
+            charCtx.scaleBy(x: sc, y: sc)
+            if flipH {
+                charCtx.translateBy(x: vbW, y: 0)
+                charCtx.scaleBy(x: -1, y: 1)
+            }
+            for layer in scene.layers where layer.slot != "bg_shape" && layer.slot != "shadow_ground" {
+                MirrorCompiledSceneCanvasView.drawLayer(layer, into: charCtx)
+            }
+        } else {
+            let ink = color(wash.structureInkArgb, opacity: 0.78)
+            let stroke = StrokeStyle(lineWidth: min(max(h * 0.030, 0.8), 1.7), lineCap: .round, lineJoin: .round)
+            let archetype = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)
+            let (furArgb, sweaterArgb, scarfArgb): (UInt32, UInt32, UInt32)
+            switch archetype {
+            case .fox: (furArgb, sweaterArgb, scarfArgb) = (0xFFD9_804D, 0xFFF0_DFC6, 0xFFBC_5A52)
+            case .bear: (furArgb, sweaterArgb, scarfArgb) = (0xFF9C_7258, 0xFFD9_8A7C, 0xFF5D_7A68)
+            case .cat: (furArgb, sweaterArgb, scarfArgb) = (0xFFEA_E2DC, 0xFFE4_C573, 0xFF6B_8494)
+            case .owl: (furArgb, sweaterArgb, scarfArgb) = (0xFFAC_8F7A, 0xFF7E_987F, 0xFFE0_B462)
+            }
+            drawFriendLegsAndTorso(
+                cx: cx, footY: footY, w: w, h: h, pose: pose, sweaterArgb: sweaterArgb, scarfArgb: scarfArgb,
+                ink: ink, stroke: stroke, in: &context)
+            drawFriendHeadAndProps(
+                archetype: archetype, cx: cx, footY: footY, w: w, h: h, pose: pose, furArgb: furArgb,
+                wash: wash, orb: orb, ink: ink, stroke: stroke, in: &context)
+            return
         }
-        drawFriendLegsAndTorso(
-            cx: cx, footY: footY, w: w, h: h, pose: pose, sweaterArgb: sweaterArgb, scarfArgb: scarfArgb,
-            ink: ink, stroke: stroke, in: &context)
-        drawFriendHeadAndProps(
-            archetype: archetype, cx: cx, footY: footY, w: w, h: h, pose: pose, furArgb: furArgb,
-            wash: wash, orb: orb, ink: ink, stroke: stroke, in: &context)
+        if orb.showsChatterBubble {
+            let br = min(max(h * 0.10, 3.5), 7.0)
+            let bRect = CGRect(x: cx + w * 0.44 - br, y: footY - h * 0.98 - br, width: br * 2, height: br * 2)
+            context.fill(Path(ellipseIn: bRect), with: .color(color(0xFFFF_FCF6, opacity: 0.95)))
+            context.stroke(
+                Path(ellipseIn: bRect), with: .color(color(wash.structureInkArgb, opacity: 0.42)), lineWidth: 0.9)
+        }
     }
 
     private static func drawFriendLegsAndTorso(

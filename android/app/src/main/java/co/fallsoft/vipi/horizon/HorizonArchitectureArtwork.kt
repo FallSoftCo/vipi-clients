@@ -399,6 +399,22 @@ private fun DrawScope.drawIllustratedCafe(spec: StructureDrawSpec) {
         CornerRadius(w * 0.09f),
     )
     drawCutoutWindowV3(spec, left + fW * 0.38f, baseY - h * 0.86f, w * 0.11f, h * 0.13f)
+    // Wrought-iron balcony railing & flowerbox on arched dormer
+    drawRect(
+        Color(0xFF3A353EL).copy(alpha = spec.op),
+        Offset(left + fW * 0.30f, baseY - h * 0.72f),
+        Size(w * 0.26f, 2f),
+    )
+    drawCircle(
+        Color(0xFFD65E58L).copy(alpha = spec.op),
+        2.5f,
+        Offset(left + fW * 0.38f, baseY - h * 0.73f),
+    )
+    drawCircle(
+        Color(0xFF56844EL).copy(alpha = spec.op),
+        2.5f,
+        Offset(left + fW * 0.45f, baseY - h * 0.735f),
+    )
     drawTwoPlaneWall(spec, left, eavesY, fW, sW, h * 0.68f, texture = "stone")
     drawRect(spec.shadow, Offset(left, eavesY), Size(fW + sW, h * 0.055f))
     drawRoundRect(
@@ -473,6 +489,32 @@ private fun DrawScope.drawIllustratedPark(spec: StructureDrawSpec) {
         spec.wallShade,
         Offset(gl + gw * 0.65f, baseY - h * 0.07f),
         Size(gw * 0.35f, h * 0.07f),
+    )
+    // Warm flagstone pool & carved cedar knee-braces
+    drawOval(
+        (if (spec.isNight) spec.glow else Color(0xFFFFF0C4L)).copy(
+            alpha = (if (spec.isNight) 0.26f else 0.32f) * spec.op
+        ),
+        Offset(cx - gw * 0.46f, baseY - h * 0.04f),
+        Size(gw * 0.92f, h * 0.09f),
+    )
+    drawPath(
+        Path().apply {
+            moveTo(gl + gw * 0.06f, roofY + 2f)
+            lineTo(gl + gw * 0.06f, roofY + h * 0.11f)
+            lineTo(gl + gw * 0.22f, roofY + 2f)
+            close()
+        },
+        Color(0xFF8C5A38L).copy(alpha = spec.op),
+    )
+    drawPath(
+        Path().apply {
+            moveTo(gl + gw * 0.94f, roofY + 2f)
+            lineTo(gl + gw * 0.94f, roofY + h * 0.11f)
+            lineTo(gl + gw * 0.78f, roofY + 2f)
+            close()
+        },
+        Color(0xFF7D4E30L).copy(alpha = spec.op),
     )
     drawPath(
         Path().apply {
@@ -626,6 +668,17 @@ private fun DrawScope.drawIllustratedSleepingCottage(spec: StructureDrawSpec) {
         Size(fW * 0.28f, h * 0.30f),
         CornerRadius(w * 0.06f),
     )
+    // Dutch half-door warm crack-of-light glow & brass latch
+    drawRect(
+        spec.glow.copy(alpha = (if (spec.isNight) 0.76f else 0.40f) * spec.op),
+        Offset(left + fW * 0.66f, baseY - h * 0.155f),
+        Size(fW * 0.24f, 1.8f),
+    )
+    drawCircle(
+        Color(0xFFD9B266L).copy(alpha = spec.op),
+        2f,
+        Offset(left + fW * 0.83f, baseY - h * 0.18f),
+    )
     drawFoliageBush(spec, left - w * 0.03f, baseY, w * 0.085f)
 }
 
@@ -651,6 +704,12 @@ private fun DrawScope.drawIllustratedLibrary(spec: StructureDrawSpec) {
         true,
         Offset(cx - w * 0.23f, baseY - h * 0.88f),
         Size(w * 0.46f, h * 0.56f),
+    )
+    // Weathered verdigris patina band across dome
+    drawOval(
+        Color(0xFF9AD4C8L).copy(alpha = (if (spec.isNight) 0.16f else 0.30f) * spec.op),
+        Offset(cx - w * 0.20f, baseY - h * 0.72f),
+        Size(w * 0.40f, h * 0.055f),
     )
     drawRect(spec.wallLit, Offset(cx - w * 0.04f, baseY - h * 0.94f), Size(w * 0.08f, h * 0.06f))
     drawCircle(
