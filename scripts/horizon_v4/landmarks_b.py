@@ -273,16 +273,56 @@ def _parthenon_acropolis() -> dict[str, Any]:
 
 def _marina_skyline_sail() -> dict[str, Any]:
     b = BuildingCanvas("marina_skyline_sail", "Sky Deck", "landmark", ["urban"], "SG", "office")
-    b.water_pool(100, 164, 86, 9, "#4888A2")
-    # Three modern curved glass hotel towers
-    for tx in (44, 88, 132):
-        b.path(f"M{tx},156L{tx + 12},64L{tx + 28},64L{tx + 34},156Z", grad=lin_grad(tx, 64, tx + 34, 156, "#6EA2B2", "#3A5A6C"))
-        for wy in range(74, 148, 14):
-            b.rect(tx + 13, wy, 12, 4.5, "#FFF0B8", a=0.72, is_lit=True)
-    # Sculpted cantilevered sky-deck boat spanning all three towers
-    b.path("M28,64L174,56L164,70L34,70Z", grad=lin_grad(28, 56, 174, 70, "#E4D8CC", "#9C928C"))
-    b.rect(34, 58, 128, 4.5, "#74B8C4", rx=2.0)
-    b.ellipse(166, 56, 4.0, 4.0, "#FFEEA8", is_lit=True)
+    # Shimmering Marina Bay water pool + golden tower reflections at Blue Hour
+    b.water_pool(100, 165, 88, 9.5, "#3A7E9A")
+    for rx, rw in ((46, 16), (92, 18), (138, 16)):
+        b.rect(rx, 161.8, rw, 1.5, "#FFE296", a=0.38, rx=0.7, is_lit=True)
+        b.rect(rx + 2, 165.4, rw * 0.72, 1.3, "#78DCE6", a=0.30, rx=0.6, is_lit=True)
+    # Sleek waterfront granite promenade podium & glowing glass lobby atrium
+    b.rect(26, 148, 148, 12, "#8C98A4", rx=1.0)
+    b.rect(26, 147.2, 148, 1.6, "#DAE2E8", a=0.75)
+    for ax in (36, 80, 124):
+        b.rect(ax, 150.2, 34, 8.2, "#324658", rx=0.8)
+        b.rect(ax + 1.0, 151.0, 32, 6.6, grad=lin_grad(ax, 151, ax, 157, "#FFF0B8", "#E89242"), a=0.80, is_lit=True)
+        for is_l in (False, True):
+            for mx in (8.5, 17.0, 25.5):
+                b.rect(ax + mx, 150.2, 0.9, 8.2, "#2A3642", a=0.85, is_lit=is_l)
+    # Three iconic leaning curved paired hotel towers (Safdie A-frame silhouettes!)
+    for tidx, tx in enumerate((38.0, 82.0, 126.0)):
+        # Sloping west glass face (sunlit teal-blue) & shaded east tower leg
+        b.path(f"M{tx:.1f},150.0Q{tx + 10.0:.1f},106.0,{tx + 14.0:.1f},64.0L{tx + 28.0:.1f},64.0L{tx + 34.0:.1f},150.0Z",
+               grad=lin_grad(tx, 64, tx + 34, 150, "#6DA2B4", "#36566A"))
+        b.path(f"M{tx + 22.0:.1f},64.0L{tx + 28.0:.1f},64.0L{tx + 34.0:.1f},150.0L{tx + 25.0:.1f},150.0Z", "#2C4658", a=0.68)
+        # Subtle curved sky-tower spine rib & horizontal balcony louvers
+        b.beam(tx + 14.0, 64.0, tx + 2.0, 148.0, 1.4, "#A6CFD8", a=0.55)
+        for row_i, wy in enumerate(range(70, 146, 8)):
+            t = (wy - 64.0) / 86.0
+            lx = tx + 13.8 * (1.0 - t * 0.72)
+            lw = 13.0 + t * 11.0
+            b.rect(lx, wy, lw, 1.2, "#293F50", a=0.52)
+            # Varied warm-amber & soft-ice hotel suite illumination in Blue Hour
+            for col_i in range(3):
+                if (row_i + col_i + tidx) % 4 == 0:
+                    continue
+                sw = (lw - 3.0) / 3.0
+                sx = lx + col_i * (sw + 1.0)
+                sc = "#FFEFA8" if (row_i + tidx + col_i) % 3 != 0 else "#AEE8F0"
+                b.rect(sx, wy + 1.8, sw, 4.2, sc, a=0.72, rx=0.4, is_lit=True)
+    # Sculpted rooftop tropical palm silhouettes peeking along SkyPark garden deck
+    for px in (46, 62, 102, 122, 148):
+        b.rect(px - 0.6, 51.0, 1.2, 6.0, "#384E44")
+        b.foliage(px, 49.4, 5.0, 3.6, "#2A5440", "#4A845C", "#82B87A", seed=px)
+    # Soaring cantilevered Marina Bay Sands SkyPark vessel with upward prow!
+    b.path("M20,62.0Q98,59.0,180,52.0Q176,63.0,164,66.0L28,66.0Q21,65.5,20,62.0Z",
+           grad=lin_grad(20, 52, 180, 66, "#EFE7DC", "#8F8A8C"))
+    # Glowing aquamarine rooftop infinity-pool glass edge
+    b.rect(30, 58.6, 130, 3.6, "#5EC8D4", rx=1.4)
+    b.rect(30, 58.6, 130, 1.6, "#A6F6FF", a=0.68, rx=0.8, is_lit=True)
+    # Warm champagne under-deck uplights & dramatic SkyPark prow beacon
+    for lx in range(34, 162, 16):
+        b.ellipse(lx, 65.8, 1.4, 1.0, "#FFEEA8", a=0.80, is_lit=True)
+    b.glow_halo(177, 52.4, 11.0, "#FFF2C0", "#72E2EC", 0.56)
+    b.ellipse(177, 52.4, 2.2, 2.2, "#FFF8DE", is_lit=True)
     return b.to_dict()
 
 
