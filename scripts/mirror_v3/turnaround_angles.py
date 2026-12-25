@@ -313,9 +313,10 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             fill=s.fur_secondary,
         ))
     if sid == "red_panda":
+        # Lush arched cream cheek/muzzle blaze, chestnut teardrop mask, cream brow spots!
         h_prims.append(Prim(d=tilted_ellipse_d(cx - 4, s.eye_y + 13, 6.8, 10.5, -10), fill="#7D3324", opacity=0.88))
-        h_prims.append(Prim(d=ellipse_d(cx - 4, s.eye_y - 14, 5.2, 3.2), fill="#FFF6E8"))
-        h_prims.append(Prim(d=ellipse_d(cx + 23, s.eye_y - 13, 4.4, 2.8), fill="#FFF6E8"))
+        h_prims.append(Prim(d=ellipse_d(cx - 4, s.eye_y - 11, 5.2, 3.0), fill="#FFF6E8"))
+        h_prims.append(Prim(d=ellipse_d(cx + 23, s.eye_y - 10, 4.4, 2.6), fill="#FFF6E8"))
     elif sid == "tanuki":
         h_prims.append(Prim(d=tilted_ellipse_d(cx - 4, s.eye_y + 1, 13.5, 11.0, -8), fill="#44302A", opacity=0.92))
         h_prims.append(Prim(d=tilted_ellipse_d(cx + 24, s.eye_y + 1, 10.8, 9.8, 8), fill="#44302A", opacity=0.92))
@@ -496,6 +497,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         else:
             for ox, oy in ((-18, -14), (-26, -32), (-29, -50)):
                 tp.append(Prim(d=tilted_ellipse_d(106 + ox, 222 + oy, 11, 4, -22), fill="#F2CAA0"))
+            tp.append(Prim(d=tilted_ellipse_d(72.5, 158.0, 9.2, 5.8, -18), fill="#3E2826"))
         add("tail", "tail", tp, z=25)
 
     # Overlapping side-profile legs & shoes facing pure RIGHT!
@@ -577,7 +579,12 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         hp.append(Prim(d=ellipse_d(144, s.chin_y - 3.2, 14.0, 2.8), fill="#6D5045", opacity=0.10))
         hp.append(Prim(d=ellipse_d(132, s.eye_y + 14.0, 8.8, 5.2), grad=rad_grad(132, s.eye_y + 14.0, 9.5, (0.0, "#EA8A7B", 0.42), (1.0, "#F5B8AA", 0.0))))
     elif sid == "red_panda":
-        hp.append(Prim(d=f"{move(124, s.nose_y - 10)} {quad(172, s.nose_y - 2, 148, s.chin_y - 2)} {quad(118, s.chin_y - 2, 124, s.nose_y - 10)} Z", fill=s.fur_secondary))
+        # Lush arched cream cheek/muzzle blaze + chestnut teardrop eye-mask + cream brow spot + blush!
+        hp.append(Prim(d=f"{move(118, s.eye_y + 10)} {cubic(132, s.eye_y + 7, 150, s.nose_y - 11, 168, s.nose_y - 2)} {cubic(170, s.nose_y + 12, 162, s.chin_y - 1, 144, s.chin_y - 1)} {cubic(126, s.chin_y - 1, 112, s.chin_y - 7, 118, s.eye_y + 10)} Z", grad=lin_grad(116, s.eye_y + 8, 168, s.chin_y, "#FFFDF8", s.fur_secondary, "#E4D3BE")))
+        hp.append(Prim(d=tilted_ellipse_d(142, s.eye_y + 13.5, 6.2, 10.2, -10), fill="#7D3324", opacity=0.88))
+        hp.append(Prim(d=ellipse_d(143, s.eye_y - 11.5, 4.8, 2.8), fill="#FFF6E8"))
+        hp.append(Prim(d=ellipse_d(130, s.eye_y + 15.0, 8.2, 4.8), grad=rad_grad(130, s.eye_y + 15.0, 9.0, (0.0, "#EA8A7B", 0.36), (1.0, "#F5B8AA", 0.0))))
+        hp.append(Prim(d=ellipse_d(146, s.chin_y - 3.0, 14.0, 2.8), fill="#6E2E22", opacity=0.12))
     elif sid == "barn_owl":
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 22.0, 34.0), fill="#9A6A46", opacity=0.45))
         hp.append(Prim(d=ellipse_d(146, s.eye_y + 4, 20.0, 32.0), grad=rad_grad(148, s.eye_y + 2, 32, (0.0, "#FFFBF3", 1.0), (0.82, "#F6E9D8", 1.0), (1.0, "#DFC1A3", 1.0))))
@@ -763,6 +770,13 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             elif s.ear_style == "bear_round":
                 # Symmetric plush round rear bear ears with sunlit upper rim!
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.30, w * 0.62, h * 0.62), grad=lin_grad(bx - w, by - h, bx + w, by + 4, "fur_primary:+0.14", "fur_primary:-0.14"))]
+            elif s.ear_style == "panda_round":
+                # Signature fuzzy white ear rim on back of round Red Panda & Tanuki ears!
+                r = w * 0.60
+                ep = [
+                    Prim(d=ellipse_d(bx, by - h * 0.28, r + 2.4, r + 2.2), fill="#FFF6EA"),
+                    Prim(d=ellipse_d(bx, by - h * 0.28, r * 0.86, r * 0.84), grad=lin_grad(bx - r, by - h, bx + r, by + 4, "fur_primary:+0.10", "fur_primary:-0.16")),
+                ]
             else:
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.28, w * 0.56, h * 0.56), fill="fur_primary:-0.12")]
             add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=59)
@@ -835,8 +849,14 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             Prim(d=ellipse_d(cx, ty_b + 10.5, 9.5, 2.8), fill="#2E1B16", opacity=0.18),
         ], z=64)
     elif sid == "red_panda":
-        tp = [Prim(d=f"{move(cx - 10, s.hip_y - 4)} {cubic(cx - 38, s.hip_y - 20, cx - 28, s.hip_y - 62, cx - 4, s.hip_y - 66)} {cubic(cx + 18, s.hip_y - 56, cx + 18, s.hip_y - 20, cx + 8, s.hip_y - 4)} Z", fill="fur_primary")]
-        for oy in (-18, -34, -50):
-            tp.append(Prim(d=ellipse_d(cx - 6, s.hip_y + oy, 13, 4.5), fill="#F2CAA0"))
+        # Dynamic diagonal S-curved bushy ringed red panda tail with dark velvet tip!
+        ty_b = s.hip_y - 2.0
+        tp = [
+            Prim(d=f"{move(cx - 4, ty_b)} {cubic(cx + 24, ty_b - 2, cx + 48, ty_b - 26, cx + 40, ty_b - 66)} {cubic(cx + 34, ty_b - 76, cx + 20, ty_b - 62, cx + 10, ty_b - 36)} {quad(cx, ty_b - 14, cx - 4, ty_b)} Z", grad=lin_grad(cx, ty_b - 72, cx + 44, ty_b, "fur_primary:+0.16", "fur_primary", "fur_primary:-0.20")),
+            Prim(d=tilted_ellipse_d(cx + 18, ty_b - 19, 8.8, 3.8, -32), fill="#F2CAA0"),
+            Prim(d=tilted_ellipse_d(cx + 28, ty_b - 35, 9.6, 3.8, -20), fill="#F2CAA0"),
+            Prim(d=tilted_ellipse_d(cx + 33, ty_b - 51, 8.6, 3.6, -10), fill="#F2CAA0"),
+            Prim(d=tilted_ellipse_d(cx + 33, ty_b - 64, 7.6, 5.2, -14), fill="#3E2826"),
+        ]
         add("tail", "tail", tp, z=64)
     return parts, slots
