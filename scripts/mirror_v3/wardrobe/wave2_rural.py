@@ -239,11 +239,78 @@ def fit_denim_overalls(s: SpeciesSpec) -> SpeciesFit:
     )
 
 
+def fit_plaid_flannel(s: SpeciesSpec) -> SpeciesFit:
+    """#11 Plaid Flannel — woven cranberry tartan shirt with collar, placket, cuffs & chest pockets."""
+    cx, ny = 128.0, s.neck_y
+    sh = s.shoulder_hw + 4.4
+    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.8
+    hh = s.hip_hw + (6.0 if s.species_id in V4_IDS else 4.5)
+    hem_y = max(s.crotch_y + 8.0, 254.0)
+    if s.species_id == "atlantic_puffin":
+        hem_y = 266.0
+
+    hi, mid, lo, dk = "#D66C5A", "#9E443D", "#722C2A", "#4A1B1C"
+    tartan = "#2B222A"
+    gold = "#E8B962"
+    btn_dk, btn_hi = "#4A2A24", "#F5E7D2"
+
+    # Symmetric interior tartan bands hugging torso silhouette cleanly (0 overhang!)
+    bw = min(wh, hh) - 1.5
+    h_rows = [y for y in (ny + 26.0, ny + 50.0, ny + 74.0) if y < hem_y - 12.0]
+    t_h = " ".join(rounded_rect_d(cx - bw, y, bw * 2, 7.2, 1.8) for y in h_rows)
+    t_v = " ".join(rounded_rect_d(cx + ox - 3.6, ny + 8.0, 7.2, hem_y - ny - 10.0, 1.8) for ox in (-19.0, 19.0) if abs(ox) < bw - 4.0)
+    g_h = " ".join(rounded_rect_d(cx - bw + 1.0, y + 11.5, (bw - 1.0) * 2, 2.2, 0.9) for y in h_rows if y + 14.0 < hem_y - 4.0)
+    g_v = " ".join(rounded_rect_d(cx + ox - 1.0, ny + 10.0, 2.0, hem_y - ny - 12.0, 0.8) for ox in (-10.5, 10.5) if abs(ox) < bw - 3.0)
+
+    col_l = f"{move(cx - s.neck_hw - 2.0, ny + 0.5)} {quad(cx - 20.0, ny + 11.0, cx - 16.5, ny + 17.5)} {quad(cx - 7.5, ny + 16.0, cx - 1.0, ny + 8.5)} {line(cx - 8.0, ny - 0.5)} Z"
+    col_r = f"{move(cx + s.neck_hw + 2.0, ny + 0.5)} {quad(cx + 20.0, ny + 11.0, cx + 16.5, ny + 17.5)} {quad(cx + 7.5, ny + 16.0, cx + 1.0, ny + 8.5)} {line(cx + 8.0, ny - 0.5)} Z"
+    py = ny + 26.0
+    px_o, pw = max(9.0, hh * 0.25), max(11.5, min(14.5, hh * 0.36))
+    ys = [ny + 22.0 + i * ((hem_y - ny - 36.0) / 3.0) for i in range(4)]
+
+    return SpeciesFit(
+        z_offset=4 if s.species_id in V4_IDS else None,
+        paths=[
+            *v4_wrist_paws(s),
+            *sleeve_pair(s, hi, mid, lo, dk, extra_w=2.8, length_ratio=0.79, cuff_h=6.2, cover_bird=False),
+            Prim(d=torso_body_d(s, sh, wh, hh, hem_y, neck_pad=4.0), grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
+            # Multi-layer woven tartan cross-bands (intersecting fills darken organically!)
+            Prim(d=t_h, fill=tartan, opacity=0.34, bone_id="torso"),
+            Prim(d=t_v, fill=tartan, opacity=0.32, bone_id="torso"),
+            Prim(d=g_h, fill=gold, opacity=0.52, bone_id="torso"),
+            Prim(d=g_v, fill=gold, opacity=0.46, bone_id="torso"),
+            # Right drape shadow & left sunlit sheen
+            Prim(d=f"{move(cx + hh * 0.44, s.shoulder_y + 14)} {cubic(cx + wh + 1, s.waist_y, cx + hh - 1, hem_y - 20, cx + hh - 1, hem_y - 5)} {quad(cx + hh * 0.60, hem_y + 3, cx + hh * 0.48, hem_y + 3)} {cubic(cx + hh * 0.60, hem_y - 20, cx + wh * 0.60, s.waist_y, cx + hh * 0.44, s.shoulder_y + 14)} Z", fill=dk, opacity=0.28, bone_id="torso"),
+            Prim(d=f"{move(cx - sh + 5.0, s.shoulder_y + 8)} {quad(cx - sh * 0.42, s.shoulder_y + 1.0, cx - 10.0, ny + 8.0)} {quad(cx - sh * 0.50, s.shoulder_y + 10.0, cx - sh + 5.0, s.shoulder_y + 8)} Z", fill=CREAM_HI, opacity=0.14, bone_id="torso"),
+            # Center button placket + edge shadow
+            Prim(d=rounded_rect_d(cx - 4.0, ny + 8.0, 8.0, hem_y - ny - 3.0, 1.8), fill=mid, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx + 3.6, ny + 8.0, 1.6, hem_y - ny - 4.0, 0.8), fill=dk, opacity=0.42, bone_id="torso"),
+            # Under-collar shadows + pointed flannel shirt collar
+            Prim(d=f"{move(cx - s.neck_hw - 1.5, ny + 3.0)} {line(cx - 17.5, ny + 20.0)} {line(cx, ny + 12.0)} {line(cx + 17.5, ny + 20.0)} {line(cx + s.neck_hw + 1.5, ny + 3.0)} Z", fill=dk, opacity=0.26, bone_id="torso"),
+            Prim(d=col_l, grad=lin_grad(cx - 20, ny, cx - 1, ny + 17, hi, lo), bone_id="torso"),
+            Prim(d=col_r, grad=lin_grad(cx + 1, ny, cx + 20, ny + 17, mid, lo), bone_id="torso"),
+            Prim(d=f"{move(cx - 9.0, ny - 1.0)} {quad(cx, ny + 7.5, cx + 9.0, ny - 1.0)} Z", fill="#3E2735", opacity=0.20, bone_id="torso"),
+            # Twin buttoned chest patch pockets
+            Prim(d=rounded_rect_d(cx - px_o - pw, py + 1.5, pw, 13.5, 2.2), fill=dk, opacity=0.32, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - px_o - pw, py, pw, 13.0, 2.2), fill=lo, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx - px_o - pw, py, pw, 4.8, 1.8), fill=hi, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx + px_o, py + 1.5, pw, 13.5, 2.2), fill=dk, opacity=0.32, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx + px_o, py, pw, 13.0, 2.2), fill=lo, bone_id="torso"),
+            Prim(d=rounded_rect_d(cx + px_o, py, pw, 4.8, 1.8), fill=mid, bone_id="torso"),
+            # Horn buttons on placket & pockets
+            Prim(d=" ".join(ellipse_d(cx, y, 2.4, 2.4) for y in ys), fill=btn_dk, bone_id="torso"),
+            Prim(d=" ".join(ellipse_d(cx - 0.7, y - 0.7, 0.9, 0.8) for y in ys), fill=btn_hi, bone_id="torso"),
+            Prim(d=f"{ellipse_d(cx - px_o - pw * 0.5, py + 2.6, 1.5, 1.5)} {ellipse_d(cx + px_o + pw * 0.5, py + 2.6, 1.5, 1.5)}", fill=btn_hi, bone_id="torso"),
+        ],
+    )
+
+
 def build_wave2_rural() -> list[PartDef]:
     specs = [
         ("fisherman_cable_knit", "Fisherman Cable Knit", "outfit_base", "torso", (128, 200), 50, fit_fisherman_cable_knit),
         ("waxed_rain_slicker", "Waxed Rain Slicker", "outfit_outer", "torso", (128, 205), 54, fit_waxed_rain_slicker),
         ("denim_overalls", "Denim Overalls", "outfit_base", "torso", (128, 210), 50, fit_denim_overalls),
+        ("plaid_flannel", "Plaid Flannel", "outfit_base", "torso", (128, 200), 50, fit_plaid_flannel),
     ]
     out: list[PartDef] = []
     for pid, name, slot, bone, anchor, bz, fn in specs:
