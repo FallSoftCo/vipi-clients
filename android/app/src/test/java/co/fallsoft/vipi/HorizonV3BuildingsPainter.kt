@@ -997,6 +997,25 @@ internal object HorizonV3StructuresPainter {
         g.color = lit(c, Color(0xFFEFE4D2.toInt()))
         g.fill(makeWinShape(dx - 3, dy - 2, dw + 6, c.h * 0.26, arched = true))
         drawCutoutWindow(c, dx + 2, dy + 8, dw - 4, c.h * 0.15, arched = true)
+        // Delicate wrought-iron balcony railing & flowerbox at arched dormer
+        g.color = deep(c, Color(0xFF3A353E.toInt()))
+        val balX = dx - 5.0
+        val balW = dw + 10.0
+        val balY = dy + c.h * 0.165
+        g.fillRect(balX.toInt(), balY.toInt(), balW.toInt(), 2)
+        g.fillRect(balX.toInt(), (balY + c.h * 0.055).toInt(), balW.toInt(), 2)
+        for (bi in 0..4) g.fillRect(
+            (balX + bi * (balW / 4.2)).toInt(),
+            balY.toInt(),
+            2,
+            (c.h * 0.055).toInt(),
+        )
+        g.color = Color(0xFFD65E58.toInt())
+        g.fill(Ellipse2D.Double(dx + dw * 0.12, balY - 3.5, 6.0, 5.5))
+        g.color = Color(0xFF56844E.toInt())
+        g.fill(Ellipse2D.Double(dx + dw * 0.42, balY - 4.0, 6.5, 5.5))
+        g.color = Color(0xFFF5A092.toInt())
+        g.fill(Ellipse2D.Double(dx + dw * 0.70, balY - 3.5, 6.0, 5.5))
         fillTwoPlaneVolume(
             c,
             left,
@@ -1191,6 +1210,29 @@ internal object HorizonV3StructuresPainter {
             (c.baseY - c.h * 0.20).toInt(),
             2,
             (c.h * 0.12).toInt(),
+        )
+        // Warm sunlit flagstone pool & carved oiled cedar diagonal knee-braces
+        g.color =
+            a(
+                if (c.isNight) c.pal.windowGlow else Color(0xFFFFF0C4.toInt()),
+                if (c.isNight) 0.28f else 0.34f,
+            )
+        g.fill(Ellipse2D.Double(c.cx - gw * 0.46, c.baseY - c.h * 0.035, gw * 0.92, c.h * 0.095))
+        g.color = lit(c, Color(0xFF8C5A38.toInt()))
+        g.fill(
+            poly(
+                gl + gw * 0.06 + 4 to roofY + 2,
+                gl + gw * 0.06 + 4 to roofY + c.h * 0.11,
+                gl + gw * 0.22 to roofY + 2,
+            )
+        )
+        g.color = shade(c, Color(0xFF7D4E30.toInt()))
+        g.fill(
+            poly(
+                gl + gw * 0.94 to roofY + 2,
+                gl + gw * 0.94 to roofY + c.h * 0.11,
+                gl + gw * 0.78 to roofY + 2,
+            )
         )
         // Oiled warm cedar columns
         for ((pf, col) in
@@ -1396,6 +1438,29 @@ internal object HorizonV3StructuresPainter {
                 arched = true,
             )
         )
+        // Irregular river-stone plinth pebbles (lineless tactile base!)
+        for ((rx, ry, rw) in
+            listOf(
+                Triple(0.06, 0.04, 0.10),
+                Triple(0.20, 0.03, 0.12),
+                Triple(0.36, 0.045, 0.09),
+                Triple(0.52, 0.035, 0.11),
+            )) {
+            g.color =
+                a(
+                    if (rw > 0.105) lit(c, Color(0xFFD5C4B0.toInt()))
+                    else shade(c, Color(0xFFA09082.toInt())),
+                    0.72f,
+                )
+            g.fill(
+                Ellipse2D.Double(
+                    left + (fW + sW) * rx,
+                    c.baseY - c.h * ry,
+                    c.w * rw * 0.72,
+                    c.h * 0.042,
+                )
+            )
+        }
         drawBrassWallSconce(c, left + fW * 0.95, c.baseY - c.h * 0.32, c.w * 0.021)
         drawCutoutWindow(c, left + fW + sW * 0.22, c.baseY - c.h * 0.26, sW * 0.56, c.h * 0.14)
         fillTwoPlaneVolume(
@@ -1520,6 +1585,18 @@ internal object HorizonV3StructuresPainter {
         }
         g.color = a(if (c.isNight) Color(0xFF3E5848.toInt()) else Color(0xFF789B62.toInt()), 0.74f)
         g.fill(Ellipse2D.Double(c.cx - c.w * 0.20, c.baseY - c.h * 0.93, c.w * 0.30, c.h * 0.08))
+        // Weathered ridge cap binding strip along thatch crest
+        g.color = a(Color(0xFF5A3E30.toInt()), 0.56f)
+        g.fill(
+            RoundRectangle2D.Double(
+                c.cx - c.w * 0.12,
+                c.baseY - c.h * 0.92,
+                c.w * 0.24,
+                c.h * 0.036,
+                4.0,
+                4.0,
+            )
+        )
         g.clip = prev
         drawCutoutWindow(
             c,
@@ -1547,8 +1624,26 @@ internal object HorizonV3StructuresPainter {
                 arched = true,
             )
         )
+        // Split Dutch half-door warm crack-of-light glow & garden fireflies
+        g.color = a(c.pal.windowGlow, if (c.isNight) 0.78f else 0.42f)
+        g.fillRect(
+            (left + fW * 0.64 + 2).toInt(),
+            (c.baseY - c.h * 0.155).toInt(),
+            (fW * 0.28 - 4).toInt(),
+            2,
+        )
         g.color = Color(0xFFD9B266.toInt())
-        g.fill(Ellipse2D.Double(left + fW * 0.83, c.baseY - c.h * 0.16, 4.2, 4.2))
+        g.fill(Ellipse2D.Double(left + fW * 0.83, c.baseY - c.h * 0.18, 4.2, 4.2))
+        if (c.isNight) {
+            for ((fx, fy) in listOf(-0.42 to 0.18, -0.36 to 0.26, 0.44 to 0.20)) {
+                val fxPt = c.cx + c.w * fx
+                val fyPt = c.baseY - c.h * fy
+                g.color = a(Color(0xFFFFEA9E.toInt()), 0.55f)
+                g.fill(Ellipse2D.Double(fxPt - 4.0, fyPt - 4.0, 8.0, 8.0))
+                g.color = Color(0xFFFFF8DC.toInt())
+                g.fill(Ellipse2D.Double(fxPt - 1.4, fyPt - 1.4, 2.8, 2.8))
+            }
+        }
         drawBrassWallSconce(c, left + fW * 0.59, c.baseY - c.h * 0.30, c.w * 0.020)
         drawGouacheFoliage(
             c,
@@ -1630,11 +1725,13 @@ internal object HorizonV3StructuresPainter {
         g.fill(dome)
         val prev = g.clip
         g.clip(dome)
-        // Standing curved dome ribs (soft light/shadow arcs!)
+        // Standing curved dome ribs + weathered verdigris patina band
         for (rf in listOf(-0.28, -0.10, 0.10, 0.28)) {
             g.color = a(if (rf < 0) Color(0xFFC8EDE4.toInt()) else Color(0xFF1F403D.toInt()), 0.36f)
             g.fill(Ellipse2D.Double(c.cx + drW * rf - 2.4, c.baseY - c.h * 0.90, 4.8, c.h * 0.30))
         }
+        g.color = a(Color(0xFF9AD4C8.toInt()), if (c.isNight) 0.16f else 0.32f)
+        g.fill(Ellipse2D.Double(drX + drW * 0.06, c.baseY - c.h * 0.72, drW * 0.88, c.h * 0.055))
         g.clip = prev
         // Sculpted cupola lantern drum with arched glowing window slit & brass spire finial
         g.color = lit(c, Color(0xFFE6E2D8.toInt()))
@@ -1801,6 +1898,8 @@ internal object HorizonV3StructuresPainter {
             texture = "brick",
             seed = 11,
         )
+        // Climbing ivy chain framing brick quoin corner
+        drawIvyChain(c, left + 2.0, c.baseY - c.h * 0.56, c.baseY - c.h * 0.08, c.w * 0.036)
         g.color = lit(c, Color(0xFFD8D0C6.toInt()))
         g.fillRect(
             (left - 2).toInt(),
@@ -2002,6 +2101,26 @@ internal object HorizonV3StructuresPainter {
             (c.h * 0.32).toInt(),
         )
         g.clip = prev
+        // Subtle platform bench silhouette waiting beneath shed
+        g.color = deep(c, Color(0xFF5A3F32.toInt()))
+        g.fillRect(
+            (left + cw * 0.06).toInt(),
+            (c.baseY - c.h * 0.15).toInt(),
+            (cw * 0.15).toInt(),
+            3,
+        )
+        g.fillRect(
+            (left + cw * 0.08).toInt(),
+            (c.baseY - c.h * 0.15).toInt(),
+            2,
+            (c.h * 0.055).toInt(),
+        )
+        g.fillRect(
+            (left + cw * 0.18).toInt(),
+            (c.baseY - c.h * 0.15).toInt(),
+            2,
+            (c.h * 0.055).toInt(),
+        )
         g.color = deep(c, Color(0xFF36423E.toInt()))
         g.fillRect(
             (left + cw * 0.10).toInt(),
@@ -2070,14 +2189,14 @@ internal object HorizonV3StructuresPainter {
                 g.fillRect((bx + 2).toInt(), (c.baseY - c.h * 0.26).toInt(), (sw * 0.22).toInt(), 2)
                 for (d in 0..2) {
                     val fc = clusterCols[d]
+                    val fx = bx + sw * (0.015 + d * 0.07)
+                    val fy = c.baseY - c.h * (0.33 + (d % 2) * 0.025)
                     g.color = if (c.isNight) mix(fc, Color(0xFF241E30.toInt()), 0.35f) else fc
+                    g.fill(Ellipse2D.Double(fx, fy, sw * 0.115, sw * 0.115))
+                    // Painterly specular pop on stacked fruit
+                    g.color = a(Color.WHITE, if (c.isNight) 0.22f else 0.46f)
                     g.fill(
-                        Ellipse2D.Double(
-                            bx + sw * (0.015 + d * 0.07),
-                            c.baseY - c.h * (0.33 + (d % 2) * 0.025),
-                            sw * 0.115,
-                            sw * 0.115,
-                        )
+                        Ellipse2D.Double(fx + sw * 0.022, fy + sw * 0.018, sw * 0.036, sw * 0.028)
                     )
                 }
             }
@@ -2205,6 +2324,9 @@ internal object HorizonV3StructuresPainter {
                 2.0,
             )
         )
+        // Translucent warm steam ribbons rising from turquoise lap pool
+        drawSoftSteam(c, c.cx - c.w * 0.28, c.baseY - c.h * 0.02)
+        drawSoftSteam(c, c.cx + c.w * 0.20, c.baseY - c.h * 0.04)
         val vault =
             Path2D.Double().apply {
                 moveTo(c.cx - c.w * 0.40, c.baseY)
@@ -2299,6 +2421,13 @@ internal object HorizonV3StructuresPainter {
             (c.baseY - c.h * 0.78).toInt(),
             3,
             (c.h * 0.30).toInt(),
+        )
+        // Horizontal shoji-grid lattice across arched bathhouse skylight
+        g.fillRect(
+            (c.cx - c.w * 0.25).toInt(),
+            (c.baseY - c.h * 0.62).toInt(),
+            (c.w * 0.50).toInt(),
+            2,
         )
         drawCutoutWindow(
             c,

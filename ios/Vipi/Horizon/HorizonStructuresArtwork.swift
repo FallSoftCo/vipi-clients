@@ -392,6 +392,15 @@ enum HorizonStructuresPainter {
                 roundedRect: CGRect(x: left + fW * 0.34, y: baseY - h * 0.92, width: w * 0.19, height: h * 0.24),
                 cornerRadius: w * 0.09), with: .color(s.wallLit))
         drawCutoutWindow(s, x: left + fW * 0.38, y: baseY - h * 0.86, w: w * 0.11, h: h * 0.13, in: &ctx)
+        ctx.fill(
+            Path(CGRect(x: left + fW * 0.30, y: baseY - h * 0.72, width: w * 0.26, height: 2)),
+            with: .color(col(0xFF3A_353E, opacity: s.op)))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: left + fW * 0.38 - 2.5, y: baseY - h * 0.73 - 2.5, width: 5, height: 5)),
+            with: .color(col(0xFFD6_5E58, opacity: s.op)))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: left + fW * 0.45 - 2.5, y: baseY - h * 0.735 - 2.5, width: 5, height: 5)),
+            with: .color(col(0xFF56_844E, opacity: s.op)))
         drawTwoPlaneWall(s, x: left, y: eavesY, frontW: fW, sideW: sW, h: h * 0.68, texture: "stone", in: &ctx)
         ctx.fill(Path(CGRect(x: left, y: eavesY, width: fW + sW, height: h * 0.055)), with: .color(s.shadow))
         ctx.fill(
@@ -438,6 +447,15 @@ enum HorizonStructuresPainter {
         ctx.fill(
             Path(CGRect(x: gl + gw * 0.65, y: baseY - h * 0.07, width: gw * 0.35, height: h * 0.07)),
             with: .color(s.wallShade))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cx - gw * 0.46, y: baseY - h * 0.04, width: gw * 0.92, height: h * 0.09)),
+            with: .color((s.isNight ? s.glow : col(0xFFFF_F0C4)).opacity((s.isNight ? 0.26 : 0.32) * s.op)))
+        ctx.fill(
+            poly([(gl + gw * 0.06, roofY + 2), (gl + gw * 0.06, roofY + h * 0.11), (gl + gw * 0.22, roofY + 2)]),
+            with: .color(col(0xFF8C_5A38, opacity: s.op)))
+        ctx.fill(
+            poly([(gl + gw * 0.94, roofY + 2), (gl + gw * 0.94, roofY + h * 0.11), (gl + gw * 0.78, roofY + 2)]),
+            with: .color(col(0xFF7D_4E30, opacity: s.op)))
         ctx.fill(
             poly([(gl - w * 0.07, roofY + h * 0.03), (cx, roofY - h * 0.26), (cx + gw * 0.06, roofY + h * 0.03)]),
             with: .color(s.roofLit))
@@ -526,6 +544,12 @@ enum HorizonStructuresPainter {
             Path(
                 roundedRect: CGRect(x: left + fW * 0.64, y: baseY - h * 0.30, width: fW * 0.28, height: h * 0.30),
                 cornerRadius: w * 0.06), with: .color(col(0xFF56_3E52, opacity: s.op)))
+        ctx.fill(
+            Path(CGRect(x: left + fW * 0.66, y: baseY - h * 0.155, width: fW * 0.24, height: 1.8)),
+            with: .color(s.glow.opacity((s.isNight ? 0.76 : 0.40) * s.op)))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: left + fW * 0.83 - 2, y: baseY - h * 0.18 - 2, width: 4, height: 4)),
+            with: .color(col(0xFFD9_B266, opacity: s.op)))
         drawBush(s, bx: left - w * 0.03, by: baseY, scale: w * 0.085, in: &ctx)
     }
 
@@ -557,6 +581,9 @@ enum HorizonStructuresPainter {
                     endAngle: .degrees(360), clockwise: false)
                 p.closeSubpath()
             }, with: .color(s.roofShade))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cx - w * 0.20, y: baseY - h * 0.72, width: w * 0.40, height: h * 0.055)),
+            with: .color(col(0xFF9A_D4C8, opacity: (s.isNight ? 0.16 : 0.30) * s.op)))
         ctx.fill(
             Path(CGRect(x: cx - w * 0.04, y: baseY - h * 0.94, width: w * 0.08, height: h * 0.06)),
             with: .color(s.wallLit))
@@ -598,6 +625,14 @@ enum HorizonStructuresPainter {
         }
         drawTwoPlaneWall(
             s, x: left, y: baseY - h * 0.64, frontW: fW, sideW: sW, h: h * 0.64, texture: "brick", in: &ctx)
+        for i in 0...4 {
+            let ir = max(w * 0.022, 1.8)
+            let ix = left + 2 + (i.isMultiple(of: 2) ? 1.5 : -1.5)
+            let iy = baseY - h * (0.52 - CGFloat(i) * 0.10)
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: ix - ir, y: iy - ir, width: ir * 2, height: ir * 2)),
+                with: .color(col(i.isMultiple(of: 2) ? 0xFF47_6B4C : 0xFF77_A168, opacity: s.op)))
+        }
         ctx.fill(
             Path(CGRect(x: left - 1, y: baseY - h * 0.64, width: fW + sW + 2, height: h * 0.048)),
             with: .color(col(0xFFD8_D0C6, opacity: s.op)))
@@ -725,6 +760,14 @@ enum HorizonStructuresPainter {
             Path(
                 roundedRect: CGRect(x: cx - w * 0.28, y: baseY + h * 0.015, width: w * 0.28, height: 2.5),
                 cornerRadius: 1.2), with: .color(col(0xFFDF_F8FA, opacity: 0.55 * s.op)))
+        let sr1 = max(w * 0.032, 2.0)
+        let sr2 = max(w * 0.038, 2.2)
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cx - w * 0.26 - sr1, y: baseY - h * 0.05 - sr1, width: sr1 * 2, height: sr1 * 2)),
+            with: .color(Color.white.opacity(0.34 * s.op)))
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cx + w * 0.20 - sr2, y: baseY - h * 0.07 - sr2, width: sr2 * 2, height: sr2 * 2)),
+            with: .color(Color.white.opacity(0.26 * s.op)))
         var vault = Path()
         vault.move(to: CGPoint(x: cx - w * 0.40, y: baseY))
         vault.addLine(to: CGPoint(x: cx - w * 0.40, y: baseY - h * 0.42))
@@ -752,6 +795,9 @@ enum HorizonStructuresPainter {
             control2: CGPoint(x: cx + w * 0.14, y: baseY - h * 0.80))
         glass.closeSubpath()
         ctx.fill(glass, with: .color(s.isNight ? s.glow.opacity(0.90 * s.op) : s.roofLit.opacity(0.90 * s.op)))
+        ctx.fill(
+            Path(CGRect(x: cx - w * 0.24, y: baseY - h * 0.62, width: w * 0.48, height: 1.8)),
+            with: .color(col(0xFF6B_4E3C, opacity: s.op)))
         drawCutoutWindow(s, x: cx - w * 0.13, y: baseY - h * 0.34, w: w * 0.26, h: h * 0.34, in: &ctx)
         let umbR = w * 0.09
         ctx.fill(

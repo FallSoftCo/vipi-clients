@@ -38,8 +38,8 @@ class HorizonV3StudioProofRenderer {
     @Test
     fun renderV3StudioProofs() {
         if (!outputDir.exists()) return
-        val unfoldFile = File(outputDir, "horizon_v3_streetscape_unfold_proof.png")
-        val galleryFile = File(outputDir, "horizon_v3_buildings_closeup_sheet.png")
+        val unfoldFile = File(outputDir, "horizon_v32_streetscape_unfold_proof.png")
+        val galleryFile = File(outputDir, "horizon_v32_buildings_closeup_sheet.png")
         val floor1File = File(outputDir, "floor_minus1_v3_editorial_proof.png")
 
         renderStreetscapeUnfoldSheet(unfoldFile)
@@ -131,7 +131,7 @@ class HorizonV3StudioProofRenderer {
     // -------------------------------------------------------------------------
     private fun renderStreetscapeUnfoldSheet(out: File) {
         val W = 3000
-        val H = 2180
+        val H = 2780
         val (img, g) = newCanvas(W, H)
         g.color = Color(0xFFF9F4EC.toInt())
         g.fillRect(0, 0, W, H)
@@ -213,8 +213,131 @@ class HorizonV3StudioProofRenderer {
             curY += rowH + 34.0
         }
 
+        // Zoomed street-level composite showcase: real Mirror v3 full-body characters + Horizon
+        // v3.2 architecture
+        g.color = Color(0xFF6E5A54.toInt())
+        g.font = serif(Font.ITALIC, 18)
+        g.drawString(
+            "Street-level composite · Mirror v3.1 full-body packs",
+            startX.toInt(),
+            (curY + 14).toInt(),
+        )
+        g.color = HorizonV3ScenePainter.alpha(Color(0xFF3E2B2A.toInt()), 0.14f)
+        g.stroke = BasicStroke(0.9f)
+        g.draw(Line2D.Double(startX + 430, curY + 9, W - 78.0, curY + 9))
+        curY += 26.0
+        renderZoomedCompositeStrip(g, startX, curY, W - startX * 2, 520.0)
+
         g.dispose()
         ImageIO.write(img, "png", out)
+    }
+
+    private fun renderZoomedCompositeStrip(
+        g: Graphics2D,
+        x: Double,
+        y: Double,
+        w: Double,
+        h: Double,
+    ) {
+        val halfW = (w - 36.0) * 0.5
+        val panels =
+            listOf(
+                Triple(x, HorizonSkyPhase.GOLDEN_HOUR, "Golden Hour · sunlit front & rim"),
+                Triple(
+                    x + halfW + 36.0,
+                    HorizonSkyPhase.TWILIGHT,
+                    "Starry Night · chochin & amber rim",
+                ),
+            )
+        for ((px, phase, _) in panels) {
+            val pal = HorizonV3ScenePainter.paletteFor(phase)
+            val prevClip = g.clip
+            val frame = RoundRectangle2D.Double(px, y, halfW, h, 24.0, 24.0)
+            g.color = HorizonV3ScenePainter.alpha(Color(0xFF28191B.toInt()), 0.14f)
+            g.fill(RoundRectangle2D.Double(px + 2, y + 8, halfW, h, 24.0, 24.0))
+            g.clip(frame)
+            val groundY = y + h * 0.78
+            HorizonV3ScenePainter.drawSkyPlane(g, px, y, halfW, h, pal, 0.85f)
+            HorizonV3ScenePainter.drawDistantSkylinePlane(g, px, y, halfW, h, groundY, pal, 0.85f)
+            HorizonV3ScenePainter.drawMidgroundStreetInfill(g, px, halfW, groundY, pal, 0.85f)
+            val streetLine =
+                listOf(
+                    Triple(HorizonStructureId.CAFE_BAKERY, 0.16, 1.00),
+                    Triple(HorizonStructureId.OFFICE, 0.39, 0.96),
+                    Triple(HorizonStructureId.MARKET_BAZAAR, 0.61, 1.02),
+                    Triple(HorizonStructureId.LIBRARY, 0.87, 0.98),
+                )
+            for ((id, frac, sc) in streetLine) {
+                HorizonV3StructuresPainter.drawStructure(
+                    g,
+                    id,
+                    px + halfW * frac,
+                    groundY,
+                    290.0 * sc,
+                    255.0 * sc,
+                    pal,
+                )
+            }
+            val lamps = listOf(0.06, 0.28, 0.51, 0.75, 0.95)
+            HorizonV3ScenePainter.drawStreetLampsAndFestoonLights(
+                g,
+                px,
+                halfW,
+                groundY,
+                pal,
+                0.85f,
+                lamps,
+            )
+            HorizonV3ScenePainter.drawCobblestonePromenade(
+                g,
+                px,
+                y,
+                halfW,
+                h,
+                groundY,
+                pal,
+                0.85f,
+                lamps,
+                listOf(0.16, 0.39, 0.63, 0.87),
+            )
+            val cast =
+                listOf(
+                    Triple("red_fox", "sip_coffee", 0.15 to true),
+                    Triple("grizzly_bear", "listening_music", 0.36 to false),
+                    Triple("tuxedo_cat", "reading_book", 0.56 to true),
+                    Triple("barn_owl", if (pal.isNight) "stargaze" else "wave_hi", 0.77 to false),
+                    Triple("red_panda", "walking_stroll", 0.90 to false),
+                )
+            val names = listOf("Maya", "Kenji", "Sofia", "Amir", "Hana")
+            cast.forEachIndexed { idx, (sp, act, posDir) ->
+                HorizonV3MirrorComposite.drawMirrorPromenadeFriend(
+                    g,
+                    speciesId = sp,
+                    activityClipId = act,
+                    cx = px + halfW * posDir.first,
+                    footY = groundY + 34.0 + (idx % 2) * 8.0,
+                    charHeightPx = 138.0,
+                    facingRight = posDir.second,
+                    timeMs = 275L + idx * 140L,
+                    label = names[idx],
+                    pal = pal,
+                    nightLantern = idx % 2 == 0,
+                )
+            }
+            HorizonV3ScenePainter.drawPaperGrain(
+                g,
+                px,
+                y,
+                halfW,
+                h,
+                pal.ink,
+                if (pal.isNight) 0.032f else 0.024f,
+            )
+            g.clip = prevClip
+            g.color = HorizonV3ScenePainter.alpha(Color(0xFF3E292B.toInt()), 0.22f)
+            g.stroke = BasicStroke(1.4f)
+            g.draw(frame)
+        }
     }
 
     private fun renderTownViewport(
@@ -301,38 +424,30 @@ class HorizonV3StudioProofRenderer {
             glowFracs,
         )
 
-        val charH = (34.0 + 28.0 * expand) * (w / 900.0) * 1.25
-        val walkY = groundY + (14.0 + 18.0 * expand) * (w / 900.0)
-        val friends =
+        val charH = (52.0 + 36.0 * expand) * (w / 900.0) * 1.18
+        val walkY = groundY + (16.0 + 22.0 * expand) * (w / 900.0)
+        val cast =
             listOf(
-                Triple(
-                    PromenadeFriendArchetype.FOX,
-                    0.19,
-                    if (pal.isNight) "lantern" else "coffee",
-                ),
-                Triple(PromenadeFriendArchetype.BEAR, 0.40, "music"),
-                Triple(PromenadeFriendArchetype.CAT, 0.59, "book"),
-                Triple(
-                    PromenadeFriendArchetype.OWL,
-                    0.78,
-                    if (pal.isNight) "lantern" else "coffee",
-                ),
+                Triple("red_fox", "sip_coffee", 0.19),
+                Triple("grizzly_bear", "listening_music", 0.40),
+                Triple("tuxedo_cat", "reading_book", 0.59),
+                Triple("barn_owl", if (pal.isNight) "stargaze" else "wave_hi", 0.78),
             )
         val names = listOf("Maya", "Kenji", "Sofia", "Amir")
         val dirs = listOf(true, false, true, false)
-        val strides = listOf(0.55f, -0.45f, 0.35f, -0.60f)
-        friends.forEachIndexed { idx, (arch, fx, prop) ->
-            HorizonV3ScenePainter.drawStrollingFriend(
+        cast.forEachIndexed { idx, (speciesId, actClip, fx) ->
+            HorizonV3MirrorComposite.drawMirrorPromenadeFriend(
                 g,
-                arch,
-                x + w * fx,
-                walkY,
-                charH,
-                dirs[idx],
-                strides[idx],
-                if (expand >= 0.45f) names[idx] else null,
-                pal,
-                prop,
+                speciesId = speciesId,
+                activityClipId = actClip,
+                cx = x + w * fx,
+                footY = walkY,
+                charHeightPx = charH,
+                facingRight = dirs[idx],
+                timeMs = 275L + idx * 160L,
+                label = if (expand >= 0.45f) names[idx] else null,
+                pal = pal,
+                nightLantern = idx == 0 || idx == 3,
             )
         }
 

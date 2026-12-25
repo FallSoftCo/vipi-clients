@@ -199,6 +199,14 @@ internal fun DrawScope.drawIllustratedStudioV3(spec: StructureDrawSpec) {
         )
     }
     drawTwoPlaneWall(spec, left, baseY - h * 0.64f, fW, sW, h * 0.64f, texture = "brick")
+    // Climbing ivy cluster framing brick quoin corner
+    for (i in 0..4) {
+        drawCircle(
+            Color(if (i % 2 == 0) 0xFF476B4CL else 0xFF77A168L).copy(alpha = spec.op),
+            (w * 0.022f).coerceAtLeast(1.8f),
+            Offset(left + 2f + (if (i % 2 == 0) 1.5f else -1.5f), baseY - h * (0.52f - i * 0.10f)),
+        )
+    }
     drawRect(
         Color(0xFFD8D0C6L).copy(alpha = spec.op),
         Offset(left - 1f, baseY - h * 0.64f),
@@ -384,6 +392,17 @@ internal fun DrawScope.drawIllustratedGymPavilionV3(spec: StructureDrawSpec) {
         Size(w * 0.28f, 2.5f),
         CornerRadius(1.2f),
     )
+    // Translucent steam wisps drifting from lap pool
+    drawCircle(
+        Color.White.copy(alpha = 0.34f * spec.op),
+        (w * 0.032f).coerceAtLeast(2f),
+        Offset(cx - w * 0.26f, baseY - h * 0.05f),
+    )
+    drawCircle(
+        Color.White.copy(alpha = 0.26f * spec.op),
+        (w * 0.038f).coerceAtLeast(2.2f),
+        Offset(cx + w * 0.20f, baseY - h * 0.07f),
+    )
     val vault =
         Path().apply {
             moveTo(cx - w * 0.40f, baseY)
@@ -426,6 +445,12 @@ internal fun DrawScope.drawIllustratedGymPavilionV3(spec: StructureDrawSpec) {
             close()
         }
     drawPath(glass, (if (spec.isNight) spec.glow else spec.roofLit).copy(alpha = 0.90f * spec.op))
+    // Shoji-grid horizontal lattice across arched skylight
+    drawRect(
+        Color(0xFF6B4E3CL).copy(alpha = spec.op),
+        Offset(cx - w * 0.24f, baseY - h * 0.62f),
+        Size(w * 0.48f, 1.8f),
+    )
     drawCutoutWindowV3(spec, cx - w * 0.13f, baseY - h * 0.34f, w * 0.26f, h * 0.34f)
     drawArc(
         Color(0xFFD96E56L).copy(alpha = spec.op),

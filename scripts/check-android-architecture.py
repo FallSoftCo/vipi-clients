@@ -65,7 +65,7 @@ CLEAN_LAYER_EDGES: dict[str, frozenset[str]] = {
     "transport": frozenset({"crypto"}),
     "mebot": frozenset({"crypto", "ui"}),
     "alonetime": frozenset({"mebot", "crypto", "ui"}),
-    "horizon": frozenset({"alonetime", "mebot", "crypto", "ui"}),
+    "horizon": frozenset({"alonetime", "mebot", "mirror", "crypto", "ui"}),
     "broadcasts": frozenset({"horizon", "mirror", "transport", "crypto", "ui"}),
     "speech": frozenset({"readings", "transport", "crypto"}),
     "media": frozenset({"transport", "crypto", "ui"}),
