@@ -296,7 +296,7 @@ struct HomeView: View {
                                 .vipiBannerTransition()
                         }
                         inboxListHeader(
-                            chat: chat, baseInbox: baseInbox, searching: searching, archivedCount: archivedCount,
+                            chat: chat, baseInbox: baseInbox, searching: searching,
                             hasNoAccountChats: hasNoAccount, visibleIDs: visibleIDs)
                         if let chat, !conversations.isEmpty {
                             if showsPopulatedNotification {
@@ -309,6 +309,7 @@ struct HomeView: View {
                                 }
                             }
                             .vipiInboxReorderAnimation(ids: conversations.map(\.id))
+                            inboxArchivedRow(chat: chat, searching: searching, archivedCount: archivedCount)
                             if chat.ready, chat.profile != nil, !searching, !selectionMode, !chat.isGuestAccount {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
@@ -319,6 +320,7 @@ struct HomeView: View {
                             inboxEmptyFallback(
                                 chat: chat, allInbox: allInbox, baseInbox: baseInbox, searching: searching,
                                 archivedCount: archivedCount)
+                            inboxArchivedRow(chat: chat, searching: searching, archivedCount: archivedCount)
                         } else if chat == nil && state.guestMode {
                             VStack(alignment: .center, spacing: 20) {
                                 Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
@@ -950,7 +952,7 @@ struct HomeView: View {
         searchState.apply(matches, for: generation)
     }
     @ViewBuilder private func inboxListHeader(
-        chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool, archivedCount: Int,
+        chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool,
         hasNoAccountChats: Bool, visibleIDs: [HomeDestination]
     ) -> some View {
         if let chat, !chat.isGuestAccount, !searching {
@@ -980,11 +982,15 @@ struct HomeView: View {
             if showPinLimitNotice {
                 PinLimitNoticeBanner { showPinLimitNotice = false }.vipiBannerTransition()
             }
-            if archivedCount > 0 {
-                ArchivedChatsRow(count: archivedCount) {
-                    (selectionMode, selectedIDs) = (false, [])
-                    path.append(.archived)
-                }
+        }
+    }
+    @ViewBuilder private func inboxArchivedRow(
+        chat: ChatSession?, searching: Bool, archivedCount: Int
+    ) -> some View {
+        if let chat, !chat.isGuestAccount, !searching, !selectionMode, archivedCount > 0 {
+            ArchivedChatsRow(count: archivedCount) {
+                (selectionMode, selectedIDs) = (false, [])
+                path.append(.archived)
             }
         }
     }

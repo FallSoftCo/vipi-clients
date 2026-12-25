@@ -106,7 +106,7 @@ struct HomeInboxFilterBar: View {
     }
 }
 
-/// Compact row pinned at the top of the inbox when one or more chats are archived.
+/// Compact row placed at the bottom of the chat list when one or more chats are archived.
 struct ArchivedChatsRow: View {
     let count: Int
     let action: () -> Void

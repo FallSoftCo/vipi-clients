@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -782,21 +783,12 @@ internal fun ChatsInbox(
                             ) {
                                 requestsSheet = true
                             }
-                            if (
+                            val showArchivedRow =
                                 chat != null &&
                                     !isGuest &&
                                     !searchActive &&
                                     !mgmt.selectMode &&
                                     archivedRows.isNotEmpty()
-                            ) {
-                                item("archived-row") {
-                                    ArchivedChatsEntryRow(
-                                        archivedRows.size,
-                                        { mgmt.showingArchived = true },
-                                        vipiAnimateItem(motionEnabled),
-                                    )
-                                }
-                            }
                             if (
                                 shouldRenderInboxRowsSection(rows, archivedRows, searchQuery) &&
                                     chat != null
@@ -840,6 +832,13 @@ internal fun ChatsInbox(
                                     mgmt.noAccountOnly,
                                     motionEnabled,
                                 )
+                                inboxArchivedEntryItem(
+                                    showArchivedRow,
+                                    archivedRows.size,
+                                    motionEnabled,
+                                ) {
+                                    mgmt.showingArchived = true
+                                }
                                 if (
                                     shouldShowInboxInviteCard(canInvite, searchQuery) &&
                                         !mgmt.selectMode
@@ -856,7 +855,13 @@ internal fun ChatsInbox(
                                     }
                                 }
                             } else if (archivedRows.isNotEmpty() && chat != null && !isGuest) {
-                                // Only archived chats exist; keep archived entry row visible.
+                                inboxArchivedEntryItem(
+                                    showArchivedRow,
+                                    archivedRows.size,
+                                    motionEnabled,
+                                ) {
+                                    mgmt.showingArchived = true
+                                }
                             } else {
                                 inboxFallbackItems(
                                     model,
@@ -1224,6 +1229,16 @@ private fun InboxComposeFab(
             Icon(Icons.Outlined.Edit, null)
         }
     }
+}
+
+private fun LazyListScope.inboxArchivedEntryItem(
+    visible: Boolean,
+    count: Int,
+    motionEnabled: Boolean,
+    onOpen: () -> Unit,
+) {
+    if (!visible) return
+    item("archived-row") { ArchivedChatsEntryRow(count, onOpen, vipiAnimateItem(motionEnabled)) }
 }
 
 internal fun hasMainInboxGuestPeers(
