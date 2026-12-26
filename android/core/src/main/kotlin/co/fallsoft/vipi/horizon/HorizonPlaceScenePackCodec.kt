@@ -39,7 +39,7 @@ object HorizonPlaceScenePackCodec {
     const val RESOURCE_PATH: String = "/horizon/place-scenes-v1.json.gz"
     const val MAX_PACK_GZIP_BYTES: Int = 1_048_576
     const val PACK_V1_SHA256: String =
-        "9037b3c7c73e8b2aef00f05fb2faf509aaf9384db2c0e4f5b9f811d14c068696"
+        "c642bfcf0f1352186157f88db326ebde3314718f087fdd67b011941ffcc2d7fb"
 
     val PLACE_SCENES_V1: HorizonPlaceScenePack by lazy {
         val gz =
@@ -59,7 +59,7 @@ object HorizonPlaceScenePackCodec {
             return null
         }
         val root =
-            (CollabJsonValue.parse(rawJson, maxChars = 4_194_304) as? CollabJsonValue.Obj)?.entries
+            (CollabJsonValue.parse(rawJson, maxChars = 8_388_608) as? CollabJsonValue.Obj)?.entries
                 ?: return null
         if (root["format"]?.asStringOrNull() != "vipi-horizon-place-scenes-v1") return null
         val version = root["version"]?.asLongOrNull()?.toInt() ?: return null

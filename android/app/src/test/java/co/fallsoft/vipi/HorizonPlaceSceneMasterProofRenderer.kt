@@ -165,12 +165,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render025BeaconHill() {
         renderNamed(
             id = "us/boston/beacon_hill",
-            outName = "biome_025_beacon_hill_master_proof.png",
-            title = "025 · United States · Boston · Beacon Hill",
+            outName = "biome_025_beacon_hill_v62_master_proof.png",
+            title = "025 · United States · Boston · Beacon Hill (v6.2)",
             friendsSpec =
-                "red_fox:0.24:18:62:true,tuxedo_cat:0.54:18:60:true,barn_owl:0.84:18:62:false",
+                "red_fox:0.35:18:62:true,tuxedo_cat:0.57:18:60:true,barn_owl:0.84:18:62:false",
             cropsSpec =
-                "gh:260:120:540:500:Crop A · Federalist Bay Windows,twi:780:100:440:500:Crop B · Copper Gaslamp & Stoop,gh:1140:60:520:460:Crop C · Climbing Ivy & Gold Dome,twi:260:320:960:420:Crop D · Acorn St. River Cobbles",
+                "twi:340:300:600:340:Crop A · Antique Bookshop & Awning,gh:780:160:640:440:Crop B · Federalist Bays & Fanlight,twi:1440:0:560:460:Crop C · Gold Dome Ivy & Gaslamp,gh:180:460:920:320:Crop D · Herringbone & River Cobbles",
         )
     }
 
