@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render126Oia() =
+        renderNamed(
+            "gr/cyclades/oia",
+            "biome_126_oia_v62_master_proof.png",
+            "126 · Greece · Cyclades · Oia (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Whitewash Villa & Bougainvillea,twi:660:40:980:560:Crop B · Three Blue Domes & Bell-Gable,gh:720:260:940:340:Crop C · Sunset Caldera & Amphorae,twi:1760:40:640:560:Crop D · Blush Cave Villa & Sconce",
+        )
+
+    @Test
     fun render125Cyclades() =
         renderNamed(
             "gr/cyclades",

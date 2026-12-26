@@ -49,6 +49,7 @@ from horizon_v4.places.gb_london_westminster import build_westminster
 from horizon_v4.places.gb_scottish_highlands import build_scottish_highlands
 from horizon_v4.places.gb_scottish_highlands_skye import build_skye
 from horizon_v4.places.gr_cyclades import build_cyclades
+from horizon_v4.places.gr_cyclades_oia import build_oia
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -265,4 +266,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_scottish_highlands,
     build_skye,
     build_cyclades,
+    build_oia,
 ]

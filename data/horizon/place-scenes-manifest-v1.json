@@ -55,6 +55,7 @@
     "gb/scottish_highlands": "shard-03",
     "gb/scottish_highlands/skye": "shard-03",
     "gr/cyclades": "shard-03",
+    "gr/cyclades/oia": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -144,11 +145,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 606721,
+      "gzipBytes": 618409,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 40,
-      "sha256": "f11416f06d64f9f08dce8ddf35881ee5e13c92c26e91627b4fa9539466e3c66a"
+      "sceneCount": 41,
+      "sha256": "941c11b21221607bcc179c6a9258d63edc33f9c8d4c243e6a88101c8dedc4eda"
     }
   },
   "version": 1
