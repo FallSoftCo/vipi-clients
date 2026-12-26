@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "01925a8dc32d51f9907516e227bd81264728c55810f755eecdda5254000d4d76",
+  "manifest_sha256": "8bc8d1f2a86ae3e9b4a0babe9c80a27e3c38a04b1ed7a8e01d8538507f2081c2",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2926,6 +2926,21 @@
       },
       "name": "Yanaka",
       "total_primitives": 1685
+    },
+    {
+      "id": "kr/seoul",
+      "layer_counts": {
+        "far_horizon": 43,
+        "ground_surface": 937,
+        "lit_night": 218,
+        "mid_architecture": 122,
+        "mid_landmark": 131,
+        "mid_water": 85,
+        "near_street": 152,
+        "sky_haze": 12
+      },
+      "name": "Seoul",
+      "total_primitives": 1700
     }
   ],
   "shard_count": 5,
@@ -2959,12 +2974,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 132400,
+      "gzipBytes": 146776,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 9,
-      "sha256": "5741131e447ec4df6e763ce55bfe06761fbf3fc9202682641d60fb7cefc3bcc3"
+      "sceneCount": 10,
+      "sha256": "85152f0f99ab3aaf1e169eb62b63d0689cf49b96f16b71c320eaf75c5e2e1fd7"
     }
   },
-  "total_scenes": 195
+  "total_scenes": 196
 }

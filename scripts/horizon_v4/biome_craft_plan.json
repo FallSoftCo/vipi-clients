@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 195,
-  "studio_crafted_count": 195,
+  "crafted_count": 196,
+  "studio_crafted_count": 196,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2194,8 +2194,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Namsan Seoul Tower atop wooded peak with cyan observatory drum, tapered Lotte World Tower needle, Joseon Sungnyemun dancheong arched gate, reflecting Han River, autumn Korean ginkgo trees, café corner blocks & Hangang promenade."
     },
     {
       "order": 197,

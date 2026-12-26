@@ -106,6 +106,7 @@
     "jp/tokyo/taito/yanaka": "shard-05",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
+    "kr/seoul": "shard-05",
     "ma/marrakech": "shard-04",
     "ma/marrakech/gueliz": "shard-04",
     "ma/marrakech/medina": "shard-04",
@@ -228,11 +229,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 132400,
+      "gzipBytes": 146776,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 9,
-      "sha256": "5741131e447ec4df6e763ce55bfe06761fbf3fc9202682641d60fb7cefc3bcc3"
+      "sceneCount": 10,
+      "sha256": "85152f0f99ab3aaf1e169eb62b63d0689cf49b96f16b71c320eaf75c5e2e1fd7"
     }
   },
   "version": 1
