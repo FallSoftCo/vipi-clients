@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render197Euljiro() =
+        renderNamed(
+            "kr/seoul/euljiro",
+            "biome_197_euljiro_v62_master_proof.png",
+            "197 · South Korea · Seoul · Euljiro (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Print Shutter & Nogari Table,twi:740:20:920:580:Crop B · Sewoon Plaza & Festoons,gh:540:220:500:380:Crop C · Under-Deck Arcade & Stools,twi:1780:40:620:560:Crop D · East Hipjiro Bar & Cyan Blade",
+        )
+
+    @Test
     fun render196Seoul() =
         renderNamed(
             "kr/seoul",

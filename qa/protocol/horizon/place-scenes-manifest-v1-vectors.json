@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "8bc8d1f2a86ae3e9b4a0babe9c80a27e3c38a04b1ed7a8e01d8538507f2081c2",
+  "manifest_sha256": "45e761edda439cd4a30187f8c8a043582d49a2fc36888fb6b9e23cba46a7a05d",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2941,6 +2941,21 @@
       },
       "name": "Seoul",
       "total_primitives": 1700
+    },
+    {
+      "id": "kr/seoul/euljiro",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 926,
+        "lit_night": 259,
+        "mid_architecture": 190,
+        "mid_landmark": 184,
+        "mid_water": 0,
+        "near_street": 64,
+        "sky_haze": 12
+      },
+      "name": "Euljiro",
+      "total_primitives": 1653
     }
   ],
   "shard_count": 5,
@@ -2974,12 +2989,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 146776,
+      "gzipBytes": 159140,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 10,
-      "sha256": "85152f0f99ab3aaf1e169eb62b63d0689cf49b96f16b71c320eaf75c5e2e1fd7"
+      "sceneCount": 11,
+      "sha256": "e56a3febbb7acea2a054e2c1a2d9bef118281d86511736be3c397997772062e9"
     }
   },
-  "total_scenes": 196
+  "total_scenes": 197
 }
