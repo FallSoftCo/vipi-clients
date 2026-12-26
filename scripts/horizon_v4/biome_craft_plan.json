@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 35,
-  "studio_crafted_count": 35,
+  "crafted_count": 36,
+  "studio_crafted_count": 36,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -434,8 +434,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,749 primitives, 0 strokes, max_layer=741, 351 LOC): Pacific sunset over Malibu coastline w/ ocean sun & wave_glint surf, Santa Monica Pier on barnacled timber pilings, royal-blue & gold SANTA MONICA Yacht Harbor entrance arch w/ framing bulbs, 18-spoke Pacific Wheel w/ colorful gondolas & solar LED ring/starburst, West Coaster curve & 2-car red train, Looff Hippodrome Carousel Pavilion w/ stained-glass mullions, carnival pennant festoons, arcade/concession stand w/ marquee bulbs, baby-blue Santa Monica lifeguard tower on sand, 4 notched Mexican fan palms, vintage pier globe lamps, Route 66 End-of-Trail sign, coin binoculars, bench, cruiser bike, lemonade cart & weathered redwood plank promenade."
     },
     {
       "order": 37,

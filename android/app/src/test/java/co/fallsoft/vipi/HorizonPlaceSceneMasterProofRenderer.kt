@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render036SantaMonica() {
+        renderNamed(
+            id = "us/la/santa_monica",
+            outName = "biome_036_santa_monica_v62_master_proof.png",
+            title = "036 · United States · Los Angeles · Santa Monica (v6.2)",
+            friendsSpec = "capybara:0.25:28:62:true,corgi:0.62:28:60:true,red_fox:0.78:28:62:false",
+            cropsSpec =
+                "twi:1100:20:640:460:Crop A · Pacific Wheel & LEDs,gh:280:160:580:400:Crop B · Yacht Harbor Arch & Tower,twi:1580:180:720:420:Crop C · Carousel & Arcade,gh:720:400:900:360:Crop D · Surf Pilings & Planks",
+        )
+    }
+
+    @Test
     fun render035Dtla() {
         renderNamed(
             id = "us/la/downtown",

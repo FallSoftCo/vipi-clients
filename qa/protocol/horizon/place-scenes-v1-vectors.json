@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21946.5,
-    "canonical_json_sha256": "58f0b6e11ed61323bcacb42d481a2df62c1a98bc9ec6bc4da437332bf1275927",
-    "gzip_bytes": 768127,
+    "avg_bytes_per_scene_gz": 21878.8,
+    "canonical_json_sha256": "2c46750c0e0966c05c46a9a84140897d124f49998730dc0f3318c3c3bd7c7fa6",
+    "gzip_bytes": 787638,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5251455,
-    "scene_count": 35
+    "raw_json_bytes": 5386220,
+    "scene_count": 36
   },
   "scenes": [
     {
@@ -543,6 +543,21 @@
       },
       "name": "Downtown LA",
       "total_primitives": 1801
+    },
+    {
+      "id": "us/la/santa_monica",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 741,
+        "lit_night": 269,
+        "mid_architecture": 78,
+        "mid_landmark": 384,
+        "mid_water": 70,
+        "near_street": 184,
+        "sky_haze": 19
+      },
+      "name": "Santa Monica",
+      "total_primitives": 1749
     }
   ]
 }
