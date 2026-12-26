@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0ef3dec6aff5788babe3c6a116ea500ae206fe7e6c1467430eaf8b26dd2dd578",
+  "manifest_sha256": "368cc31331f5209bceb0458f083a2798420efed360484294592cd6f5f9163986",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -841,6 +841,21 @@
       },
       "name": "Queens",
       "total_primitives": 1743
+    },
+    {
+      "id": "us/nyc/queens/astoria",
+      "layer_counts": {
+        "far_horizon": 25,
+        "ground_surface": 900,
+        "lit_night": 299,
+        "mid_architecture": 705,
+        "mid_landmark": 187,
+        "mid_water": 184,
+        "near_street": 97,
+        "sky_haze": 19
+      },
+      "name": "Astoria",
+      "total_primitives": 2416
     }
   ],
   "shard_count": 2,
@@ -853,12 +868,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 195258,
+      "gzipBytes": 220691,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 12,
-      "sha256": "db6ddcf41413e08b1112f515d281fb23260563fdd2f33b5557e27069bdc7e2b6"
+      "sceneCount": 13,
+      "sha256": "6f59c5642c3cb8eb4df49356a29f429d010f46a9e8d057b86d57d0cfd6f64544"
     }
   },
-  "total_scenes": 56
+  "total_scenes": 57
 }

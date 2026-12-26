@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render057Astoria() =
+        renderNamed(
+            "us/nyc/queens/astoria",
+            "biome_057_astoria_v62_master_proof.png",
+            "057 · United States · NYC · Queens · Astoria (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Taverna & Byzantine Dome,twi:610:80:900:520:Crop B · Hell Gate Arch & Tugboat,gh:1560:80:660:520:Crop C · Right Tower & Brick Row,twi:1920:140:480:500:Crop D · Bakery & Bistro Glow",
+        )
+
+    @Test
     fun render056Queens() =
         renderNamed(
             "us/nyc/queens",
