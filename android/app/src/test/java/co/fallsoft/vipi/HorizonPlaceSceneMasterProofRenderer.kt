@@ -36,6 +36,66 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render062Portland() =
+        renderNamed(
+            "us/portland",
+            "biome_062_portland_v62_master_proof.png",
+            "062 · United States · Oregon · Portland (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:630:500:Crop A · Roastery & Bookshop,twi:580:40:640:500:Crop B · Mount Hood & Kayak,gh:1160:110:640:460:Crop C · St. Johns Cathedral Bridge,twi:1740:110:660:520:Crop D · Food-Cart Pod & Taproom",
+        )
+
+    @Test
+    fun render061StGeorge() =
+        renderNamed(
+            "us/nyc/staten_island/st_george",
+            "biome_061_st_george_v62_master_proof.png",
+            "061 · United States · NYC · Staten Island · St. George (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:740:500:Crop A · Terminal & Clocktower,twi:740:120:520:460:Crop B · Docked Ferry Slip,gh:1180:60:560:520:Crop C · Borough Hall & Cupola,twi:1680:60:720:520:Crop D · Victorian Hills & Porches",
+        )
+
+    @Test
+    fun render060StatenIsland() =
+        renderNamed(
+            "us/nyc/staten_island",
+            "biome_060_staten_island_v62_master_proof.png",
+            "060 · United States · NYC · Staten Island (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:460:460:Crop A · Lighthouse & Liberty,twi:680:40:640:500:Crop B · One WTC & SI Ferry,gh:1360:110:640:440:Crop C · Verrazzano-Narrows,twi:1180:380:720:340:Crop D · Telescope & Esplanade",
+        )
+
+    @Test
+    fun render059Lic() =
+        renderNamed(
+            "us/nyc/queens/lic",
+            "biome_059_lic_v62_master_proof.png",
+            "059 · United States · NYC · Queens · Long Island City (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:160:110:500:480:Crop A · Gantry Transfer Bridges,twi:620:20:640:500:Crop B · UN · Chrysler · Citicorp,gh:1320:140:580:460:Crop C · Queensboro & NYC Ferry,twi:1760:80:640:520:Crop D · Retro Neon & Brick Loft",
+        )
+
+    @Test
+    fun render058Flushing() =
+        renderNamed(
+            "us/nyc/queens/flushing",
+            "biome_058_flushing_v62_master_proof.png",
+            "058 · United States · NYC · Queens · Flushing (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.50:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:670:500:Crop A · Dim-Sum & Apothecary,twi:650:50:660:530:Crop B · Flushing Town Hall & Clock,gh:1160:110:580:460:Crop C · Paifang Arch & 7-Train,twi:1680:110:720:520:Crop D · Boba & Lantern Market",
+        )
+
+    @Test
+    fun render057Astoria() =
+        renderNamed(
+            "us/nyc/queens/astoria",
+            "biome_057_astoria_v62_master_proof.png",
+            "057 · United States · NYC · Queens · Astoria (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Taverna & Byzantine Dome,twi:610:80:900:520:Crop B · Hell Gate Arch & Tugboat,gh:1560:80:660:520:Crop C · Right Tower & Brick Row,twi:1920:140:480:500:Crop D · Bakery & Bistro Glow",
+        )
+
+    @Test
     fun render056Queens() =
         renderNamed(
             "us/nyc/queens",

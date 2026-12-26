@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0ef3dec6aff5788babe3c6a116ea500ae206fe7e6c1467430eaf8b26dd2dd578",
+  "manifest_sha256": "ea3f541bb4c09d0f730624e9084467af61e44545fc10c91d66614199858f7328",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -841,6 +841,96 @@
       },
       "name": "Queens",
       "total_primitives": 1743
+    },
+    {
+      "id": "us/nyc/queens/astoria",
+      "layer_counts": {
+        "far_horizon": 25,
+        "ground_surface": 900,
+        "lit_night": 299,
+        "mid_architecture": 705,
+        "mid_landmark": 187,
+        "mid_water": 184,
+        "near_street": 97,
+        "sky_haze": 19
+      },
+      "name": "Astoria",
+      "total_primitives": 2416
+    },
+    {
+      "id": "us/nyc/queens/flushing",
+      "layer_counts": {
+        "far_horizon": 52,
+        "ground_surface": 887,
+        "lit_night": 452,
+        "mid_architecture": 444,
+        "mid_landmark": 191,
+        "mid_water": 152,
+        "near_street": 119,
+        "sky_haze": 18
+      },
+      "name": "Flushing",
+      "total_primitives": 2315
+    },
+    {
+      "id": "us/nyc/queens/lic",
+      "layer_counts": {
+        "far_horizon": 114,
+        "ground_surface": 835,
+        "lit_night": 457,
+        "mid_architecture": 189,
+        "mid_landmark": 48,
+        "mid_water": 220,
+        "near_street": 134,
+        "sky_haze": 18
+      },
+      "name": "Long Island City",
+      "total_primitives": 2015
+    },
+    {
+      "id": "us/nyc/staten_island",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 824,
+        "lit_night": 297,
+        "mid_architecture": 4,
+        "mid_landmark": 46,
+        "mid_water": 286,
+        "near_street": 115,
+        "sky_haze": 20
+      },
+      "name": "Staten Island",
+      "total_primitives": 1684
+    },
+    {
+      "id": "us/nyc/staten_island/st_george",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 844,
+        "lit_night": 202,
+        "mid_architecture": 166,
+        "mid_landmark": 192,
+        "mid_water": 188,
+        "near_street": 87,
+        "sky_haze": 18
+      },
+      "name": "St. George",
+      "total_primitives": 1724
+    },
+    {
+      "id": "us/portland",
+      "layer_counts": {
+        "far_horizon": 71,
+        "ground_surface": 875,
+        "lit_night": 158,
+        "mid_architecture": 442,
+        "mid_landmark": 41,
+        "mid_water": 179,
+        "near_street": 75,
+        "sky_haze": 19
+      },
+      "name": "Portland",
+      "total_primitives": 1860
     }
   ],
   "shard_count": 2,
@@ -853,12 +943,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 195258,
+      "gzipBytes": 322891,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 12,
-      "sha256": "db6ddcf41413e08b1112f515d281fb23260563fdd2f33b5557e27069bdc7e2b6"
+      "sceneCount": 18,
+      "sha256": "879c3c3a6f582fa6ba6eadc9b078825815aa522630d67c43b4fa4d6f4e49352e"
     }
   },
-  "total_scenes": 56
+  "total_scenes": 62
 }
