@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render038Venice() {
+        renderNamed(
+            id = "us/la/venice",
+            outName = "biome_038_venice_v62_master_proof.png",
+            title = "038 · United States · Los Angeles · Venice Beach (v6.2)",
+            friendsSpec =
+                "capybara:0.105:24:62:true,red_fox:0.46:24:62:true,corgi:0.79:24:60:false",
+            cropsSpec =
+                "gh:40:260:640:440:Crop A · Muscle Beach & Umbrellas,twi:460:120:640:480:Crop B · VENICE Sign & Colonnade,gh:1100:260:620:420:Crop C · Skatepark Bowl & Coping,twi:1720:140:660:520:Crop D · Surf Shop Mural & Cruiser",
+        )
+    }
+
+    @Test
     fun render037SilverLake() {
         renderNamed(
             id = "us/la/silver_lake",

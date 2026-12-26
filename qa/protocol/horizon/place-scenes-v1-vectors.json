@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21742.3,
-    "canonical_json_sha256": "4f5207609dd7e4e0edc20bf7456be471b200378f31b4c490344fad0dd2fcaf77",
-    "gzip_bytes": 804466,
+    "avg_bytes_per_scene_gz": 21726.4,
+    "canonical_json_sha256": "d6020fa19060180435e475d3060d229282c159219cabb6382cd56942e7a6d03f",
+    "gzip_bytes": 825603,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5513885,
-    "scene_count": 37
+    "raw_json_bytes": 5655157,
+    "scene_count": 38
   },
   "scenes": [
     {
@@ -573,6 +573,21 @@
       },
       "name": "Silver Lake",
       "total_primitives": 1726
+    },
+    {
+      "id": "us/la/venice",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 720,
+        "lit_night": 187,
+        "mid_architecture": 318,
+        "mid_landmark": 295,
+        "mid_water": 67,
+        "near_street": 248,
+        "sky_haze": 21
+      },
+      "name": "Venice Beach",
+      "total_primitives": 1866
     }
   ]
 }
