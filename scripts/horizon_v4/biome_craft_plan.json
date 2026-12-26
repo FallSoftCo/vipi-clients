@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 152,
-  "studio_crafted_count": 152,
+  "crafted_count": 153,
+  "studio_crafted_count": 153,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1721,8 +1721,8 @@
       "tier": 2,
       "parentId": "eg/cairo",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Al-Muizz Street ablaq striped limestone architecture, carved Mamluk ribbed dome & twin Bab Zuweila minarets, protruding mashrabiya bay windows, stained-glass qamariya transoms, overhead glowing fanous lanterns, hanging Berber carpets, terracotta amphorae & worn limestone cobbles."
     },
     {
       "order": 154,

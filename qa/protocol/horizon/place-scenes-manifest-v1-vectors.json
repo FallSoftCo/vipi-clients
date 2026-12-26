@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "497737f39b92bfa7c37e83b9c47e982c10da6f93beca4ddd5dce11561b684323",
+  "manifest_sha256": "33af245403e62f92fc0ee24c2f445ea2e360851b71a465b31bd368ae80575e84",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2281,6 +2281,21 @@
       },
       "name": "Cairo",
       "total_primitives": 1728
+    },
+    {
+      "id": "eg/cairo/islamic_cairo",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 871,
+        "lit_night": 176,
+        "mid_architecture": 592,
+        "mid_landmark": 87,
+        "mid_water": 0,
+        "near_street": 24,
+        "sky_haze": 16
+      },
+      "name": "Historic Cairo",
+      "total_primitives": 1771
     }
   ],
   "shard_count": 4,
@@ -2307,12 +2322,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 232901,
+      "gzipBytes": 246261,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 17,
-      "sha256": "af0b68fea032ac21141cad5138590c8d30c091f6ee406eacda054c8379158f5b"
+      "sceneCount": 18,
+      "sha256": "d2b6492365ac36b98b4b2d438e8dc85217af5d73c2e8783f3249366032cb799e"
     }
   },
-  "total_scenes": 152
+  "total_scenes": 153
 }
