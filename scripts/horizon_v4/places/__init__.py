@@ -13,6 +13,7 @@ from horizon_v4.places.br_rio import build_rio
 from horizon_v4.places.br_rio_ipanema import build_ipanema
 from horizon_v4.places.br_rio_santa_teresa import build_santa_teresa
 from horizon_v4.places.ca_montreal import build_montreal
+from horizon_v4.places.cl_patagonia import build_patagonia
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -177,4 +178,5 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_rio,
     build_ipanema,
     build_santa_teresa,
+    build_patagonia,
 ]

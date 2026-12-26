@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0aada6d6bc9c9dba21dd8f8ae36420e0c7da2ee2540aca4207817e63d079d09f",
+  "manifest_sha256": "9fe8663233d267eb569c27bfe3f84d37aa0a1dabba699a1429a573461abff8bd",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1246,6 +1246,21 @@
       },
       "name": "Santa Teresa",
       "total_primitives": 1844
+    },
+    {
+      "id": "cl/patagonia",
+      "layer_counts": {
+        "far_horizon": 3,
+        "ground_surface": 890,
+        "lit_night": 71,
+        "mid_architecture": 198,
+        "mid_landmark": 241,
+        "mid_water": 399,
+        "near_street": 21,
+        "sky_haze": 16
+      },
+      "name": "Patagonia",
+      "total_primitives": 1839
     }
   ],
   "shard_count": 2,
@@ -1258,12 +1273,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 696284,
+      "gzipBytes": 713697,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 39,
-      "sha256": "6f1d6a4ad5ff00e71a4a08be8043a861ed61c3ae176b0f8f071e555370579e1d"
+      "sceneCount": 40,
+      "sha256": "40ace3411cd8285987c257457800b75916037e016505b2c6883b5e81b75876ad"
     }
   },
-  "total_scenes": 83
+  "total_scenes": 84
 }

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 83,
-  "studio_crafted_count": 83,
+  "crafted_count": 84,
+  "studio_crafted_count": 84,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -962,8 +962,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,839 prims, shard-02): Torres del Paine granite spires in alpenglow, continuous glacial snow apron, electric-turquoise Lago Peho\u00e9, sculpted lenticular clouds, estancia refugio lodge, A-frame mirador mate caf\u00e9, wind-bent lenga trees, wild lupines & cedar boardwalk."
     },
     {
       "order": 85,

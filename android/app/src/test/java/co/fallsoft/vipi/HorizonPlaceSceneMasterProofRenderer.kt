@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render084Patagonia() =
+        renderNamed(
+            "cl/patagonia",
+            "biome_084_patagonia_v62_master_proof.png",
+            "084 · Chile · Patagonia (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Estancia Refugio & Chimney,twi:680:40:740:560:Crop B · Torres del Paine & Lago Pehoé,gh:1380:110:480:490:Crop C · Lenga Tree & Pier,twi:1800:50:600:550:Crop D · A-Frame Mirador & Mate Café",
+        )
+
+    @Test
     fun render083SantaTeresa() =
         renderNamed(
             "br/rio/santa_teresa",
