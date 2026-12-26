@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render135ValDorcia() =
+        renderNamed(
+            "it/tuscany/val_dorcia",
+            "biome_135_val_dorcia_v62_master_proof.png",
+            "135 · Italy · Tuscany · Val d'Orcia (v6.2 · shard-03 seal)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:680:560:Crop A · Stone Gatehouse & Vineyard Knoll,twi:700:40:1000:560:Crop B · Cappella di Vitaleta & Strada Bianca,gh:1060:240:720:360:Crop C · Trail Post & Lanterns,twi:1680:40:720:560:Crop D · Pienza Ridge Sheep & Wishing Well",
+        )
+
+    @Test
     fun render134Siena() =
         renderNamed(
             "it/tuscany/siena",

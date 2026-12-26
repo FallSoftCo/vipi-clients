@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3d203f24d73393577ffdc263df7efd3f17e934ee18e69d1242d4bf194c092133",
+  "manifest_sha256": "8759b2562a88326b916b8b27de78b2f89e11ed82e3aecc51fd3a62457422da4f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2011,6 +2011,21 @@
       },
       "name": "Siena",
       "total_primitives": 1852
+    },
+    {
+      "id": "it/tuscany/val_dorcia",
+      "layer_counts": {
+        "far_horizon": 72,
+        "ground_surface": 755,
+        "lit_night": 51,
+        "mid_architecture": 70,
+        "mid_landmark": 73,
+        "mid_water": 214,
+        "near_street": 467,
+        "sky_haze": 12
+      },
+      "name": "Val d'Orcia",
+      "total_primitives": 1714
     }
   ],
   "shard_count": 3,
@@ -2030,12 +2045,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 720872,
+      "gzipBytes": 737765,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 49,
-      "sha256": "9d288de83147fe07138a79073dd8e0c0d77e3d81fc082cc5a1cbf6248f6eee93"
+      "sceneCount": 50,
+      "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     }
   },
-  "total_scenes": 134
+  "total_scenes": 135
 }
