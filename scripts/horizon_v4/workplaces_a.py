@@ -387,18 +387,96 @@ def _fire_station() -> dict[str, Any]:
 
 def _medical_pharmacy() -> dict[str, Any]:
     b = BuildingCanvas("medical_pharmacy", "Pharmacy", "workplace", ["urban", "suburban"], "global", "market_bazaar")
-    b.two_plane_wall(36, 68, 94, 30, GROUND_Y - 68, "#E6ECE4", texture="plaster", seed=71)
-    b.rect(34, 62, 128, 8, "#56886C", rx=1.5)
-    b.eaves_shadow(36, 70, 124, 6)
-    b.cutout_window(48, 82, 24, 22)
-    b.cutout_window(86, 82, 24, 22)
-    # Projecting sage apothecary cross sign
-    b.rect(128, 92, 14, 2.4, "#3A5648")
-    b.rect(142, 84, 18, 18, "#56886C", rx=3.5)
-    b.rect(149, 87, 4.0, 12.0, "#FFFFFF", rx=0.8)
-    b.rect(145, 91, 12.0, 4.0, "#FFFFFF", rx=0.8)
-    b.striped_awning(32, 134, 110, 120, "#56886C", "#FFFBF2", stripes=6)
-    b.cutout_window(44, 128, 42, 28, mullions=False, day_tint="#DFF0E8")
-    b.arch(94, 124, 24, 48, "#467058")
-    b.brass_sconce(124, 122, 3.4)
+    # Heritage Parisian/European sage-green & cream corner apothecary
+    b.two_plane_wall(34, 62, 92, 32, GROUND_Y - 62, "#EBE8DE", texture="plaster", plinth=False, seed=71)
+    b.rect(126, 62, 32, GROUND_Y - 62, "#6E766E", a=0.22)
+    # Sculpted mansard slate roof crest + small copper chimney
+    b.rect(134.0, 44.0, 10.0, 14.0, "#A89E90", rx=0.6)
+    b.rect(132.8, 42.6, 12.4, 2.2, "#7C7468", rx=0.4)
+    b.poly([(30, 62), (42, 48), (146, 48), (160, 62)], "#4A565E")
+    b.poly([(126, 62), (146, 48), (160, 62)], "#354048")
+    b.rect(40, 47.0, 107.0, 1.8, "#7D8B92", rx=0.4)
+    # Projecting emerald-and-cream dentil cornice + cast drop shadow
+    b.cornice_dentils(30, 58.6, 132, 5.2, "#467258", hi="#84AE92", shadow_col="#283A30", step=6.5, side_split_x=126)
+    b.eaves_shadow(34, 63.8, 124, 4.8)
+    # Upper floor shuttered sash windows with terracotta lavender/herb windowboxes
+    for idx, wx in enumerate((46.0, 86.0)):
+        # Forest-sage louvered wooden shutters flanking each window
+        for sx in (wx - 7.8, wx + 22.8):
+            b.rect(sx, 75.6, 7.0, 26.0, "#4E7B60", rx=0.6)
+            for ly in (78.5, 83.0, 87.5, 92.0, 96.5):
+                b.rect(sx + 1.0, ly, 5.0, 1.1, "#355844", a=0.72)
+        b.cutout_window(
+            wx, 75.6, 22.0, 26.0, day_tint="#648B9C", lintel_col="#F6F2E8", sill_col="#F6F2E8",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.55, y, 1.1, h, "#F6F2E8", is_lit=l),
+                c.rect(x, y + h * 0.48, w, 1.1, "#F6F2E8", is_lit=l),
+                c.rect(x + w * 0.5 - 0.3, y, 0.6, 5.0, "#302A28", is_lit=l),
+                c.ellipse(x + w * 0.5, y + 5.8, 1.3, 1.2, "#FFF6CC" if l else "#EAD29C", a=0.92, is_lit=l),
+            ],
+        )
+        # Terracotta herb/lavender windowbox below sill
+        b.rect(wx - 2.0, 102.0, 26.0, 4.2, "#BC6648", rx=0.6)
+        b.foliage(wx + 5.0, 100.6, 7.2, 4.0, "#3B6244", "#62905C", "#A0C488", blossom="#9B7EC4", seed=500 + idx * 2)
+        b.foliage(wx + 16.5, 100.8, 6.8, 3.8, "#3B6244", "#62905C", "#A0C488", blossom="#A88CD0", seed=501 + idx * 2)
+    # Ornate wrought-iron projecting glowing apothecary cross sign (bracket reaches both hangers)
+    b.beam(126.0, 81.2, 155.2, 81.2, 1.8, "#2C3B34")
+    b.beam(126.0, 91.0, 138.0, 81.2, 1.4, "#2C3B34")
+    b.rect(144.0, 80.2, 1.6, 4.8, "#2C3B34")
+    b.rect(152.0, 80.2, 1.6, 4.8, "#2C3B34")
+    b.glow_halo(149.0, 94.0, 16.0, "#A8FFCC", "#42A872", 0.44)
+    b.rect(139.0, 84.0, 20.0, 20.0, "#3C6650", rx=3.2)
+    b.rect(140.4, 85.4, 17.2, 17.2, "#548C6E", rx=2.4)
+    # Glowing crisp white apothecary cross redrawn on Blue Hour
+    for is_l in (False, True):
+        b.rect(147.0, 87.6, 4.0, 12.8, "#F2FFF6" if is_l else "#FFFFFF", rx=0.7, a=0.98 if is_l else 1.0, is_lit=is_l)
+        b.rect(142.6, 92.0, 12.8, 4.0, "#F2FFF6" if is_l else "#FFFFFF", rx=0.7, a=0.98 if is_l else 1.0, is_lit=is_l)
+    # Emerald wood shopfront fascia signboard ("PHARMACIE" brass rule band)
+    b.rect(34.0, 110.2, 92.0, 9.6, "#365C48", rx=0.8)
+    b.rect(36.0, 111.8, 88.0, 6.4, "#45745A", rx=0.5)
+    for tx in range(44, 116, 10):
+        b.rect(tx, 114.0, 6.2, 2.0, "#F2D48C", rx=0.3)
+    # Scalloped sage-and-cream striped cloth awning casting soft shopfront shadow
+    b.rect(34.0, 128.0, 92.0, 5.2, "#2B3A32", a=0.34)
+    b.striped_awning(30, 129, 128, 120, "#4B7D60", "#F8F3E8", stripes=7)
+    # Recessed paneled timber shopfront plinth & stone threshold
+    b.rect(34.0, 159.0, 92.0, 13.0, "#3D6650")
+    b.rect(38.0, 161.4, 48.0, 8.2, "#305240", rx=0.6)
+    b.rect(34.0, 169.4, 124.0, 2.6, "#9C9890", rx=0.4)
+    # Backlit apothecary display window packed with amber, emerald & cobalt glass tincture jars
+    b.rect(38.0, 131.6, 48.0, 27.6, "#2E4C3E", rx=0.8)
+    b.glow_halo(62.0, 146.0, 22.0, "#FFEEC0", "#E89C42", 0.36)
+    b.rect(39.6, 133.2, 44.8, 24.4, grad=lin_grad(39.6, 133.2, 39.6, 157.6, "#A6CAD2", "#DCECE8"))
+    b.poly([(42.0, 157.6), (49.0, 133.2), (52.6, 133.2), (45.6, 157.6)], "#FFFFFF", a=0.28)
+    b.rect(39.6, 133.2, 44.8, 24.4, grad=lin_grad(39.6, 133.2, 39.6, 157.6, "#FFF4C4", "#E89C42"), a=0.88, is_lit=True)
+    # Interior apothecary wooden shelving & colorful bottle silhouettes (redrawn on Blue Hour)
+    for is_l in (False, True):
+        for sy in (142.2, 150.2):
+            b.rect(40.2, sy, 43.6, 1.3, "#543B2C", a=0.82, is_lit=is_l)
+        for bx, bh, col in (
+            (43.5, 5.2, "#B86432"), (48.0, 6.4, "#3A7456"), (52.8, 4.8, "#4A6E98"),
+            (58.5, 5.8, "#A84E3A"), (65.0, 6.2, "#3A7456"), (70.0, 4.6, "#B86432"),
+            (74.8, 5.6, "#4A6E98"), (79.2, 4.8, "#A84E3A"),
+        ):
+            b.rect(bx, 142.2 - bh, 2.8, bh, col, rx=0.5, a=0.78 if is_l else 0.88, is_lit=is_l)
+        for bx, bh, col in ((45.5, 5.4, "#3A7456"), (51.0, 4.8, "#B86432"), (56.5, 6.0, "#4A6E98"), (67.5, 5.2, "#B86432"), (73.0, 5.8, "#3A7456")):
+            b.rect(bx, 150.2 - bh, 3.0, bh, col, rx=0.5, a=0.78 if is_l else 0.88, is_lit=is_l)
+        # Hanging milk-glass apothecary pendants + crisp central window mullion
+        b.rect(61.4, 133.2, 1.2, 24.4, "#2E4C3E", is_lit=is_l)
+        b.rect(50.8, 133.2, 0.6, 2.4, "#2C2E30", is_lit=is_l)
+        b.ellipse(51.1, 135.8, 1.5, 1.0, "#FFF8D8" if is_l else "#F0E6CC", a=0.92, is_lit=is_l)
+        b.rect(72.6, 133.2, 0.6, 2.4, "#2C2E30", is_lit=is_l)
+        b.ellipse(72.9, 135.8, 1.5, 1.0, "#FFF8D8" if is_l else "#F0E6CC", a=0.92, is_lit=is_l)
+    # Arched paneled forest-sage entry door with glowing oval glass & brass knob
+    b.arch(92.0, 128.0, 26.0, 44.0, "#2B4638")
+    b.arch(94.0, 130.0, 22.0, 41.0, "#4A785C")
+    b.ellipse(105.0, 143.0, 6.2, 9.2, "#92B8BE")
+    b.ellipse(105.0, 143.0, 6.2, 9.2, "#FFF2BE", a=0.84, is_lit=True)
+    b.rect(98.0, 156.0, 14.0, 10.6, "#396048", rx=0.5)
+    b.ellipse(112.4, 154.0, 1.1, 1.1, "#E2BE66")
+    # Shaded return wall narrow medicine-room sash window
+    b.cutout_window(136.0, 126.0, 14.0, 24.0, day_tint="#50707E", lintel_col="#D8D2C6", sill_col="#D8D2C6")
+    b.brass_sconce(121.2, 132.0, 3.0)
+    # Sidewalk potted rosemary/lavender terracotta planter flanking left corner
+    b.potted_plant(22.5, GROUND_Y, pot_w=12.4, pot_h=10.6, pot_col="#BC6648", deep_col="#3B6244", mid_col="#62905C", lit_col="#A0C488", blossom="#9B7EC4", seed=505)
     return b.to_dict()
