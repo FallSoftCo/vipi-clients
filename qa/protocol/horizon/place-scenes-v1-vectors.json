@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 20663.8,
-    "canonical_json_sha256": "128d76b86f38b4e70e98a91ae24f086055460f7bc157fceb2f83c843d261a017",
-    "gzip_bytes": 723233,
+    "avg_bytes_per_scene_gz": 21179.3,
+    "canonical_json_sha256": "0b1977b9ff4d2549f5396ba16a2ab76a5276363dc91a62a4d28ff445d1c18c14",
+    "gzip_bytes": 741274,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 4930044,
+    "raw_json_bytes": 5041055,
     "scene_count": 35
   },
   "scenes": [
@@ -502,17 +502,17 @@
     {
       "id": "us/honolulu",
       "layer_counts": {
-        "far_horizon": 7,
-        "ground_surface": 77,
-        "lit_night": 45,
-        "mid_architecture": 0,
-        "mid_landmark": 85,
-        "mid_water": 20,
-        "near_street": 54,
-        "sky_haze": 10
+        "far_horizon": 17,
+        "ground_surface": 666,
+        "lit_night": 147,
+        "mid_architecture": 47,
+        "mid_landmark": 200,
+        "mid_water": 84,
+        "near_street": 571,
+        "sky_haze": 25
       },
       "name": "Honolulu",
-      "total_primitives": 298
+      "total_primitives": 1757
     },
     {
       "id": "us/la",
