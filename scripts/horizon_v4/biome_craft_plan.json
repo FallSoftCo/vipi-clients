@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 66,
-  "studio_crafted_count": 66,
+  "crafted_count": 67,
+  "studio_crafted_count": 67,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -775,8 +775,8 @@
       "tier": 2,
       "parentId": "us/seattle",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Volunteer Park Conservatory glass palm house & lily pool, 1907 brick Water Tower, Pike/Pine Roastery, bay-window Vinyl Bar, bunting Arts Cafe w/ monstera, ochre Bakery & muted-editorial rainbow crosswalk (1848 primitives, 0 strokes, max_layer=784, 339 LOC)."
     },
     {
       "order": 68,

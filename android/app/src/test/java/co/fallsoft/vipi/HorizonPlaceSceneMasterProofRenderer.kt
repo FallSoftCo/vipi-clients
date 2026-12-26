@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render067CapitolHill() =
+        renderNamed(
+            "us/seattle/capitol_hill",
+            "biome_067_capitol_hill_v62_master_proof.png",
+            "067 · United States · Washington · Seattle · Capitol Hill (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:690:500:Crop A · Pike/Pine & Vinyl Bar,twi:740:60:460:520:Crop B · Water Tower & Dome,gh:1040:100:600:480:Crop C · Conservatory Palms & Pool,twi:1680:110:720:510:Crop D · Arts Cafe & Bakery",
+        )
+
+    @Test
     fun render066Ballard() =
         renderNamed(
             "us/seattle/ballard",
