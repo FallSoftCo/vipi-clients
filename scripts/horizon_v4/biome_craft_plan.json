@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 61,
-  "studio_crafted_count": 61,
+  "crafted_count": 62,
+  "studio_crafted_count": 62,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -720,8 +720,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Mount Hood w/ rock ribs & alpenglow over 3-tier Douglas-fir foothills, St. Johns Gothic Bridge, Willamette kayak, Coffee Roastery, Rose City Bookshop w/ ivy, grounded Food-Cart Pod w/ striped awnings & steam, Taproom & rose barrels (1860 primitives, 0 strokes, max_layer=875, 405 LOC)."
     },
     {
       "order": 63,

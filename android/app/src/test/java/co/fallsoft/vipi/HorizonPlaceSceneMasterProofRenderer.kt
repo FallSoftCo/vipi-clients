@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render062Portland() =
+        renderNamed(
+            "us/portland",
+            "biome_062_portland_v62_master_proof.png",
+            "062 · United States · Oregon · Portland (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:630:500:Crop A · Roastery & Bookshop,twi:580:40:640:500:Crop B · Mount Hood & Kayak,gh:1160:110:640:460:Crop C · St. Johns Cathedral Bridge,twi:1740:110:660:520:Crop D · Food-Cart Pod & Taproom",
+        )
+
+    @Test
     fun render061StGeorge() =
         renderNamed(
             "us/nyc/staten_island/st_george",
