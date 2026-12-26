@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render188Shimokitazawa() =
+        renderNamed(
+            "jp/tokyo/setagaya/shimokitazawa",
+            "biome_188_shimokitazawa_v62_master_proof.png",
+            "188 · Japan · Tokyo · Shimokitazawa (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Vintage Rack & Vinyl Shop,twi:780:40:840:560:Crop B · Coffee Window & Curry Bar,gh:1380:40:560:560:Crop C · East Vinyl & Mamachari,twi:1880:40:520:560:Crop D · East Vintage Boutique",
+        )
+
+    @Test
     fun render187Setagaya() =
         renderNamed(
             "jp/tokyo/setagaya",
