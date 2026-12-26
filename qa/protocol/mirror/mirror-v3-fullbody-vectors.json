@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "5c752c9471b146cdb4913192d2c222e18efaf235d669302b2975ea9c9332c39b",
+    "canonical_json_sha256": "4562eec4e15775bf8520b967c46c3f319533ae5646e07a01a471ea85e607b900",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1792338,
+    "gzip_bytes": 1792789,
     "max_gzip_bytes": 2097152,
-    "part_count": 1911,
+    "part_count": 1915,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -987,7 +987,7 @@
         "bottoms",
         "shoes"
       ],
-      "expected_layer_count": 27,
+      "expected_layer_count": 25,
       "expected_portrait_crop_size": 186,
       "expected_portrait_crop_y": 120,
       "name": "wardrobe_fit_tree_frog",

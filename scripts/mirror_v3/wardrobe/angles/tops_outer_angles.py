@@ -35,6 +35,7 @@ from .sea_otter_master import otter_trench_fit
 from .shiba_inu_master import shiba_trench_fit
 from .koala_master import koala_trench_fit
 from .fennec_fox_master import fennec_trench_fit
+from .tree_frog_master import frog_trench_fit
 from .snow_leopard_master import snow_leopard_trench_fit
 from .highland_cow_master import hcow_trench_fit
 from .sea_turtle_master import turtle_trench_fit
@@ -99,6 +100,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return snow_leopard_trench_fit(s, ang)
     if s.species_id == "fennec_fox":
         return fennec_trench_fit(s, ang)
+    if s.species_id == "tree_frog":
+        return frog_trench_fit(s, ang)
     if s.species_id == "stegosaurus":
         return stego_trench_fit(s, ang)
     if s.species_id == "sea_turtle":

@@ -24,6 +24,7 @@ from .sea_otter_master import otter_beret_fit
 from .shiba_inu_master import shiba_beret_fit
 from .koala_master import koala_beret_fit
 from .fennec_fox_master import fennec_beret_fit
+from .tree_frog_master import frog_beret_fit
 from .snow_leopard_master import snow_leopard_beret_fit
 from .highland_cow_master import hcow_beret_fit
 from .sea_turtle_master import turtle_beret_fit
@@ -185,6 +186,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return snow_leopard_beret_fit(s, ang)
     if s.species_id == "fennec_fox":
         return fennec_beret_fit(s, ang)
+    if s.species_id == "tree_frog":
+        return frog_beret_fit(s, ang)
     if s.species_id == "stegosaurus":
         return stego_beret_fit(s, ang)
     if s.species_id == "sea_turtle":

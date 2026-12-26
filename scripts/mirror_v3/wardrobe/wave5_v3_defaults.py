@@ -23,6 +23,7 @@ from .angles.sea_otter_master import otter_beret_fit
 from .angles.shiba_inu_master import shiba_beret_fit
 from .angles.koala_master import koala_beret_fit
 from .angles.fennec_fox_master import fennec_beret_fit
+from .angles.tree_frog_master import frog_beret_fit
 from .angles.snow_leopard_master import snow_leopard_beret_fit
 from .angles.highland_cow_master import hcow_beret_fit
 from .angles.sea_turtle_master import turtle_beret_fit
@@ -226,6 +227,8 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
         return snow_leopard_beret_fit(s, "front")
     if s.species_id == "fennec_fox":
         return fennec_beret_fit(s, "front")
+    if s.species_id == "tree_frog":
+        return frog_beret_fit(s, "front")
     if s.species_id == "stegosaurus":
         return stego_beret_fit(s, "front")
     if s.species_id == "sea_turtle":

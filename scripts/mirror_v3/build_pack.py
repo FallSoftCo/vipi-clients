@@ -722,6 +722,57 @@ def validate_highland_cow_invariants(catalog: dict[str, Any]) -> None:
     assert eff_z(f"ears_back_{sid}_back", "ears_back") < eff_z(f"head_{sid}_back", "head") < eff_z("beret_guava__back", "headwear", sid)
 
 
+
+
+def validate_tree_frog_invariants(catalog: dict[str, Any]) -> None:
+    """Assert flat GROUND_Y=318 webbed feet, hidden boots & beret>head across all 4 angles for #26 Tree Frog."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    sid = "tree_frog"
+    for pid in ("hiking_boots", "hiking_boots__3q", "hiking_boots__prof", "hiking_boots__back"):
+        assert by_id[pid]["speciesFits"][sid].get("hidden") is True, f"{sid} {pid} should hide boots"
+    for pid, split in [(f"leg_l_{sid}_3q", 4), (f"leg_l_{sid}_prof", 4), (f"leg_l_{sid}_back", 4)]:
+        prims = by_id[pid]["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} {pid}: uneven webbed feet far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} {pid}: webbed foot {near_y} off ground plane"
+    for sfx, psfx in (("", ""), ("_3q", "__3q"), ("_prof", "__prof"), ("_back", "__back")):
+        p_h = by_id[f"head_{sid}{sfx}"]
+        p_b = by_id[f"beret_guava{psfx}"]
+        z_h = int(p_h.get("baseZIndex", CANONICAL_SLOT_Z["head"])) + int(p_h.get("zOffset", 0))
+        z_b = int(p_b.get("baseZIndex", CANONICAL_SLOT_Z["headwear"])) + int(p_b["speciesFits"][sid].get("zOffset", 0))
+        assert z_b > z_h, f"{sid} {sfx}: beret={z_b} <= head={z_h}"
+        if sfx != "_back":
+            p_e = by_id.get(f"eyes_{sid}{sfx}")
+            z_e = (int(p_e.get("baseZIndex", CANONICAL_SLOT_Z["eyes"])) + int(p_e.get("zOffset", 0))) if p_e else CANONICAL_SLOT_Z["eyes"]
+            assert z_b < z_e, f"{sid} {sfx}: beret={z_b} must sit behind perched eyes={z_e}"
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
@@ -737,6 +788,7 @@ def write_pack() -> tuple[Path, int, int, str]:
     validate_smooth_dome_master_invariants(catalog, "sea_turtle")
     validate_narwhal_invariants(catalog)
     validate_highland_cow_invariants(catalog)
+    validate_tree_frog_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))
