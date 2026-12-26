@@ -32,6 +32,7 @@ from .axolotl_master import axolotl_coffee_cup_fit
 from .blue_whale_master import bw_coffee_cup_fit
 from .brachiosaurus_master import br_coffee_cup_fit
 from .ankylosaurus_master import ak_coffee_cup_fit
+from .parasaurolophus_master import ps_coffee_cup_fit
 from .atlantic_puffin_master import pf_coffee_cup_fit
 from .raccoon_master import rc_coffee_cup_fit
 from .highland_cow_master import hcow_coffee_cup_fit
@@ -181,6 +182,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return pf_coffee_cup_fit(s, ang)
     if s.species_id == "ankylosaurus":
         return ak_coffee_cup_fit(s, ang)
+    if s.species_id == "parasaurolophus":
+        return ps_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)
