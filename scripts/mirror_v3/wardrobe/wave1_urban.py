@@ -6,6 +6,7 @@ from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
 from ..species_registry import SpeciesSpec
 from .helpers import ALL_SPECIES, V4_IDS, sleeve_pair, v4_grounded_foot_prims
+from .angles.blazer_tailored import build_blazer_fit
 
 
 def fit_tailored_overcoat(s: SpeciesSpec) -> SpeciesFit:
@@ -183,88 +184,8 @@ def fit_cropped_bomber(s: SpeciesSpec) -> SpeciesFit:
 
 
 def fit_turtleneck_blazer(s: SpeciesSpec) -> SpeciesFit:
-    """#03 Turtleneck & Blazer — structured plum wool blazer, rolled cream knit turtleneck & pocket square."""
-    cx = 128.0
-    ny = s.neck_y
-    sh = s.shoulder_hw + 5.2
-    wh = max(s.waist_hw, s.hip_hw - 3.0) + 3.0
-    hh = s.hip_hw + (6.8 if s.species_id in V4_IDS else 5.2)
-    hem_y = max(s.crotch_y + 12.0, 258.0)
-    if s.species_id == "octopus":
-        hem_y = 256.0
-    elif s.species_id == "atlantic_puffin":
-        hem_y = 272.0
-
-    plum_hi, plum_mid, plum_lo = "#695A7A", "#4D405C", "#352B40"
-    plum_dk = "#251D2E"
-    lapel_l, lapel_r = "#766688", "#5A4B6A"
-    cream_hi, cream_mid, cream_lo = "#F9F2E8", "#EFE4D3", "#D8C9B4"
-    rib_sh = "#C4B39A"
-    brass_hi, brass_dk = "#E6BD72", "#6A471C"
-
-    v_bot_y = ny + 54.0
-    body_d = (
-        f"{move(cx - s.neck_hw - 4.0, ny - 0.5)} "
-        f"{cubic(cx - sh - 2.5, s.shoulder_y - 1.5, cx - wh - 2.0, s.waist_y, cx - hh, hem_y - 6.0)} "
-        f"{quad(cx - hh, hem_y + 3.0, cx - hh + 8.0, hem_y + 4.0)} "
-        f"{line(cx - 5.0, hem_y + 4.0)} {quad(cx - 1.0, hem_y + 2.5, cx, hem_y - 4.5)} "
-        f"{quad(cx + 1.0, hem_y + 2.5, cx + 5.0, hem_y + 4.0)} "
-        f"{line(cx + hh - 8.0, hem_y + 4.0)} {quad(cx + hh, hem_y + 3.0, cx + hh, hem_y - 6.0)} "
-        f"{cubic(cx + wh + 2.0, s.waist_y, cx + sh + 2.5, s.shoulder_y - 1.5, cx + s.neck_hw + 4.0, ny - 0.5)} "
-        f"{quad(cx, ny + 8.5, cx - s.neck_hw - 4.0, ny - 0.5)} Z"
-    )
-    side_sh = (
-        f"{move(cx + hh * 0.44, s.shoulder_y + 14.0)} "
-        f"{cubic(cx + wh + 1.0, s.waist_y, cx + hh - 1.0, hem_y - 20.0, cx + hh - 1.0, hem_y - 5.0)} "
-        f"{quad(cx + hh - 3.0, hem_y + 3.0, cx + hh * 0.58, hem_y + 4.0)} "
-        f"{cubic(cx + hh * 0.62, hem_y - 22.0, cx + wh * 0.60, s.waist_y + 2.0, cx + hh * 0.44, s.shoulder_y + 14.0)} Z"
-    )
-    sh_hi = (
-        f"{move(cx - sh + 1.5, s.shoulder_y + 7.0)} "
-        f"{cubic(cx - sh + 0.5, s.shoulder_y - 1.5, cx - s.neck_hw - 6.0, ny + 0.5, cx - s.neck_hw - 3.0, ny + 2.0)} "
-        f"{quad(cx - sh * 0.48, s.shoulder_y + 6.5, cx - sh + 1.5, s.shoulder_y + 7.0)} Z"
-    )
-    tn_chest = f"{move(cx - 13.0, ny + 2.0)} {line(cx + 13.0, ny + 2.0)} {quad(cx + 7.5, v_bot_y - 14.0, cx, v_bot_y)} {quad(cx - 7.5, v_bot_y - 14.0, cx - 13.0, ny + 2.0)} Z"
-    tn_collar = f"{move(cx - 15.0, ny - 2.0)} {quad(cx, ny + 3.5, cx + 15.0, ny - 2.0)} {line(cx + 14.0, ny + 12.0)} {quad(cx, ny + 17.5, cx - 14.0, ny + 12.0)} Z"
-    tn_ribs = " ".join(rounded_rect_d(cx + ox - 0.9, ny + 3.2, 1.8, 9.6, 0.8) for ox in (-9.5, -5.0, 0.0, 5.0, 9.5))
-    tn_roll_sh = f"{move(cx - 14.0, ny + 12.0)} {quad(cx, ny + 18.2, cx + 14.0, ny + 12.0)} {line(cx + 12.8, ny + 15.6)} {quad(cx, ny + 21.0, cx - 12.8, ny + 15.6)} Z"
-    chin_sh = f"{move(cx - 14.5, ny - 1.8)} {quad(cx, ny + 7.5, cx + 14.5, ny - 1.8)} Z"
-    lap_l_sh = f"{move(cx - s.neck_hw - 4.0, ny + 2.0)} {line(cx - 22.5, ny + 26.0)} {line(cx - 14.0, ny + 30.0)} {line(cx - 2.0, v_bot_y + 6.0)} {line(cx - 1.0, v_bot_y)} {line(cx - 13.5, ny + 12.0)} Z"
-    lap_r_sh = f"{move(cx + s.neck_hw + 4.0, ny + 2.0)} {line(cx + 22.5, ny + 26.0)} {line(cx + 14.0, ny + 30.0)} {line(cx + 2.0, v_bot_y + 6.0)} {line(cx + 1.0, v_bot_y)} {line(cx + 13.5, ny + 12.0)} Z"
-    lap_l = f"{move(cx - s.neck_hw - 3.5, ny)} {line(cx - 22.0, ny + 19.0)} {line(cx - 15.5, ny + 21.5)} {line(cx - 20.5, ny + 26.5)} {line(cx - 1.5, v_bot_y + 1.5)} {line(cx - 12.5, ny + 2.5)} Z"
-    lap_r = f"{move(cx + s.neck_hw + 3.5, ny)} {line(cx + 22.0, ny + 19.0)} {line(cx + 15.5, ny + 21.5)} {line(cx + 20.5, ny + 26.5)} {line(cx + 1.5, v_bot_y + 1.5)} {line(cx + 12.5, ny + 2.5)} Z"
-    cw_x, cw_y = cx + max(14.5, hh * 0.40), ny + 37.5
-    psq_d = f"{move(cw_x + 1.8, cw_y + 1.0)} {line(cw_x + 4.4, cw_y - 5.2)} {line(cw_x + 8.0, cw_y - 1.8)} {line(cw_x + 10.2, cw_y - 4.8)} {line(cw_x + 12.4, cw_y + 1.0)} Z"
-    py = max(v_bot_y + 11.0, s.waist_y + 8.0)
-    pw = max(12.5, min(18.0, hh * 0.42))
-    pox = max(10.0, hh * 0.34)
-    btns_d = f"{ellipse_d(cx - 1.2, v_bot_y + 7.5, 2.9, 2.9)} {ellipse_d(cx - 1.2, v_bot_y + 21.5, 2.9, 2.9)}"
-    btn_hi = f"{ellipse_d(cx - 2.1, v_bot_y + 6.6, 1.0, 1.0)} {ellipse_d(cx - 2.1, v_bot_y + 20.6, 1.0, 1.0)}"
-
-    return SpeciesFit(paths=[
-        *sleeve_pair(s, plum_hi, plum_mid, plum_lo, plum_dk, extra_w=3.0, length_ratio=0.79, cuff_h=6.2, cover_bird=False),
-        Prim(d=body_d, grad=lin_grad(cx - hh, ny, cx + hh, hem_y, plum_hi, plum_mid, plum_lo), bone_id="torso"),
-        Prim(d=side_sh, fill=plum_dk, opacity=0.34, bone_id="torso"),
-        Prim(d=sh_hi, fill=CREAM_HI, opacity=0.14, bone_id="torso"),
-        Prim(d=tn_chest, grad=lin_grad(cx - 11, ny, cx + 11, v_bot_y, cream_hi, cream_mid, cream_lo), bone_id="torso"),
-        Prim(d=tn_roll_sh, fill=rib_sh, opacity=0.52, bone_id="torso"),
-        Prim(d=tn_collar, grad=lin_grad(cx - 14, ny, cx + 14, ny + 16, cream_hi, cream_lo), bone_id="torso"),
-        Prim(d=tn_ribs, fill=rib_sh, opacity=0.45, bone_id="torso"),
-        Prim(d=chin_sh, fill="#3E2735", opacity=0.16, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx - 1.0, v_bot_y, 2.0, hem_y - v_bot_y - 3.5, 1.0), fill=plum_dk, opacity=0.52, bone_id="torso"),
-        Prim(d=lap_l_sh, fill=plum_dk, opacity=0.38, bone_id="torso"),
-        Prim(d=lap_r_sh, fill=plum_dk, opacity=0.38, bone_id="torso"),
-        Prim(d=lap_l, grad=lin_grad(cx - 24, ny, cx - 2, v_bot_y, lapel_l, plum_mid), bone_id="torso"),
-        Prim(d=lap_r, grad=lin_grad(cx + 2, ny, cx + 24, v_bot_y, lapel_r, plum_lo), bone_id="torso"),
-        Prim(d=psq_d, grad=lin_grad(cw_x, cw_y - 6, cw_x + 13, cw_y + 1, "#E58B68", "#C45E44"), bone_id="torso"),
-        Prim(d=rounded_rect_d(cw_x, cw_y, 14.2, 3.6, 1.4), fill=plum_dk, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx - pox - pw, py + 3.5, pw, 4.8, 1.8), fill=plum_dk, opacity=0.65, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx - pox - pw, py, pw, 5.6, 2.0), fill=lapel_r, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx + pox, py + 3.5, pw, 4.8, 1.8), fill=plum_dk, opacity=0.65, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx + pox, py, pw, 5.6, 2.0), fill=plum_mid, bone_id="torso"),
-        Prim(d=btns_d, fill=brass_dk, bone_id="torso"),
-        Prim(d=btn_hi, fill=brass_hi, bone_id="torso"),
-    ])
+    """#03 Turtleneck & Blazer — gold-standard tailored plum blazer across all 36 species."""
+    return build_blazer_fit(s, "front")
 
 
 def fit_wide_trousers(s: SpeciesSpec) -> SpeciesFit:

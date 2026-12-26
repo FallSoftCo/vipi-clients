@@ -259,75 +259,113 @@ def _cateye_lens(ex: float, ey: float, rw: float, rh: float, wing: float, side: 
     return outer + " " + inner, inner, _glint_oval(ex, ey, ri_w, ri_h), (ex + side * (rw + wing * 0.25), ey - rh * 0.64)
 
 
+def _cateye_temple_bar(sid: str, attach_x: float, ey: float, head_rx: float) -> str:
+    """Sculpted tapered warm tortoiseshell gouache temple bar curving gently toward the ear tip."""
+    if sid == "tree_frog":
+        tx = attach_x - 3.2
+        return (
+            f"{move(attach_x + 0.8, ey - 1.6)} {quad(tx - 1.6, ey + 5.2, tx + 2.0, ey + 13.8)} "
+            f"{line(tx + 3.8, ey + 13.0)} {quad(tx + 0.5, ey + 5.4, attach_x + 0.8, ey + 0.8)} Z"
+        )
+    tx = max(92.0, attach_x - min(27.0, head_rx * 0.58))
+    return (
+        f"{move(attach_x + 1.2, ey - 3.0)} "
+        f"{cubic((attach_x + tx) * 0.52, ey - 4.0, tx + 4.0, ey - 4.4, tx - 1.2, ey - 1.8)} "
+        f"{quad(tx - 2.0, ey - 0.5, tx - 0.4, ey - 0.2)} "
+        f"{cubic(tx + 4.2, ey - 2.0, (attach_x + tx) * 0.52, ey - 1.2, attach_x + 1.2, ey + 0.2)} Z"
+    )
+
+
+def _cateye_flecks(ex: float, ey: float, rw: float, rh: float, wing: float, side: int) -> str:
+    """Subtle warm amber tortoiseshell acetate flecks tucked along the upper upswept brow horn."""
+    return (
+        f"{ellipse_d(ex + side * (rw * 0.62 + wing * 0.28), ey - rh * 0.86, 1.9, 1.15)} "
+        f"{ellipse_d(ex + side * (rw * 0.22), ey - rh * 0.98, 1.4, 0.95)}"
+    )
+
+
 def build_cateye_front_prims(s: SpeciesSpec) -> list[Prim]:
-    """Chic burgundy acetate cat-eye frames dead-center on exact rendered FRONT eyes."""
+    """Chic crimson-tortoiseshell acetate cat-eye frames dead-center on exact rendered FRONT eyes."""
     sid = s.species_id
     edx, ey, er = FRONT_EYES[sid]
     cx = 128.0
-    hi, mid, lo, gold = "#A64A64", "#742942", "#4B172B", "#F2CA74"
+    is_frog = sid == "tree_frog"
+    hi, mid, lo, gold, amber = "#C25A6D", "#82263C", "#4A1424", "#F5D27E", "#D98A4A"
     rw = max(10.0, min(12.2, er * 1.46))
     rh = max(8.2, min(10.2, er * 1.24))
-    fl, il, gl, rl = _cateye_lens(cx - edx, ey, rw, rh, 4.4, -1)
-    fr, ir, gr, rr = _cateye_lens(cx + edx, ey, rw, rh, 4.4, 1)
+    fl, il, gl, rl = _cateye_lens(cx - edx, ey, rw, rh, 4.6, -1)
+    fr, ir, gr, rr = _cateye_lens(cx + edx, ey, rw, rh, 4.6, 1)
     bx0, bx1 = cx - edx + rw - 1.0, cx + edx - rw + 1.0
-    b_top = ey - (3.0 if sid == "tree_frog" else 4.6)
-    bridge_d = f"{move(bx0, ey - 1.3)} {quad(cx, b_top, bx1, ey - 1.3)} {line(bx1, ey + 0.8)} {quad(cx, b_top + 2.3, bx0, ey + 0.8)} Z"
-    return [
+    b_top = ey - (3.0 if is_frog else 4.8)
+    bridge_d = f"{move(bx0, ey - 1.4)} {quad(cx, b_top, bx1, ey - 1.4)} {line(bx1, ey + 0.9)} {quad(cx, b_top + 2.4, bx0, ey + 0.9)} Z"
+    prims = [
         Prim(d=il, fill="#EAF2F8", opacity=0.20),
         Prim(d=ir, fill="#EAF2F8", opacity=0.20),
-        Prim(d=gl, fill="#FFFFFF", opacity=0.42),
-        Prim(d=gr, fill="#FFFFFF", opacity=0.42),
+        Prim(d=gl, fill="#FFFFFF", opacity=0.44),
+        Prim(d=gr, fill="#FFFFFF", opacity=0.44),
+    ]
+    if not is_frog:
+        lx, rx = cx - edx, cx + edx
+        tx_off = max(rw + 5.2, s.head_rx_cheek - edx - 1.2)
+        if tx_off > rw + 4.4:
+            tl = f"{move(lx - rw - 2.6, ey - rh * 0.72)} {quad(lx - tx_off, ey - rh * 0.84, lx - tx_off, ey - rh * 0.62)} {line(lx - rw - 2.4, ey - rh * 0.42)} Z"
+            tr = f"{move(rx + rw + 2.6, ey - rh * 0.72)} {quad(rx + tx_off, ey - rh * 0.84, rx + tx_off, ey - rh * 0.62)} {line(rx + rw + 2.4, ey - rh * 0.42)} Z"
+            prims.append(Prim(d=f"{tl} {tr}", fill="#6B2135"))
+    prims.extend([
         Prim(d=bridge_d, grad=lin_grad(bx0, b_top, bx1, ey + 2, hi, lo)),
         Prim(d=fl, fill_rule="evenodd", grad=lin_grad(cx - edx - rw, ey - rh, cx - edx + rw, ey + rh, hi, mid, lo)),
         Prim(d=fr, fill_rule="evenodd", grad=lin_grad(cx + edx - rw, ey - rh, cx + edx + rw, ey + rh, hi, mid, lo)),
-        Prim(d=f"{ellipse_d(rl[0], rl[1], 1.3, 1.3)} {ellipse_d(rr[0], rr[1], 1.3, 1.3)}", fill=gold),
-    ]
+        Prim(d=_cateye_flecks(cx - edx, ey, rw, rh, 4.6, -1) + " " + _cateye_flecks(cx + edx, ey, rw, rh, 4.6, 1), fill=amber, opacity=0.58),
+        Prim(d=f"{ellipse_d(rl[0], rl[1], 1.35, 1.35)} {ellipse_d(rr[0], rr[1], 1.35, 1.35)}", fill=gold),
+    ])
+    return prims
 
 
 def build_cateye_3q_prims(s: SpeciesSpec, near_ex: float, far_ex: float, ey: float) -> list[Prim]:
-    """Burgundy cat-eye 3/4 R frames with strongly foreshortened far wing (1.4px — hugs skull!)."""
+    """Crimson-tortoiseshell cat-eye 3/4 R frames with tapered temple bar & foreshortened far wing."""
     sid = s.species_id
     _, _, er = FRONT_EYES[sid]
-    hi, mid, lo, gold = "#A64A64", "#742942", "#4B172B", "#F2CA74"
+    hi, mid, lo, gold, amber = "#C25A6D", "#82263C", "#4A1424", "#F5D27E", "#D98A4A"
     sep = far_ex - near_ex
     rw_n = min(max(9.4, min(11.4, er * 1.40)), sep * 0.41)
     rw_f = rw_n * 0.68
     rh = max(8.2, min(10.0, er * 1.24))
-    fl, il, gl, rl = _cateye_lens(near_ex, ey, rw_n, rh, 3.8, -1)
-    # Strongly foreshortened far wing (0.37x) so it never juts past far cheek contour!
+    fl, il, gl, rl = _cateye_lens(near_ex, ey, rw_n, rh, 4.0, -1)
     fr, ir, gr, rr = _cateye_lens(far_ex, ey, rw_f, rh * 0.94, 1.4, 1)
     bx0, bx1 = near_ex + rw_n - 0.9, far_ex - rw_f + 0.9
     b_mid_x = (bx0 + bx1) * 0.5
-    b_top = ey - (3.0 if sid == "tree_frog" else 4.6)
-    bridge_d = f"{move(bx0, ey - 1.2)} {quad(b_mid_x, b_top, bx1, ey - 1.2)} {line(bx1, ey + 0.7)} {quad(b_mid_x, b_top + 2.2, bx0, ey + 0.7)} Z"
+    b_top = ey - (3.0 if sid == "tree_frog" else 4.8)
+    bridge_d = f"{move(bx0, ey - 1.3)} {quad(b_mid_x, b_top, bx1, ey - 1.3)} {line(bx1, ey + 0.8)} {quad(b_mid_x, b_top + 2.3, bx0, ey + 0.8)} Z"
     return [
         Prim(d=il, fill="#EAF2F8", opacity=0.20),
         Prim(d=ir, fill="#EAF2F8", opacity=0.20),
-        Prim(d=gl, fill="#FFFFFF", opacity=0.42),
-        Prim(d=gr, fill="#FFFFFF", opacity=0.36),
-        Prim(d=_temple_arm(sid, near_ex - rw_n - 1.2, ey, s.head_rx_cheek, is_cat=True), fill=lo),
+        Prim(d=gl, fill="#FFFFFF", opacity=0.44),
+        Prim(d=gr, fill="#FFFFFF", opacity=0.38),
+        Prim(d=_cateye_temple_bar(sid, near_ex - rw_n - 1.8, ey - 0.8, s.head_rx_cheek), grad=lin_grad(near_ex - 30, ey - 4, near_ex - rw_n, ey + 1, mid, lo)),
         Prim(d=bridge_d, grad=lin_grad(bx0, b_top, bx1, ey + 2, hi, lo)),
         Prim(d=fl, fill_rule="evenodd", grad=lin_grad(near_ex - rw_n, ey - rh, near_ex + rw_n, ey + rh, hi, mid, lo)),
         Prim(d=fr, fill_rule="evenodd", grad=lin_grad(far_ex - rw_f, ey - rh, far_ex + rw_f, ey + rh, hi, mid, lo)),
-        Prim(d=f"{ellipse_d(rl[0], rl[1], 1.25, 1.25)} {ellipse_d(rr[0], rr[1], 1.0, 1.0)}", fill=gold),
+        Prim(d=_cateye_flecks(near_ex, ey, rw_n, rh, 4.0, -1), fill=amber, opacity=0.58),
+        Prim(d=f"{ellipse_d(rl[0], rl[1], 1.3, 1.3)} {ellipse_d(rr[0], rr[1], 1.0, 1.0)}", fill=gold),
     ]
 
 
 def build_cateye_profile_prims(s: SpeciesSpec, px: float, py: float) -> list[Prim]:
-    """Sleek vertical side-profile burgundy cat-eye lens framing the profile pupil with nose-pad hook."""
+    """Sleek vertical side-profile crimson-tortoiseshell cat-eye lens with curved temple bar & nose hook."""
     sid = s.species_id
     _, _, er = FRONT_EYES[sid]
-    hi, mid, lo, gold = "#A64A64", "#742942", "#4B172B", "#F2CA74"
+    hi, mid, lo, gold, amber = "#C25A6D", "#82263C", "#4A1424", "#F5D27E", "#D98A4A"
     rh = max(9.2, min(11.2, er * 1.36))
     rw = max(5.0, min(6.4, er * 0.80))
-    fl, il, gl, rl = _cateye_lens(px, py, rw, rh, 2.2, -1)
+    fl, il, gl, rl = _cateye_lens(px, py, rw, rh, 2.4, -1)
     return [
         Prim(d=il, fill="#EAF2F8", opacity=0.20),
-        Prim(d=gl, fill="#FFFFFF", opacity=0.40),
-        Prim(d=_temple_arm(sid, px - rw - 0.6, py, s.head_rx_cheek, is_cat=True), fill=lo),
+        Prim(d=gl, fill="#FFFFFF", opacity=0.42),
+        Prim(d=_cateye_temple_bar(sid, px - rw - 0.8, py - 0.8, s.head_rx_cheek), grad=lin_grad(px - 30, py - 4, px - rw, py + 1, mid, lo)),
         Prim(d=_profile_nose_hook(px, py, rw), fill=hi),
         Prim(d=fl, fill_rule="evenodd", grad=lin_grad(px - rw, py - rh, px + rw, py + rh, hi, mid, lo)),
-        Prim(d=ellipse_d(rl[0], rl[1], 1.15, 1.15), fill=gold),
+        Prim(d=ellipse_d(px - rw * 0.55, py - rh * 0.82, 1.4, 0.95), fill=amber, opacity=0.56),
+        Prim(d=ellipse_d(rl[0], rl[1], 1.2, 1.2), fill=gold),
     ]
 
 

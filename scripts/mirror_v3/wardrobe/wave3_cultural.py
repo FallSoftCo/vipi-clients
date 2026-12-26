@@ -6,6 +6,7 @@ from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, shift_hex
 from ..species_registry import SpeciesSpec
 from .helpers import ALL_SPECIES, V4_IDS, sleeve_pair, torso_body_d
+from .angles.kimono_haori import build_kimono_fit
 
 
 def wrist_paws(s: SpeciesSpec) -> list[Prim]:
@@ -263,85 +264,8 @@ def fit_breton_tee(s: SpeciesSpec) -> SpeciesFit:
 
 
 def fit_kimono_haori(s: SpeciesSpec) -> SpeciesFit:
-    """#19 Kimono Haori — aizome indigo silk-cotton haori with draped sode sleeves, eri edge & haori-himo."""
-    cx, ny = 128.0, s.neck_y
-    sh = s.shoulder_hw + 5.0
-    hh = s.hip_hw + (7.8 if s.species_id in V4_IDS else 6.6)
-    hem_y = max(s.crotch_y + 22.0, 270.0)
-    if s.species_id == "octopus":
-        hem_y = 260.0
-    elif s.species_id == "atlantic_puffin":
-        hem_y = 276.0
-
-    hi, mid, lo, dk = "#52638A", "#374464", "#242D45", "#171E30"
-    eri_hi, eri_lo = "#FBF5EA", "#E0D2BC"
-    gold = "#E3B868"
-    ver_hi, ver_lo = "#E06D52", "#AE442F"
-
-    # Wide draped square Japanese sode kimono sleeves (covering v3 & v4 arms cleanly!)
-    sode_prims: list[Prim] = []
-    for side, bid in ((-1, "arm_l"), (1, "arm_r")):
-        sx = cx + side * (sh - 5.5)
-        sy0 = s.shoulder_y + 1.0
-        ox = sx + side * (22.0 if s.species_id in V4_IDS else min(24.0, s.arm_dx_end + 8.0))
-        bot_y = sy0 + 54.0
-        sode_d = (
-            f"{move(sx, sy0)} {quad(ox - side * 2.0, sy0 + 2.0, ox, sy0 + 12.0)} "
-            f"{line(ox - side * 1.5, bot_y - 6.0)} {quad(ox - side * 4.5, bot_y + 2.0, ox - side * 10.0, bot_y + 2.0)} "
-            f"{line(sx - side * 2.0, bot_y - 4.0)} Z"
-        )
-        sode_prims.append(Prim(d=sode_d, grad=lin_grad(sx, sy0, ox, bot_y, shift_hex(hi, -0.05) if side < 0 else hi, mid, lo), bone_id=bid))
-        sode_prims.append(Prim(d=rounded_rect_d(ox - side * 5.0 - 2.0, sy0 + 12.0, 4.0, bot_y - sy0 - 18.0, 1.5), fill=dk, opacity=0.45, bone_id=bid))
-
-    # Straight boxy traditional haori body hanging cleanly past hips
-    body_d = (
-        f"{move(cx - s.neck_hw - 3.5, ny - 0.5)} {line(cx - sh, s.shoulder_y + 2.0)} "
-        f"{line(cx - hh, hem_y - 2.0)} {quad(cx, hem_y + 4.0, cx + hh, hem_y - 2.0)} "
-        f"{line(cx + sh, s.shoulder_y + 2.0)} {line(cx + s.neck_hw + 3.5, ny - 0.5)} Z"
-    )
-    # Authentic living left-over-right folded ivory collar (forms a `y`: wearer's LEFT = viewer's RIGHT on top!)
-    inner_d = f"{move(cx - 12.0, ny - 0.5)} {line(cx + 12.0, ny - 0.5)} {line(cx + 11.5, hem_y + 1.0)} {line(cx - 11.5, hem_y + 1.0)} Z"
-    eri_under = f"{move(cx - 13.0, ny - 0.5)} {line(cx - 7.5, ny - 0.5)} {line(cx + 1.5, ny + 22.0)} {line(cx - 2.5, ny + 25.0)} Z"
-    eri_over = f"{move(cx + 13.0, ny - 0.5)} {line(cx + 7.5, ny - 0.5)} {line(cx - 5.5, ny + 34.0)} {line(cx - 0.5, ny + 36.0)} Z"
-    ok_l = f"{move(cx - s.neck_hw - 3.0, ny - 0.5)} {line(cx - 11.5, ny - 0.5)} {line(cx - 10.0, hem_y + 2.5)} {line(cx - 18.5, hem_y + 2.0)} Z"
-    ok_r = f"{move(cx + s.neck_hw + 3.0, ny - 0.5)} {line(cx + 11.5, ny - 0.5)} {line(cx + 10.0, hem_y + 2.5)} {line(cx + 18.5, hem_y + 2.0)} Z"
-    # Golden-ochre scalloped seigaiha wave crest border along bottom hem (0 strokes!)
-    n_w = 5
-    ww = (hh * 2 - 8.0) / n_w
-    waves = " ".join(
-        f"{move(cx - hh + 4.0 + i * ww, hem_y - 1.0)} {quad(cx - hh + 4.0 + (i + 0.5) * ww, hem_y - 13.5, cx - hh + 4.0 + (i + 1.0) * ww, hem_y - 1.0)} Z"
-        for i in range(n_w)
-    )
-    waves_in = " ".join(
-        f"{move(cx - hh + 6.8 + i * ww, hem_y - 1.0)} {quad(cx - hh + 4.0 + (i + 0.5) * ww, hem_y - 8.6, cx - hh + 1.2 + (i + 1.0) * ww, hem_y - 1.0)} Z"
-        for i in range(n_w)
-    )
-    hy = ny + 44.0
-    cord_d = f"{move(cx - 11.0, hy - 1.8)} {quad(cx, hy + 2.0, cx + 11.0, hy - 1.8)} {line(cx + 11.0, hy + 1.6)} {quad(cx, hy + 5.2, cx - 11.0, hy + 1.6)} Z"
-    kamon_d = (
-        f"{move(cx - 22.0, ny + 25.0)} {line(cx - 18.5, ny + 28.5)} {line(cx - 22.0, ny + 32.0)} {line(cx - 25.5, ny + 28.5)} Z "
-        f"{move(cx + 22.0, ny + 25.0)} {line(cx + 25.5, ny + 28.5)} {line(cx + 22.0, ny + 32.0)} {line(cx + 18.5, ny + 28.5)} Z"
-    )
-    return SpeciesFit(paths=[
-        *sode_prims,
-        Prim(d=body_d, grad=lin_grad(cx - hh, ny, cx + hh, hem_y, hi, mid, lo), bone_id="torso"),
-        Prim(d=f"{move(cx + hh * 0.44, s.shoulder_y + 16)} {line(cx + hh - 1, hem_y - 2)} {line(cx + hh * 0.58, hem_y + 2)} {line(cx + hh * 0.44, s.shoulder_y + 16)} Z", fill=dk, opacity=0.34, bone_id="torso"),
-        Prim(d=waves, fill=gold, opacity=0.62, bone_id="torso"),
-        Prim(d=waves_in, fill=lo, opacity=0.88, bone_id="torso"),
-        Prim(d=inner_d, grad=lin_grad(cx - 12, ny, cx + 12, hem_y, eri_hi, eri_lo), bone_id="torso"),
-        Prim(d=f"{move(cx - 12.0, ny - 0.5)} {quad(cx, ny + 12.0, cx + 12.0, ny - 0.5)} Z", fill="#3E2735", opacity=0.16, bone_id="torso"),
-        Prim(d=eri_under, fill=eri_lo, bone_id="torso"),
-        Prim(d=eri_over, fill=eri_hi, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx - 11.0, ny + 14.0, 2.2, hem_y - ny - 14.0, 1.0), fill=dk, opacity=0.35, bone_id="torso"),
-        Prim(d=rounded_rect_d(cx + 8.8, ny + 14.0, 2.2, hem_y - ny - 14.0, 1.0), fill=dk, opacity=0.35, bone_id="torso"),
-        Prim(d=ok_l, grad=lin_grad(cx - 20, ny, cx - 10, hem_y, hi, mid), bone_id="torso"),
-        Prim(d=ok_r, grad=lin_grad(cx + 10, ny, cx + 20, hem_y, mid, lo), bone_id="torso"),
-        Prim(d=kamon_d, fill=gold, opacity=0.82, bone_id="torso"),
-        Prim(d=cord_d, fill=ver_hi, bone_id="torso"),
-        Prim(d=f"{ellipse_d(cx - 11.5, hy, 2.6, 2.6)} {ellipse_d(cx + 11.5, hy, 2.6, 2.6)}", fill=ver_lo, bone_id="torso"),
-        Prim(d=f"{move(cx - 1.5, hy + 2.5)} {line(cx - 4.0, hy + 11.5)} {line(cx - 0.8, hy + 11.5)} {line(cx, hy + 3.5)} {line(cx + 0.8, hy + 11.5)} {line(cx + 4.0, hy + 11.5)} {line(cx + 1.5, hy + 2.5)} Z", fill=ver_lo, bone_id="torso"),
-        Prim(d=ellipse_d(cx, hy + 2.4, 3.6, 2.8), fill=ver_hi, bone_id="torso"),
-    ])
+    """#19 Kimono Haori — gold-standard aizome indigo silk-cotton haori across all 36 species."""
+    return build_kimono_fit(s, "front")
 
 
 def fit_serape_poncho(s: SpeciesSpec) -> SpeciesFit:

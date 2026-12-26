@@ -9,6 +9,7 @@ from ..helpers import V4_IDS
 from .common import head_frame, leg_pair_xs, make_angle_parts, shift_paint
 from .alpaca_master import alpaca_beret_fit
 from .barn_owl_master import barn_owl_beret_fit
+from .beanie_knit import build_beanie_from_beret
 from .capybara_master import capybara_beret_fit
 from .cottontail_rabbit_master import rabbit_beret_fit
 from .corgi_master import corgi_beret_fit
@@ -279,22 +280,7 @@ def _fit_bucket_hat(s: SpeciesSpec, ang: str) -> SpeciesFit:
 
 
 def _fit_beanie(s: SpeciesSpec, ang: str) -> SpeciesFit:
-    hx, by, hw = head_frame(s, ang)
-    crown_y = by - 41.0 if s.species_id != "tree_frog" else by - 24.0
-    if ang == "back":
-        return SpeciesFit(z_offset=4, paths=[
-            Prim(d=f"{move(hx - hw, by - 2)} {cubic(hx - hw + 2, crown_y + 2, hx - hw * 0.45, crown_y - 2, hx, crown_y - 2)} {cubic(hx + hw * 0.45, crown_y - 2, hx + hw - 2, crown_y + 2, hx + hw, by - 2)} Z", grad=lin_grad(hx - hw, crown_y, hx + hw, by, "accent_primary:+0.18", "accent_primary", "accent_primary:-0.26")),
-            Prim(d=rounded_rect_d(hx - hw - 3.0, by - 10.5, (hw + 3.0) * 2.0, 14.0, 5.5), grad=lin_grad(hx - hw, by - 10, hx + hw, by + 3, "accent_primary:+0.14", "accent_primary:-0.22")),
-            Prim(d=ellipse_d(hx, crown_y - 2.8, 8.6, 8.0), grad=rad_grad(hx - 2, crown_y - 5, 10.0, (0.0, "accent_secondary:+0.20", 1.0), (1.0, "accent_secondary:-0.20", 1.0))),
-        ])
-    pom_x = hx - 8.0 if ang == "prof" else hx - 4.5
-    return SpeciesFit(z_offset=4, paths=[
-        Prim(d=f"{move(hx - hw - 1, by + 4)} {quad(hx + 2, by - 3, hx + hw + 1, by + 4)} {quad(hx + 2, by + 1, hx - hw - 1, by + 4)} Z", fill="#2E1C28", opacity=0.18),
-        Prim(d=f"{move(hx - hw - 1, by - 2)} {cubic(hx - hw - 3, crown_y + 4, hx - hw * 0.4, crown_y - 2, pom_x + 4, crown_y - 1)} {cubic(hx + hw * 0.55, crown_y, hx + hw + 1, crown_y + 6, hx + hw, by - 2)} Z", grad=lin_grad(hx - hw, crown_y, hx + hw, by, "accent_primary:+0.28", "accent_primary", "accent_primary:-0.24")),
-        Prim(d=f"{move(hx - hw - 3, by - 10)} {quad(hx + 2, by - 15, hx + hw + 3, by - 9)} {line(hx + hw + 2, by + 4)} {quad(hx + 2, by - 2, hx - hw - 2, by + 4)} Z", grad=lin_grad(hx - hw, by - 12, hx + hw, by + 4, "accent_primary:+0.24", "accent_primary:-0.18")),
-        Prim(d=" ".join(rounded_rect_d(hx + hw * fr - 1.0, by - 10.0, 2.0, 11.2, 0.8) for fr in (-0.65, -0.32, 0.02, 0.36, 0.68)), fill="accent_primary:-0.32", opacity=0.45),
-        Prim(d=ellipse_d(pom_x, crown_y - 2.8, 8.6, 8.0), grad=rad_grad(pom_x - 2, crown_y - 5, 10.0, (0.0, "accent_secondary:+0.24", 1.0), (1.0, "accent_secondary:-0.18", 1.0))),
-    ])
+    return build_beanie_from_beret(s, ang, _fit_beret(s, ang))
 
 
 def _fit_dastar(s: SpeciesSpec, ang: str) -> SpeciesFit:
