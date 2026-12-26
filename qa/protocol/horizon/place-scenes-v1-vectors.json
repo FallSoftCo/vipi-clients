@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10325.1,
-    "canonical_json_sha256": "3de7c3a7f2783a847c9467a7bf6e0c712ef6d54a33fa527c38f3b781004cb08f",
-    "gzip_bytes": 361377,
+    "avg_bytes_per_scene_gz": 10492.6,
+    "canonical_json_sha256": "76ca87a4f98a7dab480b91a6f8d39dad1143ea73de47168120ea90e81d7e97cb",
+    "gzip_bytes": 367241,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2247454,
+    "raw_json_bytes": 2290958,
     "scene_count": 35
   },
   "scenes": [
@@ -37,17 +37,17 @@
     {
       "id": "us/nyc/manhattan/midtown",
       "layer_counts": {
-        "far_horizon": 238,
-        "ground_surface": 208,
-        "lit_night": 387,
-        "mid_architecture": 332,
-        "mid_landmark": 63,
+        "far_horizon": 316,
+        "ground_surface": 258,
+        "lit_night": 705,
+        "mid_architecture": 458,
+        "mid_landmark": 81,
         "mid_water": 6,
-        "near_street": 61,
-        "sky_haze": 25
+        "near_street": 71,
+        "sky_haze": 28
       },
       "name": "Midtown",
-      "total_primitives": 1320
+      "total_primitives": 1923
     },
     {
       "id": "us/nyc/brooklyn/park_slope",
