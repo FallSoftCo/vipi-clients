@@ -102,6 +102,7 @@
     "jp/tokyo/shibuya/harajuku": "shard-05",
     "jp/tokyo/shinjuku": "shard-05",
     "jp/tokyo/taito": "shard-05",
+    "jp/tokyo/taito/asakusa": "shard-05",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
@@ -226,11 +227,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 101867,
+      "gzipBytes": 117361,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 7,
-      "sha256": "ab37ca81f50ec25dbd678bc4ead40adc452aa75bc9d41b50925d25b12ebbc6a7"
+      "sceneCount": 8,
+      "sha256": "8f72089972063446708ba47b933e122364d0d3a66f7be1df85eca3910719eb14"
     }
   },
   "version": 1

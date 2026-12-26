@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render194Asakusa() =
+        renderNamed(
+            "jp/tokyo/taito/asakusa",
+            "biome_194_asakusa_v62_master_proof.png",
+            "194 · Japan · Tokyo · Asakusa (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Nakamise Stall & Fans,twi:780:20:840:580:Crop B · Kaminarimon Giant Lantern,gh:480:0:460:520:Crop C · Five-Story Sensō-ji Pagoda,twi:1760:40:640:560:Crop D · East Stall & Skytree Vista",
+        )
+
+    @Test
     fun render193Taito() =
         renderNamed(
             "jp/tokyo/taito",
