@@ -180,7 +180,9 @@ private fun AloneTimeTopBar(
             color = colors.surface.copy(alpha = 0.72f),
             shape = RoundedCornerShape(999.dp),
             shadowElevation = 2.dp,
-            modifier = Modifier.defaultMinSize(minHeight = 42.dp).clickable(onClick = onBackToMe),
+            modifier =
+                Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                    .clickable(onClick = onBackToMe),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -403,8 +405,10 @@ private fun AloneTimeIdlePresetControls(
         for (preset in AloneTimeDurationPreset.entries) {
             val selected = store.selectedPreset == preset
             Box(
+                contentAlignment = Alignment.Center,
                 modifier =
-                    Modifier.clip(RoundedCornerShape(999.dp))
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .background(
                             if (selected) colors.actionFill else colors.surface.copy(alpha = 0.72f)
                         )
@@ -412,7 +416,7 @@ private fun AloneTimeIdlePresetControls(
                             VipiHaptics.selectionTick(view)
                             store.selectPreset(preset)
                         }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
             ) {
                 Text(
                     text = stringResource(preset.labelRes),
@@ -589,8 +593,10 @@ private fun AloneTimeVipBreakthroughSection(
                 for (contact in trustedContacts.filter { it.trusted }) {
                     val selected = contact.id in store.vipPeerIds
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier =
-                            Modifier.clip(RoundedCornerShape(999.dp))
+                            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(RoundedCornerShape(999.dp))
                                 .background(
                                     if (selected) colors.actionFill
                                     else colors.surface.copy(alpha = 0.76f)
@@ -612,7 +618,7 @@ private fun AloneTimeVipBreakthroughSection(
                                         VipiHaptics.selectionTick(view)
                                     }
                                 }
-                                .padding(horizontal = 15.dp, vertical = 10.dp)
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
                     ) {
                         Text(
                             text = contact.displayName,

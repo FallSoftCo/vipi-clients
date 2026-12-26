@@ -332,4 +332,73 @@ final class HorizonPlus05HardwareTests: XCTestCase {
         let b = argb & 0xFF
         return max(r, g, b) - min(r, g, b)
     }
+
+    func testLiveV62PlaceScenes54StudioBuildingsAndPromenadeEnsembles() {
+        let defaultState = LivingHorizonUiState()
+        XCTAssertEqual(defaultState.placeId, "us/ny/nyc/brooklyn/williamsburg")
+        XCTAssertEqual(
+            HorizonFlattenedWorldPainter.normalizePlaceId(defaultState.placeId),
+            "us/nyc/brooklyn/williamsburg"
+        )
+
+        XCTAssertEqual(HorizonPlaceScenePackCodec.placeScenesV1.scenes.count, 35)
+        XCTAssertEqual(HorizonBuildingPackCodec.buildingsPackV1.buildings.count, 54)
+        XCTAssertEqual(HorizonGeoBiomeAtlas.worldAtlasV1.nodes.count, 221)
+
+        for placeId in [
+            "us/ny/nyc/brooklyn/williamsburg",
+            "us/nyc/manhattan/midtown",
+            "us/nyc/brooklyn/park_slope",
+            "ch/bernese_oberland/lauterbrunnen",
+            "ma/marrakech/medina/jemaa"
+        ] {
+            let scene = HorizonFlattenedWorldPainter.resolvePlaceScene(placeId)
+            XCTAssertNotNil(scene, "Expected live studio place scene for \(placeId)")
+            XCTAssertGreaterThan(scene?.totalPrimitives() ?? 0, 100)
+        }
+
+        XCTAssertNil(HorizonFlattenedWorldPainter.resolvePlaceScene("au/sydney"))
+        let sydney = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("au/sydney")
+        XCTAssertNotNil(sydney)
+        XCTAssertTrue(sydney?.signatureBuildings.contains("sydney_sail_opera") == true)
+
+        let collapsed = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+            canvasWidthPt: 390,
+            canvasHeightPt: 116,
+            expandFraction: 0
+        )
+        let expanded = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+            canvasWidthPt: 390,
+            canvasHeightPt: 540,
+            expandFraction: 1
+        )
+        XCTAssertTrue((0.78...0.88).contains(collapsed.promenadeFootFraction))
+        XCTAssertTrue((0.78...0.88).contains(expanded.promenadeFootFraction))
+        XCTAssertGreaterThan(
+            HorizonFlattenedWorldPainter.layerVerticalParallaxUnits(layerName: "far_horizon", expandFraction: 0),
+            8
+        )
+        XCTAssertEqual(
+            HorizonFlattenedWorldPainter.layerVerticalParallaxUnits(layerName: "far_horizon", expandFraction: 1),
+            0,
+            accuracy: 0.001
+        )
+
+        XCTAssertEqual(
+            HorizonFlattenedWorldPainter.computeSolarNightGlow(localMinuteOfDay: 12 * 60), 0, accuracy: 0.001)
+        XCTAssertGreaterThan(HorizonFlattenedWorldPainter.computeSolarNightGlow(localMinuteOfDay: 19 * 60 + 30), 0.6)
+        XCTAssertEqual(
+            HorizonFlattenedWorldPainter.computeSolarNightGlow(localMinuteOfDay: 22 * 60), 1, accuracy: 0.001)
+
+        for slot in 0..<12 {
+            let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: slot)
+            let compiled = MirrorLayerGraph.compileScene(
+                identity: MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts),
+                catalog: MirrorV3CatalogCodec.corePackV3,
+                framing: .fullBody,
+                viewAngle: .threeQuarterRight
+            )
+            XCTAssertTrue(compiled.valid, "Promenade ensemble \(slot) (\(ensemble.speciesId)) must compile cleanly")
+        }
+    }
 }

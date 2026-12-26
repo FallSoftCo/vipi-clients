@@ -55,9 +55,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Axis-aligned & radial bounds for a transformed [MirrorPathCommand] sequence in `256×256` space.
- */
+/** Axis-aligned & radial bounds for a transformed [MirrorPathCommand] sequence (`256×256`). */
 data class MirrorPathBounds(
     val empty: Boolean,
     val minX: Double,
@@ -73,10 +71,7 @@ data class MirrorPathBounds(
         get() = if (empty) 0.0 else maxY - minY
 }
 
-/**
- * Pure geometry, color, gradient, shadow, and `3×3` affine matrix bridge between `:core`
- * [MirrorCompiledScene] and Android Jetpack Compose [Canvas].
- */
+/** Pure geometry, color, gradient, shadow, and `3×3` matrix bridge for Compose [Canvas]. */
 object MirrorVectorGraphics {
     val DEFAULT_IDLE_CLIPS: List<MirrorActiveClipInstance> =
         listOf(MirrorActiveClipInstance(clipId = "idle_alive"))
@@ -149,10 +144,7 @@ object MirrorVectorGraphics {
         return matrix
     }
 
-    /**
-     * Converts [MirrorTransform2D] into a `3×3` row-major float array `[a, c, tx, b, d, ty, 0f, 0f,
-     * 1f]` matching `android.graphics.Matrix.setValues`.
-     */
+    /** Converts [MirrorTransform2D] into a `3×3` row-major float array for `Matrix.setValues`. */
     fun toRowMajor3x3(transform: MirrorTransform2D): FloatArray =
         floatArrayOf(
             transform.a.toFloat(),
@@ -278,9 +270,7 @@ object MirrorVectorGraphics {
     }
 }
 
-/**
- * Deterministic motion policy for `MirrorAvatarCanvas` including `ANIMATOR_DURATION_SCALE == 0f`.
- */
+/** Deterministic motion policy for `MirrorAvatarCanvas` (`ANIMATOR_DURATION_SCALE == 0f`). */
 object MirrorMotionPolicy {
     fun shouldReduceMotion(
         explicitReduceMotion: Boolean,
@@ -345,10 +335,7 @@ object MirrorMotionPolicy {
         }
 }
 
-/**
- * Optional presentation transforms for `MirrorAvatarCanvas` (e.g., borderless `facingLeft`
- * promenading on the `+0.5` Living Horizon street).
- */
+/** Optional presentation transforms for `MirrorAvatarCanvas` (`full_body`, `viewAngle`, walk). */
 data class MirrorAvatarStageOptions(
     val facingLeft: Boolean = false,
     val borderless: Boolean = false,
@@ -365,7 +352,7 @@ data class MirrorAvatarStageOptions(
 fun MirrorAvatarCanvas(
     identity: MirrorIdentityDescriptor?,
     modifier: Modifier = Modifier,
-    catalog: MirrorCatalog = MirrorStarterAnimalPack.CATALOG,
+    catalog: MirrorCatalog = MirrorV3CatalogCodec.CORE_PACK_V3,
     surface: MirrorRenderSurface = MirrorRenderSurface.CHAT_LIST,
     activeClips: List<MirrorActiveClipInstance> = MirrorVectorGraphics.DEFAULT_IDLE_CLIPS,
     reduceMotion: Boolean = false,
@@ -399,22 +386,26 @@ fun MirrorAvatarCanvas(
             hasProfilePhoto = profilePhoto != null,
         )
 
-    var elapsedMs by remember(activeClips, effectiveReduceMotion) { mutableLongStateOf(0L) }
-    LaunchedEffect(activeClips, effectiveReduceMotion, presentation) {
+    val resolvedClips =
+        remember(activeClips, catalog) {
+            MirrorV3CatalogCodec.upgradeLegacyClips(activeClips, catalog)
+        }
+    var elapsedMs by remember(resolvedClips, effectiveReduceMotion) { mutableLongStateOf(0L) }
+    LaunchedEffect(resolvedClips, effectiveReduceMotion, presentation) {
         if (
             presentation != MirrorSurfacePresentation.VECTOR_AVATAR &&
                 !(showHybridCornerBadge && identity?.mode == MirrorIdentityMode.HYBRID)
         ) {
             return@LaunchedEffect
         }
-        if (effectiveReduceMotion || activeClips.isEmpty()) {
+        if (effectiveReduceMotion || resolvedClips.isEmpty()) {
             elapsedMs = 0L
             return@LaunchedEffect
         }
         var startNanos = -1L
         while (
             MirrorMotionPolicy.hasContinuousOrActiveMotion(
-                activeClips = activeClips,
+                activeClips = resolvedClips,
                 catalog = catalog,
                 elapsedTimeMs = elapsedMs,
                 reduceMotion = false,
@@ -440,13 +431,16 @@ fun MirrorAvatarCanvas(
     when (presentation) {
         MirrorSurfacePresentation.VECTOR_AVATAR -> {
             val activeIdentity =
-                identity ?: MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox")
+                MirrorV3CatalogCodec.upgradeLegacyIdentity(
+                    identity ?: MirrorIdentityDescriptor(revision = 1L, speciesId = "red_fox"),
+                    catalog,
+                )
             val scene =
                 remember(
                     activeIdentity,
                     catalog,
                     appearance,
-                    activeClips,
+                    resolvedClips,
                     elapsedMs,
                     effectiveReduceMotion,
                     stageOptions.framing,
@@ -456,7 +450,7 @@ fun MirrorAvatarCanvas(
                         identity = activeIdentity,
                         catalog = catalog,
                         appearance = appearance,
-                        activeClips = activeClips,
+                        activeClips = resolvedClips,
                         timeMs = elapsedMs,
                         reduceMotion = effectiveReduceMotion,
                         framing = stageOptions.framing,
@@ -509,10 +503,11 @@ fun MirrorAvatarCanvas(
                             effectiveReduceMotion,
                         ) {
                             MirrorLayerGraph.compileScene(
-                                identity = identity,
+                                identity =
+                                    MirrorV3CatalogCodec.upgradeLegacyIdentity(identity, catalog),
                                 catalog = catalog,
                                 appearance = appearance,
-                                activeClips = activeClips,
+                                activeClips = resolvedClips,
                                 timeMs = elapsedMs,
                                 reduceMotion = effectiveReduceMotion,
                             )

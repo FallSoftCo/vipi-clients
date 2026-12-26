@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Surface
@@ -67,7 +69,7 @@ internal fun BroadcastComposerCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ComposerModeLink(
                         label = stringResource(R.string.broadcasts_kind_status),
                         selected = selectedTab == BroadcastComposerTab.STATUS_NOTE,
@@ -79,20 +81,33 @@ internal fun BroadcastComposerCard(
                         onClick = { selectedTab = BroadcastComposerTab.VOICE_POSTCARD },
                     )
                     ComposerModeLink(
-                        label = stringResource(R.string.broadcasts_ritual_reciprocate_morning),
+                        label =
+                            stringResource(
+                                if (
+                                    activeRitualWindow.matchingKind == GreetingRitualKind.GOODNIGHT
+                                ) {
+                                    R.string.broadcasts_ritual_reciprocate_night
+                                } else {
+                                    R.string.broadcasts_ritual_reciprocate_morning
+                                }
+                            ),
                         selected = selectedTab == BroadcastComposerTab.DAILY_RITUAL,
                         onClick = { selectedTab = BroadcastComposerTab.DAILY_RITUAL },
                     )
                 }
-                Text(
-                    text = "✕",
-                    color = palette.secondary,
-                    fontSize = 14.sp,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier =
-                        Modifier.semantics { role = Role.Button }
-                            .clickable(onClick = onDismiss)
-                            .padding(4.dp),
-                )
+                        Modifier.size(44.dp)
+                            .semantics { role = Role.Button }
+                            .clickable(onClick = onDismiss),
+                ) {
+                    Text(
+                        text = "✕",
+                        color = palette.secondary,
+                        fontSize = 14.sp,
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(palette.separator))
@@ -115,13 +130,21 @@ internal fun BroadcastComposerCard(
 @Composable
 private fun ComposerModeLink(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = vipiPalette()
-    Text(
-        text = label,
-        color = if (selected) palette.action else palette.secondary,
-        fontSize = 13.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.semantics { role = Role.Tab }.clickable(onClick = onClick),
-    )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                .semantics { role = Role.Tab }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 4.dp),
+    ) {
+        Text(
+            text = label,
+            color = if (selected) palette.action else palette.secondary,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
 }
 
 @Composable
@@ -134,17 +157,18 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
     val placeholderText = stringResource(R.string.broadcasts_status_placeholder)
 
     Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (emoji in emojis) {
                 val active = selectedEmoji == emoji
-                Text(
-                    text = emoji,
-                    fontSize = 19.sp,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier =
-                        Modifier.alpha(if (selectedEmoji == null || active) 1f else 0.42f)
-                            .clickable { selectedEmoji = if (active) null else emoji }
-                            .padding(vertical = 2.dp),
-                )
+                        Modifier.size(44.dp)
+                            .alpha(if (selectedEmoji == null || active) 1f else 0.42f)
+                            .clickable { selectedEmoji = if (active) null else emoji },
+                ) {
+                    Text(text = emoji, fontSize = 19.sp)
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -185,18 +209,24 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
             )
             val valid = BroadcastsInnerCodec.validateStatusNote(noteDraft, selectedEmoji)
             val canSend = valid is BroadcastCodecResult.Ok
-            Text(
-                text = stringResource(R.string.broadcasts_status_publish_cta),
-                color = if (canSend) palette.action else palette.secondary,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+            Box(
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable(enabled = canSend) {
                             onPublish(noteDraft, selectedEmoji)
                             noteDraft = ""
-                        },
-            )
+                        }
+                        .padding(start = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.broadcasts_status_publish_cta),
+                    color = if (canSend) palette.action else palette.secondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }
@@ -222,17 +252,11 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text =
-                    stringResource(
-                        if (isRecording) R.string.broadcasts_voice_record_stop
-                        else R.string.broadcasts_voice_record_start
-                    ),
-                color = palette.ink,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
+            Box(
+                contentAlignment = Alignment.CenterStart,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable {
                             if (!isRecording) {
                                 isRecording = true
@@ -241,20 +265,36 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
                                 isRecording = false
                             }
                         },
-            )
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            if (isRecording) R.string.broadcasts_voice_record_stop
+                            else R.string.broadcasts_voice_record_start
+                        ),
+                    color = palette.ink,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                )
+            }
             val ready = !isRecording && recordedDurationSec in 1..60
-            Text(
-                text = stringResource(R.string.broadcasts_voice_publish_cta),
-                color = if (ready) palette.action else palette.secondary,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+            Box(
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable(enabled = ready) {
                             onPublish(recordedDurationSec * 1_000L, previewWaveform)
                             recordedDurationSec = 0
                         },
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.broadcasts_voice_publish_cta),
+                    color = if (ready) palette.action else palette.secondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }
@@ -273,16 +313,23 @@ private fun DailyRitualComposerPane(
     val placeholderText = stringResource(R.string.broadcasts_status_placeholder)
 
     Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (spec in scenes) {
                 val active = spec.sceneId == selectedSceneId
-                Text(
-                    text = stringResource(spec.titleRes),
-                    color = if (active) palette.action else palette.secondary,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = 12.sp,
-                    modifier = Modifier.clickable { selectedSceneId = spec.sceneId },
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                            .clickable { selectedSceneId = spec.sceneId }
+                            .padding(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(spec.titleRes),
+                        color = if (active) palette.action else palette.secondary,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = 12.sp,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -316,25 +363,31 @@ private fun DailyRitualComposerPane(
                     }
                 },
             )
-            Text(
-                text =
-                    stringResource(
-                        if (effectiveKind == GreetingRitualKind.MORNING) {
-                            R.string.broadcasts_ritual_reciprocate_morning
-                        } else {
-                            R.string.broadcasts_ritual_reciprocate_night
-                        }
-                    ),
-                color = palette.action,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+            Box(
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable {
                             onPublish(effectiveKind, selectedSceneId, note.ifBlank { null })
                             note = ""
-                        },
-            )
+                        }
+                        .padding(start = 6.dp),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            if (effectiveKind == GreetingRitualKind.MORNING) {
+                                R.string.broadcasts_ritual_reciprocate_morning
+                            } else {
+                                R.string.broadcasts_ritual_reciprocate_night
+                            }
+                        ),
+                    color = palette.action,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }

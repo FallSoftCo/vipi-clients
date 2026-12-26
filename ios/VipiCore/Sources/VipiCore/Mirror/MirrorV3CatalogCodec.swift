@@ -20,6 +20,116 @@ public enum MirrorV3CatalogCodec: Sendable {
         return catalog
     }()
 
+    private static let legacySpeciesToV3: [String: String] = [
+        "calico_cat": "tuxedo_cat",
+        "moon_bear": "grizzly_bear",
+        "lop_rabbit": "cottontail_rabbit"
+    ]
+
+    private static let legacyPartToV3: [String: String] = [
+        "beret": "beret_guava",
+        "beanie": "beanie_knit",
+        "sunhat": "straw_sunhat",
+        "turban": "dastar_turban",
+        "sweater": "cozy_cardigan",
+        "scarf_coat": "cozy_cardigan",
+        "hoodie": "hoodie_cozy",
+        "kimono_collar": "linen_tunic",
+        "glasses_round_wire": "glasses_round",
+        "glasses_sun_shades": "cat_eye_glasses",
+        "matcha_cup": "coffee_cup",
+        "headphones": "canvas_tote",
+        "lantern": "umbrella",
+        "crescent_moon": "open_book",
+        "ramen_bowl": "boba_tea",
+        "eyes_warm_almond": "expr_eyes_calm_warm",
+        "eyes_chill_round": "expr_eyes_curious_tilt",
+        "eyes_sleepy_closed": "expr_eyes_sleepy_cozy",
+        "brows_soft_arc": "expr_brows_calm_warm",
+        "brows_curious_tilt": "expr_brows_curious_tilt",
+        "brows_shiba_dots": "brows_default",
+        "mouth_warm_smile": "expr_mouth_joyful_smile",
+        "mouth_sip_smile": "expr_mouth_calm_warm",
+        "mouth_calm_rest": "expr_mouth_sleepy_cozy"
+    ]
+
+    private static let legacyClipToV3: [String: String] = [
+        "wave_hello": "wave_hi",
+        "morning_coffee": "sip_coffee",
+        "listening_vinyl": "listening_music",
+        "alone_time_sleepy": "stargaze",
+        "walkie_talk": "wave_hi",
+        "tickle_bounce": "happy_hop"
+    ]
+
+    /// Upgrades legacy starter v2 species and wardrobe IDs to their v3 zero-stroke counterparts when
+    /// rendering or editing against `catalog`, while remaining a no-op if IDs already exist in `catalog`.
+    public static func upgradeLegacyIdentity(
+        _ identity: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog = corePackV3
+    ) -> MirrorIdentityDescriptor {
+        let nextSpecies: String
+        if catalog.species[identity.speciesId] != nil {
+            nextSpecies = identity.speciesId
+        } else if let mapped = legacySpeciesToV3[identity.speciesId], catalog.species[mapped] != nil {
+            nextSpecies = mapped
+        } else {
+            nextSpecies = identity.speciesId
+        }
+        var partsChanged = false
+        var nextParts: [String: String] = [:]
+        for (slot, partId) in identity.parts {
+            if partId == MirrorPolicy.removedPartSentinel || catalog.parts[partId] != nil {
+                nextParts[slot] = partId
+            } else if let mapped = legacyPartToV3[partId], catalog.parts[mapped]?.slot == slot {
+                nextParts[slot] = mapped
+                partsChanged = true
+            } else if partId == "aura_morning_halo" || partId.hasPrefix("fx_") {
+                partsChanged = true
+            } else {
+                nextParts[slot] = partId
+            }
+        }
+        if nextSpecies == identity.speciesId && !partsChanged {
+            return identity
+        }
+        return MirrorIdentityDescriptor(
+            version: identity.version,
+            revision: identity.revision,
+            mode: identity.mode,
+            speciesId: nextSpecies,
+            parts: nextParts,
+            tints: identity.tints,
+            fallbacks: identity.fallbacks,
+            phaseSeed: identity.phaseSeed
+        )
+    }
+
+    public static func upgradeLegacyClips(
+        _ activeClips: [MirrorActiveClipInstance],
+        catalog: MirrorCatalog = corePackV3
+    ) -> [MirrorActiveClipInstance] {
+        if activeClips.allSatisfy({ catalog.clips[$0.clipId] != nil }) {
+            return activeClips
+        }
+        return activeClips.map { inst in
+            if catalog.clips[inst.clipId] != nil {
+                return inst
+            }
+            if let mapped = legacyClipToV3[inst.clipId], catalog.clips[mapped] != nil {
+                return MirrorActiveClipInstance(
+                    clipId: mapped,
+                    startTimeMs: inst.startTimeMs,
+                    weight: inst.weight,
+                    layerOverride: inst.layerOverride,
+                    priorityOverride: inst.priorityOverride,
+                    holdEndFrame: inst.holdEndFrame
+                )
+            }
+            return inst
+        }
+    }
+
     public static func gunzip(_ data: Data) -> Data? {
         guard !data.isEmpty else { return nil }
         var stream = z_stream()

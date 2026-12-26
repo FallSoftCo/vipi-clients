@@ -473,13 +473,12 @@ fun DrawScope.drawStreetLampsAndFestoonStrings(layout: HorizonSceneLayout) {
     }
 }
 
-private val PROMENADE_MIRROR_SPECIES =
-    listOf("red_fox", "grizzly_bear", "tuxedo_cat", "barn_owl", "shiba_inu", "red_panda")
-
 fun DrawScope.drawPromenadeFriendCharacter(
     orb: HorizonPeerOrbLayout,
     layout: HorizonSceneLayout,
     ripplePhase: Float,
+    footYPtOverride: Float? = null,
+    characterHeightPtOverride: Float? = null,
 ) {
     val metrics =
         HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
@@ -492,8 +491,9 @@ fun DrawScope.drawPromenadeFriendCharacter(
         )
     val wash = layout.skyWash
     val cx = (orb.centerXPt + pose.xOffsetPt).dp.toPx()
-    val footY = metrics.groundYPt.dp.toPx() + pose.bobYPt.dp.toPx()
-    val h = metrics.characterHeightPt.dp.toPx()
+    val baseFootYPt = footYPtOverride ?: metrics.groundYPt
+    val footY = (baseFootYPt + pose.bobYPt).dp.toPx()
+    val h = (characterHeightPtOverride ?: metrics.characterHeightPt).dp.toPx()
     val w = h * 0.62f
     val ink = Color(wash.structureInkArgb).copy(alpha = 0.78f)
     val isNight = isNightWash(wash)
@@ -520,8 +520,7 @@ fun DrawScope.drawPromenadeFriendCharacter(
         Size(w * 0.96f, h * 0.12f),
     )
 
-    val speciesId =
-        PROMENADE_MIRROR_SPECIES[Math.floorMod(orb.avatarSlot, PROMENADE_MIRROR_SPECIES.size)]
+    val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(orb.avatarSlot)
     val quantizedMs =
         if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / 30L) * 30L)
     val viewAngle =
@@ -529,7 +528,12 @@ fun DrawScope.drawPromenadeFriendCharacter(
         else MirrorViewAngle.THREE_QUARTER_LEFT
     val scene =
         MirrorLayerGraph.compileScene(
-            identity = MirrorIdentityDescriptor(revision = 1L, speciesId = speciesId),
+            identity =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = ensemble.speciesId,
+                    parts = ensemble.parts,
+                ),
             catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
             appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT,
             activeClips =

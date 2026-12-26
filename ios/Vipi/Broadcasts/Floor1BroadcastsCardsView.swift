@@ -75,6 +75,8 @@ private struct BroadcastPrivateDmReplyLineView: View {
                         Text(String(localized: "Reply 1:1"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(VipiPalette.color(.action))
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(VipiPressStyle())
                 }
@@ -308,15 +310,22 @@ struct BroadcastComposerCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 tabLink(.statusNote, label: String(localized: "Status Note"))
                 tabLink(.voicePostcard, label: String(localized: "Voice Postcard"))
-                tabLink(.dailyRitual, label: String(localized: "Send Good Morning"))
+                tabLink(
+                    .dailyRitual,
+                    label: activeRitualWindow.matchingKind == .goodnight
+                        ? String(localized: "Send Goodnight")
+                        : String(localized: "Send Good Morning")
+                )
                 Spacer()
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
-                        .font(.footnote)
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(VipiPalette.color(.secondary))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
             }
 
@@ -349,6 +358,8 @@ struct BroadcastComposerCardView: View {
             Text(label)
                 .font(.footnote.weight(active ? .semibold : .regular))
                 .foregroundStyle(active ? VipiPalette.color(.action) : VipiPalette.color(.secondary))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(VipiPressStyle())
     }
@@ -363,13 +374,15 @@ struct BroadcastComposerCardView: View {
         }()
 
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+            HStack(spacing: 6) {
                 ForEach(["🍵", "🌿", "☕", "🌙", "📖"], id: \.self) { emoji in
                     Button {
                         selectedEmoji = selectedEmoji == emoji ? nil : emoji
                     } label: {
                         Text(emoji)
                             .opacity(selectedEmoji == nil || selectedEmoji == emoji ? 1.0 : 0.45)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -397,6 +410,8 @@ struct BroadcastComposerCardView: View {
                         .foregroundStyle(
                             isValid ? VipiPalette.color(.action) : VipiPalette.color(.secondary)
                         )
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
                 .disabled(!isValid)
                 .buttonStyle(VipiPressStyle())
@@ -429,6 +444,8 @@ struct BroadcastComposerCardView: View {
                     )
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(VipiPalette.color(.ink))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
 
                 Spacer()
@@ -440,6 +457,8 @@ struct BroadcastComposerCardView: View {
                     Text(String(localized: "Share Voice Postcard"))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(ready ? VipiPalette.color(.action) : VipiPalette.color(.secondary))
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
                 .disabled(!ready)
             }
@@ -450,7 +469,7 @@ struct BroadcastComposerCardView: View {
         let kind = activeRitualWindow.matchingKind ?? .morning
         let scenes = DailyRitualProceduralCatalog.scenes(for: kind)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 ForEach(scenes) { scene in
                     let active = scene.sceneId == selectedSceneId
                     Button {
@@ -459,6 +478,8 @@ struct BroadcastComposerCardView: View {
                         Text(scene.localizedTitle)
                             .font(.caption.weight(active ? .semibold : .regular))
                             .foregroundStyle(active ? VipiPalette.color(.action) : VipiPalette.color(.secondary))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -484,6 +505,8 @@ struct BroadcastComposerCardView: View {
                     )
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.action))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle())
             }

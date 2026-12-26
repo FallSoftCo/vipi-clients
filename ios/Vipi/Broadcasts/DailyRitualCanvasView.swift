@@ -475,6 +475,8 @@ public struct DailyRitualClusterCardView: View {
                 )
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(VipiPalette.color(.action))
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(VipiPressStyle())
         }
@@ -526,6 +528,8 @@ public struct DailyRitualClusterCardView: View {
                     Text(String(localized: "Reply 1:1"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(VipiPalette.color(.action))
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle())
             }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -226,7 +227,6 @@ internal fun Floor1BroadcastsScreen(
                     modifier = Modifier.weight(1f).padding(horizontal = 32.dp),
                 )
             } else {
-                Spacer(Modifier.height(14.dp))
                 Floor1EditorialHairlineRail(
                     totalCards = cards.size,
                     activeIndex = pagerState.currentPage,
@@ -245,7 +245,6 @@ internal fun Floor1BroadcastsScreen(
                     },
                     modifier = Modifier.padding(horizontal = 32.dp),
                 )
-                Spacer(Modifier.height(16.dp))
                 HorizontalPager(
                     state = pagerState,
                     contentPadding = PaddingValues(horizontal = 32.dp),
@@ -386,19 +385,24 @@ private fun Floor1MinimalHeaderBar(
 ) {
     val palette = vipiPalette()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "↓ " + stringResource(R.string.broadcasts_return_horizon),
-            color = palette.ink,
-            fontSize = 14.sp,
+        Box(
+            contentAlignment = Alignment.CenterStart,
             modifier =
-                Modifier.semantics { role = Role.Button }
+                Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                    .semantics { role = Role.Button }
                     .clickable(onClick = onReturnToHorizon)
-                    .padding(vertical = 4.dp),
-        )
+                    .padding(horizontal = 4.dp),
+        ) {
+            Text(
+                text = "↓ " + stringResource(R.string.broadcasts_return_horizon),
+                color = palette.ink,
+                fontSize = 14.sp,
+            )
+        }
         if (totalCards > 0) {
             Text(
                 text = "$currentIndex / $totalCards",
@@ -406,16 +410,21 @@ private fun Floor1MinimalHeaderBar(
                 fontSize = 13.sp,
             )
         }
-        Text(
-            text = "+ " + stringResource(R.string.broadcasts_compose_action),
-            color = palette.action,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+        Box(
+            contentAlignment = Alignment.CenterEnd,
             modifier =
-                Modifier.semantics { role = Role.Button }
+                Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                    .semantics { role = Role.Button }
                     .clickable(onClick = onToggleComposer)
-                    .padding(vertical = 4.dp),
-        )
+                    .padding(horizontal = 4.dp),
+        ) {
+            Text(
+                text = "+ " + stringResource(R.string.broadcasts_compose_action),
+                color = palette.action,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -436,15 +445,23 @@ private fun Floor1EditorialHairlineRail(
         for (i in 0 until capped) {
             val isActive = i == activeIndex
             Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.weight(if (isActive) 2.6f else 1f)
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isActive) palette.action else palette.ink.copy(alpha = 0.16f)
-                        )
-                        .clickable { onSelectPage(i) }
-            )
+                        .height(44.dp)
+                        .semantics { role = Role.Button }
+                        .clickable { onSelectPage(i) },
+            ) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isActive) palette.action else palette.ink.copy(alpha = 0.16f)
+                            )
+                )
+            }
         }
     }
 }
@@ -465,16 +482,21 @@ private fun Floor1CalmEmptySkyState(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.broadcasts_compose_action),
-                color = palette.action,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable(onClick = onOpenComposer)
-                        .padding(vertical = 4.dp),
-            )
+                        .padding(horizontal = 12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.broadcasts_compose_action),
+                    color = palette.action,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                )
+            }
         }
     }
 }

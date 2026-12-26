@@ -1,0 +1,365 @@
+package co.fallsoft.vipi.spatial
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import co.fallsoft.vipi.broadcasts.BroadcastDeckResult
+import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
+import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
+import co.fallsoft.vipi.broadcasts.BroadcastsDeckEngine
+import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
+import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
+import co.fallsoft.vipi.broadcasts.GreetingRitualKind
+import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
+import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
+import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonGeoBiomeAtlas
+import co.fallsoft.vipi.horizon.HorizonPeerPresence
+import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
+import co.fallsoft.vipi.horizon.HorizonPresenceZone
+import co.fallsoft.vipi.horizon.LivingHorizonActions
+import co.fallsoft.vipi.horizon.LivingHorizonCanvas
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.mirror.MirrorErasureTrigger
+import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.mirror.MirrorLayerGraph
+import co.fallsoft.vipi.mirror.MirrorLocalVault
+import co.fallsoft.vipi.mirror.MirrorStudioCatalog
+import co.fallsoft.vipi.mirror.MirrorStudioSheet
+import co.fallsoft.vipi.mirror.MirrorViewAngle
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
+import java.io.File
+import java.nio.file.Files
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Physical ARM64 Android device verification suite (`Pixel 6`) exercising:
+ * 1. SHA-256 verified `core-pack-v3.json.gz` (`36` species × `38` zero-stroke wardrobes + `z=104`
+ *    per-angle glasses across `FRONT` / `3/4` / `PROFILE` / `BACK`) via [MirrorLocalVault].
+ * 2. SHA-256 verified `place-scenes-v1.json.gz` (`v6.2` Williamsburg, Midtown, Park Slope,
+ *    Lauterbrunnen, Marrakech) & `buildings-pack-v1.json.gz` (`54` studio buildings).
+ * 3. Real hardware-accelerated Canvas rasterization of Floor `-1` [MirrorStudioSheet], Floor `+0.5`
+ *    [LivingHorizonCanvas], and Floor `+1` [Floor1BroadcastsScreen] with non-trivial pixel variance
+ *    & distinct solar lighting output.
+ * 4. Atomic account-erasure wiping `mirror_vault_v1` completely on disk.
+ */
+@RunWith(AndroidJUnit4::class)
+class SpatialStudioHardwareDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun hardwarePacksVerifySha256RasterizeLiveSpatialFloorsAndWipeVaultAtomically() {
+        val tempRoot = Files.createTempDirectory("spatial-studio-hw").toFile()
+        try {
+            val vaultDir = File(tempRoot, "mirror_vault_v1")
+            val exportDir = File(tempRoot, "mirror_gift_exports_v1")
+            val vault =
+                MirrorLocalVault.createForDirectory(
+                    vaultRootDir = vaultDir,
+                    giftExportCacheDir = exportDir,
+                )
+
+            // 1. Verify live MirrorLocalVault -> core-pack-v3.json.gz (36 species × 38 wardrobes +
+            // z=104 glasses)
+            val catalog = vault.currentCatalog()
+            assertEquals(36, catalog.species.size)
+            assertEquals(38, MirrorStudioCatalog.countCustomizableWardrobeItems(catalog))
+            for (sid in listOf("red_fox", "triceratops", "octopus", "barn_owl")) {
+                val id =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = sid,
+                        parts = mapOf("glasses" to "glasses_round", "headwear" to "beret_guava"),
+                    )
+                for (angle in MirrorStudioCatalog.TURNAROUND_RING) {
+                    val scene =
+                        MirrorLayerGraph.compileScene(
+                            identity = id,
+                            catalog = catalog,
+                            framing = MirrorFraming.FULL_BODY,
+                            viewAngle = angle,
+                        )
+                    assertTrue("Invalid v3 scene for $sid @ $angle", scene.valid)
+                    if (angle == MirrorViewAngle.BACK) {
+                        assertFalse(scene.layers.any { it.slot == "glasses" })
+                    } else {
+                        val gIdx = scene.layers.indexOfFirst { it.slot == "glasses" }
+                        assertTrue(gIdx >= 0)
+                        val mIdx = scene.layers.indexOfFirst { it.slot == "nose_muzzle" }
+                        if (mIdx >= 0 && angle != MirrorViewAngle.FRONT) {
+                            assertTrue(gIdx < mIdx)
+                        }
+                    }
+                }
+            }
+
+            vault.saveActiveIdentity(
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = "red_fox",
+                    parts =
+                        mapOf(
+                            "glasses" to "glasses_round",
+                            "headwear" to "beret_guava",
+                            "outfit_outer" to "trench_editorial",
+                            "scarf" to "scarf_knit",
+                        ),
+                )
+            )
+            assertTrue(File(vaultDir, "mirror-active-identity-v1.json").isFile)
+
+            // 2. Verify SHA-256 verified Horizon packs (35 place scenes, 54 studio buildings, 221
+            // geo places)
+            val placePack = HorizonPlaceScenePackCodec.PLACE_SCENES_V1
+            assertEquals(35, placePack.scenes.size)
+            for (id in
+                listOf(
+                    "us/ny/nyc/brooklyn/williamsburg",
+                    "us/nyc/manhattan/midtown",
+                    "us/nyc/brooklyn/park_slope",
+                    "ch/bernese_oberland/lauterbrunnen",
+                    "ma/marrakech/medina/jemaa",
+                )) {
+                val scene = HorizonFlattenedWorldPainter.resolvePlaceScene(id)
+                assertNotNull("Expected live place scene for $id", scene)
+                assertTrue(scene!!.totalPrimitives() > 100)
+            }
+            assertEquals(54, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
+            assertEquals(221, HorizonGeoBiomeAtlas.WORLD_ATLAS_V1.nodes.size)
+
+            // 3-5. Hardware Canvas rasterization of Floor -1 MirrorStudioSheet, Floor +0.5
+            // LivingHorizonCanvas (Williamsburg Golden vs Marrakech Night), and Floor +1 Broadcasts
+            val peers =
+                listOf(
+                    HorizonPeerPresence(
+                        "p1",
+                        "Maya Lin",
+                        HorizonPresenceZone.CAFE,
+                        isWalkieReady = true,
+                        avatarSlot = 0,
+                    ),
+                    HorizonPeerPresence(
+                        "p2",
+                        "Kenji Sato",
+                        HorizonPresenceZone.PARK,
+                        avatarSlot = 1,
+                    ),
+                    HorizonPeerPresence(
+                        "p3",
+                        "Sofia Alvarez",
+                        HorizonPresenceZone.STUDY,
+                        avatarSlot = 2,
+                    ),
+                )
+            val broadcasts =
+                listOf(
+                    HorizonBroadcastBubbleItem("p1", "Maya Lin", 0, true),
+                    HorizonBroadcastBubbleItem("p2", "Kenji Sato", 1, true),
+                )
+            val goldenHorizonState =
+                LivingHorizonUiState(
+                    expandFraction = 1f,
+                    fullFillHeightDp = 520f,
+                    localMinuteOfDay = 17 * 60 + 45,
+                    peers = peers,
+                    broadcastItems = broadcasts,
+                    placeId = "us/ny/nyc/brooklyn/williamsburg",
+                )
+            val nightHorizonState =
+                goldenHorizonState.copy(
+                    localMinuteOfDay = 21 * 60 + 45,
+                    placeId = "ma/marrakech/medina/jemaa",
+                )
+            val nowMs = 1_766_651_400_000L
+            val deck: BroadcastDeckResult =
+                BroadcastsDeckEngine.buildBroadcastDeck(
+                    records =
+                        listOf(
+                            DecryptedBroadcastRecord(
+                                authenticatedSenderId = "33333333-3333-4333-8333-333333333333",
+                                senderDisplayName = "Maya Lin",
+                                envelope =
+                                    BroadcastInnerEnvelope(
+                                        broadcastId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                                        sentAtMs = nowMs - 1_000L,
+                                        expiresAtMs = nowMs + 3_600_000L,
+                                        audienceSubsetId = "circle.close",
+                                        keyEpoch = 1,
+                                        content =
+                                            BroadcastInnerContent.GreetingRitual(
+                                                ritualKind = GreetingRitualKind.MORNING,
+                                                sceneId = "sunrise_bloom",
+                                                note = "Morning sun!",
+                                            ),
+                                    ),
+                                receivedAtMs = nowMs,
+                            )
+                        ),
+                    nowMs = nowMs,
+                    localZoneId = "UTC",
+                    peerTimezoneHints = emptyMap(),
+                    selfUserId = "11111111-1111-4111-8111-111111111111",
+                )
+
+            var activeStage by mutableIntStateOf(0)
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                VipiTheme(appearance = Appearance.LIGHT) {
+                    when (activeStage) {
+                        0 ->
+                            Box(
+                                modifier = Modifier.size(390.dp, 760.dp).testTag("hw-mirror-studio")
+                            ) {
+                                MirrorStudioSheet(vault = vault, onClose = {})
+                            }
+                        1 ->
+                            Box(modifier = Modifier.fillMaxWidth().testTag("hw-living-horizon")) {
+                                LivingHorizonCanvas(
+                                    state = goldenHorizonState,
+                                    actions = LivingHorizonActions(),
+                                    reduceMotionOverride = true,
+                                )
+                            }
+                        2 ->
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth().testTag("hw-living-horizon-night")
+                            ) {
+                                LivingHorizonCanvas(
+                                    state = nightHorizonState,
+                                    actions = LivingHorizonActions(),
+                                    reduceMotionOverride = true,
+                                )
+                            }
+                        else ->
+                            Box(
+                                modifier =
+                                    Modifier.size(390.dp, 680.dp).testTag("hw-floor1-broadcasts")
+                            ) {
+                                Floor1BroadcastsScreen(
+                                    state =
+                                        Floor1BroadcastsUiState(
+                                            deck = deck,
+                                            nowMs = nowMs,
+                                            localZoneId = "UTC",
+                                        ),
+                                    actions = Floor1BroadcastsActions(),
+                                )
+                            }
+                    }
+                }
+            }
+            compose.mainClock.advanceTimeBy(64L)
+            val mirrorStats =
+                analyzeBitmap(compose.onNodeWithTag("hw-mirror-studio").captureToImage())
+            assertTrue(
+                "MirrorStudioSheet hardware render must have rich non-trivial color diversity (${mirrorStats.distinctQuantizedColors})",
+                mirrorStats.distinctQuantizedColors >= 24,
+            )
+            assertTrue(
+                "MirrorStudioSheet luminance stddev must be non-trivial",
+                mirrorStats.lumaStdDev > 0.04,
+            )
+
+            compose.runOnUiThread { activeStage = 1 }
+            compose.mainClock.advanceTimeBy(64L)
+            val goldenStats =
+                analyzeBitmap(compose.onNodeWithTag("hw-living-horizon").captureToImage())
+            assertTrue(
+                "Williamsburg Golden Horizon must rasterize rich gouache palette (${goldenStats.distinctQuantizedColors})",
+                goldenStats.distinctQuantizedColors >= 40,
+            )
+
+            compose.runOnUiThread { activeStage = 2 }
+            compose.mainClock.advanceTimeBy(64L)
+            val nightStats =
+                analyzeBitmap(compose.onNodeWithTag("hw-living-horizon-night").captureToImage())
+            assertTrue(nightStats.distinctQuantizedColors >= 32)
+            assertTrue(
+                "Marrakech Night mean luminance (${nightStats.meanLuma}) must be darker than Williamsburg Golden (${goldenStats.meanLuma})",
+                nightStats.meanLuma < goldenStats.meanLuma,
+            )
+
+            compose.runOnUiThread { activeStage = 3 }
+            compose.mainClock.advanceTimeBy(64L)
+            val floor1Stats =
+                analyzeBitmap(compose.onNodeWithTag("hw-floor1-broadcasts").captureToImage())
+            assertTrue(floor1Stats.distinctQuantizedColors >= 18)
+
+            // 6. Atomic account-erasure wiping mirror_vault_v1 completely
+            val receipt = vault.eraseForTrigger(MirrorErasureTrigger.ACCOUNT_DELETION)
+            assertTrue(receipt.wipedVaultKinds.isNotEmpty())
+            assertFalse(
+                "mirror_vault_v1 must be completely removed on account erasure",
+                vaultDir.exists(),
+            )
+            assertFalse(
+                "mirror_gift_exports_v1 must be completely removed on account erasure",
+                exportDir.exists(),
+            )
+            assertNull(vault.currentState.activeIdentity)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    private data class PixelStats(
+        val distinctQuantizedColors: Int,
+        val meanLuma: Double,
+        val lumaStdDev: Double,
+    )
+
+    private fun analyzeBitmap(bitmap: ImageBitmap): PixelStats {
+        val pm = bitmap.toPixelMap()
+        val buckets = HashSet<Int>()
+        var sum = 0.0
+        var sumSq = 0.0
+        var count = 0
+        val stepX = (pm.width / 64).coerceAtLeast(1)
+        val stepY = (pm.height / 64).coerceAtLeast(1)
+        var y = 0
+        while (y < pm.height) {
+            var x = 0
+            while (x < pm.width) {
+                val c = pm[x, y]
+                val qr = (c.red * 15f).toInt().coerceIn(0, 15)
+                val qg = (c.green * 15f).toInt().coerceIn(0, 15)
+                val qb = (c.blue * 15f).toInt().coerceIn(0, 15)
+                buckets += (qr shl 8) or (qg shl 4) or qb
+                val luma = 0.299 * c.red + 0.587 * c.green + 0.114 * c.blue
+                sum += luma
+                sumSq += luma * luma
+                count++
+                x += stepX
+            }
+            y += stepY
+        }
+        val mean = sum / count.coerceAtLeast(1)
+        val variance = (sumSq / count.coerceAtLeast(1) - mean * mean).coerceAtLeast(0.0)
+        return PixelStats(buckets.size, mean, kotlin.math.sqrt(variance))
+    }
+}

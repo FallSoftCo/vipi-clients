@@ -9,12 +9,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,24 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -88,6 +77,9 @@ data class LivingHorizonUiState(
     val heldAlertCount: Int = 0,
     val commuteDelayMinutes: Int = 0,
     val parcelSession: HorizonParcelSessionState = HorizonParcelSessionState(),
+    val placeId: String = HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID,
+    val peerPlaceIds: List<String> = emptyList(),
+    val timezoneStops: List<HorizonTimezoneStop> = emptyList(),
 )
 
 /** User interaction callbacks emitted by the Floor `+0.5` Living Horizon canvas. */
@@ -181,7 +173,35 @@ fun LivingHorizonCanvas(
                     )
                 )
             }
-        val skyShaderBrush = rememberWatercolorSkyShaderBrush(layout = layout, phase = ripplePhase)
+        val resolvedPlaceScene =
+            remember(state.placeId) {
+                HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
+            }
+        val resolvedGeoBiome =
+            remember(state.placeId, resolvedPlaceScene) {
+                if (resolvedPlaceScene != null) null
+                else HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
+            }
+        val activeStudioScene =
+            !layout.isCalmEmptyDaySky && (resolvedPlaceScene != null || resolvedGeoBiome != null)
+        val placeViewport =
+            remember(widthPt, layout.canvasHeightPt, layout.expandFraction, resolvedPlaceScene) {
+                HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                    canvasWidthPt = widthPt,
+                    canvasHeightPt = layout.canvasHeightPt,
+                    expandFraction = layout.expandFraction,
+                    viewBoxW = resolvedPlaceScene?.viewBoxW ?: 960f,
+                    viewBoxH = resolvedPlaceScene?.viewBoxH ?: 320f,
+                    sceneGroundY = resolvedPlaceScene?.groundY ?: 232f,
+                )
+            }
+        val effectiveTimezoneStops =
+            remember(state.timezoneStops, state.placeId, state.peerPlaceIds) {
+                resolveEffectiveTimezoneStops(state)
+            }
+        val skyShaderBrush =
+            if (effectiveTimezoneStops.size >= 2) null
+            else rememberWatercolorSkyShaderBrush(layout = layout, phase = ripplePhase)
 
         val skySummaryA11y =
             when {
@@ -189,6 +209,8 @@ fun LivingHorizonCanvas(
                 layout.isCalmEmptyDaySky -> stringResource(R.string.horizon_canvas_calm_a11y)
                 else -> stringResource(R.string.horizon_canvas_live_a11y, layout.peerOrbs.size)
             }
+        val promenadeFootYPt = if (activeStudioScene) placeViewport.promenadeFootYPt else null
+        val characterHeightPt = if (activeStudioScene) placeViewport.characterHeightPt else null
 
         Box(
             modifier =
@@ -196,123 +218,255 @@ fun LivingHorizonCanvas(
                     contentDescription = skySummaryA11y
                 }
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val metrics =
-                    HorizonArchitectureCatalog.promenadeMetrics(
-                        layout.canvasHeightPt,
-                        layout.expandFraction,
-                    )
-                val atmo =
-                    HorizonArchitectureCatalog.atmosphereFor(
-                        layout.skyWash.phase,
-                        isNightWash(layout.skyWash),
-                        layout.skyWash.isSanctuaryDesaturated,
-                    )
-                drawWatercolorAtmosphereAndHills(
-                    layout = layout,
-                    grainBrush = grainBrush,
-                    skyShaderBrush = skyShaderBrush,
-                    ripplePhase = ripplePhase,
-                )
-                drawPainterlySolarArcAndLamp(layout = layout, ripplePhase = ripplePhase)
-                drawMidgroundStreetInfillAndHedge(layout = layout)
-                layout.wayfinderShimmer?.let { drawWayfinderShimmer(it, layout, ripplePhase) }
-                // Seat every occupied structure flush along the dense ground-level promenade
-                layout.structures.forEach { st ->
-                    val promenadeSt =
-                        st.copy(
-                            baselineYPt = metrics.groundYPt,
-                            widthPt = st.widthPt * metrics.buildingScaleMultiplier,
-                            heightPt = st.heightPt * metrics.buildingScaleMultiplier,
-                        )
-                    drawIllustratedStructure(
-                        promenadeSt,
-                        layout.skyWash,
-                        ripplePhase,
-                        layout.reduceMotion,
-                    )
-                }
-                drawStreetLampsAndFestoonStrings(layout = layout)
-                drawCobblestoneAndGardenApron(
-                    layout = layout,
-                    metrics = metrics,
-                    atmo = atmo,
-                    ripplePhase = ripplePhase,
-                )
-                // Strolling animal friends walking back and forth right ON the cobblestone horizon
-                layout.peerOrbs.forEach { orb ->
-                    drawPromenadeFriendCharacter(orb, layout, ripplePhase)
-                }
-            }
-
-            HorizonInteractiveLampNode(
+            HorizonBackdropCanvas(
+                state = state,
                 layout = layout,
-                onRoutineAdjusted = actions.onRoutineAdjusted,
+                model =
+                    HorizonBackdropRenderModel(
+                        activeStudioScene = activeStudioScene,
+                        resolvedPlaceScene = resolvedPlaceScene,
+                        resolvedGeoBiome = resolvedGeoBiome,
+                        placeViewport = placeViewport,
+                        effectiveTimezoneStops = effectiveTimezoneStops,
+                        grainBrush = grainBrush,
+                        skyShaderBrush = skyShaderBrush,
+                        ripplePhase = ripplePhase,
+                        promenadeFootYPt = promenadeFootYPt,
+                        characterHeightPt = characterHeightPt,
+                    ),
             )
+            HorizonInteractiveOverlayLayer(
+                state = state,
+                actions = actions,
+                layout = layout,
+                palette = palette,
+                ripplePhase = ripplePhase,
+                reduceMotion = reduceMotion,
+                promenadeFootYPt = promenadeFootYPt,
+                characterHeightPt = characterHeightPt,
+                avatarContent = avatarContent,
+            )
+        }
+    }
+}
 
-            layout.peerOrbs.forEach { orb ->
-                HorizonPromenadeFriendHitNode(
-                    orb = orb,
-                    layout = layout,
-                    palette = palette,
-                    ripplePhase = ripplePhase,
-                    onTap = { actions.onPeerOrbTapped(orb.peerId) },
-                    avatarContent = avatarContent,
+private data class HorizonBackdropRenderModel(
+    val activeStudioScene: Boolean,
+    val resolvedPlaceScene: HorizonPlaceScene?,
+    val resolvedGeoBiome: HorizonResolvedPlaceBiome?,
+    val placeViewport: HorizonPlaceSceneViewport,
+    val effectiveTimezoneStops: List<HorizonTimezoneStop>,
+    val grainBrush: ShaderBrush,
+    val skyShaderBrush: ShaderBrush?,
+    val ripplePhase: Float,
+    val promenadeFootYPt: Float?,
+    val characterHeightPt: Float?,
+)
+
+private fun resolveEffectiveTimezoneStops(state: LivingHorizonUiState): List<HorizonTimezoneStop> {
+    if (state.timezoneStops.size >= 2) return state.timezoneStops
+    if (state.peerPlaceIds.isEmpty()) return emptyList()
+    val allPlaces =
+        (listOf(state.placeId) + state.peerPlaceIds).mapNotNull { pid ->
+            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
+        }
+    if (allPlaces.size < 2) return emptyList()
+    return allPlaces.mapIndexed { idx, p ->
+        HorizonTimezoneStop(
+            xFrac = idx.toFloat() / (allPlaces.size - 1).toFloat(),
+            utcOffsetMinutes = p.utcOffsetMinutes,
+            cityLabel = p.name,
+        )
+    }
+}
+
+@Composable
+private fun HorizonBackdropCanvas(
+    state: LivingHorizonUiState,
+    layout: HorizonSceneLayout,
+    model: HorizonBackdropRenderModel,
+) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val metrics =
+            HorizonArchitectureCatalog.promenadeMetrics(
+                layout.canvasHeightPt,
+                layout.expandFraction,
+            )
+        val atmo =
+            HorizonArchitectureCatalog.atmosphereFor(
+                layout.skyWash.phase,
+                isNightWash(layout.skyWash),
+                layout.skyWash.isSanctuaryDesaturated,
+            )
+        drawWatercolorAtmosphereAndHills(
+            layout = layout,
+            grainBrush = model.grainBrush,
+            skyShaderBrush = model.skyShaderBrush,
+            ripplePhase = model.ripplePhase,
+            includeProceduralHills = !model.activeStudioScene,
+            includePaperGrain = !model.activeStudioScene,
+        )
+        if (model.effectiveTimezoneStops.size >= 2) {
+            val anchorUtc =
+                model.effectiveTimezoneStops.first().let {
+                    state.localMinuteOfDay - it.utcOffsetMinutes
+                }
+            with(HorizonFlattenedWorldPainter) {
+                drawTimezoneStopsSkyColumns(
+                    stops = model.effectiveTimezoneStops,
+                    utcMinutes = anchorUtc,
                 )
             }
+        }
+        drawPainterlySolarArcAndLamp(layout = layout, ripplePhase = model.ripplePhase)
 
-            if (state.broadcastItems.isNotEmpty() && layout.expandFraction >= 0.18f) {
-                HorizonSpatialBroadcastStrip(
-                    items = state.broadcastItems,
-                    layout = layout,
-                    palette = palette,
-                    onTap = actions.onBroadcastClusterTapped,
-                )
-            }
-
-            layout.heldEnvelopePebble?.let { pebble ->
-                HorizonHeldPebbleNode(
-                    pebble = pebble,
-                    palette = palette,
-                    onTap = actions.onHeldAlertsPebbleTapped,
-                )
-            }
-
-            layout.wayfinderShimmer?.let { shimmer ->
-                HorizonWayfinderTouchTarget(
-                    shimmer = shimmer,
-                    onTap = actions.onWayfinderShimmerTapped,
-                )
-            }
-
-            layout.wrappedParcel?.let { parcelBox ->
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier.offset {
-                                IntOffset(
-                                    with(density) {
-                                        (parcelBox.centerXPt - parcelBox.widthPt * 0.5f)
-                                            .dp
-                                            .roundToPx()
-                                    },
-                                    with(density) {
-                                        (parcelBox.centerYPt - parcelBox.heightPt * 0.5f)
-                                            .dp
-                                            .roundToPx()
-                                    },
-                                )
-                            }
-                            .size(parcelBox.widthPt.dp, parcelBox.heightPt.dp),
-                ) {
-                    HorizonWrappedParcelBadge(
-                        session = state.parcelSession,
+        if (model.activeStudioScene) {
+            val pxPerPt = 1.dp.toPx()
+            with(HorizonFlattenedWorldPainter) {
+                if (model.resolvedPlaceScene != null) {
+                    drawResponsivePlaceScene(
+                        scene = model.resolvedPlaceScene,
+                        viewport = model.placeViewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = state.localMinuteOfDay,
                         expandFraction = layout.expandFraction,
-                        actions = actions.parcelActions,
-                        reduceMotionOverride = reduceMotion,
+                        skyWash = layout.skyWash,
+                        aloneTimeActive = state.aloneTimeActive,
+                    )
+                } else if (model.resolvedGeoBiome != null) {
+                    drawGeoBiomeFallbackScene(
+                        place = model.resolvedGeoBiome,
+                        viewport = model.placeViewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        skyWash = layout.skyWash,
+                        aloneTimeActive = state.aloneTimeActive,
                     )
                 }
             }
+            layout.wayfinderShimmer?.let {
+                drawWayfinderShimmer(
+                    it,
+                    layout,
+                    model.ripplePhase,
+                    baseYPtOverride = model.placeViewport.promenadeFootYPt + 8f,
+                )
+            }
+            drawRect(brush = model.grainBrush)
+        } else {
+            drawMidgroundStreetInfillAndHedge(layout = layout)
+            layout.wayfinderShimmer?.let { drawWayfinderShimmer(it, layout, model.ripplePhase) }
+            layout.structures.forEach { st ->
+                val promenadeSt =
+                    st.copy(
+                        baselineYPt = metrics.groundYPt,
+                        widthPt = st.widthPt * metrics.buildingScaleMultiplier,
+                        heightPt = st.heightPt * metrics.buildingScaleMultiplier,
+                    )
+                drawIllustratedStructure(
+                    promenadeSt,
+                    layout.skyWash,
+                    model.ripplePhase,
+                    layout.reduceMotion,
+                )
+            }
+            drawStreetLampsAndFestoonStrings(layout = layout)
+            drawCobblestoneAndGardenApron(
+                layout = layout,
+                metrics = metrics,
+                atmo = atmo,
+                ripplePhase = model.ripplePhase,
+            )
+        }
+        layout.peerOrbs.forEach { orb ->
+            drawPromenadeFriendCharacter(
+                orb = orb,
+                layout = layout,
+                ripplePhase = model.ripplePhase,
+                footYPtOverride = model.promenadeFootYPt,
+                characterHeightPtOverride = model.characterHeightPt,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HorizonInteractiveOverlayLayer(
+    state: LivingHorizonUiState,
+    actions: LivingHorizonActions,
+    layout: HorizonSceneLayout,
+    palette: VipiPalette,
+    ripplePhase: Float,
+    reduceMotion: Boolean,
+    promenadeFootYPt: Float?,
+    characterHeightPt: Float?,
+    avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
+) {
+    val density = LocalDensity.current
+    HorizonInteractiveLampNode(
+        layout = layout,
+        onRoutineAdjusted = actions.onRoutineAdjusted,
+    )
+
+    layout.peerOrbs.forEach { orb ->
+        HorizonPromenadeFriendHitNode(
+            orb = orb,
+            layout = layout,
+            palette = palette,
+            ripplePhase = ripplePhase,
+            footYPtOverride = promenadeFootYPt,
+            characterHeightPtOverride = characterHeightPt,
+            onTap = { actions.onPeerOrbTapped(orb.peerId) },
+            avatarContent = avatarContent,
+        )
+    }
+
+    if (state.broadcastItems.isNotEmpty() && layout.expandFraction >= 0.18f) {
+        HorizonSpatialBroadcastStrip(
+            items = state.broadcastItems,
+            layout = layout,
+            palette = palette,
+            onTap = actions.onBroadcastClusterTapped,
+        )
+    }
+
+    layout.heldEnvelopePebble?.let { pebble ->
+        HorizonHeldPebbleNode(
+            pebble = pebble,
+            palette = palette,
+            onTap = actions.onHeldAlertsPebbleTapped,
+        )
+    }
+
+    layout.wayfinderShimmer?.let { shimmer ->
+        HorizonWayfinderTouchTarget(
+            shimmer = shimmer,
+            onTap = actions.onWayfinderShimmerTapped,
+        )
+    }
+
+    layout.wrappedParcel?.let { parcelBox ->
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.offset {
+                        IntOffset(
+                            with(density) {
+                                (parcelBox.centerXPt - parcelBox.widthPt * 0.5f).dp.roundToPx()
+                            },
+                            with(density) {
+                                (parcelBox.centerYPt - parcelBox.heightPt * 0.5f).dp.roundToPx()
+                            },
+                        )
+                    }
+                    .size(parcelBox.widthPt.dp, parcelBox.heightPt.dp),
+        ) {
+            HorizonWrappedParcelBadge(
+                session = state.parcelSession,
+                expandFraction = layout.expandFraction,
+                actions = actions.parcelActions,
+                reduceMotionOverride = reduceMotion,
+            )
         }
     }
 }
@@ -466,6 +620,8 @@ private fun HorizonPromenadeFriendHitNode(
     layout: HorizonSceneLayout,
     palette: VipiPalette,
     ripplePhase: Float,
+    footYPtOverride: Float?,
+    characterHeightPtOverride: Float?,
     onTap: () -> Unit,
     avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
 ) {
@@ -486,10 +642,12 @@ private fun HorizonPromenadeFriendHitNode(
             ripplePhase,
             layout.reduceMotion,
         )
-    val hitW = (metrics.characterHeightPt * 0.85f).coerceAtLeast(44f)
-    val hitH = (metrics.characterHeightPt + 18f).coerceAtLeast(44f)
+    val charHeightPt = characterHeightPtOverride ?: metrics.characterHeightPt
+    val groundYPt = footYPtOverride ?: metrics.groundYPt
+    val hitW = (charHeightPt * 0.85f).coerceAtLeast(44f)
+    val hitH = (charHeightPt + 18f).coerceAtLeast(44f)
     val centerX = orb.centerXPt + pose.xOffsetPt
-    val topY = metrics.groundYPt + pose.bobYPt - metrics.characterHeightPt - 4f
+    val topY = groundYPt + pose.bobYPt - charHeightPt - 4f
 
     Box(
         contentAlignment = Alignment.BottomCenter,
@@ -508,7 +666,7 @@ private fun HorizonPromenadeFriendHitNode(
                 .clickable(onClick = onTap),
     ) {
         if (avatarContent != null) {
-            Box(modifier = Modifier.padding(bottom = 14.dp).size(metrics.characterHeightPt.dp)) {
+            Box(modifier = Modifier.padding(bottom = 14.dp).size(charHeightPt.dp)) {
                 avatarContent(orb)
             }
         }
@@ -566,10 +724,12 @@ private fun HorizonSpatialBroadcastStrip(
                         .clickable(onClick = onTap)
             ) {
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier =
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(palette.surface.copy(alpha = 0.78f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.surface.copy(alpha = 0.82f))
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     androidx.compose.foundation.layout.Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -612,284 +772,4 @@ private fun HorizonSpatialBroadcastStrip(
             }
         }
     }
-}
-
-/** Stacked frosted-paper thought-bubble cluster kept for backward-compat visual primitives. */
-@Composable
-private fun HorizonBroadcastClusterNode(
-    cluster: HorizonBroadcastClusterLayout,
-    palette: VipiPalette,
-    onTap: () -> Unit,
-) {
-    val density = LocalDensity.current
-    val clusterA11y = stringResource(R.string.horizon_broadcast_cluster_a11y, cluster.totalCount)
-    val badgeSize = (cluster.heightPt * 0.44f).coerceIn(18f, 24f).dp
-
-    Box(
-        modifier =
-            Modifier.offset {
-                    IntOffset(
-                        with(density) {
-                            (cluster.centerXPt - cluster.widthPt * 0.5f).dp.roundToPx()
-                        },
-                        with(density) {
-                            (cluster.centerYPt - cluster.heightPt * 0.5f).dp.roundToPx()
-                        },
-                    )
-                }
-                .size(cluster.widthPt.dp, (cluster.heightPt + 12f).dp)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = clusterA11y
-                    role = Role.Button
-                }
-                .clickable(onClick = onTap)
-    ) {
-        // Back tilted paper note
-        Box(
-            modifier =
-                Modifier.padding(top = 4.dp, end = 10.dp)
-                    .size((cluster.widthPt - 18f).dp, (cluster.heightPt - 8f).dp)
-                    .rotate(-5f)
-                    .shadow(
-                        3.dp,
-                        RoundedCornerShape(12.dp),
-                        ambientColor = palette.ink.copy(alpha = 0.14f),
-                    )
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.surface.copy(alpha = 0.78f))
-        )
-        // Front frosted-paper note with subtle whisper preview lines
-        Box(
-            modifier =
-                Modifier.padding(start = 6.dp, top = 0.dp, end = 12.dp)
-                    .size((cluster.widthPt - 18f).dp, (cluster.heightPt - 6f).dp)
-                    .rotate(1.5f)
-                    .shadow(
-                        6.dp,
-                        RoundedCornerShape(12.dp),
-                        ambientColor = palette.ink.copy(alpha = 0.18f),
-                    )
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xFFFFFCF6L).copy(alpha = 0.96f),
-                                palette.surface.copy(alpha = 0.92f),
-                            )
-                        )
-                    )
-                    .padding(horizontal = 10.dp, vertical = 9.dp)
-        ) {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth(0.72f)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.ink.copy(alpha = 0.18f))
-            )
-            Box(
-                modifier =
-                    Modifier.padding(top = 10.dp)
-                        .fillMaxWidth(0.56f)
-                        .height(3.5.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.ink.copy(alpha = 0.11f))
-            )
-        }
-        // Trailing thought-bubble dots beneath
-        Box(
-            modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .offset(x = (-10).dp, y = (-3).dp)
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(palette.surface.copy(alpha = 0.92f))
-        )
-        Box(
-            modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .offset(x = (-17).dp, y = 0.dp)
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(palette.surface.copy(alpha = 0.80f))
-        )
-        // Overlapping mini avatar circles peeking along the trailing edge
-        cluster.previewMonograms.take(3).forEachIndexed { idx, mono ->
-            val slot = cluster.previewAvatarSlots.getOrElse(idx) { 0 }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.align(Alignment.TopEnd)
-                        .offset(x = (-2).dp, y = (idx * 14).dp)
-                        .size(badgeSize)
-                        .shadow(2.dp, CircleShape, ambientColor = palette.ink.copy(alpha = 0.16f))
-                        .clip(CircleShape)
-                        .background(palette.avatars[slot.mod(palette.avatars.size)])
-                        .border(1.4.dp, palette.surface, CircleShape),
-            ) {
-                Text(
-                    text = mono,
-                    color = palette.avatarInk,
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-/** Tactile folded cream-paper envelope pebble with soft shadow and warm wax seal. */
-@Composable
-private fun HorizonHeldPebbleNode(
-    pebble: HorizonEnvelopePebbleLayout,
-    palette: VipiPalette,
-    onTap: () -> Unit,
-) {
-    val density = LocalDensity.current
-    val pebbleA11y = stringResource(R.string.horizon_held_pebble_a11y, pebble.heldCount)
-    val hitW = pebble.widthPt.coerceAtLeast(48f)
-    val hitH = pebble.heightPt.coerceAtLeast(44f)
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier.offset {
-                    IntOffset(
-                        with(density) { (pebble.centerXPt - hitW * 0.5f).dp.roundToPx() },
-                        with(density) { (pebble.centerYPt - hitH * 0.5f).dp.roundToPx() },
-                    )
-                }
-                .size(hitW.dp, hitH.dp)
-                .semantics {
-                    contentDescription = pebbleA11y
-                    role = Role.Button
-                }
-                .clickable(onClick = onTap),
-    ) {
-        Canvas(modifier = Modifier.size(pebble.widthPt.dp, pebble.heightPt.dp).rotate(-6f)) {
-            val radius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-            // Soft grounded shadow
-            drawOval(
-                color = palette.ink.copy(alpha = 0.14f),
-                topLeft = Offset(size.width * 0.08f, size.height * 0.80f),
-                size = Size(size.width * 0.84f, size.height * 0.28f),
-            )
-            drawRoundRect(
-                brush = Brush.verticalGradient(listOf(Color(0xFFFFFBF4L), palette.surface)),
-                cornerRadius = radius,
-            )
-            drawRoundRect(
-                color = palette.ink.copy(alpha = 0.28f),
-                cornerRadius = radius,
-                style = Stroke(width = 1.1.dp.toPx()),
-            )
-            val flap =
-                Path().apply {
-                    moveTo(size.width * 0.12f, size.height * 0.20f)
-                    lineTo(size.width * 0.50f, size.height * 0.56f)
-                    lineTo(size.width * 0.88f, size.height * 0.20f)
-                }
-            drawPath(
-                path = flap,
-                color = palette.ink.copy(alpha = 0.36f),
-                style =
-                    Stroke(width = 1.15.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            // Warm Guava/brass wax seal dot
-            drawCircle(
-                color = palette.action,
-                radius = 4.2.dp.toPx(),
-                center = Offset(size.width * 0.50f, size.height * 0.56f),
-            )
-            drawCircle(
-                color = Color(0xFFFFE5A3L).copy(alpha = 0.72f),
-                radius = 1.6.dp.toPx(),
-                center = Offset(size.width * 0.48f, size.height * 0.53f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun HorizonWayfinderTouchTarget(
-    shimmer: HorizonWayfinderShimmerLayout,
-    onTap: () -> Unit,
-) {
-    val density = LocalDensity.current
-    val leftPt = minOf(shimmer.startXPt, shimmer.endXPt)
-    val widthPt = kotlin.math.abs(shimmer.endXPt - shimmer.startXPt).coerceAtLeast(56f)
-    val a11y = stringResource(R.string.horizon_wayfinder_shimmer_a11y, shimmer.delayMinutes)
-
-    Box(
-        modifier =
-            Modifier.offset {
-                    IntOffset(
-                        with(density) { leftPt.dp.roundToPx() },
-                        with(density) { (shimmer.baselineYPt - 22f).dp.roundToPx() },
-                    )
-                }
-                .size(widthPt.dp, 44.dp)
-                .semantics {
-                    contentDescription = a11y
-                    role = Role.Button
-                }
-                .clickable(onClick = onTap)
-    )
-}
-
-@Composable
-private fun localizedStructureName(id: HorizonStructureId): String =
-    when (id) {
-        HorizonStructureId.HOME -> stringResource(R.string.horizon_place_home)
-        HorizonStructureId.OFFICE -> stringResource(R.string.horizon_place_office)
-        HorizonStructureId.CAFE_BAKERY -> stringResource(R.string.horizon_place_cafe)
-        HorizonStructureId.PARK -> stringResource(R.string.horizon_place_park)
-        HorizonStructureId.LIBRARY -> stringResource(R.string.horizon_place_library)
-        HorizonStructureId.GYM_POOL -> stringResource(R.string.horizon_place_gym)
-        HorizonStructureId.TRAIN_SUBWAY -> stringResource(R.string.horizon_place_transit)
-        HorizonStructureId.MARKET_BAZAAR -> stringResource(R.string.horizon_place_market)
-        HorizonStructureId.AIRPORT -> stringResource(R.string.horizon_place_airport)
-        HorizonStructureId.SLEEPING -> stringResource(R.string.horizon_place_sleeping)
-    }
-
-private fun DrawScope.drawWayfinderShimmer(
-    shimmer: HorizonWayfinderShimmerLayout,
-    layout: HorizonSceneLayout,
-    ripplePhase: Float,
-) {
-    val metrics =
-        HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
-    val startX = shimmer.startXPt.dp.toPx()
-    val endX = shimmer.endXPt.dp.toPx()
-    val baseY = metrics.curbBottomYPt.dp.toPx()
-    val midX = (startX + endX) * 0.5f
-    val road =
-        Path().apply {
-            moveTo(startX, baseY + 2.dp.toPx())
-            cubicTo(
-                (startX + midX) * 0.5f,
-                baseY - 4.dp.toPx(),
-                (midX + endX) * 0.5f,
-                baseY + 5.dp.toPx(),
-                endX,
-                baseY - 2.dp.toPx(),
-            )
-        }
-    val glowAlpha = if (layout.reduceMotion) 0.62f else 0.42f + 0.32f * ripplePhase
-    drawPath(
-        path = road,
-        color = Color(layout.skyWash.lampCoreArgb).copy(alpha = glowAlpha),
-        style = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round),
-    )
-    drawPath(
-        path = road,
-        color = Color(layout.skyWash.structureInkArgb).copy(alpha = 0.38f),
-        style =
-            Stroke(
-                width = 1.1.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
-            ),
-    )
 }

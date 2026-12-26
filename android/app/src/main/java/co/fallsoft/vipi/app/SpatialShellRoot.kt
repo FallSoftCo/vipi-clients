@@ -509,7 +509,7 @@ private fun rememberLiveHorizonUiState(
                         peerId = thread.peer.toString(),
                         displayName = name,
                         zone = zones[idx % zones.size],
-                        avatarSlot = idx % 4,
+                        avatarSlot = idx,
                     )
                 }
         }
