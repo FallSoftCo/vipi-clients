@@ -55,6 +55,7 @@ from horizon_v4.places.gb_scottish_highlands_skye import build_skye
 from horizon_v4.places.gr_cyclades import build_cyclades
 from horizon_v4.places.gr_cyclades_oia import build_oia
 from horizon_v4.places.ie_dublin import build_dublin
+from horizon_v4.places.il_jerusalem import build_jerusalem
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
@@ -327,4 +328,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_cairo,
     build_islamic_cairo,
     build_zamalek,
+    build_jerusalem,
 ]

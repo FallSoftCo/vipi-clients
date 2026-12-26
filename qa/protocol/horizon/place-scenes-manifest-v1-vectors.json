@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "a5f36d00a400ec9888e45aacf03892a21d8c31de06bcea172f97d6978cd6b392",
+  "manifest_sha256": "5e9671c07caabc748e46ef0037db598cb5aa2cbd865f5a12c58790285fc600c3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2311,6 +2311,21 @@
       },
       "name": "Zamalek",
       "total_primitives": 1712
+    },
+    {
+      "id": "il/jerusalem",
+      "layer_counts": {
+        "far_horizon": 80,
+        "ground_surface": 911,
+        "lit_night": 122,
+        "mid_architecture": 324,
+        "mid_landmark": 325,
+        "mid_water": 0,
+        "near_street": 62,
+        "sky_haze": 16
+      },
+      "name": "Jerusalem",
+      "total_primitives": 1840
     }
   ],
   "shard_count": 4,
@@ -2337,12 +2352,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 258552,
+      "gzipBytes": 271906,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 19,
-      "sha256": "31bdb79a06da031c4dc28a84355f92bd670cd66e6661543b8c7017f9c2cf09a8"
+      "sceneCount": 20,
+      "sha256": "6603e2947b88702958039f92c6617adcbe94e9c9f96092f9123d28b232c65674"
     }
   },
-  "total_scenes": 154
+  "total_scenes": 155
 }
