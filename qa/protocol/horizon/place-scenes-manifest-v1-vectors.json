@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "368cc31331f5209bceb0458f083a2798420efed360484294592cd6f5f9163986",
+  "manifest_sha256": "2c4ebb71f19579fa714d4af037270cdea27e91a3f8c333e37913e9a03b89deae",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -856,6 +856,21 @@
       },
       "name": "Astoria",
       "total_primitives": 2416
+    },
+    {
+      "id": "us/nyc/queens/flushing",
+      "layer_counts": {
+        "far_horizon": 52,
+        "ground_surface": 887,
+        "lit_night": 452,
+        "mid_architecture": 444,
+        "mid_landmark": 191,
+        "mid_water": 152,
+        "near_street": 119,
+        "sky_haze": 18
+      },
+      "name": "Flushing",
+      "total_primitives": 2315
     }
   ],
   "shard_count": 2,
@@ -868,12 +883,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 220691,
+      "gzipBytes": 243367,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 13,
-      "sha256": "6f59c5642c3cb8eb4df49356a29f429d010f46a9e8d057b86d57d0cfd6f64544"
+      "sceneCount": 14,
+      "sha256": "eabca6025843147f8cf128685102b34c4ec648f0f417bee90325a91e1b4d250e"
     }
   },
-  "total_scenes": 57
+  "total_scenes": 58
 }

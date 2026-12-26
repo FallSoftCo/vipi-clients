@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render058Flushing() =
+        renderNamed(
+            "us/nyc/queens/flushing",
+            "biome_058_flushing_v62_master_proof.png",
+            "058 · United States · NYC · Queens · Flushing (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.50:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:670:500:Crop A · Dim-Sum & Apothecary,twi:650:50:660:530:Crop B · Flushing Town Hall & Clock,gh:1160:110:580:460:Crop C · Paifang Arch & 7-Train,twi:1680:110:720:520:Crop D · Boba & Lantern Market",
+        )
+
+    @Test
     fun render057Astoria() =
         renderNamed(
             "us/nyc/queens/astoria",

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 57,
-  "studio_crafted_count": 57,
+  "crafted_count": 58,
+  "studio_crafted_count": 58,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -676,8 +676,8 @@
       "tier": 3,
       "parentId": "us/nyc/queens",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Main St. 7-Train viaduct, 1862 Flushing Town Hall clock tower, jade Paifang arch & twin silk lantern festoons, lotus basin, Dim-Sum steamers, Tea Apothecary, modern Boba café & slatted-crate Lantern Market (2315 primitives, 0 strokes, max_layer=887, 459 LOC)."
     },
     {
       "order": 59,
