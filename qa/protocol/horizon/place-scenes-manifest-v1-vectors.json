@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "74e8b8fe809f8136f8a3ede3325f3dc786ccf49c166c2bbd8efea53fce11636a",
+  "manifest_sha256": "c46f84325d5ee8e222e4a058db37bf28fb1844b1cf14096bf153cd31aba9bce0",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2356,6 +2356,21 @@
       },
       "name": "Rift Valley",
       "total_primitives": 1740
+    },
+    {
+      "id": "ke/nairobi_rift/nairobi",
+      "layer_counts": {
+        "far_horizon": 104,
+        "ground_surface": 931,
+        "lit_night": 249,
+        "mid_architecture": 320,
+        "mid_landmark": 89,
+        "mid_water": 0,
+        "near_street": 58,
+        "sky_haze": 12
+      },
+      "name": "Nairobi",
+      "total_primitives": 1763
     }
   ],
   "shard_count": 4,
@@ -2382,12 +2397,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 305242,
+      "gzipBytes": 317502,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 22,
-      "sha256": "739c1b6cf234e901589ef1ee4c8ff4760ee51fba15170bd4018d78f6992d681f"
+      "sceneCount": 23,
+      "sha256": "f0522e3f738111e50ba3f08ca0f3cb860a1de1ca4d73d0f511b4db0c1495c4f0"
     }
   },
-  "total_scenes": 157
+  "total_scenes": 158
 }

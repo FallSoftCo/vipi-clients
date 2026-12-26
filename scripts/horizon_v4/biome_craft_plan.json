@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 157,
-  "studio_crafted_count": 157,
+  "crafted_count": 158,
+  "studio_crafted_count": 158,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1776,8 +1776,8 @@
       "tier": 2,
       "parentId": "ke/nairobi_rift",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Fluted terracotta KICC tower & lotus amphitheatre cone, Britam & CBD glass skyline, violet blooming Jacarandas with fallen petals, colorful teal/amber/crimson Kenyan matatu minibus with headlamp beam, corner cafés & basalt pavers."
     },
     {
       "order": 159,

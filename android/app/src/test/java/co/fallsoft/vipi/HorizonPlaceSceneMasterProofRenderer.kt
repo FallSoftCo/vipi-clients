@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render158Nairobi() =
+        renderNamed(
+            "ke/nairobi_rift/nairobi",
+            "biome_158_nairobi_v62_master_proof.png",
+            "158 · Kenya · Nairobi (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Terracotta Corner & Jacaranda,twi:660:0:1040:580:Crop B · KICC Lotus Tower & Britam,gh:840:260:720:340:Crop C · Colorful Matatu Bus & Avenue,twi:1720:40:680:560:Crop D · East Cafe & Fallen Petals",
+        )
+
+    @Test
     fun render157RiftValley() =
         renderNamed(
             "ke/nairobi_rift",

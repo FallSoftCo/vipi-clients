@@ -92,6 +92,7 @@ from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrun
 from horizon_v4.places.id_bali_ubud import build_ubud
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
 from horizon_v4.places.ke_nairobi_rift import build_nairobi_rift
+from horizon_v4.places.ke_nairobi_rift_nairobi import build_nairobi
 from horizon_v4.places.ma_marrakech_medina_jemaa import build_marrakech
 from horizon_v4.places.mx_cdmx import build_cdmx
 from horizon_v4.places.mx_coyoacan import build_coyoacan
@@ -333,4 +334,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_jerusalem,
     build_wadi_rum,
     build_nairobi_rift,
+    build_nairobi,
 ]
