@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "b1d5d74516a331015c94db9a97080b818bf96d3f9c2abd3cd893da110468532c",
+  "manifest_sha256": "3fdd93efc426cb775c8267148357e30f900875bdd69a1643fb04f4f89da73d0a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1546,6 +1546,21 @@
       },
       "name": "Paris",
       "total_primitives": 1731
+    },
+    {
+      "id": "fr/paris/canal_saint_martin",
+      "layer_counts": {
+        "far_horizon": 84,
+        "ground_surface": 769,
+        "lit_night": 187,
+        "mid_architecture": 453,
+        "mid_landmark": 13,
+        "mid_water": 64,
+        "near_street": 123,
+        "sky_haze": 12
+      },
+      "name": "Canal Saint-Martin",
+      "total_primitives": 1705
     }
   ],
   "shard_count": 3,
@@ -1565,12 +1580,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 299471,
+      "gzipBytes": 313910,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 18,
-      "sha256": "282f0c19677c1ca3cf685ae215b81dc0d8675ce6a3c529762e4176ed71550cd1"
+      "sceneCount": 19,
+      "sha256": "e6743dbb4b1d9da2ce11bb13b14693e7c42e7fc8252124fc39ec6cf55d48a2d8"
     }
   },
-  "total_scenes": 103
+  "total_scenes": 104
 }

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 103,
-  "studio_crafted_count": 103,
+  "crafted_count": 104,
+  "studio_crafted_count": 104,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1182,8 +1182,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Canal Saint-Martin Paris: mint-green cast-iron Venetian footbridge with curved railings, granite abutment steps and brass apex lantern arching over the emerald canal lock basin; moored red-and-cream peniche barge with glowing portholes and geraniums, Quai de Jemmapes facades, 10e mansard Bistrot and Librairie, banc Davioud bench, chestnut trees, and lampadaires."
     },
     {
       "order": 105,

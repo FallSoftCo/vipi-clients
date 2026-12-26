@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render104CanalSaintMartin() =
+        renderNamed(
+            "fr/paris/canal_saint_martin",
+            "biome_104_canal_saint_martin_v62_master_proof.png",
+            "104 · France · Paris · Canal Saint-Martin (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · 10e Bistrot & Terrace,twi:660:40:1080:560:Crop B · Mint Footbridge & Péniche,gh:1380:180:460:420:Crop C · Canal Lock & Reflections,twi:1780:40:620:560:Crop D · Librairie & Chestnut Trees",
+        )
+
+    @Test
     fun render103Paris() =
         renderNamed(
             "fr/paris",
