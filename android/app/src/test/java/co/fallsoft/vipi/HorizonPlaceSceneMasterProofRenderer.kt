@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render111Gordes() =
+        renderNamed(
+            "fr/provence/gordes",
+            "biome_111_gordes_v62_master_proof.png",
+            "111 · France · Provence · Gordes (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Olive-Oil Atelier & Cypress,twi:740:0:920:580:Crop B · Gordes Cliff & Château Summit,gh:1380:140:520:460:Crop C · Tiered Stone Houses & Calade,twi:1780:60:620:540:Crop D · Savonnerie Café & Olive Tree",
+        )
+
+    @Test
     fun render110Provence() =
         renderNamed(
             "fr/provence",

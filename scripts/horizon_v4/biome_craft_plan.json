@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 110,
-  "studio_crafted_count": 110,
+  "crafted_count": 111,
+  "studio_crafted_count": 111,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1259,8 +1259,8 @@
       "tier": 2,
       "parentId": "fr/provence",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Gordes Provence: iconic Luberon hilltop limestone village cascading up a cliff escarpment to Renaissance Chateau de Gordes & Eglise Saint-Firmin belltower; flanking golden-stone Provençal shops, cypresses, olive trees, lavender planters, and hillside calade pavers."
     },
     {
       "order": 112,
