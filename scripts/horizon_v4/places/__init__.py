@@ -166,6 +166,7 @@ from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
 from horizon_v4.places.us_vermont_stowe import build_stowe
+from horizon_v4.places.za_cape_town import build_cape_town
 
 PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_williamsburg,
@@ -341,4 +342,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_marrakech_city,
     build_gueliz,
     build_medina,
+    build_cape_town,
 ]

@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "1e48ea27534b476afac8d08d0510e4bdd47eb1b1a86ca9493fa463b6a7709265",
+  "manifest_sha256": "86a3123424a46151a09f03b24e37cb7d609e952b7ac92c36c684edc6de7e953a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2416,6 +2416,21 @@
       },
       "name": "Medina",
       "total_primitives": 1694
+    },
+    {
+      "id": "za/cape_town",
+      "layer_counts": {
+        "far_horizon": 85,
+        "ground_surface": 911,
+        "lit_night": 218,
+        "mid_architecture": 238,
+        "mid_landmark": 126,
+        "mid_water": 133,
+        "near_street": 96,
+        "sky_haze": 10
+      },
+      "name": "Cape Town",
+      "total_primitives": 1817
     }
   ],
   "shard_count": 4,
@@ -2442,12 +2457,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 356483,
+      "gzipBytes": 369071,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 26,
-      "sha256": "2d919d8a2371047badd4d8041ae4f2a728e683fbab20714f6a597a70bc7f172f"
+      "sceneCount": 27,
+      "sha256": "0afb4c3f62c36b47c6894cc188fc6551dbd41ed520a2704ade1ba93bbb255f65"
     }
   },
-  "total_scenes": 161
+  "total_scenes": 162
 }
