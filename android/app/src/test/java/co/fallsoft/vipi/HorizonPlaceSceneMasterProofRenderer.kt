@@ -36,6 +36,43 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render041Wynwood() {
+        renderNamed(
+            id = "us/miami/wynwood",
+            outName = "biome_041_wynwood_v62_master_proof.png",
+            title = "041 · United States · Miami · Wynwood (v6.2)",
+            friendsSpec =
+                "red_fox:0.11:24:62:true,capybara:0.41:24:62:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:0:120:640:500:Crop A · Sunburst Gallery Mural,twi:620:80:660:520:Crop B · Op-Art Wave & Coffee Bay,gh:1240:100:640:500:Crop C · Flamingo Mural & Ladder,twi:1840:120:560:520:Crop D · Brick Brewery & Fixie",
+        )
+    }
+
+    @Test
+    fun render040SouthBeach() {
+        renderNamed(
+            id = "us/miami/south_beach",
+            outName = "biome_040_south_beach_v62_master_proof.png",
+            title = "040 · United States · Miami · South Beach (v6.2)",
+            friendsSpec = "capybara:0.06:24:62:true,red_fox:0.54:24:62:true,corgi:0.81:24:60:false",
+            cropsSpec =
+                "gh:40:260:640:440:Crop A · Lifeguard Stand & Sand,twi:660:60:620:540:Crop B · Beacon Art Deco Fin,gh:1180:60:680:540:Crop C · Carlyle Aqua & Portholes,twi:1780:100:600:520:Crop D · Flamingo Corner & Cruiser",
+        )
+    }
+
+    @Test
+    fun render039Miami() {
+        renderNamed(
+            id = "us/miami",
+            outName = "biome_039_miami_v62_master_proof.png",
+            title = "039 · United States · Miami (v6.2)",
+            friendsSpec = "capybara:0.14:24:62:true,red_fox:0.46:24:62:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:40:200:680:460:Crop A · Causeway & Yacht Bay,twi:620:40:780:520:Crop B · Miami Tower & Museum,gh:1740:40:640:540:Crop C · Freedom Tower & Cupola,twi:1920:260:480:440:Crop D · Ventanita Cafe & Cruiser",
+        )
+    }
+
+    @Test
     fun render038Venice() {
         renderNamed(
             id = "us/la/venice",

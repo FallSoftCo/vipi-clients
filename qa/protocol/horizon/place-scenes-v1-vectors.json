@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21726.4,
-    "canonical_json_sha256": "d6020fa19060180435e475d3060d229282c159219cabb6382cd56942e7a6d03f",
-    "gzip_bytes": 825603,
+    "avg_bytes_per_scene_gz": 21450.9,
+    "canonical_json_sha256": "0c74f57acf0692e19d83596f2fb37c1de870cd467f6e3161b69a49a37e03d148",
+    "gzip_bytes": 879488,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5655157,
-    "scene_count": 38
+    "raw_json_bytes": 6048189,
+    "scene_count": 41
   },
   "scenes": [
     {
@@ -588,6 +588,51 @@
       },
       "name": "Venice Beach",
       "total_primitives": 1866
+    },
+    {
+      "id": "us/miami",
+      "layer_counts": {
+        "far_horizon": 88,
+        "ground_surface": 696,
+        "lit_night": 393,
+        "mid_architecture": 144,
+        "mid_landmark": 133,
+        "mid_water": 92,
+        "near_street": 209,
+        "sky_haze": 20
+      },
+      "name": "Miami",
+      "total_primitives": 1775
+    },
+    {
+      "id": "us/miami/south_beach",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 933,
+        "lit_night": 157,
+        "mid_architecture": 428,
+        "mid_landmark": 0,
+        "mid_water": 51,
+        "near_street": 156,
+        "sky_haze": 19
+      },
+      "name": "South Beach",
+      "total_primitives": 1749
+    },
+    {
+      "id": "us/miami/wynwood",
+      "layer_counts": {
+        "far_horizon": 23,
+        "ground_surface": 843,
+        "lit_night": 186,
+        "mid_architecture": 577,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 46,
+        "sky_haze": 12
+      },
+      "name": "Wynwood",
+      "total_primitives": 1687
     }
   ]
 }

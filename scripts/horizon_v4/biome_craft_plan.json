@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 38,
-  "studio_crafted_count": 38,
+  "crafted_count": 41,
+  "studio_crafted_count": 41,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -467,8 +467,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,775 primitives, 0 strokes, max_layer=696, 381 LOC): electric flamingo-coral-lavender subtropical sunset over Biscayne Bay w/ MacArthur Causeway bridge, white motor yacht & sailboat, unmistakable Miami skyline (Miami Tower triple-tiered cyan/pink/white neon crown + bay reflections, One Thousand Museum curved white exoskeleton, Southeast Financial Center & lit residential glass towers), Mediterranean-Revival Freedom Tower (pilasters, belt courses, portal crest, scalloped terracotta eaves, mullioned arches, corner finials & glowing cupola lantern), Bayside turquoise/coral Ventanita Cuban cafe (slatted shutters, espresso cups, menu easel, bougainvillea & spoked coral cruiser), and sun-bleached Bayfront seawall w/ nautical rail, wave inlays, 580 terrazzo flecks, palm-frond shadows, coin binoculars, benches, hibiscus urns, turquoise double-globe lamps & 5 curved white-trunk Florida royal palms."
     },
     {
       "order": 40,
@@ -478,8 +478,8 @@
       "tier": 2,
       "parentId": "us/miami",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,749 primitives, 0 strokes, max_layer=933, 377 LOC): pastel sherbet sunrise/twilight sky over turquoise Atlantic surf w/ distant cruise ship & sailboat, candy-striped South Beach Art Deco lifeguard stand on powder-white sand w/ sea oats, striped towel, shells & pastel umbrellas, 3 iconic Ocean Drive Streamline Moderne Art Deco hotels (coral/mint Beacon-style pylon w/ sunburst crest & cyan/pink neon, butter-yellow/aqua Carlyle-style w/ cantilevered eyebrows, curtains, radial fanlight arches & bistro umbrellas, cotton-candy pink corner hotel w/ chevron frieze & fluted doors), vintage pink 1950s convertible w/ whitewalls, Ocean Drive terrazzo promenade w/ diamond border, 600 terrazzo flecks, palm-frond shadows, 5 leaning coconut palms, mint globe lamps, bird-of-paradise urns & spoked cruiser."
     },
     {
       "order": 41,
@@ -489,8 +489,8 @@
       "tier": 2,
       "parentId": "us/miami",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,687 primitives, 0 strokes, max_layer=843, 367 LOC): golden-amber-magenta Miami inland twilight behind distant Midtown skyline tips & peeking tropical palms, 4 unmistakable Wynwood Walls street-art warehouses (sawtooth-roof geometric sunburst mural w/ sweeping botanical fronds & floodlights, iconic black-and-cream Op-Art wave mural w/ shaded cyan/coral spheres & glowing garage coffee bar w/ espresso machine, cups & stools, Tropical-Pop pink flamingo mural w/ paint drips, rooftop turbine, muralist stepladder & spray-paint crate, coral-brick vinyl/brewery warehouse w/ 160 brick flecks, factory windows, hanging keg sign, glowing sun-neon badge & cascading bougainvillea), Edison courtyard festoons, geometric painted crosswalk carpet, monstera planters, picnic bench, gallery easel, open tubular hoop rack w/ spoked mustard fixie & 760 asphalt flecks."
     },
     {
       "order": 42,
