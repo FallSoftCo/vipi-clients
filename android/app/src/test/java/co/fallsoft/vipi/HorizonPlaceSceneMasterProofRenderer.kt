@@ -178,11 +178,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render024Boston() {
         renderNamed(
             id = "us/boston",
-            outName = "biome_024_boston_master_proof.png",
-            title = "024 · United States · Boston",
-            friendsSpec = "red_fox:0.24:18:62:true,barn_owl:0.54:18:62:true,corgi:0.82:18:62:false",
+            outName = "biome_024_boston_v62_master_proof.png",
+            title = "024 · United States · Boston (v6.2)",
+            friendsSpec = "red_fox:0.24:28:62:true,barn_owl:0.54:28:62:true,corgi:0.82:28:62:false",
             cropsSpec =
-                "gh:700:40:540:460:Crop A · State House Gold Dome,twi:300:100:600:460:Crop B · Longfellow & Red Line,gh:1280:30:440:460:Crop C · Custom House Tower,twi:1060:280:660:420:Crop D · Crew Scull & Esplanade",
+                "gh:940:40:540:460:Crop A · State House Gold Dome,twi:360:40:640:480:Crop B · Prudential Hancock & Hatch,gh:1680:40:560:460:Crop C · Custom House & Zakim,twi:1180:280:680:420:Crop D · Red Line Scull & Bricks",
         )
     }
 
