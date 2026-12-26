@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 140,
-  "studio_crafted_count": 140,
+  "crafted_count": 141,
+  "studio_crafted_count": 141,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1589,8 +1589,8 @@
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Dark forest-green Flåmsbana vintage mountain train & EL-18 locomotive crossing stone-arch viaduct over Aurlandsfjord, heritage red wooden Flåm Stasjon with backlit clock hands, stacked leather suitcases, Kjosfossen waterfall wisp, purple fireweed, red rowboat & driftwood quay."
     },
     {
       "order": 142,

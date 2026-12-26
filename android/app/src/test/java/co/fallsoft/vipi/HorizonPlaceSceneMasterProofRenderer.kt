@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render141Flam() =
+        renderNamed(
+            "no/western_fjords/flam",
+            "biome_141_flam_v62_master_proof.png",
+            "141 · Norway · Western Fjords · Flam (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Flam Stasjon & Clock,twi:660:40:1040:560:Crop B · Flamsbana Train & Viaduct,gh:980:260:640:340:Crop C · Locomotive & Headlamp Beam,twi:1720:40:680:560:Crop D · Rowboat & Nordic Spruces",
+        )
+
+    @Test
     fun render140Bergen() =
         renderNamed(
             "no/western_fjords/bergen",

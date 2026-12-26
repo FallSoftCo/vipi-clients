@@ -64,6 +64,7 @@ from horizon_v4.places.nl_amsterdam_canal_ring import build_canal_ring
 from horizon_v4.places.nl_amsterdam_jordaan import build_jordaan
 from horizon_v4.places.no_western_fjords import build_western_fjords
 from horizon_v4.places.no_western_fjords_bergen import build_bergen
+from horizon_v4.places.no_western_fjords_flam import build_flam
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -299,4 +300,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_jordaan,
     build_western_fjords,
     build_bergen,
+    build_flam,
 ]
