@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "cb5325af3a1c3659b3bec7edf5312856ef00d9e7975175a6c21b9eebfa6d9d2c",
+  "manifest_sha256": "8a711e921c6b3e18d4d810509ed29103a9f123f144dde634d1c97ac901b350b9",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3016,6 +3016,21 @@
       },
       "name": "Mapo",
       "total_primitives": 1822
+    },
+    {
+      "id": "np/kathmandu",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 850,
+        "lit_night": 188,
+        "mid_architecture": 468,
+        "mid_landmark": 235,
+        "mid_water": 0,
+        "near_street": 92,
+        "sky_haze": 12
+      },
+      "name": "Kathmandu",
+      "total_primitives": 1872
     }
   ],
   "shard_count": 5,
@@ -3049,12 +3064,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 217410,
+      "gzipBytes": 233654,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 15,
-      "sha256": "765925eab66fae36424b254fca5ac34cfb040e5f587a9c7d71e1ade9665a856d"
+      "sceneCount": 16,
+      "sha256": "25c59030f6d6c469e578c7baf5736efc6c8f83d6235ba54def713e693eeadc3c"
     }
   },
-  "total_scenes": 201
+  "total_scenes": 202
 }

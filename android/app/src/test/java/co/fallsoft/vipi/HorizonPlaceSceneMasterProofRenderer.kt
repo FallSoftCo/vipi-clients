@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render202Kathmandu() =
+        renderNamed(
+            "np/kathmandu",
+            "biome_202_kathmandu_v62_master_proof.png",
+            "202 · Nepal · Kathmandu (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Newari Pagoda & Butter Lamps,twi:740:0:920:580:Crop B · Boudhanath Stupa & Himalayas,gh:740:60:520:420:Crop C · Wisdom Eyes & Prayer Flags,twi:1780:40:620:560:Crop D · East Singing-Bowl Shop & Kora",
+        )
+
+    @Test
     fun render201Mapo() =
         renderNamed(
             "kr/seoul/mapo",

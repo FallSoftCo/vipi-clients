@@ -127,6 +127,7 @@
     "no/western_fjords": "shard-04",
     "no/western_fjords/bergen": "shard-04",
     "no/western_fjords/flam": "shard-04",
+    "np/kathmandu": "shard-05",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
@@ -234,11 +235,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 217410,
+      "gzipBytes": 233654,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 15,
-      "sha256": "765925eab66fae36424b254fca5ac34cfb040e5f587a9c7d71e1ade9665a856d"
+      "sceneCount": 16,
+      "sha256": "25c59030f6d6c469e578c7baf5736efc6c8f83d6235ba54def713e693eeadc3c"
     }
   },
   "version": 1
