@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 205,
-  "studio_crafted_count": 205,
+  "crafted_count": 206,
+  "studio_crafted_count": 206,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2304,8 +2304,8 @@
       "tier": 2,
       "parentId": "sg/singapore",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Double-helix stainless-steel Helix Bridge w/ cyan & magenta LED coils, Esplanade twin spiky aluminum domes, Fullerton heritage colonnade, electric water taxi & granite/teak bayfront promenade."
     },
     {
       "order": 207,

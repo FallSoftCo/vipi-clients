@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render206MarinaBay() =
+        renderNamed(
+            "sg/singapore/marina_bay",
+            "biome_206_marina_bay_v62_master_proof.png",
+            "206 · Singapore · Marina Bay (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:40:120:640:440:Crop A · Esplanade Twin Domes,twi:700:120:980:460:Crop B · Helix Bridge Coils & Glow,gh:1740:140:560:420:Crop C · Fullerton Heritage Colonnade,twi:980:340:540:260:Crop D · Water Taxi & Teak Bayfront",
+        )
+
+    @Test
     fun render205Katong() =
         renderNamed(
             "sg/singapore/katong",
