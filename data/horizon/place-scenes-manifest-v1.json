@@ -108,6 +108,7 @@
     "ke/nairobi_rift/nairobi": "shard-04",
     "kr/seoul": "shard-05",
     "kr/seoul/euljiro": "shard-05",
+    "kr/seoul/gangnam": "shard-05",
     "ma/marrakech": "shard-04",
     "ma/marrakech/gueliz": "shard-04",
     "ma/marrakech/medina": "shard-04",
@@ -230,11 +231,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 159140,
+      "gzipBytes": 172058,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 11,
-      "sha256": "e56a3febbb7acea2a054e2c1a2d9bef118281d86511736be3c397997772062e9"
+      "sceneCount": 12,
+      "sha256": "4cb6b9644f33a210498f2de931b2d74225b5047a57787270d8ca5dd1ea28fcd4"
     }
   },
   "version": 1

@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render198Gangnam() =
+        renderNamed(
+            "kr/seoul/gangnam",
+            "biome_198_gangnam_v62_master_proof.png",
+            "198 · South Korea · Seoul · Gangnam (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Glass Tower & Cyan Edge,twi:740:40:920:560:Crop B · Starfield Library Atrium,gh:540:200:520:400:Crop C · Ginkgo Plaza & Bollards,twi:1800:40:600:560:Crop D · East Flagship Glass Tower",
+        )
+
+    @Test
     fun render197Euljiro() =
         renderNamed(
             "kr/seoul/euljiro",

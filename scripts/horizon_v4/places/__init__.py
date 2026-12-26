@@ -91,6 +91,7 @@ from horizon_v4.places.jp_tokyo_taito_asakusa import build_asakusa
 from horizon_v4.places.jp_tokyo_taito_yanaka import build_yanaka
 from horizon_v4.places.kr_seoul import build_seoul
 from horizon_v4.places.kr_seoul_euljiro import build_euljiro
+from horizon_v4.places.kr_seoul_gangnam import build_gangnam
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -417,4 +418,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_yanaka,
     build_seoul,
     build_euljiro,
+    build_gangnam,
 ]
