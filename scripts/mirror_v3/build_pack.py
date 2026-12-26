@@ -44,6 +44,7 @@ from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 from scripts.mirror_v3.wardrobe_invariants import (
     validate_beanie_invariants,
     validate_blazer_invariants,
+    validate_cateye_invariants,
     validate_kimono_invariants,
 )
 
@@ -868,6 +869,7 @@ def write_pack() -> tuple[Path, int, int, str]:
     validate_blazer_invariants(catalog)
     validate_kimono_invariants(catalog)
     validate_beanie_invariants(catalog)
+    validate_cateye_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))
