@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9d93c19af70ccd5b440d2d737c72cd87a19b16538ec94ac0ac8fa3924ea3e716",
+  "manifest_sha256": "4f91f3c542f699fdfc5976b9233ee6fc8c22228c9af0b6e4c47eea20ca5d3840",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2716,6 +2716,21 @@
       },
       "name": "Kyoto",
       "total_primitives": 1700
+    },
+    {
+      "id": "jp/kyoto/arashiyama",
+      "layer_counts": {
+        "far_horizon": 30,
+        "ground_surface": 759,
+        "lit_night": 126,
+        "mid_architecture": 854,
+        "mid_landmark": 46,
+        "mid_water": 318,
+        "near_street": 70,
+        "sky_haze": 12
+      },
+      "name": "Arashiyama",
+      "total_primitives": 2215
     }
   ],
   "shard_count": 4,
@@ -2742,12 +2757,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 648246,
+      "gzipBytes": 666319,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 46,
-      "sha256": "373a46eb0c02013a764a8f805e85e20ceb3024dadcb266532267295e9a220406"
+      "sceneCount": 47,
+      "sha256": "c4d62c0786773386308c131ef2d39a639c33227fc7bf1383b565476907173568"
     }
   },
-  "total_scenes": 181
+  "total_scenes": 182
 }
