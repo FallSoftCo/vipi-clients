@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 84,
-  "studio_crafted_count": 84,
+  "crafted_count": 85,
+  "studio_crafted_count": 85,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -973,8 +973,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,804 prims, shard-02): Aburr\u00e1 Valley mountains with climbing brick barrios, soaring diagonal Metrocable with 4 colorful cabins into grounded Santo Domingo station, Comuna 13 cobalt/saffron terrace & flower boxes, Antioquian colonial panader\u00eda, golden guayac\u00e1n amarillo tree & brick plaza."
     },
     {
       "order": 86,

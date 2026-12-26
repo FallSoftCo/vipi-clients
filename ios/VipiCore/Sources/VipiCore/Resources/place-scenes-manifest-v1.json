@@ -17,6 +17,7 @@
     "ca/vancouver/kitsilano": "core",
     "ch/bernese_oberland/lauterbrunnen": "core",
     "cl/patagonia": "shard-02",
+    "co/medellin": "shard-02",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -96,11 +97,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 713697,
+      "gzipBytes": 730449,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 40,
-      "sha256": "40ace3411cd8285987c257457800b75916037e016505b2c6883b5e81b75876ad"
+      "sceneCount": 41,
+      "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     }
   },
   "version": 1

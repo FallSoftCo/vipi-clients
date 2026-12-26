@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render085Medellin() =
+        renderNamed(
+            "co/medellin",
+            "biome_085_medellin_v62_master_proof.png",
+            "085 · Colombia · Medellín (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Comuna 13 Terrace & Flowers,twi:680:40:720:540:Crop B · Metrocable & Aburrá Valley,gh:1340:50:520:540:Crop C · Santo Domingo Station & Cabins,twi:1800:70:600:530:Crop D · Panadería & Guayacán Plaza",
+        )
+
+    @Test
     fun render084Patagonia() =
         renderNamed(
             "cl/patagonia",
