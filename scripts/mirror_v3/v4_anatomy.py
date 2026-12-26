@@ -482,7 +482,18 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     hl = build_v4_head_layers(s, angle)
     add("ears_back", "head", hl["ears_back"], z=58)
     add("head", "head", hl["head"], z=60)
-    add("markings", "head", hl["markings"], z=64)
+    if sid == "alpaca":
+        mark_clean = [p for p in hl["markings"] if p.bone_id not in ("__alpaca_ears_marker__", "__alpaca_front_ear__")]
+        front_ears = [
+            Prim(d=p.d, fill=p.fill, grad=p.grad, opacity=p.opacity, bone_id="head")
+            for p in hl["markings"]
+            if p.bone_id == "__alpaca_front_ear__"
+        ]
+        add("markings", "head", mark_clean, z=64)
+        if front_ears:
+            add("ears_front", "head", front_ears, z=68)
+    else:
+        add("markings", "head", hl["markings"], z=64)
     if angle != "back":
         add("eyes", "eyes", hl["eyes"], z=90)
         add("nose_muzzle", "nose_muzzle", hl["nose_muzzle"], z=110)

@@ -4,7 +4,9 @@
 - Outward-flared wool arms with waist air gap (FRONT/BACK) & bent near arm + cast shadow + far arm (3/4 R/PROFILE)
 - Tailored A-line trench coat (terracotta placket) + cuff straps + soft taupe hooves + held mug
 - True 3D-coherent Parisian wool beret resting snugly atop the cloud-wool topknot across all 4 angles:
-    ALL 4 angles: beret(150) > cloud topknot(64) > head(60) > banana ears(58), tall ear tips peeking cleanly!
+    FRONT: head(60) < topknot(64) < beret(66) < front banana ears(68)
+    3/4 R & PROFILE: far ear(58) < head(60) < topknot(64) < beret(66) < near banana ear(68)
+    BACK: rear banana ears(58) < head(60) < topknot(64) < beret(150)
 - Exact GROUND_Y=318.0 dead-flat soles (bare hooves + hiking boots), zero duplicate sneaker, zero strokes (0)
 """
 
@@ -384,7 +386,7 @@ def alpaca_beret_fit(s: SpeciesSpec, ang: str) -> SpeciesFit:
         )
         hi_d = f"{move(cx - 29.5, 66.5)} {cubic(cx - 23.0, 54.5, cx - 2.0, 51.5, cx + 17.5, 55.5)} {cubic(cx, 56.5, cx - 15.5, 59.5, cx - 24.5, 67.5)} Z"
         stem_d = f"{move(cx + 1.5, 48.5)} {quad(cx + 4.8, 41.5, cx + 10.4, 42.3)} {quad(cx + 11.0, 44.5, cx + 8.6, 45.1)} {quad(cx + 5.6, 44.7, cx + 4.5, 49.1)} Z"
-        return SpeciesFit(z_offset=0, paths=[
+        return SpeciesFit(z_offset=-84, paths=[
             Prim(d=sh_d, fill="#2E1C28", opacity=0.22),
             Prim(d=dome_d, grad=lin_grad(cx - 42, 48, cx + 42, 77, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
             Prim(d=hi_d, fill=CREAM_HI, opacity=0.30),
@@ -402,7 +404,7 @@ def alpaca_beret_fit(s: SpeciesSpec, ang: str) -> SpeciesFit:
         )
         hi_d = f"{move(90.5 + dx, 65.0 + dy)} {cubic(98.5 + dx, 53.5 + dy, 123.5 + dx, 51.7 + dy, 142.5 + dx, 56.5 + dy)} {cubic(122.0 + dx, 56.5 + dy, 105.0 + dx, 59.5 + dy, 95.0 + dx, 67.0 + dy)} Z"
         stem_d = f"{move(116.0 + dx, 48.5 + dy)} {quad(112.5 + dx, 41.5 + dy, 107.0 + dx, 42.5 + dy)} {quad(107.0 + dx, 44.7 + dy, 109.6 + dx, 45.1 + dy)} {quad(113.0 + dx, 44.7 + dy, 114.4 + dx, 49.3 + dy)} Z"
-        return SpeciesFit(z_offset=0, paths=[
+        return SpeciesFit(z_offset=-84, paths=[
             Prim(d=sh_d, fill="#2E1C28", opacity=0.24),
             Prim(d=dome_d, grad=lin_grad(76 + dx, 47 + dy, 166 + dx, 79 + dy, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
             Prim(d=hi_d, fill=CREAM_HI, opacity=0.30),

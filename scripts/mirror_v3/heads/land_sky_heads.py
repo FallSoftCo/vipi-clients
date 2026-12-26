@@ -29,19 +29,28 @@ def add_land_sky_head_layers(
     sid = s.species_id
     if sid == "alpaca":
         # CAMELID: banana-curved ears, high cloud-wool crown, concave nasal stop, slender downward muzzle, Y-cleft lip!
-        ear_defs = [(-22, 30, -10, 1.0), (22, 30, 10, 1.0)] if (is_f or is_b) else (
-            [(-20, 32, -14, 1.0), (16, 39, 8, 0.78)] if is_3q else [(-16, 31, -18, 1.0)]
+        ear_defs = [(-22, 30, -10, 1.0, True), (22, 30, 10, 1.0, True)] if is_f else (
+            [(-22, 30, -10, 1.0, False), (22, 30, 10, 1.0, False)] if is_b else (
+                [(-20, 32, -14, 1.0, True), (16, 39, 8, 0.78, False)] if is_3q else [(-16, 31, -18, 1.0, True)]
+            )
         )
-        for dx, tip_y, lean, sc in ear_defs:
+        front_ears: list[Prim] = []
+        for dx, tip_y, lean, sc, is_front_ear in ear_defs:
             ex = cx + dx
-            back.append(Prim(
-                d=f"{move(ex - 8 * sc, 76)} {cubic(ex - 11 * sc, 54, ex + lean * 0.5 - 6 * sc, tip_y + 10, ex + lean, tip_y)} {cubic(ex + lean + 6 * sc, tip_y + 8, ex + 10 * sc, 52, ex + 8 * sc, 76)} Z",
-                grad=lin_grad(ex - 8, tip_y, ex + 8, 76, "#FAF6EE", "#E6DAC8", "#CAB89D"),
+            target = front_ears if is_front_ear else back
+            target.append(Prim(
+                d=f"{move(ex - 8 * sc, 78)} {cubic(ex - 11 * sc, 54, ex + lean * 0.5 - 6 * sc, tip_y + 10, ex + lean, tip_y)} {cubic(ex + lean + 6 * sc, tip_y + 8, ex + 10 * sc, 52, ex + 8 * sc, 78)} Z",
+                grad=lin_grad(ex - 8, tip_y, ex + 8, 78, "#FAF6EE", "#E6DAC8", "#CAB89D"),
             ))
-            back.append(Prim(
-                d=f"{move(ex - 4 * sc, 69)} {cubic(ex - 5 * sc, 54, ex + lean - 2 * sc, tip_y + 14, ex + lean, tip_y + 9)} {cubic(ex + 5 * sc, 54, ex + 4 * sc, 69, ex - 4 * sc, 69)} Z",
+            target.append(Prim(
+                d=f"{move(ex - 4 * sc, 70)} {cubic(ex - 5 * sc, 54, ex + lean - 2 * sc, tip_y + 14, ex + lean, tip_y + 9)} {cubic(ex + 5 * sc, 54, ex + 4 * sc, 70, ex - 4 * sc, 70)} Z",
                 fill="#DEAE9F", opacity=0.72,
             ))
+        if front_ears:
+            # Expose near/front banana ears to v4_anatomy.py via special key on head builder return.
+            mark.append(Prim(d="", fill="#00000000", bone_id="__alpaca_ears_marker__"))
+            for ep in front_ears:
+                mark.append(Prim(d=ep.d, fill=ep.fill, grad=ep.grad, opacity=ep.opacity, bone_id="__alpaca_front_ear__"))
         if is_f or is_b:
             # Narrow slender camelid skull framed by shaded layered cloud-wool cheek-ruff & topknot
             head.append(Prim(d=f"{move(cx, 72)} {cubic(cx + 34, 72, cx + 40, 104, cx + 32, 130)} {cubic(cx + 28, 148, cx + 18, 159, cx, 160)} {cubic(cx - 18, 159, cx - 28, 148, cx - 32, 130)} {cubic(cx - 40, 104, cx - 34, 72, cx, 72)} Z", grad=_head_grad(s, cx - 34, 72, cx + 34, 160)))

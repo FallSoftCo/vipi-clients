@@ -527,12 +527,20 @@ def validate_alpaca_invariants(catalog: dict[str, Any]) -> None:
         z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
         return int(base) + int(z_off)
 
-    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE"), ("_back", "__back", "BACK")):
-        z_ear = eff_z(f"ears_back_{sid}{sfx}", "ears_back")
+    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE")):
         z_hd = eff_z(f"head_{sid}{sfx}", "head")
         z_mk = eff_z(f"markings_{sid}{sfx}", "markings")
         z_br = eff_z(f"beret_guava{psfx}", "headwear", sid)
-        assert z_ear < z_hd < z_mk < z_br, f"{sid} {label} z invalid: ear={z_ear} head={z_hd} topknot={z_mk} beret={z_br}"
+        z_ef = eff_z(f"ears_front_{sid}{sfx}", "ears_front")
+        assert z_hd < z_mk < z_br < z_ef, f"{sid} {label} z invalid: head={z_hd} topknot={z_mk} beret={z_br} front_ears={z_ef}"
+        if sfx == "_3q":
+            z_eb = eff_z(f"ears_back_{sid}{sfx}", "ears_back")
+            assert z_eb < z_hd, f"{sid} 3/4 far ear invalid: far={z_eb} >= head={z_hd}"
+    z_bk_e = eff_z(f"ears_back_{sid}_back", "ears_back")
+    z_bk_h = eff_z(f"head_{sid}_back", "head")
+    z_bk_m = eff_z(f"markings_{sid}_back", "markings")
+    z_bk_b = eff_z("beret_guava__back", "headwear", sid)
+    assert z_bk_e < z_bk_h < z_bk_m < z_bk_b, f"{sid} BACK z invalid: ears={z_bk_e} head={z_bk_h} topknot={z_bk_m} beret={z_bk_b}"
 
 
 def write_pack() -> tuple[Path, int, int, str]:
