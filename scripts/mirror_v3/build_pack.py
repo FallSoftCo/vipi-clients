@@ -424,7 +424,7 @@ def validate_octopus_invariants(catalog: dict[str, Any]) -> None:
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
-    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi"):
+    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda"):
         validate_master_species_invariants(catalog, master_sid)
     validate_triceratops_invariants(catalog)
     validate_octopus_invariants(catalog)
