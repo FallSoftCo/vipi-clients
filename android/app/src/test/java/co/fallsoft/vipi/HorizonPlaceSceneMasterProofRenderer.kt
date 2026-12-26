@@ -459,12 +459,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render002Midtown() {
         renderNamed(
             id = "us/nyc/manhattan/midtown",
-            outName = "biome_002_midtown_master_proof.png",
-            title = "002 · New York City · Manhattan · Midtown",
+            outName = "biome_002_midtown_v62_master_proof.png",
+            title = "002 · New York City · Manhattan · Midtown (v6.2)",
             friendsSpec =
                 "red_fox:0.32:44:64:true,shiba_inu:0.57:46:62:false,tuxedo_cat:0.89:12:58:false",
             cropsSpec =
-                "gh:460:10:660:540:Crop A · Empire & Chrysler,twi:0:110:560:520:Crop B · Broadway Marquee,gh:1340:140:720:540:Crop C · Diner & Glass Tower,twi:1200:340:880:460:Crop D · Subway & Taxi",
+                "gh:460:10:660:540:Crop A · Empire & Chrysler,twi:0:110:560:520:Crop B · Broadway Marquee,twi:1840:180:560:460:Crop C · Diner & Glass Tower,twi:1200:340:880:460:Crop D · Subway & Taxi",
         )
     }
 
