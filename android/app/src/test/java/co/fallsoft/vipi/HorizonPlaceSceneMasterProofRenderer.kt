@@ -203,11 +203,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render022Austin() {
         renderNamed(
             id = "us/austin",
-            outName = "biome_022_austin_master_proof.png",
-            title = "022 · United States · Austin",
-            friendsSpec = "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            outName = "biome_022_austin_v62_master_proof.png",
+            title = "022 · United States · Austin (v6.2)",
+            friendsSpec = "corgi:0.28:28:62:true,red_fox:0.54:28:62:true,capybara:0.82:28:62:false",
             cropsSpec =
-                "gh:780:40:640:440:Crop A · Frost Tower & Jenga,twi:460:60:520:460:Crop B · Capitol & Bats,gh:540:260:620:360:Crop C · Congress Bridge & Kayak,twi:120:300:960:420:Crop D · Granite Trail & Bluebonnets",
+                "gh:940:40:640:460:Crop A · Frost Jenga & Sixth,twi:620:40:660:460:Crop B · Capitol & Bat Ribbon,gh:280:320:640:440:Crop C · Airstream & Cypresses,twi:960:340:820:420:Crop D · Boardwalk SUP & Trail",
         )
     }
 
