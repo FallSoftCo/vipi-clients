@@ -36,6 +36,66 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render068Sf() =
+        renderNamed(
+            "us/sf",
+            "biome_068_sf_v62_master_proof.png",
+            "068 · United States · California · San Francisco (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:180:60:680:460:Crop A · Golden Gate & Karl Fog,twi:1100:60:640:440:Crop B · Alcatraz · Transamerica · SF,gh:1140:300:640:340:Crop C · Crimson Cable Car & Rails,twi:1720:90:680:520:Crop D · Alamo Sq. Painted Ladies",
+        )
+
+    @Test
+    fun render067CapitolHill() =
+        renderNamed(
+            "us/seattle/capitol_hill",
+            "biome_067_capitol_hill_v62_master_proof.png",
+            "067 · United States · Washington · Seattle · Capitol Hill (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:690:500:Crop A · Pike/Pine & Vinyl Bar,twi:740:60:460:520:Crop B · Water Tower & Dome,gh:1040:100:600:480:Crop C · Conservatory Palms & Pool,twi:1680:110:720:510:Crop D · Arts Cafe & Bakery",
+        )
+
+    @Test
+    fun render066Ballard() =
+        renderNamed(
+            "us/seattle/ballard",
+            "biome_066_ballard_v62_master_proof.png",
+            "066 · United States · Washington · Seattle · Ballard (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:670:500:Crop A · Nordic Bakery & Chandlery,twi:660:80:460:480:Crop B · Ballard Locks & Spillway,gh:1040:100:640:480:Crop C · Trawler & Nordic Flags,twi:1680:110:720:510:Crop D · Brewery & Scandi Gable",
+        )
+
+    @Test
+    fun render065Seattle() =
+        renderNamed(
+            "us/seattle",
+            "biome_065_seattle_v62_master_proof.png",
+            "065 · United States · Washington · Seattle (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Pike Place & Space Needle,twi:660:40:640:500:Crop B · Columbia · Smith · Rainier,gh:1180:140:520:420:Crop C · Washington State Ferry,twi:1620:80:780:520:Crop D · Great Wheel & Pier Shed",
+        )
+
+    @Test
+    fun render064SantaFe() =
+        renderNamed(
+            "us/santa_fe",
+            "biome_064_santa_fe_v62_master_proof.png",
+            "064 · United States · New Mexico · Santa Fe (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:700:500:Crop A · Gallery & Ristras,twi:680:60:520:520:Crop B · Adobe Chapel & Belfry,gh:1160:110:500:480:Crop C · Sangre de Cristo & Cactus,twi:1620:110:780:520:Crop D · Turquoise Cafe & Casita",
+        )
+
+    @Test
+    fun render063Hawthorne() =
+        renderNamed(
+            "us/portland/hawthorne",
+            "biome_063_hawthorne_v62_master_proof.png",
+            "063 · United States · Oregon · Portland · Hawthorne (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:720:500:Crop A · Craftsman & Vinyl Shop,twi:730:60:580:520:Crop B · Art Deco Marquee & Dome,gh:1260:110:560:500:Crop C · Tea Nook & Slate Bungalow,twi:1740:120:660:500:Crop D · Espresso Bar & A-Frame",
+        )
+
+    @Test
     fun render062Portland() =
         renderNamed(
             "us/portland",

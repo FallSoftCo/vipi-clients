@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 62,
-  "studio_crafted_count": 62,
+  "crafted_count": 68,
+  "studio_crafted_count": 68,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -731,8 +731,8 @@
       "tier": 2,
       "parentId": "us/portland",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): SE Hawthorne Blvd w/ Mount Tabor, Moorish Revival Art Deco Cinema marquee & dome (zero window bleed), paired PNW river-stone Craftsman bungalows, Vinyl & Guitar Shop, Tea Nook, Espresso Bar w/ A-frame, bike staple rack & rose barrels (1837 primitives, 0 strokes, max_layer=853, 403 LOC)."
     },
     {
       "order": 64,
@@ -742,8 +742,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Sangre de Cristo alpenglow desert peaks, San Miguel adobe Chapel w/ vigas & farolitos, Chimayó tapestry rug courtyard, prickly pear cactus, Canyon Road Gallery & ristras, Pueblo ladder studio, Turquoise Cafe & peach Casita (1774 primitives, 0 strokes, max_layer=846, 364 LOC)."
     },
     {
       "order": 65,
@@ -753,8 +753,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Elliott Bay w/ Space Needle (cross-braced core & Galaxy Gold cap), Mount Rainier & wispy lenticulars, Columbia Center & Smith Tower, open-rim Seattle Great Wheel, Washington State Ferry, Pike Place Market & cedar Pier Shed cafe (1821 primitives, 0 strokes, max_layer=820, 342 LOC)."
     },
     {
       "order": 66,
@@ -764,8 +764,8 @@
       "tier": 2,
       "parentId": "us/seattle",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Ballard Locks spillway & Lockmaster Control House, Olympic Mts & Discovery Park pines, fishing trawler w/ crab-pots, Nordic flags & ship prow, cardamom Bakery, Maritime Chandlery w/ brass wheel sign, Ballard Brewery & Scandi Oyster House (1825 primitives, 0 strokes, max_layer=870, 360 LOC)."
     },
     {
       "order": 67,
@@ -775,8 +775,8 @@
       "tier": 2,
       "parentId": "us/seattle",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Volunteer Park Conservatory glass palm house & lily pool, 1907 brick Water Tower, Pike/Pine Roastery, bay-window Vinyl Bar, bunting Arts Cafe w/ monstera, ochre Bakery & muted-editorial rainbow crosswalk (1848 primitives, 0 strokes, max_layer=784, 339 LOC)."
     },
     {
       "order": 68,
@@ -786,8 +786,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Golden Gate Bridge & Karl the Fog, Marin Headlands, Alcatraz, Transamerica Pyramid & Salesforce Tower, crimson Cable Car on steel rails, Hyde St. kiosk & ornate Alamo Sq. Painted Ladies w/ California poppies (1768 primitives, 0 strokes, max_layer=762, 310 LOC)."
     },
     {
       "order": 69,
