@@ -65,11 +65,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render033Honolulu() {
         renderNamed(
             id = "us/honolulu",
-            outName = "biome_033_honolulu_master_proof.png",
-            title = "033 · United States · Honolulu",
-            friendsSpec = "capybara:0.18:22:60:true,corgi:0.46:22:60:true,red_fox:0.74:22:62:false",
+            outName = "biome_033_honolulu_v62_master_proof.png",
+            title = "033 · United States · Honolulu (v6.2)",
+            friendsSpec = "capybara:0.16:34:62:true,corgi:0.45:34:60:true,red_fox:0.90:34:62:false",
             cropsSpec =
-                "gh:1260:110:960:440:Crop A · Diamond Head & Lighthouse,twi:20:140:640:440:Crop B · Royal Hawaiian Pink Palace,gh:980:280:520:320:Crop C · Catamaran & Waikiki Surf,twi:1680:360:600:360:Crop D · Surfboards & Tiki Torches",
+                "gh:1220:60:960:460:Crop A · Diamond Head & Rainbow,twi:20:140:800:460:Crop B · Royal Hawaiian & Moana,gh:980:280:660:340:Crop C · Catamaran & Outrigger,twi:1680:280:680:400:Crop D · Shave Ice Rack & Torches",
         )
     }
 
