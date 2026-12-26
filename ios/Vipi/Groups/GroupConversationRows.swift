@@ -44,6 +44,25 @@ extension GroupConversationView {
             message.sender != groups.account && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let isSaved = ui.savedMessageIDs.contains(message.id)
+        let outgoing = message.sender == groups.account
+        let displayedTime = Date(timeIntervalSince1970: Double(message.createdAt) / 1000).formatted(
+            date: .omitted, time: .shortened)
+        let etiquetteNote: String? =
+            outgoing
+            ? EtiquetteTimeCopy.senderMicroLabel(etiquette: message.etiquette, silent: message.silent == true)
+            : EtiquetteTimeCopy.receiverEarlyHeldLabel(
+                etiquette: message.etiquette, heldUntilMs: message.heldUntilMs, nowMs: chat.now)
+        let metaState: String = {
+            switch message.delivery {
+            case .queued, .sending: return "queued"
+            case .accepted: return "accepted"
+            case .failed: return "failed"
+            case .expired: return "expired"
+            case .membershipChanged, .identityChanged: return "failed"
+            case .withheld: return "queued"
+            case .received: return "delivered"
+            }
+        }()
         return MessageActionFooter(
             target: target, account: groups.account, entries: entries,
             allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
@@ -51,7 +70,7 @@ extension GroupConversationView {
                     || group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
                         == true),
             metadataLabel: status(message), name: authorName,
-            outgoing: message.sender == groups.account, copyText: message.text,
+            outgoing: outgoing, copyText: message.text,
             onReport: canReport
                 ? {
                     ui.reporting = HumanReportSelection(
@@ -74,16 +93,16 @@ extension GroupConversationView {
                 _ = try await groups.sendReaction(group, target: message, emoji: emoji)
             }, selected: Bindable(ui).selectedActions
         ) {
-            HStack(spacing: 4) {
-                if isSaved {
-                    Image(systemName: "bookmark.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(VipiDesign.accent)
-                        .accessibilityLabel("Saved")
-                }
-                Text(status(message)).font(.caption).foregroundStyle(
-                    VipiDesign.messageSecondary(message.sender == groups.account))
-            }
+            VipiMessageMetadataRow(
+                messageID: message.id,
+                state: metaState,
+                outgoing: outgoing,
+                displayedTime: displayedTime,
+                isSaved: isSaved,
+                showMutedBell: outgoing && (message.silent == true || message.etiquette?.mode == .silent),
+                etiquetteNote: etiquetteNote
+            )
+            .foregroundStyle(VipiDesign.messageSecondary(outgoing))
         }
     }
 
@@ -240,14 +259,16 @@ extension GroupConversationView {
                     }
                 } else {
                     BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
-                        Text(sender(message))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VipiDesign.messageInk(outgoing))
-                            .lineLimit(1)
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.leading, 12)
-                            .padding(.trailing, canReport ? 44 : 12)
-                            .padding(.top, 10)
+                        if !outgoing {
+                            Text(sender(message))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.messageInk(false))
+                                .lineLimit(1)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.leading, 12)
+                                .padding(.trailing, canReport ? 44 : 12)
+                                .padding(.top, 10)
+                        }
                         if let reply = message.features?.reply {
                             replyDecoration(message, reply: reply, proxy: proxy)
                                 .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
@@ -392,42 +413,52 @@ extension GroupConversationView {
     private func groupAttachmentsSection(_ message: GroupMessage, outgoing: Bool) -> some View {
         let attachments = message.attachments ?? []
         let mediaAvailable = chat.canOpenGroupMedia(groupID: groupID)
-        ForEach(attachments.filter { $0.kind == .photo }, id: \.id) { photo in
-            GroupPhotoAttachmentButton(
-                photo: photo,
-                available: mediaAvailable,
-                outgoing: outgoing,
-                senderName: sender(message),
-                timestamp: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
-                caption: message.hasPhotoOnlyPlaceholder ? nil : message.text
-            ) {
+        VipiMessageAttachmentsBody(
+            attachments: attachments,
+            messageID: message.id,
+            text: message.text,
+            hasPhotoOnlyPlaceholder: message.hasPhotoOnlyPlaceholder,
+            outgoing: outgoing,
+            available: mediaAvailable,
+            isMessageRequest: false,
+            senderName: sender(message),
+            timestamp: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
+            vault: groups.store.vault,
+            immersion: ui.immersion,
+            speech: ui.speech,
+            knownLanguage: state.knownLanguage,
+            targetLanguage: languageSelection.target,
+            autoAdvance: ui.voiceAutoAdvance,
+            onVoiceFinished: { attachmentID, rate in
+                handleGroupVoiceNoteFinished(attachmentID: attachmentID, rate: rate)
+            },
+            onSplitReceipt: { receipt in
+                ui.collab.receiptSplitSeed = receipt
+                ui.collab.showTabSplitSheet = true
+            },
+            loadPhotoThumbnail: { photo in
+                await chat.loadGroupPhotoThumbnail(photo, groupID: groupID)
+            },
+            viewPhoto: { photo in
                 try await chat.viewGroupPhoto(photo, groupID: groupID)
+            },
+            openMedia: { attachment in
+                try await chat.openGroupMedia(attachment, groupID: groupID)
             }
-            .padding(.horizontal, 6)
+        )
+    }
+
+    private func handleGroupVoiceNoteFinished(attachmentID: String, rate: Float) {
+        let entries = messages.map { msg in
+            VoiceTimelineEntry(
+                messageID: msg.id,
+                voiceAttachmentID: (msg.attachments ?? []).first(where: { $0.kind == .voice })?.id
+            )
         }
-        ForEach(attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) { attachment in
-            MediaPlaybackButton(
-                manifest: attachment,
-                available: mediaAvailable,
-                vault: groups.store.vault,
-                messageID: message.id,
-                senderName: sender(message)
-            ) {
-                ui.speech.stop()
-                return try await chat.openGroupMedia(attachment, groupID: groupID)
-            }
+        guard let next = VoicePlaybackResumeStore.nextConsecutiveVoiceNote(after: attachmentID, in: entries) else {
+            return
         }
-        ForEach(attachments.filter { $0.kind == .file }, id: \.id) { fileAttachment in
-            EncryptedFileAttachmentButton(
-                manifest: fileAttachment,
-                available: mediaAvailable,
-                outgoing: outgoing
-            ) {
-                ui.speech.stop()
-                return try await chat.openGroupMedia(fileAttachment, groupID: groupID)
-            }
-            .padding(.horizontal, 6)
-        }
+        ui.voiceAutoAdvance.requestPlay(attachmentID: next.attachmentID, rate: rate)
     }
 
     @ViewBuilder
@@ -465,7 +496,9 @@ extension GroupConversationView {
             } else {
                 ConversationImmersionText(
                     text: message.text, id: message.renderID, immersion: ui.immersion,
-                    speech: ui.speech, paused: scenePhase != .active, metadata: nil,
+                    speech: ui.speech,
+                    paused: ui.scrolling || (ui.composing && !ui.text.isEmpty) || scenePhase != .active,
+                    metadata: nil,
                     onVoiceHelp: { ui.voiceHelp = true },
                     onTranslationSetup: { pair in
                         requestGroupTranslationPairs([pair])
@@ -528,58 +561,5 @@ extension GroupConversationView {
             return "\(base) · \(etiquetteNote)"
         }
         return base
-    }
-}
-
-private struct GroupPhotoAttachmentButton: View {
-    let photo: AttachmentManifest
-    let available: Bool
-    let outgoing: Bool
-    let senderName: String
-    let timestamp: Date
-    let caption: String?
-    let load: () async throws -> CGImage
-
-    @State private var showingFull = false
-
-    var body: some View {
-        Button {
-            showingFull = true
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "photo")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(outgoing ? VipiDesign.messageInk(true) : VipiDesign.accent)
-                Text("Photo")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.messageInk(outgoing))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(minHeight: 44)
-            .background(
-                (outgoing ? Color.black.opacity(0.10) : VipiDesign.canvas.opacity(0.65)),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(VipiDesign.bubbleBorder.opacity(0.75), lineWidth: 0.75)
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(!available)
-        .fullScreenCover(isPresented: $showingFull) {
-            FullScreenPhotoViewer(
-                load: load,
-                senderName: senderName,
-                timestamp: timestamp,
-                caption: caption
-            ) {
-                EmptyView()
-            } viewportOverlay: { _, _ in
-                EmptyView()
-            }
-        }
     }
 }

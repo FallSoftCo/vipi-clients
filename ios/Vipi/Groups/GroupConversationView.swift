@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import VipiCore
@@ -15,7 +16,6 @@ struct GroupConversationView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var uiStorage: GroupConversationUIState
-    @State private var suppressNextTap = false
     var ui: GroupConversationUIState { uiStorage }
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
@@ -190,11 +190,6 @@ struct GroupConversationView: View {
                     submitGroupSend(etiquette: payload)
                 }
             }
-            .onChange(of: ui.showEtiquetteSheet) { _, presented in
-                if !presented {
-                    suppressNextTap = false
-                }
-            }
             .alert(
                 "Language download needed",
                 isPresented: Binding(get: { ui.translationHelp != nil }, set: { if !$0 { ui.translationHelp = nil } })
@@ -282,6 +277,7 @@ struct GroupConversationView: View {
         ui.voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
         if phase != .active {
             ui.draftDebouncer?.flushDetached()
+            ui.voice.interruption()
             ui.immersion.pauseForBackground()
             ui.foregroundResumeTask?.cancel()
             ui.foregroundResumeTask = nil
@@ -330,6 +326,7 @@ struct GroupConversationView: View {
         ui.arrivalObserver = nil
         state.chatReading.unbindPlayback(owner: ui.autoplay.ownerID)
         ui.voiceNotePlayback.stop()
+        ui.voice.interruption(leaving: true)
         ui.autoplay.stop(speech: ui.speech)
         ui.speech.close()
         ui.composerLens.teardown()
@@ -379,7 +376,7 @@ struct GroupConversationView: View {
         ui.speech.retryVoices(
             source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
     }
-    private func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
+    func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
         if let existing = ui.draftDebouncer {
             if existing.scopeKey == groupID { return existing }
             if groups.closed { existing.cancel() } else { existing.flushDetached() }
@@ -455,16 +452,11 @@ struct GroupConversationView: View {
                             .accessibilityIdentifier("group-earlier-messages")
                     }
                     if messages.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Your group starts here").font(.title2.bold())
-                            Text(
+                        VipiEmptyTimelineCard(
+                            title: "Your group starts here",
+                            subtitle:
                                 "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you."
-                            ).font(.body)
-                            Text(
-                                "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react"
-                            )
-                            .font(.caption).foregroundStyle(VipiDesign.secondary)
-                        }.padding(.vertical, 24)
+                        )
                     }
                     ForEach(
                         ui.heldMessagesSnapshot.filter { !chat.blockedPeers.contains($0.sender_id) }, id: \.id
@@ -533,6 +525,7 @@ struct GroupConversationView: View {
             }
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(ui.followingLatest ? .bottom : nil, for: .sizeChanges)
+            .modifier(groupScrollBehavior(proxy: proxy))
             .scrollDismissesKeyboard(.interactively).background {
                 ChatReadingGestureSurface(reading: state.chatReading)
             }
@@ -584,6 +577,36 @@ struct GroupConversationView: View {
             }
         }
     }
+    private func groupScrollBehavior(proxy: ScrollViewProxy) -> VipiConversationScrollBehavior {
+        let isV2OrCompact = group?.isV2 == true || group?.isCompactSummary == true
+        return VipiConversationScrollBehavior(
+            isComposing: ui.composing,
+            followingLatest: ui.followingLatest,
+            dynamicTypeSize: typeSize,
+            onRefresh: {
+                if isV2OrCompact {
+                    await groups.syncGroupDelta(groupID)
+                } else {
+                    await groups.refresh()
+                }
+                await refreshGroupMessagesAsync()
+            },
+            onComposerFocusScroll: {
+                withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                    proxy.scrollTo("group-bottom", anchor: .bottom)
+                }
+            },
+            onDynamicTypeReanchor: {
+                guard ui.followingLatest else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    guard ui.followingLatest, !ui.scrolling else { return }
+                    proxy.scrollTo("group-bottom", anchor: .bottom)
+                }
+            }
+        )
+    }
+
     private func handleGroupScrollGeometryChange(
         old: GroupScrollGeometry, new: GroupScrollGeometry, proxy: ScrollViewProxy
     ) {
@@ -673,126 +696,6 @@ struct GroupConversationView: View {
             Button("Review sender’s encryption details") { reviewIdentity(item.sender_id) }
             Button("Try opening saved message") { groups.retryHeld(groupID) }
         }.padding(16).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
-    }
-    @ViewBuilder private var groupComposer: some View {
-        let composerDisabled = Self.isComposerDisabled(isGroupUnbootstrapped: isGroupUnbootstrapped)
-        HStack(alignment: .bottom, spacing: 10) {
-            GroupComposerAttachMenu(
-                disabled: composerDisabled,
-                onPlanTrip: {
-                    ui.composing = false
-                    ui.collab.showNewTripSheet = true
-                },
-                onSharedList: {
-                    ui.composing = false
-                    ui.collab.showNewChecklistSheet = true
-                },
-                onFindTime: {
-                    ui.composing = false
-                    ui.collab.showNewAvailabilitySheet = true
-                },
-                onSplitTab: {
-                    ui.composing = false
-                    ui.collab.showTabSplitSheet = true
-                }
-            )
-            LiveComposerLensInput(
-                text: Bindable(ui).text,
-                placeholder: state.immersionMode == .fullMessages
-                    ? AmbientChromeLocale.composerPlaceholder(
-                        for: languageSelection.target,
-                        fallback: String(localized: "Message the group")
-                    )
-                    : String(localized: "Message the group"),
-                focus: Bindable(ui).composing,
-                maximumBytes: ConversationHistory.maximumDraftBytes,
-                rejected: {},
-                controller: ui.composerLens,
-                immersion: ui.immersion,
-                speech: ui.speech,
-                speechScopeID: "group-\(groupID.uuidString.lowercased())",
-                enabled: !composerDisabled,
-                accessibilityIdentifier: "group-message-input",
-                minimumHeight: 48,
-                cornerRadius: 23
-            )
-            groupSendButton(disabled: composerDisabled)
-        }.padding().background(VipiDesign.canvas)
-    }
-
-    private func groupSendButton(disabled composerDisabled: Bool) -> some View {
-        let canSendNow =
-            !composerDisabled && !ui.isSubmittingSend
-            && !ui.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return Button("Send") {
-            if suppressNextTap {
-                suppressNextTap = false
-                return
-            }
-            submitGroupSend()
-        }
-        .buttonStyle(VipiPressStyle())
-        .sensoryFeedback(VipiHaptics.sendCommit, trigger: ui.sendFeedbackCount)
-        .font(.headline).frame(minWidth: 52, minHeight: 48)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                guard canSendNow, group?.isV2 == true else { return }
-                suppressNextTap = true
-                VipiHaptics.selectionChanged()
-                ui.composing = false
-                ui.showEtiquetteSheet = true
-            }
-        )
-        .accessibilityAction(named: "Send quietly") {
-            guard canSendNow, group?.isV2 == true else { return }
-            submitGroupSend(etiquette: EtiquettePayload(mode: .silent))
-        }
-        .accessibilityAction(named: "Delivery options") {
-            guard canSendNow, group?.isV2 == true else { return }
-            VipiHaptics.selectionChanged()
-            ui.composing = false
-            ui.showEtiquetteSheet = true
-        }
-        .accessibilityIdentifier("group-message-send")
-        .disabled(!canSendNow)
-    }
-
-    private func submitGroupSend(etiquette: EtiquettePayload? = nil) {
-        guard !ui.isSubmittingSend, let group else { return }
-        ui.isSubmittingSend = true
-        let draft = ui.text
-        let debouncer = ensureDraftDebouncer()
-        debouncer.cancelAndClear()
-        let prepared = ui.composerLens.consumePreparedPreview(for: draft)
-        let isSilent = etiquette?.mode == .silent
-        Task { @MainActor in
-            defer { ui.isSubmittingSend = false }
-            if await groups.send(
-                group, text: draft, features: ui.actionDraft.composed(draft),
-                silent: isSilent, etiquette: etiquette,
-                onEnqueued: { message in
-                    if let prepared {
-                        ui.immersion.seedOutgoingTranslation(prepared, messageID: message.renderID)
-                    }
-                }
-            ) {
-                ui.sendFeedbackCount += 1
-                ui.composerLens.didSend()
-                if ui.text == draft {
-                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-                        ui.text = ""
-                        ui.actionDraft.reset()
-                    }
-                    debouncer.persistCleared()
-                }
-                ui.followingLatest = true
-                ui.unseenIncoming.removeAll()
-                ui.jumpBack.dismiss()
-                offerGroupNotifications(trigger: .postSend)
-            } else if !draft.isEmpty && ui.text == draft {
-                debouncer.schedule(draft)
-            }
-        }
     }
     @ToolbarContentBuilder private var groupToolbar: some ToolbarContent {
         ToolbarItem(placement: VipiDesign.hasNarrowPadToolbar(ui.headerViewport) ? .topBarTrailing : .principal) {

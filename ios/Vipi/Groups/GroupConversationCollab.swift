@@ -1,48 +1,6 @@
 import SwiftUI
 import VipiCore
 
-/// Compact `+` attachment menu button in `GroupConversationView` offering Trip, Checklist,
-/// Availability Finder, and Tab Split creation.
-struct GroupComposerAttachMenu: View {
-    let disabled: Bool
-    let onPlanTrip: () -> Void
-    let onSharedList: () -> Void
-    let onFindTime: () -> Void
-    let onSplitTab: () -> Void
-
-    var body: some View {
-        Menu {
-            Button("Plan a trip", systemImage: "map") {
-                onPlanTrip()
-            }
-            .accessibilityIdentifier("group-menu-plan-trip")
-
-            Button("Shared list", systemImage: "checklist") {
-                onSharedList()
-            }
-            .accessibilityIdentifier("group-menu-shared-list")
-
-            Button("Find a time", systemImage: "calendar.badge.clock") {
-                onFindTime()
-            }
-            .accessibilityIdentifier("group-menu-find-time")
-
-            Button("Split a tab", systemImage: "divide.circle") {
-                onSplitTab()
-            }
-            .accessibilityIdentifier("group-menu-split-tab")
-        } label: {
-            Image(systemName: "plus.circle")
-                .font(.title2)
-                .foregroundStyle(VipiDesign.highlight)
-                .frame(minWidth: 44, minHeight: 48)
-        }
-        .disabled(disabled)
-        .accessibilityLabel("More actions")
-        .accessibilityIdentifier("group-attach-menu")
-    }
-}
-
 /// Hosts Group Tab Split and Wave 6B-2 collaborative Plan sheets while keeping `GroupConversationView.swift` under 700 LOC.
 struct GroupCollabHostModifier: ViewModifier {
     let groups: GroupsSession

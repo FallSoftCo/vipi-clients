@@ -287,7 +287,7 @@ internal fun GroupConversationTopBar(
                     onUseDefaultLanguage,
                 )
             },
-            overflowActionCount = 2,
+            overflowActionCount = 1,
             back = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
@@ -295,53 +295,48 @@ internal fun GroupConversationTopBar(
             },
             overflow = {
                 var groupMenuOpen by remember { mutableStateOf(false) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onInfo) {
-                        Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
+                Box {
+                    IconButton(
+                        onClick = { groupMenuOpen = true },
+                        modifier = Modifier.testTag("group-conversation-options"),
+                    ) {
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            stringResource(R.string.chat_options_content_desc),
+                        )
                     }
-                    Box {
-                        IconButton(
-                            onClick = { groupMenuOpen = true },
-                            modifier = Modifier.testTag("group-conversation-options"),
-                        ) {
-                            Icon(
-                                Icons.Outlined.MoreVert,
-                                stringResource(R.string.chat_options_content_desc),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = groupMenuOpen,
-                            onDismissRequest = { groupMenuOpen = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(stringResource(R.string.conversation_search_action))
-                                },
-                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                                modifier = Modifier.testTag("group-conversation-search"),
-                                onClick = {
-                                    groupMenuOpen = false
-                                    onOpenSearch()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.group_message_gestures)) },
-                                leadingIcon = { Icon(Icons.Outlined.TouchApp, null) },
-                                modifier = Modifier.testTag("group-conversation-gestures"),
-                                onClick = {
-                                    groupMenuOpen = false
-                                    onOpenGesturesGuide()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.group_field_info)) },
-                                leadingIcon = { Icon(Icons.Outlined.Groups, null) },
-                                onClick = {
-                                    groupMenuOpen = false
-                                    onInfo()
-                                },
-                            )
-                        }
+                    DropdownMenu(
+                        expanded = groupMenuOpen,
+                        onDismissRequest = { groupMenuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(stringResource(R.string.conversation_search_action))
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                            modifier = Modifier.testTag("group-conversation-search"),
+                            onClick = {
+                                groupMenuOpen = false
+                                onOpenSearch()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.group_message_gestures)) },
+                            leadingIcon = { Icon(Icons.Outlined.TouchApp, null) },
+                            modifier = Modifier.testTag("group-conversation-gestures"),
+                            onClick = {
+                                groupMenuOpen = false
+                                onOpenGesturesGuide()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.group_field_info)) },
+                            leadingIcon = { Icon(Icons.Outlined.Groups, null) },
+                            onClick = {
+                                groupMenuOpen = false
+                                onInfo()
+                            },
+                        )
                     }
                 }
             },

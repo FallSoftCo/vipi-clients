@@ -26,10 +26,27 @@ import VipiCore
     private var wantsLock = false
     private var sendWhenReady = false
     private var sending: Task<Void, Never>?
+    struct GroupVoiceTarget {
+        let groupID: UUID
+        let canSend: @MainActor () -> Bool
+        let send: @MainActor (AttachmentManifest) async -> Bool
+    }
     private weak var chat: ChatSession?
     private var peer: UUID?
+    private var groupTarget: GroupVoiceTarget?
     private var onCommitted: (() -> Void)?
     private var foreground = true
+    private var draftStorageKey: String? {
+        if let groupTarget { return "group:\(groupTarget.groupID.uuidString.lowercased())" }
+        return peer?.uuidString.lowercased()
+    }
+    private var mediaAvailable: Bool {
+        if let groupTarget {
+            return groupTarget.canSend()
+        }
+        guard let chat, let peer else { return false }
+        return chat.canViewPhoto(peer: peer)
+    }
     @ObservationIgnored nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
 
     init(recorder: any VoiceCapture = VoiceMessageRecorder()) {
@@ -62,6 +79,7 @@ import VipiCore
     func bind(_ chat: ChatSession, peer: UUID, committed: @escaping () -> Void) {
         self.chat = chat
         self.peer = peer
+        self.groupTarget = nil
         onCommitted = committed
         foreground = true
         if !active, let stored = try? chat.voiceDraft(peer: peer) {
@@ -69,9 +87,23 @@ import VipiCore
             phase = .preview
         }
     }
+    func bindGroup(
+        _ chat: ChatSession,
+        target: GroupVoiceTarget,
+        committed: @escaping () -> Void
+    ) {
+        self.chat = chat
+        self.peer = nil
+        self.groupTarget = target
+        onCommitted = committed
+        foreground = true
+        if !active, let stored = try? chat.voiceDraft(storageKey: "group:\(target.groupID.uuidString.lowercased())") {
+            draft = stored
+            phase = .preview
+        }
+    }
     func begin(lock: Bool = false) {
-        guard !active, AudioSessionCoordinator.canStartNonCallAudio(), let chat, let peer,
-            chat.canViewPhoto(peer: peer)
+        guard !active, AudioSessionCoordinator.canStartNonCallAudio(), mediaAvailable
         else { return }
         showHandsFree = false
         wantsLock = lock
@@ -186,7 +218,9 @@ import VipiCore
         }
     }
     private func seal(send: Bool) {
-        guard let chat, let peer, let account = chat.profile?.id, let audio = capture else { return }
+        guard let chat, let storageKey = draftStorageKey, let account = chat.profile?.id, let audio = capture else {
+            return
+        }
         phase = .saving
         sendWhenReady = send
         Task { @MainActor in
@@ -195,7 +229,7 @@ import VipiCore
                 let media = try await repo.prepare(source: audio.url, kind: .voice)
                 do {
                     guard chat.profile?.id == account else { throw CancellationError() }
-                    try chat.saveVoiceDraft(media, peer: peer)
+                    try chat.saveVoiceDraft(media, storageKey: storageKey)
                 } catch {
                     repo.discardPrepared(media)
                     throw error
@@ -219,7 +253,7 @@ import VipiCore
         }
     }
     func submit() {
-        guard phase == .preview, let chat, let peer else { return }
+        guard phase == .preview, let chat else { return }
         stopPlayback()
         notice = nil
         guard let draft else {
@@ -230,16 +264,29 @@ import VipiCore
         sending = Task { @MainActor [weak self] in
             defer { self?.sending = nil }
             do {
-                let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
-                if !hasCached {
-                    try await chat.confirmMediaCapability(peer)
+                if let target = self?.groupTarget {
+                    guard self?.foreground == true, self?.phase == .sending else { throw CancellationError() }
+                    guard target.canSend() else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
+                    let sent = await target.send(draft)
+                    guard sent else { throw ServiceFailure(status: 0, code: "send_failed") }
+                    try? chat.consumeGroupVoiceDraftRecordOnly(draft, groupID: target.groupID)
+                } else if let peer = self?.peer {
+                    let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
+                    if !hasCached {
+                        try await chat.confirmMediaCapability(peer)
+                    }
+                    try Task.checkCancellation()
+                    guard let self, self.foreground, self.phase == .sending else { throw CancellationError() }
+                    guard chat.canViewPhoto(peer: peer) else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
+                    try chat.sendVoiceDraft(draft, peer: peer)
+                } else {
+                    throw CancellationError()
                 }
-                try Task.checkCancellation()
-                guard let self, self.foreground, self.phase == .sending else { throw CancellationError() }
-                guard chat.canViewPhoto(peer: peer) else {
-                    throw ServiceFailure(status: 0, code: "device_not_ready")
-                }
-                try chat.sendVoiceDraft(draft, peer: peer)
+                guard let self else { return }
                 self.draft = nil
                 self.phase = .idle
                 self.wantsLock = false
@@ -275,8 +322,8 @@ import VipiCore
         lockProgress = 0
         stopPlayback()
         recorder.cancel()
-        if let draft, let chat, let peer {
-            do { try chat.discardVoiceDraft(draft, peer: peer) } catch {
+        if let draft, let chat, let storageKey = draftStorageKey {
+            do { try chat.discardVoiceDraft(draft, storageKey: storageKey) } catch {
                 notice = ChatSession.explanation(error)
                 return
             }
@@ -320,7 +367,9 @@ import VipiCore
             stopPlayback()
             return
         }
-        guard phase == .preview, AudioSessionCoordinator.canStartNonCallAudio(), let chat, let peer else { return }
+        guard phase == .preview, AudioSessionCoordinator.canStartNonCallAudio(), let chat,
+            peer != nil || groupTarget != nil
+        else { return }
         let attempt = UUID()
         playbackAttemptToken = attempt
         VoiceAudioHandoff.claim(self) { [weak self] in self?.stopPlayback() }
@@ -340,7 +389,14 @@ import VipiCore
                 if let capture = self.capture {
                     url = capture.url
                 } else if let draft = self.draft {
-                    let opened = try await chat.openMedia(draft, peer: peer)
+                    let opened: URL
+                    if let target = self.groupTarget {
+                        opened = try await chat.openGroupMedia(draft, groupID: target.groupID)
+                    } else if let peer = self.peer {
+                        opened = try await chat.openMedia(draft, peer: peer)
+                    } else {
+                        return
+                    }
                     ownedTempURL = opened
                     guard !Task.isCancelled, self.playbackAttemptToken == attempt, self.phase == .preview,
                         VoiceAudioHandoff.owns(self)

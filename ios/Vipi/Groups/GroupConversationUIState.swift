@@ -16,6 +16,8 @@ import VipiCore
     let collab = CollabPlansSheetRouter()
     let composerLens = LiveComposerLensController()
     let voiceNotePlayback = VoiceNotePlaybackController()
+    let voiceAutoAdvance = VoiceNoteAutoAdvanceCoordinator()
+    let voice = InlineVoiceComposer()
     @ObservationIgnored let groupRefreshBox = GroupRefreshGenerationBox()
 
     // MARK: - Timeline & Snapshots
@@ -38,6 +40,10 @@ import VipiCore
     var text = ""
     var composing = false
     var draftLoaded = false
+    var rejectedDraftEdit = false
+    var sendQuietlyArmed = false
+    var error: String?
+    var cameraNotice: (message: String, showSettings: Bool)?
     var isSubmittingSend = false
     var sendFeedbackCount = 0
     var actionDraft = MessageActionDraft()

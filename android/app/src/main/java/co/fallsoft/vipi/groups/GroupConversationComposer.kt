@@ -1,105 +1,59 @@
 package co.fallsoft.vipi.groups
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ActionComposer
-import co.fallsoft.vipi.chat.ActionFooter
-import co.fallsoft.vipi.chat.AppliedReactionsBadge
-import co.fallsoft.vipi.chat.BubbleFooterColumn
-import co.fallsoft.vipi.chat.ChatFeatures
-import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
-import co.fallsoft.vipi.chat.CollabKind
-import co.fallsoft.vipi.chat.CollabPlanInlineCard
 import co.fallsoft.vipi.chat.CollabPlanSheetState
-import co.fallsoft.vipi.chat.ConversationReactions
-import co.fallsoft.vipi.chat.EtiquetteSendButton
 import co.fallsoft.vipi.chat.EtiquetteSendSelection
-import co.fallsoft.vipi.chat.LiveComposerLensInput
 import co.fallsoft.vipi.chat.MessageActionDraft
-import co.fallsoft.vipi.chat.MessageQuote
-import co.fallsoft.vipi.chat.PinDecisionTarget
-import co.fallsoft.vipi.chat.PlacesLinkAddToTripPill
-import co.fallsoft.vipi.chat.QuoteStrip
-import co.fallsoft.vipi.chat.RestingReactionPlusBadge
-import co.fallsoft.vipi.chat.SnapshotCard
-import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
-import co.fallsoft.vipi.chat.TabSplitSummaryCard
-import co.fallsoft.vipi.chat.animateOrJumpToItem
-import co.fallsoft.vipi.chat.bubbleHighlight
-import co.fallsoft.vipi.chat.etiquetteMicroStatusLabel
-import co.fallsoft.vipi.chat.messageSwipes
-import co.fallsoft.vipi.chat.reactionCornerAffordance
+import co.fallsoft.vipi.chat.VipiComposerActions
+import co.fallsoft.vipi.chat.VipiComposerConfig
+import co.fallsoft.vipi.chat.VipiComposerDock
+import co.fallsoft.vipi.chat.VipiComposerLengthNotice
+import co.fallsoft.vipi.chat.VipiComposerMediaConfig
+import co.fallsoft.vipi.chat.VipiSpeechStatusNotice
 import co.fallsoft.vipi.chat.rememberLiveComposerLensController
 import co.fallsoft.vipi.chat.resolvedComposeLineHeight
-import co.fallsoft.vipi.chat.topOuterReactionBadge
-import co.fallsoft.vipi.immersion.AmbientChromeLocale
-import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
-import co.fallsoft.vipi.immersion.FullMessageBubble
-import co.fallsoft.vipi.immersion.FullMessageGestures
-import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
-import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.media.EncryptedFileAttachmentCard
+import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
-import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.ui.VipiMotion
-import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
-import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -107,462 +61,43 @@ import java.time.format.FormatStyle
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-@Composable
-private fun GroupMessageBodyContent(
-    message: GroupMessage,
-    name: String,
-    status: String,
-    translation: ConversationTranslation,
-    gestures: FullMessageGestures,
-    audio: ConversationAutoplay,
-) {
-    val topPadding = if (message.features.reply != null) 6.dp else 8.dp
-    if (message.hasFileOnlyPlaceholder) {
-        return
-    }
-    if (message.hasMediaOnlyPlaceholder) {
-        Row(
-            modifier =
-                Modifier.padding(start = 12.dp, end = 12.dp, top = topPadding, bottom = 2.dp)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "${message.text}. $name. $status"
-                    }
-                    .testTag("group-media-placeholder"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                imageVector =
-                    when {
-                        message.hasVoiceOnlyPlaceholder -> Icons.Outlined.GraphicEq
-                        message.hasVideoOnlyPlaceholder -> Icons.Outlined.Videocam
-                        else -> Icons.Outlined.Photo
-                    },
-                contentDescription = null,
-                tint = LocalContentColor.current.copy(alpha = 0.78f),
-                modifier = Modifier.size(18.dp),
-            )
-            Text(text = message.text, style = MaterialTheme.typography.bodyLarge)
-        }
-    } else {
-        FullMessageBubble(
-            message.text,
-            message.renderID,
-            translation,
-            gestures,
-            audio,
-            "$name. $status",
-            horizontalPadding = 12.dp,
-            topPadding = topPadding,
-            bottomPadding = 2.dp,
-        ) {}
-    }
-}
+internal data class GroupComposerMediaHost(
+    val chat: ChatSession,
+    val photoRepository: AttachmentRepository? = null,
+    val voiceDrafts: VoiceDrafts? = null,
+)
 
-@Composable
-internal fun GroupMessageRow(
-    session: GroupsSession,
-    groupID: UUID,
-    group: GroupSnapshot?,
-    message: GroupMessage,
-    messages: List<GroupMessage>,
-    people: List<ChatProfile>,
-    revision: Int,
-    ref: ConversationRef.Group,
-    translation: ConversationTranslation,
-    gestures: FullMessageGestures,
-    audio: ConversationAutoplay,
-    draftActions: MessageActionDraft,
-    inputFocus: FocusRequester,
-    list: LazyListState,
-    highlight: UUID?,
-    onHighlight: (UUID?) -> Unit,
-    author: (UUID) -> String,
-    onCopyDraft: (String) -> Unit,
-    onInfo: () -> Unit,
-    onActionError: (Boolean) -> Unit,
-    scope: CoroutineScope,
-    heldCount: Int = 0,
-    rowModifier: Modifier = Modifier,
-    spotlight: Boolean = false,
-    showReactionCornerHint: Boolean = false,
-    quoteJumpIndex: (UUID) -> Int = { targetId ->
-        val index = messages.indexOfFirst { it.id == targetId }
-        if (index >= 0) heldCount + index else -1
-    },
-    onReportMessage: ((GroupMessage) -> Unit)? = null,
-    onReportPerson: ((UUID, String) -> Unit)? = null,
-    onBlockSender: ((UUID, String) -> Unit)? = null,
-    saved: Boolean = false,
-    onToggleSave: ((GroupMessage) -> Unit)? = null,
-    onRemindMe: ((GroupMessage) -> Unit)? = null,
-    onJumpToQuote: ((UUID) -> Unit)? = null,
-    chat: ChatSession? = null,
-    plans: CollabPlanSheetState? = null,
-) {
-    val context = LocalContext.current
-    val motionEnabled = rememberVipiMotionEnabled()
-    val density = LocalDensity.current
-    val knownMemberName =
-        group?.members?.firstOrNull { it.id == message.sender }?.name
-            ?: people.firstOrNull { it.id == message.sender }?.displayName
-    var savedSenderName by
-        remember(session, groupID, message.sender) { mutableStateOf<String?>(null) }
-    LaunchedEffect(session, groupID, message.sender, knownMemberName, revision) {
-        if (message.sender != session.account && knownMemberName == null) {
-            savedSenderName =
-                withContext(Dispatchers.IO) { session.savedSenderName(groupID, message.sender) }
-        }
-    }
-    val name =
-        if (message.sender == session.account) stringResource(R.string.message_self)
-        else knownMemberName ?: savedSenderName ?: stringResource(R.string.group_member_fallback)
-    val status = groupDelivery(message)
-    var menu by remember(message.id) { mutableStateOf(false) }
-    val outgoing = message.sender == session.account
-    val canModerate =
-        !outgoing && message.delivery == GroupDelivery.RECEIVED && message.text.isNotBlank()
-    var reactions by
-        remember(session.store.vault, ref, message.id, message.sender) {
-            mutableStateOf<Map<UUID, String>>(emptyMap())
-        }
-    LaunchedEffect(session.store.vault, ref, revision, message.id, message.sender) {
-        reactions =
-            withContext(Dispatchers.IO) {
-                ConversationReactions(session.store.vault).visible(ref, message.id, message.sender)
-            }
-    }
-    LaunchedEffect(list.isScrollInProgress) {
-        if (list.isScrollInProgress) {
-            gestures.actions.cornerArmingId = null
-            gestures.actions.overlay = null
-            menu = false
-        }
-    }
-    val quote = {
-        draftActions.quote(
-            MessageQuote(message.id, message.sender, "text", ChatFeatures.snippet(message.text))
-        )
-        runCatching { inputFocus.requestFocus() }
-        Unit
-    }
-    val gesturesModifier =
-        if (message.delivery == GroupDelivery.WITHHELD) Modifier
-        else
-            Modifier.messageSwipes(gestures, message.id.toString(), outgoing = outgoing, quote) {
-                menu = true
-            }
-    val bubbleShape = RoundedCornerShape(18.dp)
-    val spotlightScale by
-        animateFloatAsState(
-            targetValue = if (spotlight) 1.02f else 1f,
-            animationSpec = VipiMotion.snappySpec(motionEnabled),
-            label = "group-bubble-spotlight-scale",
-        )
-    val spotlightElevation by
-        animateDpAsState(
-            targetValue = if (spotlight) 10.dp else 0.dp,
-            animationSpec = VipiMotion.snappyDp(motionEnabled),
-            label = "group-bubble-spotlight-elevation",
-        )
-    Box(rowModifier.fillMaxWidth().then(gesturesModifier).padding(top = 12.dp)) {
-        Column(
-            Modifier.fillMaxWidth()
-                .graphicsLayer {
-                    if (spotlightScale != 1f || spotlightElevation > 0.dp) {
-                        scaleX = spotlightScale
-                        scaleY = spotlightScale
-                        shadowElevation = with(density) { spotlightElevation.toPx() }
-                        shape = bubbleShape
-                        clip = false
-                    }
-                }
-                .registerBubblePlayback(gestures, message.renderID)
-                .background(
-                    if (outgoing) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainer,
-                    bubbleShape,
-                )
-                .bubbleHighlight(highlight == message.id, bubbleShape)
-                .then(
-                    if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                    else
-                        Modifier.reactionCornerAffordance(
-                            outgoing = outgoing,
-                            showRestingCue = false,
-                            arming = gestures.actions.cornerArmingId == message.id.toString(),
-                            cornerRadius = 18.dp,
-                            restingTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            armingGlowColor = MaterialTheme.colorScheme.primary,
-                        )
-                ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .padding(
-                        start = 12.dp,
-                        end = if (canModerate) 4.dp else 12.dp,
-                        top = if (canModerate) 2.dp else 10.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                val openGrammarForMessage = registerGroupGrammar(gestures, message, translation)
-                if (
-                    canModerate &&
-                        onReportMessage != null &&
-                        onReportPerson != null &&
-                        onBlockSender != null
-                ) {
-                    GroupMessageOptionsMenu(
-                        messageID = message.id,
-                        senderName = name,
-                        onReportMessage = { onReportMessage(message) },
-                        onReportPerson = { onReportPerson(message.sender, name) },
-                        onBlock = { onBlockSender(message.sender, name) },
-                        saved = saved,
-                        onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
-                        onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
-                        onPinDecision =
-                            if (plans != null && message.text.isNotBlank()) {
-                                {
-                                    plans.pinDecisionTarget =
-                                        PinDecisionTarget(message.id.toString(), message.text)
-                                }
-                            } else null,
-                        onOpenGrammar = openGrammarForMessage,
-                    )
-                }
-            }
-            if (message.delivery == GroupDelivery.WITHHELD) {
-                GroupWithheldBubbleNotice(
-                    withheldReason = message.withheldReason,
-                    senderName = name,
-                    onCopyDraft = onCopyDraft,
-                    onInfo = onInfo,
-                )
-            } else {
-                BubbleFooterColumn(
-                    quote =
-                        message.features.reply?.let { q ->
-                            {
-                                val original = messages.find {
-                                    it.id == q.message &&
-                                        it.sender == q.sender &&
-                                        it.delivery != GroupDelivery.WITHHELD
-                                }
-                                val translated = original?.let {
-                                    translation.state(it.renderID, it.text)?.value
-                                }
-                                val display =
-                                    co.fallsoft.vipi.chat.formatQuotedReplySnippet(
-                                        translated,
-                                        original?.text,
-                                        q.excerpt,
-                                    )
-                                val quoteJump: (() -> Unit)? = original?.let { row ->
-                                    {
-                                        if (onJumpToQuote != null) {
-                                            onJumpToQuote(row.id)
-                                        } else {
-                                            onHighlight(row.id)
-                                            scope.launch {
-                                                val targetIndex = quoteJumpIndex(row.id)
-                                                if (targetIndex >= 0) {
-                                                    list.animateOrJumpToItem(
-                                                        targetIndex,
-                                                        motionEnabled = motionEnabled,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                QuoteStrip(
-                                    author(q.sender),
-                                    display,
-                                    onBounds = {
-                                        gestures.registerQuote(message.renderID, it, quoteJump)
-                                    },
-                                    jump = quoteJump,
-                                    dominantLanguage = translated?.inputLanguage,
-                                )
-                            }
-                        },
-                    body = {
-                        message.features.preview?.let {
-                            SnapshotCard(
-                                value = it,
-                                translation = translation,
-                                showingMeaning = gestures.meaning,
-                            )
-                        }
-                        if (plans != null) {
-                            PlacesLinkAddToTripPill(
-                                vault = session.store.vault,
-                                ref = ref,
-                                revision = revision,
-                                text = message.text,
-                                preview = message.features.preview,
-                                onAddPlace = { plans.quickAddPlaceDraft = it },
-                            )
-                        }
-                        val collab = message.features.collabObj
-                        if (chat != null && collab != null && collab.kind == CollabKind.TAB_SPLIT) {
-                            TabSplitSummaryCard(
-                                chat = chat,
-                                ref = ref,
-                                wireObj = collab,
-                                author = author,
-                                scope = scope,
-                                groupsSession = session,
-                                group = group,
-                            )
-                        } else if (collab != null && collab.kind != CollabKind.TAB_SPLIT) {
-                            CollabPlanInlineCard(
-                                vault = session.store.vault,
-                                ref = ref,
-                                revision = revision,
-                                wireObj = collab,
-                                onOpenPlan = { plans?.openExisting(it) },
-                            )
-                        }
-                        GroupFileAttachmentCards(
-                            chat = chat,
-                            session = session,
-                            groupID = groupID,
-                            message = message,
-                            onActionError = onActionError,
-                        )
-                        GroupMessageBodyContent(
-                            message = message,
-                            name = name,
-                            status = status,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                        )
-                    },
-                    footer = {
-                        Box(
-                            Modifier.padding(start = 12.dp, end = 10.dp, top = 1.dp, bottom = 6.dp)
-                        ) {
-                            ActionFooter(
-                                id = message.id.toString(),
-                                outgoing = outgoing,
-                                open = menu,
-                                openChange = { menu = it },
-                                actions = gestures.actions,
-                                reactions = reactions,
-                                me = session.account,
-                                author = author,
-                                copyText = message.text,
-                                report =
-                                    if (canModerate && onReportMessage != null) {
-                                        { onReportMessage(message) }
-                                    } else null,
-                                saved = saved,
-                                onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
-                                onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
-                                onPinDecision =
-                                    if (plans != null && message.text.isNotBlank()) {
-                                        {
-                                            plans.pinDecisionTarget =
-                                                PinDecisionTarget(
-                                                    message.id.toString(),
-                                                    message.text,
-                                                )
-                                        }
-                                    } else null,
-                                reply = quote,
-                                react = { emoji ->
-                                    scope.launch {
-                                        try {
-                                            session.react(
-                                                requireNotNull(group),
-                                                message.id,
-                                                message.sender,
-                                                emoji,
-                                            )
-                                            onActionError(false)
-                                        } catch (cancel: CancellationException) {
-                                            throw cancel
-                                        } catch (_: Exception) {
-                                            onActionError(true)
-                                        }
-                                    }
-                                },
-                            ) {
-                                GroupMessageStatusBadge(saved, context, message, outgoing, status)
-                            }
-                        }
-                    },
-                )
-            }
-            if (outgoing && message.delivery in setOf(GroupDelivery.QUEUED, GroupDelivery.FAILED))
-                TextButton(onClick = { scope.launch { session.retry(message) } }) {
-                    Text(stringResource(R.string.group_retry_sending_everyone))
-                }
-            if (
-                message.delivery in
-                    setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
-            ) {
-                Text(
-                    stringResource(R.string.group_unsent_copy_detail),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                TextButton(onClick = { onCopyDraft(message.text) }) {
-                    Text(stringResource(R.string.group_copy_to_draft))
-                }
-            }
-        }
-        if (message.delivery != GroupDelivery.WITHHELD) {
-            GroupOuterReactionBadge(
-                outgoing = outgoing,
-                reactions = reactions,
-                author = author,
-                showRestingCue =
-                    showReactionCornerHint &&
-                        gestures.actions.cornerArmingId != message.id.toString(),
-                onOpenBar = { menu = true },
-                modifier =
-                    Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
-                        .topOuterReactionBadge(outgoing),
-            )
-        }
-    }
-}
+private data class GroupComposerNoticeState(
+    val target: String,
+    val speech: SpeechPlayback,
+    val downloadsEnabled: Boolean,
+    val voiceHelp: Boolean,
+    val warmups: Map<String, String>,
+    val rejectedDraftEdit: Boolean,
+    val messageTooLong: Boolean,
+    val actionError: Boolean,
+    val mediaError: String?,
+    val vaultState: GroupComposerVaultSnapshot,
+    val group: GroupSnapshot?,
+    val account: UUID,
+)
 
-@Composable
-private fun GroupOuterReactionBadge(
-    outgoing: Boolean,
-    reactions: Map<UUID, String>,
-    author: (UUID) -> String,
-    showRestingCue: Boolean,
-    onOpenBar: () -> Unit,
-    modifier: Modifier,
-) {
-    Box(modifier) {
-        if (reactions.isNotEmpty()) {
-            AppliedReactionsBadge(reactions = reactions, author = author, onOpenBar = onOpenBar)
-        } else {
-            RestingReactionPlusBadge(
-                visible = showRestingCue,
-                restingTint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
+internal data class GroupComposerChromeState(
+    val speech: SpeechPlayback,
+    val target: String,
+    val downloadsEnabled: Boolean = true,
+    val voiceHelp: Boolean,
+    val warmups: Map<String, String>,
+    val actionError: Boolean,
+    val notificationPrompts: NotificationPromptCoordinator? = null,
+    val notificationPreviews: Boolean = true,
+    val onNotificationPermission: () -> Unit = {},
+    val onBeforeSpeak: () -> Unit = {},
+    val onOpenTabSplit: (() -> Unit)? = null,
+    val plans: CollabPlanSheetState? = null,
+)
 
 @Composable
 private fun GroupReplyDraftBar(
@@ -589,6 +124,7 @@ private fun GroupReplyDraftBar(
 
 @Composable
 internal fun GroupConversationComposer(
+    mediaHost: GroupComposerMediaHost,
     session: GroupsSession,
     groupID: UUID,
     group: GroupSnapshot?,
@@ -601,280 +137,398 @@ internal fun GroupConversationComposer(
     inputFocus: FocusRequester,
     composerFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
-    speech: SpeechPlayback,
-    target: String,
-    downloadsEnabled: Boolean = true,
-    voiceHelp: Boolean,
-    warmups: Map<String, String>,
-    actionError: Boolean,
+    chrome: GroupComposerChromeState,
     author: (UUID) -> String,
     scope: CoroutineScope,
-    notificationPrompts: NotificationPromptCoordinator? = null,
-    notificationPreviews: Boolean = true,
-    onNotificationPermission: () -> Unit = {},
-    onBeforeSpeak: () -> Unit = {},
-    onOpenTabSplit: (() -> Unit)? = null,
-    plans: CollabPlanSheetState? = null,
 ) {
     val context = LocalContext.current
-    val motionEnabled = rememberVipiMotionEnabled()
-    val view = LocalView.current
-    val lensController =
-        rememberLiveComposerLensController(conversationKey = groupID, translation = translation)
+    val lens = rememberLiveComposerLensController(groupID, translation)
+    val captionLens =
+        rememberLiveComposerLensController(Pair(groupID, "media-caption"), translation)
     var vaultState by remember(session, groupID) { mutableStateOf(GroupComposerVaultSnapshot()) }
     var enqueueInFlight by remember(session, groupID) { mutableStateOf(false) }
+    var voiceActive by remember(session, groupID) { mutableStateOf(false) }
+    var rejectedDraftEdit by remember(groupID) { mutableStateOf(false) }
+    var mediaError by remember(groupID) { mutableStateOf<String?>(null) }
+    val messageTooLong = remember(text) { Utf8ByteBounds.exceeds(text, 32768) }
     val latestText by rememberUpdatedState(text)
     LaunchedEffect(session, groupID, session.revision, group) {
         vaultState = loadGroupComposerVaultSnapshot(session, groupID)
     }
-    Column {
-        ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
-        if (
-            shouldShowSpeechPreparationHelp(
-                context = context,
-                target = target,
-                showVoiceHelp = voiceHelp,
-                speechState = speech.state,
-                downloadsEnabled = downloadsEnabled,
-            )
-        )
-            SpeechPreparationHelp(
-                speech.state,
-                speech.error,
-                target = target,
-                downloadsEnabled = downloadsEnabled,
-                modifier = Modifier.padding(horizontal = 18.dp),
-            ) {
-                speech.prepare(warmups)
-            }
-        if (actionError)
-            Text(
-                stringResource(R.string.message_react_unavailable),
-                color = MaterialTheme.colorScheme.error,
-            )
-        val isUnbootstrapped = vaultState.loaded && vaultState.isUnbootstrapped
-        if (isUnbootstrapped && group != null) {
-            GroupUnbootstrappedComposerBanner(
-                group = group,
-                account = session.account,
-                syncing = vaultState.bootstrapSyncPending,
-            )
+    DisposableEffect(session, groupID) {
+        val listener: (Exception) -> Unit = {
+            mediaError = context.getString(R.string.chat_draft_save_failed)
         }
-        val composerReady = vaultState.loaded && !isUnbootstrapped
-        if (composerReady && session.isActive(groupID)) {
-            GroupReplyDraftBar(
-                messages = messages,
-                translation = translation,
-                draftActions = draftActions,
-                text = text,
-                autoLinksEnabled = vaultState.autoLinksEnabled,
-                author = author,
-            )
-        }
-        val isMember = session.isActive(groupID) && group?.role(session.account) != null
-        if (composerReady && isMember) {
-            val groupDensity = LocalDensity.current
-            val largeText = groupDensity.fontScale >= 1.5f
-            if (notificationPrompts != null && !(largeText && composerFocused)) {
-                ConversationNotificationPromptCard(
-                    coordinator = notificationPrompts,
-                    showSenderAndMessage = notificationPreviews,
-                    onPermissionChanged = onNotificationPermission,
-                )
-            }
-            val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
-            val minimumGroupComposerHeight =
-                maxOf(
-                    OutlinedTextFieldDefaults.MinHeight,
-                    with(groupDensity) {
-                        resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
-                    } +
-                        groupComposerPadding.calculateTopPadding() +
-                        groupComposerPadding.calculateBottomPadding(),
-                )
-            Row(
-                Modifier.fillMaxWidth()
-                    .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (onOpenTabSplit != null) {
-                    TabSplitAttachMenuButton(
-                        enabled = true,
-                        onSplitTab = onOpenTabSplit,
-                        onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
-                        onSharedChecklist = plans?.let { p -> { p.showCreateChecklist = true } },
-                        onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
-                    )
-                }
-                LiveComposerLensInput(
-                    text = text,
-                    onTextChange = onTextChange,
-                    controller = lensController,
-                    speech = speech,
-                    speechTarget = target,
-                    modifier =
-                        Modifier.weight(1f)
-                            .heightIn(min = minimumGroupComposerHeight)
-                            .focusRequester(inputFocus)
-                            .onFocusChanged { onFocusChange(it.isFocused) }
-                            .testTag("message-input"),
-                    conversationKey = groupID,
-                    onBeforeSpeak = onBeforeSpeak,
-                    placeholder = {
-                        val fallbackHint = stringResource(R.string.group_field_message)
-                        val composerHint =
-                            remember(target, translation.mode, fallbackHint) {
-                                AmbientChromeLocale.resolveComposerPlaceholder(
-                                    targetLanguage = target,
-                                    isDeepMode = translation.mode == ImmersionMode.FULL_MESSAGES,
-                                    fallback = fallbackHint,
-                                )
-                            }
-                        Text(composerHint)
-                    },
-                    textStyle =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            textDirection = TextDirection.Content
-                        ),
-                    maxLines = 6,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = vipiTextFieldColors(),
-                )
-                EtiquetteSendButton(
-                    enabled = !enqueueInFlight && text.isNotBlank(),
-                    armedSelection = EtiquetteSendSelection.Standard,
-                    rotationZ = 0f,
-                    isGroup = true,
-                    onSend = { selection ->
-                        if (enqueueInFlight) return@EtiquetteSendButton
-                        val draft = text
-                        val targetGroup = group ?: return@EtiquetteSendButton
-                        val prepared = lensController.consumePreparedForSend(draft)
-                        enqueueInFlight = true
-                        val sendFeatures = selection.applyToFeatures(draftActions.forSend(draft))
-                        scope.launch {
-                            val queued =
-                                try {
-                                    session.enqueueOutgoing(
-                                        targetGroup,
-                                        draft,
-                                        sendFeatures,
-                                        silent = selection.isSilent,
-                                        onCommitted = { message ->
-                                            if (
-                                                prepared != null &&
-                                                    prepared.original == draft &&
-                                                    prepared.practiceLanguage ==
-                                                        translation.target &&
-                                                    prepared.meaningLanguage ==
-                                                        translation.source &&
-                                                    prepared.mode == translation.mode
-                                            ) {
-                                                translation.seedPreparedTranslation(
-                                                    message.renderID,
-                                                    draft,
-                                                    prepared,
-                                                )
-                                            }
-                                        },
-                                    )
-                                } finally {
-                                    enqueueInFlight = false
-                                }
-                            if (queued != null) {
-                                if (latestText == draft) {
-                                    onClearText()
-                                    draftActions.clear()
-                                }
-                                notificationPrompts?.offerAfterSend(
-                                    targetGroup.title,
-                                    isGroup = true,
-                                )
-                            }
+        session.registerDraftErrorListener(groupID, listener)
+        onDispose { session.unregisterDraftErrorListener(groupID, listener) }
+    }
+    val groupCanMedia =
+        group?.isV2 == true &&
+            mediaHost.chat.ready &&
+            !mediaHost.chat.needsReauthentication &&
+            session.isActive(groupID)
+    val onSendText: (FullMessageTranslation?, EtiquetteSendSelection) -> Unit =
+        { prepared, selection ->
+            if (!enqueueInFlight && group != null) {
+                enqueueInFlight = true
+                mediaError = null
+                dispatchGroupTextSend(
+                    session,
+                    group,
+                    text,
+                    translation,
+                    draftActions,
+                    prepared,
+                    selection,
+                    chrome.notificationPrompts,
+                    scope,
+                    onDone = { enqueueInFlight = false },
+                    onCleared = { sent ->
+                        if (latestText == sent) {
+                            onClearText()
+                            draftActions.clear()
+                            rejectedDraftEdit = false
                         }
                     },
                 )
             }
-        } else if (!isMember)
-            Text(
-                stringResource(R.string.group_no_longer_in_group_composer),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(18.dp),
+        }
+    val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
+        { manifest, editedCaption, closePreview ->
+            dispatchGroupMediaSend(
+                GroupMediaSendRequest(
+                    context,
+                    session,
+                    group,
+                    groupID,
+                    mediaHost.voiceDrafts,
+                    manifest,
+                    editedCaption,
+                    draftActions,
+                    chrome.notificationPrompts,
+                ),
+                closePreview,
+                onCleared = {
+                    if (editedCaption != null && latestText == text) {
+                        onClearText()
+                        draftActions.clear()
+                    }
+                },
+            ) {
+                mediaError = context.getString(R.string.group_delivery_failed)
+            }
+        }
+    val composerReady = vaultState.loaded && !vaultState.isUnbootstrapped
+    val isMember = session.isActive(groupID) && group?.role(session.account) != null
+    Column(
+        Modifier.background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+            .imePadding()
+    ) {
+        GroupComposerNotices(
+            GroupComposerNoticeState(
+                target = chrome.target,
+                speech = chrome.speech,
+                downloadsEnabled = chrome.downloadsEnabled,
+                voiceHelp = chrome.voiceHelp,
+                warmups = chrome.warmups,
+                rejectedDraftEdit = rejectedDraftEdit,
+                messageTooLong = messageTooLong,
+                actionError = chrome.actionError,
+                mediaError = mediaError,
+                vaultState = vaultState,
+                group = group,
+                account = session.account,
             )
+        )
+        if (composerReady && session.isActive(groupID) && !voiceActive) {
+            GroupReplyDraftBar(
+                messages,
+                translation,
+                draftActions,
+                text,
+                vaultState.autoLinksEnabled,
+                author,
+            )
+        }
+        GroupComposerBodySlot(
+            body =
+                GroupComposerBodyState(
+                    composerReady,
+                    isMember,
+                    groupID,
+                    group,
+                    text,
+                    groupCanMedia,
+                    enqueueInFlight,
+                    messageTooLong,
+                    voiceActive,
+                    composerFocused,
+                    translation,
+                    lens,
+                    captionLens,
+                    inputFocus,
+                ),
+            mediaHost = mediaHost,
+            chrome = chrome,
+            sendMedia = sendMedia,
+            onSendText = onSendText,
+            onTextChange = { next ->
+                if (next != text) rejectedDraftEdit = false
+                onTextChange(next)
+            },
+            onRejectedTextChange = { rejectedDraftEdit = true },
+            onMediaError = { mediaError = ChatSession.explanation(context, it) },
+            onFocusChange = onFocusChange,
+            onVoiceActiveChange = { voiceActive = it },
+        )
     }
 }
 
+private data class GroupComposerBodyState(
+    val composerReady: Boolean,
+    val isMember: Boolean,
+    val groupID: UUID,
+    val group: GroupSnapshot?,
+    val text: String,
+    val groupCanMedia: Boolean,
+    val enqueueInFlight: Boolean,
+    val messageTooLong: Boolean,
+    val voiceActive: Boolean,
+    val composerFocused: Boolean,
+    val translation: ConversationTranslation,
+    val lens: co.fallsoft.vipi.chat.LiveComposerLensController,
+    val captionLens: co.fallsoft.vipi.chat.LiveComposerLensController,
+    val inputFocus: FocusRequester,
+)
+
+private data class GroupMediaSendRequest(
+    val context: Context,
+    val session: GroupsSession,
+    val group: GroupSnapshot?,
+    val groupID: UUID,
+    val voiceDrafts: VoiceDrafts?,
+    val manifest: AttachmentManifest,
+    val editedCaption: String?,
+    val draftActions: MessageActionDraft,
+    val notificationPrompts: NotificationPromptCoordinator?,
+)
+
 @Composable
-private fun GroupWithheldBubbleNotice(
-    withheldReason: String?,
-    senderName: String,
-    onCopyDraft: (String) -> Unit,
-    onInfo: () -> Unit,
+private fun GroupComposerBodySlot(
+    body: GroupComposerBodyState,
+    mediaHost: GroupComposerMediaHost,
+    chrome: GroupComposerChromeState,
+    sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
+    onSendText: (FullMessageTranslation?, EtiquetteSendSelection) -> Unit,
+    onTextChange: (String) -> Unit,
+    onRejectedTextChange: () -> Unit,
+    onMediaError: (Exception) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
+    onVoiceActiveChange: (Boolean) -> Unit,
 ) {
-    if (withheldReason == "changed") {
-        val resendDraft = stringResource(R.string.group_withheld_ask_resend_draft, senderName)
-        Text(
-            stringResource(R.string.group_withheld_changed_detail, senderName),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        TextButton(
-            onClick = { onCopyDraft(resendDraft) },
-            modifier = Modifier.padding(horizontal = 12.dp),
+    if (body.composerReady && body.isMember) {
+        val groupDensity = LocalDensity.current
+        if (
+            chrome.notificationPrompts != null &&
+                !(groupDensity.fontScale >= 1.5f && body.composerFocused)
         ) {
-            Text(stringResource(R.string.group_ask_sender_resend))
+            ConversationNotificationPromptCard(
+                coordinator = chrome.notificationPrompts,
+                showSenderAndMessage = chrome.notificationPreviews,
+                onPermissionChanged = chrome.onNotificationPermission,
+            )
         }
-    } else {
-        Text(
-            stringResource(R.string.group_withheld_admin_confirm_detail),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 12.dp),
+        val pad = OutlinedTextFieldDefaults.contentPadding()
+        val minHeight =
+            maxOf(
+                OutlinedTextFieldDefaults.MinHeight,
+                with(groupDensity) {
+                    resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
+                } + pad.calculateTopPadding() + pad.calculateBottomPadding(),
+            )
+        val showSend =
+            !body.voiceActive &&
+                (body.text.isNotBlank() || !body.groupCanMedia || mediaHost.photoRepository == null)
+        VipiComposerDock(
+            config =
+                VipiComposerConfig(
+                    conversationKey = body.groupID,
+                    text = body.text,
+                    placeholderFallback = stringResource(R.string.group_field_message),
+                    targetLanguage = chrome.target,
+                    translation = body.translation,
+                    lensController = body.lens,
+                    captionLensController = body.captionLens,
+                    speech = chrome.speech,
+                    inputFocus = body.inputFocus,
+                    minimumComposerHeight = minHeight,
+                    composerMaxHeight = 160.dp,
+                    compact = false,
+                    enabled = true,
+                    canSendText =
+                        !body.enqueueInFlight && body.text.isNotBlank() && !body.messageTooLong,
+                    voiceActive = body.voiceActive,
+                    voiceEnabled = !showSend && body.groupCanMedia && mediaHost.voiceDrafts != null,
+                    showSend = showSend,
+                    isGroup = true,
+                    plans = chrome.plans,
+                ),
+            media =
+                VipiComposerMediaConfig(
+                    photoRepository = if (body.groupCanMedia) mediaHost.photoRepository else null,
+                    recipientDisplayName = body.group?.title.orEmpty(),
+                    mediaEnabled = body.groupCanMedia && !body.messageTooLong,
+                    voiceDrafts = if (body.groupCanMedia) mediaHost.voiceDrafts else null,
+                    voiceKey = body.groupID,
+                ),
+            actions =
+                VipiComposerActions(
+                    onCheckMediaReady = { mediaHost.chat.requireGroupMedia(body.groupID) },
+                    onSendMedia = sendMedia,
+                    onMediaError = onMediaError,
+                    onTextChange = onTextChange,
+                    onRejectedTextChange = onRejectedTextChange,
+                    onFocusChange = onFocusChange,
+                    onVoiceActiveChange = onVoiceActiveChange,
+                    onBeforeSpeak = chrome.onBeforeSpeak,
+                    onSend = onSendText,
+                    onOpenTabSplit = chrome.onOpenTabSplit,
+                ),
         )
-        TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.group_review_approval_action))
+    } else if (!body.isMember) {
+        Text(
+            stringResource(R.string.group_no_longer_in_group_composer),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(18.dp),
+        )
+    }
+}
+
+private fun dispatchGroupTextSend(
+    session: GroupsSession,
+    targetGroup: GroupSnapshot,
+    draft: String,
+    translation: ConversationTranslation,
+    draftActions: MessageActionDraft,
+    prepared: FullMessageTranslation?,
+    selection: EtiquetteSendSelection,
+    notificationPrompts: NotificationPromptCoordinator?,
+    scope: CoroutineScope,
+    onDone: () -> Unit,
+    onCleared: (String) -> Unit,
+) {
+    val sendFeatures = selection.applyToFeatures(draftActions.forSend(draft))
+    scope.launch {
+        val queued =
+            try {
+                session.enqueueOutgoing(
+                    targetGroup,
+                    draft,
+                    sendFeatures,
+                    silent = selection.isSilent,
+                    onCommitted = { message ->
+                        if (
+                            prepared != null &&
+                                prepared.original == draft &&
+                                prepared.practiceLanguage == translation.target &&
+                                prepared.meaningLanguage == translation.source &&
+                                prepared.mode == translation.mode
+                        ) {
+                            translation.seedPreparedTranslation(message.renderID, draft, prepared)
+                        }
+                    },
+                )
+            } finally {
+                onDone()
+            }
+        if (queued != null) {
+            onCleared(draft)
+            notificationPrompts?.offerAfterSend(targetGroup.title, isGroup = true)
         }
+    }
+}
+
+private suspend fun dispatchGroupMediaSend(
+    req: GroupMediaSendRequest,
+    closePreview: () -> Unit,
+    onCleared: () -> Unit,
+    onFailed: () -> Unit,
+) {
+    val targetGroup = req.group ?: throw CancellationException("Group unavailable")
+    val bodyText =
+        req.editedCaption?.takeIf { it.isNotBlank() }
+            ?: req.context.getString(req.manifest.kind.mediaLabel())
+    val queued =
+        req.session.enqueueOutgoing(
+            targetGroup,
+            bodyText,
+            req.draftActions.forSend(bodyText),
+            attachments = listOf(req.manifest),
+        )
+    if (queued != null) {
+        if (req.manifest.kind == AttachmentKind.VOICE) {
+            req.voiceDrafts?.consumeRecordOnly(req.groupID, req.manifest)
+        }
+        closePreview()
+        onCleared()
+        req.notificationPrompts?.offerAfterSend(targetGroup.title, isGroup = true)
+    } else {
+        onFailed()
     }
 }
 
 @Composable
-private fun GroupMessageStatusBadge(
-    saved: Boolean,
-    context: android.content.Context,
-    message: GroupMessage,
-    outgoing: Boolean,
-    status: String,
-) {
-    if (saved) {
-        Icon(
-            Icons.Outlined.Bookmark,
-            contentDescription = null,
-            modifier = Modifier.size(13.dp),
-            tint = MaterialTheme.colorScheme.primary,
+private fun GroupComposerNotices(state: GroupComposerNoticeState) {
+    val context = LocalContext.current
+    ConversationVoiceUpgradeBanner(
+        state.target,
+        state.speech,
+        compact = false,
+        state.downloadsEnabled,
+    )
+    if (
+        shouldShowSpeechPreparationHelp(
+            context = context,
+            target = state.target,
+            showVoiceHelp = state.voiceHelp,
+            speechState = state.speech.state,
+            downloadsEnabled = state.downloadsEnabled,
+        )
+    ) {
+        SpeechPreparationHelp(
+            state.speech.state,
+            state.speech.error,
+            target = state.target,
+            downloadsEnabled = state.downloadsEnabled,
+            modifier = Modifier.padding(horizontal = 18.dp),
+        ) {
+            state.speech.prepare(state.warmups)
+        }
+    }
+    VipiSpeechStatusNotice(state.speech, state.voiceHelp, emptyList(), compact = false)
+    VipiComposerLengthNotice(state.rejectedDraftEdit, state.messageTooLong)
+    if (state.actionError) {
+        Text(
+            stringResource(R.string.message_react_unavailable),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
         )
     }
-    Text(
-        formatGroupStatusWithEtiquette(context, message, outgoing, status),
-        style = MaterialTheme.typography.bodySmall,
-    )
-}
-
-private fun formatGroupStatusWithEtiquette(
-    context: android.content.Context,
-    message: GroupMessage,
-    outgoing: Boolean,
-    status: String,
-): String {
-    val caption =
-        etiquetteMicroStatusLabel(
-            etiquette = message.features.etiquette,
-            outgoing = outgoing,
-            locale = context.resources.configuration.locales[0],
-            is24Hour = android.text.format.DateFormat.is24HourFormat(context),
-            resources = context.resources,
+    state.mediaError?.let { msg ->
+        Text(
+            msg,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
         )
-    return if (caption != null) "$caption · $status" else status
+    }
+    if (state.vaultState.loaded && state.vaultState.isUnbootstrapped && state.group != null) {
+        GroupUnbootstrappedComposerBanner(
+            group = state.group,
+            account = state.account,
+            syncing = state.vaultState.bootstrapSyncPending,
+        )
+    }
 }
 
 @Composable
@@ -924,55 +578,5 @@ private fun GroupUnbootstrappedComposerBanner(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun registerGroupGrammar(
-    gestures: FullMessageGestures,
-    message: GroupMessage,
-    translation: ConversationTranslation,
-): (() -> Unit)? =
-    gestures.actions.RegisterGrammarTarget(
-        message.id.toString(),
-        message.delivery != GroupDelivery.WITHHELD,
-        message.text,
-        translation,
-        message.renderID,
-    )
-
-@Composable
-private fun GroupFileAttachmentCards(
-    chat: ChatSession?,
-    session: GroupsSession,
-    groupID: UUID,
-    message: GroupMessage,
-    onActionError: (Boolean) -> Unit,
-) {
-    val fileAttachments = message.attachments.filter { it.kind == AttachmentKind.FILE }
-    if (fileAttachments.isEmpty()) return
-    val appCtx = LocalContext.current.applicationContext
-    val groupAttachmentRepo =
-        remember(appCtx, session.account) { AttachmentRepository(appCtx, session.account) }
-    val fileOpenEnabled =
-        chat != null &&
-            chat.ready &&
-            !chat.needsReauthentication &&
-            message.sender !in chat.blockedPeers &&
-            session.isActive(groupID)
-    for (fileAttachment in fileAttachments) {
-        EncryptedFileAttachmentCard(
-            attachment = fileAttachment,
-            enabled = fileOpenEnabled,
-            onOpenFailed = { onActionError(true) },
-        ) {
-            requireNotNull(chat)
-                .openGroupMedia(
-                    groupId = groupID,
-                    senderId = message.sender,
-                    attachment = fileAttachment,
-                    repository = groupAttachmentRepo,
-                )
-        }
     }
 }

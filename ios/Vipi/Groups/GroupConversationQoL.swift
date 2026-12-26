@@ -233,7 +233,8 @@ extension GroupConversationView {
                 && !prefs.isRead(id: $0.id, createdAt: $0.createdAt)
         }
         let projections = unreadIncoming.map { msg in
-            UnreadDigestMessage(
+            let atts = msg.attachments ?? []
+            return UnreadDigestMessage(
                 id: msg.id,
                 timestampMs: msg.createdAt,
                 text: msg.text,
@@ -241,8 +242,8 @@ extension GroupConversationView {
                 replyToSenderIsSelf: msg.features?.reply?.sender_id == groups.account,
                 linkPreviewURL: msg.features?.link_preview?.url,
                 linkPreviewTitle: msg.features?.link_preview?.title,
-                photoCount: 0,
-                voiceCount: 0
+                photoCount: atts.filter { $0.kind == .photo }.count,
+                voiceCount: atts.filter { $0.kind == .voice }.count
             )
         }
         ui.unreadDigest = UnreadDigestBuilder.build(from: projections)

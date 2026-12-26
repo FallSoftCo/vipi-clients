@@ -120,6 +120,16 @@ internal class GroupsSession(
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     internal val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val outboxDispatcher = GroupOutboxDispatcher(sessionScope)
+    private val draftErrorListeners = mutableMapOf<UUID, (Exception) -> Unit>()
+
+    internal fun registerDraftErrorListener(groupId: UUID, listener: (Exception) -> Unit) {
+        draftErrorListeners[groupId] = listener
+    }
+
+    internal fun unregisterDraftErrorListener(groupId: UUID, listener: (Exception) -> Unit) {
+        if (draftErrorListeners[groupId] === listener) draftErrorListeners.remove(groupId)
+    }
+
     private val draftDebouncerSetup = lazy {
         DraftPersistenceDebouncer(
             scope = sessionScope,
@@ -129,6 +139,11 @@ internal class GroupsSession(
             },
             clearOnDiscard = { groupId ->
                 if (!closed) store.saveDraft(groupId, "")
+            },
+            onError = { groupId, error ->
+                if (!closed) {
+                    draftErrorListeners[groupId]?.invoke(error)
+                }
             },
         )
     }

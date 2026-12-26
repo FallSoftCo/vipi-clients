@@ -430,15 +430,35 @@ extension ChatSession {
             try vault.put("voice-compose", key, JSONEncoder().encode(manifest))
         }
     }
-    func discardVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
+    func voiceDraft(storageKey: String) throws -> AttachmentManifest? {
+        guard let vault else { return nil }
+        return try vault.readTransaction {
+            try vault.get("voice-compose", storageKey).map {
+                try JSONDecoder().decode(AttachmentManifest.self, from: $0)
+            }
+        }
+    }
+    func saveVoiceDraft(_ manifest: AttachmentManifest, storageKey: String) throws {
+        try ensureOpen()
+        guard let vault, manifest.kind == .voice else { throw MessageJournal.Failure.invalidMessage }
+        try manifest.validate()
+        try vault.transaction {
+            if let existing = try vault.get("voice-compose", storageKey) {
+                guard try JSONDecoder().decode(AttachmentManifest.self, from: existing).id == manifest.id else {
+                    throw MessageJournal.Failure.conflict
+                }
+            }
+            try vault.put("voice-compose", storageKey, JSONEncoder().encode(manifest))
+        }
+    }
+    func discardVoiceDraft(_ manifest: AttachmentManifest, storageKey: String) throws {
         try ensureOpen()
         guard let vault else { return }
-        let key = peer.uuidString.lowercased()
         let removed = try vault.transaction {
-            guard let data = try vault.get("voice-compose", key),
+            guard let data = try vault.get("voice-compose", storageKey),
                 try JSONDecoder().decode(AttachmentManifest.self, from: data).id == manifest.id
             else { return false }
-            try vault.remove("voice-compose", key)
+            try vault.remove("voice-compose", storageKey)
             if (1...512).contains(manifest.id.utf16.count) && !manifest.id.contains("\0") {
                 try vault.remove("voice-transcript", manifest.id)
             }
@@ -451,6 +471,20 @@ extension ChatSession {
                 await VoiceTranscriptCoordinator.shared.cancelAndPurge(attachmentIDs: [discardedID])
             }
         }
+    }
+    func consumeGroupVoiceDraftRecordOnly(_ manifest: AttachmentManifest, groupID: UUID) throws {
+        try ensureOpen()
+        guard let vault else { return }
+        let key = "group:\(groupID.uuidString.lowercased())"
+        try vault.transaction {
+            guard let data = try vault.get("voice-compose", key),
+                try JSONDecoder().decode(AttachmentManifest.self, from: data).id == manifest.id
+            else { return }
+            try vault.remove("voice-compose", key)
+        }
+    }
+    func discardVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
+        try discardVoiceDraft(manifest, storageKey: peer.uuidString.lowercased())
     }
     func sendVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
         _ = try enqueue(
@@ -493,6 +527,33 @@ extension ChatSession {
             throw CancellationError()
         }
         return url
+    }
+    func loadGroupPhotoThumbnail(_ manifest: AttachmentManifest, groupID: UUID) async -> CGImage? {
+        guard manifest.kind == .photo, canOpenGroupMedia(groupID: groupID), let account = profile?.id else {
+            return nil
+        }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
+        if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) {
+            return cached
+        }
+        guard let repository = try? AttachmentRepository(account: account) else { return nil }
+        if let local = await repository.cachedThumbnailImage(manifest, maxPixelSize: 512) {
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                local, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+            return local
+        }
+        guard let device = core?.device, let bytes = mediaTransport else { return nil }
+        guard
+            let image = try? await repository.loadThumbnailImage(
+                manifest, bytes: bytes, device: device, maxPixelSize: 512),
+            !Task.isCancelled,
+            canOpenGroupMedia(groupID: groupID),
+            profile?.id == account,
+            core?.device.id == device.id
+        else { return nil }
+        await ChatMediaDrawerThumbnailCache.shared.store(
+            image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+        return image
     }
     func viewGroupPhoto(_ manifest: AttachmentManifest, groupID: UUID) async throws -> CGImage {
         guard canOpenGroupMedia(groupID: groupID),

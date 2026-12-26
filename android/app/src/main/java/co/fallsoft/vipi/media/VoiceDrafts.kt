@@ -24,29 +24,36 @@ import org.json.JSONObject
  * An unsent review belongs to exactly one account and conversation. Only a stopped recording enters
  * this store. The encrypted original transfers to the outbox on Send.
  */
-internal class VoiceDrafts(private val vault: VaultStore, val repository: AttachmentRepository) :
-    Closeable {
+internal class VoiceDrafts(
+    private val vault: VaultStore,
+    val repository: AttachmentRepository,
+    private val scopePrefix: String = "",
+) : Closeable {
     init {
         require(vault.account == repository.account)
     }
 
+    private fun key(peer: UUID): String =
+        if (scopePrefix.isEmpty()) peer.toString() else "$scopePrefix:$peer"
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val commitLock = Any()
-    private val saves = mutableMapOf<UUID, Deferred<AttachmentManifest>>()
+    private val saves = mutableMapOf<String, Deferred<AttachmentManifest>>()
     @Volatile private var closed = false
 
     fun current(peer: UUID): AttachmentManifest? = vault.transaction {
-        vault.get(RECORD, peer.toString())?.let {
+        vault.get(RECORD, key(peer))?.let {
             AttachmentManifest.parse(JSONObject(it.toString(Charsets.UTF_8)))
         }
     }
 
-    @Synchronized fun pending(peer: UUID): Deferred<AttachmentManifest>? = saves[peer]
+    @Synchronized fun pending(peer: UUID): Deferred<AttachmentManifest>? = saves[key(peer)]
 
     @Synchronized
     fun save(peer: UUID, recording: File): Deferred<AttachmentManifest> {
         check(!closed) { "VoiceDrafts closed" }
-        check(peer !in saves && current(peer) == null)
+        val storageKey = key(peer)
+        check(storageKey !in saves && current(peer) == null)
         val task =
             scope.async(start = CoroutineStart.LAZY) {
                 var prepared: AttachmentManifest? = null
@@ -57,10 +64,10 @@ internal class VoiceDrafts(private val vault: VaultStore, val repository: Attach
                     synchronized(commitLock) {
                         if (closed) throw CancellationException("VoiceDrafts closed")
                         vault.transaction {
-                            check(vault.get(RECORD, peer.toString()) == null)
+                            check(vault.get(RECORD, storageKey) == null)
                             vault.put(
                                 RECORD,
-                                peer.toString(),
+                                storageKey,
                                 item.json().toString().toByteArray(Charsets.UTF_8),
                             )
                         }
@@ -72,22 +79,34 @@ internal class VoiceDrafts(private val vault: VaultStore, val repository: Attach
                     recording.delete()
                 }
             }
-        saves[peer] = task
+        saves[storageKey] = task
         task.invokeOnCompletion {
-            synchronized(this) { if (saves[peer] === task) saves.remove(peer) }
+            synchronized(this) { if (saves[storageKey] === task) saves.remove(storageKey) }
         }
         task.start()
         return task
     }
 
     fun discard(peer: UUID, expected: AttachmentManifest) {
+        val storageKey = key(peer)
         vault.transaction {
-            val bytes = requireNotNull(vault.get(RECORD, peer.toString()))
+            val bytes = requireNotNull(vault.get(RECORD, storageKey))
             check(AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) == expected)
-            vault.remove(RECORD, peer.toString())
+            vault.remove(RECORD, storageKey)
             VoiceTranscriptCache.removeInTransaction(vault, expected.id.toString())
         }
         repository.discard(expected)
+    }
+
+    /** Clears the saved draft pointer after the manifest is committed to an outgoing message. */
+    fun consumeRecordOnly(peer: UUID, expected: AttachmentManifest) {
+        val storageKey = key(peer)
+        vault.transaction {
+            val bytes = vault.get(RECORD, storageKey) ?: return@transaction
+            if (AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) == expected) {
+                vault.remove(RECORD, storageKey)
+            }
+        }
     }
 
     suspend fun open(item: AttachmentManifest): ParcelFileDescriptor {

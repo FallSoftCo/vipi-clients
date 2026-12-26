@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.chat
 
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,33 +21,16 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
-import co.fallsoft.vipi.immersion.PhotoTextHeaderToggle
-import co.fallsoft.vipi.immersion.PhotoTextViewportOverlay
-import co.fallsoft.vipi.immersion.PhotoVisionHeaderToggle
-import co.fallsoft.vipi.immersion.PhotoVisionKind
-import co.fallsoft.vipi.immersion.PhotoVisionViewportOverlay
 import co.fallsoft.vipi.immersion.registerBubblePlayback
-import co.fallsoft.vipi.immersion.rememberPhotoTextOverlayController
-import co.fallsoft.vipi.immersion.rememberPhotoVisionOverlayState
 import co.fallsoft.vipi.media.AttachmentKind
-import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.media.ConversationPhoto
-import co.fallsoft.vipi.media.EncryptedFileAttachmentCard
-import co.fallsoft.vipi.media.InlineVoicePlayer
-import co.fallsoft.vipi.media.PrivateMediaPlayback
-import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
-import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal data class FriendRowContext(
     val chat: ChatSession,
@@ -356,178 +337,69 @@ internal fun FriendConversationRow(
                                 }
                         }
                         val status = deliveryLabel(item.state, item.outgoing)
-                        val accessible =
-                            MessageTimelineMetadata.exactTime(item.createdAt, locale) +
-                                " · " +
-                                status
-                        val messageContent: @Composable () -> Unit = {
-                            if (
-                                !item.hasMediaOnlyPlaceholder &&
-                                    translation != null &&
-                                    audio != null
-                            )
-                                FullMessageBubble(
-                                    item.text,
-                                    item.id.toString(),
-                                    translation,
-                                    gestures,
-                                    audio,
-                                    accessibilityContext = accessible,
-                                    horizontalPadding = 12.dp,
-                                    topPadding = if (item.features.reply != null) 6.dp else 9.dp,
-                                    bottomPadding = 2.dp,
-                                ) {}
-                        }
-                        if (photoRepository != null && item.attachments.isNotEmpty()) {
-                            Column {
-                                for (attachment in item.attachments) {
-                                    key(chat, photoOwner, peer, attachment.id, isMessageRequest) {
-                                        if (isMessageRequest) {
-                                            MessageRequestMediaPlaceholder(
-                                                kind = attachment.kind,
-                                                onAccept = onAcceptRequest,
-                                            )
-                                        } else if (
-                                            attachment.kind in
-                                                setOf(AttachmentKind.VIDEO, AttachmentKind.VOICE)
-                                        ) {
-                                            FriendAudioOrVideoAttachment(
-                                                chat = chat,
-                                                peer = peer,
-                                                senderName = author(sender),
-                                                messageId = item.id,
-                                                attachment = attachment,
-                                                photoRepository = photoRepository,
-                                                blocked = blocked,
-                                                autoPlayVoiceTrigger = autoPlayVoiceTrigger,
-                                                onVoiceNoteCompleted = onVoiceNoteCompleted,
-                                                onPlaybackPositionChanged = {
-                                                    voiceElapsedMs = it
-                                                },
-                                            )
-                                        } else if (attachment.kind == AttachmentKind.FILE) {
-                                            FriendFileAttachment(
-                                                chat = chat,
-                                                peer = peer,
-                                                attachment = attachment,
-                                                photoRepository = photoRepository,
-                                                blocked = blocked,
-                                                onError = onError,
-                                            )
-                                        } else if (attachment.kind == AttachmentKind.PHOTO) {
-                                            val motionEnabled = rememberVipiMotionEnabled()
-                                            val photoCaption =
-                                                if (item.hasPhotoOnlyPlaceholder) null
-                                                else
-                                                    translation
-                                                        ?.state(item.id.toString(), item.text)
-                                                        ?.value
-                                                        ?.practiceText ?: item.text
-                                            val photoTargetLanguage =
-                                                translation?.target
-                                                    ?: chat.targetLanguage(conversation)
-                                            val photoKnownLanguage = translation?.source ?: "en"
-                                            val photoImmersionAvailable =
-                                                translation != null &&
-                                                    photoTargetLanguage.isNotBlank()
-                                            val visionState =
-                                                rememberPhotoVisionOverlayState(
-                                                    attachmentId = attachment.id.toString(),
-                                                    vault = chat.streakVault,
-                                                    targetLanguage = photoTargetLanguage,
-                                                    knownLanguage = photoKnownLanguage,
-                                                    translation = translation,
-                                                    audio = audio,
-                                                )
-                                            val textController =
-                                                rememberPhotoTextOverlayController(
-                                                    attachmentId = attachment.id.toString(),
-                                                    targetLanguage = photoTargetLanguage,
-                                                    knownLanguage = photoKnownLanguage,
-                                                    translation = translation,
-                                                    audio = audio,
-                                                )
-                                            ConversationPhoto(
-                                                repository = photoRepository,
-                                                attachment = attachment,
-                                                enabled =
-                                                    chat.ready &&
-                                                        !blocked &&
-                                                        !chat.needsReauthentication &&
-                                                        peer !in chat.peersNeedingRecovery,
-                                                senderName = author(sender),
-                                                timestampLabel =
-                                                    MessageTimelineMetadata.exactTime(
-                                                        item.createdAt,
-                                                        locale,
-                                                    ),
-                                                caption = photoCaption,
-                                                loadThumbnail = {
-                                                    chat.loadPhotoThumbnail(
-                                                        peer,
-                                                        attachment,
-                                                        photoRepository,
-                                                    )
-                                                },
-                                                motionEnabled = motionEnabled,
-                                                motionSpecs = vipiMediaMotionSpecs(motionEnabled),
-                                                viewerHeaderAction = {
-                                                    PhotoVisionHeaderToggle(visionState)
-                                                },
-                                                viewerSecondaryHeaderAction = {
-                                                    if (photoImmersionAvailable) {
-                                                        PhotoTextHeaderToggle(textController)
-                                                    }
-                                                },
-                                                viewerOverlay = { loadedBitmap, viewportState ->
-                                                    val activeOcrBlocks =
-                                                        if (photoImmersionAvailable) {
-                                                            textController.activeContentBlocks
-                                                        } else {
-                                                            emptyList()
-                                                        }
-                                                    val detectedObjects =
-                                                        visionState.metadata
-                                                            ?.tags
-                                                            .orEmpty()
-                                                            .filter {
-                                                                it.kind == PhotoVisionKind.OBJECT
-                                                            }
-                                                    PhotoVisionViewportOverlay(
-                                                        state = visionState,
-                                                        bitmap = loadedBitmap,
-                                                        viewport = viewportState,
-                                                        activeOcrBlocks = activeOcrBlocks,
-                                                    )
-                                                    if (photoImmersionAvailable) {
-                                                        PhotoTextViewportOverlay(
-                                                            controller = textController,
-                                                            bitmap = loadedBitmap,
-                                                            viewport = viewportState,
-                                                            objectTags = detectedObjects,
-                                                        )
-                                                    }
-                                                    if (!blocked && onSplitReceipt != null) {
-                                                        FriendReceiptSplitViewerPill(
-                                                            chat = chat,
-                                                            conversation = conversation,
-                                                            translation = translation,
-                                                            bitmap = loadedBitmap,
-                                                            viewport = viewportState,
-                                                            textController = textController,
-                                                            onSplitReceipt = onSplitReceipt,
-                                                        )
-                                                    }
-                                                },
-                                            ) {
-                                                chat.viewPhoto(peer, attachment, photoRepository)
-                                            }
-                                        }
-                                    }
-                                }
-                                messageContent()
-                            }
-                        } else messageContent()
+                        val exactTime = MessageTimelineMetadata.exactTime(item.createdAt, locale)
+                        val accessible = "$exactTime · $status"
+                        val mediaEnabled =
+                            chat.ready &&
+                                !blocked &&
+                                !chat.needsReauthentication &&
+                                peer !in chat.peersNeedingRecovery
+                        VipiMessageMediaBody(
+                            data =
+                                VipiMediaBodyData(
+                                    messageId = item.id,
+                                    renderId = item.id.toString(),
+                                    text = item.text,
+                                    hasMediaOnlyPlaceholder = item.hasMediaOnlyPlaceholder,
+                                    hasPhotoOnlyPlaceholder = item.hasPhotoOnlyPlaceholder,
+                                    attachments = item.attachments,
+                                    senderName = author(sender),
+                                    timestampLabel = exactTime,
+                                    accessibleContext = accessible,
+                                    hasReply = item.features.reply != null,
+                                    mediaEnabled = mediaEnabled,
+                                    isMessageRequest = isMessageRequest,
+                                    autoPlayVoiceTrigger = autoPlayVoiceTrigger,
+                                    targetLanguage =
+                                        translation?.target ?: chat.targetLanguage(conversation),
+                                    knownLanguage = translation?.source ?: "en",
+                                ),
+                            vault = chat.streakVault,
+                            cacheOwnerKey = Triple(chat, photoOwner, peer),
+                            photoRepository = photoRepository,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                            handlers =
+                                VipiMediaBodyHandlers(
+                                    loadThumbnail = { attachment ->
+                                        chat.loadPhotoThumbnail(
+                                            peer,
+                                            attachment,
+                                            requireNotNull(photoRepository),
+                                        )
+                                    },
+                                    openPhoto = { attachment ->
+                                        chat.viewPhoto(
+                                            peer,
+                                            attachment,
+                                            requireNotNull(photoRepository),
+                                        )
+                                    },
+                                    openMedia = { attachment ->
+                                        chat.openMedia(
+                                            peer,
+                                            attachment,
+                                            requireNotNull(photoRepository),
+                                        )
+                                    },
+                                    onAcceptRequest = onAcceptRequest,
+                                    onVoiceNoteCompleted = onVoiceNoteCompleted,
+                                    onPlaybackPositionChanged = { voiceElapsedMs = it },
+                                    onSplitReceipt = if (!blocked) onSplitReceipt else null,
+                                    onError = onError,
+                                ),
+                        )
                     },
                     footer = {
                         Box(
@@ -555,178 +427,21 @@ internal fun FriendConversationRow(
                     item.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
                 } else null
             if (activeVoiceAttachment != null && photoRepository != null) {
-                FriendVoiceNoteCaptionHost(
-                    chat = chat,
-                    photoOwner = photoOwner,
-                    peer = peer,
-                    conversation = conversation,
-                    item = item,
+                VipiVoiceNoteCaptionHost(
+                    cacheOwnerKey = Triple(chat, photoOwner, peer),
                     attachment = activeVoiceAttachment,
-                    photoRepository = photoRepository,
-                    isMessageRequest = isMessageRequest,
-                    voiceElapsedMs = voiceElapsedMs,
+                    vault = chat.streakVault,
+                    outgoing = item.outgoing,
+                    elapsedMs = voiceElapsedMs,
+                    practiceLanguage = translation?.target ?: chat.targetLanguage(conversation),
+                    nativeLanguage = translation?.source ?: "en",
                     translation = translation,
-                    gestures = gestures,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FriendReceiptSplitViewerPill(
-    chat: ChatSession,
-    conversation: ConversationRef.Direct,
-    translation: ConversationTranslation?,
-    bitmap: android.graphics.Bitmap,
-    viewport: co.fallsoft.vipi.media.PhotoViewportState,
-    textController: co.fallsoft.vipi.immersion.PhotoTextOverlayController,
-    onSplitReceipt: (ParsedReceipt) -> Unit,
-) {
-    var ownCurrency by remember(chat.streakVault) { mutableStateOf<String?>(null) }
-    LaunchedEffect(chat.streakVault, chat.revision) {
-        ownCurrency =
-            withContext(Dispatchers.IO) {
-                chat.streakVault?.let { v ->
-                    PeerPaymentProfileStore.readOwnConfig(v)
-                        .takeIf { it.revision > 0L }
-                        ?.defaultCurrency
+                    globalShowingMeaning = gestures.meaning,
+                    isTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
+                ) {
+                    chat.openMedia(peer, activeVoiceAttachment, photoRepository)
                 }
             }
-    }
-    val convLang = translation?.target ?: chat.targetLanguage(conversation)
-    ReceiptSplitViewerPill(
-        bitmap = bitmap,
-        viewport = viewport,
-        textController = textController,
-        onSplitReceipt = onSplitReceipt,
-        preferredCurrency = ownCurrency,
-        conversationLanguage = convLang,
-    )
-}
-
-@Composable
-private fun FriendVoiceNoteCaptionHost(
-    chat: ChatSession,
-    photoOwner: UUID?,
-    peer: UUID,
-    conversation: ConversationRef.Direct,
-    item: ChatItem,
-    attachment: AttachmentManifest,
-    photoRepository: AttachmentRepository,
-    isMessageRequest: Boolean,
-    voiceElapsedMs: Long,
-    translation: ConversationTranslation?,
-    gestures: FullMessageGestures,
-) {
-    key(chat, photoOwner, peer, attachment.id, isMessageRequest) {
-        val voicePracticeLang = translation?.target ?: chat.targetLanguage(conversation)
-        val voiceNativeLang = translation?.source ?: "en"
-        val transcriptController =
-            rememberVoiceNoteTranscriptController(
-                attachmentId = attachment.id.toString(),
-                practiceLanguage = voicePracticeLang,
-                nativeLanguage = voiceNativeLang,
-                durationMs = attachment.durationMillis ?: 0L,
-                vault = chat.streakVault,
-                isPeerTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
-            )
-        VoiceNoteCaptionSection(
-            controller = transcriptController,
-            outgoing = item.outgoing,
-            elapsedMs = voiceElapsedMs,
-            practiceLanguage = voicePracticeLang,
-            nativeLanguage = voiceNativeLang,
-            translation = translation,
-            globalShowingMeaning = gestures.meaning,
-        ) {
-            val opened = chat.openMedia(peer, attachment, photoRepository)
-            try {
-                ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
-            } finally {
-                opened.delete()
-            }
         }
-    }
-}
-
-@Composable
-private fun FriendAudioOrVideoAttachment(
-    chat: ChatSession,
-    peer: UUID,
-    senderName: String,
-    messageId: UUID,
-    attachment: AttachmentManifest,
-    photoRepository: AttachmentRepository,
-    blocked: Boolean,
-    autoPlayVoiceTrigger: Int,
-    onVoiceNoteCompleted: ((UUID) -> Unit)?,
-    onPlaybackPositionChanged: (Long) -> Unit,
-) {
-    if (!chat.ready || blocked || peer in chat.peersNeedingRecovery || chat.needsReauthentication) {
-        return
-    }
-    if (attachment.kind == AttachmentKind.VOICE) {
-        val motionEnabled = rememberVipiMotionEnabled()
-        val voiceDurationMs = attachment.durationMillis ?: 0L
-        val resumeToken =
-            remember(attachment.id) { VoicePlaybackResumeStore.currentDeletionToken() }
-        val initialResumeMs =
-            rememberVoiceResumeMs(chat.streakVault, attachment.id, voiceDurationMs)
-        InlineVoicePlayer(
-            voiceDurationMs,
-            Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
-            motionEnabled = motionEnabled,
-            initialPositionMs = initialResumeMs,
-            autoPlayTrigger = autoPlayVoiceTrigger,
-            attachmentId = attachment.id.toString(),
-            senderName = senderName,
-            onSaveResumePosition = { posMs, durMs ->
-                chat.streakVault?.let { vault ->
-                    runCatching {
-                        VoicePlaybackResumeStore.savePosition(
-                            vault = vault,
-                            attachmentId = attachment.id.toString(),
-                            positionMs = posMs,
-                            durationMs = durMs,
-                            startedAtToken = resumeToken,
-                        )
-                    }
-                }
-            },
-            onCompleted = { onVoiceNoteCompleted?.invoke(messageId) },
-            onPlaybackPositionChanged = onPlaybackPositionChanged,
-        ) {
-            val opened = chat.openMedia(peer, attachment, photoRepository)
-            try {
-                ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
-            } finally {
-                opened.delete()
-            }
-        }
-    } else {
-        PrivateMediaPlayback(attachment.kind) { chat.openMedia(peer, attachment, photoRepository) }
-    }
-}
-
-@Composable
-private fun FriendFileAttachment(
-    chat: ChatSession,
-    peer: UUID,
-    attachment: AttachmentManifest,
-    photoRepository: AttachmentRepository,
-    blocked: Boolean,
-    onError: (String) -> Unit,
-) {
-    EncryptedFileAttachmentCard(
-        attachment = attachment,
-        enabled =
-            chat.ready &&
-                !blocked &&
-                !chat.needsReauthentication &&
-                peer !in chat.peersNeedingRecovery,
-        onOpenFailed = onError,
-    ) {
-        chat.openMedia(peer, attachment, photoRepository)
     }
 }

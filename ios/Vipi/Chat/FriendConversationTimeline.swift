@@ -141,18 +141,10 @@ extension FriendConversationView {
                         .contentShape(Capsule())
                 }
                 if ui.loaded && ui.messages.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "lock.shield").font(.title2)
-                            .accessibilityLabel("End-to-end encrypted")
-                        Text("Just between you two").font(.headline)
-                        Text("Say hello. Your messages are end-to-end encrypted.")
-                            .font(.subheadline).multilineTextAlignment(.center)
-                        Text(
-                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react"
-                        )
-                        .font(.caption).multilineTextAlignment(.center)
-                    }.foregroundStyle(VipiDesign.secondary).padding(24).background(
-                        VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
+                    VipiEmptyTimelineCard(
+                        title: "Just between you two",
+                        subtitle: "Say hello. Your messages are end-to-end encrypted."
+                    )
                 }
                 let dayStarts = TimelineDayGrouping.dividerIDs(for: ui.messages, id: \.id, date: messageDate)
                 let restingHintID = restingReactionCornerMessageID
@@ -623,48 +615,39 @@ extension FriendConversationView {
     }
 
     @ViewBuilder func directAttachmentsSection(_ item: ChatItem) -> some View {
-        ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
-            if isMessageRequest {
-                MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
-            } else {
-                photoAttachmentButton(item: item, photo: photo)
-            }
-        }
-        ForEach(item.attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) { attachment in
-            if isMessageRequest {
-                MessageRequestMediaPlaceholder(kind: attachment.kind, onAccept: acceptMessageRequest)
-            } else {
-                MediaPlaybackButton(
-                    manifest: attachment,
-                    available: chat.canViewPhoto(peer: peer),
-                    vault: chat.vault,
-                    autoAdvance: attachment.kind == .voice ? ui.voiceAutoAdvance : nil,
-                    messageID: item.id,
-                    senderName: authorName(item.outgoing ? (chat.profile?.id ?? peer) : peer),
-                    onVoiceFinished: attachment.kind == .voice
-                        ? { rate in handleVoiceNoteFinished(attachmentID: attachment.id, rate: rate) }
-                        : nil
-                ) {
-                    ui.speech.stop()
-                    return try await chat.openMedia(attachment, peer: peer)
-                }
-            }
-        }
-        ForEach(item.attachments.filter { $0.kind == .file }, id: \.id) { fileAttachment in
-            if isMessageRequest {
-                MessageRequestMediaPlaceholder(kind: .file, onAccept: acceptMessageRequest)
-            } else {
-                EncryptedFileAttachmentButton(
-                    manifest: fileAttachment,
-                    available: chat.canViewPhoto(peer: peer),
-                    outgoing: item.outgoing
-                ) {
-                    ui.speech.stop()
-                    return try await chat.openMedia(fileAttachment, peer: peer)
-                }
-                .padding(.horizontal, 6)
-            }
-        }
+        let senderLabel = authorName(item.outgoing ? (chat.profile?.id ?? peer) : peer)
+        VipiMessageAttachmentsBody(
+            attachments: item.attachments,
+            messageID: item.id,
+            text: item.text,
+            hasPhotoOnlyPlaceholder: item.hasPhotoOnlyPlaceholder,
+            outgoing: item.outgoing,
+            available: chat.canViewPhoto(peer: peer),
+            isMessageRequest: isMessageRequest,
+            senderName: senderLabel,
+            timestamp: messageDate(item),
+            vault: chat.vault,
+            immersion: ui.immersion,
+            speech: ui.speech,
+            knownLanguage: state.knownLanguage,
+            targetLanguage: languageSelection.target,
+            autoAdvance: ui.voiceAutoAdvance,
+            zoomNamespace: photoZoomNamespace,
+            onOpenPhotoViewer: { id, photo, name, ts, caption in
+                openDirectPhoto(id: id, photo: photo, senderName: name, timestamp: ts, caption: caption)
+            },
+            onAcceptRequest: acceptMessageRequest,
+            onVoiceFinished: { attachmentID, rate in
+                handleVoiceNoteFinished(attachmentID: attachmentID, rate: rate)
+            },
+            onSplitReceipt: { receipt in
+                ui.collab.receiptSplitSeed = receipt
+                ui.collab.showTabSplitSheet = true
+            },
+            loadPhotoThumbnail: { photo in await chat.loadPhotoThumbnail(photo, peer: peer) },
+            viewPhoto: { photo in try await chat.viewPhoto(photo, peer: peer) },
+            openMedia: { attachment in try await chat.openMedia(attachment, peer: peer) }
+        )
     }
 
     @ViewBuilder func directMessageBodyContent(_ item: ChatItem) -> some View {

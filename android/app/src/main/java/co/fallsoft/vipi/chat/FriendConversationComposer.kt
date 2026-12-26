@@ -1,15 +1,5 @@
 package co.fallsoft.vipi.chat
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,59 +12,42 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.effectiveGuestOutboundCount
 import co.fallsoft.vipi.auth.shouldShowGuestCapCard
-import co.fallsoft.vipi.crypto.Utf8ByteBounds
-import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageTranslation
-import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
-import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.media.MediaComposer
-import co.fallsoft.vipi.media.VoiceComposer
 import co.fallsoft.vipi.notifications.ReplyNotificationCard
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.ui.VipiMotion
-import co.fallsoft.vipi.ui.VipiPalettes
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
-import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 
 internal data class FriendComposerContext(
@@ -330,17 +303,7 @@ internal fun FriendConversationComposer(
                     chat.notificationPreviews,
                     onNotificationPermission,
                 )
-            if (rejectedDraftEdit || messageTooLong)
-                Text(
-                    stringResource(
-                        if (rejectedDraftEdit) R.string.draft_edit_too_large
-                        else R.string.bot_message_too_long
-                    ),
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    modifier =
-                        Modifier.padding(horizontal = 18.dp).testTag("message-length-notice"),
-                )
+            VipiComposerLengthNotice(rejectedDraftEdit, messageTooLong)
             switcher.downloadingNames?.let { names ->
                 Row(
                     Modifier.padding(horizontal = 18.dp, vertical = if (compact) 2.dp else 6.dp),
@@ -477,150 +440,82 @@ internal fun FriendConversationComposer(
                     motionEnabled = motionEnabled,
                 )
             }
-            Row(
-                Modifier.fillMaxWidth()
-                    .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
-                    .padding(horizontal = 12.dp, vertical = if (compact) 0.dp else 8.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (!voiceActive) {
-                    FriendComposerLeadingAttachments(
-                        composerContext = composerContext,
-                        state = effectiveState,
-                        captionLensController = captionLensController,
-                        inputActions = inputActions,
-                        navActions = effectiveNav,
-                        plans = plans,
-                    )
-                    LiveComposerLensInput(
+            val showSend =
+                chat.isGuest || (!voiceActive && (text.isNotBlank() || photoRepository == null))
+            VipiComposerDock(
+                config =
+                    VipiComposerConfig(
+                        conversationKey = peer,
                         text = text,
+                        placeholderFallback = stringResource(R.string.message_hint),
+                        targetLanguage = target,
+                        translation = translation,
+                        lensController = lensController,
+                        captionLensController = captionLensController,
+                        speech = speech,
+                        inputFocus = inputFocus,
+                        minimumComposerHeight = minimumComposerHeight,
+                        composerMaxHeight = composerMaxHeight,
+                        compact = compact,
+                        enabled = loaded,
+                        canSendText = canSendText,
+                        voiceActive = voiceActive,
+                        voiceEnabled =
+                            !showSend &&
+                                loaded &&
+                                chat.ready &&
+                                peer !in chat.peersNeedingRecovery &&
+                                !chat.needsReauthentication,
+                        showSend = showSend,
+                        isGroup = false,
+                        armedSelection = armedSelection,
+                        peerRoutineHint = peerRoutineHint,
+                        peerTimezoneId = peerTimezoneId,
+                        plans = plans,
+                    ),
+                media =
+                    VipiComposerMediaConfig(
+                        photoRepository = photoRepository,
+                        recipientDisplayName = chat.name(peer),
+                        mediaEnabled =
+                            loaded &&
+                                chat.ready &&
+                                peer !in chat.peersNeedingRecovery &&
+                                !messageTooLong,
+                        voiceDrafts = chat.voiceDrafts,
+                        voiceKey = peer,
+                        leadingGuestSlot =
+                            if (chat.isGuest) {
+                                {
+                                    GuestRestrictedAttachButton(
+                                        onClaim = effectiveNav.onRequestGuestClaim
+                                    )
+                                }
+                            } else null,
+                    ),
+                actions =
+                    VipiComposerActions(
+                        onCheckMediaReady = { chat.requirePeerMedia(peer) },
+                        onSendMedia = sendMedia,
+                        onMediaError = { onErrorChange(ChatSession.explanation(context, it)) },
                         onTextChange = { value ->
-                            if (!loaded) return@LiveComposerLensInput
+                            if (!loaded) return@VipiComposerActions
                             if (value != text) onRejectedDraftEditChange(false)
                             if (value != text) chat.composerActivity(peer, value.isNotBlank())
                             onTextChange(value)
                             chat.scheduleSaveCompose(value, peer)
                         },
-                        controller = lensController,
-                        speech = speech,
-                        speechTarget = target,
-                        modifier =
-                            Modifier.weight(1f)
-                                .focusRequester(inputFocus)
-                                .heightIn(min = minimumComposerHeight, max = composerMaxHeight)
-                                .onFocusChanged { onComposingChange(it.isFocused) }
-                                .testTag("message-input"),
-                        conversationKey = peer,
-                        canAcceptText = { candidate ->
-                            !Utf8ByteBounds.exceeds(candidate, ConversationHistory.MAX_DRAFT_BYTES)
-                        },
                         onRejectedTextChange = { onRejectedDraftEditChange(true) },
+                        onFocusChange = onComposingChange,
+                        onVoiceActiveChange = onVoiceActiveChange,
                         onBeforeSpeak = onBeforeSpeak,
-                        enabled = loaded,
-                        placeholder = {
-                            val fallbackHint = stringResource(R.string.message_hint)
-                            val composerHint =
-                                remember(target, translation?.mode, fallbackHint) {
-                                    AmbientChromeLocale.resolveComposerPlaceholder(
-                                        targetLanguage = target,
-                                        isDeepMode =
-                                            translation?.mode == ImmersionMode.FULL_MESSAGES,
-                                        fallback = fallbackHint,
-                                    )
-                                }
-                            Text(composerHint)
+                        onSend = { prepared, selection ->
+                            armedSelection = EtiquetteSendSelection.Standard
+                            onSendText(prepared, selection)
                         },
-                        textStyle =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                textDirection = TextDirection.Content
-                            ),
-                        maxLines = 6,
-                        shape = RoundedCornerShape(24.dp),
-                        colors = vipiTextFieldColors(),
-                    )
-                }
-                val showSend =
-                    chat.isGuest || (!voiceActive && (text.isNotBlank() || photoRepository == null))
-                AnimatedContent(
-                    targetState = showSend,
-                    modifier = if (voiceActive) Modifier.fillMaxWidth() else Modifier,
-                    transitionSpec = {
-                        if (!motionEnabled) {
-                                fadeIn(VipiMotion.ReducedFade) togetherWith
-                                    fadeOut(VipiMotion.ReducedFade)
-                            } else {
-                                (scaleIn(VipiMotion.bouncyMicroSpec(true), initialScale = 0.72f) +
-                                        fadeIn(VipiMotion.InkCrossfade))
-                                    .togetherWith(
-                                        scaleOut(
-                                            VipiMotion.exitFastSpec(true),
-                                            targetScale = 0.72f,
-                                        ) + fadeOut(VipiMotion.InkCrossfade)
-                                    )
-                            }
-                            .using(SizeTransform(clip = false))
-                    },
-                    label = "composer-mic-send-morph",
-                ) { sendVisible ->
-                    val morphRotation by
-                        transition.animateFloat(
-                            transitionSpec = { VipiMotion.bouncyMicroSpec(motionEnabled) },
-                            label = "mic-send-rotation",
-                        ) { stage ->
-                            when (stage) {
-                                EnterExitState.PreEnter -> if (sendVisible) -45f else 45f
-                                EnterExitState.Visible -> 0f
-                                EnterExitState.PostExit -> if (sendVisible) 45f else -45f
-                            }
-                        }
-                    if (sendVisible) {
-                        EtiquetteSendButton(
-                            enabled = canSendText,
-                            armedSelection = armedSelection,
-                            rotationZ = if (motionEnabled) morphRotation else 0f,
-                            isGroup = false,
-                            peerRoutineHint = peerRoutineHint,
-                            peerTimezoneId = peerTimezoneId,
-                            onSend = { selection ->
-                                val prepared = lensController.consumePreparedForSend(text)
-                                armedSelection = EtiquetteSendSelection.Standard
-                                onSendText(prepared, selection)
-                            },
-                        )
-                    } else if (photoRepository != null) {
-                        key(chat, photoOwner, peer) {
-                            androidx.compose.foundation.layout.Box(
-                                Modifier.graphicsLayer {
-                                    rotationZ =
-                                        if (motionEnabled && !voiceActive) morphRotation else 0f
-                                }
-                            ) {
-                                VoiceComposer(
-                                    requireNotNull(chat.voiceDrafts),
-                                    peer,
-                                    !showSend &&
-                                        loaded &&
-                                        chat.ready &&
-                                        peer !in chat.peersNeedingRecovery &&
-                                        !chat.needsReauthentication,
-                                    checkPeer = { chat.requirePeerMedia(peer) },
-                                    send = { manifest, committed ->
-                                        sendMedia(manifest, null, committed)
-                                    },
-                                    onActive = onVoiceActiveChange,
-                                    onError = {
-                                        onErrorChange(ChatSession.explanation(context, it))
-                                    },
-                                    motionEnabled = motionEnabled,
-                                    motionSpecs = vipiMediaMotionSpecs(motionEnabled),
-                                    haptics = remember { vipiVoiceRecorderHaptics() },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                        onOpenTabSplit = onOpenTabSplit,
+                    ),
+            )
         }
     }
 }
@@ -668,96 +563,6 @@ private fun FriendComposerGuestHeader(
 }
 
 @Composable
-private fun FriendComposerLeadingAttachments(
-    composerContext: FriendComposerContext,
-    state: FriendComposerState,
-    captionLensController: LiveComposerLensController,
-    inputActions: FriendComposerInputActions,
-    navActions: FriendComposerNavActions,
-    plans: CollabPlanSheetState?,
-) {
-    val chat = composerContext.chat
-    if (chat.isGuest) {
-        GuestRestrictedAttachButton(onClaim = navActions.onRequestGuestClaim)
-        return
-    }
-    val context = LocalContext.current
-    val peer = composerContext.peer
-    val photoRepository = composerContext.photoRepository
-    val onOpenTabSplit = navActions.onOpenTabSplit
-    if (onOpenTabSplit != null) {
-        TabSplitAttachMenuButton(
-            enabled = state.loaded && chat.ready && peer !in chat.peersNeedingRecovery,
-            onSplitTab = onOpenTabSplit,
-            onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
-            onSharedChecklist = plans?.let { p -> { p.showCreateChecklist = true } },
-            onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
-        )
-    }
-    if (photoRepository != null) {
-        key(chat, composerContext.photoOwner, peer) {
-            MediaComposer(
-                photoRepository,
-                chat.name(peer),
-                state.text,
-                state.loaded &&
-                    chat.ready &&
-                    peer !in chat.peersNeedingRecovery &&
-                    !state.messageTooLong,
-                checkPeer = { chat.requirePeerMedia(peer) },
-                send = { manifest, editedCaption, committed ->
-                    val preparedCaption =
-                        captionLensController.consumePreparedForSend(editedCaption)
-                    if (preparedCaption != null) {
-                        composerContext.translation?.stagePreparedTranslation(
-                            editedCaption,
-                            preparedCaption,
-                        )
-                    }
-                    inputActions.sendMedia(manifest, editedCaption, committed)
-                },
-                onError = { inputActions.onErrorChange(ChatSession.explanation(context, it)) },
-                captionInput = { caption, onCaptionChange, captionEnabled, captionModifier ->
-                    LiveComposerLensInput(
-                        text = caption,
-                        onTextChange = onCaptionChange,
-                        controller = captionLensController,
-                        speech = composerContext.speech,
-                        speechTarget = composerContext.target,
-                        modifier = captionModifier,
-                        conversationKey = Pair(peer, "media-caption"),
-                        onBeforeSpeak = navActions.onBeforeSpeak,
-                        enabled = captionEnabled,
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.media_caption_hint),
-                                color = Color.White.copy(alpha = 0.65f),
-                            )
-                        },
-                        maxLines = 4,
-                        shape = RoundedCornerShape(24.dp),
-                        colors =
-                            OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                cursorColor = Color.White,
-                                focusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.9f),
-                                unfocusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.85f),
-                                focusedBorderColor = Color.White.copy(alpha = 0.35f),
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
-                            ),
-                        practiceInkColor = VipiPalettes.Dark.practiceInk,
-                        practiceTintColor = VipiPalettes.Dark.practiceFill,
-                        highlightFillColor = VipiPalettes.Dark.practiceFill.copy(alpha = 0.72f),
-                        speakerActiveColor = VipiPalettes.Dark.action,
-                    )
-                },
-            )
-        }
-    }
-}
-
-@Composable
 private fun FriendSpeechPreparationBanner(
     target: String,
     downloadsEnabled: Boolean,
@@ -793,19 +598,5 @@ private fun FriendSpeechStatusNotice(
     bubbleFailures: Collection<String>,
     compact: Boolean,
 ) {
-    SpeechNoticeDedupe.standaloneComposerError(
-            speechState = speech.state,
-            speechError = speech.error,
-            showVoiceHelp = showVoiceHelp,
-            bubbleFailures = bubbleFailures,
-        )
-        ?.let {
-            Text(
-                it,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier.padding(horizontal = 18.dp, vertical = if (compact) 0.dp else 8.dp),
-            )
-        }
+    VipiSpeechStatusNotice(speech, showVoiceHelp, bubbleFailures, compact)
 }
