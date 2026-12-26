@@ -30,6 +30,7 @@ from horizon_v4.places.mx_roma_norte import build_roma_norte
 from horizon_v4.places.mx_oaxaca import build_oaxaca
 from horizon_v4.places.mx_oaxaca_jalatlaco import build_jalatlaco
 from horizon_v4.places.pe_sacred_valley import build_sacred_valley
+from horizon_v4.places.pe_sacred_valley_cusco import build_cusco
 from horizon_v4.places.pt_lisbon_alfama import build_alfama
 from horizon_v4.places.us_austin import build_austin
 from horizon_v4.places.us_austin_south_congress import build_south_congress
@@ -187,4 +188,5 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
 # Shard 03 opens cleanly once shard-02 sealed at 41 scenes (730,449 B / 819,200 B, 89.2%).
 SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_sacred_valley,
+    build_cusco,
 ]

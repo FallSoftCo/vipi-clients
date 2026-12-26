@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 86,
-  "studio_crafted_count": 86,
+  "crafted_count": 87,
+  "studio_crafted_count": 87,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -995,8 +995,8 @@
       "tier": 2,
       "parentId": "pe/sacred_valley",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,783 prims, shard-03): Catedral del Cusco twin baroque bell towers & triple portals, Sacsayhuam\u00e1n hillside & red barrel-tile roofs, Hatunrumiyoc polygonal Inca masonry (Twelve-Angled Stone) & indigo balc\u00f3n cusque\u00f1o, vaulted Plaza de Armas portales & dark-andesite flagstones."
     },
     {
       "order": 88,

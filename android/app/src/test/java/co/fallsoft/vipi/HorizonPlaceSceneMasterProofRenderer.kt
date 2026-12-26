@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render087Cusco() =
+        renderNamed(
+            "pe/sacred_valley/cusco",
+            "biome_087_cusco_v62_master_proof.png",
+            "087 · Peru · Sacred Valley · Cusco (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Hatunrumiyoc & Balcón Cusqueño,twi:740:40:920:550:Crop B · Catedral del Cusco & Belfries,gh:1380:60:520:540:Crop C · Baroque Towers & Rooftops,twi:1760:70:640:530:Crop D · Plaza de Armas Portales",
+        )
+
+    @Test
     fun render086SacredValley() =
         renderNamed(
             "pe/sacred_valley",

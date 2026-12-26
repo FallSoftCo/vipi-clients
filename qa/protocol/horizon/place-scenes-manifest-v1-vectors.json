@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "be53479193a52581fe1964ec447b9e7d95417ade45c7a77a5f1301e25d855c9a",
+  "manifest_sha256": "e1520d7c53922b73a1ae0e47fe5c87e074a4dbe35bf435ccfc1ed4b29b6a0619",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1291,6 +1291,21 @@
       },
       "name": "Sacred Valley",
       "total_primitives": 1776
+    },
+    {
+      "id": "pe/sacred_valley/cusco",
+      "layer_counts": {
+        "far_horizon": 97,
+        "ground_surface": 787,
+        "lit_night": 116,
+        "mid_architecture": 315,
+        "mid_landmark": 274,
+        "mid_water": 104,
+        "near_street": 78,
+        "sky_haze": 12
+      },
+      "name": "Cusco",
+      "total_primitives": 1783
     }
   ],
   "shard_count": 3,
@@ -1310,12 +1325,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 19214,
+      "gzipBytes": 34519,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 1,
-      "sha256": "c0da7abde4483e591aab37fe4c55d65de7380b1b8a9fa24af3e126445502f404"
+      "sceneCount": 2,
+      "sha256": "4d39c1e5f957034814f767e5e6b20bb8570eb2daea77d7d3c07a4d70df732c9f"
     }
   },
-  "total_scenes": 86
+  "total_scenes": 87
 }
