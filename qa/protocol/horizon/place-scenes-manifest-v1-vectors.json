@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "7058ca3a1e3eb9543e99036440311829d51d6c9683e39cef30fc4e2224fcec4a",
+  "manifest_sha256": "154dba73344aa307150eccb466746ad138c1bd9a9e2a0f5c69450ce727423249",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2821,6 +2821,261 @@
       },
       "name": "Shimokitazawa",
       "total_primitives": 1679
+    },
+    {
+      "id": "jp/tokyo/shibuya",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 916,
+        "lit_night": 378,
+        "mid_architecture": 126,
+        "mid_landmark": 239,
+        "mid_water": 0,
+        "near_street": 94,
+        "sky_haze": 12
+      },
+      "name": "Shibuya",
+      "total_primitives": 1765
+    },
+    {
+      "id": "jp/tokyo/shibuya/daikanyama",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 838,
+        "lit_night": 220,
+        "mid_architecture": 112,
+        "mid_landmark": 250,
+        "mid_water": 0,
+        "near_street": 264,
+        "sky_haze": 12
+      },
+      "name": "Daikanyama",
+      "total_primitives": 1723
+    },
+    {
+      "id": "jp/tokyo/shibuya/harajuku",
+      "layer_counts": {
+        "far_horizon": 200,
+        "ground_surface": 864,
+        "lit_night": 166,
+        "mid_architecture": 416,
+        "mid_landmark": 35,
+        "mid_water": 0,
+        "near_street": 37,
+        "sky_haze": 12
+      },
+      "name": "Harajuku",
+      "total_primitives": 1730
+    },
+    {
+      "id": "jp/tokyo/shinjuku",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 845,
+        "lit_night": 467,
+        "mid_architecture": 184,
+        "mid_landmark": 237,
+        "mid_water": 0,
+        "near_street": 8,
+        "sky_haze": 12
+      },
+      "name": "Shinjuku",
+      "total_primitives": 1753
+    },
+    {
+      "id": "jp/tokyo/taito",
+      "layer_counts": {
+        "far_horizon": 56,
+        "ground_surface": 868,
+        "lit_night": 160,
+        "mid_architecture": 130,
+        "mid_landmark": 43,
+        "mid_water": 208,
+        "near_street": 238,
+        "sky_haze": 12
+      },
+      "name": "Taito",
+      "total_primitives": 1715
+    },
+    {
+      "id": "jp/tokyo/taito/asakusa",
+      "layer_counts": {
+        "far_horizon": 330,
+        "ground_surface": 946,
+        "lit_night": 163,
+        "mid_architecture": 166,
+        "mid_landmark": 83,
+        "mid_water": 0,
+        "near_street": 24,
+        "sky_haze": 12
+      },
+      "name": "Asakusa",
+      "total_primitives": 1724
+    },
+    {
+      "id": "jp/tokyo/taito/yanaka",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 924,
+        "lit_night": 145,
+        "mid_architecture": 328,
+        "mid_landmark": 89,
+        "mid_water": 0,
+        "near_street": 176,
+        "sky_haze": 12
+      },
+      "name": "Yanaka",
+      "total_primitives": 1685
+    },
+    {
+      "id": "kr/seoul",
+      "layer_counts": {
+        "far_horizon": 43,
+        "ground_surface": 937,
+        "lit_night": 218,
+        "mid_architecture": 122,
+        "mid_landmark": 131,
+        "mid_water": 85,
+        "near_street": 152,
+        "sky_haze": 12
+      },
+      "name": "Seoul",
+      "total_primitives": 1700
+    },
+    {
+      "id": "kr/seoul/euljiro",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 926,
+        "lit_night": 259,
+        "mid_architecture": 190,
+        "mid_landmark": 184,
+        "mid_water": 0,
+        "near_street": 64,
+        "sky_haze": 12
+      },
+      "name": "Euljiro",
+      "total_primitives": 1653
+    },
+    {
+      "id": "kr/seoul/gangnam",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 805,
+        "lit_night": 330,
+        "mid_architecture": 126,
+        "mid_landmark": 202,
+        "mid_water": 0,
+        "near_street": 201,
+        "sky_haze": 12
+      },
+      "name": "Gangnam",
+      "total_primitives": 1676
+    },
+    {
+      "id": "kr/seoul/jongno",
+      "layer_counts": {
+        "far_horizon": 345,
+        "ground_surface": 954,
+        "lit_night": 112,
+        "mid_architecture": 180,
+        "mid_landmark": 120,
+        "mid_water": 0,
+        "near_street": 34,
+        "sky_haze": 12
+      },
+      "name": "Jongno",
+      "total_primitives": 1757
+    },
+    {
+      "id": "kr/seoul/jongno/bukchon",
+      "layer_counts": {
+        "far_horizon": 31,
+        "ground_surface": 937,
+        "lit_night": 144,
+        "mid_architecture": 294,
+        "mid_landmark": 92,
+        "mid_water": 0,
+        "near_street": 192,
+        "sky_haze": 12
+      },
+      "name": "Bukchon",
+      "total_primitives": 1702
+    },
+    {
+      "id": "kr/seoul/mapo",
+      "layer_counts": {
+        "far_horizon": 53,
+        "ground_surface": 848,
+        "lit_night": 283,
+        "mid_architecture": 324,
+        "mid_landmark": 17,
+        "mid_water": 0,
+        "near_street": 285,
+        "sky_haze": 12
+      },
+      "name": "Mapo",
+      "total_primitives": 1822
+    },
+    {
+      "id": "np/kathmandu",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 850,
+        "lit_night": 188,
+        "mid_architecture": 468,
+        "mid_landmark": 235,
+        "mid_water": 0,
+        "near_street": 92,
+        "sky_haze": 12
+      },
+      "name": "Kathmandu",
+      "total_primitives": 1872
+    },
+    {
+      "id": "ph/palawan",
+      "layer_counts": {
+        "far_horizon": 176,
+        "ground_surface": 756,
+        "lit_night": 93,
+        "mid_architecture": 198,
+        "mid_landmark": 0,
+        "mid_water": 56,
+        "near_street": 410,
+        "sky_haze": 12
+      },
+      "name": "Palawan",
+      "total_primitives": 1701
+    },
+    {
+      "id": "sg/singapore",
+      "layer_counts": {
+        "far_horizon": 49,
+        "ground_surface": 795,
+        "lit_night": 402,
+        "mid_architecture": 154,
+        "mid_landmark": 114,
+        "mid_water": 46,
+        "near_street": 218,
+        "sky_haze": 12
+      },
+      "name": "Singapore",
+      "total_primitives": 1790
+    },
+    {
+      "id": "sg/singapore/katong",
+      "layer_counts": {
+        "far_horizon": 3,
+        "ground_surface": 836,
+        "lit_night": 125,
+        "mid_architecture": 712,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 231,
+        "sky_haze": 12
+      },
+      "name": "Katong",
+      "total_primitives": 1919
     }
   ],
   "shard_count": 5,
@@ -2854,12 +3109,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 29603,
+      "gzipBytes": 284807,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 2,
-      "sha256": "d9f1bd86daf1e4163a9b4f5df935584234becf9f45710af22aa26e362d6f00df"
+      "sceneCount": 19,
+      "sha256": "1835005d78bf3b564c946ea1176d2d38d8a044c2e76145fbba4aeb30dff4ffad"
     }
   },
-  "total_scenes": 188
+  "total_scenes": 205
 }

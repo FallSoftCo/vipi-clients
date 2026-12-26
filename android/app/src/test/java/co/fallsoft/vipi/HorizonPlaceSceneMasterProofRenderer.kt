@@ -36,6 +36,176 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render205Katong() =
+        renderNamed(
+            "sg/singapore/katong",
+            "biome_205_katong_v62_master_proof.png",
+            "205 · Singapore · Katong (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Mint Shophouse & Frangipani,twi:620:40:960:560:Crop B · Coral Buttercup & Sky Row,gh:420:140:540:420:Crop C · Bougainvillea & Majolica Tiles,twi:1780:40:620:560:Crop D · Rose Shophouse & Kopi Table",
+        )
+
+    @Test
+    fun render204Singapore() =
+        renderNamed(
+            "sg/singapore",
+            "biome_204_singapore_v62_master_proof.png",
+            "204 · Singapore (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "twi:360:40:480:520:Crop A · Supertree Grove & Skyway,twi:860:0:680:560:Crop B · Marina Bay Sands & SkyPark,gh:1500:80:660:480:Crop C · ArtScience Lotus & Flyer,twi:1360:340:540:260:Crop D · Bumboat & Teak Esplanade",
+        )
+
+    @Test
+    fun render203Palawan() =
+        renderNamed(
+            "ph/palawan",
+            "biome_203_palawan_v62_master_proof.png",
+            "203 · Philippines · Palawan (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Bahay Kubo & Surfboard,twi:700:20:980:560:Crop B · El Nido Karsts & Bangka Lagoon,gh:520:40:520:440:Crop C · Coconut Palms & Karst Cliffs,twi:1780:40:620:560:Crop D · East Nipa Hut & Coral Sand",
+        )
+
+    @Test
+    fun render202Kathmandu() =
+        renderNamed(
+            "np/kathmandu",
+            "biome_202_kathmandu_v62_master_proof.png",
+            "202 · Nepal · Kathmandu (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Newari Pagoda & Butter Lamps,twi:740:0:920:580:Crop B · Boudhanath Stupa & Himalayas,gh:740:60:520:420:Crop C · Wisdom Eyes & Prayer Flags,twi:1780:40:620:560:Crop D · East Singing-Bowl Shop & Kora",
+        )
+
+    @Test
+    fun render201Mapo() =
+        renderNamed(
+            "kr/seoul/mapo",
+            "biome_201_mapo_v62_master_proof.png",
+            "201 · South Korea · Seoul · Mapo (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Red-Brick Café & Rooftop,twi:740:40:920:560:Crop B · Gyeongui Park & Busking Stage,gh:540:160:520:420:Crop C · Fairy-Lit Zelkova & Ginkgo,twi:1780:40:620:560:Crop D · East Bakery & Oak Boardwalk",
+        )
+
+    @Test
+    fun render200Bukchon() =
+        renderNamed(
+            "kr/seoul/jongno/bukchon",
+            "biome_200_bukchon_v62_master_proof.png",
+            "200 · South Korea · Seoul · Bukchon (v6.2 · shard-05 · MILESTONE 200!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hanok Giwa Roof & Kkotdam,twi:740:0:920:580:Crop B · Namsan Tower Vista & Stairs,gh:1380:40:560:560:Crop C · Persimmon Tree & Jangdokdae,twi:1860:40:540:560:Crop D · East Hanok & Silk Lantern",
+        )
+
+    @Test
+    fun render199Jongno() =
+        renderNamed(
+            "kr/seoul/jongno",
+            "biome_199_jongno_v62_master_proof.png",
+            "199 · South Korea · Seoul · Jongno (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Hanok Tea Shop & Lanterns,twi:740:0:920:580:Crop B · Gwanghwamun & Bukhansan,gh:540:200:520:400:Crop C · Haetae Guardian & Palace Wall,twi:1780:40:620:560:Crop D · East Hanok & Pine Planter",
+        )
+
+    @Test
+    fun render198Gangnam() =
+        renderNamed(
+            "kr/seoul/gangnam",
+            "biome_198_gangnam_v62_master_proof.png",
+            "198 · South Korea · Seoul · Gangnam (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Glass Tower & Cyan Edge,twi:740:40:920:560:Crop B · Starfield Library Atrium,gh:540:200:520:400:Crop C · Ginkgo Plaza & Bollards,twi:1800:40:600:560:Crop D · East Flagship Glass Tower",
+        )
+
+    @Test
+    fun render197Euljiro() =
+        renderNamed(
+            "kr/seoul/euljiro",
+            "biome_197_euljiro_v62_master_proof.png",
+            "197 · South Korea · Seoul · Euljiro (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Print Shutter & Nogari Table,twi:740:20:920:580:Crop B · Sewoon Plaza & Festoons,gh:540:220:500:380:Crop C · Under-Deck Arcade & Stools,twi:1780:40:620:560:Crop D · East Hipjiro Bar & Cyan Blade",
+        )
+
+    @Test
+    fun render196Seoul() =
+        renderNamed(
+            "kr/seoul",
+            "biome_196_seoul_v62_master_proof.png",
+            "196 · South Korea · Seoul (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Seoul Café & Ginkgo,twi:740:0:920:580:Crop B · Namsan Tower & Sungnyemun,gh:1380:20:560:540:Crop C · Lotte Tower & Han River,twi:1800:40:600:560:Crop D · East Bakery & Riverwalk",
+        )
+
+    @Test
+    fun render195Yanaka() =
+        renderNamed(
+            "jp/tokyo/taito/yanaka",
+            "biome_195_yanaka_v62_master_proof.png",
+            "195 · Japan · Tokyo · Yanaka (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Showa Machiya & Eave Cat,twi:780:40:840:560:Crop B · Yūyake Dandan Sunset Stairs,gh:1380:40:560:560:Crop C · Momiji Maple & Lanterns,twi:1860:40:540:560:Crop D · East Taiyaki Shop & Alley",
+        )
+
+    @Test
+    fun render194Asakusa() =
+        renderNamed(
+            "jp/tokyo/taito/asakusa",
+            "biome_194_asakusa_v62_master_proof.png",
+            "194 · Japan · Tokyo · Asakusa (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Nakamise Stall & Fans,twi:780:20:840:580:Crop B · Kaminarimon Giant Lantern,gh:480:0:460:520:Crop C · Five-Story Sensō-ji Pagoda,twi:1760:40:640:560:Crop D · East Stall & Skytree Vista",
+        )
+
+    @Test
+    fun render193Taito() =
+        renderNamed(
+            "jp/tokyo/taito",
+            "biome_193_taito_v62_master_proof.png",
+            "193 · Japan · Tokyo · Taito (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Tea Shop & Sakura,twi:740:20:920:580:Crop B · Benten-dō & Skytree Vista,gh:540:260:520:340:Crop C · Lotus Pond & Swan Boat,twi:1760:40:640:560:Crop D · East Tea Shop & Stone Lanterns",
+        )
+
+    @Test
+    fun render192Shinjuku() =
+        renderNamed(
+            "jp/tokyo/shinjuku",
+            "biome_192_shinjuku_v62_master_proof.png",
+            "192 · Japan · Tokyo · Shinjuku (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Neon Canyon & Izakaya Chōchin,twi:780:0:840:580:Crop B · Twin Tochō & Kabukichō Arch,gh:540:200:520:400:Crop C · Lantern Alley & Rain Sheen,twi:1800:40:600:560:Crop D · East Neon Tower & Blade Signs",
+        )
+
+    @Test
+    fun render191Harajuku() =
+        renderNamed(
+            "jp/tokyo/shibuya/harajuku",
+            "biome_191_harajuku_v62_master_proof.png",
+            "191 · Japan · Tokyo · Harajuku (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Crepe Kiosk & Lilac Fashion,twi:740:20:920:580:Crop B · Takeshita Arch & Meiji Torii,gh:540:200:500:400:Crop C · Festoons & Pastel Terrazzo,twi:1760:40:640:560:Crop D · Stationery & Mint Sneaker Shop",
+        )
+
+    @Test
+    fun render190Daikanyama() =
+        renderNamed(
+            "jp/tokyo/shibuya/daikanyama",
+            "biome_190_daikanyama_v62_master_proof.png",
+            "190 · Japan · Tokyo · Daikanyama (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Concrete Boutique & Terrace,twi:740:60:920:540:Crop B · T-Site White Lattice Bookstore,gh:520:140:460:460:Crop C · Zelkova & Ginkgo Courtyard,twi:1760:40:640:560:Crop D · East Design Studio & Boardwalk",
+        )
+
+    @Test
+    fun render189Shibuya() =
+        renderNamed(
+            "jp/tokyo/shibuya",
+            "biome_189_shibuya_v62_master_proof.png",
+            "189 · Japan · Tokyo · Shibuya (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · QFRONT Media & Blade Signs,twi:780:0:840:580:Crop B · Shibuya 109 & Yamanote Train,gh:540:260:480:340:Crop C · Hachikō Statue & Sakura,twi:1800:40:600:560:Crop D · East Screen & Wet Scramble",
+        )
+
+    @Test
     fun render188Shimokitazawa() =
         renderNamed(
             "jp/tokyo/setagaya/shimokitazawa",

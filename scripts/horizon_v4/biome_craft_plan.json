@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 188,
-  "studio_crafted_count": 188,
+  "crafted_count": 205,
+  "studio_crafted_count": 205,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2117,8 +2117,8 @@
       "tier": 2,
       "parentId": "jp/tokyo",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Shibuya Scramble multi-way crosswalk with wet neon reflections, cylindrical Shibuya 109 drum tower with glowing crown, elevated JR Yamanote lime-green train viaduct, QFRONT media screens, bronze Hachikō statue, sakura planter & green walk-signal poles."
     },
     {
       "order": 190,
@@ -2128,8 +2128,8 @@
       "tier": 3,
       "parentId": "jp/tokyo/shibuya",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Daikanyama T-Site interlocking white T-lattice bookstore pavilion with double-height bookshelves, board-formed concrete & cedar boutiques, zelkova & autumn ginkgo trees, café terrace tables, cargo bicycle & travertine-and-oak boardwalk."
     },
     {
       "order": 191,
@@ -2139,8 +2139,8 @@
       "tier": 3,
       "parentId": "jp/tokyo/shibuya",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Takeshita pastel rainbow entrance arch, Meiji Jingu hinoki cypress torii tucked in cedar forest, mint crepe kiosk with cone display, lilac fashion & stationery boutiques, lollipop lamps, pastel festoons & checkered terrazzo promenade."
     },
     {
       "order": 192,
@@ -2150,8 +2150,8 @@
       "tier": 2,
       "parentId": "jp/tokyo",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Twin-spired Tokyo Metropolitan Govt Building (Tochō), Nishi-Shinjuku skyscrapers, glowing crimson Kabukichō arch, stacked neon vertical blade canyons, izakaya chōchin lanterns & rain-drenched granite reflections."
     },
     {
       "order": 193,
@@ -2161,8 +2161,8 @@
       "tier": 2,
       "parentId": "jp/tokyo",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Ueno Shinobazu Pond dotted with lotus pads & swan boat, vermilion hexagonal Benten-dō hall on stone islet, distant Tokyo Skytree needle, wooden tea shops with noren/chōchin, sakura cherry trees, stone tōrō lanterns & flagstone walk."
     },
     {
       "order": 194,
@@ -2172,8 +2172,8 @@
       "tier": 3,
       "parentId": "jp/tokyo/taito",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Sensō-ji crimson Kaminarimon Thunder Gate with giant glowing chōchin lantern, five-story pagoda, distant Tokyo Skytree needle, Nakamise-dōri souvenir & sweet stalls with noren/fans, festival lantern posts & ceremonial flagstones."
     },
     {
       "order": 195,
@@ -2183,8 +2183,8 @@
       "tier": 3,
       "parentId": "jp/tokyo/taito",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Yanaka Yūyake Dandan sunset stairs, Showa cedar machiya ceramic & taiyaki shops with noren, lounging cat silhouettes on eaves & stair wall, crimson momiji maples, sagging utility wires & warm flagstone alley."
     },
     {
       "order": 196,
@@ -2194,8 +2194,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Namsan Seoul Tower atop wooded peak with cyan observatory drum, tapered Lotte World Tower needle, Joseon Sungnyemun dancheong arched gate, reflecting Han River, autumn Korean ginkgo trees, café corner blocks & Hangang promenade."
     },
     {
       "order": 197,
@@ -2205,8 +2205,8 @@
       "tier": 2,
       "parentId": "kr/seoul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Hipjiro retro print-shop alley with half-raised steel shutters, modernist concrete Sewoon Plaza sky-deck & arcades, neon vinyl bars & vertical blades, plastic nogari folding tables/stools, thin festoon cables & wet reflections."
     },
     {
       "order": 198,
@@ -2216,8 +2216,8 @@
       "tier": 2,
       "parentId": "kr/seoul",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): COEX Starfield Library glass atrium revealing soaring illuminated bookshelf stacks, Teheran-ro glass skyscrapers with aviation beacons, golden autumn ginkgo trees, cyan/coral corner LED accents, bollards & wet granite plaza."
     },
     {
       "order": 199,
@@ -2227,8 +2227,8 @@
       "tier": 2,
       "parentId": "kr/seoul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Gyeongbokgung Gwanghwamun Gate with three arched hongyemun portals & dancheong eaves beneath jagged granite Bukhansan peaks, stone Haetae guardians, Hanok tea shops with silk cheongsachorong lanterns & granite square."
     },
     {
       "order": 200,
@@ -2238,8 +2238,8 @@
       "tier": 3,
       "parentId": "kr/seoul/jongno",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft milestone #200 (shard-05): Bukchon Hanok Village hillside lane gazing down to Namsan Seoul Tower, cascading dark giwa roofs, kkotdam diamond-brick courtyard walls, hanji doors, autumn persimmon trees with glowing fruit, jangdokdae crocks & basalt flagstones."
     },
     {
       "order": 201,
@@ -2249,8 +2249,8 @@
       "tier": 2,
       "parentId": "kr/seoul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Yeonnam-dong Gyeongui Line Forest Park green berm & preserved rail sleepers, busking amp/mic stand, red-brick & cream rooftop-umbrella indie cafés, fairy-lit zelkova/ginkgo trees, thin festoons & oak boardwalk."
     },
     {
       "order": 202,
@@ -2260,8 +2260,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Boudhanath Stupa hemisphere dome w/ saffron lotus swags, Wisdom Eyes harmika, 13-step golden spire & closed-ribbon lung-ta prayer flags before snow-capped Langtang Himalayas, flanked by Newari dachi appa brick pagoda townhouses & marigold kora courtyard."
     },
     {
       "order": 203,
@@ -2271,8 +2271,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): El Nido vertical limestone karst pinnacles w/ jungle crowns above turquoise lagoon, wooden Filipino bangka outrigger boat, stilted bahay kubo nipa cottages, feathered coconut palms & coral-sand shoreline."
     },
     {
       "order": 204,
@@ -2282,8 +2282,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Marina Bay Sands 3 curved towers & cantilevered SkyPark infinity-pool boat deck, glowing Gardens by the Bay Supertrees w/ OCBC Skyway, white ArtScience Museum lotus pavilion, distant Singapore Flyer, cruising bumboat & granite/teak esplanade."
     },
     {
       "order": 205,
@@ -2293,8 +2293,8 @@
       "tier": 2,
       "parentId": "sg/singapore",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Joo Chiat Road five jewel-pastel Peranakan shophouses w/ scalloped cornice pediments, glazed majolica tiles, louvered shutters, pintu pagar half-doors, five-foot way checkered tiles, red silk lanterns, frangipani trees, bougainvillea & marble kopi-tiam tables."
     },
     {
       "order": 206,

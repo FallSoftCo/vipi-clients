@@ -82,6 +82,23 @@ from horizon_v4.places.jp_tokyo import build_tokyo
 from horizon_v4.places.jp_tokyo_minato import build_minato
 from horizon_v4.places.jp_tokyo_setagaya import build_setagaya
 from horizon_v4.places.jp_tokyo_setagaya_shimokitazawa import build_shimokitazawa
+from horizon_v4.places.jp_tokyo_shibuya import build_shibuya
+from horizon_v4.places.jp_tokyo_shibuya_daikanyama import build_daikanyama
+from horizon_v4.places.jp_tokyo_shibuya_harajuku import build_harajuku
+from horizon_v4.places.jp_tokyo_shinjuku import build_shinjuku
+from horizon_v4.places.jp_tokyo_taito import build_taito
+from horizon_v4.places.jp_tokyo_taito_asakusa import build_asakusa
+from horizon_v4.places.jp_tokyo_taito_yanaka import build_yanaka
+from horizon_v4.places.kr_seoul import build_seoul
+from horizon_v4.places.kr_seoul_euljiro import build_euljiro
+from horizon_v4.places.kr_seoul_gangnam import build_gangnam
+from horizon_v4.places.kr_seoul_jongno import build_jongno
+from horizon_v4.places.kr_seoul_jongno_bukchon import build_bukchon
+from horizon_v4.places.kr_seoul_mapo import build_mapo
+from horizon_v4.places.np_kathmandu import build_kathmandu
+from horizon_v4.places.ph_palawan import build_palawan
+from horizon_v4.places.sg_singapore import build_singapore
+from horizon_v4.places.sg_singapore_katong import build_katong
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -399,4 +416,21 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
 SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_setagaya,
     build_shimokitazawa,
+    build_shibuya,
+    build_daikanyama,
+    build_harajuku,
+    build_shinjuku,
+    build_taito,
+    build_asakusa,
+    build_yanaka,
+    build_seoul,
+    build_euljiro,
+    build_gangnam,
+    build_jongno,
+    build_bukchon,
+    build_mapo,
+    build_kathmandu,
+    build_palawan,
+    build_singapore,
+    build_katong,
 ]
