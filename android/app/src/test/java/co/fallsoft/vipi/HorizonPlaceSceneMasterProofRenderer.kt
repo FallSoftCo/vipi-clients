@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render185Tokyo() =
+        renderNamed(
+            "jp/tokyo",
+            "biome_185_tokyo_v62_master_proof.png",
+            "185 · Japan · Tokyo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Corner Block & Vending Machine,twi:780:0:840:580:Crop B · Tokyo Tower & Zōjō-ji Gate,gh:540:200:520:400:Crop C · Sakura Tree & Tenji Sidewalk,twi:1800:40:600:560:Crop D · Konbini & Blade Sign",
+        )
+
+    @Test
     fun render184Nakagyo() =
         renderNamed(
             "jp/kyoto/nakagyo",

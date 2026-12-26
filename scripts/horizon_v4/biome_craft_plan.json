@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 184,
-  "studio_crafted_count": 184,
+  "crafted_count": 185,
+  "studio_crafted_count": 185,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2073,8 +2073,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Tokyo Tower X-lattice rising over Zōjō-ji Sangedatsumon temple gate, Minato dusk skyline, sakura trees, stone tōrō lanterns, konbini/vending corner blocks, steel guardrails & tenji yellow tactile sidewalk."
     },
     {
       "order": 186,

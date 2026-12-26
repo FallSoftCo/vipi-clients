@@ -93,6 +93,7 @@
     "jp/kyoto/higashiyama": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
     "jp/kyoto/nakagyo": "shard-04",
+    "jp/tokyo": "shard-04",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
@@ -210,11 +211,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 695249,
+      "gzipBytes": 710756,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 49,
-      "sha256": "37005a5133bcce1205e5164eb61527ce896b24a5ce8ea5aec096dbf1a59efeea"
+      "sceneCount": 50,
+      "sha256": "f75b91262e1fb193f1c343d8011bda0e5b83fac27b01ccbc931584d8e1180777"
     }
   },
   "version": 1
