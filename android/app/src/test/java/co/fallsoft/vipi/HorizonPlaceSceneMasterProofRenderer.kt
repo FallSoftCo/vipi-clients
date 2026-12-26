@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render078BuenosAires() =
+        renderNamed(
+            "ar/buenos_aires",
+            "biome_078_buenos_aires_v62_master_proof.png",
+            "078 · Argentina · Buenos Aires (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:840:540:Crop A · Belle Époque & Café Porteño,twi:920:20:560:540:Crop B · Obelisco & Jacarandas,gh:1540:80:460:520:Crop C · Teatro Colón & Taxi,twi:1980:110:420:500:Crop D · Librería Porteña",
+        )
+
+    @Test
     fun render077Woodstock() =
         renderNamed(
             "us/vermont/woodstock",

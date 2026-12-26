@@ -2,6 +2,7 @@
   "format": "vipi-horizon-place-scenes-manifest-v1",
   "maxShardGzipBytes": 819200,
   "places": {
+    "ar/buenos_aires": "shard-02",
     "au/sydney/manly/beachfront": "core",
     "ca/montreal": "core",
     "ca/montreal/mile_end": "core",
@@ -89,11 +90,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 590905,
+      "gzipBytes": 606762,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 33,
-      "sha256": "a70cee9ed4ae984f28a742b25d1ba4cc2fd28c54bf8502847c46a288dca597a8"
+      "sceneCount": 34,
+      "sha256": "bb6c165636865f56908c63f59778be4212a6cf801071a1629d43add8379eb018"
     }
   },
   "version": 1

@@ -93,7 +93,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 
 | # | Place ID | Name | Tier | Status | Craft Focus |
 |---:|---|---|---:|---|---|
-| 078 | `ar/buenos_aires` | Buenos Aires | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 078 | `ar/buenos_aires` | Buenos Aires | T1 | `studio_crafted` | v6.2 master-craft (1,729 prims, shard-02): Obelisco, Belle Époque mansard, Teatro Colón arcades, Jacarandas, black-and-yellow taxi. |
 | 079 | `ar/buenos_aires/palermo` | Palermo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 080 | `ar/buenos_aires/san_telmo` | San Telmo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 081 | `br/rio` | Rio de Janeiro | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 77,
-  "studio_crafted_count": 77,
+  "crafted_count": 78,
+  "studio_crafted_count": 78,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -896,8 +896,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,729 prims, shard-02): Obelisco de Buenos Aires, Belle \u00c9poque mansard Confiter\u00eda, Teatro Col\u00f3n-spirit limestone arcades, Caf\u00e9 Porte\u00f1o, Librer\u00eda, blooming purple Jacaranda trees & black-and-yellow taxi."
     },
     {
       "order": 79,
