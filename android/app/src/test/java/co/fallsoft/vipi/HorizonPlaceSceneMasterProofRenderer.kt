@@ -330,12 +330,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render012MileEnd() {
         renderNamed(
             id = "ca/montreal/mile_end",
-            outName = "biome_012_mile_end_master_proof.png",
-            title = "012 · Canada · Montreal · Mile End",
+            outName = "biome_012_mile_end_v62_master_proof.png",
+            title = "012 · Canada · Montreal · Mile End (v6.2)",
             friendsSpec =
                 "corgi:0.22:18:62:true,red_fox:0.59:18:62:true,tuxedo_cat:0.84:18:60:false",
             cropsSpec =
-                "gh:860:90:700:460:Crop A · Wood-Fired Bagel Shop,twi:20:140:640:520:Crop B · Painted Triplexes,gh:1220:60:680:520:Crop C · Van Horne & Water Tower,twi:740:300:900:440:Crop D · Bike Lane & Café",
+                "gh:860:60:720:490:Crop A · Wood-Fired Bagel Shop,twi:20:120:640:520:Crop B · Saint-Michel & Book Cart,gh:1220:50:700:520:Crop C · Van Horne & LP Sign,twi:740:280:900:460:Crop D · Bike Lane & Festoons",
         )
     }
 

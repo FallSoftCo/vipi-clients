@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 13099.2,
-    "canonical_json_sha256": "9c17b0c34c0b7858e462892cb59628cb269773075458254eeafd18d72c3cb381",
-    "gzip_bytes": 458472,
+    "avg_bytes_per_scene_gz": 13339.0,
+    "canonical_json_sha256": "0ac2c8c3d6df14c6d07e070aac3b3457713f07ea288872460f44b492474adf61",
+    "gzip_bytes": 466866,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2885648,
+    "raw_json_bytes": 2951948,
     "scene_count": 35
   },
   "scenes": [
@@ -187,17 +187,17 @@
     {
       "id": "ca/montreal/mile_end",
       "layer_counts": {
-        "far_horizon": 1,
-        "ground_surface": 74,
-        "lit_night": 138,
-        "mid_architecture": 500,
-        "mid_landmark": 32,
+        "far_horizon": 38,
+        "ground_surface": 314,
+        "lit_night": 218,
+        "mid_architecture": 839,
+        "mid_landmark": 124,
         "mid_water": 0,
-        "near_street": 178,
-        "sky_haze": 9
+        "near_street": 242,
+        "sky_haze": 20
       },
       "name": "Mile End",
-      "total_primitives": 932
+      "total_primitives": 1795
     },
     {
       "id": "ca/montreal/old_port",
