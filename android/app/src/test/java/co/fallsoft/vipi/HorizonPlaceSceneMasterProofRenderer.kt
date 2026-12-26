@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render069Haight() =
+        renderNamed(
+            "us/sf/haight",
+            "biome_069_haight_v62_master_proof.png",
+            "069 · United States · California · SF · Haight-Ashbury (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:80:660:520:Crop A · Queen Anne Turret & Records,twi:920:60:560:500:Crop B · Conservatory of Flowers,gh:1480:110:640:500:Crop C · Sunburst Mural & Camper Van,twi:1960:120:440:500:Crop D · Book & Tea House",
+        )
+
+    @Test
     fun render068Sf() =
         renderNamed(
             "us/sf",
