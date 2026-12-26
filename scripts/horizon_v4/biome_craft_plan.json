@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 93,
-  "studio_crafted_count": 93,
+  "crafted_count": 94,
+  "studio_crafted_count": 94,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1072,8 +1072,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,789 prims, shard-03): Brandenburg Gate & Quadriga, Fernsehturm TV Tower with faceted sphere & beacon, yellow U-Bahn train on brick Spree bridge, butter-cream Altbau B\u00e4ckerei, industrial brick gallery & vinyl shop, B\u00fcrgersteig promenade."
     },
     {
       "order": 95,

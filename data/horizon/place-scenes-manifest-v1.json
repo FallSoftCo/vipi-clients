@@ -23,6 +23,7 @@
     "cl/patagonia": "shard-02",
     "co/medellin": "shard-02",
     "cz/prague": "shard-03",
+    "de/berlin": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -112,11 +113,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 137882,
+      "gzipBytes": 156534,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 8,
-      "sha256": "96f0da2003153f24504307be426f992aa5d896beed599c1d026c08d9c720ef56"
+      "sceneCount": 9,
+      "sha256": "cb2f35c6375deccfa9327e7dec1af2b44f59b89ed6b05738e1475322dd80f287"
     }
   },
   "version": 1

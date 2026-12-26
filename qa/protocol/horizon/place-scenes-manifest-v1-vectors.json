@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "91cccc1255ae125822e4133573b8e41771dabf7bfc53d93ac5cfef93cc4adc28",
+  "manifest_sha256": "8f44ee2be8f5d7e5b46242dc0eca646fec7c21fc8f19966ffc270490b0dd3887",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1396,6 +1396,21 @@
       },
       "name": "Prague",
       "total_primitives": 1787
+    },
+    {
+      "id": "de/berlin",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 789,
+        "lit_night": 131,
+        "mid_architecture": 359,
+        "mid_landmark": 127,
+        "mid_water": 305,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Berlin",
+      "total_primitives": 1789
     }
   ],
   "shard_count": 3,
@@ -1415,12 +1430,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 137882,
+      "gzipBytes": 156534,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 8,
-      "sha256": "96f0da2003153f24504307be426f992aa5d896beed599c1d026c08d9c720ef56"
+      "sceneCount": 9,
+      "sha256": "cb2f35c6375deccfa9327e7dec1af2b44f59b89ed6b05738e1475322dd80f287"
     }
   },
-  "total_scenes": 93
+  "total_scenes": 94
 }

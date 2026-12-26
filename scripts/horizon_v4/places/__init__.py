@@ -17,6 +17,7 @@ from horizon_v4.places.ca_montreal import build_montreal
 from horizon_v4.places.cl_patagonia import build_patagonia
 from horizon_v4.places.co_medellin import build_medellin
 from horizon_v4.places.cz_prague import build_prague
+from horizon_v4.places.de_berlin import build_berlin
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -201,4 +202,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_grindelwald,
     build_interlaken,
     build_prague,
+    build_berlin,
 ]
