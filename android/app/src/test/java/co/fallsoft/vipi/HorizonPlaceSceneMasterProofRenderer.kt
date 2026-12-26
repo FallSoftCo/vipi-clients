@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render195Yanaka() =
+        renderNamed(
+            "jp/tokyo/taito/yanaka",
+            "biome_195_yanaka_v62_master_proof.png",
+            "195 · Japan · Tokyo · Yanaka (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Showa Machiya & Eave Cat,twi:780:40:840:560:Crop B · Yūyake Dandan Sunset Stairs,gh:1380:40:560:560:Crop C · Momiji Maple & Lanterns,twi:1860:40:540:560:Crop D · East Taiyaki Shop & Alley",
+        )
+
+    @Test
     fun render194Asakusa() =
         renderNamed(
             "jp/tokyo/taito/asakusa",

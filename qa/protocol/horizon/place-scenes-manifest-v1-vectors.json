@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "b8974668c23057be124c09a38fb3fc7e02295b7f0389b8344a1a72fbfcf813eb",
+  "manifest_sha256": "01925a8dc32d51f9907516e227bd81264728c55810f755eecdda5254000d4d76",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2911,6 +2911,21 @@
       },
       "name": "Asakusa",
       "total_primitives": 1724
+    },
+    {
+      "id": "jp/tokyo/taito/yanaka",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 924,
+        "lit_night": 145,
+        "mid_architecture": 328,
+        "mid_landmark": 89,
+        "mid_water": 0,
+        "near_street": 176,
+        "sky_haze": 12
+      },
+      "name": "Yanaka",
+      "total_primitives": 1685
     }
   ],
   "shard_count": 5,
@@ -2944,12 +2959,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 117361,
+      "gzipBytes": 132400,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 8,
-      "sha256": "8f72089972063446708ba47b933e122364d0d3a66f7be1df85eca3910719eb14"
+      "sceneCount": 9,
+      "sha256": "5741131e447ec4df6e763ce55bfe06761fbf3fc9202682641d60fb7cefc3bcc3"
     }
   },
-  "total_scenes": 194
+  "total_scenes": 195
 }
