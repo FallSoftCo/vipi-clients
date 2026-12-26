@@ -42,6 +42,7 @@ from horizon_v4.places.gb_london_camden import build_camden
 from horizon_v4.places.gb_london_greenwich import build_greenwich
 from horizon_v4.places.gb_london_hackney import build_hackney
 from horizon_v4.places.gb_london_hackney_shoreditch import build_shoreditch
+from horizon_v4.places.gb_london_kensington import build_kensington
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -251,4 +252,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_greenwich,
     build_hackney,
     build_shoreditch,
+    build_kensington,
 ]

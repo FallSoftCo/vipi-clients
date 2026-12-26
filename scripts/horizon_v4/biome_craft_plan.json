@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 118,
-  "studio_crafted_count": 118,
+  "crafted_count": 119,
+  "studio_crafted_count": 119,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1347,8 +1347,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Royal Albert Hall red-brick & cream-terracotta rotunda with mosaic frieze, ribbed glowing elliptical dome & cupola, Albert Memorial spire over Hyde Park canopy, white-stucco Kensington mansions with patisserie, terracotta Albertopolis bookshop, classic black London cab, gilded-tip wrought-iron railings & Yorkstone promenade."
     },
     {
       "order": 120,
